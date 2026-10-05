@@ -1,0 +1,1 @@
+- [Expo installs in this monorepo](expo-workspace-installs.md) — Replit's generic Node installer targets the workspace root; install Expo modules from the specific artifact to keep SDK alignment.

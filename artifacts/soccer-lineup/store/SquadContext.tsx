@@ -21,8 +21,10 @@ interface SquadContextValue extends SquadData {
   storageError: string | null;
   formation: Formation;
   addPlayer: (player: Player) => void;
+  addPlayers: (players: Player[]) => void;
   updatePlayer: (player: Player) => void;
   deletePlayer: (playerId: string) => void;
+  replaceRoster: (players: Player[]) => void;
   setFormation: (formationId: string) => void;
   assignPlayer: (slotId: string, playerId: string | null) => void;
   setAssignments: (assignments: Record<string, string | null>) => void;
@@ -118,6 +120,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     beginEdit();
     setData((previous) => ({ ...previous, players: [...previous.players, player] }));
   };
+  const addPlayers = (players: Player[]) => {
+    if (!players.length) return;
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      players: [...previous.players, ...players],
+    }));
+  };
   const updatePlayer = (player: Player) => {
     beginEdit();
     setData((previous) => ({
@@ -134,6 +144,20 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         Object.entries(previous.assignments).map(([slotId, id]) => [
           slotId,
           id === playerId ? null : id,
+        ]),
+      ),
+    }));
+  };
+  const replaceRoster = (players: Player[]) => {
+    beginEdit();
+    const importedIds = new Set(players.map((player) => player.id));
+    setData((previous) => ({
+      ...previous,
+      players,
+      assignments: Object.fromEntries(
+        Object.entries(previous.assignments).map(([slotId, playerId]) => [
+          slotId,
+          playerId && importedIds.has(playerId) ? playerId : null,
         ]),
       ),
     }));
@@ -179,8 +203,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       storageError,
       formation,
       addPlayer,
+      addPlayers,
       updatePlayer,
       deletePlayer,
+      replaceRoster,
       setFormation,
       assignPlayer,
       setAssignments,

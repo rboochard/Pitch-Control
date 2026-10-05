@@ -372,16 +372,10 @@ export function PlayerEditor({
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
               Preferences and coach assessments are tracked separately.
             </Text>
-            <PositionPicker
-              title="POSITIONS THEY LIKE"
-              selected={player.preferredPositions}
-              onToggle={(code) => togglePosition('preferredPositions', code)}
-            />
-            <View style={[styles.positionDivider, { borderTopColor: colors.border }]} />
-            <PositionPicker
-              title="POSITIONS COACH APPROVES"
-              selected={player.coachPositions}
-              onToggle={(code) => togglePosition('coachPositions', code)}
+            <PositionMatrix
+              playerSelected={player.preferredPositions}
+              coachSelected={player.coachPositions}
+              onToggle={togglePosition}
             />
           </View>
 
@@ -398,11 +392,6 @@ export function PlayerEditor({
                 </Text>
                 <Text style={[styles.helper, { color: colors.mutedForeground }]}>
                   Rate each skill from 1–99, or mark it unsure.
-                </Text>
-              </View>
-              <View style={[styles.ratingScale, { backgroundColor: colors.accent }]}>
-                <Text style={[styles.scaleText, { color: colors.accentForeground }]}>
-                  FC style
                 </Text>
               </View>
             </View>
@@ -584,69 +573,130 @@ export function PlayerEditor({
   );
 }
 
-function PositionPicker({
-  title,
-  selected,
+function PositionMatrix({
+  playerSelected,
+  coachSelected,
   onToggle,
 }: {
-  title: string;
-  selected: PositionCode[];
-  onToggle: (code: PositionCode) => void;
+  playerSelected: PositionCode[];
+  coachSelected: PositionCode[];
+  onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
 }) {
   const colors = useColors();
   return (
     <View style={styles.positionSection}>
-      <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
-        {title}
-      </Text>
+      <View style={styles.positionLegend}>
+        <View style={styles.legendItem}>
+          <Feather name="user" size={10} color={colors.primary} />
+          <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>
+            PLAYER PICK
+          </Text>
+        </View>
+        <View style={styles.legendItem}>
+          <Feather name="check-square" size={10} color={colors.accentForeground} />
+          <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>
+            COACH APPROVED
+          </Text>
+        </View>
+      </View>
       <View style={styles.positionGrid}>
         {POSITION_OPTIONS.filter(({ code }) => code !== 'GK').map(
-          ({ code, label }) => {
-            const isSelected = selected.includes(code);
-            return (
-              <Pressable
-                key={code}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected }}
-                onPress={() => onToggle(code)}
-                style={[
-                  styles.positionChip,
-                  {
-                    backgroundColor: isSelected
-                      ? colors.primary
-                      : colors.background,
-                    borderColor: isSelected ? colors.primary : colors.border,
-                  },
-                ]}
-                testID={`${title.toLowerCase().replaceAll(' ', '-')}-${code}`}
+          ({ code, label }) => (
+            <View
+              key={code}
+              style={[
+                styles.positionChip,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.positionCode, { color: colors.foreground }]}>
+                {code}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.positionLabel, { color: colors.mutedForeground }]}
               >
-                <Text
-                  style={[
-                    styles.positionCode,
-                    { color: isSelected ? colors.primaryForeground : colors.foreground },
-                  ]}
-                >
-                  {code}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.positionLabel,
-                    {
-                      color: isSelected
-                        ? colors.primaryForeground
-                        : colors.mutedForeground,
-                    },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          },
+                {label}
+              </Text>
+              <View style={[styles.positionChoiceRow, { backgroundColor: colors.secondary }]}>
+                <PositionHalf
+                  label="PLAYER"
+                  icon="user"
+                  selected={playerSelected.includes(code)}
+                  color={colors.primary}
+                  selectedTextColor={colors.primaryForeground}
+                  onPress={() => onToggle('preferredPositions', code)}
+                  accessibilityLabel={`${label}, player preference`}
+                  testID={`player-position-${code}`}
+                />
+                <View
+                  style={[styles.positionChoiceDivider, { backgroundColor: colors.border }]}
+                />
+                <PositionHalf
+                  label="COACH"
+                  icon="check"
+                  selected={coachSelected.includes(code)}
+                  color={colors.accent}
+                  selectedTextColor={colors.accentForeground}
+                  onPress={() => onToggle('coachPositions', code)}
+                  accessibilityLabel={`${label}, coach approved`}
+                  testID={`coach-position-${code}`}
+                />
+              </View>
+            </View>
+          ),
         )}
       </View>
     </View>
+  );
+}
+
+function PositionHalf({
+  label,
+  icon,
+  selected,
+  color,
+  selectedTextColor,
+  onPress,
+  accessibilityLabel,
+  testID,
+}: {
+  label: string;
+  icon: 'user' | 'check';
+  selected: boolean;
+  color: string;
+  selectedTextColor: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+  testID: string;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[
+        styles.positionToggle,
+        { backgroundColor: selected ? color : 'transparent' },
+      ]}
+      testID={testID}
+    >
+      <Feather
+        name={icon}
+        size={9}
+        color={selected ? selectedTextColor : colors.mutedForeground}
+      />
+      <Text
+        style={[
+          styles.positionToggleText,
+          { color: selected ? selectedTextColor : colors.mutedForeground },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -718,24 +768,41 @@ const styles = StyleSheet.create({
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
   helper: { fontSize: 12, lineHeight: 17, marginTop: 5 },
   positionSection: { marginTop: 16 },
-  positionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 9 },
+  positionLegend: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 13,
+    marginBottom: 8,
+    paddingHorizontal: 2,
+  },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.45 },
+  positionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   positionChip: {
-    width: '30%',
-    minHeight: 49,
+    width: '31%',
     borderWidth: 1,
-    borderRadius: 11,
-    paddingHorizontal: 8,
-    paddingVertical: 7,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    paddingVertical: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  positionCode: { fontSize: 12, fontWeight: '800', letterSpacing: 0.2 },
-  positionLabel: { fontSize: 8, marginTop: 2, textAlign: 'center' },
-  positionDivider: { borderTopWidth: 1, marginTop: 18 },
+  positionCode: { fontSize: 11, fontWeight: '800', letterSpacing: 0.2 },
+  positionLabel: { fontSize: 7, marginTop: 2, textAlign: 'center' },
+  positionChoiceRow: { flexDirection: 'row', marginTop: 6, borderRadius: 6, overflow: 'hidden' },
+  positionChoiceDivider: { width: 1, height: 15, alignSelf: 'center' },
+  positionToggle: {
+    flex: 1,
+    minHeight: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 1,
+  },
+  positionToggleText: { fontSize: 6.5, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  ratingScale: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 },
-  scaleText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   summaryRow: { gap: 8, paddingTop: 15, paddingBottom: 3 },
   summaryCard: {
     width: 81,

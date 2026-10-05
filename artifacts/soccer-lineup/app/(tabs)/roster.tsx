@@ -1,8 +1,12 @@
 import { Feather } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -15,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
+import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
   CATEGORY_LABELS,
   createPlayer,
@@ -40,12 +45,21 @@ export default function RosterScreen() {
     ready,
     storageError,
     addPlayer,
+    addPlayers,
     updatePlayer,
     deletePlayer,
+    replaceRoster,
   } = useSquad();
   const [search, setSearch] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [transferNotice, setTransferNotice] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [pendingImport, setPendingImport] = useState<Player[] | null>(null);
+  const [importIssue, setImportIssue] = useState<string | null>(null);
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 100 : insets.bottom + 88;
 
@@ -92,6 +106,116 @@ export default function RosterScreen() {
   const removePlayer = (playerId: string) => {
     deletePlayer(playerId);
     setEditorOpen(false);
+  };
+
+  const exportCsv = async () => {
+    setCsvBusy(true);
+    setTransferNotice(null);
+    try {
+      const csv = exportRosterCsv(players);
+      const filename = `team-roster-${new Date().toISOString().slice(0, 10)}.csv`;
+      if (Platform.OS === 'web') {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else {
+        const directory = FileSystem.cacheDirectory;
+        if (!directory) throw new Error('This device does not have a writable file location.');
+        const uri = `${directory}${filename}`;
+        await FileSystem.writeAsStringAsync(uri, csv, { encoding: 'utf8' });
+        if (!(await Sharing.isAvailableAsync())) {
+          throw new Error('File sharing is unavailable on this device.');
+        }
+        await Sharing.shareAsync(uri, {
+          mimeType: 'text/csv',
+          dialogTitle: 'Export roster CSV',
+          UTI: 'public.comma-separated-values-text',
+        });
+      }
+      setTransferNotice({
+        kind: 'success',
+        text: `${players.length} ${players.length === 1 ? 'player' : 'players'} exported as CSV.`,
+      });
+    } catch (error) {
+      setTransferNotice({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not export the roster CSV.',
+      });
+    } finally {
+      setCsvBusy(false);
+    }
+  };
+
+  const selectCsv = async () => {
+    setCsvBusy(true);
+    setTransferNotice(null);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const csv =
+        Platform.OS === 'web' && asset.file
+          ? await asset.file.text()
+          : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+      const importedPlayers = parseRosterCsv(csv);
+      setImportIssue(null);
+      setPendingImport(importedPlayers);
+    } catch (error) {
+      setTransferNotice({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not read that CSV file.',
+      });
+    } finally {
+      setCsvBusy(false);
+    }
+  };
+
+  const addImportedPlayers = () => {
+    if (!pendingImport) return;
+    const existingIds = new Set(players.map((player) => player.id));
+    const additions = pendingImport.filter((player) => !existingIds.has(player.id));
+    const jerseyNumbers = new Set(
+      players.map((player) => player.jerseyNumber.trim()).filter(Boolean),
+    );
+    const conflict = additions.find(
+      (player) => player.jerseyNumber && jerseyNumbers.has(player.jerseyNumber),
+    );
+    if (conflict) {
+      setImportIssue(
+        `Jersey number ${conflict.jerseyNumber} is already in this roster. Choose “Replace roster” or edit the CSV.`,
+      );
+      return;
+    }
+    if (!additions.length) {
+      setTransferNotice({ kind: 'success', text: 'All imported player IDs are already in this roster.' });
+    } else {
+      addPlayers(additions);
+      setTransferNotice({
+        kind: 'success',
+        text: `Added ${additions.length} ${additions.length === 1 ? 'player' : 'players'} to the roster.`,
+      });
+    }
+    setPendingImport(null);
+  };
+
+  const replaceImportedRoster = () => {
+    if (!pendingImport) return;
+    replaceRoster(pendingImport);
+    setTransferNotice({
+      kind: 'success',
+      text: `Roster replaced with ${pendingImport.length} imported ${pendingImport.length === 1 ? 'player' : 'players'}.`,
+    });
+    setPendingImport(null);
   };
 
   return (
@@ -165,6 +289,76 @@ export default function RosterScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        <View style={styles.csvActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Export roster as CSV"
+            disabled={csvBusy}
+            onPress={exportCsv}
+            style={[
+              styles.csvButton,
+              { backgroundColor: colors.secondary, opacity: csvBusy ? 0.6 : 1 },
+            ]}
+            testID="export-roster-csv"
+          >
+            <Feather name="download" size={15} color={colors.secondaryForeground} />
+            <Text style={[styles.csvButtonText, { color: colors.secondaryForeground }]}>
+              Export CSV
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Import roster from CSV"
+            disabled={csvBusy}
+            onPress={selectCsv}
+            style={[
+              styles.csvButton,
+              { backgroundColor: colors.secondary, opacity: csvBusy ? 0.6 : 1 },
+            ]}
+            testID="import-roster-csv"
+          >
+            {csvBusy ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Feather name="upload" size={15} color={colors.primary} />
+            )}
+            <Text style={[styles.csvButtonText, { color: colors.secondaryForeground }]}>
+              Import CSV
+            </Text>
+          </Pressable>
+        </View>
+
+        {transferNotice ? (
+          <View
+            style={[
+              styles.transferNotice,
+              {
+                backgroundColor:
+                  transferNotice.kind === 'error' ? colors.warningSurface : colors.accent,
+              },
+            ]}
+          >
+            <Feather
+              name={transferNotice.kind === 'error' ? 'alert-circle' : 'check-circle'}
+              size={15}
+              color={transferNotice.kind === 'error' ? colors.destructive : colors.accentForeground}
+            />
+            <Text
+              style={[
+                styles.transferNoticeText,
+                {
+                  color:
+                    transferNotice.kind === 'error'
+                      ? colors.foreground
+                      : colors.accentForeground,
+                },
+              ]}
+            >
+              {transferNotice.text}
+            </Text>
+          </View>
+        ) : null}
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
@@ -258,7 +452,114 @@ export default function RosterScreen() {
           }
         />
       ) : null}
+
+      <RosterImportModal
+        players={pendingImport}
+        existingCount={players.length}
+        issue={importIssue}
+        onAdd={addImportedPlayers}
+        onReplace={replaceImportedRoster}
+        onClose={() => {
+          setPendingImport(null);
+          setImportIssue(null);
+        }}
+      />
     </KeyboardAvoidingView>
+  );
+}
+
+function RosterImportModal({
+  players,
+  existingCount,
+  issue,
+  onAdd,
+  onReplace,
+  onClose,
+}: {
+  players: Player[] | null;
+  existingCount: number;
+  issue: string | null;
+  onAdd: () => void;
+  onReplace: () => void;
+  onClose: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Modal
+      visible={players !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.importOverlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View
+          style={[
+            styles.importCard,
+            { backgroundColor: colors.background, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.importIcon, { backgroundColor: colors.accent }]}>
+            <Feather name="upload" size={19} color={colors.accentForeground} />
+          </View>
+          <Text style={[styles.importTitle, { color: colors.foreground }]}>
+            Import roster
+          </Text>
+          <Text style={[styles.importCopy, { color: colors.mutedForeground }]}>
+            {players?.length ?? 0} {(players?.length ?? 0) === 1 ? 'player' : 'players'} found.
+            {' '}The file includes player details, positions, goalkeeper eligibility, and all ratings.
+          </Text>
+          <Text style={[styles.importHint, { color: colors.mutedForeground }]}>
+            Add skips player IDs already in your roster. Replacing clears players not included in the CSV.
+          </Text>
+          {issue ? (
+            <View style={[styles.importIssue, { backgroundColor: colors.warningSurface }]}>
+              <Feather name="alert-circle" size={14} color={colors.destructive} />
+              <Text style={[styles.importIssueText, { color: colors.foreground }]}>
+                {issue}
+              </Text>
+            </View>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onAdd}
+            style={[styles.importPrimary, { backgroundColor: colors.primary }]}
+            testID="import-add-players"
+          >
+            <Feather name="user-plus" size={16} color={colors.primaryForeground} />
+            <Text style={[styles.importPrimaryText, { color: colors.primaryForeground }]}>
+              Add to current roster
+            </Text>
+          </Pressable>
+          {existingCount > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onReplace}
+              style={[
+                styles.importReplace,
+                { borderColor: colors.destructive, backgroundColor: colors.card },
+              ]}
+              testID="import-replace-roster"
+            >
+              <Feather name="refresh-cw" size={15} color={colors.destructive} />
+              <Text style={[styles.importReplaceText, { color: colors.destructive }]}>
+                Replace current roster
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            style={styles.importCancel}
+            testID="import-cancel"
+          >
+            <Text style={[styles.importCancelText, { color: colors.mutedForeground }]}>
+              Cancel
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -430,6 +731,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: 13, height: '100%' },
+  csvActions: { flexDirection: 'row', gap: 9 },
+  csvButton: {
+    flex: 1,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    borderRadius: 12,
+  },
+  csvButtonText: { fontSize: 11, fontWeight: '700' },
+  transferNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 11,
+  },
+  transferNoticeText: { flex: 1, fontSize: 11, lineHeight: 16 },
   storageWarning: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -529,4 +849,58 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   noResultsText: { fontSize: 12 },
+  importOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    backgroundColor: 'rgba(13, 26, 17, 0.48)',
+  },
+  importCard: {
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 20,
+  },
+  importIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 13,
+  },
+  importTitle: { fontSize: 19, fontWeight: '800' },
+  importCopy: { fontSize: 12, lineHeight: 18, marginTop: 7 },
+  importHint: { fontSize: 10, lineHeight: 15, marginTop: 8 },
+  importIssue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: 10,
+    padding: 9,
+    marginTop: 12,
+  },
+  importIssueText: { flex: 1, fontSize: 10, lineHeight: 15 },
+  importPrimary: {
+    minHeight: 45,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: 12,
+    marginTop: 16,
+  },
+  importPrimaryText: { fontSize: 12, fontWeight: '700' },
+  importReplace: {
+    minHeight: 43,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 8,
+  },
+  importReplaceText: { fontSize: 11, fontWeight: '700' },
+  importCancel: { alignItems: 'center', paddingVertical: 12, marginTop: 3 },
+  importCancelText: { fontSize: 11, fontWeight: '600' },
 });
