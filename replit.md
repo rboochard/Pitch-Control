@@ -1,44 +1,45 @@
-# [Project name]
+# Soccer Lineup Builder
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An offline-first Android app for building youth soccer rosters and match lineups.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/soccer-lineup run dev` — run the Expo app
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Roster and lineup data are stored locally with AsyncStorage. The core app needs no backend or internet connection.
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Expo SDK 57, React Native, Expo Router, TypeScript
+- Local persistence: AsyncStorage
+- Shared app state: React context
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/soccer-lineup/app/(tabs)/index.tsx` — formation picker and lineup board
+- `artifacts/soccer-lineup/app/(tabs)/roster.tsx` — local roster, search, and player list
+- `artifacts/soccer-lineup/data/squad.ts` — positions, ratings, formations, and auto-fill scoring
+- `artifacts/soccer-lineup/store/SquadContext.tsx` — local persistence and shared squad state
+- `artifacts/soccer-lineup/components/PlayerEditor.tsx` — player details, positions, and ratings
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Attribute scores use a 1–99 scale; “unsure” remains unscored and is excluded from averages.
+- Auto-fill prioritizes coach-approved positions and player preferences, then uses position-weighted ratings.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Create rosters, track goalkeeper eligibility, position preferences, coach-approved positions, and player attributes.
+- Build manual or auto-filled elevens in common 11-a-side formations.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Keep roster, player ratings, formations, and lineup data usable offline.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Only players marked as goalkeepers can fill the goalkeeper slot.
 
 ## Pointers
 

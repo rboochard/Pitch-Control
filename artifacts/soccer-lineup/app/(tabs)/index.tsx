@@ -1,0 +1,825 @@
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+import {
+  FORMATIONS,
+  autoFillLineup,
+  getAutoFitScore,
+  type FormationSlot,
+  type Player,
+} from '@/data/squad';
+
+function displayName(player: Player) {
+  return (
+    player.nickname ||
+    [player.firstName, player.lastName].filter(Boolean).join(' ') ||
+    'Player'
+  );
+}
+
+export default function LineupScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const {
+    players,
+    formation,
+    assignments,
+    ready,
+    storageError,
+    setFormation,
+    assignPlayer,
+    setAssignments,
+  } = useSquad();
+  const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
+  const slots = useMemo(
+    () => formation.rows.flatMap((formationRow) => formationRow.slots),
+    [formation],
+  );
+  const filledCount = slots.filter(
+    (slot) =>
+      assignments[slot.id] &&
+      players.some((player) => player.id === assignments[slot.id]),
+  ).length;
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
+
+  const runAutoFill = () => {
+    const nextAssignments = autoFillLineup(players, formation);
+    setAssignments(nextAssignments);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
+      () => undefined,
+    );
+  };
+
+  const availablePlayers = useMemo(() => {
+    if (!selectedSlot) return [];
+    return players
+      .filter((player) => selectedSlot.code !== 'GK' || player.goalkeeper)
+      .sort(
+        (a, b) =>
+          getAutoFitScore(b, selectedSlot.code) -
+            getAutoFitScore(a, selectedSlot.code) ||
+          displayName(a).localeCompare(displayName(b)),
+      );
+  }, [players, selectedSlot]);
+
+  const choosePlayer = (playerId: string | null) => {
+    if (!selectedSlot) return;
+    assignPlayer(selectedSlot.id, playerId);
+    void Haptics.selectionAsync().catch(() => undefined);
+    setSelectedSlot(null);
+  };
+
+  if (!ready) {
+    return (
+      <View style={[styles.loadingScreen, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.primary} />
+        <Text style={[styles.loadingLabel, { color: colors.mutedForeground }]}>
+          Loading your team
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset + 12, paddingBottom: bottomInset },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.headingCopy}>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>
+              MATCH DAY
+            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              Starting XI
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              Shape the team around your players.
+            </Text>
+          </View>
+          <View style={[styles.playerCount, { backgroundColor: colors.accent }]}>
+            <Text style={[styles.playerCountValue, { color: colors.accentForeground }]}>
+              {players.length}
+            </Text>
+            <Text style={[styles.playerCountLabel, { color: colors.accentForeground }]}>
+              IN SQUAD
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.formationHeading}>
+          <View>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              Formation
+            </Text>
+            <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
+              11-player setup
+            </Text>
+          </View>
+          <View style={[styles.shapePill, { backgroundColor: colors.secondary }]}>
+            <Feather name="git-commit" size={13} color={colors.primary} />
+            <Text style={[styles.shapeText, { color: colors.secondaryForeground }]}>
+              {formation.shape}
+            </Text>
+          </View>
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.formationList}
+        >
+          {FORMATIONS.map((candidate) => {
+            const isSelected = candidate.id === formation.id;
+            return (
+              <Pressable
+                key={candidate.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => setFormation(candidate.id)}
+                style={[
+                  styles.formationChip,
+                  {
+                    backgroundColor: isSelected ? colors.primary : colors.card,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`formation-${candidate.id}`}
+              >
+                <Text
+                  style={[
+                    styles.formationChipName,
+                    {
+                      color: isSelected
+                        ? colors.primaryForeground
+                        : colors.foreground,
+                    },
+                  ]}
+                >
+                  {candidate.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {storageError ? (
+          <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
+            <Feather name="alert-circle" size={15} color={colors.destructive} />
+            <Text style={[styles.storageWarningText, { color: colors.foreground }]}>
+              {storageError}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.lineupSummary}>
+          <View style={styles.summaryLeft}>
+            <View style={[styles.liveDot, { backgroundColor: colors.primary }]} />
+            <Text style={[styles.summaryTitle, { color: colors.foreground }]}>
+              Your lineup
+            </Text>
+          </View>
+          <Text style={[styles.progressText, { color: colors.mutedForeground }]}>
+            <Text style={[styles.progressNumber, { color: colors.primary }]}>
+              {filledCount}
+            </Text>
+            {' / 11 selected'}
+          </Text>
+        </View>
+
+        <View style={[styles.pitch, { backgroundColor: colors.pitch }]}>
+          <View style={[styles.pitchBorder, { borderColor: colors.pitchLine }]} />
+          <View style={[styles.halfwayLine, { borderTopColor: colors.pitchLine }]} />
+          <View style={[styles.centerCircle, { borderColor: colors.pitchLine }]} />
+          <View style={[styles.centerDot, { backgroundColor: colors.pitchLine }]} />
+          <View style={[styles.boxTop, { borderColor: colors.pitchLine }]} />
+          <View style={[styles.boxBottom, { borderColor: colors.pitchLine }]} />
+          <View style={[styles.goalTop, { borderColor: colors.pitchLine }]} />
+          <View style={[styles.goalBottom, { borderColor: colors.pitchLine }]} />
+
+          {formation.rows.map((formationRow, rowIndex) => (
+            <View key={`${formation.id}-${formationRow.label}`} style={styles.fieldRow}>
+              <View style={styles.fieldSlots}>
+                {formationRow.slots.map((slot) => {
+                  const assignedPlayer = players.find(
+                    (player) => player.id === assignments[slot.id],
+                  );
+                  return (
+                    <FieldSlot
+                      key={slot.id}
+                      slot={slot}
+                      player={assignedPlayer}
+                      onPress={() => setSelectedSlot(slot)}
+                    />
+                  );
+                })}
+              </View>
+              {rowIndex < formation.rows.length - 1 ? (
+                <View style={styles.rowSpace} />
+              ) : null}
+            </View>
+          ))}
+        </View>
+
+        {filledCount < 11 ? (
+          <View style={[styles.openSlotsHint, { backgroundColor: colors.card }]}>
+            <Feather name="info" size={15} color={colors.primary} />
+            <Text style={[styles.openSlotsText, { color: colors.mutedForeground }]}>
+              {11 - filledCount} {11 - filledCount === 1 ? 'spot is' : 'spots are'} open.
+              {' '}Tap a position to choose a player.
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.completeHint, { backgroundColor: colors.accent }]}>
+            <Feather name="check-circle" size={16} color={colors.accentForeground} />
+            <Text style={[styles.completeText, { color: colors.accentForeground }]}>
+              All eleven positions are filled.
+            </Text>
+          </View>
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={runAutoFill}
+          disabled={players.length === 0}
+          style={({ pressed }) => [
+            styles.autoButton,
+            {
+              backgroundColor: colors.primary,
+              opacity: players.length === 0 ? 0.45 : pressed ? 0.86 : 1,
+            },
+          ]}
+          testID="auto-fill-lineup"
+        >
+          <View style={[styles.autoIcon, { backgroundColor: colors.lime }]}>
+            <Feather name="zap" size={17} color={colors.accentForeground} />
+          </View>
+          <View style={styles.autoCopy}>
+            <Text style={[styles.autoTitle, { color: colors.primaryForeground }]}>
+              Auto-fill lineup
+            </Text>
+            <Text style={[styles.autoSubtitle, { color: colors.primaryForeground }]}>
+              Coach fit, preferences & ratings
+            </Text>
+          </View>
+          <Feather name="arrow-up-right" size={18} color={colors.primaryForeground} />
+        </Pressable>
+
+        {players.length === 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate('/(tabs)/roster')}
+            style={styles.addPlayersLink}
+            testID="go-to-roster"
+          >
+            <Text style={[styles.addPlayersText, { color: colors.primary }]}>
+              Add players to build your first lineup
+            </Text>
+            <Feather name="arrow-right" size={15} color={colors.primary} />
+          </Pressable>
+        ) : null}
+      </ScrollView>
+
+      <PlayerPicker
+        slot={selectedSlot}
+        players={availablePlayers}
+        assignments={assignments}
+        slots={slots}
+        onClose={() => setSelectedSlot(null)}
+        onChoose={choosePlayer}
+      />
+    </View>
+  );
+}
+
+function FieldSlot({
+  slot,
+  player,
+  onPress,
+}: {
+  slot: FormationSlot;
+  player?: Player;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        player
+          ? `${slot.code}, ${displayName(player)}, number ${player.jerseyNumber || 'not set'}`
+          : `Choose a player for ${slot.code}`
+      }
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.fieldSlot,
+        {
+          opacity: pressed ? 0.78 : 1,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        },
+      ]}
+      testID={`lineup-slot-${slot.id}`}
+    >
+      <View
+        style={[
+          styles.playerMarker,
+          {
+            backgroundColor: player ? colors.lime : 'rgba(255,255,255,0.12)',
+            borderColor: player ? colors.lime : 'rgba(255,255,255,0.42)',
+          },
+        ]}
+      >
+        {player?.jerseyNumber ? (
+          <Text style={[styles.markerNumber, { color: colors.accentForeground }]}>
+            {player.jerseyNumber}
+          </Text>
+        ) : player ? (
+          <Feather name="user" size={13} color={colors.accentForeground} />
+        ) : (
+          <Feather name="plus" size={14} color={colors.pitchText} />
+        )}
+      </View>
+      <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: colors.pitchText }]}>
+        {player ? displayName(player) : 'Add player'}
+      </Text>
+      <Text style={[styles.fieldPosition, { color: colors.pitchLine }]}>
+        {slot.code}
+      </Text>
+    </Pressable>
+  );
+}
+
+function PlayerPicker({
+  slot,
+  players,
+  assignments,
+  slots,
+  onClose,
+  onChoose,
+}: {
+  slot: FormationSlot | null;
+  players: Player[];
+  assignments: Record<string, string | null>;
+  slots: FormationSlot[];
+  onClose: () => void;
+  onChoose: (playerId: string | null) => void;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const assignedTo = (playerId: string) =>
+    slots.find((candidate) => assignments[candidate.id] === playerId);
+  return (
+    <Modal
+      visible={slot !== null}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={styles.modalOverlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View
+          style={[
+            styles.pickerSheet,
+            {
+              backgroundColor: colors.background,
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+            },
+          ]}
+        >
+          <View style={[styles.sheetHandle, { backgroundColor: colors.border }]} />
+          <View style={styles.pickerHeader}>
+            <View style={styles.pickerHeading}>
+              <Text style={[styles.pickerEyebrow, { color: colors.primary }]}>
+                CHOOSE PLAYER
+              </Text>
+              <Text style={[styles.pickerTitle, { color: colors.foreground }]}>
+                {slot ? `Play ${slot.code}` : 'Choose player'}
+              </Text>
+              <Text style={[styles.pickerSubtitle, { color: colors.mutedForeground }]}>
+                Best positional fit appears first.
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close player picker"
+              onPress={onClose}
+              style={styles.closePicker}
+            >
+              <Feather name="x" size={19} color={colors.foreground} />
+            </Pressable>
+          </View>
+          {slot && assignments[slot.id] ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onChoose(null)}
+              style={[styles.clearButton, { backgroundColor: colors.secondary }]}
+            >
+              <Feather name="user-x" size={15} color={colors.secondaryForeground} />
+              <Text style={[styles.clearText, { color: colors.secondaryForeground }]}>
+                Clear this position
+              </Text>
+            </Pressable>
+          ) : null}
+          <ScrollView
+            style={styles.pickerList}
+            contentContainerStyle={styles.pickerListContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {players.length ? (
+              players.map((player) => {
+                const currentSlot = assignedTo(player.id);
+                const isCurrent = !!slot && assignments[slot.id] === player.id;
+                return (
+                  <Pressable
+                    key={player.id}
+                    accessibilityRole="button"
+                    onPress={() => onChoose(player.id)}
+                    style={({ pressed }) => [
+                      styles.pickerPlayer,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: isCurrent ? colors.primary : colors.border,
+                        opacity: pressed ? 0.8 : 1,
+                      },
+                    ]}
+                    testID={`choose-player-${player.id}`}
+                  >
+                    <View
+                      style={[
+                        styles.pickerNumber,
+                        {
+                          backgroundColor: player.goalkeeper
+                            ? colors.accent
+                            : colors.secondary,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.pickerNumberText,
+                          {
+                            color: player.goalkeeper
+                              ? colors.accentForeground
+                              : colors.primary,
+                          },
+                        ]}
+                      >
+                        {player.jerseyNumber || '—'}
+                      </Text>
+                    </View>
+                    <View style={styles.pickerPlayerCopy}>
+                      <Text style={[styles.pickerPlayerName, { color: colors.foreground }]}>
+                        {displayName(player)}
+                      </Text>
+                      <Text style={[styles.pickerPlayerMeta, { color: colors.mutedForeground }]}>
+                        {currentSlot && !isCurrent
+                          ? `Currently at ${currentSlot.code} · tap to move`
+                          : player.coachPositions.includes(slot?.code ?? 'ST')
+                            ? 'Coach-approved position'
+                            : player.preferredPositions.includes(slot?.code ?? 'ST')
+                              ? 'Player preference'
+                              : 'Available for this position'}
+                      </Text>
+                    </View>
+                    {isCurrent ? (
+                      <Feather name="check-circle" size={19} color={colors.primary} />
+                    ) : (
+                      <Feather
+                        name="chevron-right"
+                        size={18}
+                        color={colors.mutedForeground}
+                      />
+                    )}
+                  </Pressable>
+                );
+              })
+            ) : (
+              <View style={styles.noKeepers}>
+                <Feather name="shield" size={20} color={colors.mutedForeground} />
+                <Text style={[styles.noKeepersText, { color: colors.mutedForeground }]}>
+                  No players are marked as goalkeepers yet. Add a player or turn on
+                  their goalkeeper switch in the roster.
+                </Text>
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  loadingScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  loadingLabel: { fontSize: 12 },
+  content: { paddingHorizontal: 16, gap: 14 },
+  header: { minHeight: 81, flexDirection: 'row', alignItems: 'center' },
+  headingCopy: { flex: 1 },
+  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.6 },
+  title: { fontSize: 27, fontWeight: '800', letterSpacing: -0.6, marginTop: 2 },
+  subtitle: { fontSize: 12, marginTop: 4 },
+  playerCount: {
+    minWidth: 58,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 15,
+  },
+  playerCountValue: { fontSize: 19, fontWeight: '800', lineHeight: 21 },
+  playerCountLabel: {
+    fontSize: 7,
+    fontWeight: '800',
+    letterSpacing: 0.65,
+    marginTop: 3,
+  },
+  formationHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: { fontSize: 14, fontWeight: '800' },
+  sectionHint: { fontSize: 10, marginTop: 3 },
+  shapePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  shapeText: { fontSize: 10, fontWeight: '800' },
+  formationList: { gap: 7 },
+  formationChip: {
+    minWidth: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 11,
+    height: 35,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  formationChipName: { fontSize: 11, fontWeight: '800' },
+  storageWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 11,
+  },
+  storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
+  lineupSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  summaryLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  liveDot: { width: 7, height: 7, borderRadius: 5 },
+  summaryTitle: { fontSize: 13, fontWeight: '800' },
+  progressText: { fontSize: 11, fontWeight: '600' },
+  progressNumber: { fontWeight: '800' },
+  pitch: {
+    minHeight: 408,
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 18,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  pitchBorder: {
+    position: 'absolute',
+    top: 8,
+    bottom: 8,
+    left: 8,
+    right: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    opacity: 0.55,
+  },
+  halfwayLine: {
+    position: 'absolute',
+    top: '50%',
+    left: 8,
+    right: 8,
+    borderTopWidth: 1,
+    opacity: 0.58,
+  },
+  centerCircle: {
+    position: 'absolute',
+    width: 82,
+    height: 82,
+    borderWidth: 1,
+    borderRadius: 50,
+    alignSelf: 'center',
+    top: '50%',
+    marginTop: -41,
+    opacity: 0.58,
+  },
+  centerDot: {
+    position: 'absolute',
+    width: 4,
+    height: 4,
+    borderRadius: 3,
+    alignSelf: 'center',
+    top: '50%',
+    marginTop: -2,
+  },
+  boxTop: {
+    position: 'absolute',
+    top: 8,
+    width: 112,
+    height: 30,
+    borderBottomWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    alignSelf: 'center',
+    opacity: 0.5,
+  },
+  boxBottom: {
+    position: 'absolute',
+    bottom: 8,
+    width: 112,
+    height: 30,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    alignSelf: 'center',
+    opacity: 0.5,
+  },
+  goalTop: {
+    position: 'absolute',
+    top: 8,
+    width: 48,
+    height: 9,
+    borderBottomWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    alignSelf: 'center',
+    opacity: 0.5,
+  },
+  goalBottom: {
+    position: 'absolute',
+    bottom: 8,
+    width: 48,
+    height: 9,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    alignSelf: 'center',
+    opacity: 0.5,
+  },
+  fieldRow: { flex: 1, zIndex: 1 },
+  fieldSlots: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  rowSpace: { height: 1 },
+  fieldSlot: {
+    flex: 1,
+    maxWidth: 68,
+    minWidth: 43,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playerMarker: {
+    width: 31,
+    height: 31,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markerNumber: { fontSize: 11, fontWeight: '900' },
+  fieldPlayerName: { maxWidth: '100%', fontSize: 8, fontWeight: '700', marginTop: 4 },
+  fieldPosition: { fontSize: 8, fontWeight: '700', marginTop: 1 },
+  openSlotsHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 11,
+    borderRadius: 11,
+  },
+  openSlotsText: { flex: 1, fontSize: 11, lineHeight: 16 },
+  completeHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 11,
+    borderRadius: 11,
+  },
+  completeText: { fontSize: 11, fontWeight: '700' },
+  autoButton: {
+    minHeight: 60,
+    borderRadius: 15,
+    paddingHorizontal: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  autoIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  autoCopy: { flex: 1 },
+  autoTitle: { fontSize: 13, fontWeight: '800' },
+  autoSubtitle: { fontSize: 9, opacity: 0.82, marginTop: 3 },
+  addPlayersLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 4,
+  },
+  addPlayersText: { fontSize: 11, fontWeight: '700' },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(13, 26, 17, 0.42)',
+  },
+  pickerSheet: {
+    maxHeight: '78%',
+    minHeight: 290,
+    borderTopLeftRadius: 25,
+    borderTopRightRadius: 25,
+    paddingTop: 10,
+    paddingHorizontal: 17,
+  },
+  sheetHandle: {
+    width: 37,
+    height: 4,
+    borderRadius: 4,
+    alignSelf: 'center',
+    marginBottom: 17,
+  },
+  pickerHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
+  pickerHeading: { flex: 1 },
+  pickerEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
+  pickerTitle: { fontSize: 19, fontWeight: '800', marginTop: 2 },
+  pickerSubtitle: { fontSize: 11, marginTop: 3 },
+  closePicker: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  clearButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 11,
+    borderRadius: 11,
+    marginBottom: 9,
+  },
+  clearText: { fontSize: 11, fontWeight: '700' },
+  pickerList: { flexGrow: 0 },
+  pickerListContent: { gap: 8, paddingBottom: 8 },
+  pickerPlayer: {
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  pickerNumber: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickerNumberText: { fontSize: 13, fontWeight: '800' },
+  pickerPlayerCopy: { flex: 1 },
+  pickerPlayerName: { fontSize: 12, fontWeight: '700' },
+  pickerPlayerMeta: { fontSize: 9, marginTop: 3 },
+  noKeepers: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  noKeepersText: { fontSize: 11, lineHeight: 17, textAlign: 'center' },
+});

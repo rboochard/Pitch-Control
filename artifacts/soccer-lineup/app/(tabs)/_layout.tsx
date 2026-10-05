@@ -1,0 +1,51 @@
+import React from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Platform } from 'react-native';
+import { useColors } from '@/hooks/useColors';
+import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+export default function TabLayout() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const isWeb = Platform.OS === 'web';
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.mutedForeground,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: {
+          position: 'absolute',
+          height: isWeb ? 84 : 62 + insets.bottom,
+          paddingBottom: isWeb ? 34 : Math.max(insets.bottom, 8),
+          paddingTop: 7,
+          backgroundColor: colors.card,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          elevation: 0,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Lineup',
+          tabBarIcon: ({ color }) => (
+            <Feather name="layout" size={20} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="roster"
+        options={{
+          title: 'Roster',
+          tabBarIcon: ({ color }) => (
+            <Feather name="users" size={20} color={color} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}

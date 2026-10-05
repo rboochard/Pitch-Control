@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Soccer Lineup Builder",
+    "slug": "soccer-lineup",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/soccer-tactics-icon-final.png",
+    "scheme": "soccer-lineup",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false
+    },
+    "splash": {
+      "image": "./assets/images/soccer-tactics-icon-final.png",
+      "backgroundColor": "#f3f5ed",
+      "resizeMode": "contain"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/soccer-tactics-icon-final.png",
+        "backgroundColor": "#f3f5ed"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

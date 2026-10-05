@@ -1,0 +1,532 @@
+import { Feather } from '@expo/vector-icons';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PlayerEditor } from '@/components/PlayerEditor';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+import {
+  CATEGORY_LABELS,
+  createPlayer,
+  getCategoryRatings,
+  getOverallRating,
+  type Player,
+  type RatingCategory,
+} from '@/data/squad';
+
+function getDisplayName(player: Player) {
+  return (
+    player.nickname ||
+    [player.firstName, player.lastName].filter(Boolean).join(' ') ||
+    'New player'
+  );
+}
+
+export default function RosterScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const {
+    players,
+    ready,
+    storageError,
+    addPlayer,
+    updatePlayer,
+    deletePlayer,
+  } = useSquad();
+  const [search, setSearch] = useState('');
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 100 : insets.bottom + 88;
+
+  const filteredPlayers = useMemo(() => {
+    const normalized = search.trim().toLowerCase();
+    return players
+      .filter((player) => {
+        const searchable = [
+          player.firstName,
+          player.lastName,
+          player.nickname,
+          player.jerseyNumber,
+        ]
+          .join(' ')
+          .toLowerCase();
+        return !normalized || searchable.includes(normalized);
+      })
+      .sort((a, b) => {
+        const numberA = Number(a.jerseyNumber);
+        const numberB = Number(b.jerseyNumber);
+        if (a.jerseyNumber && b.jerseyNumber && numberA !== numberB) {
+          return numberA - numberB;
+        }
+        return getDisplayName(a).localeCompare(getDisplayName(b));
+      });
+  }, [players, search]);
+
+  const openNewPlayer = () => {
+    setEditingPlayer(createPlayer());
+    setEditorOpen(true);
+  };
+
+  const closeEditor = () => setEditorOpen(false);
+
+  const savePlayer = (player: Player) => {
+    if (players.some((existing) => existing.id === player.id)) {
+      updatePlayer(player);
+    } else {
+      addPlayer(player);
+    }
+    setEditorOpen(false);
+  };
+
+  const removePlayer = (playerId: string) => {
+    deletePlayer(playerId);
+    setEditorOpen(false);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: colors.background }]}
+      behavior="padding"
+      keyboardVerticalOffset={0}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset + 16, paddingBottom: bottomInset },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.headingRow}>
+          <View style={styles.headingCopy}>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>
+              YOUR TEAM
+            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              Player roster
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              {players.length === 1 ? '1 player' : `${players.length} players`}
+              {' · '}
+              stored on this device
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add player"
+            onPress={openNewPlayer}
+            style={[styles.addButton, { backgroundColor: colors.primary }]}
+            testID="add-player"
+          >
+            <Feather name="plus" size={19} color={colors.primaryForeground} />
+            <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
+              Add player
+            </Text>
+          </Pressable>
+        </View>
+
+        <View
+          style={[
+            styles.searchField,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Feather name="search" size={17} color={colors.mutedForeground} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search your roster"
+            placeholderTextColor={colors.mutedForeground}
+            autoCapitalize="none"
+            returnKeyType="search"
+            style={[styles.searchInput, { color: colors.foreground }]}
+            testID="roster-search"
+          />
+          {search ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear roster search"
+              onPress={() => setSearch('')}
+              hitSlop={8}
+            >
+              <Feather name="x-circle" size={17} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {storageError ? (
+          <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
+            <Feather name="alert-circle" size={16} color={colors.destructive} />
+            <Text style={[styles.storageWarningText, { color: colors.foreground }]}>
+              {storageError}
+            </Text>
+          </View>
+        ) : null}
+
+        {!ready ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
+              Loading the saved roster
+            </Text>
+          </View>
+        ) : filteredPlayers.length ? (
+          <View style={styles.playerList}>
+            {filteredPlayers.map((player, index) => (
+              <PlayerCard
+                key={player.id}
+                player={player}
+                index={index}
+                onPress={() => {
+                  setEditingPlayer(player);
+                  setEditorOpen(true);
+                }}
+              />
+            ))}
+          </View>
+        ) : players.length === 0 ? (
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
+              <Feather name="users" size={22} color={colors.accentForeground} />
+            </View>
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+              Start with your players
+            </Text>
+            <Text style={[styles.emptyCopy, { color: colors.mutedForeground }]}>
+              Add names, positions, and ratings to build a roster you can use for
+              every lineup.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openNewPlayer}
+              style={[styles.emptyAction, { backgroundColor: colors.primary }]}
+              testID="empty-roster-add"
+            >
+              <Feather name="plus" size={17} color={colors.primaryForeground} />
+              <Text style={[styles.emptyActionText, { color: colors.primaryForeground }]}>
+                Add your first player
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.noResults,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Feather name="search" size={20} color={colors.mutedForeground} />
+            <Text style={[styles.noResultsText, { color: colors.mutedForeground }]}>
+              No players match “{search}”
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {editorOpen && editingPlayer ? (
+        <PlayerEditor
+          key={editingPlayer.id}
+          initialPlayer={
+            players.some((player) => player.id === editingPlayer.id)
+              ? editingPlayer
+              : null
+          }
+          players={players}
+          onClose={closeEditor}
+          onSave={savePlayer}
+          onDelete={
+            players.some((player) => player.id === editingPlayer.id)
+              ? removePlayer
+              : undefined
+          }
+        />
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+function PlayerCard({
+  player,
+  index,
+  onPress,
+}: {
+  player: Player;
+  index: number;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const overall = getOverallRating(player);
+  const categoryRatings = getCategoryRatings(player.ratings);
+  const displayName = getDisplayName(player);
+  const subtitle = [player.firstName, player.lastName].filter(Boolean).join(' ');
+  const positions = player.coachPositions.length
+    ? player.coachPositions
+    : player.preferredPositions;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.playerCard,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          opacity: pressed ? 0.88 : 1,
+          transform: [{ scale: pressed ? 0.99 : 1 }],
+        },
+      ]}
+      testID={`player-card-${player.id}`}
+    >
+      <View style={styles.playerTopRow}>
+        <View
+          style={[
+            styles.jerseyCircle,
+            { backgroundColor: player.goalkeeper ? colors.accent : colors.secondary },
+          ]}
+        >
+          <Text
+            style={[
+              styles.jerseyNumber,
+              { color: player.goalkeeper ? colors.accentForeground : colors.primary },
+            ]}
+          >
+            {player.jerseyNumber || '—'}
+          </Text>
+        </View>
+        <View style={styles.playerIdentity}>
+          <View style={styles.playerNameRow}>
+            <Text numberOfLines={1} style={[styles.playerName, { color: colors.foreground }]}>
+              {displayName}
+            </Text>
+            {player.goalkeeper ? (
+              <View style={[styles.goalkeeperTag, { backgroundColor: colors.accent }]}>
+                <Feather name="shield" size={10} color={colors.accentForeground} />
+                <Text style={[styles.goalkeeperTagText, { color: colors.accentForeground }]}>
+                  GK
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {subtitle && subtitle !== displayName ? (
+            <Text numberOfLines={1} style={[styles.playerSubtitle, { color: colors.mutedForeground }]}>
+              {subtitle}
+            </Text>
+          ) : (
+            <Text style={[styles.playerSubtitle, { color: colors.mutedForeground }]}>
+              {player.nickname ? 'Nickname' : 'Player profile'}
+            </Text>
+          )}
+        </View>
+        <View style={styles.playerRight}>
+          <Text style={[styles.overallValue, { color: colors.primary }]}>
+            {overall ?? '—'}
+          </Text>
+          <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>
+            BASE
+          </Text>
+        </View>
+        <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+      </View>
+
+      <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
+
+      <View style={styles.playerBottomRow}>
+        {positions.length ? (
+          <View style={styles.playerPositions}>
+            {positions.slice(0, 4).map((position) => (
+              <View
+                key={position}
+                style={[styles.positionBadge, { backgroundColor: colors.secondary }]}
+              >
+                <Text style={[styles.positionBadgeText, { color: colors.secondaryForeground }]}>
+                  {position}
+                </Text>
+              </View>
+            ))}
+            {positions.length > 4 ? (
+              <Text style={[styles.morePositions, { color: colors.mutedForeground }]}>
+                +{positions.length - 4}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <Text style={[styles.noPositions, { color: colors.mutedForeground }]}>
+            Positions not set
+          </Text>
+        )}
+        <View style={styles.ratingPeek}>
+          {(['physical', 'offense', 'defense'] as RatingCategory[]).map(
+            (category) => (
+              <Text
+                key={category}
+                style={[styles.ratingPeekItem, { color: colors.mutedForeground }]}
+              >
+                {CATEGORY_LABELS[category].slice(0, 3).toUpperCase()}{' '}
+                <Text style={[styles.ratingPeekNumber, { color: colors.foreground }]}>
+                  {categoryRatings[category] ?? '—'}
+                </Text>
+              </Text>
+            ),
+          )}
+        </View>
+      </View>
+      <View
+        style={[
+          styles.cardAccent,
+          { backgroundColor: index % 3 === 1 ? colors.lime : colors.primary },
+        ]}
+      />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: 17, gap: 15 },
+  headingRow: {
+    minHeight: 80,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headingCopy: { flex: 1 },
+  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.55, marginTop: 3 },
+  subtitle: { fontSize: 12, marginTop: 4 },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    height: 41,
+    borderRadius: 12,
+  },
+  addButtonText: { fontSize: 12, fontWeight: '700' },
+  searchField: {
+    height: 46,
+    borderWidth: 1,
+    borderRadius: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 13,
+  },
+  searchInput: { flex: 1, fontSize: 13, height: '100%' },
+  storageWarning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 11,
+    borderRadius: 11,
+  },
+  storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
+  loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
+  loadingText: { fontSize: 12 },
+  playerList: { gap: 10 },
+  playerCard: {
+    borderWidth: 1,
+    borderRadius: 17,
+    padding: 14,
+    overflow: 'hidden',
+  },
+  playerTopRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  jerseyCircle: {
+    width: 45,
+    height: 45,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  jerseyNumber: { fontSize: 16, fontWeight: '800' },
+  playerIdentity: { flex: 1 },
+  playerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  playerName: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
+  playerSubtitle: { fontSize: 11, marginTop: 3 },
+  goalkeeperTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  goalkeeperTagText: { fontSize: 8, fontWeight: '800' },
+  playerRight: { alignItems: 'center', minWidth: 33 },
+  overallValue: { fontSize: 18, fontWeight: '800' },
+  overallLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
+  playerDivider: { borderTopWidth: 1, marginVertical: 12 },
+  playerBottomRow: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  playerPositions: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  positionBadge: { paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6 },
+  positionBadgeText: { fontSize: 9, fontWeight: '700' },
+  morePositions: { fontSize: 10, fontWeight: '600' },
+  noPositions: { flex: 1, fontSize: 10 },
+  ratingPeek: { flexDirection: 'row', gap: 7 },
+  ratingPeekItem: { fontSize: 8, fontWeight: '700' },
+  ratingPeekNumber: { fontSize: 9, fontWeight: '800' },
+  cardAccent: {
+    position: 'absolute',
+    top: 15,
+    left: 0,
+    width: 3,
+    height: 26,
+    borderTopRightRadius: 3,
+    borderBottomRightRadius: 3,
+  },
+  emptyCard: {
+    minHeight: 265,
+    padding: 23,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: '800' },
+  emptyCopy: { fontSize: 12, lineHeight: 18, textAlign: 'center', maxWidth: 270, marginTop: 8 },
+  emptyAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    minHeight: 43,
+    paddingHorizontal: 15,
+    borderRadius: 12,
+    marginTop: 19,
+  },
+  emptyActionText: { fontSize: 12, fontWeight: '700' },
+  noResults: {
+    minHeight: 120,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+  },
+  noResultsText: { fontSize: 12 },
+});

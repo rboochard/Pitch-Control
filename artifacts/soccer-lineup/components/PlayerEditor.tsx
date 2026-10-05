@@ -1,0 +1,807 @@
+import { Feather } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { useColors } from '@/hooks/useColors';
+import {
+  CATEGORY_LABELS,
+  POSITION_OPTIONS,
+  RATING_ATTRIBUTES,
+  createPlayer,
+  getCategoryRatings,
+  type Player,
+  type PositionCode,
+  type RatingCategory,
+} from '@/data/squad';
+
+interface PlayerEditorProps {
+  initialPlayer: Player | null;
+  players: Player[];
+  onClose: () => void;
+  onSave: (player: Player) => void;
+  onDelete?: (playerId: string) => void;
+}
+
+function copyPlayer(player: Player | null): Player {
+  if (!player) return createPlayer();
+  return {
+    ...player,
+    preferredPositions: [...player.preferredPositions],
+    coachPositions: [...player.coachPositions],
+    ratings: { ...player.ratings },
+  };
+}
+
+export function PlayerEditor({
+  initialPlayer,
+  players,
+  onClose,
+  onSave,
+  onDelete,
+}: PlayerEditorProps) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
+  const [validationMessage, setValidationMessage] = useState<string | null>(
+    null,
+  );
+  const isEditing = initialPlayer !== null;
+  const categoryRatings = getCategoryRatings(player.ratings);
+
+  const update = (changes: Partial<Player>) => {
+    setPlayer((current) => ({ ...current, ...changes }));
+    setValidationMessage(null);
+  };
+
+  const togglePosition = (
+    list: 'preferredPositions' | 'coachPositions',
+    code: PositionCode,
+  ) => {
+    update({
+      [list]: player[list].includes(code)
+        ? player[list].filter((item) => item !== code)
+        : [...player[list], code],
+    });
+  };
+
+  const changeRating = (
+    key: keyof Player['ratings'],
+    direction: -1 | 1,
+  ) => {
+    const current = player.ratings[key];
+    const next = current === null ? (direction === 1 ? 50 : 49) : current + direction;
+    setPlayer((previous) => ({
+      ...previous,
+      ratings: {
+        ...previous.ratings,
+        [key]: Math.min(99, Math.max(1, next)),
+      },
+    }));
+  };
+
+  const markUnsure = (key: keyof Player['ratings']) => {
+    setPlayer((previous) => ({
+      ...previous,
+      ratings: { ...previous.ratings, [key]: null },
+    }));
+  };
+
+  const save = () => {
+    const firstName = player.firstName.trim();
+    const jerseyNumber = player.jerseyNumber.trim();
+    if (!firstName) {
+      setValidationMessage('Add a first name before saving this player.');
+      return;
+    }
+    if (jerseyNumber && !/^\d{1,2}$/.test(jerseyNumber)) {
+      setValidationMessage('Jersey number must be between 0 and 99.');
+      return;
+    }
+    if (
+      jerseyNumber &&
+      players.some(
+        (other) =>
+          other.id !== player.id &&
+          other.jerseyNumber.trim() === jerseyNumber,
+      )
+    ) {
+      setValidationMessage(`Jersey number ${jerseyNumber} is already in use.`);
+      return;
+    }
+    onSave({
+      ...player,
+      firstName,
+      lastName: player.lastName.trim(),
+      nickname: player.nickname.trim(),
+      jerseyNumber,
+    });
+  };
+
+  const confirmDelete = () => {
+    if (!onDelete) return;
+    Alert.alert(
+      'Remove player?',
+      `${player.nickname || player.firstName} will be removed from this roster and any saved lineup.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove player',
+          style: 'destructive',
+          onPress: () => onDelete(player.id),
+        },
+      ],
+    );
+  };
+
+  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+
+  return (
+    <Modal
+      visible
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={[styles.screen, { backgroundColor: colors.background }]}>
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: topInset + 8,
+              borderBottomColor: colors.border,
+              backgroundColor: colors.background,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close player editor"
+            onPress={onClose}
+            style={styles.iconButton}
+            testID="player-editor-close"
+          >
+            <Feather name="x" size={21} color={colors.foreground} />
+          </Pressable>
+          <View style={styles.headerTitle}>
+            <Text style={[styles.headerEyebrow, { color: colors.mutedForeground }]}>
+              {isEditing ? 'PLAYER PROFILE' : 'NEW PLAYER'}
+            </Text>
+            <Text style={[styles.headerName, { color: colors.foreground }]}>
+              {isEditing
+                ? player.nickname || player.firstName || 'Edit player'
+                : 'Add to roster'}
+            </Text>
+          </View>
+          {isEditing && onDelete ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete player"
+              onPress={confirmDelete}
+              style={styles.iconButton}
+              testID="player-delete"
+            >
+              <Feather name="trash-2" size={18} color={colors.destructive} />
+            </Pressable>
+          ) : (
+            <View style={styles.iconButton} />
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Save player"
+            onPress={save}
+            style={[styles.saveButton, { backgroundColor: colors.primary }]}
+            testID="player-save"
+          >
+            <Feather name="check" size={16} color={colors.primaryForeground} />
+            <Text style={[styles.saveLabel, { color: colors.primaryForeground }]}>
+              Save
+            </Text>
+          </Pressable>
+        </View>
+
+        <KeyboardAwareScrollViewCompat
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: Math.max(bottomInset + 30, 46) },
+          ]}
+          bottomOffset={24}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.intro}>
+            <Text style={[styles.pageTitle, { color: colors.foreground }]}>
+              Player details
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              Keep your roster and evaluations on this device.
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              BASIC INFO
+            </Text>
+            <View style={styles.nameRow}>
+              <View style={styles.nameField}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                  FIRST NAME
+                </Text>
+                <TextInput
+                  value={player.firstName}
+                  onChangeText={(firstName) => update({ firstName })}
+                  placeholder="First name"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.input,
+                    },
+                  ]}
+                  testID="player-first-name"
+                />
+              </View>
+              <View style={styles.nameField}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                  LAST NAME
+                </Text>
+                <TextInput
+                  value={player.lastName}
+                  onChangeText={(lastName) => update({ lastName })}
+                  placeholder="Last name"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.input,
+                    },
+                  ]}
+                  testID="player-last-name"
+                />
+              </View>
+            </View>
+            <View style={styles.nameRow}>
+              <View style={styles.nameField}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                  NICKNAME
+                </Text>
+                <TextInput
+                  value={player.nickname}
+                  onChangeText={(nickname) => update({ nickname })}
+                  placeholder="Optional"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.input,
+                    },
+                  ]}
+                  testID="player-nickname"
+                />
+              </View>
+              <View style={[styles.nameField, styles.numberField]}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                  JERSEY #
+                </Text>
+                <TextInput
+                  value={player.jerseyNumber}
+                  onChangeText={(jerseyNumber) =>
+                    update({ jerseyNumber: jerseyNumber.replace(/\D/g, '').slice(0, 2) })
+                  }
+                  placeholder="—"
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="number-pad"
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.input,
+                    },
+                  ]}
+                  testID="player-number"
+                />
+              </View>
+            </View>
+
+            <View
+              style={[
+                styles.goalkeeperRow,
+                { borderTopColor: colors.border },
+              ]}
+            >
+              <View style={[styles.goalkeeperIcon, { backgroundColor: colors.accent }]}>
+                <Feather name="shield" size={17} color={colors.accentForeground} />
+              </View>
+              <View style={styles.goalkeeperCopy}>
+                <Text style={[styles.goalkeeperTitle, { color: colors.foreground }]}>
+                  Goalkeeper
+                </Text>
+                <Text style={[styles.goalkeeperHint, { color: colors.mutedForeground }]}>
+                  Include in goalkeeper choices
+                </Text>
+              </View>
+              <Switch
+                value={player.goalkeeper}
+                onValueChange={(goalkeeper) => update({ goalkeeper })}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.card}
+                testID="player-goalkeeper"
+              />
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              POSITION FIT
+            </Text>
+            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+              Preferences and coach assessments are tracked separately.
+            </Text>
+            <PositionPicker
+              title="POSITIONS THEY LIKE"
+              selected={player.preferredPositions}
+              onToggle={(code) => togglePosition('preferredPositions', code)}
+            />
+            <View style={[styles.positionDivider, { borderTopColor: colors.border }]} />
+            <PositionPicker
+              title="POSITIONS COACH APPROVES"
+              selected={player.coachPositions}
+              onToggle={(code) => togglePosition('coachPositions', code)}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.ratingHeader}>
+              <View style={styles.ratingHeading}>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+                  PLAYER RATINGS
+                </Text>
+                <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+                  Rate each skill from 1–99, or mark it unsure.
+                </Text>
+              </View>
+              <View style={[styles.ratingScale, { backgroundColor: colors.accent }]}>
+                <Text style={[styles.scaleText, { color: colors.accentForeground }]}>
+                  FC style
+                </Text>
+              </View>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.summaryRow}
+            >
+              {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
+                .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
+                .map((category) => (
+                  <View
+                    key={category}
+                    style={[
+                      styles.summaryCard,
+                      { backgroundColor: colors.secondary },
+                    ]}
+                  >
+                    <Text style={[styles.summaryValue, { color: colors.primary }]}>
+                      {categoryRatings[category] ?? '—'}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.summaryLabel, { color: colors.mutedForeground }]}
+                    >
+                      {CATEGORY_LABELS[category]}
+                    </Text>
+                  </View>
+                ))}
+            </ScrollView>
+
+            {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
+              .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
+              .map((category) => (
+                <View
+                  key={category}
+                  style={[styles.ratingGroup, { borderTopColor: colors.border }]}
+                >
+                  <View style={styles.categoryHeader}>
+                    <Text style={[styles.categoryName, { color: colors.foreground }]}>
+                      {CATEGORY_LABELS[category]}
+                    </Text>
+                    <Text style={[styles.categoryAverage, { color: colors.primary }]}>
+                      {categoryRatings[category] === null
+                        ? 'No ratings yet'
+                        : `Base ${categoryRatings[category]}`}
+                    </Text>
+                  </View>
+                  {RATING_ATTRIBUTES[category].map(({ key, label }) => (
+                    <View key={key} style={styles.attributeRow}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.attributeLabel, { color: colors.foreground }]}
+                      >
+                        {label}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Lower ${label} rating`}
+                        onPress={() => changeRating(key, -1)}
+                        style={[
+                          styles.stepButton,
+                          {
+                            backgroundColor: colors.secondary,
+                            opacity: player.ratings[key] === 1 ? 0.45 : 1,
+                          },
+                        ]}
+                        disabled={player.ratings[key] === 1}
+                        testID={`rating-minus-${key}`}
+                      >
+                        <Feather name="minus" size={14} color={colors.foreground} />
+                      </Pressable>
+                      <View
+                        style={[
+                          styles.ratingValue,
+                          {
+                            backgroundColor:
+                              player.ratings[key] === null
+                                ? colors.muted
+                                : colors.accent,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.ratingValueText,
+                            {
+                              color:
+                                player.ratings[key] === null
+                                  ? colors.mutedForeground
+                                  : colors.accentForeground,
+                            },
+                          ]}
+                        >
+                          {player.ratings[key] ?? '?'}
+                        </Text>
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Raise ${label} rating`}
+                        onPress={() => changeRating(key, 1)}
+                        style={[
+                          styles.stepButton,
+                          {
+                            backgroundColor: colors.secondary,
+                            opacity: player.ratings[key] === 99 ? 0.45 : 1,
+                          },
+                        ]}
+                        disabled={player.ratings[key] === 99}
+                        testID={`rating-plus-${key}`}
+                      >
+                        <Feather name="plus" size={14} color={colors.foreground} />
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Mark ${label} as unsure`}
+                        onPress={() => markUnsure(key)}
+                        style={[
+                          styles.unsureButton,
+                          {
+                            backgroundColor:
+                              player.ratings[key] === null
+                                ? colors.secondary
+                                : colors.background,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                        testID={`rating-unsure-${key}`}
+                      >
+                        <Text
+                          style={[
+                            styles.unsureText,
+                            {
+                              color:
+                                player.ratings[key] === null
+                                  ? colors.primary
+                                  : colors.mutedForeground,
+                            },
+                          ]}
+                        >
+                          Unsure
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ))}
+          </View>
+
+          {validationMessage ? (
+            <View
+              style={[
+                styles.validation,
+                { backgroundColor: colors.warningSurface },
+              ]}
+            >
+              <Feather name="alert-circle" size={16} color={colors.destructive} />
+              <Text style={[styles.validationText, { color: colors.foreground }]}>
+                {validationMessage}
+              </Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={save}
+            style={[styles.bottomSave, { backgroundColor: colors.primary }]}
+            testID="player-save-bottom"
+          >
+            <Feather name="check" size={17} color={colors.primaryForeground} />
+            <Text style={[styles.bottomSaveText, { color: colors.primaryForeground }]}>
+              Save player
+            </Text>
+          </Pressable>
+        </KeyboardAwareScrollViewCompat>
+      </View>
+    </Modal>
+  );
+}
+
+function PositionPicker({
+  title,
+  selected,
+  onToggle,
+}: {
+  title: string;
+  selected: PositionCode[];
+  onToggle: (code: PositionCode) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={styles.positionSection}>
+      <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+        {title}
+      </Text>
+      <View style={styles.positionGrid}>
+        {POSITION_OPTIONS.filter(({ code }) => code !== 'GK').map(
+          ({ code, label }) => {
+            const isSelected = selected.includes(code);
+            return (
+              <Pressable
+                key={code}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isSelected }}
+                onPress={() => onToggle(code)}
+                style={[
+                  styles.positionChip,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.primary
+                      : colors.background,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`${title.toLowerCase().replaceAll(' ', '-')}-${code}`}
+              >
+                <Text
+                  style={[
+                    styles.positionCode,
+                    { color: isSelected ? colors.primaryForeground : colors.foreground },
+                  ]}
+                >
+                  {code}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.positionLabel,
+                    {
+                      color: isSelected
+                        ? colors.primaryForeground
+                        : colors.mutedForeground,
+                    },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          },
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  iconButton: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: { flex: 1 },
+  headerEyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 1.35 },
+  headerName: { fontSize: 16, fontWeight: '700', marginTop: 2 },
+  saveButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 11,
+  },
+  saveLabel: { fontSize: 13, fontWeight: '700' },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 17, paddingTop: 22, gap: 14 },
+  intro: { paddingHorizontal: 2, paddingBottom: 2 },
+  pageTitle: { fontSize: 25, fontWeight: '700', letterSpacing: -0.5 },
+  subtitle: { fontSize: 13, marginTop: 5 },
+  card: { borderRadius: 19, borderWidth: 1, padding: 17 },
+  sectionTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 1.15 },
+  nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
+  nameField: { flex: 1 },
+  numberField: { flex: 0.56 },
+  fieldLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.9 },
+  input: {
+    height: 46,
+    borderWidth: 1,
+    borderRadius: 11,
+    paddingHorizontal: 12,
+    marginTop: 6,
+    fontSize: 14,
+  },
+  goalkeeperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    gap: 11,
+  },
+  goalkeeperIcon: {
+    width: 35,
+    height: 35,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  goalkeeperCopy: { flex: 1 },
+  goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
+  goalkeeperHint: { fontSize: 11, marginTop: 3 },
+  helper: { fontSize: 12, lineHeight: 17, marginTop: 5 },
+  positionSection: { marginTop: 16 },
+  positionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 9 },
+  positionChip: {
+    width: '30%',
+    minHeight: 49,
+    borderWidth: 1,
+    borderRadius: 11,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  positionCode: { fontSize: 12, fontWeight: '800', letterSpacing: 0.2 },
+  positionLabel: { fontSize: 8, marginTop: 2, textAlign: 'center' },
+  positionDivider: { borderTopWidth: 1, marginTop: 18 },
+  ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ratingHeading: { flex: 1 },
+  ratingScale: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 },
+  scaleText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  summaryRow: { gap: 8, paddingTop: 15, paddingBottom: 3 },
+  summaryCard: {
+    width: 81,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  summaryValue: { fontSize: 20, fontWeight: '800' },
+  summaryLabel: { fontSize: 9, marginTop: 3, textTransform: 'uppercase' },
+  ratingGroup: { borderTopWidth: 1, marginTop: 16, paddingTop: 14 },
+  categoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 9,
+  },
+  categoryName: { fontSize: 14, fontWeight: '700' },
+  categoryAverage: { fontSize: 11, fontWeight: '700' },
+  attributeRow: {
+    minHeight: 41,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  attributeLabel: { flex: 1, fontSize: 12, fontWeight: '500', paddingRight: 4 },
+  stepButton: {
+    width: 29,
+    height: 29,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingValue: {
+    minWidth: 34,
+    height: 29,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingValueText: { fontSize: 12, fontWeight: '800' },
+  unsureButton: {
+    minWidth: 49,
+    height: 27,
+    paddingHorizontal: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unsureText: { fontSize: 8, fontWeight: '700' },
+  validation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 11,
+  },
+  validationText: { flex: 1, fontSize: 12, lineHeight: 17 },
+  bottomSave: {
+    minHeight: 50,
+    borderRadius: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  bottomSaveText: { fontSize: 14, fontWeight: '700' },
+});
