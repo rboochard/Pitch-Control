@@ -59,6 +59,33 @@ const colors = {
     warningSurface: '#fff2da',
   },
 
+  dark: {
+    text: '#f0f4ed',
+    tint: '#8dcc9e',
+    background: '#111b15',
+    foreground: '#f0f4ed',
+    card: '#1b2a20',
+    cardForeground: '#f0f4ed',
+    primary: '#81c997',
+    primaryForeground: '#102117',
+    secondary: '#26372b',
+    secondaryForeground: '#d8e8dc',
+    muted: '#26332a',
+    mutedForeground: '#a2b1a5',
+    accent: '#d9ef80',
+    accentForeground: '#1c3627',
+    destructive: '#ff827a',
+    destructiveForeground: '#231211',
+    border: '#394b3d',
+    input: '#405343',
+    pitch: '#214c34',
+    pitchLine: '#79a984',
+    pitchText: '#f6faed',
+    lime: '#d9ef80',
+    warmSurface: '#1c261d',
+    warningSurface: '#49371f',
+  },
+
   // Border radius (in px). Sync from the sibling web artifact's --radius
   // CSS variable. This value applies to cards, buttons, inputs, and modals.
   radius: 16,

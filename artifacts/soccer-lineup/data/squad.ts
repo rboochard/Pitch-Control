@@ -64,6 +64,9 @@ export const RATING_ATTRIBUTES = {
     { key: 'longPassing', label: 'Long passing' },
     { key: 'crossing', label: 'Crossing' },
     { key: 'firstTouch', label: 'First touch' },
+    { key: 'cornerKicks', label: 'Corner kicks' },
+    { key: 'freeKicks', label: 'Free kicks' },
+    { key: 'throwIns', label: 'Throw-ins' },
   ],
   mental: [
     { key: 'vision', label: 'Vision' },

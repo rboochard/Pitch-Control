@@ -641,7 +641,7 @@ function PlayerCard({
             {overall ?? '—'}
           </Text>
           <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>
-            BASE
+              OVR
           </Text>
         </View>
         <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
