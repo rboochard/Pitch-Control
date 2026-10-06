@@ -1,14 +1,15 @@
 {
   "expo": {
-    "name": "Soccer Lineup Builder",
-    "slug": "soccer-lineup",
+    "name": "Pitch Control",
+    "slug": "pitchcontrol",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/soccer-tactics-icon-final.png",
-    "scheme": "soccer-lineup",
+    "scheme": "pitchcontrol",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.pitchcontrol.app"
     },
     "splash": {
       "image": "./assets/images/soccer-tactics-icon-final.png",
@@ -19,7 +20,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/soccer-tactics-icon-final.png",
         "backgroundColor": "#f3f5ed"
-      }
+      },
+      "package": "com.pitchcontrol.app"
     },
     "web": {
       "favicon": "./assets/images/icon.png"
