@@ -1,0 +1,65 @@
+import { FORMATIONS, type Player } from './squad';
+
+export interface LineupState {
+  formationId: string;
+  assignments: Record<string, string | null>;
+  keeperAtTop: boolean;
+}
+
+export interface SavedLineup extends LineupState {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+
+export function normalizeLineup(value: unknown, players: Player[]): LineupState {
+  const record = (value && typeof value === 'object' ? value : {}) as Partial<LineupState>;
+  const formation = FORMATIONS.find((item) => item.id === record.formationId) ?? FORMATIONS[0];
+  const allowedSlots = new Set(formation.rows.flatMap((row) => row.slots.map((slot) => slot.id)));
+  const playerIds = new Set(players.map((player) => player.id));
+  const used = new Set<string>();
+  const assignments: Record<string, string | null> = {};
+  const raw = record.assignments && typeof record.assignments === 'object' ? record.assignments : {};
+  for (const [slot, playerId] of Object.entries(raw)) {
+    if (!allowedSlots.has(slot)) continue;
+    if (playerId === null) assignments[slot] = null;
+    else if (typeof playerId === 'string' && playerIds.has(playerId) && !used.has(playerId)) {
+      assignments[slot] = playerId;
+      used.add(playerId);
+    }
+  }
+  return { formationId: formation.id, assignments, keeperAtTop: record.keeperAtTop === true };
+}
+
+export function normalizeSavedLineups(
+  value: unknown, players: Player[], current: LineupState,
+): SavedLineup[] {
+  // Old team data had one lineup. Keep it as a named snapshot without discarding the draft.
+  if (!Array.isArray(value)) {
+    return [{ ...current, id: 'lineup_initial', name: 'Current lineup', updatedAt: '' }];
+  }
+  const seen = new Set<string>();
+  return value.flatMap((candidate): SavedLineup[] => {
+    if (!candidate || typeof candidate !== 'object') return [];
+    const record = candidate as Partial<SavedLineup>;
+    if (typeof record.id !== 'string' || !record.id || seen.has(record.id) ||
+      typeof record.name !== 'string' || !record.name.trim()) return [];
+    seen.add(record.id);
+    return [{
+      ...normalizeLineup(record, players),
+      id: record.id,
+      name: record.name.trim(),
+      updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : '',
+    }];
+  });
+}
+
+export function lineupMatches(a: LineupState, b: LineupState): boolean {
+  if (a.formationId !== b.formationId || a.keeperAtTop !== b.keeperAtTop) return false;
+  const slots = new Set([...Object.keys(a.assignments), ...Object.keys(b.assignments)]);
+  return [...slots].every((slot) => (a.assignments[slot] ?? null) === (b.assignments[slot] ?? null));
+}
+
+export function pruneSavedLineups(lineups: SavedLineup[], players: Player[]): SavedLineup[] {
+  return lineups.map((lineup) => ({ ...lineup, ...normalizeLineup(lineup, players) }));
+}

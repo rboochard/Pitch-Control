@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
+import { LineupManager } from '@/components/LineupManager';
 import {
   ActivityIndicator,
   Modal,
@@ -131,6 +132,8 @@ export default function LineupScreen() {
             </Text>
           </View>
         </View>
+
+        <LineupManager key={activeTeamId ?? 'current-team'} />
 
         <View style={styles.formationHeading}>
           <View>

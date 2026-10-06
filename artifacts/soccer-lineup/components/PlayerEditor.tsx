@@ -136,9 +136,15 @@ export function PlayerEditor({
 
   const confirmDelete = () => {
     if (!onDelete) return;
+    if (Platform.OS === 'web') {
+      if (window.confirm(
+        `Remove player?\n${player.nickname || player.firstName} will be removed from this roster and all its saved lineups.`,
+      )) onDelete(player.id);
+      return;
+    }
     Alert.alert(
       'Remove player?',
-      `${player.nickname || player.firstName} will be removed from this roster and any saved lineup.`,
+      `${player.nickname || player.firstName} will be removed from this roster and all its saved lineups.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {

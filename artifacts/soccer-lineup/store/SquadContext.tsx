@@ -19,13 +19,16 @@ import {
   type PositionCode,
   type PlayerRatings,
 } from '@/data/squad';
+import {
+  normalizeLineup, normalizeSavedLineups, pruneSavedLineups,
+  type LineupState, type SavedLineup,
+} from '@/data/lineups';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
-interface SquadSnapshot {
+interface SquadSnapshot extends LineupState {
   players: Player[];
-  formationId: string;
-  assignments: Record<string, string | null>;
-  keeperAtTop: boolean;
+  savedLineups: SavedLineup[];
+  activeLineupId: string | null;
 }
 interface SavedTeam extends SquadSnapshot {
   id: string;
@@ -55,6 +58,9 @@ interface SquadContextValue extends SquadData {
   saveTeam: (name: string, empty?: boolean) => string | null;
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
+  saveLineup: (name: string, lineupId?: string) => string | null;
+  loadLineup: (lineupId: string) => void;
+  deleteLineup: (lineupId: string) => void;
   transferPlayer: (
     playerId: string,
     targetTeamId: string,
@@ -68,6 +74,8 @@ const INITIAL_DATA: SquadData = {
   keeperAtTop: false,
   savedTeams: [],
   activeTeamId: null,
+  savedLineups: [],
+  activeLineupId: null,
   darkMode: true,
   appearanceVersion: 1,
 };
@@ -128,38 +136,16 @@ function normalizeSnapshot(value: unknown): SquadSnapshot | null {
   const players = Array.isArray(record.players)
     ? record.players.map(normalizePlayer).filter((player): player is Player => player !== null)
     : [];
-  const formationId = FORMATIONS.some((item) => item.id === record.formationId)
-    ? record.formationId!
-    : INITIAL_DATA.formationId;
-  const formation = FORMATIONS.find((item) => item.id === formationId)!;
-  const playerIds = new Set(players.map((player) => player.id));
-  const usedPlayerIds = new Set<string>();
-  const allowedSlots = new Set(
-    formation.rows.flatMap((row) => row.slots.map((slot) => slot.id)),
-  );
-  const rawAssignments =
-    record.assignments && typeof record.assignments === 'object'
-      ? record.assignments
-      : {};
-  const assignments: Record<string, string | null> = {};
-  for (const [slotId, playerId] of Object.entries(rawAssignments)) {
-    if (!allowedSlots.has(slotId)) continue;
-    if (playerId === null) {
-      assignments[slotId] = null;
-    } else if (
-      typeof playerId === 'string' &&
-      playerIds.has(playerId) &&
-      !usedPlayerIds.has(playerId)
-    ) {
-      assignments[slotId] = playerId;
-      usedPlayerIds.add(playerId);
-    }
-  }
+  const current = normalizeLineup(record, players);
+  const savedLineups = normalizeSavedLineups(record.savedLineups, players, current);
+  const activeLineupId = savedLineups.some((lineup) => lineup.id === record.activeLineupId)
+    ? record.activeLineupId!
+    : !Array.isArray(record.savedLineups) ? savedLineups[0]?.id ?? null : null;
   return {
     players,
-    formationId,
-    assignments,
-    keeperAtTop: record.keeperAtTop === true,
+    ...current,
+    savedLineups,
+    activeLineupId,
   };
 }
 
@@ -218,6 +204,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           formationId: INITIAL_DATA.formationId,
           assignments: {},
           keeperAtTop: INITIAL_DATA.keeperAtTop,
+          savedLineups: [],
+          activeLineupId: null,
         };
         // Apply the new dark default once to older installations.
         // Subsequent explicit light/dark choices remain saved.
@@ -269,6 +257,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     formationId: source.formationId,
     assignments: source.assignments,
     keeperAtTop: source.keeperAtTop,
+    savedLineups: source.savedLineups,
+    activeLineupId: source.activeLineupId,
   });
   const saveActiveTeamSnapshot = (next: SquadData): SquadData => {
     if (!next.activeTeamId) return next;
@@ -284,7 +274,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   };
   const updateSquad = (update: (previous: SquadData) => SquadData) => {
     beginEdit();
-    setData((previous) => saveActiveTeamSnapshot(update(previous)));
+    setData((previous) => {
+      const next = update(previous);
+      return saveActiveTeamSnapshot({
+        ...next,
+        savedLineups: pruneSavedLineups(next.savedLineups, next.players),
+      });
+    });
   };
   const clearPlayerFromAssignments = (
     assignments: Record<string, string | null>,
@@ -368,6 +364,48 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({ ...previous, darkMode }));
   };
 
+  const saveLineup = (rawName: string, lineupId?: string): string | null => {
+    const name = rawName.trim();
+    if (!name) return 'Enter a lineup name first.';
+    if (name.length > 36) return 'Lineup names can be at most 36 characters.';
+    if (lineupId && !data.savedLineups.some((lineup) => lineup.id === lineupId)) {
+      return 'This saved lineup could not be found.';
+    }
+    if (data.savedLineups.some((lineup) =>
+      lineup.id !== lineupId && lineup.name.toLowerCase() === name.toLowerCase())) {
+      return 'This team already has a lineup with that name.';
+    }
+    const id = lineupId ?? `lineup_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    updateSquad((previous) => {
+      const lineup: SavedLineup = {
+        ...normalizeLineup(previous, previous.players),
+        id, name, updatedAt: new Date().toISOString(),
+      };
+      return {
+        ...previous,
+        activeLineupId: id,
+        savedLineups: lineupId
+          ? previous.savedLineups.map((saved) => saved.id === id ? lineup : saved)
+          : [...previous.savedLineups, lineup],
+      };
+    });
+    return null;
+  };
+  const loadLineup = (lineupId: string) => {
+    updateSquad((previous) => {
+      const lineup = previous.savedLineups.find((saved) => saved.id === lineupId);
+      if (!lineup) return previous;
+      return { ...previous, ...normalizeLineup(lineup, previous.players), activeLineupId: lineupId };
+    });
+  };
+  const deleteLineup = (lineupId: string) => {
+    updateSquad((previous) => ({
+      ...previous,
+      savedLineups: previous.savedLineups.filter((saved) => saved.id !== lineupId),
+      activeLineupId: previous.activeLineupId === lineupId ? null : previous.activeLineupId,
+    }));
+  };
+
   const saveTeam = (rawName: string, empty = false): string | null => {
     const name = rawName.trim();
     if (empty && !data.activeTeamId && data.players.length) {
@@ -383,7 +421,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => {
       const team: SavedTeam = {
         ...(empty
-          ? { players: [], formationId: '4-3-3', assignments: {}, keeperAtTop: false }
+          ? {
+              players: [], formationId: '4-3-3', assignments: {}, keeperAtTop: false,
+              savedLineups: [], activeLineupId: null,
+            }
           : snapshotOf(previous)),
         id,
         name,
@@ -456,15 +497,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               ...snapshotOf(previous),
               players: previous.players.filter((player) => player.id !== playerId),
               assignments: clearPlayerFromAssignments(previous.assignments, playerId),
+              savedLineups: pruneSavedLineups(
+                previous.savedLineups, previous.players.filter((player) => player.id !== playerId),
+              ),
             }
           : snapshotOf(previous);
       return {
         ...previous,
         ...(mode === 'move'
-          ? {
-              players: sourceSnapshot.players,
-              assignments: sourceSnapshot.assignments,
-            }
+           ? sourceSnapshot
           : {}),
         savedTeams: previous.savedTeams.map((team) => {
           if (team.id === targetTeamId) {
@@ -508,6 +549,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       saveTeam,
       loadTeam,
       deleteTeam,
+      saveLineup,
+      loadLineup,
+      deleteLineup,
       transferPlayer,
     }),
     [data, ready, storageError, formation],
