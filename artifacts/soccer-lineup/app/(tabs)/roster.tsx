@@ -17,6 +17,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
+import { TeamManager } from '@/components/TeamManager';
+import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
@@ -53,6 +55,7 @@ export default function RosterScreen() {
   const [search, setSearch] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
   const [csvBusy, setCsvBusy] = useState(false);
   const [transferNotice, setTransferNotice] = useState<{
     kind: 'success' | 'error';
@@ -261,6 +264,8 @@ export default function RosterScreen() {
           </Pressable>
         </View>
 
+        {ready ? <TeamManager /> : null}
+
         <View
           style={[
             styles.searchField,
@@ -379,6 +384,7 @@ export default function RosterScreen() {
         ) : filteredPlayers.length ? (
           <View style={styles.playerList}>
             {filteredPlayers.map((player, index) => (
+              <View key={player.id}>
               <PlayerCard
                 key={player.id}
                 player={player}
@@ -388,6 +394,14 @@ export default function RosterScreen() {
                   setEditorOpen(true);
                 }}
               />
+              <Pressable accessibilityRole="button" accessibilityLabel={`Copy or move ${getDisplayName(player)} to another team`}
+                onPress={() => setTransferringPlayer(player)}
+                style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 }}
+                testID={`transfer-player-${player.id}`}>
+                <Feather name="repeat" size={14} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>Copy or move to team</Text>
+              </Pressable>
+              </View>
             ))}
           </View>
         ) : players.length === 0 ? (
@@ -464,6 +478,14 @@ export default function RosterScreen() {
           setImportIssue(null);
         }}
       />
+      {transferringPlayer ? (
+        <PlayerTransferModal
+          key={transferringPlayer.id}
+          player={transferringPlayer}
+          onClose={() => setTransferringPlayer(null)}
+          onTransferred={(text) => setTransferNotice({ kind: 'success', text })}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

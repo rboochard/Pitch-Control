@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -21,6 +22,7 @@ import {
   RATING_ATTRIBUTES,
   createPlayer,
   getCategoryRatings,
+  type AttributeKey,
   type Player,
   type PositionCode,
   type RatingCategory,
@@ -81,7 +83,7 @@ export function PlayerEditor({
     direction: -1 | 1,
   ) => {
     const current = player.ratings[key];
-    const next = current === null ? (direction === 1 ? 50 : 49) : current + direction;
+    const next = current === null ? 50 : current + direction * 5;
     setPlayer((previous) => ({
       ...previous,
       ratings: {
@@ -391,7 +393,7 @@ export function PlayerEditor({
                   PLAYER RATINGS
                 </Text>
                 <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-                  Rate each skill from 1–99, or mark it unsure.
+                  Slide in 5-point steps or type an exact rating from 1–99. Use Unsure for unknown skills.
                 </Text>
               </View>
             </View>
@@ -438,11 +440,12 @@ export function PlayerEditor({
                     <Text style={[styles.categoryAverage, { color: colors.primary }]}>
                       {categoryRatings[category] === null
                         ? 'No ratings yet'
-                        : `Base ${categoryRatings[category]}`}
+                        : `Average ${categoryRatings[category]}`}
                     </Text>
                   </View>
                   {RATING_ATTRIBUTES[category].map(({ key, label }) => (
-                    <View key={key} style={styles.attributeRow}>
+                    <View key={key}>
+                    <View style={styles.attributeRow}>
                       <Text
                         numberOfLines={1}
                         style={[styles.attributeLabel, { color: colors.foreground }]}
@@ -465,31 +468,36 @@ export function PlayerEditor({
                       >
                         <Feather name="minus" size={14} color={colors.foreground} />
                       </Pressable>
-                      <View
+                      <TextInput
+                        accessibilityLabel={`${label} rating`}
+                        keyboardType="number-pad"
+                        maxLength={2}
+                        value={player.ratings[key] === null ? '' : String(player.ratings[key])}
+                        placeholder="?"
+                        placeholderTextColor={colors.mutedForeground}
+                        onChangeText={(text) => {
+                          if (!/^\d{0,2}$/.test(text)) return;
+                          const value = text ? Number(text) : null;
+                          if (value === 0) return;
+                          setPlayer((previous) => ({
+                            ...previous,
+                            ratings: { ...previous.ratings, [key]: value },
+                          }));
+                        }}
+                        testID={`rating-input-${key}`}
                         style={[
                           styles.ratingValue,
+                          styles.ratingValueText,
                           {
+                            textAlign: 'center',
+                            color: colors.foreground,
                             backgroundColor:
                               player.ratings[key] === null
                                 ? colors.muted
                                 : colors.accent,
                           },
                         ]}
-                      >
-                        <Text
-                          style={[
-                            styles.ratingValueText,
-                            {
-                              color:
-                                player.ratings[key] === null
-                                  ? colors.mutedForeground
-                                  : colors.accentForeground,
-                            },
-                          ]}
-                        >
-                          {player.ratings[key] ?? '?'}
-                        </Text>
-                      </View>
+                      />
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Raise ${label} rating`}
@@ -537,6 +545,16 @@ export function PlayerEditor({
                         </Text>
                       </Pressable>
                     </View>
+                    <RatingSlider
+                      ratingKey={key}
+                      label={label}
+                      value={player.ratings[key]}
+                      onChange={(value) => setPlayer((previous) => ({
+                        ...previous,
+                        ratings: { ...previous.ratings, [key]: value },
+                      }))}
+                    />
+                    </View>
                   ))}
                 </View>
               ))}
@@ -570,6 +588,52 @@ export function PlayerEditor({
         </KeyboardAwareScrollViewCompat>
       </View>
     </Modal>
+  );
+}
+
+function RatingSlider({
+  ratingKey, label, value, onChange,
+}: {
+  ratingKey: AttributeKey;
+  label: string;
+  value: number | null;
+  onChange: (value: number) => void;
+}) {
+  const colors = useColors();
+  const width = React.useRef(1);
+  const callback = React.useRef(onChange);
+  callback.current = onChange;
+  const responder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (event) => {
+      const score = Math.round(event.nativeEvent.locationX / width.current * 20) * 5;
+      callback.current(Math.max(1, Math.min(99, score)));
+    },
+    onPanResponderMove: (event) => {
+      const score = Math.round(event.nativeEvent.locationX / width.current * 20) * 5;
+      callback.current(Math.max(1, Math.min(99, score)));
+    },
+  }), []);
+  return (
+    <View
+      {...responder.panHandlers}
+      onLayout={(event) => { width.current = event.nativeEvent.layout.width; }}
+      accessibilityRole="adjustable"
+      accessibilityLabel={`${label} slider, five-point steps`}
+      accessibilityValue={{ min: 1, max: 99, now: value ?? 50 }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) => onChange(Math.max(1, Math.min(99,
+        (value ?? 50) + (event.nativeEvent.actionName === 'increment' ? 5 : -5),
+      )))}
+      style={{ height: 32, justifyContent: 'center', marginBottom: 8 }}
+      testID={`rating-slider-${ratingKey}`}
+    >
+      <View pointerEvents="none" style={{ height: 5, borderRadius: 5, backgroundColor: colors.secondary }}>
+        <View style={{ height: 5, width: `${value ?? 50}%`, borderRadius: 5, backgroundColor: value === null ? colors.mutedForeground : colors.primary }} />
+        <View style={{ position: 'absolute', left: `${value ?? 50}%`, marginLeft: -8, top: -5, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.primary }} />
+      </View>
+    </View>
   );
 }
 

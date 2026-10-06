@@ -1,0 +1,116 @@
+import React, { useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+
+export function TeamManager() {
+  const colors = useColors();
+  const { players, savedTeams, activeTeamId, darkMode, saveTeam, loadTeam, deleteTeam, setDarkMode } = useSquad();
+  const [name, setName] = useState('');
+  const [issue, setIssue] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+  const confirm = (title: string, message: string, action: () => void) => {
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}\n${message}`)) action();
+    } else {
+      Alert.alert(title, message, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Confirm', onPress: action },
+      ]);
+    }
+  };
+  const save = (empty = false) => {
+    const error = saveTeam(name, empty);
+    setIssue(error);
+    if (!error) setName('');
+  };
+  return (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.row} testID="team-manager-toggle">
+        <Feather name="folder" size={18} color={colors.primary} />
+        <View style={styles.copy}>
+          <Text style={[styles.title, { color: colors.foreground }]}>{activeTeam?.name ?? 'Current team'}</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+            {activeTeam ? 'Changes save automatically' : 'Save as a named team'} · {savedTeams.length} saved
+          </Text>
+        </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {expanded ? (
+        <View style={styles.details}>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+            Save a copy of the current roster, formation, and lineup as a new team.
+          </Text>
+          <View style={styles.row}>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder="New team name"
+              placeholderTextColor={colors.mutedForeground}
+              maxLength={36}
+              returnKeyType="done"
+              onSubmitEditing={() => save()}
+              style={[styles.input, { color: colors.foreground, borderColor: colors.border }]}
+              testID="team-name-input"
+            />
+            <Pressable accessibilityRole="button" accessibilityLabel="Save as new team" onPress={() => save()}
+              style={[styles.save, { backgroundColor: colors.primary }]} testID="save-team">
+              <Feather name="save" size={17} color={colors.primaryForeground} />
+            </Pressable>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => save(true)} testID="create-empty-team">
+            <Text style={[styles.title, { color: colors.primary }]}>Create an empty team with this name</Text>
+          </Pressable>
+          {issue ? <Text style={[styles.hint, { color: colors.destructive }]}>{issue}</Text> : null}
+          <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
+            {savedTeams.map((team) => (
+              <View key={team.id} style={[styles.teamRow, { borderTopColor: colors.border }]}>
+                <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${team.id}`}
+                  onPress={() => {
+                    if (!activeTeamId && players.length > 0) {
+                      confirm('Switch teams?', 'Your unnamed roster will be replaced. Save it as a named team first if you want to keep it.', () => loadTeam(team.id));
+                    } else {
+                      loadTeam(team.id);
+                    }
+                  }}>
+                  <Text style={[styles.title, { color: team.id === activeTeamId ? colors.primary : colors.foreground }]}>
+                    {team.name}{team.id === activeTeamId ? ' · Open' : ''}
+                  </Text>
+                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                    {team.players.length} players · {team.formationId}
+                  </Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${team.name}`}
+                  style={styles.icon} testID={`delete-team-${team.id}`}
+                  onPress={() => confirm('Delete saved team?', `${team.name} will be removed from saved teams. Other teams will not be changed.`, () => deleteTeam(team.id))}>
+                  <Feather name="trash-2" size={16} color={colors.destructive} />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      <View style={[styles.appearance, { borderTopColor: colors.border }]}>
+        <Feather name="moon" size={16} color={colors.mutedForeground} />
+        <Text style={[styles.copy, styles.title, { color: colors.foreground }]}>Dark mode</Text>
+        <Switch value={darkMode} onValueChange={setDarkMode} trackColor={{ false: colors.muted, true: colors.primary }} testID="dark-mode-toggle" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderWidth: 1, borderRadius: 15, padding: 13, gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  copy: { flex: 1 },
+  title: { fontSize: 13, fontWeight: '700' },
+  hint: { fontSize: 11, lineHeight: 16, marginTop: 3 },
+  details: { gap: 10 },
+  input: { flex: 1, height: 42, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 13 },
+  save: { width: 42, height: 42, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  teamRow: { borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11 },
+  icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  appearance: { borderTopWidth: 1, paddingTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+});

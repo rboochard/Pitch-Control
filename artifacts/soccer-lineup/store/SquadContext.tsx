@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import React, {
   createContext,
   useContext,
@@ -13,7 +13,6 @@ import {
   EMPTY_RATINGS,
   FORMATIONS,
   RATING_ATTRIBUTES,
-  createPlayer,
   type AttributeKey,
   type Formation,
   type Player,
@@ -52,7 +51,7 @@ interface SquadContextValue extends SquadData {
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
   setDarkMode: (darkMode: boolean) => void;
-  saveTeam: (name: string) => string | null;
+  saveTeam: (name: string, empty?: boolean) => string | null;
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
   transferPlayer: (
@@ -191,7 +190,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!active) return;
         if (!raw) {
-          Appearance.setColorScheme('light');
+          if (Platform.OS !== 'web') Appearance.setColorScheme('light');
           return;
         }
         const saved = JSON.parse(raw) as Record<string, unknown>;
@@ -219,7 +218,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           keeperAtTop: INITIAL_DATA.keeperAtTop,
         };
         const darkMode = saved.darkMode === true;
-        Appearance.setColorScheme(darkMode ? 'dark' : 'light');
+        if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
         setData({
           ...snapshot,
           savedTeams,
@@ -358,12 +357,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     updateSquad((previous) => ({ ...previous, keeperAtTop }));
   const setDarkMode = (darkMode: boolean) => {
     beginEdit();
-    Appearance.setColorScheme(darkMode ? 'dark' : 'light');
+    if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
     setData((previous) => ({ ...previous, darkMode }));
   };
 
-  const saveTeam = (rawName: string): string | null => {
+  const saveTeam = (rawName: string, empty = false): string | null => {
     const name = rawName.trim();
+    if (empty && !data.activeTeamId && data.players.length) {
+      return 'Save the current roster as a named team before creating an empty team.';
+    }
     if (!name) return 'Enter a team name first.';
     if (name.length > 36) return 'Team names can be at most 36 characters.';
     if (data.savedTeams.some((team) => team.name.toLowerCase() === name.toLowerCase())) {
@@ -373,12 +375,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const id = `team_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     setData((previous) => {
       const team: SavedTeam = {
-        ...snapshotOf(previous),
+        ...(empty
+          ? { players: [], formationId: '4-3-3', assignments: {}, keeperAtTop: false }
+          : snapshotOf(previous)),
         id,
         name,
         updatedAt: new Date().toISOString(),
       };
-      return { ...previous, savedTeams: [...previous.savedTeams, team], activeTeamId: id };
+      return { ...previous, ...snapshotOf(team), savedTeams: [...previous.savedTeams, team], activeTeamId: id };
     });
     return null;
   };
@@ -508,4 +512,8 @@ export function useSquad() {
   const context = useContext(SquadContext);
   if (!context) throw new Error('useSquad must be used inside SquadProvider');
   return context;
+}
+
+export function useSquadDarkMode() {
+  return useContext(SquadContext)?.darkMode;
 }

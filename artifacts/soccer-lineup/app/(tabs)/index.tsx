@@ -43,7 +43,13 @@ export default function LineupScreen() {
     setFormation,
     assignPlayer,
     setAssignments,
+    keeperAtTop,
+    setKeeperAtTop,
+    savedTeams,
+    activeTeamId,
   } = useSquad();
+  const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
+  const teamName = savedTeams.find((team) => team.id === activeTeamId)?.name;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
@@ -113,7 +119,7 @@ export default function LineupScreen() {
               Starting XI
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              Shape the team around your players.
+              {teamName ?? 'Shape the team around your players.'}
             </Text>
           </View>
           <View style={[styles.playerCount, { backgroundColor: colors.accent }]}>
@@ -205,6 +211,13 @@ export default function LineupScreen() {
             {' / 11 selected'}
           </Text>
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Flip field orientation"
+          onPress={() => setKeeperAtTop(!keeperAtTop)}
+          style={[styles.shapePill, { backgroundColor: colors.secondary, alignSelf: 'flex-end' }]}
+          testID="flip-field">
+          <Feather name="refresh-cw" size={14} color={colors.primary} />
+          <Text style={[styles.shapeText, { color: colors.foreground }]}>Flip field · keeper at {keeperAtTop ? 'top' : 'bottom'}</Text>
+        </Pressable>
 
         <View style={[styles.pitch, { backgroundColor: colors.pitch }]}>
           <View style={[styles.pitchBorder, { borderColor: colors.pitchLine }]} />
@@ -216,7 +229,7 @@ export default function LineupScreen() {
           <View style={[styles.goalTop, { borderColor: colors.pitchLine }]} />
           <View style={[styles.goalBottom, { borderColor: colors.pitchLine }]} />
 
-          {formation.rows.map((formationRow, rowIndex) => (
+          {fieldRows.map((formationRow, rowIndex) => (
             <View key={`${formation.id}-${formationRow.label}`} style={styles.fieldRow}>
               <View style={styles.fieldSlots}>
                 {formationRow.slots.map((slot) => {
