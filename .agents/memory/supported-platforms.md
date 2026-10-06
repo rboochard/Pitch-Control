@@ -9,8 +9,8 @@ Pitch Control should run directly in Chrome without requiring Expo Go. Preserve 
 
 **How to apply:** Reuse the same app screens and state for web and native builds. Keep browser-specific capabilities behind platform checks, and do not remove Android compatibility while improving browser delivery.
 
-For browser testing, share the standard project development URL, not the Expo-specific preview URL.
+Do not treat a workspace HTTP 200 response as proof that a preview URL works on the user's phone.
 
-**Why:** The user reported that the Expo-specific link would not load on their device. The browser app and its JavaScript were verified at the standard development hostname, while mobile artifact presentation continued linking to the Expo hostname.
+**Why:** The user could not load the Expo preview link. The standard browser development link then also failed in Android Chrome with ERR_SSL_PROTOCOL_ERROR, despite successful HTTPS responses from inside the workspace.
 
-**How to apply:** Obtain the current browser development hostname from the workspace environment and verify it before sharing. Do not assume presenting the mobile artifact gives the user a usable browser testing link.
+**How to apply:** Obtain the current development hostname rather than guessing another domain. Distinguish workspace reachability from device TLS/public reachability. Diagnose the HTTPS/preview connection before changing application code, and do not promise a replacement link works based only on workspace requests.
