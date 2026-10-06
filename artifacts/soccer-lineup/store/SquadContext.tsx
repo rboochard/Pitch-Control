@@ -55,6 +55,11 @@ interface SquadContextValue extends SquadData {
   saveTeam: (name: string) => string | null;
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
+  transferPlayer: (
+    playerId: string,
+    targetTeamId: string,
+    mode: 'copy' | 'move',
+  ) => string | null;
 }
 const INITIAL_DATA: SquadData = {
   players: [],
@@ -75,7 +80,7 @@ function isPositionCode(value: unknown): value is PositionCode {
 }
 
 function normalizePlayer(value: unknown): Player | null {
-  if (!value || typeof value !== 'object') return false;
+  if (!value || typeof value !== 'object') return null;
   const player = value as Partial<Player>;
   if (
     typeof player.id !== 'string' ||
@@ -184,21 +189,42 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     let active = true;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (!active || !raw) return;
-        const saved = JSON.parse(raw) as Partial<SquadData>;
-        if (saved.players && !Array.isArray(saved.players)) {
-          throw new Error('Saved roster is not a list');
+        if (!active) return;
+        if (!raw) {
+          Appearance.setColorScheme('light');
+          return;
         }
-        const formationId = FORMATIONS.some((item) => item.id === saved.formationId)
-          ? saved.formationId!
-          : INITIAL_DATA.formationId;
+        const saved = JSON.parse(raw) as Record<string, unknown>;
+        const normalizedTeams = Array.isArray(saved.savedTeams)
+          ? saved.savedTeams
+              .map(normalizeSavedTeam)
+              .filter((team): team is SavedTeam => team !== null)
+          : [];
+        const seenTeamIds = new Set<string>();
+        const savedTeams = normalizedTeams.filter((team) => {
+          if (seenTeamIds.has(team.id)) return false;
+          seenTeamIds.add(team.id);
+          return true;
+        });
+        const activeTeamId =
+          typeof saved.activeTeamId === 'string' &&
+          savedTeams.some((team) => team.id === saved.activeTeamId)
+            ? saved.activeTeamId
+            : null;
+        const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+        const snapshot = normalizeSnapshot(activeTeam ?? saved) ?? {
+          players: [],
+          formationId: INITIAL_DATA.formationId,
+          assignments: {},
+          keeperAtTop: INITIAL_DATA.keeperAtTop,
+        };
+        const darkMode = saved.darkMode === true;
+        Appearance.setColorScheme(darkMode ? 'dark' : 'light');
         setData({
-          players: (saved.players ?? []).filter(isPlayer),
-          formationId,
-          assignments:
-            saved.assignments && typeof saved.assignments === 'object'
-              ? saved.assignments
-              : {},
+          ...snapshot,
+          savedTeams,
+          activeTeamId,
+          darkMode,
         });
       })
       .catch(() => {
@@ -232,57 +258,79 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     storageBlocked.current = false;
     setStorageError(null);
   };
-  const addPlayer = (player: Player) => {
-    beginEdit();
-    setData((previous) => ({ ...previous, players: [...previous.players, player] }));
+  const snapshotOf = (source: SquadSnapshot): SquadSnapshot => ({
+    players: source.players,
+    formationId: source.formationId,
+    assignments: source.assignments,
+    keeperAtTop: source.keeperAtTop,
+  });
+  const saveActiveTeamSnapshot = (next: SquadData): SquadData => {
+    if (!next.activeTeamId) return next;
+    const snapshot = snapshotOf(next);
+    return {
+      ...next,
+      savedTeams: next.savedTeams.map((team) =>
+        team.id === next.activeTeamId
+          ? { ...team, ...snapshot, updatedAt: new Date().toISOString() }
+          : team,
+      ),
+    };
   };
+  const updateSquad = (update: (previous: SquadData) => SquadData) => {
+    beginEdit();
+    setData((previous) => saveActiveTeamSnapshot(update(previous)));
+  };
+  const clearPlayerFromAssignments = (
+    assignments: Record<string, string | null>,
+    playerId: string,
+  ) =>
+    Object.fromEntries(
+      Object.entries(assignments).map(([slotId, id]) => [
+        slotId,
+        id === playerId ? null : id,
+      ]),
+    );
+
+  const addPlayer = (player: Player) =>
+    updateSquad((previous) => ({ ...previous, players: [...previous.players, player] }));
   const addPlayers = (players: Player[]) => {
     if (!players.length) return;
-    beginEdit();
-    setData((previous) => ({
+    updateSquad((previous) => ({
       ...previous,
       players: [...previous.players, ...players],
     }));
   };
-  const updatePlayer = (player: Player) => {
-    beginEdit();
-    setData((previous) => ({
+  const updatePlayer = (player: Player) =>
+    updateSquad((previous) => ({
       ...previous,
-      players: previous.players.map((current) => current.id === player.id ? player : current),
+      players: previous.players.map((current) =>
+        current.id === player.id ? player : current,
+      ),
     }));
-  };
-  const deletePlayer = (playerId: string) => {
-    beginEdit();
-    setData((previous) => ({
+  const deletePlayer = (playerId: string) =>
+    updateSquad((previous) => ({
       ...previous,
       players: previous.players.filter((player) => player.id !== playerId),
-      assignments: Object.fromEntries(
-        Object.entries(previous.assignments).map(([slotId, id]) => [
-          slotId,
-          id === playerId ? null : id,
-        ]),
-      ),
+      assignments: clearPlayerFromAssignments(previous.assignments, playerId),
     }));
-  };
-  const replaceRoster = (players: Player[]) => {
-    beginEdit();
-    const importedIds = new Set(players.map((player) => player.id));
-    setData((previous) => ({
-      ...previous,
-      players,
-      assignments: Object.fromEntries(
-        Object.entries(previous.assignments).map(([slotId, playerId]) => [
-          slotId,
-          playerId && importedIds.has(playerId) ? playerId : null,
-        ]),
-      ),
-    }));
-  };
+  const replaceRoster = (players: Player[]) =>
+    updateSquad((previous) => {
+      const importedIds = new Set(players.map((player) => player.id));
+      return {
+        ...previous,
+        players,
+        assignments: Object.fromEntries(
+          Object.entries(previous.assignments).map(([slotId, playerId]) => [
+            slotId,
+            playerId && importedIds.has(playerId) ? playerId : null,
+          ]),
+        ),
+      };
+    });
   const setFormation = (formationId: string) => {
     const next = FORMATIONS.find((item) => item.id === formationId);
     if (!next) return;
-    beginEdit();
-    setData((previous) => {
+    updateSquad((previous) => {
       const validSlots = new Set(next.rows.flatMap(({ slots }) => slots.map(({ id }) => id)));
       return {
         ...previous,
@@ -293,9 +341,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       };
     });
   };
-  const assignPlayer = (slotId: string, playerId: string | null) => {
-    beginEdit();
-    setData((previous) => {
+  const assignPlayer = (slotId: string, playerId: string | null) =>
+    updateSquad((previous) => {
       const assignments = { ...previous.assignments };
       if (playerId) {
         for (const [assignedSlot, assignedId] of Object.entries(assignments)) {
@@ -305,10 +352,129 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assignments[slotId] = playerId;
       return { ...previous, assignments };
     });
-  };
-  const setAssignments = (assignments: Record<string, string | null>) => {
+  const setAssignments = (assignments: Record<string, string | null>) =>
+    updateSquad((previous) => ({ ...previous, assignments }));
+  const setKeeperAtTop = (keeperAtTop: boolean) =>
+    updateSquad((previous) => ({ ...previous, keeperAtTop }));
+  const setDarkMode = (darkMode: boolean) => {
     beginEdit();
-    setData((previous) => ({ ...previous, assignments }));
+    Appearance.setColorScheme(darkMode ? 'dark' : 'light');
+    setData((previous) => ({ ...previous, darkMode }));
+  };
+
+  const saveTeam = (rawName: string): string | null => {
+    const name = rawName.trim();
+    if (!name) return 'Enter a team name first.';
+    if (name.length > 36) return 'Team names can be at most 36 characters.';
+    if (data.savedTeams.some((team) => team.name.toLowerCase() === name.toLowerCase())) {
+      return 'A team with that name already exists.';
+    }
+    beginEdit();
+    const id = `team_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    setData((previous) => {
+      const team: SavedTeam = {
+        ...snapshotOf(previous),
+        id,
+        name,
+        updatedAt: new Date().toISOString(),
+      };
+      return { ...previous, savedTeams: [...previous.savedTeams, team], activeTeamId: id };
+    });
+    return null;
+  };
+  const loadTeam = (teamId: string) => {
+    const team = data.savedTeams.find((candidate) => candidate.id === teamId);
+    if (!team) return;
+    beginEdit();
+    setData((previous) => {
+      const latestTeam = previous.savedTeams.find((candidate) => candidate.id === teamId);
+      if (!latestTeam) return previous;
+      return {
+        ...previous,
+        ...snapshotOf(latestTeam),
+        activeTeamId: teamId,
+      };
+    });
+  };
+  const deleteTeam = (teamId: string) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      savedTeams: previous.savedTeams.filter((team) => team.id !== teamId),
+      activeTeamId: previous.activeTeamId === teamId ? null : previous.activeTeamId,
+    }));
+  };
+  const transferPlayer = (
+    playerId: string,
+    targetTeamId: string,
+    mode: 'copy' | 'move',
+  ): string | null => {
+    const sourcePlayer = data.players.find((player) => player.id === playerId);
+    const targetTeam = data.savedTeams.find((team) => team.id === targetTeamId);
+    if (!sourcePlayer || !targetTeam) return 'Could not find the player or destination team.';
+    if (data.activeTeamId === targetTeamId) return 'This is already the open team.';
+    if (targetTeam.players.some((player) => player.id === playerId)) {
+      return `${targetTeam.name} already has this player.`;
+    }
+    const jersey = sourcePlayer.jerseyNumber.trim();
+    if (
+      jersey &&
+      targetTeam.players.some((player) => player.jerseyNumber.trim() === jersey)
+    ) {
+      return `${targetTeam.name} already uses jersey number ${jersey}.`;
+    }
+    beginEdit();
+    setData((previous) => {
+      const currentPlayer = previous.players.find((player) => player.id === playerId);
+      const currentTarget = previous.savedTeams.find((team) => team.id === targetTeamId);
+      if (
+        !currentPlayer ||
+        !currentTarget ||
+        previous.activeTeamId === targetTeamId ||
+        currentTarget.players.some((player) => player.id === playerId)
+      ) {
+        return previous;
+      }
+      const destinationSnapshot: SquadSnapshot = {
+        ...snapshotOf(currentTarget),
+        players: [...currentTarget.players, currentPlayer],
+      };
+      const sourceSnapshot: SquadSnapshot =
+        mode === 'move'
+          ? {
+              ...snapshotOf(previous),
+              players: previous.players.filter((player) => player.id !== playerId),
+              assignments: clearPlayerFromAssignments(previous.assignments, playerId),
+            }
+          : snapshotOf(previous);
+      return {
+        ...previous,
+        ...(mode === 'move'
+          ? {
+              players: sourceSnapshot.players,
+              assignments: sourceSnapshot.assignments,
+            }
+          : {}),
+        savedTeams: previous.savedTeams.map((team) => {
+          if (team.id === targetTeamId) {
+            return {
+              ...team,
+              ...destinationSnapshot,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          if (team.id === previous.activeTeamId) {
+            return {
+              ...team,
+              ...sourceSnapshot,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          return team;
+        }),
+      };
+    });
+    return null;
   };
 
   const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
@@ -326,6 +492,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setFormation,
       assignPlayer,
       setAssignments,
+      setKeeperAtTop,
+      setDarkMode,
+      saveTeam,
+      loadTeam,
+      deleteTeam,
+      transferPlayer,
     }),
     [data, ready, storageError, formation],
   );
