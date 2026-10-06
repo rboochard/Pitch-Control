@@ -11,6 +11,6 @@ Pitch Control should run directly in Chrome without requiring Expo Go. Preserve 
 
 Do not treat a workspace HTTP 200 response as proof that a preview URL works on the user's phone.
 
-**Why:** The user could not load the Expo preview link. The standard browser development link then also failed in Android Chrome with ERR_SSL_PROTOCOL_ERROR, despite successful HTTPS responses from inside the workspace.
+**Why:** The user could not load the Expo preview link. The standard browser development link then also failed in Android Chrome with ERR_SSL_PROTOCOL_ERROR, despite successful HTTPS responses from inside the workspace. The user confirmed that the browser preview loads with Wi-Fi off on mobile data and attributed the failure to school Wi-Fi.
 
-**How to apply:** Obtain the current development hostname rather than guessing another domain. Distinguish workspace reachability from device TLS/public reachability. Diagnose the HTTPS/preview connection before changing application code, and do not promise a replacement link works based only on workspace requests.
+**How to apply:** Obtain the current development hostname rather than guessing another domain. Distinguish workspace reachability from device TLS/public reachability. For a recurrence on school Wi-Fi, use the confirmed mobile-data workaround before changing application code. Do not promise a replacement link works based only on workspace requests.
