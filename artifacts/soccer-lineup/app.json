@@ -24,7 +24,8 @@
       "package": "com.pitchcontrol.app"
     },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/soccer-tactics-icon-final.png",
+      "output": "single"
     },
     "plugins": [
       "expo-router",

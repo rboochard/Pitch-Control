@@ -1,7 +1,7 @@
 kind = "mobile"
 previewPath = "/soccer-lineup/"
 title = "Soccer Lineup Builder"
-description = "An offline-first Android app for youth soccer coaches to manage custom rosters, track player attributes and position preferences, and build 11-player lineups in standard formations."
+description = "Pitch Control runs directly in browsers and shares its Expo code with a future Android app. Coaches manage independent teams, player ratings, and soccer lineups with local storage."
 version = "1.0.0"
 id = "artifacts/soccer-lineup"
 router = "expo-domain"
@@ -9,7 +9,7 @@ router = "expo-domain"
 [[services]]
 name = "expo"
 ensurePreviewReachable = "/status"
-paths = [ "/soccer-lineup/" ]
+paths = [ "/", "/soccer-lineup/" ]
 localPort = 24868
 
 [services.development]

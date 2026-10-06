@@ -3,8 +3,9 @@
  *
  * Serves the output of build.js (static-build/) with two special routes:
  * - GET / or /manifest with expo-platform header → platform manifest JSON
- * - GET / without expo-platform → landing page HTML
- * Everything else falls through to static file serving from ./static-build/.
+ * - Browser requests → exported React Native Web app from web-build/
+ * - GET /expo-go → optional Expo Go launch page
+ * Native bundles are still served from static-build/.
  *
  * Zero external dependencies — uses only Node.js built-ins (http, fs, path).
  */
@@ -14,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 
 const STATIC_ROOT = path.resolve(__dirname, '..', 'static-build');
+const WEB_ROOT = path.resolve(__dirname, '..', 'web-build');
 const TEMPLATE_PATH = path.resolve(__dirname, 'templates', 'landing-page.html');
 const basePath = (process.env.BASE_PATH || '/').replace(/\/+$/, '');
 
@@ -100,27 +102,38 @@ function serveLandingPage(req, res, landingPageTemplate, appName) {
   res.end(html);
 }
 
-function serveStaticFile(urlPath, res) {
-  const safePath = path.normalize(urlPath).replace(/^(\.\.(\/|\\|$))+/, '');
-  const filePath = path.join(STATIC_ROOT, safePath);
+function serveStaticFile(urlPath, res, root, fallback = false) {
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(urlPath);
+  } catch {
+    res.writeHead(400);
+    res.end('Invalid path');
+    return true;
+  }
+  let filePath = path.resolve(root, `.${decodedPath}`);
 
-  if (!filePath.startsWith(STATIC_ROOT)) {
+  if (filePath !== root && !filePath.startsWith(`${root}${path.sep}`)) {
     res.writeHead(403);
     res.end('Forbidden');
-    return;
+    return true;
   }
 
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    res.writeHead(404);
-    res.end('Not Found');
-    return;
+    if (!fallback || path.extname(decodedPath)) return false;
+    filePath = path.join(root, 'index.html');
+    if (!fs.existsSync(filePath)) return false;
   }
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   const content = fs.readFileSync(filePath);
-  res.writeHead(200, { 'content-type': contentType });
+  res.writeHead(200, {
+    'content-type': contentType,
+    'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+  });
   res.end(content);
+  return true;
 }
 
 const landingPageTemplate = fs.readFileSync(TEMPLATE_PATH, 'utf-8');
@@ -129,8 +142,10 @@ const appName = getAppName();
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host}`);
   let pathname = url.pathname;
+  const atNativePrefix = basePath &&
+    (pathname === basePath || pathname.startsWith(`${basePath}/`));
 
-  if (basePath && pathname.startsWith(basePath)) {
+  if (atNativePrefix) {
     pathname = pathname.slice(basePath.length) || '/';
   }
 
@@ -140,15 +155,31 @@ const server = http.createServer((req, res) => {
       return serveManifest(platform, res);
     }
 
-    if (pathname === '/') {
-      return serveLandingPage(req, res, landingPageTemplate, appName);
-    }
   }
 
-  serveStaticFile(pathname, res);
+  if (pathname === '/expo-go') {
+    return serveLandingPage(req, res, landingPageTemplate, appName);
+  }
+
+  if (serveStaticFile(pathname, res, STATIC_ROOT)) return;
+
+  // Keep old shared browser links usable, while the web router uses root URLs.
+  if (atNativePrefix && !req.headers['expo-platform']) {
+    res.writeHead(302, { location: `${pathname}${url.search}` });
+    res.end();
+    return;
+  }
+
+  if (serveStaticFile(pathname, res, WEB_ROOT, true)) return;
+  res.writeHead(404);
+  res.end('Not Found');
 });
 
-const port = parseInt(process.env.PORT || '3000', 10);
-server.listen(port, '0.0.0.0', () => {
-  console.log(`Serving static Expo build on port ${port}`);
-});
+if (require.main === module) {
+  const port = parseInt(process.env.PORT || '3000', 10);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`Serving Pitch Control web and native builds on port ${port}`);
+  });
+}
+
+module.exports = server;

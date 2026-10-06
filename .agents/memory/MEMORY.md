@@ -1,3 +1,4 @@
 - [Expo installs in this monorepo](expo-workspace-installs.md) — Replit's generic Node installer targets the workspace root; install Expo modules from the specific artifact to keep SDK alignment.
 - [Team ownership](team-ownership.md) — multiple named teams own independent rosters and lineups; players can be copied or moved between teams.
 - [Expo web capability gaps](expo-web-capabilities.md) — native Alert and appearance overrides need explicit handling in the browser preview.
+- [Supported platforms](supported-platforms.md) — Pitch Control must work directly in Chrome now and retain a path to a future Android app.
