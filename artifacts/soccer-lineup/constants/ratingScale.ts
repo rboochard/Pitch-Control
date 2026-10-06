@@ -1,0 +1,23 @@
+/** Shared rating colors, independent of the light/dark app theme. */
+export const ratingScale = {
+  stops: [0, 33, 66, 100] as const,
+  colors: ['#ef4444', '#f97316', '#facc15', '#22c55e'] as const,
+  text: '#ffffff',
+  outline: '#000000',
+};
+
+export function getRatingColor(value: number): string {
+  const score = Math.max(0, Math.min(100, value));
+  const segment = score <= 33 ? 0 : score <= 66 ? 1 : 2;
+  const start = ratingScale.stops[segment];
+  const end = ratingScale.stops[segment + 1];
+  const fraction = (score - start) / (end - start);
+  const from = ratingScale.colors[segment];
+  const to = ratingScale.colors[segment + 1];
+  const channels = [1, 3, 5].map((offset) => {
+    const a = parseInt(from.slice(offset, offset + 2), 16);
+    const b = parseInt(to.slice(offset, offset + 2), 16);
+    return Math.round(a + (b - a) * fraction).toString(16).padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}

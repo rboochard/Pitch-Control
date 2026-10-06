@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
@@ -16,6 +17,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { useColors } from '@/hooks/useColors';
+import { OutlinedText } from '@/components/OutlinedText';
+import { getRatingColor, ratingScale } from '@/constants/ratingScale';
 import {
   CATEGORY_LABELS,
   POSITION_OPTIONS,
@@ -445,13 +448,14 @@ export function PlayerEditor({
                   </View>
                   {RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
-                    <View style={styles.attributeRow}>
-                      <Text
-                        numberOfLines={1}
-                        style={[styles.attributeLabel, { color: colors.foreground }]}
-                      >
-                        {label}
-                      </Text>
+                    <View style={[styles.attributeRow, {
+                      backgroundColor: player.ratings[key] === null
+                        ? colors.muted
+                        : getRatingColor(player.ratings[key]!),
+                    }]} testID={`rating-bar-${key}`}>
+                      <View style={{ flex: 1 }}>
+                        <OutlinedText style={styles.attributeLabel}>{label}</OutlinedText>
+                      </View>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Lower ${label} rating`}
@@ -474,7 +478,7 @@ export function PlayerEditor({
                         maxLength={2}
                         value={player.ratings[key] === null ? '' : String(player.ratings[key])}
                         placeholder="?"
-                        placeholderTextColor={colors.mutedForeground}
+                        placeholderTextColor={ratingScale.outline}
                         onChangeText={(text) => {
                           if (!/^\d{0,2}$/.test(text)) return;
                           const value = text ? Number(text) : null;
@@ -490,11 +494,13 @@ export function PlayerEditor({
                           styles.ratingValueText,
                           {
                             textAlign: 'center',
-                            color: colors.foreground,
-                            backgroundColor:
-                              player.ratings[key] === null
-                                ? colors.muted
-                                : colors.accent,
+                            color: ratingScale.outline,
+                            backgroundColor: 'transparent',
+                            textShadowColor: ratingScale.text,
+                            textShadowOffset: { width: 0, height: 0 },
+                            textShadowRadius: 2,
+                            borderWidth: 1,
+                            borderColor: ratingScale.text,
                           },
                         ]}
                       />
@@ -530,19 +536,7 @@ export function PlayerEditor({
                         ]}
                         testID={`rating-unsure-${key}`}
                       >
-                        <Text
-                          style={[
-                            styles.unsureText,
-                            {
-                              color:
-                                player.ratings[key] === null
-                                  ? colors.primary
-                                  : colors.mutedForeground,
-                            },
-                          ]}
-                        >
-                          Unsure
-                        </Text>
+                        <OutlinedText style={styles.unsureText}>Unsure</OutlinedText>
                       </Pressable>
                     </View>
                     <RatingSlider
@@ -629,9 +623,15 @@ function RatingSlider({
       style={{ height: 32, justifyContent: 'center', marginBottom: 8 }}
       testID={`rating-slider-${ratingKey}`}
     >
-      <View pointerEvents="none" style={{ height: 5, borderRadius: 5, backgroundColor: colors.secondary }}>
-        <View style={{ height: 5, width: `${value ?? 50}%`, borderRadius: 5, backgroundColor: value === null ? colors.mutedForeground : colors.primary }} />
-        <View style={{ position: 'absolute', left: `${value ?? 50}%`, marginLeft: -8, top: -5, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.primary }} />
+      <View pointerEvents="none" style={{ height: 8, borderRadius: 5, backgroundColor: colors.secondary }}>
+        <LinearGradient
+          colors={ratingScale.colors}
+          locations={[0, 0.33, 0.66, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: 5, opacity: value === null ? 0.4 : 1 }]}
+        />
+        <View style={{ position: 'absolute', left: `${value ?? 50}%`, marginLeft: -9, top: -5, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: ratingScale.text, backgroundColor: value === null ? colors.mutedForeground : getRatingColor(value) }} />
       </View>
     </View>
   );
@@ -887,12 +887,14 @@ const styles = StyleSheet.create({
   categoryName: { fontSize: 14, fontWeight: '700' },
   categoryAverage: { fontSize: 11, fontWeight: '700' },
   attributeRow: {
-    minHeight: 41,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    borderRadius: 9,
+    paddingHorizontal: 8,
   },
-  attributeLabel: { flex: 1, fontSize: 12, fontWeight: '500', paddingRight: 4 },
+  attributeLabel: { fontSize: 13, fontWeight: '700', paddingRight: 4, lineHeight: 19 },
   stepButton: {
     width: 29,
     height: 29,

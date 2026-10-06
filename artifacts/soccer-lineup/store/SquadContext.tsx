@@ -36,6 +36,7 @@ interface SquadData extends SquadSnapshot {
   savedTeams: SavedTeam[];
   activeTeamId: string | null;
   darkMode: boolean;
+  appearanceVersion: number;
 }
 interface SquadContextValue extends SquadData {
   ready: boolean;
@@ -67,7 +68,8 @@ const INITIAL_DATA: SquadData = {
   keeperAtTop: false,
   savedTeams: [],
   activeTeamId: null,
-  darkMode: false,
+  darkMode: true,
+  appearanceVersion: 1,
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
 
@@ -190,7 +192,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!active) return;
         if (!raw) {
-          if (Platform.OS !== 'web') Appearance.setColorScheme('light');
+          if (Platform.OS !== 'web') Appearance.setColorScheme('dark');
           return;
         }
         const saved = JSON.parse(raw) as Record<string, unknown>;
@@ -217,13 +219,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           assignments: {},
           keeperAtTop: INITIAL_DATA.keeperAtTop,
         };
-        const darkMode = saved.darkMode === true;
+        // Apply the new dark default once to older installations.
+        // Subsequent explicit light/dark choices remain saved.
+        const darkMode = saved.appearanceVersion === 1 && typeof saved.darkMode === 'boolean'
+          ? saved.darkMode
+          : true;
         if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
         setData({
           ...snapshot,
           savedTeams,
           activeTeamId,
           darkMode,
+          appearanceVersion: 1,
         });
       })
       .catch(() => {

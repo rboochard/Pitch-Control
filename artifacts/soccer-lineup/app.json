@@ -13,7 +13,7 @@
     },
     "splash": {
       "image": "./assets/images/soccer-tactics-icon-final.png",
-      "backgroundColor": "#f3f5ed",
+      "backgroundColor": "#111b15",
       "resizeMode": "contain"
     },
     "android": {
