@@ -53,7 +53,6 @@ export default function LineupScreen() {
     assignPlayer,
     setAssignments,
     keeperAtTop,
-    setKeeperAtTop,
     savedTeams,
     activeTeamId,
   } = useSquad();
@@ -127,7 +126,7 @@ export default function LineupScreen() {
               PITCH CONTROL
             </Text>
             <Text style={[styles.title, { color: colors.foreground }]}>
-              Pitch Control
+              Lineup
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
               {teamName ?? 'Plan your team and tactics.'}
@@ -191,14 +190,6 @@ export default function LineupScreen() {
             {' / 11 selected'}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Flip field orientation"
-          onPress={() => setKeeperAtTop(!keeperAtTop)}
-          style={[styles.shapePill, { backgroundColor: colors.secondary, alignSelf: 'flex-end' }]}
-          testID="flip-field">
-          <Feather name="refresh-cw" size={14} color={colors.primary} />
-          <Text style={[styles.shapeText, { color: colors.foreground }]}>Flip field · keeper at {keeperAtTop ? 'top' : 'bottom'}</Text>
-        </Pressable>
-
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, marginBottom: 2 }}>
           {([{ id: 'lineup', label: 'Lineup' }, { id: 'tactics', label: 'Tactics' }] as const).map((mode) =>
             <Pressable key={mode.id} accessibilityRole="button" aria-pressed={pitchMode === mode.id}

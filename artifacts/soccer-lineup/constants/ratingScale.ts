@@ -21,3 +21,14 @@ export function getRatingColor(value: number): string {
   });
   return `#${channels.join('')}`;
 }
+
+/** A muted, lower-contrast version of the score color for wide rating bars. */
+export function getRatingTrackColor(value: number): string {
+  const color = getRatingColor(value);
+  const brightness = 0.48;
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16);
+    return Math.round(channel * brightness).toString(16).padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}

@@ -22,7 +22,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { OutlinedText } from '@/components/OutlinedText';
-import { getRatingColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
 import {
   CATEGORY_LABELS,
   POSITION_OPTIONS,
@@ -443,11 +443,11 @@ export function PlayerEditor({
                     <View key={key}>
                     <View style={[styles.attributeRow, {
                       backgroundColor: player.ratings[key] === null
-                        ? colors.muted
-                        : getRatingColor(player.ratings[key]!),
+                        ? colors.card
+                        : getRatingTrackColor(player.ratings[key]!),
                     }]} testID={`rating-bar-${key}`}>
                       <View style={styles.attributeName}>
-                        <OutlinedText style={styles.attributeLabel} numberOfLines={0}>{label}</OutlinedText>
+                        <Text style={[styles.attributeLabel, { color: colors.foreground }]}>{label}</Text>
                       </View>
                       <View style={styles.attributeControls}>
                       <Pressable
@@ -490,7 +490,9 @@ export function PlayerEditor({
                           {
                             textAlign: 'center',
                             color: ratingScale.outline,
-                            backgroundColor: 'transparent',
+                            backgroundColor: player.ratings[key] === null
+                              ? colors.secondary
+                              : getRatingColor(player.ratings[key]!),
                             textShadowColor: ratingScale.text,
                             textShadowOffset: { width: 0, height: 0 },
                             textShadowRadius: 2,
@@ -623,7 +625,7 @@ function RatingSlider({
     >
       <View pointerEvents="none" style={{ height: 8, borderRadius: 5, backgroundColor: colors.secondary }}>
         <LinearGradient
-          colors={ratingScale.colors}
+          colors={ratingScale.colors.map((_, index) => getRatingTrackColor(ratingScale.stops[index]))}
           locations={[0, 0.33, 0.66, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}

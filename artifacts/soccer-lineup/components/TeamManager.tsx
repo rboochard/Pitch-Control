@@ -9,7 +9,7 @@ import { KitColors } from './KitColors';
 
 export function TeamManager() {
   const colors = useColors();
-  const { players, savedTeams, activeTeamId, darkMode, saveTeam, loadTeam, deleteTeam, setDarkMode } = useSquad();
+  const { players, savedTeams, activeTeamId, saveTeam, loadTeam, deleteTeam } = useSquad();
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -96,11 +96,6 @@ export function TeamManager() {
           </ScrollView>
         </View>
       ) : null}
-      <View style={[styles.appearance, { borderTopColor: colors.border }]}>
-        <Feather name="moon" size={16} color={colors.mutedForeground} />
-        <Text style={[styles.copy, styles.title, { color: colors.foreground }]}>Dark mode</Text>
-        <Switch value={darkMode} onValueChange={setDarkMode} trackColor={{ false: colors.muted, true: colors.primary }} testID="dark-mode-toggle" />
-      </View>
     </View>
   );
 }
@@ -116,5 +111,4 @@ const styles = StyleSheet.create({
   save: { width: 42, height: 42, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   teamRow: { borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  appearance: { borderTopWidth: 1, paddingTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
