@@ -143,6 +143,15 @@ function normalizePlayer(value: unknown): Player | null {
     lastName: player.lastName,
     nickname: player.nickname,
     jerseyNumber: player.jerseyNumber,
+    leftFoot: typeof player.leftFoot === 'boolean' ? player.leftFoot : false,
+    rightFoot: typeof player.rightFoot === 'boolean' ? player.rightFoot : false,
+    yearsExperience:
+      typeof player.yearsExperience === 'number' &&
+      Number.isInteger(player.yearsExperience) &&
+      player.yearsExperience >= 0 &&
+      player.yearsExperience <= 99
+        ? player.yearsExperience
+        : null,
     goalkeeper: player.goalkeeper,
     preferredPositions: [...player.preferredPositions],
     coachPositions: [...player.coachPositions],

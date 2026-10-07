@@ -93,7 +93,7 @@ export default function SuggestionsScreen() {
       })}
       <Text style={[styles.heading, text]}>Player position fit</Text>
       <Text style={[styles.small, muted]}>Model: {formationDisplayName(context.formationId)}</Text>
-      <Text style={[styles.copy, muted]}>Top three role types used in this formation. Left/right pairs share a score because preferred foot is not rated. Tap a score for the full breakdown.</Text>
+      <Text style={[styles.copy, muted]}>Top three role types used in this formation. Preferred foot adjusts left/right fit; no selection stays neutral. Tap a score for the full breakdown.</Text>
       {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
       {positionSuggestions.map(({ player, fits }) => (
         <View key={player.id} style={[styles.card, card]} testID={`player-suggestions-${player.id}`}>

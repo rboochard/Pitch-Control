@@ -16,9 +16,13 @@ function loadTypeScript(file) {
   }).outputText;
   vm.runInNewContext(code, {
     module, exports: module.exports,
-    require: (name) => name.startsWith('.')
-      ? loadTypeScript(path.relative(path.resolve(__dirname, '..'), path.resolve(path.dirname(absolute), `${name}.ts`)))
-      : require(name),
+    require: (name) => {
+      if (name.startsWith('@/')) return loadTypeScript(`${name.slice(2)}.ts`);
+      if (name.startsWith('.')) {
+        return loadTypeScript(path.relative(path.resolve(__dirname, '..'), path.resolve(path.dirname(absolute), `${name}.ts`)));
+      }
+      return require(name);
+    },
   }, { filename: absolute });
   return module.exports;
 }
@@ -29,6 +33,7 @@ const {
 } = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
 const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
+const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
@@ -133,6 +138,22 @@ for (const item of ranked) {
 }
 const wide = suggestPositions(specialist('wide', 'LW'));
 assert.ok(wide.some((fit) => fit.codes.includes('LW') && fit.codes.includes('RW')), 'equivalent left/right roles are grouped');
+const evenlyRated = {
+  ...createPlayer('evenly-rated'),
+  ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 70])),
+};
+const rightFooted = { ...evenlyRated, rightFoot: true };
+const rightSideFit = getPositionFit(rightFooted, 'RW');
+const leftSideFit = getPositionFit(rightFooted, 'LW');
+assert.equal(rightSideFit.score, 74, 'right-foot preference boosts matching-side roles');
+assert.equal(leftSideFit.score, 66, 'right-foot preference lowers opposite-side roles');
+assert.equal(getPositionFit(rightFooted, 'CM').score, 70, 'central roles are not foot-adjusted');
+assert.equal(getPositionFit({ ...evenlyRated, leftFoot: true, rightFoot: true }, 'LW').score, 72,
+  'both preferred feet provide a small adaptability bonus');
+assert.equal(getPositionFit(evenlyRated, 'LW').score, 70, 'no entered foot preference remains neutral');
+const footedWinger = suggestPositions(rightFooted, { formationId: '4-3-3' })
+  .find((fit) => fit.label === 'Winger');
+assert.equal(footedWinger.codes.join(','), 'RW', 'role suggestions choose the better-rated side');
 assert.ok(!suggestFormations(idealTeam.filter((player) => !player.goalkeeper))
   .some((item) => item.placements.find((placement) => placement.code === 'GK').player), 'goalkeeper eligibility is preserved');
 const bench = [...idealTeam, specialist('bench-1', 'CM'), specialist('bench-2', 'ST')];
@@ -289,3 +310,18 @@ assert.equal(sortRosterPlayers(rosterSortPlayers, {
   ...sortSettings, mode: 'rating', metric: 'pace',
 }).map((player) => player.id).join(','), 'sort-zoe,sort-amy,sort-bea', 'individual attributes sort high to low');
 console.log('PASS: roster sorting by first/last name and rating group averages or individual attributes.');
+
+const footedForCsv = {
+  ...createPlayer('footed-csv'),
+  firstName: 'Taylor',
+  leftFoot: true,
+  yearsExperience: 12,
+};
+const csvRoundTrip = parseRosterCsv(exportRosterCsv([footedForCsv]))[0];
+assert.equal(csvRoundTrip.leftFoot, true);
+assert.equal(csvRoundTrip.rightFoot, false);
+assert.equal(csvRoundTrip.yearsExperience, 12);
+const legacyCsvImport = parseRosterCsv('First Name,Goalkeeper Eligible\nLegacy,false\n')[0];
+assert.equal(legacyCsvImport.leftFoot, false, 'older CSV files default missing foot information to false');
+assert.equal(legacyCsvImport.yearsExperience, null, 'older CSV files leave experience unknown');
+console.log('PASS: foot preference and experience survive CSV export/import; older files keep safe defaults.');

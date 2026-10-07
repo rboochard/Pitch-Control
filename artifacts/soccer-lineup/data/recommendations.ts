@@ -9,12 +9,37 @@ export interface PositionFit extends TacticalFit {
   strengths: string[];
   weaknesses: string[];
   missing: string[];
+  footAdjustment: number;
+  footExplanation: string;
+}
+
+const LEFT_SIDE_POSITIONS = new Set<PositionCode>(['LB', 'LWB', 'LM', 'LW']);
+const RIGHT_SIDE_POSITIONS = new Set<PositionCode>(['RB', 'RWB', 'RM', 'RW']);
+
+function preferredFootFactor(player: Player, code: PositionCode): {
+  adjustment: number;
+  explanation: string;
+} {
+  const side = LEFT_SIDE_POSITIONS.has(code) ? 'left' : RIGHT_SIDE_POSITIONS.has(code) ? 'right' : null;
+  if (!side) return { adjustment: 0, explanation: 'Foot preference does not adjust central positions.' };
+  if (!player.leftFoot && !player.rightFoot) {
+    return { adjustment: 0, explanation: 'No preferred foot entered; sided-position fit stays neutral.' };
+  }
+  if (player.leftFoot && player.rightFoot) {
+    return { adjustment: 2, explanation: 'Both feet selected: +2 points for sided-role adaptability.' };
+  }
+  const matchesSide = (side === 'left' && player.leftFoot) || (side === 'right' && player.rightFoot);
+  return matchesSide
+    ? { adjustment: 4, explanation: `${side === 'left' ? 'Left' : 'Right'} foot matches this side: +4 points.` }
+    : { adjustment: -4, explanation: `Preferred foot is opposite this side: −4 points.` };
 }
 
 /** Fit is a weighted rating, not a probability; missing values are never invented. */
 export function getPositionFit(player: Player, code: PositionCode, context: TacticalContext = {}): PositionFit | null {
   const fit = evaluateSuitability(player, code, context);
   if (!fit) return null;
+  const foot = preferredFootFactor(player, code);
+  const score = Math.max(1, Math.min(100, fit.score + foot.adjustment));
   const strengths = fit.contributions.filter((item) => item.value !== null && item.value >= 75)
     .sort((a, b) => b.weight * (b.value! - 50) - a.weight * (a.value! - 50))
     .slice(0, 3).map((item) => `${labels[item.key]} ${item.value}`);
@@ -22,7 +47,7 @@ export function getPositionFit(player: Player, code: PositionCode, context: Tact
     .sort((a, b) => b.weight * (100 - b.value!) - a.weight * (100 - a.value!))
     .slice(0, 3).map((item) => `${labels[item.key]} ${item.value}`);
   const missing = fit.contributions.filter((item) => item.value === null).map((item) => labels[item.key]);
-  return { ...fit, strengths, weaknesses, missing };
+  return { ...fit, score, strengths, weaknesses, missing, footAdjustment: score - fit.score, footExplanation: foot.explanation };
 }
 
 export interface PositionSuggestion extends PositionFit { label: string; codes: PositionCode[] }
@@ -36,9 +61,16 @@ const roleGroups: { codes: PositionCode[]; label: string }[] = [
 export function suggestPositions(player: Player, context: TacticalContext = {}): PositionSuggestion[] {
   const formation = FORMATIONS.find((item) => item.id === context.formationId);
   const available = formation ? new Set(formation.rows.flatMap((row) => row.slots.map((slot) => slot.code))) : null;
-  return roleGroups.filter(({ codes }) => !available || codes.some((code) => available.has(code))).flatMap(({ codes, label }) => {
-    const fit = getPositionFit(player, codes[0], context);
-    return fit ? [{ ...fit, label, codes }] : [];
+  return roleGroups.flatMap(({ codes, label }) => {
+    const fits = codes.filter((code) => !available || available.has(code))
+      .flatMap((code) => {
+        const fit = getPositionFit(player, code, context);
+        return fit ? [fit] : [];
+      });
+    if (!fits.length) return [];
+    const bestScore = Math.max(...fits.map((fit) => fit.score));
+    const bestFits = fits.filter((fit) => fit.score === bestScore);
+    return [{ ...bestFits[0], label, codes: bestFits.map((fit) => fit.code) }];
   }).sort((a, b) => b.score - a.score || b.coverage - a.coverage).slice(0, 3);
 }
 

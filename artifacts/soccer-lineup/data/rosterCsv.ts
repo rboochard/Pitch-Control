@@ -12,7 +12,8 @@ import {
 interface CsvColumn {
   header: string;
   field?: 'id' | 'firstName' | 'lastName' | 'nickname' | 'jerseyNumber'
-    | 'goalkeeper' | 'preferredPositions' | 'coachPositions';
+    | 'leftFoot' | 'rightFoot' | 'yearsExperience' | 'goalkeeper'
+    | 'preferredPositions' | 'coachPositions';
   rating?: AttributeKey;
 }
 
@@ -22,6 +23,9 @@ const PLAYER_COLUMNS: CsvColumn[] = [
   { header: 'Last Name', field: 'lastName' },
   { header: 'Nickname', field: 'nickname' },
   { header: 'Jersey Number', field: 'jerseyNumber' },
+  { header: 'Years Experience', field: 'yearsExperience' },
+  { header: 'Left Foot', field: 'leftFoot' },
+  { header: 'Right Foot', field: 'rightFoot' },
   { header: 'Goalkeeper Eligible', field: 'goalkeeper' },
   { header: 'Player Preferred Positions', field: 'preferredPositions' },
   { header: 'Coach Approved Positions', field: 'coachPositions' },
@@ -50,8 +54,10 @@ export function exportRosterCsv(players: Player[]): string {
       if (field === 'preferredPositions' || field === 'coachPositions') {
         return escapeCell(player[field].join('|'));
       }
-      if (field === 'goalkeeper') return player.goalkeeper ? 'true' : 'false';
-      if (field) return escapeCell(player[field] ?? '');
+      if (field === 'goalkeeper' || field === 'leftFoot' || field === 'rightFoot') {
+        return player[field] ? 'true' : 'false';
+      }
+      if (field) return escapeCell(String(player[field] ?? ''));
       if (rating) return player.ratings[rating] === null ? 'unsure' : String(player.ratings[rating]);
       return '';
     }).join(','),
@@ -121,11 +127,21 @@ function normalizePosition(value: string, rowNumber: number): PositionCode[] {
   return [...new Set(positions)] as PositionCode[];
 }
 
-function parseBoolean(value: string, rowNumber: number): boolean {
+function parseBoolean(value: string, rowNumber: number, fieldName: string): boolean {
   const normalized = value.trim().toLowerCase();
   if (['true', 'yes', 'y', '1'].includes(normalized)) return true;
   if (['false', 'no', 'n', '0', ''].includes(normalized)) return false;
-  throw new Error(`Row ${rowNumber} must use true or false for goalkeeper eligibility.`);
+  throw new Error(`Row ${rowNumber} must use true or false for ${fieldName}.`);
+}
+
+function parseExperience(value: string, rowNumber: number): number | null {
+  const normalized = value.trim();
+  if (!normalized) return null;
+  const years = Number(normalized);
+  if (!Number.isInteger(years) || years < 0 || years > 99) {
+    throw new Error(`Row ${rowNumber} has invalid experience. Use a whole number from 0 to 99.`);
+  }
+  return years;
 }
 
 function parseRating(value: string, header: string, rowNumber: number): number | null {
@@ -153,6 +169,9 @@ export function parseRosterCsv(csv: string): Player[] {
     lastName: ['lastname', 'last', 'surname'],
     nickname: ['nickname', 'nameused'],
     jerseyNumber: ['jerseynumber', 'jersey', 'number', 'shirtnumber'],
+    yearsExperience: ['yearsexperience', 'experience', 'experienceyears'],
+    leftFoot: ['leftfoot', 'leftfooted', 'preferredleftfoot'],
+    rightFoot: ['rightfoot', 'rightfooted', 'preferredrightfoot'],
     goalkeeper: ['goalkeepereligible', 'goalkeeper', 'isgoalkeeper', 'gkeligible'],
     preferredPositions: ['playerpreferredpositions', 'preferredpositions', 'playerpositions'],
     coachPositions: ['coachapprovedpositions', 'coachpositions', 'approvedpositions'],
@@ -200,7 +219,10 @@ export function parseRosterCsv(csv: string): Player[] {
     player.lastName = readField(record, 'lastName');
     player.nickname = readField(record, 'nickname');
     player.jerseyNumber = readField(record, 'jerseyNumber');
-    player.goalkeeper = parseBoolean(readField(record, 'goalkeeper'), rowNumber);
+    player.yearsExperience = parseExperience(readField(record, 'yearsExperience'), rowNumber);
+    player.leftFoot = parseBoolean(readField(record, 'leftFoot'), rowNumber, 'left foot');
+    player.rightFoot = parseBoolean(readField(record, 'rightFoot'), rowNumber, 'right foot');
+    player.goalkeeper = parseBoolean(readField(record, 'goalkeeper'), rowNumber, 'goalkeeper eligibility');
     player.preferredPositions = normalizePosition(
       readField(record, 'preferredPositions'),
       rowNumber,

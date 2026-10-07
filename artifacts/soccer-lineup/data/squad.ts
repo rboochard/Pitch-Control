@@ -98,6 +98,9 @@ export interface Player {
   lastName: string;
   nickname: string;
   jerseyNumber: string;
+  leftFoot: boolean;
+  rightFoot: boolean;
+  yearsExperience: number | null;
   goalkeeper: boolean;
   preferredPositions: PositionCode[];
   coachPositions: PositionCode[];
@@ -310,6 +313,9 @@ export function createPlayer(id?: string): Player {
     lastName: '',
     nickname: '',
     jerseyNumber: '',
+    leftFoot: false,
+    rightFoot: false,
+    yearsExperience: null,
     goalkeeper: false,
     preferredPositions: [],
     coachPositions: [],

@@ -21,7 +21,6 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
-import { OutlinedText } from '@/components/OutlinedText';
 import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
 import {
   CATEGORY_LABELS,
@@ -45,6 +44,11 @@ interface PlayerEditorProps {
   onSave: (player: Player) => void;
   onDelete?: (playerId: string) => void;
 }
+
+const FOOT_OPTIONS = [
+  { field: 'leftFoot', label: 'Left' },
+  { field: 'rightFoot', label: 'Right' },
+] as const;
 
 function copyPlayer(player: Player | null): Player {
   if (!player) return createPlayer();
@@ -282,7 +286,7 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
+            <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
             {sections.basic && <>
             <View style={styles.nameRow}>
@@ -378,6 +382,79 @@ export function PlayerEditor({
                 />
               </View>
             </View>
+            <View style={styles.experienceFootRow}>
+              <View style={[styles.nameField, styles.experienceField]}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                  YEARS EXPERIENCE
+                </Text>
+                <TextInput
+                  accessibilityLabel="Years of experience"
+                  value={player.yearsExperience === null ? '' : String(player.yearsExperience)}
+                  onChangeText={(value) => {
+                    if (!/^\d{0,2}$/.test(value)) return;
+                    update({ yearsExperience: value ? Number(value) : null });
+                  }}
+                  placeholder="—"
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.foreground,
+                      backgroundColor: colors.background,
+                      borderColor: colors.input,
+                    },
+                  ]}
+                  testID="player-experience"
+                />
+              </View>
+              <View style={[styles.nameField, styles.footField]}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                  PREFERRED FOOT
+                </Text>
+                <View style={styles.footChoices}>
+                  {FOOT_OPTIONS.map(({ field, label }) => {
+                    const checked = player[field];
+                    return (
+                      <Pressable
+                        key={field}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`${label} foot preference`}
+                        accessibilityHint="Adjusts suitability for left- or right-side positions."
+                        accessibilityState={{ checked }}
+                        onPress={() => update({ [field]: !checked })}
+                        style={[
+                          styles.footChoice,
+                          {
+                            backgroundColor: checked ? colors.primary : colors.background,
+                            borderColor: checked ? colors.primary : colors.input,
+                          },
+                        ]}
+                        testID={`player-foot-${field}`}
+                      >
+                        <Feather
+                          name={checked ? 'check-square' : 'square'}
+                          size={15}
+                          color={checked ? colors.primaryForeground : colors.mutedForeground}
+                        />
+                        <Text
+                          style={[
+                            styles.footChoiceText,
+                            { color: checked ? colors.primaryForeground : colors.foreground },
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </View>
+            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+              Select either or both preferred feet. Foot preference adjusts left/right position fit.
+            </Text>
 
             </>}
           </View>
@@ -393,7 +470,7 @@ export function PlayerEditor({
               expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
             {sections.positions && <>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Model: {formation.name}. Player picks, coach approvals, and tactical fit are separate. Tap a fit score for its weights and explanation.
+              Model: {formation.name}. Player picks, coach approvals, and tactical fit are separate. Preferred foot adjusts left/right roles. Tap a fit score for its weights and explanation.
             </Text>
             <PositionMatrix
               player={player}
@@ -415,7 +492,7 @@ export function PlayerEditor({
               expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
             {sections.ratings && (
                 <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-                  Slide in 5-point steps or type an exact rating from 1–99. Use Unsure for unknown skills.
+                  Slide in 5-point steps or type an exact rating from 1–99. Use ? for unknown skills.
                 </Text>
             )}
 
@@ -473,7 +550,7 @@ export function PlayerEditor({
                         maxLength={2}
                         value={player.ratings[key] === null ? '' : String(player.ratings[key])}
                         placeholder="?"
-                        placeholderTextColor={ratingScale.outline}
+                        placeholderTextColor={ratingScale.text}
                         onChangeText={(text) => {
                           if (!/^\d{0,2}$/.test(text)) return;
                           const value = text ? Number(text) : null;
@@ -489,13 +566,10 @@ export function PlayerEditor({
                           styles.ratingValueText,
                           {
                             textAlign: 'center',
-                            color: ratingScale.outline,
+                            color: ratingScale.text,
                             backgroundColor: player.ratings[key] === null
                               ? colors.secondary
                               : getRatingColor(player.ratings[key]!),
-                            textShadowColor: ratingScale.text,
-                            textShadowOffset: { width: 0, height: 0 },
-                            textShadowRadius: 2,
                             borderWidth: 1,
                             borderColor: ratingScale.text,
                           },
@@ -520,7 +594,7 @@ export function PlayerEditor({
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Mark ${label} as unsure`}
+                        accessibilityLabel={`Set ${label} rating to unknown`}
                         hitSlop={{ top: 8, bottom: 8 }}
                         onPress={() => markUnsure(key)}
                         style={[
@@ -535,7 +609,7 @@ export function PlayerEditor({
                         ]}
                         testID={`rating-unsure-${key}`}
                       >
-                        <OutlinedText style={styles.unsureText}>Unsure</OutlinedText>
+                        <Text style={[styles.unsureText, { color: colors.foreground }]}>?</Text>
                       </Pressable>
                       </View>
                     </View>
@@ -640,7 +714,7 @@ function RatingSlider({
 function RatingBadge({ value }: { value: number | null }) {
   const colors = useColors();
   return <View style={{ minWidth: 44, height: 30, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === null ? colors.secondary : getRatingColor(value) }}>
-    <OutlinedText style={{ fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : String(value)}</OutlinedText>
+    <Text style={{ color: ratingScale.text, fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : String(value)}</Text>
   </View>;
 }
 
@@ -844,6 +918,22 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
   nameField: { flex: 1 },
   numberField: { flex: 0.56 },
+  experienceFootRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 14 },
+  experienceField: { flex: 0.62 },
+  footField: { flex: 1.38 },
+  footChoices: { flexDirection: 'row', gap: 7, marginTop: 6 },
+  footChoice: {
+    flex: 1,
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+    borderWidth: 1,
+    borderRadius: 11,
+  },
+  footChoiceText: { fontSize: 12, fontWeight: '700' },
   fieldLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.9 },
   input: {
     height: 46,
@@ -962,8 +1052,8 @@ const styles = StyleSheet.create({
   },
   ratingValueText: { fontSize: 14, fontWeight: '800' },
   unsureButton: {
-    width: 46,
-    minWidth: 46,
+    width: 32,
+    minWidth: 32,
     height: 28,
     flexShrink: 0,
     paddingHorizontal: 3,
@@ -972,7 +1062,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  unsureText: { fontSize: 9, fontWeight: '700' },
+  unsureText: { fontSize: 16, fontWeight: '800', lineHeight: 19 },
   validation: {
     flexDirection: 'row',
     alignItems: 'center',
