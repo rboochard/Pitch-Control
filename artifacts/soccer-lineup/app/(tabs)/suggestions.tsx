@@ -28,14 +28,20 @@ const formationReasons: Record<string, string> = {
 export default function SuggestionsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { players, savedTeams, activeTeamId, ready, formation, tactics, phases } = useSquad();
+  const { players, savedTeams, activeTeamId, ready, formation, tactics, phases, modelProfile } = useSquad();
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
   const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings; phases: PhaseSettings } | null>(null);
   useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics, phases]);
-  const context = analysis ?? { formationId: formation.id, tactics, phases };
+  const context = { ...(analysis ?? { formationId: formation.id, tactics, phases }), modelProfile };
   const [expanded, setExpanded] = useState<string | null>(null);
-  const formations = useMemo(() => suggestFormations(players, context.tactics), [players, context.tactics]);
-  const positionSuggestions = useMemo(() => players.map((player) => ({ player, fits: suggestPositions(player, context) })), [players, context.formationId, context.tactics]);
+  const formations = useMemo(
+    () => suggestFormations(players, context.tactics, modelProfile),
+    [players, context.tactics, modelProfile],
+  );
+  const positionSuggestions = useMemo(
+    () => players.map((player) => ({ player, fits: suggestPositions(player, context) })),
+    [players, context.formationId, context.tactics, modelProfile],
+  );
   const team = savedTeams.find((item) => item.id === activeTeamId);
   const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
   const card = { backgroundColor: colors.card, borderColor: colors.border };

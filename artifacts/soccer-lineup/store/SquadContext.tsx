@@ -26,6 +26,11 @@ import {
 } from '@/data/lineups';
 
 import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
+import {
+  DEFAULT_WEIGHT_PROFILE,
+  normalizeTacticalWeightProfile,
+  type TacticalWeightProfile,
+} from '@/data/weightProfiles';
 import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
@@ -51,6 +56,7 @@ interface SquadData extends SquadSnapshot {
   appearanceVersion: number;
   kitPaletteVersion: number;
   lineupDisplay: LineupDisplay;
+  modelProfile: TacticalWeightProfile;
 }
 interface SquadContextValue extends SquadData {
   ready: boolean;
@@ -70,6 +76,7 @@ interface SquadContextValue extends SquadData {
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
   setDarkMode: (darkMode: boolean) => void;
+  setModelProfile: (profile: TacticalWeightProfile) => void;
   saveTeam: (name: string, empty?: boolean) => string | null;
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
@@ -98,6 +105,7 @@ const INITIAL_DATA: SquadData = {
   appearanceVersion: 1,
   kitPaletteVersion: 1,
   lineupDisplay: { ...DEFAULT_LINEUP_DISPLAY },
+  modelProfile: DEFAULT_WEIGHT_PROFILE,
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
 
@@ -248,6 +256,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const darkMode = saved.appearanceVersion === 1 && typeof saved.darkMode === 'boolean'
           ? saved.darkMode
           : true;
+        let modelProfile = DEFAULT_WEIGHT_PROFILE;
+        if (saved.modelProfile !== undefined) {
+          try {
+            modelProfile = normalizeTacticalWeightProfile(saved.modelProfile);
+          } catch {
+            // If the saved profile is malformed, keep the built-in scoring model usable.
+          }
+        }
         if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
         setData({
           ...snapshot,
@@ -257,6 +273,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           appearanceVersion: 1,
           kitPaletteVersion: 1,
           lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
+          modelProfile,
         });
       })
       .catch(() => {
@@ -416,6 +433,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     beginEdit();
     if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
     setData((previous) => ({ ...previous, darkMode }));
+  };
+  const setModelProfile = (profile: TacticalWeightProfile) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, modelProfile: profile }));
   };
 
   const saveLineup = (rawName: string, lineupId?: string): string | null => {
@@ -606,6 +627,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setAssignments,
       setKeeperAtTop,
       setDarkMode,
+      setModelProfile,
       saveTeam,
       loadTeam,
       deleteTeam,

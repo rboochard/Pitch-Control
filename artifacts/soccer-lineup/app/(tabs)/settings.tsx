@@ -1,20 +1,174 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, Platform } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
+import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.entries(value)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, child]) => `${JSON.stringify(key)}:${stableJson(child)}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightProfile) {
+  const changedPositions = Object.keys(current.positions).filter((position) =>
+    stableJson(current.positions[position as keyof TacticalWeightProfile['positions']]) !==
+    stableJson(next.positions[position as keyof TacticalWeightProfile['positions']]),
+  ).length;
+  const formationIds = new Set([
+    ...Object.keys(current.formationModifiers),
+    ...Object.keys(next.formationModifiers),
+  ]);
+  const changedFormations = [...formationIds].filter((id) =>
+    stableJson(current.formationModifiers[id]) !== stableJson(next.formationModifiers[id]),
+  ).length;
+  const changedTactics = ['highPressing', 'invertedFullbacks'].filter((key) =>
+    stableJson(current.tacticalModifiers[key as keyof TacticalWeightProfile['tacticalModifiers']]) !==
+    stableJson(next.tacticalModifiers[key as keyof TacticalWeightProfile['tacticalModifiers']]),
+  ).length;
+  return { changedPositions, changedFormations, changedTactics };
+}
 
 export default function SettingsScreen() {
   const colors = useColors();
   const {
     darkMode,
     setDarkMode,
+    modelProfile,
+    setModelProfile,
     keeperAtTop,
     setKeeperAtTop,
     activeTeamId,
     savedTeams,
   } = useSquad();
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+  const [remoteUrl, setRemoteUrl] = useState('');
+  const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
+  const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
+  const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const profileDiff = pendingProfile ? compareProfiles(modelProfile, pendingProfile) : null;
+
+  const exportModelProfile = async () => {
+    setProfileBusy('export');
+    setProfileNotice(null);
+    try {
+      const json = JSON.stringify(modelProfile, null, 2);
+      const safeName = modelProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tactical-weights';
+      const filename = `${safeName}.json`;
+      if (Platform.OS === 'web') {
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else {
+        const directory = FileSystem.cacheDirectory;
+        if (!directory) throw new Error('This device does not have a writable file location.');
+        const uri = `${directory}${filename}`;
+        await FileSystem.writeAsStringAsync(uri, json, { encoding: 'utf8' });
+        if (!(await Sharing.isAvailableAsync())) {
+          throw new Error('File sharing is unavailable on this device.');
+        }
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Export tactical weights',
+          UTI: 'public.json',
+        });
+      }
+      setProfileNotice({ kind: 'success', text: `${modelProfile.name} exported as JSON.` });
+    } catch (error) {
+      setProfileNotice({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not export the weight profile.',
+      });
+    } finally {
+      setProfileBusy(null);
+    }
+  };
+
+  const importModelProfile = async () => {
+    setProfileBusy('import');
+    setProfileNotice(null);
+    setPendingProfile(null);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', 'text/json'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const json = Platform.OS === 'web' && asset.file
+        ? await asset.file.text()
+        : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+      const profile = parseTacticalWeightProfile(json);
+      setPendingProfile(profile);
+      setProfileNotice({ kind: 'success', text: `Validated ${profile.name} · v${profile.modelVersion}. Review it below before applying.` });
+    } catch (error) {
+      setProfileNotice({
+        kind: 'error',
+        text: error instanceof Error ? error.message : 'Could not read that weight profile.',
+      });
+    } finally {
+      setProfileBusy(null);
+    }
+  };
+
+  const fetchRemoteProfile = async () => {
+    setProfileBusy('remote');
+    setProfileNotice(null);
+    setPendingProfile(null);
+    try {
+      let url: URL;
+      try {
+        url = new URL(remoteUrl.trim());
+      } catch {
+        throw new Error('Enter a valid HTTPS URL to a JSON weight profile.');
+      }
+      if (url.protocol !== 'https:') throw new Error('Remote profiles must use HTTPS.');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      let response: Response;
+      let json: string;
+      try {
+        response = await fetch(url.toString(), { signal: controller.signal });
+        if (!response.ok) throw new Error(`The remote source returned HTTP ${response.status}.`);
+        const declaredLength = Number(response.headers.get('content-length'));
+        if (Number.isFinite(declaredLength) && declaredLength > 1_000_000) {
+          throw new Error('The weight profile is too large (maximum 1 MB).');
+        }
+        json = await response.text();
+      } finally {
+        clearTimeout(timeout);
+      }
+      const profile = parseTacticalWeightProfile(json);
+      setPendingProfile(profile);
+      setProfileNotice({ kind: 'success', text: `Validated ${profile.name} · v${profile.modelVersion}. Review it below before applying.` });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not load the remote profile.';
+      setProfileNotice({
+        kind: 'error',
+        text: /failed to fetch|network request failed/i.test(message)
+          ? 'Could not fetch that URL. The host may block browser requests; use a public HTTPS URL with CORS enabled or import the JSON file.'
+          : message,
+      });
+    } finally {
+      setProfileBusy(null);
+    }
+  };
 
   return (
     <ScrollView
@@ -73,6 +227,111 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </View>
+
+      <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]} testID="tactical-weight-settings">
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Position & formation weights</Text>
+        <Text style={[styles.description, { color: colors.mutedForeground }]}>
+          Active profile: {modelProfile.name} · v{modelProfile.modelVersion}. This scoring model applies across all teams; rosters and lineups stay separate.
+        </Text>
+        <Text style={[styles.description, { color: colors.mutedForeground }]}>
+          Export a versioned JSON backup, import a file, or check a public HTTPS JSON URL. Remote hosts must allow browser requests. Nothing changes until you apply a validated profile.
+        </Text>
+        <View style={styles.profileActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={exportModelProfile}
+            disabled={!!profileBusy}
+            style={[styles.profileButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: profileBusy ? 0.6 : 1 }]}
+            testID="export-weight-profile"
+          >
+            <Text style={[styles.profileButtonText, { color: colors.foreground }]}>
+              {profileBusy === 'export' ? 'Exporting…' : 'Export JSON'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={importModelProfile}
+            disabled={!!profileBusy}
+            style={[styles.profileButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: profileBusy ? 0.6 : 1 }]}
+            testID="import-weight-profile"
+          >
+            <Text style={[styles.profileButtonText, { color: colors.foreground }]}>
+              {profileBusy === 'import' ? 'Opening…' : 'Import JSON'}
+            </Text>
+          </Pressable>
+        </View>
+        <View style={styles.remoteProfile}>
+          <TextInput
+            value={remoteUrl}
+            onChangeText={setRemoteUrl}
+            placeholder="https://example.com/weights.json"
+            placeholderTextColor={colors.mutedForeground}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            accessibilityLabel="Remote JSON profile URL"
+            style={[styles.urlInput, { color: colors.foreground, backgroundColor: colors.background, borderColor: colors.input }]}
+            testID="weight-profile-url"
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={fetchRemoteProfile}
+            disabled={!!profileBusy || !remoteUrl.trim()}
+            style={[styles.profileButton, styles.remoteButton, { backgroundColor: colors.primary, borderColor: colors.primary, opacity: profileBusy || !remoteUrl.trim() ? 0.55 : 1 }]}
+            testID="fetch-weight-profile"
+          >
+            <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>
+              {profileBusy === 'remote' ? 'Checking…' : 'Check URL'}
+            </Text>
+          </Pressable>
+        </View>
+        {profileNotice ? (
+          <Text
+            accessibilityRole={profileNotice.kind === 'error' ? 'alert' : undefined}
+            style={[styles.profileNotice, { color: profileNotice.kind === 'error' ? colors.destructive : colors.primary }]}
+            testID="weight-profile-notice"
+          >
+            {profileNotice.text}
+          </Text>
+        ) : null}
+        {pendingProfile ? (
+          <View style={[styles.pendingProfile, { backgroundColor: colors.background, borderColor: colors.border }]} testID="pending-weight-profile">
+            <Text style={[styles.pendingTitle, { color: colors.foreground }]}>
+              {pendingProfile.name} · v{pendingProfile.modelVersion}
+            </Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              Includes weights for {Object.keys(pendingProfile.positions).length} positions and {Object.keys(pendingProfile.formationModifiers).length} formation variants. Applying replaces the active scoring model for every team; players and saved lineups are not changed.
+            </Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              {profileDiff && profileDiff.changedPositions + profileDiff.changedFormations + profileDiff.changedTactics === 0
+                ? 'No scoring weights differ from the active profile; only the profile name or version changes.'
+                : `Changes · ${profileDiff?.changedPositions ?? 0} position weight sets · ${profileDiff?.changedFormations ?? 0} formation modifier sets · ${profileDiff?.changedTactics ?? 0} tactical modifier groups.`}
+            </Text>
+            <View style={styles.profileActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setModelProfile(pendingProfile);
+                  setPendingProfile(null);
+                  setProfileNotice({ kind: 'success', text: `${pendingProfile.name} is now active.` });
+                }}
+                style={[styles.profileButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                testID="apply-weight-profile"
+              >
+                <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Apply profile</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setPendingProfile(null)}
+                style={[styles.profileButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="cancel-weight-profile"
+              >
+                <Text style={[styles.profileButtonText, { color: colors.foreground }]}>Cancel</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
@@ -93,4 +352,13 @@ const styles = StyleSheet.create({
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   flipButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   flipButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
+  profileButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  remoteProfile: { gap: 8 },
+  urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },
+  remoteButton: { alignSelf: 'flex-start' },
+  profileNotice: { fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.semibold },
+  pendingProfile: { padding: 12, borderWidth: 1, borderRadius: 12, gap: 10 },
+  pendingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
 });

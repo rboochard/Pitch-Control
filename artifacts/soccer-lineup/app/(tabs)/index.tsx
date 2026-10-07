@@ -46,6 +46,7 @@ export default function LineupScreen() {
     players,
     formation,
     tactics,
+    modelProfile,
     assignments,
     ready,
     storageError,
@@ -74,7 +75,7 @@ export default function LineupScreen() {
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
 
   const runAutoFill = () => {
-    const nextAssignments = autoFillLineup(players, formation, tactics);
+    const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile);
     setAssignments(nextAssignments);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
       () => undefined,
@@ -87,11 +88,11 @@ export default function LineupScreen() {
       .filter((player) => selectedSlot.code !== 'GK' || player.goalkeeper)
       .sort(
         (a, b) =>
-          getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics }) -
-            getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics }) ||
+          getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) -
+            getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) ||
           displayName(a).localeCompare(displayName(b)),
       );
-  }, [players, selectedSlot, formation.id, tactics]);
+  }, [players, selectedSlot, formation.id, tactics, modelProfile]);
 
   const choosePlayer = (playerId: string | null) => {
     if (!selectedSlot) return;

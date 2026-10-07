@@ -69,8 +69,8 @@ export function PlayerEditor({
 }: PlayerEditorProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { formation, tactics } = useSquad();
-  const tacticalContext = { formationId: formation.id, tactics };
+  const { formation, tactics, modelProfile } = useSquad();
+  const tacticalContext = { formationId: formation.id, tactics, modelProfile };
   const [allPositionGroupsExpanded, setAllPositionGroupsExpanded] = useState<{ expanded: boolean } | undefined>();
   const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
   const [validationMessage, setValidationMessage] = useState<string | null>(
@@ -732,8 +732,8 @@ function PositionMatrix({
   allExpanded?: { expanded: boolean };
 }) {
   const colors = useColors();
-  const { formation, tactics } = useSquad();
-  const context = { formationId: formation.id, tactics };
+  const { formation, tactics, modelProfile } = useSquad();
+  const context = { formationId: formation.id, tactics, modelProfile };
   const [detail, setDetail] = useState<PositionCode | null>(null);
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   useEffect(() => {

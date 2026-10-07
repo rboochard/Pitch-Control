@@ -23,6 +23,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
+import { getRatingTrackColor } from '@/constants/ratingScale';
 import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
@@ -36,11 +37,9 @@ import {
 import { sortRosterPlayers } from '@/data/rosterSorting';
 
 function getDisplayName(player: Player) {
-  return (
-    player.nickname ||
-    [player.firstName, player.lastName].filter(Boolean).join(' ') ||
-    'New player'
-  );
+  return [player.firstName, player.nickname].filter(Boolean).join(' · ') ||
+    player.lastName ||
+    'New player';
 }
 
 export default function RosterScreen() {
@@ -512,25 +511,16 @@ export default function RosterScreen() {
           </View>
         ) : filteredPlayers.length ? (
           <View style={styles.playerList}>
-            {filteredPlayers.map((player, index) => (
-              <View key={player.id}>
+            {filteredPlayers.map((player) => (
               <PlayerCard
                 key={player.id}
                 player={player}
-                index={index}
                 onPress={() => {
                   setEditingPlayer(player);
                   setEditorOpen(true);
                 }}
+                onTransfer={() => setTransferringPlayer(player)}
               />
-              <Pressable accessibilityRole="button" accessibilityLabel={`Copy or move ${getDisplayName(player)} to another team`}
-                onPress={() => setTransferringPlayer(player)}
-                style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 }}
-                testID={`transfer-player-${player.id}`}>
-                <Feather name="repeat" size={14} color={colors.primary} />
-                <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>Copy or move to team</Text>
-              </Pressable>
-              </View>
             ))}
           </View>
         ) : players.length === 0 ? (
@@ -716,137 +706,168 @@ function RosterImportModal({
 
 function PlayerCard({
   player,
-  index,
   onPress,
+  onTransfer,
 }: {
   player: Player;
-  index: number;
   onPress: () => void;
+  onTransfer: () => void;
 }) {
   const colors = useColors();
+  const [expanded, setExpanded] = useState(false);
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
-  const displayName = getDisplayName(player);
-  const subtitle = [player.firstName, player.lastName].filter(Boolean).join(' ');
-  const positions = player.coachPositions.length
-    ? player.coachPositions
-    : player.preferredPositions;
+  const preferredFoot = player.leftFoot && player.rightFoot
+    ? 'Both'
+    : player.leftFoot
+      ? 'Left'
+      : player.rightFoot
+        ? 'Right'
+        : 'Not set';
+  const shortCategory: Record<RatingCategory, string> = {
+    physical: 'PHY',
+    offense: 'OFF',
+    defense: 'DEF',
+    technical: 'TEC',
+    mental: 'MEN',
+    goalkeeper: 'GK',
+  };
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.playerCard,
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-          opacity: pressed ? 0.88 : 1,
-          transform: [{ scale: pressed ? 0.99 : 1 }],
-        },
+        { backgroundColor: colors.card, borderColor: colors.border },
       ]}
-      testID={`player-card-${player.id}`}
+      testID={`player-card-container-${player.id}`}
     >
       <View style={styles.playerTopRow}>
-        <View
-          style={[
-            styles.jerseyCircle,
-            { backgroundColor: player.goalkeeper ? colors.accent : colors.secondary },
-          ]}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${getDisplayName(player)}`}
+          onPress={onPress}
+          style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
+          testID={`player-card-${player.id}`}
         >
-          <Text
+          <View
             style={[
-              styles.jerseyNumber,
-              { color: player.goalkeeper ? colors.accentForeground : colors.primary },
+              styles.jerseyBadge,
+              { backgroundColor: player.goalkeeper ? colors.accent : colors.secondary },
             ]}
           >
-            {player.jerseyNumber || '—'}
-          </Text>
-        </View>
-        <View style={styles.playerIdentity}>
-          <View style={styles.playerNameRow}>
+            <Text style={[styles.jerseyNumber, { color: player.goalkeeper ? colors.accentForeground : colors.foreground }]}>
+              #{player.jerseyNumber || '—'}
+            </Text>
+          </View>
+          <View style={styles.playerIdentity}>
             <Text numberOfLines={1} style={[styles.playerName, { color: colors.foreground }]}>
-              {displayName}
+              {player.firstName || 'New player'}
             </Text>
-            {player.goalkeeper ? (
-              <View style={[styles.goalkeeperTag, { backgroundColor: colors.accent }]}>
-                <Feather name="shield" size={10} color={colors.accentForeground} />
-                <Text style={[styles.goalkeeperTagText, { color: colors.accentForeground }]}>
-                  GK
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {subtitle && subtitle !== displayName ? (
             <Text numberOfLines={1} style={[styles.playerSubtitle, { color: colors.mutedForeground }]}>
-              {subtitle}
+              {player.nickname || '—'}
             </Text>
-          ) : (
-            <Text style={[styles.playerSubtitle, { color: colors.mutedForeground }]}>
-              {player.nickname ? 'Nickname' : 'Player profile'}
-            </Text>
-          )}
-        </View>
-        <View style={styles.playerRight}>
-          <Text style={[styles.overallValue, { color: colors.primary }]}>
-            {overall ?? '—'}
-          </Text>
-          <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>
-              OVR
-          </Text>
-        </View>
-        <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+          </View>
+          <View style={styles.playerRight}>
+            <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
+            <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
+          </View>
+        </Pressable>
       </View>
 
-      <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
-
-      <View style={styles.playerBottomRow}>
-        {positions.length ? (
-          <View style={styles.playerPositions}>
-            {positions.slice(0, 4).map((position) => (
+      <View style={styles.ratingSummaryRow}>
+        <View style={styles.ratingBadges}>
+          {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => {
+            const value = categoryRatings[category];
+            return (
               <View
-                key={position}
-                style={[styles.positionBadge, { backgroundColor: colors.secondary }]}
+                key={category}
+                style={[
+                  styles.compactRating,
+                  { backgroundColor: value !== null ? getRatingTrackColor(value) : colors.secondary },
+                ]}
               >
-                <Text style={[styles.positionBadgeText, { color: colors.secondaryForeground }]}>
-                  {position}
+                <Text style={[styles.compactRatingLabel, { color: colors.foreground }]}>
+                  {shortCategory[category]}
+                </Text>
+                <Text style={[styles.compactRatingValue, { color: value !== null ? '#FFFFFF' : colors.mutedForeground }]}>
+                  {value ?? '—'}
                 </Text>
               </View>
-            ))}
-            {positions.length > 4 ? (
-              <Text style={[styles.morePositions, { color: colors.mutedForeground }]}>
-                +{positions.length - 4}
-              </Text>
-            ) : null}
-          </View>
-        ) : (
-          <Text style={[styles.noPositions, { color: colors.mutedForeground }]}>
-            Positions not set
-          </Text>
-        )}
-        <View style={styles.ratingPeek}>
-          {(['physical', 'offense', 'defense'] as RatingCategory[]).map(
-            (category) => (
-              <Text
-                key={category}
-                style={[styles.ratingPeekItem, { color: colors.mutedForeground }]}
-              >
-                {CATEGORY_LABELS[category].slice(0, 3).toUpperCase()}{' '}
-                <Text style={[styles.ratingPeekNumber, { color: colors.foreground }]}>
-                  {categoryRatings[category] ?? '—'}
-                </Text>
-              </Text>
-            ),
-          )}
+            );
+          })}
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded((current) => !current)}
+          style={({ pressed }) => [
+            styles.expandButton,
+            { backgroundColor: colors.secondary, opacity: pressed ? 0.72 : 1 },
+          ]}
+          testID={`expand-player-${player.id}`}
+        >
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+        </Pressable>
       </View>
-      <View
-        style={[
-          styles.cardAccent,
-          { backgroundColor: index % 3 === 1 ? colors.lime : colors.primary },
-        ]}
-      />
-    </Pressable>
+
+      {expanded ? (
+        <>
+          <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
+          <View style={styles.playerDetails}>
+            <View style={styles.detailBadges}>
+              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+                <Text style={[styles.detailText, { color: colors.foreground }]}>
+                  Last name · {player.lastName || 'Not set'}
+                </Text>
+              </View>
+              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+                <Text style={[styles.detailText, { color: colors.foreground }]}>
+                  Experience · {player.yearsExperience === null ? 'Not set' : `${player.yearsExperience} yrs`}
+                </Text>
+              </View>
+              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+                <Text style={[styles.detailText, { color: colors.foreground }]}>Foot · {preferredFoot}</Text>
+              </View>
+              {player.goalkeeper ? (
+                <View style={[styles.detailBadge, { backgroundColor: colors.accent }]}>
+                  <Text style={[styles.detailText, { color: colors.accentForeground }]}>Goalkeeper</Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.positionDetails}>
+              <Text style={[styles.detailText, { color: colors.mutedForeground }]}>
+                Player positions · {player.preferredPositions.join(', ') || 'Not set'}
+              </Text>
+              <Text style={[styles.detailText, { color: colors.mutedForeground }]}>
+                Coach positions · {player.coachPositions.join(', ') || 'Not set'}
+              </Text>
+            </View>
+            <View style={styles.playerActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onPress}
+                style={[styles.playerAction, { backgroundColor: colors.primary }]}
+                testID={`edit-player-${player.id}`}
+              >
+                <Feather name="edit-2" size={13} color={colors.primaryForeground} />
+                <Text style={[styles.playerActionText, { color: colors.primaryForeground }]}>Edit player</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Copy or move ${getDisplayName(player)} to another team`}
+                onPress={onTransfer}
+                style={[styles.playerAction, { backgroundColor: colors.secondary }]}
+                testID={`transfer-player-${player.id}`}
+              >
+                <Feather name="repeat" size={14} color={colors.foreground} />
+                <Text style={[styles.playerActionText, { color: colors.foreground }]}>Copy or move</Text>
+              </Pressable>
+            </View>
+          </View>
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -923,57 +944,63 @@ const styles = StyleSheet.create({
   storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
-  playerList: { gap: 10 },
+  playerList: { gap: 7 },
   playerCard: {
     borderWidth: 1,
-    borderRadius: 17,
-    padding: 14,
-    overflow: 'hidden',
+    borderRadius: 13,
+    padding: 9,
+    gap: 6,
   },
-  playerTopRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  jerseyCircle: {
-    width: 45,
-    height: 45,
-    borderRadius: 15,
+  playerTopRow: { flexDirection: 'row', alignItems: 'center' },
+  playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  jerseyBadge: {
+    minWidth: 32,
+    height: 28,
+    paddingHorizontal: 4,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  jerseyNumber: { fontSize: 16, fontWeight: '800' },
-  playerIdentity: { flex: 1 },
-  playerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  playerName: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
-  playerSubtitle: { fontSize: TEXT_SIZE.small, marginTop: 3 },
-  goalkeeperTag: {
+  jerseyNumber: { fontSize: 10, fontWeight: '800' },
+  playerIdentity: { flex: 1, minWidth: 0 },
+  playerName: { fontSize: 13, fontWeight: '800' },
+  playerSubtitle: { fontSize: 10, marginTop: 1 },
+  playerRight: { alignItems: 'center', minWidth: 36 },
+  overallValue: { fontSize: 16, lineHeight: 18, fontWeight: '800' },
+  overallLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
+  ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  ratingBadges: { flex: 1, flexDirection: 'row', gap: 4 },
+  compactRating: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 30,
+    paddingHorizontal: 2,
+    paddingVertical: 3,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactRatingLabel: { fontSize: 7, lineHeight: 9, fontWeight: '800', letterSpacing: 0.2 },
+  compactRatingValue: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
+  expandButton: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  playerDivider: { borderTopWidth: 1, marginVertical: 2 },
+  playerDetails: { gap: 8 },
+  detailBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  detailBadge: { paddingHorizontal: 7, paddingVertical: 5, borderRadius: 7 },
+  detailText: { fontSize: 9, lineHeight: 13 },
+  positionDetails: { gap: 3 },
+  playerActions: { flexDirection: 'row', gap: 7 },
+  playerAction: {
+    flex: 1,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 8,
+    borderRadius: 9,
   },
-  goalkeeperTagText: { fontSize: 8, fontWeight: '800' },
-  playerRight: { alignItems: 'center', minWidth: 33 },
-  overallValue: { fontSize: 18, fontWeight: '800' },
-  overallLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
-  playerDivider: { borderTopWidth: 1, marginVertical: 12 },
-  playerBottomRow: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  playerPositions: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  positionBadge: { paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6 },
-  positionBadgeText: { fontSize: 9, fontWeight: '700' },
-  morePositions: { fontSize: 10, fontWeight: '600' },
-  noPositions: { flex: 1, fontSize: 10 },
-  ratingPeek: { flexDirection: 'row', gap: 7 },
-  ratingPeekItem: { fontSize: 8, fontWeight: '700' },
-  ratingPeekNumber: { fontSize: 9, fontWeight: '800' },
-  cardAccent: {
-    position: 'absolute',
-    top: 15,
-    left: 0,
-    width: 3,
-    height: 26,
-    borderTopRightRadius: 3,
-    borderBottomRightRadius: 3,
-  },
+  playerActionText: { fontSize: 10, fontWeight: '700' },
   emptyCard: {
     minHeight: 265,
     padding: 23,

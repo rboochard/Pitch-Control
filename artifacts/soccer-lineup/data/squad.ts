@@ -1,4 +1,5 @@
 import { evaluateSuitability, type TacticalContext, type TacticalSettings } from './tactics';
+import type { TacticalWeightProfile } from './weightProfiles';
 
 export type PositionCode =
   | 'GK' | 'LB' | 'CB' | 'RB' | 'LWB' | 'RWB' | 'CDM' | 'CM'
@@ -363,8 +364,9 @@ export function autoFillLineup(
   players: Player[],
   formation: Formation,
   tactics?: TacticalSettings,
+  modelProfile?: TacticalWeightProfile,
 ): Record<string, string | null> {
-  const context = { formationId: formation.id, tactics };
+  const context = { formationId: formation.id, tactics, modelProfile };
   const slots = formation.rows.flatMap(({ slots: rowSlots }) => rowSlots);
   const assignments: Record<string, string | null> = Object.fromEntries(
     slots.map(({ id }) => [id, null]),

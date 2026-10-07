@@ -3,6 +3,7 @@ import {
   type Formation, type Player, type PositionCode,
 } from './squad';
 import { evaluateSuitability, type TacticalContext, type TacticalFit, type TacticalSettings } from './tactics';
+import type { TacticalWeightProfile } from './weightProfiles';
 export { POSITION_WEIGHTS } from './tactics';
 const labels = Object.fromEntries(Object.values(RATING_ATTRIBUTES).flat().map(({ key, label }) => [key, label]));
 export interface PositionFit extends TacticalFit {
@@ -115,10 +116,16 @@ function bestAssignment(cost: number[][]): number[] {
   return result;
 }
 
-export function suggestFormations(players: Player[], tactics?: TacticalSettings): FormationSuggestion[] {
+export function suggestFormations(
+  players: Player[],
+  tactics?: TacticalSettings,
+  modelProfile?: TacticalWeightProfile,
+): FormationSuggestion[] {
   const results = FORMATIONS.filter((formation) => !formation.legacy).map((formation) => {
     const slots = formation.rows.flatMap((row) => row.slots);
-    const fits = slots.map((slot) => players.map((player) => getPositionFit(player, slot.code, { formationId: formation.id, tactics })));
+    const fits = slots.map((slot) => players.map((player) =>
+      getPositionFit(player, slot.code, { formationId: formation.id, tactics, modelProfile }),
+    ));
     const costs = fits.map((row) => [
       ...row.map((fit) => fit ? -fit.score * (0.5 + 0.5 * fit.coverage) : 10000),
       ...slots.map(() => 0),

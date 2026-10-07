@@ -208,6 +208,34 @@ assert.equal(normalizeTactics({ highPressing: 'yes', invertedFullbacks: true }).
 assert.equal(pruneSavedLineups([{ ...tacticsSaved, id: 'tactic', name: 'Press', updatedAt: '' }], players)[0].tactics.invertedFullbacks, true);
 console.log('PASS: formation variants, tactical modifiers, explanation weights, bounds, legacy migration, and saved tactics.');
 
+const { DEFAULT_WEIGHT_PROFILE, normalizeTacticalWeightProfile } = loadTypeScript('data/weightProfiles.ts');
+const profileRoundTrip = normalizeTacticalWeightProfile(JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)));
+assert.deepEqual(JSON.parse(JSON.stringify(profileRoundTrip)), JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)));
+const customProfileData = JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE));
+customProfileData.name = 'Local custom profile';
+customProfileData.modelVersion = '2.1';
+customProfileData.positions.ST.finishing = 8;
+customProfileData.formationModifiers['4-4-2'] = { ST: { add: { workRate: 2 } } };
+const customProfile = normalizeTacticalWeightProfile(customProfileData);
+const customStrikerWeights = getDynamicWeights('ST', {
+  formationId: '4-4-2',
+  modelProfile: customProfile,
+}).weights;
+assert.equal(customStrikerWeights.finishing, 8);
+assert.equal(customStrikerWeights.workRate, 2);
+assert.throws(
+  () => normalizeTacticalWeightProfile({ ...customProfileData, schemaVersion: 9 }),
+  /Unsupported weight profile version/,
+);
+assert.throws(
+  () => normalizeTacticalWeightProfile({
+    ...customProfileData,
+    positions: { ...customProfileData.positions, ST: { unknownAttribute: 5 } },
+  }),
+  /unknown attribute/,
+);
+console.log('PASS: versioned weight-profile validation, roundtrip, and custom position/formation weights.');
+
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
 const { normalizeKit, DEFAULT_KIT } = loadTypeScript('data/kit.ts');
 const { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, lineupPlayerName } = loadTypeScript('data/lineupDisplay.ts');
