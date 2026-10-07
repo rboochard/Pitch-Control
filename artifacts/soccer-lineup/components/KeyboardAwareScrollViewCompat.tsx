@@ -1,4 +1,5 @@
 import { Platform, ScrollView, ScrollViewProps } from 'react-native';
+import { forwardRef } from 'react';
 import {
   KeyboardAwareScrollView,
   KeyboardAwareScrollViewProps,
@@ -6,14 +7,15 @@ import {
 
 type Props = KeyboardAwareScrollViewProps & ScrollViewProps;
 
-export function KeyboardAwareScrollViewCompat({
+export const KeyboardAwareScrollViewCompat = forwardRef<ScrollView, Props>(function KeyboardAwareScrollViewCompat({
   children,
   keyboardShouldPersistTaps = 'handled',
   ...props
-}: Props) {
+}: Props, ref) {
   if (Platform.OS === 'web') {
     return (
       <ScrollView
+        ref={ref}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         {...props}
       >
@@ -23,10 +25,17 @@ export function KeyboardAwareScrollViewCompat({
   }
   return (
     <KeyboardAwareScrollView
+      ref={(node) => {
+        if (typeof ref === 'function') {
+          const cleanup: unknown = ref(node);
+          if (typeof cleanup === 'function') return () => { cleanup(); };
+        }
+        else if (ref) ref.current = node;
+      }}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       {...props}
     >
       {children}
     </KeyboardAwareScrollView>
   );
-}
+});

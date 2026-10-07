@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getPositionFit, suggestPositions } from '@/data/recommendations';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { useColors } from '@/hooks/useColors';
 import { OutlinedText } from '@/components/OutlinedText';
 import { getRatingColor, ratingScale } from '@/constants/ratingScale';
@@ -26,6 +27,7 @@ import {
   RATING_ATTRIBUTES,
   createPlayer,
   getCategoryRatings,
+  getOverallRating,
   type AttributeKey,
   type Player,
   type PositionCode,
@@ -65,6 +67,32 @@ export function PlayerEditor({
   );
   const isEditing = initialPlayer !== null;
   const categoryRatings = getCategoryRatings(player.ratings);
+  const [sections, setSections] = useState({ basic: !isEditing, positions: false, ratings: true });
+  const [categories, setCategories] = useState<Partial<Record<RatingCategory, boolean>>>({});
+  const [jumpCategory, setJumpCategory] = useState<RatingCategory | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const categoryRefs = useRef<Partial<Record<RatingCategory, View>>>({});
+  const toggleSection = (section: keyof typeof sections) =>
+    setSections((previous) => ({ ...previous, [section]: !previous[section] }));
+  const openCategory = (category: RatingCategory) => {
+    setSections((previous) => ({ ...previous, ratings: true }));
+    setCategories((previous) => ({ ...previous, [category]: true }));
+    setJumpCategory(category);
+  };
+  useEffect(() => {
+    if (!jumpCategory) return;
+    const frame = requestAnimationFrame(() => {
+      if (Platform.OS === 'web') {
+        document.getElementById(`rating-category-${jumpCategory}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        const inner = scrollRef.current?.getInnerViewNode();
+        if (inner) categoryRefs.current[jumpCategory]?.measureLayout(inner, (_x, y) =>
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }));
+      }
+      setJumpCategory(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jumpCategory]);
 
   const update = (changes: Partial<Player>) => {
     setPlayer((current) => ({ ...current, ...changes }));
@@ -108,6 +136,8 @@ export function PlayerEditor({
     const firstName = player.firstName.trim();
     const jerseyNumber = player.jerseyNumber.trim();
     if (!firstName) {
+      setSections((previous) => ({ ...previous, basic: true }));
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
       setValidationMessage('Add a first name before saving this player.');
       return;
     }
@@ -225,6 +255,7 @@ export function PlayerEditor({
         </View>
 
         <KeyboardAwareScrollViewCompat
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.content,
@@ -241,6 +272,20 @@ export function PlayerEditor({
               Keep your roster and evaluations on this device.
             </Text>
           </View>
+          <View style={styles.sectionActions}>
+            <Pressable accessibilityRole="button" testID="editor-collapse-all" onPress={() => {
+              setSections({ basic: false, positions: false, ratings: false });
+              setCategories({});
+            }}>
+              <Text style={[styles.sectionAction, { color: colors.primary }]}>Collapse all</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" testID="editor-expand-all" onPress={() => {
+              setSections({ basic: true, positions: true, ratings: true });
+              setCategories(Object.fromEntries(Object.keys(RATING_ATTRIBUTES).map((key) => [key, true])));
+            }}>
+              <Text style={[styles.sectionAction, { color: colors.primary }]}>Expand all</Text>
+            </Pressable>
+          </View>
 
           <View
             style={[
@@ -248,9 +293,9 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              BASIC INFO
-            </Text>
+            <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
+              expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
+            {sections.basic && <>
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -370,6 +415,7 @@ export function PlayerEditor({
                 testID="player-goalkeeper"
               />
             </View>
+            </>}
           </View>
 
           <View
@@ -378,9 +424,10 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              POSITION FIT
-            </Text>
+            <EditorSectionHeader title="Position fit"
+              summary={`Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${suggestPositions(player)[0] ? ` · Best fit: ${suggestPositions(player)[0].codes.join('/')}` : ''}`}
+              expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
+            {sections.positions && <>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
               Player picks, coach approvals, and attribute fit are separate. Fit updates from ratings below; it never selects a position for you.
             </Text>
@@ -390,6 +437,7 @@ export function PlayerEditor({
               coachSelected={player.coachPositions}
               onToggle={togglePosition}
             />
+            </>}
           </View>
 
           <View
@@ -398,27 +446,24 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <View style={styles.ratingHeader}>
-              <View style={styles.ratingHeading}>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                  PLAYER RATINGS
-                </Text>
+            <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
+              expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
+            {sections.ratings && (
                 <Text style={[styles.helper, { color: colors.mutedForeground }]}>
                   Slide in 5-point steps or type an exact rating from 1–99. Use Unsure for unknown skills.
                 </Text>
-              </View>
-            </View>
+            )}
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.summaryRow}
-            >
+            <View style={styles.summaryRow}>
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
                 .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
                 .map((category) => (
-                  <View
+                  <Pressable
                     key={category}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${CATEGORY_LABELS[category]} ratings, ${categoryRatings[category] ?? 'not rated'}`}
+                    onPress={() => openCategory(category)}
+                    testID={`rating-summary-${category}`}
                     style={[
                       styles.summaryCard,
                       { backgroundColor: colors.secondary },
@@ -433,18 +478,25 @@ export function PlayerEditor({
                     >
                       {CATEGORY_LABELS[category]}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
-            </ScrollView>
+            </View>
 
-            {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
+            {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => (
                 <View
                   key={category}
+                  nativeID={`rating-category-${category}`}
+                  ref={(node) => { categoryRefs.current[category] = node ?? undefined; }}
                   style={[styles.ratingGroup, { borderTopColor: colors.border }]}
                 >
-                  <View style={styles.categoryHeader}>
+                  <Pressable style={styles.categoryHeader} accessibilityRole="button"
+                    accessibilityLabel={`${categories[category] ? 'Collapse' : 'Expand'} ${CATEGORY_LABELS[category]}`}
+                    accessibilityState={{ expanded: !!categories[category] }}
+                    aria-expanded={!!categories[category]}
+                    testID={`rating-category-toggle-${category}`}
+                    onPress={() => setCategories((previous) => ({ ...previous, [category]: !previous[category] }))}>
                     <Text style={[styles.categoryName, { color: colors.foreground }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
@@ -453,8 +505,9 @@ export function PlayerEditor({
                         ? 'No ratings yet'
                         : `Average ${categoryRatings[category]}`}
                     </Text>
-                  </View>
-                  {RATING_ATTRIBUTES[category].map(({ key, label }) => (
+                    <Feather name={categories[category] ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+                  </Pressable>
+                  {categories[category] && RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
                     <View style={[styles.attributeRow, {
                       backgroundColor: player.ratings[key] === null
@@ -666,19 +719,13 @@ function PositionMatrix({
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
-        <View style={styles.legendItem}>
-          <Feather name="user" size={10} color={colors.primary} />
-          <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>
-            PLAYER PICK
-          </Text>
-        </View>
-        <View style={styles.legendItem}>
-          <Feather name="check-square" size={10} color={colors.accentForeground} />
-          <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>
-            COACH APPROVED
-          </Text>
-        </View>
+        <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
+        <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
+        <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text>
       </View>
+      <Text style={[styles.helper, { color: colors.mutedForeground, marginBottom: 8 }]}>
+        Fit is based on rated skills. “Limited” means incomplete ratings; — means more ratings are needed.
+      </Text>
       <View style={styles.positionGrid}>
         {POSITION_OPTIONS.filter(({ code }) => code !== 'GK' || player.goalkeeper).map(
           ({ code, label }) => {
@@ -691,15 +738,16 @@ function PositionMatrix({
                 { backgroundColor: colors.background, borderColor: colors.border },
               ]}
             >
+              <View style={styles.positionName}>
               <Text style={[styles.positionCode, { color: colors.foreground }]}>
                 {code}
               </Text>
               <Text
-                numberOfLines={1}
                 style={[styles.positionLabel, { color: colors.mutedForeground }]}
               >
                 {label}
               </Text>
+              </View>
               <View style={[styles.positionChoiceRow, { backgroundColor: colors.secondary }]}>
                 <PositionHalf
                   label="PLAYER"
@@ -725,16 +773,13 @@ function PositionMatrix({
                   testID={`coach-position-${code}`}
                 />
               </View>
-              <View style={[styles.attributeFitSection, { borderTopColor: colors.border }]}
+              <View style={styles.attributeFitSection}
                 testID={`attribute-fit-${code}`} accessibilityLabel={`${label}, attribute fit ${fit ? `${Math.round(fit.score)} out of 100` : 'not enough ratings'}`}>
-                <View style={styles.attributeFitHeader}>
-                  <Text style={{ color: colors.mutedForeground, fontSize: 9, fontWeight: '800' }}>ATTRIBUTE FIT</Text>
                   <Text style={{ color: fit ? colors.primary : colors.mutedForeground, fontSize: 12, fontWeight: '800' }}>
                     {fit ? `${Math.round(fit.score)}/100` : '—'}
                   </Text>
-                </View>
-                <Text style={{ color: colors.mutedForeground, fontSize: 10, lineHeight: 15 }}>
-                  {fit ? `${recommended.has(code) ? 'Top role · ' : ''}${fit.known}/${fit.total} rated${fit.coverage < 0.65 ? ' · Provisional' : ''}` : 'Rate 3+ key skills'}
+                <Text style={{ color: colors.mutedForeground, fontSize: 8, lineHeight: 12, textAlign: 'center' }}>
+                  {fit ? `${recommended.has(code) ? 'Top · ' : ''}${fit.known}/${fit.total}${fit.coverage < 0.65 ? ' · Limited' : ''}` : 'Not rated'}
                 </Text>
               </View>
             </View>
@@ -771,6 +816,7 @@ function PositionHalf({
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
       style={[
         styles.positionToggle,
@@ -829,8 +875,10 @@ const styles = StyleSheet.create({
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
   pageTitle: { fontSize: 25, fontWeight: '700', letterSpacing: -0.5 },
   subtitle: { fontSize: 13, marginTop: 5 },
+  sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   card: { borderRadius: 19, borderWidth: 1, padding: 17 },
-  sectionTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 1.15 },
+  sectionTitle: { fontSize: 17, fontWeight: '800', letterSpacing: 0.3 },
   nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
   nameField: { flex: 1 },
   numberField: { flex: 0.56 },
@@ -862,35 +910,38 @@ const styles = StyleSheet.create({
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
   helper: { fontSize: 12, lineHeight: 17, marginTop: 5 },
-  positionSection: { marginTop: 16 },
+  positionSection: { marginTop: 8 },
   positionLegend: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 13,
-    marginBottom: 8,
-    paddingHorizontal: 2,
+    gap: 6,
+    marginTop: 8,
+    marginBottom: 3,
+    paddingHorizontal: 6,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  legendLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.45 },
-  positionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  positionGrid: { gap: 5 },
   positionChip: {
-    width: '48%',
+    width: '100%',
     borderWidth: 1,
     borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 9,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
+  positionName: { flex: 1, minWidth: 0 },
   positionCode: { fontSize: 13, fontWeight: '800', letterSpacing: 0.2 },
-  positionLabel: { fontSize: 9, marginTop: 2, textAlign: 'center' },
-  attributeFitSection: { width: '100%', borderTopWidth: 1, marginTop: 8, paddingTop: 7, gap: 3 },
+  positionLabel: { fontSize: 10, marginTop: 1, lineHeight: 14 },
+  attributeFitSection: { width: 52, alignItems: 'center', gap: 1 },
   attributeFitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
-  positionChoiceRow: { flexDirection: 'row', marginTop: 6, borderRadius: 6, overflow: 'hidden' },
+  positionChoiceRow: { width: 104, flexShrink: 0, flexDirection: 'row', borderRadius: 6, overflow: 'hidden' },
   positionChoiceDivider: { width: 1, height: 15, alignSelf: 'center' },
   positionToggle: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 28,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -900,25 +951,28 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  summaryRow: { gap: 8, paddingTop: 15, paddingBottom: 3 },
+  summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12, paddingBottom: 3 },
   summaryCard: {
-    width: 81,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    flexBasis: '30%',
+    flexGrow: 1,
+    minWidth: 70,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
     borderRadius: 12,
     alignItems: 'center',
   },
   summaryValue: { fontSize: 20, fontWeight: '800' },
-  summaryLabel: { fontSize: 9, marginTop: 3, textTransform: 'uppercase' },
+  summaryLabel: { fontSize: 10, fontWeight: '700', marginTop: 3 },
   ratingGroup: { borderTopWidth: 1, marginTop: 16, paddingTop: 14 },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 9,
+    minHeight: 36,
+    gap: 8,
   },
-  categoryName: { fontSize: 14, fontWeight: '700' },
-  categoryAverage: { fontSize: 11, fontWeight: '700' },
+  categoryName: { flex: 1, fontSize: 16, fontWeight: '800' },
+  categoryAverage: { fontSize: 12, fontWeight: '700' },
   attributeRow: {
     minHeight: 36,
     flexDirection: 'row',

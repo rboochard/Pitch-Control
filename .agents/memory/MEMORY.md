@@ -3,3 +3,5 @@
 - [Expo web capability gaps](expo-web-capabilities.md) — native Alert and appearance overrides need explicit handling in the browser preview.
 - [Supported platforms](supported-platforms.md) — Pitch Control must work directly in Chrome now and retain a path to a future Android app.
 - [Attribute recommendations](attribute-recommendations.md) — advisory position and formation suggestions use local ratings, not manual picks or invented averages.
+- [Player editor density](editor-density.md) — compact positions, collapsible summaries, bold headings, and category-average navigation preserve readable evaluation controls.
+- [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
