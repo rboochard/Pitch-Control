@@ -25,7 +25,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import { getRatingTrackColor } from '@/constants/ratingScale';
-import { ROSTER_RATING_GROUPS, rosterPlayerName } from '@/data/rosterDisplay';
+import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
@@ -424,6 +424,8 @@ export default function RosterScreen() {
           )}
         </View>
 
+        {ready ? <RosterDisplayControls /> : null}
+
         <View style={styles.csvActions}>
           <Pressable
             accessibilityRole="button"
@@ -516,6 +518,7 @@ export default function RosterScreen() {
               <PlayerCard
                 key={player.id}
                 player={player}
+                display={rosterDisplay}
                 onPress={() => {
                   setEditingPlayer(player);
                   setEditorOpen(true);
@@ -707,10 +710,12 @@ function RosterImportModal({
 
 function PlayerCard({
   player,
+  display,
   onPress,
   onTransfer,
 }: {
   player: Player;
+  display: RosterDisplay;
   onPress: () => void;
   onTransfer: () => void;
 }) {
@@ -718,6 +723,7 @@ function PlayerCard({
   const [expanded, setExpanded] = useState(false);
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
+  const visibleGroups = ROSTER_RATING_GROUPS.filter((group) => display.attributeGroups[group]);
   const preferredFoot = player.leftFoot && player.rightFoot
     ? 'Both'
     : player.leftFoot
@@ -750,34 +756,35 @@ function PlayerCard({
           style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
           testID={`player-card-${player.id}`}
         >
-          <View
-            style={[
-              styles.jerseyBadge,
-              { backgroundColor: player.goalkeeper ? colors.accent : colors.secondary },
-            ]}
-          >
-            <Text style={[styles.jerseyNumber, { color: player.goalkeeper ? colors.accentForeground : colors.foreground }]}>
-              #{player.jerseyNumber || '—'}
-            </Text>
-          </View>
+          {display.number ? (
+            <View
+              style={[
+                styles.jerseyBadge,
+                { backgroundColor: player.goalkeeper ? colors.accent : colors.secondary },
+              ]}
+            >
+              <Text style={[styles.jerseyNumber, { color: player.goalkeeper ? colors.accentForeground : colors.foreground }]}>
+                #{player.jerseyNumber || '—'}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.playerIdentity}>
             <Text numberOfLines={1} style={[styles.playerName, { color: colors.foreground }]}>
-              {player.firstName || 'New player'}
-            </Text>
-            <Text numberOfLines={1} style={[styles.playerSubtitle, { color: colors.mutedForeground }]}>
-              {player.nickname || '—'}
+              {rosterPlayerName(player)}
             </Text>
           </View>
-          <View style={styles.playerRight}>
-            <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
-            <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
-          </View>
+          {display.overall ? (
+            <View style={styles.playerRight}>
+              <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
+              <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
+            </View>
+          ) : null}
         </Pressable>
       </View>
 
       <View style={styles.ratingSummaryRow}>
         <View style={styles.ratingBadges}>
-          {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => {
+          {visibleGroups.map((category) => {
             const value = categoryRatings[category];
             return (
               <View
@@ -812,11 +819,27 @@ function PlayerCard({
         </Pressable>
       </View>
 
+      {display.positions ? (
+        <Text numberOfLines={1} style={[styles.positionSummary, { color: colors.mutedForeground }]}>
+          Positions · {player.preferredPositions.join(', ') || 'Not set'}
+        </Text>
+      ) : null}
+
       {expanded ? (
         <>
           <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
           <View style={styles.playerDetails}>
             <View style={styles.detailBadges}>
+              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+                <Text style={[styles.detailText, { color: colors.foreground }]}>
+                  First name · {player.firstName || 'Not set'}
+                </Text>
+              </View>
+              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+                <Text style={[styles.detailText, { color: colors.foreground }]}>
+                  Nickname · {player.nickname || 'Not set'}
+                </Text>
+              </View>
               <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>
                   Last name · {player.lastName || 'Not set'}

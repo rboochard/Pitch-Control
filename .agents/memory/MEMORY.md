@@ -7,3 +7,4 @@
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
 - [Phase-positioning guides](phase-positioning.md) — teach attacking/defending reference zones without changing assignments; saved styles and tactical scoring must stay consistent.
 - [Lineup presentation](lineup-presentation.md) — first name/nickname by default, optional player labels across pitch views, darker jersey and attribute colors.
+- [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.

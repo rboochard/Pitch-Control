@@ -35,11 +35,11 @@ export function RosterDisplayControls() {
   const [open, setOpen] = useState(false);
   const selectedGroups = ROSTER_RATING_GROUPS.filter((group) => rosterDisplay.attributeGroups[group]).length;
   const summary = [
-    'Nickname / first name',
-    rosterDisplay.number ? 'Number' : null,
-    rosterDisplay.overall ? 'Overall' : null,
-    rosterDisplay.positions ? 'Position' : null,
-    selectedGroups ? `${selectedGroups} rating groups` : null,
+    'Name',
+    rosterDisplay.number ? '#' : null,
+    rosterDisplay.overall ? 'OVR' : null,
+    rosterDisplay.positions ? 'POS' : null,
+    selectedGroups ? `${selectedGroups} groups` : null,
   ].filter(Boolean).join(' · ');
 
   const toggleOption = (option: DisplayOption) => {
@@ -80,7 +80,7 @@ export function RosterDisplayControls() {
       {open ? (
         <View style={[styles.controls, { borderTopColor: colors.border }]}>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Nickname replaces first name when set. Choose which details appear on every player row.
+            Nickname replaces first name when set. These choices apply to every roster row, across teams, and save on this device.
           </Text>
           <View style={styles.options}>
             {OPTIONS.map((option) => {
