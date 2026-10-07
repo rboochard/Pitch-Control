@@ -12,10 +12,10 @@ const OPTIONS: { key: keyof LineupDisplay; label: string }[] = [
   { key: 'number', label: 'Jersey number' },
   { key: 'position', label: 'Position' },
 ];
-export function LineupDisplayControls() {
+export function LineupDisplayControls({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const colors = useColors();
   const { lineupDisplay, setLineupDisplay } = useSquad();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const summary = OPTIONS.filter((option) => lineupDisplay[option.key]).map((option) =>
     option.key === 'firstName' ? 'Name' : option.label).join(' · ') || 'Jerseys only';
   return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>

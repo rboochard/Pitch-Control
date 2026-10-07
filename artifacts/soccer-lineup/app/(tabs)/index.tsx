@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { LineupManager } from '@/components/LineupManager';
+import { SettingsShortcut } from '@/components/SettingsShortcut';
 import {
   ActivityIndicator,
   Modal,
@@ -62,6 +63,7 @@ export default function LineupScreen() {
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
   const [pitchMode, setPitchMode] = useState<'lineup' | 'tactics'>('lineup');
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
+  const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
     [formation],
@@ -133,40 +135,98 @@ export default function LineupScreen() {
               {teamName ?? 'Plan your team and tactics.'}
             </Text>
           </View>
-          <View style={[styles.playerCount, { backgroundColor: colors.accent }]}>
-            <Text style={[styles.playerCountValue, { color: colors.accentForeground }]}>
-              {players.length}
-            </Text>
-            <Text style={[styles.playerCountLabel, { color: colors.accentForeground }]}>
-              IN SQUAD
-            </Text>
+          <View style={styles.headerActions}>
+            <View style={[styles.playerCount, { backgroundColor: colors.accent }]}>
+              <Text style={[styles.playerCountValue, { color: colors.accentForeground }]}>
+                {players.length}
+              </Text>
+              <Text style={[styles.playerCountLabel, { color: colors.accentForeground }]}>
+                IN SQUAD
+              </Text>
+            </View>
+            <SettingsShortcut />
           </View>
         </View>
 
         <LineupManager key={activeTeamId ?? 'current-team'} />
 
-        <View style={styles.formationHeading}>
-          <View>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              Formation
-            </Text>
-            <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
-              Base shape and variation
-            </Text>
-          </View>
-          <View style={[styles.shapePill, { backgroundColor: colors.secondary }]}>
-            <Feather name="git-commit" size={13} color={colors.primary} />
-            <Text style={[styles.shapeText, { color: colors.secondaryForeground }]}>
-              {formation.shape}
-            </Text>
-          </View>
+        <View style={styles.controlToolbar}>
+          {([
+            { id: 'formation', label: 'Formation', summary: formation.shape, icon: 'git-commit' },
+            { id: 'tactics', label: 'Adjust', summary: 'Attack · defense', icon: 'sliders' },
+            { id: 'display', label: 'Display', summary: 'Player labels', icon: 'eye' },
+          ] as const).map((control) => {
+            const expanded = activeControl === control.id;
+            return (
+              <Pressable
+                key={control.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${control.label}: ${control.summary}`}
+                accessibilityState={{ expanded }}
+                aria-expanded={expanded}
+                onPress={() => setActiveControl((current) => current === control.id ? null : control.id)}
+                style={[
+                  styles.controlToolButton,
+                  {
+                    backgroundColor: expanded ? colors.secondary : colors.card,
+                    borderColor: expanded ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`lineup-control-${control.id}`}
+              >
+                <Feather
+                  name={control.icon}
+                  size={14}
+                  color={expanded ? colors.primary : colors.mutedForeground}
+                />
+                <View style={styles.controlButtonCopy}>
+                  <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
+                    {control.label}
+                  </Text>
+                  <Text numberOfLines={1} style={[styles.controlToolSummary, { color: colors.mutedForeground }]}>
+                    {control.summary}
+                  </Text>
+                </View>
+                <Feather
+                  name={expanded ? 'chevron-up' : 'chevron-down'}
+                  size={13}
+                  color={colors.mutedForeground}
+                />
+              </Pressable>
+            );
+          })}
         </View>
 
-        <FormationSelector formationId={formation.id} onChange={setFormation} />
-        <TacticalControls showFormation={false} onEdit={(phase) => {
-          setPitchMode('tactics');
-          if (phase) setPreviewPhase(phase);
-        }} />
+        {activeControl === 'formation' ? (
+          <View style={[styles.formationControls, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.formationHeading}>
+              <View>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Formation</Text>
+                <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
+                  Base shape and variation
+                </Text>
+              </View>
+              <View style={[styles.shapePill, { backgroundColor: colors.secondary }]}>
+                <Feather name="git-commit" size={13} color={colors.primary} />
+                <Text style={[styles.shapeText, { color: colors.secondaryForeground }]}>
+                  {formation.shape}
+                </Text>
+              </View>
+            </View>
+            <FormationSelector formationId={formation.id} onChange={setFormation} />
+          </View>
+        ) : null}
+        {activeControl === 'tactics' ? (
+          <TacticalControls
+            showFormation={false}
+            initiallyOpen
+            onEdit={(phase) => {
+              setPitchMode('tactics');
+              if (phase) setPreviewPhase(phase);
+            }}
+          />
+        ) : null}
+        {activeControl === 'display' ? <LineupDisplayControls initiallyOpen /> : null}
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
@@ -202,7 +262,6 @@ export default function LineupScreen() {
         {pitchMode === 'tactics' ? <PhaseBoard key={`${activeTeamId}-tactics`}
           phase={previewPhase} onPhaseChange={setPreviewPhase} /> :
         <View style={{ gap: 8 }}>
-        <LineupDisplayControls />
         <View style={[styles.pitch, { backgroundColor: colors.pitch }]}>
           <View style={[styles.pitchBorder, { borderColor: colors.pitchLine }]} />
           <View style={[styles.halfwayLine, { borderTopColor: colors.pitchLine }]} />

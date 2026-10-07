@@ -9,8 +9,9 @@ import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
-export function TacticalControls({ showFormation = true, model, onModelChange, onEdit }: {
+export function TacticalControls({ showFormation = true, initiallyOpen = false, model, onModelChange, onEdit }: {
   showFormation?: boolean;
+  initiallyOpen?: boolean;
   model?: { formationId: string; tactics: TacticalSettings; phases?: PhaseSettings };
   onModelChange?: (model: { formationId: string; tactics: TacticalSettings; phases: PhaseSettings }) => void;
   onEdit?: (phase?: 'attack' | 'defense') => void;
@@ -20,7 +21,7 @@ export function TacticalControls({ showFormation = true, model, onModelChange, o
   const formation = model ? FORMATIONS.find((item) => item.id === model.formationId) ?? squad.formation : squad.formation;
   const tactics = model?.tactics ?? squad.tactics;
   const phases = model?.phases ?? squad.phases;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const setFormation = (formationId: string) => {
     if (model && onModelChange) onModelChange({ ...model, formationId, phases });
     else squad.setFormation(formationId);
