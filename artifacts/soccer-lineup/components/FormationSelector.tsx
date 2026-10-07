@@ -10,9 +10,12 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
   testPrefix?: string;
 }) {
   const colors = useColors();
+  const [baseExpanded, setBaseExpanded] = React.useState(false);
+  const [variationExpanded, setVariationExpanded] = React.useState(false);
   const activeFamily = formationFamilyFor(formationId);
   const families = FORMATION_FAMILIES.filter((family) => !family.legacy || family.id === activeFamily?.id);
   const multipleVariations = (activeFamily?.variations.length ?? 0) > 1;
+  const activeVariation = activeFamily?.variations.find((variation) => variation.id === formationId);
 
   const familyChip = (family: FormationFamily) => {
     const selected = family.id === activeFamily?.id;
@@ -32,13 +35,45 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
   };
 
   return <View style={styles.container}>
-    <Text style={[styles.label, { color: colors.mutedForeground }]}>Base formation</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Base formation: ${activeFamily?.label ?? 'Select formation'}`}
+      accessibilityState={{ expanded: baseExpanded }}
+      aria-expanded={baseExpanded}
+      testID={`${testPrefix}-base-toggle`}
+      onPress={() => setBaseExpanded((expanded) => !expanded)}
+      style={[styles.disclosure, { backgroundColor: colors.card, borderColor: colors.border }]}
+    >
+      <Text style={[styles.label, { color: colors.foreground }]}>Base formation</Text>
+      <View style={styles.disclosureSummary}>
+        <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
+          {activeFamily?.label ?? 'Select formation'}
+        </Text>
+        <Text style={[styles.chevron, { color: colors.mutedForeground }]}>{baseExpanded ? '−' : '+'}</Text>
+      </View>
+    </Pressable>
+    {baseExpanded && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
       {families.map(familyChip)}
-    </ScrollView>
+    </ScrollView>}
     {multipleVariations && activeFamily && <>
-      <Text style={[styles.label, { color: colors.mutedForeground, marginTop: 5 }]}>Variation</Text>
-      <View style={styles.choices}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Formation variation: ${activeVariation?.label ?? 'Select variation'}`}
+        accessibilityState={{ expanded: variationExpanded }}
+        aria-expanded={variationExpanded}
+        testID={`${testPrefix}-variation-toggle`}
+        onPress={() => setVariationExpanded((expanded) => !expanded)}
+        style={[styles.disclosure, { backgroundColor: colors.card, borderColor: colors.border }]}
+      >
+        <Text style={[styles.label, { color: colors.foreground }]}>Variation</Text>
+        <View style={styles.disclosureSummary}>
+          <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
+            {activeVariation?.label ?? 'Select variation'}
+          </Text>
+          <Text style={[styles.chevron, { color: colors.mutedForeground }]}>{variationExpanded ? '−' : '+'}</Text>
+        </View>
+      </Pressable>
+      {variationExpanded && <View style={styles.choices}>
         {activeFamily.variations.map((variation) => {
           const selected = variation.id === formationId;
           return <Pressable key={variation.id} accessibilityRole="button"
@@ -55,14 +90,18 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
             </Text>
           </Pressable>;
         })}
-      </View>
+      </View>}
     </>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 5 },
+  container: { gap: 6 },
   label: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  disclosure: { minHeight: 42, paddingHorizontal: 11, paddingVertical: 6, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  disclosureSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  summaryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  chevron: { minWidth: 20, textAlign: 'center', fontSize: 18, fontWeight: TEXT_WEIGHT.bold },
   choices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   familyChip: { minWidth: 65, minHeight: 38, paddingHorizontal: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   familyText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },

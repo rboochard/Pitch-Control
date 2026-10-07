@@ -625,7 +625,7 @@ function RatingSlider({
     >
       <View pointerEvents="none" style={{ height: 8, borderRadius: 5, backgroundColor: colors.secondary }}>
         <LinearGradient
-          colors={ratingScale.colors.map((_, index) => getRatingTrackColor(ratingScale.stops[index]))}
+          colors={ratingScale.colors.map((_, index) => getRatingTrackColor(ratingScale.stops[index])) as [string, string, ...string[]]}
           locations={[0, 0.33, 0.66, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
