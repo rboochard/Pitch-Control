@@ -8,6 +8,7 @@ import { suggestFormations, suggestPositions } from '@/data/recommendations';
 import type { Player } from '@/data/squad';
 import { TacticalControls } from '@/components/TacticalControls';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
+import { SettingsShortcut } from '@/components/SettingsShortcut';
 import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
@@ -34,6 +35,7 @@ export default function SuggestionsScreen() {
   useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics, phases]);
   const context = { ...(analysis ?? { formationId: formation.id, tactics, phases }), modelProfile };
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<'analysis' | 'formations' | 'players' | null>('formations');
   const formations = useMemo(
     () => suggestFormations(players, context.tactics, modelProfile),
     [players, context.tactics, modelProfile],
@@ -51,74 +53,123 @@ export default function SuggestionsScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{
       padding: 20, paddingTop: Platform.OS === 'web' ? 18 : insets.top + 14, paddingBottom: 110 + insets.bottom,
     }}>
-      <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
-      <Text style={[styles.title, text]}>Suggestions</Text>
-      <Text style={[styles.subtitle, muted]}>{team?.name ?? 'Current team'} · {players.length} players</Text>
+      <View style={styles.pageHeader}>
+        <View style={styles.headerCopy}>
+          <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
+          <Text style={[styles.title, text]}>Suggestions</Text>
+          <Text style={[styles.subtitle, muted]}>{team?.name ?? 'Current team'} · {players.length} players</Text>
+        </View>
+        <SettingsShortcut />
+      </View>
       <View style={[styles.note, card]}>
         <Feather name="info" color={colors.primary} size={18} />
         <Text style={[styles.noteText, muted]}>Role fit uses the selected analysis formation and tactics. Formation rankings evaluate every shape using those tactics. Scores are coaching heuristics—not probabilities. Analysis never replaces your working or saved lineups.</Text>
       </View>
-      <TacticalControls model={context} onModelChange={setAnalysis} />
-      <Text style={[styles.heading, text]}>Formation fit</Text>
-      <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
-      {formations.length === 0 ? (
-        <View style={[styles.card, card]}>
-          <Text style={[styles.cardTitle, text]}>More ratings needed</Text>
-          <Text style={[styles.copy, muted]}>Add players and rate at least three relevant skills per role in Roster. Unknown ratings stay unknown.</Text>
-        </View>
-      ) : formations.map((suggestion, index) => {
-        const open = expanded === suggestion.formation.id;
-        const missing = suggestion.placements.filter((placement) => !placement.player);
-        return (
-          <View key={suggestion.formation.id} style={[styles.card, card]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`View ${suggestion.formation.name} suggested placements`}
-              accessibilityState={{ expanded: open }} onPress={() => setExpanded(open ? null : suggestion.formation.id)}
-              testID={`formation-suggestion-${suggestion.formation.id}`} style={styles.row}>
-              <View style={styles.flex}>
-                <Text style={[styles.cardTitle, text]}>{index + 1}. {formationDisplayName(suggestion.formation.id)}</Text>
-                <Text style={[styles.small, { color: colors.primary }]}>{index === 0 ? 'Best rated fit · ' : ''}{suggestion.filled}/11 evaluated</Text>
-              </View>
-              <Text style={[styles.score, { color: colors.primary }]}>{Math.round(suggestion.score)}<Text style={styles.small}>/100</Text></Text>
-              <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      <View style={styles.controlToolbar}>
+        {([
+          { id: 'analysis', label: 'Analysis', icon: 'sliders' },
+          { id: 'formations', label: 'Formations', icon: 'git-commit' },
+          { id: 'players', label: 'Players', icon: 'users' },
+        ] as const).map((section) => {
+          const selected = activeSection === section.id;
+          return (
+            <Pressable
+              key={section.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${section.label} section`}
+              accessibilityState={{ expanded: selected }}
+              aria-expanded={selected}
+              onPress={() => setActiveSection((current) => current === section.id ? null : section.id)}
+              style={[
+                styles.controlButton,
+                {
+                  backgroundColor: selected ? colors.secondary : colors.card,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
+              ]}
+              testID={`suggestions-section-${section.id}`}
+            >
+              <Feather name={section.icon} size={15} color={selected ? colors.primary : colors.mutedForeground} />
+              <Text numberOfLines={1} style={[styles.controlButtonText, text]}>{section.label}</Text>
+              <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={13} color={colors.mutedForeground} />
             </Pressable>
-            <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id] ?? `Tactical role model for ${formationDisplayName(suggestion.formation.id)}.`}</Text>
-            {(suggestion.filled < 11 || suggestion.coverage < 0.65) && <Text style={[styles.small, muted]}>Provisional: {suggestion.filled < 11 ? 'incomplete rated squad' : 'limited relevant ratings'}.</Text>}
-            {missing.length > 0 && <Text style={[styles.small, muted]}>Needs rated coverage: {missing.map((slot) => slot.code).join(', ')}.</Text>}
-            {open && <View style={[styles.placements, { borderColor: colors.border }]}>
-              {suggestion.placements.map(({ slotId, code, player, fit }) => (
-                <View key={slotId} style={styles.row}>
-                  <Text style={[styles.slot, { color: colors.primary }]}>{code}</Text>
-                  <Text style={[styles.flex, styles.copy, player ? text : muted]}>{player ? nameOf(player) : 'No rated match'}</Text>
-                  <Text style={[styles.small, muted]}>{fit ? `${Math.round(fit.score)}/100` : '—'}</Text>
-                </View>
-              ))}
-              <Text style={[styles.small, muted]}>Suggested placements only. Keep your coach-approved lineup or try these roles in the Lineup tab.</Text>
-            </View>}
-          </View>
-        );
-      })}
-      <Text style={[styles.heading, text]}>Player position fit</Text>
-      <Text style={[styles.small, muted]}>Model: {formationDisplayName(context.formationId)}</Text>
-      <Text style={[styles.copy, muted]}>Top three role types used in this formation. Preferred foot adjusts left/right fit; no selection stays neutral. Tap a score for the full breakdown.</Text>
-      {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
-      {positionSuggestions.map(({ player, fits }) => (
-        <View key={player.id} style={[styles.card, card]} testID={`player-suggestions-${player.id}`}>
-          <Text style={[styles.cardTitle, text]}>{player.jerseyNumber ? `#${player.jerseyNumber} · ` : ''}{nameOf(player)}</Text>
-          {!fits.length && <Text style={[styles.copy, muted]}>Not enough relevant ratings yet. Rate at least three key skills for a role.</Text>}
-          {fits.map((fit) => <View key={fit.code} style={[styles.fit, { borderColor: colors.border }]}>
-            <View style={styles.row}>
-              <Text style={[styles.flex, styles.role, text]}>{fit.codes.join('/')} · {fit.label}</Text>
-              <Pressable onPress={() => setDetail({ player, code: fit.code })} accessibilityRole="button"
-                accessibilityLabel={`Explain ${fit.codes.join('/')} suitability for ${nameOf(player)}`} testID={`explain-fit-${player.id}-${fit.code}`}>
-                <Text style={[styles.role, { color: colors.primary, textDecorationLine: 'underline' }]}>{fit.score}/100</Text>
-              </Pressable>
+          );
+        })}
+      </View>
+
+      {activeSection === 'analysis' ? (
+        <TacticalControls initiallyOpen model={context} onModelChange={setAnalysis} />
+      ) : null}
+
+      {activeSection === 'formations' ? (
+        <>
+          <Text style={[styles.heading, text]}>Formation fit</Text>
+          <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
+          {formations.length === 0 ? (
+            <View style={[styles.card, card]}>
+              <Text style={[styles.cardTitle, text]}>More ratings needed</Text>
+              <Text style={[styles.copy, muted]}>Add players and rate at least three relevant skills per role in Roster. Unknown ratings stay unknown.</Text>
             </View>
-            <Text style={[styles.small, muted]}>{fit.strengths.length ? `Supports: ${fit.strengths.join(' · ')}` : 'No key skill rated 75+ yet.'}</Text>
-            {fit.weaknesses.length > 0 && <Text style={[styles.small, muted]}>Limits: {fit.weaknesses.join(' · ')}</Text>}
-            <Text style={[styles.small, muted]}>{fit.known}/{fit.total} key skills rated{fit.coverage < 0.65 ? ' · Provisional' : ''}</Text>
-          </View>)}
-        </View>
-      ))}
+          ) : formations.map((suggestion, index) => {
+            const open = expanded === suggestion.formation.id;
+            const missing = suggestion.placements.filter((placement) => !placement.player);
+            return (
+              <View key={suggestion.formation.id} style={[styles.card, card]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`View ${suggestion.formation.name} suggested placements`}
+                  accessibilityState={{ expanded: open }} onPress={() => setExpanded(open ? null : suggestion.formation.id)}
+                  testID={`formation-suggestion-${suggestion.formation.id}`} style={styles.row}>
+                  <View style={styles.flex}>
+                    <Text style={[styles.cardTitle, text]}>{index + 1}. {formationDisplayName(suggestion.formation.id)}</Text>
+                    <Text style={[styles.small, { color: colors.primary }]}>{index === 0 ? 'Best rated fit · ' : ''}{suggestion.filled}/11 evaluated</Text>
+                  </View>
+                  <Text style={[styles.score, { color: colors.primary }]}>{Math.round(suggestion.score)}<Text style={styles.small}>/100</Text></Text>
+                  <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                </Pressable>
+                <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id] ?? `Tactical role model for ${formationDisplayName(suggestion.formation.id)}.`}</Text>
+                {(suggestion.filled < 11 || suggestion.coverage < 0.65) && <Text style={[styles.small, muted]}>Provisional: {suggestion.filled < 11 ? 'incomplete rated squad' : 'limited relevant ratings'}.</Text>}
+                {missing.length > 0 && <Text style={[styles.small, muted]}>Needs rated coverage: {missing.map((slot) => slot.code).join(', ')}.</Text>}
+                {open && <View style={[styles.placements, { borderColor: colors.border }]}>
+                  {suggestion.placements.map(({ slotId, code, player, fit }) => (
+                    <View key={slotId} style={styles.row}>
+                      <Text style={[styles.slot, { color: colors.primary }]}>{code}</Text>
+                      <Text style={[styles.flex, styles.copy, player ? text : muted]}>{player ? nameOf(player) : 'No rated match'}</Text>
+                      <Text style={[styles.small, muted]}>{fit ? `${Math.round(fit.score)}/100` : '—'}</Text>
+                    </View>
+                  ))}
+                  <Text style={[styles.small, muted]}>Suggested placements only. Keep your coach-approved lineup or try these roles in the Lineup tab.</Text>
+                </View>}
+              </View>
+            );
+          })}
+        </>
+      ) : null}
+
+      {activeSection === 'players' ? (
+        <>
+          <Text style={[styles.heading, text]}>Player position fit</Text>
+          <Text style={[styles.small, muted]}>Model: {formationDisplayName(context.formationId)}</Text>
+          <Text style={[styles.copy, muted]}>Top three role types used in this formation. Preferred foot adjusts left/right fit; no selection stays neutral. Tap a score for the full breakdown.</Text>
+          {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
+          {positionSuggestions.map(({ player, fits }) => (
+            <View key={player.id} style={[styles.card, card]} testID={`player-suggestions-${player.id}`}>
+              <Text style={[styles.cardTitle, text]}>{player.jerseyNumber ? `#${player.jerseyNumber} · ` : ''}{nameOf(player)}</Text>
+              {!fits.length && <Text style={[styles.copy, muted]}>Not enough relevant ratings yet. Rate at least three key skills for a role.</Text>}
+              {fits.map((fit) => <View key={fit.code} style={[styles.fit, { borderColor: colors.border }]}>
+                <View style={styles.row}>
+                  <Text style={[styles.flex, styles.role, text]}>{fit.codes.join('/')} · {fit.label}</Text>
+                  <Pressable onPress={() => setDetail({ player, code: fit.code })} accessibilityRole="button"
+                    accessibilityLabel={`Explain ${fit.codes.join('/')} suitability for ${nameOf(player)}`} testID={`explain-fit-${player.id}-${fit.code}`}>
+                    <Text style={[styles.role, { color: colors.primary, textDecorationLine: 'underline' }]}>{fit.score}/100</Text>
+                  </Pressable>
+                </View>
+                <Text style={[styles.small, muted]}>{fit.strengths.length ? `Supports: ${fit.strengths.join(' · ')}` : 'No key skill rated 75+ yet.'}</Text>
+                {fit.weaknesses.length > 0 && <Text style={[styles.small, muted]}>Limits: {fit.weaknesses.join(' · ')}</Text>}
+                <Text style={[styles.small, muted]}>{fit.known}/{fit.total} key skills rated{fit.coverage < 0.65 ? ' · Provisional' : ''}</Text>
+              </View>)}
+            </View>
+          ))}
+        </>
+      ) : null}
     </ScrollView>
     {detail && <SuitabilityDetails player={detail.player} code={detail.code} context={context} onClose={() => setDetail(null)} />}
     </>
@@ -126,11 +177,16 @@ export default function SuggestionsScreen() {
 }
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerCopy: { flex: 1, minWidth: 0 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1.5 },
   title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, marginTop: 4 },
-  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 5, marginBottom: 18 },
+  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 5, marginBottom: 0 },
   note: { flexDirection: 'row', gap: 10, padding: 14, borderWidth: 1, borderRadius: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
+  controlToolbar: { flexDirection: 'row', gap: 7, marginTop: 14 },
+  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 5, borderWidth: 1, borderRadius: 11 },
+  controlButtonText: { flexShrink: 1, fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy, marginTop: 20, marginBottom: 7 },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 12, gap: 7 },

@@ -20,6 +20,7 @@ import { PlayerEditor } from '@/components/PlayerEditor';
 import { TeamManager } from '@/components/TeamManager';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
+import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -290,18 +291,21 @@ export default function RosterScreen() {
               stored on this device
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add player"
-            onPress={openNewPlayer}
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-            testID="add-player"
-          >
-            <Feather name="plus" size={19} color={colors.primaryForeground} />
-            <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
-              Add player
-            </Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add player"
+              onPress={openNewPlayer}
+              style={[styles.addButton, { backgroundColor: colors.primary }]}
+              testID="add-player"
+            >
+              <Feather name="plus" size={19} color={colors.primaryForeground} />
+              <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
+                Add player
+              </Text>
+            </Pressable>
+            <SettingsShortcut />
+          </View>
         </View>
 
         {ready ? <TeamManager /> : null}
@@ -941,6 +945,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headingCopy: { flex: 1 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1.5 },
   title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5, marginTop: 3 },
   subtitle: { fontSize: TEXT_SIZE.small, marginTop: 4 },

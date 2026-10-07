@@ -3,10 +3,12 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, Platform } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
+import { SettingsBackButton } from '@/components/SettingsShortcut';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -55,7 +57,15 @@ export default function SettingsScreen() {
   const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [expandedSections, setExpandedSections] = useState({
+    appearance: true,
+    lineup: false,
+    weights: false,
+  });
   const profileDiff = pendingProfile ? compareProfiles(modelProfile, pendingProfile) : null;
+  const toggleSection = (section: keyof typeof expandedSections) => {
+    setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
+  };
 
   const exportModelProfile = async () => {
     setProfileBusy('export');
@@ -176,16 +186,24 @@ export default function SettingsScreen() {
       contentContainerStyle={styles.content}
       testID="settings-screen"
     >
-      <View style={styles.heading}>
-        <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
-        <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Appearance and field preferences.
-        </Text>
+      <View style={styles.headingRow}>
+        <SettingsBackButton />
+        <View style={styles.heading}>
+          <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>
+          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+            Appearance and field preferences.
+          </Text>
+        </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Appearance</Text>
+      <SettingsSection
+        title="Appearance"
+        summary={`Dark mode ${darkMode ? 'on' : 'off'}`}
+        expanded={expandedSections.appearance}
+        onToggle={() => toggleSection('appearance')}
+        testID="appearance-settings"
+      >
         <View style={styles.settingRow}>
           <View style={styles.settingCopy}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Dark mode</Text>
@@ -202,10 +220,15 @@ export default function SettingsScreen() {
             thumbColor={colors.foreground}
           />
         </View>
-      </View>
+      </SettingsSection>
 
-      <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Lineup</Text>
+      <SettingsSection
+        title="Lineup"
+        summary={`Keeper at ${keeperAtTop ? 'top' : 'bottom'}`}
+        expanded={expandedSections.lineup}
+        onToggle={() => toggleSection('lineup')}
+        testID="lineup-settings"
+      >
         <Text style={[styles.description, { color: colors.mutedForeground }]}>
           {activeTeam ? `${activeTeam.name} · ` : ''}These settings follow the selected team and saved lineup.
         </Text>
@@ -226,10 +249,15 @@ export default function SettingsScreen() {
             <Text style={[styles.flipButtonText, { color: colors.foreground }]}>Flip field</Text>
           </Pressable>
         </View>
-      </View>
+      </SettingsSection>
 
-      <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]} testID="tactical-weight-settings">
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Position & formation weights</Text>
+      <SettingsSection
+        title="Position & formation weights"
+        summary={`${modelProfile.name} · v${modelProfile.modelVersion}`}
+        expanded={expandedSections.weights}
+        onToggle={() => toggleSection('weights')}
+        testID="tactical-weight-settings"
+      >
         <Text style={[styles.description, { color: colors.mutedForeground }]}>
           Active profile: {modelProfile.name} · v{modelProfile.modelVersion}. This scoring model applies across all teams; rosters and lineups stay separate.
         </Text>
@@ -331,20 +359,63 @@ export default function SettingsScreen() {
             </View>
           </View>
         ) : null}
-      </View>
+      </SettingsSection>
     </ScrollView>
+  );
+}
+
+function SettingsSection({
+  title,
+  summary,
+  expanded,
+  onToggle,
+  testID,
+  children,
+}: {
+  title: string;
+  summary: string;
+  expanded: boolean;
+  onToggle: () => void;
+  testID: string;
+  children: React.ReactNode;
+}) {
+  const colors = useColors();
+  return (
+    <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${summary}`}
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        onPress={onToggle}
+        style={styles.sectionHeader}
+        testID={`${testID}-toggle`}
+      >
+        <View style={styles.sectionHeaderCopy}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+          <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
+        </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {expanded ? <View style={styles.sectionContent}>{children}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: 112, gap: 18 },
-  heading: { gap: 5, marginBottom: 2 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
+  heading: { flex: 1, gap: 5 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.4 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.body, lineHeight: 21 },
-  section: { padding: 16, borderWidth: 1, borderRadius: 16, gap: 14 },
+  section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  sectionHeader: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 15, paddingVertical: 10 },
+  sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 3 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  sectionSummary: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  sectionContent: { paddingHorizontal: 15, paddingBottom: 15, gap: 14 },
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   settingCopy: { flex: 1, gap: 4 },
