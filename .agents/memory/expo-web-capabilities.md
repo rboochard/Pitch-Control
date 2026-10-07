@@ -9,8 +9,8 @@ Do not assume native Alert confirmations or Appearance overrides work in the Exp
 
 **How to apply:** Derive app colors directly from the persisted preference; guard native Appearance calls. Use an explicit browser confirmation or an in-app confirmation dialog for destructive web actions.
 
-Keep attribute names fully readable at phone widths. Do not let numeric inputs and adjustment buttons compete with the attribute name for horizontal space.
+Keep attribute rows compact, with the full name alongside narrow controls and a bounded numeric input. Allow long names to wrap rather than truncate them.
 
-**Why:** The user repeatedly reported unreadable attribute names; the Chrome screenshot showed only their first letters. A browser text input's intrinsic width can consume a flex row even when only a small minimum width is specified.
+**Why:** The user repeatedly reported unreadable attribute names; the Chrome screenshot showed only their first letters. They then rejected the tall two-row layout and asked for shorter, skinnier buttons so names and controls share a row. A browser input's intrinsic width can consume a flex row even with a small minimum width.
 
-**How to apply:** Bound numeric input widths explicitly, place full names on their own line above controls, and allow long names to wrap. Preserve the requested text outline and rating color scale.
+**How to apply:** Bound numeric input widths explicitly and reserve flexible space for the name. Preserve the requested text outline and rating color scale. Do not restore the tall stacked layout.

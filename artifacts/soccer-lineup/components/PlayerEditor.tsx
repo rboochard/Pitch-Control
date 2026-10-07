@@ -461,11 +461,14 @@ export function PlayerEditor({
                         ? colors.muted
                         : getRatingColor(player.ratings[key]!),
                     }]} testID={`rating-bar-${key}`}>
-                      <OutlinedText style={styles.attributeLabel} numberOfLines={0}>{label}</OutlinedText>
+                      <View style={styles.attributeName}>
+                        <OutlinedText style={styles.attributeLabel} numberOfLines={0}>{label}</OutlinedText>
+                      </View>
                       <View style={styles.attributeControls}>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Lower ${label} rating`}
+                        hitSlop={{ top: 8, bottom: 8 }}
                         onPress={() => changeRating(key, -1)}
                         style={[
                           styles.stepButton,
@@ -514,6 +517,7 @@ export function PlayerEditor({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Raise ${label} rating`}
+                        hitSlop={{ top: 8, bottom: 8 }}
                         onPress={() => changeRating(key, 1)}
                         style={[
                           styles.stepButton,
@@ -530,6 +534,7 @@ export function PlayerEditor({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Mark ${label} as unsure`}
+                        hitSlop={{ top: 8, bottom: 8 }}
                         onPress={() => markUnsure(key)}
                         style={[
                           styles.unsureButton,
@@ -915,53 +920,54 @@ const styles = StyleSheet.create({
   categoryName: { fontSize: 14, fontWeight: '700' },
   categoryAverage: { fontSize: 11, fontWeight: '700' },
   attributeRow: {
-    minHeight: 44,
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 8,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderRadius: 9,
     paddingHorizontal: 8,
-    paddingVertical: 10,
+    paddingVertical: 4,
   },
-  attributeLabel: { fontSize: 14, fontWeight: '700', lineHeight: 21 },
+  attributeName: { flex: 1, minWidth: 0 },
+  attributeLabel: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
   attributeControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 6,
+    flexShrink: 0,
+    gap: 4,
   },
   stepButton: {
-    width: 44,
-    height: 44,
+    width: 26,
+    height: 28,
     flexShrink: 0,
-    borderRadius: 9,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ratingValue: {
-    width: 64,
-    minWidth: 64,
-    maxWidth: 64,
+    width: 36,
+    minWidth: 36,
+    maxWidth: 36,
     flexGrow: 0,
     flexShrink: 0,
-    height: 44,
-    borderRadius: 9,
+    height: 28,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ratingValueText: { fontSize: 16, fontWeight: '800' },
+  ratingValueText: { fontSize: 14, fontWeight: '800' },
   unsureButton: {
-    minWidth: 64,
-    height: 44,
+    width: 46,
+    minWidth: 46,
+    height: 28,
     flexShrink: 0,
-    paddingHorizontal: 6,
-    borderRadius: 8,
+    paddingHorizontal: 3,
+    borderRadius: 7,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  unsureText: { fontSize: 11, fontWeight: '700' },
+  unsureText: { fontSize: 9, fontWeight: '700' },
   validation: {
     flexDirection: 'row',
     alignItems: 'center',
