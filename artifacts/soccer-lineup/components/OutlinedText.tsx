@@ -5,9 +5,10 @@ import { ratingScale } from '@/constants/ratingScale';
 const offsets = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 /** A real one-pixel black outline that also works in the future native app. */
-export function OutlinedText({ children, style }: {
+export function OutlinedText({ children, style, numberOfLines = 1 }: {
   children: string;
   style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
 }) {
   return (
     <View>
@@ -21,7 +22,7 @@ export function OutlinedText({ children, style }: {
         {offsets.map(([x, y]) => (
           <Text
             key={`${x}-${y}`}
-            numberOfLines={1}
+            numberOfLines={numberOfLines}
             style={[style, StyleSheet.absoluteFill, {
               color: ratingScale.outline,
               transform: [{ translateX: x }, { translateY: y }],
@@ -29,7 +30,7 @@ export function OutlinedText({ children, style }: {
           >{children}</Text>
         ))}
       </View>
-      <Text numberOfLines={1} style={[style, { color: ratingScale.text }]}>
+      <Text numberOfLines={numberOfLines} style={[style, { color: ratingScale.text }]}>
         {children}
       </Text>
     </View>

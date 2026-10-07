@@ -461,9 +461,8 @@ export function PlayerEditor({
                         ? colors.muted
                         : getRatingColor(player.ratings[key]!),
                     }]} testID={`rating-bar-${key}`}>
-                      <View style={{ flex: 1 }}>
-                        <OutlinedText style={styles.attributeLabel}>{label}</OutlinedText>
-                      </View>
+                      <OutlinedText style={styles.attributeLabel} numberOfLines={0}>{label}</OutlinedText>
+                      <View style={styles.attributeControls}>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Lower ${label} rating`}
@@ -546,6 +545,7 @@ export function PlayerEditor({
                       >
                         <OutlinedText style={styles.unsureText}>Unsure</OutlinedText>
                       </Pressable>
+                      </View>
                     </View>
                     <RatingSlider
                       ratingKey={key}
@@ -916,38 +916,52 @@ const styles = StyleSheet.create({
   categoryAverage: { fontSize: 11, fontWeight: '700' },
   attributeRow: {
     minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 8,
     borderRadius: 9,
     paddingHorizontal: 8,
+    paddingVertical: 10,
   },
-  attributeLabel: { fontSize: 13, fontWeight: '700', paddingRight: 4, lineHeight: 19 },
+  attributeLabel: { fontSize: 14, fontWeight: '700', lineHeight: 21 },
+  attributeControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
   stepButton: {
-    width: 29,
-    height: 29,
+    width: 44,
+    height: 44,
+    flexShrink: 0,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ratingValue: {
-    minWidth: 34,
-    height: 29,
+    width: 64,
+    minWidth: 64,
+    maxWidth: 64,
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 44,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ratingValueText: { fontSize: 12, fontWeight: '800' },
+  ratingValueText: { fontSize: 16, fontWeight: '800' },
   unsureButton: {
-    minWidth: 49,
-    height: 27,
+    minWidth: 64,
+    height: 44,
+    flexShrink: 0,
     paddingHorizontal: 6,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  unsureText: { fontSize: 8, fontWeight: '700' },
+  unsureText: { fontSize: 11, fontWeight: '700' },
   validation: {
     flexDirection: 'row',
     alignItems: 'center',
