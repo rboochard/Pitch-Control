@@ -57,7 +57,7 @@ export default function RosterScreen() {
     replaceRoster,
   } = useSquad();
   const [search, setSearch] = useState('');
-  const [sortExpanded, setSortExpanded] = useState(false);
+  const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
   const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
   const [nameField, setNameField] = useState<'firstName' | 'lastName'>('firstName');
   const [nameDirection, setNameDirection] = useState<'asc' | 'desc'>('asc');
@@ -306,54 +306,85 @@ export default function RosterScreen() {
 
         {ready ? <TeamManager /> : null}
 
-        <View
-          style={[
-            styles.searchField,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <Feather name="search" size={17} color={colors.mutedForeground} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search your roster"
-            placeholderTextColor={colors.mutedForeground}
-            autoCapitalize="none"
-            returnKeyType="search"
-            style={[styles.searchInput, { color: colors.foreground }]}
-            testID="roster-search"
-          />
-          {search ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear roster search"
-              onPress={() => setSearch('')}
-              hitSlop={8}
-            >
-              <Feather name="x-circle" size={17} color={colors.mutedForeground} />
-            </Pressable>
-          ) : null}
+        <View style={styles.rosterToolbar}>
+          {([
+            { id: 'search', label: 'Search', icon: 'search' },
+            { id: 'sort', label: 'Sort', icon: 'sliders' },
+            { id: 'display', label: 'Display', icon: 'eye' },
+          ] as const).map((tool) => {
+            const expanded = activeTool === tool.id;
+            const summary = tool.id === 'sort'
+              ? `, ${sortSummary}`
+              : tool.id === 'search' && search
+                ? `, ${search} active`
+                : '';
+            return (
+              <Pressable
+                key={tool.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${tool.label}${summary}`}
+                accessibilityState={{ expanded }}
+                aria-expanded={expanded}
+                onPress={() => setActiveTool((current) => current === tool.id ? null : tool.id)}
+                style={[
+                  styles.rosterToolButton,
+                  {
+                    backgroundColor: expanded ? colors.secondary : colors.card,
+                    borderColor: expanded ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`roster-${tool.id}-toggle`}
+              >
+                <Feather
+                  name={tool.icon}
+                  size={15}
+                  color={expanded ? colors.primary : colors.mutedForeground}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[styles.rosterToolLabel, { color: colors.foreground }]}
+                >
+                  {tool.label}
+                </Text>
+                <Feather
+                  name={expanded ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={colors.mutedForeground}
+                />
+              </Pressable>
+            );
+          })}
         </View>
 
-        <View style={[styles.sortSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Sort roster: ${sortSummary}`}
-            accessibilityState={{ expanded: sortExpanded }}
-            aria-expanded={sortExpanded}
-            onPress={() => setSortExpanded((expanded) => !expanded)}
-            style={styles.sortHeader}
-            testID="roster-sort-toggle"
-          >
-            <Feather name="sliders" size={17} color={colors.primary} />
-            <View style={styles.sortHeaderCopy}>
-              <Text style={[styles.sortTitle, { color: colors.foreground }]}>Sort roster</Text>
-              <Text style={[styles.sortSummary, { color: colors.mutedForeground }]}>{sortSummary}</Text>
-            </View>
-            <Feather name={sortExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-          </Pressable>
-          {sortExpanded && (
-            <View style={[styles.sortControls, { borderTopColor: colors.border }]}>
+        {activeTool === 'search' ? (
+          <View style={[styles.searchField, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="search" size={17} color={colors.mutedForeground} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search your roster"
+              placeholderTextColor={colors.mutedForeground}
+              autoCapitalize="none"
+              returnKeyType="search"
+              style={[styles.searchInput, { color: colors.foreground }]}
+              testID="roster-search"
+            />
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear roster search"
+                onPress={() => setSearch('')}
+                hitSlop={8}
+              >
+                <Feather name="x-circle" size={17} color={colors.mutedForeground} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {activeTool === 'sort' ? (
+          <View style={[styles.toolPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.sortControls}>
               <View style={styles.sortGroup}>
                 <Text style={[styles.sortLabel, { color: colors.foreground }]}>Sort by</Text>
                 <View style={styles.sortChoices}>
@@ -421,49 +452,10 @@ export default function RosterScreen() {
                 </>
               )}
             </View>
-          )}
-        </View>
+          </View>
+        ) : null}
 
-        {ready ? <RosterDisplayControls /> : null}
-
-        <View style={styles.csvActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Export roster as CSV"
-            disabled={csvBusy}
-            onPress={exportCsv}
-            style={[
-              styles.csvButton,
-              { backgroundColor: colors.secondary, opacity: csvBusy ? 0.6 : 1 },
-            ]}
-            testID="export-roster-csv"
-          >
-            <Feather name="download" size={15} color={colors.secondaryForeground} />
-            <Text style={[styles.csvButtonText, { color: colors.secondaryForeground }]}>
-              Export CSV
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Import roster from CSV"
-            disabled={csvBusy}
-            onPress={selectCsv}
-            style={[
-              styles.csvButton,
-              { backgroundColor: colors.secondary, opacity: csvBusy ? 0.6 : 1 },
-            ]}
-            testID="import-roster-csv"
-          >
-            {csvBusy ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Feather name="upload" size={15} color={colors.primary} />
-            )}
-            <Text style={[styles.csvButtonText, { color: colors.secondaryForeground }]}>
-              Import CSV
-            </Text>
-          </Pressable>
-        </View>
+        {ready && activeTool === 'display' ? <RosterDisplayControls /> : null}
 
         {transferNotice ? (
           <View
@@ -569,6 +561,50 @@ export default function RosterScreen() {
             </Text>
           </View>
         )}
+
+        <View style={[styles.csvFooter, { borderTopColor: colors.border }]}>
+          <Text style={[styles.csvFooterTitle, { color: colors.mutedForeground }]}>
+            Roster files
+          </Text>
+          <View style={styles.csvActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Export roster as CSV"
+              disabled={csvBusy}
+              onPress={exportCsv}
+              style={[
+                styles.csvButton,
+                { backgroundColor: colors.secondary, opacity: csvBusy ? 0.6 : 1 },
+              ]}
+              testID="export-roster-csv"
+            >
+              <Feather name="download" size={15} color={colors.secondaryForeground} />
+              <Text style={[styles.csvButtonText, { color: colors.secondaryForeground }]}>
+                Export CSV
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Import roster from CSV"
+              disabled={csvBusy}
+              onPress={selectCsv}
+              style={[
+                styles.csvButton,
+                { backgroundColor: colors.secondary, opacity: csvBusy ? 0.6 : 1 },
+              ]}
+              testID="import-roster-csv"
+            >
+              {csvBusy ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Feather name="upload" size={15} color={colors.primary} />
+              )}
+              <Text style={[styles.csvButtonText, { color: colors.secondaryForeground }]}>
+                Import CSV
+              </Text>
+            </Pressable>
+          </View>
+        </View>
       </ScrollView>
 
       {editorOpen && editingPlayer ? (
@@ -917,6 +953,25 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  rosterToolbar: { flexDirection: 'row', gap: 7 },
+  rosterToolButton: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+    borderWidth: 1,
+    borderRadius: 11,
+  },
+  rosterToolLabel: { flexShrink: 1, fontSize: 11, fontWeight: TEXT_WEIGHT.bold },
+  toolPanel: {
+    borderWidth: 1,
+    borderRadius: 13,
+    overflow: 'hidden',
+  },
   searchField: {
     height: 46,
     borderWidth: 1,
@@ -927,18 +982,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
-  sortSection: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
-  sortHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 8 },
-  sortHeaderCopy: { flex: 1, gap: 2 },
-  sortTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  sortSummary: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  sortControls: { borderTopWidth: 1, padding: 12, gap: 13 },
+  sortControls: { padding: 12, gap: 13 },
   sortGroup: { gap: 6 },
   sortLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   sortMetricChoices: { flexWrap: 'nowrap', paddingRight: 14 },
   sortChoice: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 9 },
   sortChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  csvFooter: { marginTop: 4, paddingTop: 11, borderTopWidth: 1, gap: 8 },
+  csvFooterTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   csvActions: { flexDirection: 'row', gap: 9 },
   csvButton: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -32,15 +32,6 @@ function isSelected(display: RosterDisplay, option: DisplayOption): boolean {
 export function RosterDisplayControls() {
   const colors = useColors();
   const { rosterDisplay, setRosterDisplay } = useSquad();
-  const [open, setOpen] = useState(false);
-  const selectedGroups = ROSTER_RATING_GROUPS.filter((group) => rosterDisplay.attributeGroups[group]).length;
-  const summary = [
-    'Name',
-    rosterDisplay.number ? '#' : null,
-    rosterDisplay.overall ? 'OVR' : null,
-    rosterDisplay.positions ? 'POS' : null,
-    selectedGroups ? `${selectedGroups} groups` : null,
-  ].filter(Boolean).join(' · ');
 
   const toggleOption = (option: DisplayOption) => {
     if (option.kind === 'group') {
@@ -61,70 +52,50 @@ export function RosterDisplayControls() {
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Roster display: ${summary}`}
-        accessibilityState={{ expanded: open }}
-        aria-expanded={open}
-        onPress={() => setOpen((current) => !current)}
-        style={styles.header}
-        testID="roster-display-toggle"
-      >
-        <Feather name="eye" size={17} color={colors.primary} />
-        <View style={styles.headerCopy}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Roster display</Text>
-          <Text numberOfLines={1} style={[styles.summary, { color: colors.mutedForeground }]}>{summary}</Text>
+      <View style={styles.controls}>
+        <Text style={[styles.panelTitle, { color: colors.foreground }]}>Visible player details</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          Nickname replaces first name when set. These choices apply to every roster row, across teams, and save on this device.
+        </Text>
+        <View style={styles.options}>
+          {OPTIONS.map((option) => {
+            const selected = isSelected(rosterDisplay, option);
+            return (
+              <Pressable
+                key={`${option.kind}-${option.key}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Show ${option.accessibleLabel} on roster rows`}
+                accessibilityState={{ selected }}
+                aria-pressed={selected}
+                onPress={() => toggleOption(option)}
+                style={[
+                  styles.option,
+                  {
+                    backgroundColor: selected ? colors.secondary : colors.background,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`roster-display-${option.kind}-${option.key}`}
+              >
+                <Feather
+                  name={selected ? 'check-square' : 'square'}
+                  size={13}
+                  color={selected ? colors.primary : colors.mutedForeground}
+                />
+                <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-      </Pressable>
-      {open ? (
-        <View style={[styles.controls, { borderTopColor: colors.border }]}>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Nickname replaces first name when set. These choices apply to every roster row, across teams, and save on this device.
-          </Text>
-          <View style={styles.options}>
-            {OPTIONS.map((option) => {
-              const selected = isSelected(rosterDisplay, option);
-              return (
-                <Pressable
-                  key={`${option.kind}-${option.key}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Show ${option.accessibleLabel} on roster rows`}
-                  accessibilityState={{ selected }}
-                  aria-pressed={selected}
-                  onPress={() => toggleOption(option)}
-                  style={[
-                    styles.option,
-                    {
-                      backgroundColor: selected ? colors.secondary : colors.background,
-                      borderColor: selected ? colors.primary : colors.border,
-                    },
-                  ]}
-                  testID={`roster-display-${option.kind}-${option.key}`}
-                >
-                  <Feather
-                    name={selected ? 'check-square' : 'square'}
-                    size={13}
-                    color={selected ? colors.primary : colors.mutedForeground}
-                  />
-                  <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
-  header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 8 },
-  headerCopy: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  summary: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  controls: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 11, gap: 8 },
+  controls: { paddingHorizontal: 12, paddingVertical: 11, gap: 8 },
+  panelTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 16 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   option: {
