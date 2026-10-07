@@ -24,13 +24,16 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
+  RATING_ATTRIBUTES,
   CATEGORY_LABELS,
   createPlayer,
   getCategoryRatings,
   getOverallRating,
+  type AttributeKey,
   type Player,
   type RatingCategory,
 } from '@/data/squad';
+import { sortRosterPlayers } from '@/data/rosterSorting';
 
 function getDisplayName(player: Player) {
   return (
@@ -54,6 +57,13 @@ export default function RosterScreen() {
     replaceRoster,
   } = useSquad();
   const [search, setSearch] = useState('');
+  const [sortExpanded, setSortExpanded] = useState(false);
+  const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
+  const [nameField, setNameField] = useState<'firstName' | 'lastName'>('firstName');
+  const [nameDirection, setNameDirection] = useState<'asc' | 'desc'>('asc');
+  const [sortCategory, setSortCategory] = useState<RatingCategory>('physical');
+  const [sortMetric, setSortMetric] = useState<'average' | AttributeKey>('average');
+  const [ratingDirection, setRatingDirection] = useState<'asc' | 'desc'>('desc');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
@@ -69,7 +79,7 @@ export default function RosterScreen() {
 
   const filteredPlayers = useMemo(() => {
     const normalized = search.trim().toLowerCase();
-    return players
+    const matchesSearch = players
       .filter((player) => {
         const searchable = [
           player.firstName,
@@ -80,16 +90,45 @@ export default function RosterScreen() {
           .join(' ')
           .toLowerCase();
         return !normalized || searchable.includes(normalized);
-      })
-      .sort((a, b) => {
-        const numberA = Number(a.jerseyNumber);
-        const numberB = Number(b.jerseyNumber);
-        if (a.jerseyNumber && b.jerseyNumber && numberA !== numberB) {
-          return numberA - numberB;
-        }
-        return getDisplayName(a).localeCompare(getDisplayName(b));
       });
-  }, [players, search]);
+    return sortRosterPlayers(matchesSearch, {
+      mode: sortMode,
+      nameField,
+      nameDirection,
+      category: sortCategory,
+      metric: sortMetric,
+      ratingDirection,
+    });
+  }, [players, search, sortMode, nameField, nameDirection, sortCategory, sortMetric, ratingDirection]);
+
+  const selectedMetricLabel = sortMetric === 'average'
+    ? 'Group average'
+    : RATING_ATTRIBUTES[sortCategory].find(({ key }) => key === sortMetric)?.label ?? 'Group average';
+  const sortSummary = sortMode === 'name'
+    ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
+    : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
+
+  const sortChoice = (label: string, selected: boolean, onPress: () => void, testID: string) => (
+    <Pressable
+      key={testID}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      aria-pressed={selected}
+      onPress={onPress}
+      style={[
+        styles.sortChoice,
+        {
+          backgroundColor: selected ? colors.primary : colors.secondary,
+          borderColor: selected ? colors.primary : colors.border,
+        },
+      ]}
+      testID={testID}
+    >
+      <Text style={[styles.sortChoiceText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 
   const openNewPlayer = () => {
     setEditingPlayer(createPlayer());
@@ -294,6 +333,95 @@ export default function RosterScreen() {
               <Feather name="x-circle" size={17} color={colors.mutedForeground} />
             </Pressable>
           ) : null}
+        </View>
+
+        <View style={[styles.sortSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Sort roster: ${sortSummary}`}
+            accessibilityState={{ expanded: sortExpanded }}
+            aria-expanded={sortExpanded}
+            onPress={() => setSortExpanded((expanded) => !expanded)}
+            style={styles.sortHeader}
+            testID="roster-sort-toggle"
+          >
+            <Feather name="sliders" size={17} color={colors.primary} />
+            <View style={styles.sortHeaderCopy}>
+              <Text style={[styles.sortTitle, { color: colors.foreground }]}>Sort roster</Text>
+              <Text style={[styles.sortSummary, { color: colors.mutedForeground }]}>{sortSummary}</Text>
+            </View>
+            <Feather name={sortExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+          </Pressable>
+          {sortExpanded && (
+            <View style={[styles.sortControls, { borderTopColor: colors.border }]}>
+              <View style={styles.sortGroup}>
+                <Text style={[styles.sortLabel, { color: colors.foreground }]}>Sort by</Text>
+                <View style={styles.sortChoices}>
+                  {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name')}
+                  {sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings')}
+                </View>
+              </View>
+              {sortMode === 'name' ? (
+                <>
+                  <View style={styles.sortGroup}>
+                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Name field</Text>
+                    <View style={styles.sortChoices}>
+                      {sortChoice('First name', nameField === 'firstName', () => setNameField('firstName'), 'roster-sort-name-first')}
+                      {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last')}
+                    </View>
+                  </View>
+                  <View style={styles.sortGroup}>
+                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Order</Text>
+                    <View style={styles.sortChoices}>
+                      {sortChoice('A–Z', nameDirection === 'asc', () => setNameDirection('asc'), 'roster-sort-name-asc')}
+                      {sortChoice('Z–A', nameDirection === 'desc', () => setNameDirection('desc'), 'roster-sort-name-desc')}
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.sortGroup}>
+                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Attribute group</Text>
+                    <View style={styles.sortChoices}>
+                      {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => sortChoice(
+                        CATEGORY_LABELS[category],
+                        sortCategory === category,
+                        () => {
+                          setSortCategory(category);
+                          setSortMetric('average');
+                        },
+                        `roster-sort-category-${category}`,
+                      ))}
+                    </View>
+                  </View>
+                  <View style={styles.sortGroup}>
+                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Value to sort by</Text>
+                    <ScrollView
+                      horizontal
+                      nestedScrollEnabled
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={[styles.sortChoices, styles.sortMetricChoices]}
+                    >
+                      {sortChoice('Group average', sortMetric === 'average', () => setSortMetric('average'), 'roster-sort-metric-average')}
+                      {RATING_ATTRIBUTES[sortCategory].map(({ key, label }) => sortChoice(
+                        label,
+                        sortMetric === key,
+                        () => setSortMetric(key),
+                        `roster-sort-attribute-${key}`,
+                      ))}
+                    </ScrollView>
+                  </View>
+                  <View style={styles.sortGroup}>
+                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Order</Text>
+                    <View style={styles.sortChoices}>
+                      {sortChoice('High to low', ratingDirection === 'desc', () => setRatingDirection('desc'), 'roster-sort-rating-desc')}
+                      {sortChoice('Low to high', ratingDirection === 'asc', () => setRatingDirection('asc'), 'roster-sort-rating-asc')}
+                    </View>
+                  </View>
+                </>
+              )}
+            </View>
+          )}
         </View>
 
         <View style={styles.csvActions}>
@@ -754,6 +882,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
+  sortSection: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
+  sortHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 8 },
+  sortHeaderCopy: { flex: 1, gap: 2 },
+  sortTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  sortSummary: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  sortControls: { borderTopWidth: 1, padding: 12, gap: 13 },
+  sortGroup: { gap: 6 },
+  sortLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  sortMetricChoices: { flexWrap: 'nowrap', paddingRight: 14 },
+  sortChoice: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 9 },
+  sortChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   csvActions: { flexDirection: 'row', gap: 9 },
   csvButton: {
     flex: 1,

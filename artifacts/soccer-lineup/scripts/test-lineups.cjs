@@ -24,9 +24,11 @@ function loadTypeScript(file) {
 }
 
 const {
-  FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, formationFamilyFor, withPositionEligibility,
+  FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, EMPTY_RATINGS, createPlayer,
+  formationFamilyFor, withPositionEligibility,
 } = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
+const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
@@ -72,7 +74,6 @@ assert.ok(!lineupMatches(draft, { ...draft, formationId: '4-4-2' }));
 assert.ok(!lineupMatches(draft, { ...draft, assignments: {} }));
 console.log('PASS: legacy migration, validation, cleanup across saved lineups, immutable snapshots, and draft comparison.');
 
-const { createPlayer, EMPTY_RATINGS } = loadTypeScript('data/squad.ts');
 const { getPositionFit, suggestPositions, suggestFormations, POSITION_WEIGHTS } = loadTypeScript('data/recommendations.ts');
 const { getDynamicWeights, evaluateSuitability, normalizeTactics } = loadTypeScript('data/tactics.ts');
 const unrated = createPlayer('unrated');
@@ -266,3 +267,25 @@ assert.equal(wideSnapshot.phases.defense, 'low-block');
 assert.ok(!lineupMatches(draft, wideSnapshot), 'phase style edits mark the snapshot dirty');
 assert.equal(pruneSavedLineups([{ ...wideSnapshot, id: 'wide', name: 'Wide', updatedAt: '' }], players)[0].phases.attack, 'wide');
 console.log('PASS: position groups, GK derivation/migration, jersey colors, all phase diagrams, orientation and saved phase styles.');
+
+const rosterSortPlayers = [
+  { ...createPlayer('sort-zoe'), firstName: 'Zoe', lastName: 'Zulu', ratings: { ...EMPTY_RATINGS, pace: 99, stamina: 1 } },
+  { ...createPlayer('sort-amy'), firstName: 'Amy', lastName: 'Able', ratings: { ...EMPTY_RATINGS, pace: 60, stamina: 60 } },
+  { ...createPlayer('sort-bea'), firstName: 'Bea', lastName: 'Unknown' },
+];
+const sortSettings = {
+  mode: 'name', nameField: 'firstName', nameDirection: 'asc',
+  category: 'physical', metric: 'average', ratingDirection: 'desc',
+};
+assert.equal(sortRosterPlayers(rosterSortPlayers, sortSettings).map((player) => player.id).join(','),
+  'sort-amy,sort-bea,sort-zoe', 'first names sort A–Z');
+assert.equal(sortRosterPlayers(rosterSortPlayers, {
+  ...sortSettings, nameField: 'lastName', nameDirection: 'desc',
+}).map((player) => player.id).join(','), 'sort-zoe,sort-bea,sort-amy', 'last names sort Z–A');
+assert.equal(sortRosterPlayers(rosterSortPlayers, {
+  ...sortSettings, mode: 'rating',
+}).map((player) => player.id).join(','), 'sort-amy,sort-zoe,sort-bea', 'group averages sort high to low and unknown values stay last');
+assert.equal(sortRosterPlayers(rosterSortPlayers, {
+  ...sortSettings, mode: 'rating', metric: 'pace',
+}).map((player) => player.id).join(','), 'sort-zoe,sort-amy,sort-bea', 'individual attributes sort high to low');
+console.log('PASS: roster sorting by first/last name and rating group averages or individual attributes.');
