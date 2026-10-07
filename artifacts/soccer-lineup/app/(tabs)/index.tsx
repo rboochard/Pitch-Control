@@ -24,6 +24,8 @@ import {
   type Player,
 } from '@/data/squad';
 
+import { TacticalControls } from '@/components/TacticalControls';
+
 function displayName(player: Player) {
   return (
     player.nickname ||
@@ -38,6 +40,7 @@ export default function LineupScreen() {
   const {
     players,
     formation,
+    tactics,
     assignments,
     ready,
     storageError,
@@ -65,7 +68,7 @@ export default function LineupScreen() {
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
 
   const runAutoFill = () => {
-    const nextAssignments = autoFillLineup(players, formation);
+    const nextAssignments = autoFillLineup(players, formation, tactics);
     setAssignments(nextAssignments);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
       () => undefined,
@@ -78,11 +81,11 @@ export default function LineupScreen() {
       .filter((player) => selectedSlot.code !== 'GK' || player.goalkeeper)
       .sort(
         (a, b) =>
-          getAutoFitScore(b, selectedSlot.code) -
-            getAutoFitScore(a, selectedSlot.code) ||
+          getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics }) -
+            getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics }) ||
           displayName(a).localeCompare(displayName(b)),
       );
-  }, [players, selectedSlot]);
+  }, [players, selectedSlot, formation.id, tactics]);
 
   const choosePlayer = (playerId: string | null) => {
     if (!selectedSlot) return;
@@ -157,7 +160,7 @@ export default function LineupScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.formationList}
         >
-          {FORMATIONS.map((candidate) => {
+          {FORMATIONS.filter((candidate) => !candidate.legacy || candidate.id === formation.id).map((candidate) => {
             const isSelected = candidate.id === formation.id;
             return (
               <Pressable
@@ -190,6 +193,8 @@ export default function LineupScreen() {
             );
           })}
         </ScrollView>
+
+        <TacticalControls showFormation={false} />
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>

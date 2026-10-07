@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,11 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions } from '@/data/recommendations';
 import type { Player } from '@/data/squad';
+import { TacticalControls } from '@/components/TacticalControls';
+import { SuitabilityDetails } from '@/components/SuitabilityDetails';
+import type { PositionCode } from '@/data/squad';
+import { FORMATIONS } from '@/data/squad';
+import type { TacticalSettings } from '@/data/tactics';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 const formationReasons: Record<string, string> = {
@@ -21,15 +26,20 @@ const formationReasons: Record<string, string> = {
 export default function SuggestionsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { players, savedTeams, activeTeamId, ready } = useSquad();
+  const { players, savedTeams, activeTeamId, ready, formation, tactics } = useSquad();
+  const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
+  const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings } | null>(null);
+  useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics]);
+  const context = analysis ?? { formationId: formation.id, tactics };
   const [expanded, setExpanded] = useState<string | null>(null);
-  const formations = useMemo(() => suggestFormations(players), [players]);
-  const positionSuggestions = useMemo(() => players.map((player) => ({ player, fits: suggestPositions(player) })), [players]);
+  const formations = useMemo(() => suggestFormations(players, context.tactics), [players, context.tactics]);
+  const positionSuggestions = useMemo(() => players.map((player) => ({ player, fits: suggestPositions(player, context) })), [players, context.formationId, context.tactics]);
   const team = savedTeams.find((item) => item.id === activeTeamId);
   const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
   const card = { backgroundColor: colors.card, borderColor: colors.border };
   if (!ready) return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
   return (
+    <>
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{
       padding: 20, paddingTop: Platform.OS === 'web' ? 80 : insets.top + 24, paddingBottom: 110 + insets.bottom,
     }}>
@@ -38,8 +48,9 @@ export default function SuggestionsScreen() {
       <Text style={[styles.subtitle, muted]}>{team?.name ?? 'Current team'} · {players.length} players</Text>
       <View style={[styles.note, card]}>
         <Feather name="info" color={colors.primary} size={18} />
-        <Text style={[styles.noteText, muted]}>Based on your ratings, not player picks or coach approvals. Fit scores are weighted ratings—not probabilities. These suggestions do not change your roster or lineups.</Text>
+        <Text style={[styles.noteText, muted]}>Role fit uses the selected analysis formation and tactics. Formation rankings evaluate every shape using those tactics. Scores are coaching heuristics—not probabilities. Analysis never replaces your working or saved lineups.</Text>
       </View>
+      <TacticalControls model={context} onModelChange={setAnalysis} />
       <Text style={[styles.heading, text]}>Formation fit</Text>
       <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
       {formations.length === 0 ? (
@@ -62,7 +73,7 @@ export default function SuggestionsScreen() {
               <Text style={[styles.score, { color: colors.primary }]}>{Math.round(suggestion.score)}<Text style={styles.small}>/100</Text></Text>
               <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
             </Pressable>
-            <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id]}</Text>
+            <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id] ?? `Tactical role model for ${suggestion.formation.name}.`}</Text>
             {(suggestion.filled < 11 || suggestion.coverage < 0.65) && <Text style={[styles.small, muted]}>Provisional: {suggestion.filled < 11 ? 'incomplete rated squad' : 'limited relevant ratings'}.</Text>}
             {missing.length > 0 && <Text style={[styles.small, muted]}>Needs rated coverage: {missing.map((slot) => slot.code).join(', ')}.</Text>}
             {open && <View style={[styles.placements, { borderColor: colors.border }]}>
@@ -79,7 +90,8 @@ export default function SuggestionsScreen() {
         );
       })}
       <Text style={[styles.heading, text]}>Player position fit</Text>
-      <Text style={[styles.copy, muted]}>Top three role types per player. Left/right pairs share a score because preferred foot is not rated.</Text>
+      <Text style={[styles.small, muted]}>Model: {FORMATIONS.find((item) => item.id === context.formationId)?.name}</Text>
+      <Text style={[styles.copy, muted]}>Top three role types used in this formation. Left/right pairs share a score because preferred foot is not rated. Tap a score for the full breakdown.</Text>
       {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
       {positionSuggestions.map(({ player, fits }) => (
         <View key={player.id} style={[styles.card, card]} testID={`player-suggestions-${player.id}`}>
@@ -88,14 +100,20 @@ export default function SuggestionsScreen() {
           {fits.map((fit) => <View key={fit.code} style={[styles.fit, { borderColor: colors.border }]}>
             <View style={styles.row}>
               <Text style={[styles.flex, styles.role, text]}>{fit.codes.join('/')} · {fit.label}</Text>
-              <Text style={[styles.role, { color: colors.primary }]}>{Math.round(fit.score)}/100</Text>
+              <Pressable onPress={() => setDetail({ player, code: fit.code })} accessibilityRole="button"
+                accessibilityLabel={`Explain ${fit.codes.join('/')} suitability for ${nameOf(player)}`} testID={`explain-fit-${player.id}-${fit.code}`}>
+                <Text style={[styles.role, { color: colors.primary, textDecorationLine: 'underline' }]}>{fit.score}/100</Text>
+              </Pressable>
             </View>
-            <Text style={[styles.small, muted]}>{fit.strengths.join(' · ')}</Text>
+            <Text style={[styles.small, muted]}>{fit.strengths.length ? `Supports: ${fit.strengths.join(' · ')}` : 'No key skill rated 75+ yet.'}</Text>
+            {fit.weaknesses.length > 0 && <Text style={[styles.small, muted]}>Limits: {fit.weaknesses.join(' · ')}</Text>}
             <Text style={[styles.small, muted]}>{fit.known}/{fit.total} key skills rated{fit.coverage < 0.65 ? ' · Provisional' : ''}</Text>
           </View>)}
         </View>
       ))}
     </ScrollView>
+    {detail && <SuitabilityDetails player={detail.player} code={detail.code} context={context} onClose={() => setDetail(null)} />}
+    </>
   );
 }
 const styles = StyleSheet.create({

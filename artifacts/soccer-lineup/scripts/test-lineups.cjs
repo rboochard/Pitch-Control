@@ -72,6 +72,7 @@ console.log('PASS: legacy migration, validation, cleanup across saved lineups, i
 
 const { createPlayer, EMPTY_RATINGS } = loadTypeScript('data/squad.ts');
 const { getPositionFit, suggestPositions, suggestFormations, POSITION_WEIGHTS } = loadTypeScript('data/recommendations.ts');
+const { getDynamicWeights, evaluateSuitability, normalizeTactics } = loadTypeScript('data/tactics.ts');
 const unrated = createPlayer('unrated');
 assert.equal(suggestPositions(unrated).length, 0);
 assert.equal(suggestFormations([]).length, 0);
@@ -98,7 +99,7 @@ function specialist(id, code) {
   const player = createPlayer(id);
   player.goalkeeper = code === 'GK';
   player.ratings = Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 5]));
-  for (const key of Object.keys(POSITION_WEIGHTS[code])) player.ratings[key] = 99;
+  for (const key of Object.keys(getDynamicWeights(code, { formationId: '4-3-3' }).weights)) player.ratings[key] = 99;
   return player;
 }
 const idealTeam = ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LW', 'ST', 'RW']
@@ -122,3 +123,51 @@ assert.ok(!suggestFormations(idealTeam.filter((player) => !player.goalkeeper))
 const bench = [...idealTeam, specialist('bench-1', 'CM'), specialist('bench-2', 'ST')];
 assert.ok(suggestFormations(bench).every((item) => item.filled === 11), 'larger rosters select eleven without duplicate assignments');
 console.log('PASS: attribute weighting, missing data, keeper eligibility, role grouping, formation ranking, matching, and read-only analysis.');
+
+for (const item of FORMATIONS) {
+  const allSlots = item.rows.flatMap((row) => row.slots);
+  assert.equal(allSlots.length, 11, `${item.name} has eleven slots`);
+  assert.equal(new Set(allSlots.map((slot) => slot.id)).size, 11);
+  assert.equal(allSlots.filter((slot) => slot.code === 'GK').length, 1);
+}
+for (const id of ['4-3-3', '4-3-3-attack', '4-3-3-holding', '4-4-2', '4-4-2-diamond', '4-2-3-1', '4-2-3-1-narrow', '3-5-2', '3-4-3', '5-3-2', '5-4-1']) {
+  assert.ok(FORMATIONS.some((formation) => formation.id === id), `${id} supported`);
+}
+const holding = getDynamicWeights('CDM', { formationId: '4-3-3-holding' }).weights;
+assert.ok(holding.decisions > POSITION_WEIGHTS.CDM.decisions);
+assert.ok(holding.interceptions > POSITION_WEIGHTS.CDM.interceptions);
+const creator = getDynamicWeights('CAM', { formationId: '4-2-3-1' }).weights;
+assert.ok(creator.vision > POSITION_WEIGHTS.CAM.vision);
+assert.ok(creator.shortPassing > POSITION_WEIGHTS.CAM.shortPassing);
+assert.ok(creator.attackingPositioning > POSITION_WEIGHTS.CAM.attackingPositioning);
+const balancedWeightsBefore = JSON.stringify(POSITION_WEIGHTS);
+const inverted = { formationId: '4-3-3', tactics: { highPressing: true, invertedFullbacks: true } };
+const invertedWeights = getDynamicWeights('LB', inverted).weights;
+assert.ok(invertedWeights.shortPassing > invertedWeights.pace);
+assert.ok(invertedWeights.workRate > invertedWeights.pace);
+assert.equal(JSON.stringify(POSITION_WEIGHTS), balancedWeightsBefore, 'modifiers never mutate base profiles');
+const fast = specialist('fast', 'LB');
+const intelligent = { ...specialist('intelligent', 'LB'), ratings: { ...specialist('intelligent', 'LB').ratings } };
+for (const key of ['workRate', 'teamwork', 'decisions', 'vision', 'shortPassing', 'ballControl', 'longPassing']) {
+  fast.ratings[key] = 20; intelligent.ratings[key] = 95;
+}
+fast.ratings.pace = 99; intelligent.ratings.pace = 30;
+assert.ok(getPositionFit(fast, 'LB').score > getPositionFit(intelligent, 'LB').score);
+assert.ok(getPositionFit(intelligent, 'LB', inverted).score > getPositionFit(fast, 'LB', inverted).score, 'tactical intelligence beats raw speed when inverted');
+const low = { ...unrated, ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 1])) };
+const high = { ...low, ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 100])) };
+assert.equal(evaluateSuitability(low, 'ST', inverted).score, 1);
+assert.equal(evaluateSuitability(high, 'ST', inverted).score, 100);
+const fitDetails = getPositionFit(fast, 'LB', inverted);
+assert.ok(fitDetails.weaknesses.some((label) => label.includes('Short passing')));
+assert.ok(Math.abs(fitDetails.contributions.reduce((sum, item) => sum + item.weight, 0) - 1) < 0.00001);
+assert.equal(evaluateSuitability(unrated, 'CM', inverted), null);
+assert.equal(evaluateSuitability({ ...goalkeeper, goalkeeper: false }, 'GK', inverted), null);
+const tacticsSaved = normalizeLineup({ ...draft, tactics: inverted.tactics }, players);
+assert.equal(tacticsSaved.tactics.highPressing, true);
+assert.equal(tacticsSaved.tactics.invertedFullbacks, true);
+assert.ok(!lineupMatches(draft, tacticsSaved), 'tactic changes mark named snapshots dirty');
+assert.equal(normalizeLineup(draft, players).tactics.highPressing, false, 'legacy lineups default to balanced');
+assert.equal(normalizeTactics({ highPressing: 'yes', invertedFullbacks: true }).highPressing, false);
+assert.equal(pruneSavedLineups([{ ...tacticsSaved, id: 'tactic', name: 'Press', updatedAt: '' }], players)[0].tactics.invertedFullbacks, true);
+console.log('PASS: formation variants, tactical modifiers, explanation weights, bounds, legacy migration, and saved tactics.');

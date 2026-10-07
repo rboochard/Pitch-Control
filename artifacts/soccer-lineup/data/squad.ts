@@ -1,3 +1,5 @@
+import { evaluateSuitability, type TacticalContext, type TacticalSettings } from './tactics';
+
 export type PositionCode =
   | 'GK' | 'LB' | 'CB' | 'RB' | 'LWB' | 'RWB' | 'CDM' | 'CM'
   | 'CAM' | 'LM' | 'RM' | 'LW' | 'RW' | 'ST' | 'CF';
@@ -116,6 +118,7 @@ export interface Formation {
   id: string;
   name: string;
   shape: string;
+  legacy?: boolean;
   rows: FormationRow[];
 }
 
@@ -127,7 +130,7 @@ const backThree = () => [s('lcb', 'CB'), s('cb', 'CB'), s('rcb', 'CB')];
 
 export const FORMATIONS: Formation[] = [
   {
-    id: '4-3-3', name: '4-3-3', shape: '4–3–3',
+    id: '4-3-3', name: '4-3-3 Flat', shape: '4–3–3 Flat',
     rows: [
       r('GOALKEEPER', keeper),
       r('DEFENSE', backFour()),
@@ -136,7 +139,7 @@ export const FORMATIONS: Formation[] = [
     ],
   },
   {
-    id: '4-4-2', name: '4-4-2', shape: '4–4–2',
+    id: '4-4-2', name: '4-4-2 Flat', shape: '4–4–2 Flat',
     rows: [
       r('GOALKEEPER', keeper),
       r('DEFENSE', backFour()),
@@ -145,7 +148,7 @@ export const FORMATIONS: Formation[] = [
     ],
   },
   {
-    id: '4-2-3-1', name: '4-2-3-1', shape: '4–2–3–1',
+    id: '4-2-3-1', name: '4-2-3-1 Wide', shape: '4–2–3–1 Wide',
     rows: [
       r('GOALKEEPER', keeper),
       r('DEFENSE', backFour()),
@@ -173,7 +176,7 @@ export const FORMATIONS: Formation[] = [
     ],
   },
   {
-    id: '4-1-4-1', name: '4-1-4-1', shape: '4–1–4–1',
+    id: '4-1-4-1', name: '4-1-4-1 (Legacy)', shape: '4–1–4–1', legacy: true,
     rows: [
       r('GOALKEEPER', keeper),
       r('DEFENSE', backFour()),
@@ -190,6 +193,40 @@ export const FORMATIONS: Formation[] = [
       r('MIDFIELD', [s('lcm', 'CM'), s('cm', 'CM'), s('rcm', 'CM')]),
       r('ATTACK', [s('lst', 'ST'), s('rst', 'ST')]),
     ],
+  },
+  {
+    id: '4-3-3-attack', name: '4-3-3 Attack', shape: '4–3–3 Attack',
+    rows: [r('GOALKEEPER', keeper), r('DEFENSE', backFour()),
+      r('MIDFIELD', [s('lcm', 'CM'), s('cam', 'CAM'), s('rcm', 'CM')]),
+      r('ATTACK', [s('lw', 'LW'), s('st', 'ST'), s('rw', 'RW')])],
+  },
+  {
+    id: '4-3-3-holding', name: '4-3-3 Holding', shape: '4–3–3 Holding',
+    rows: [r('GOALKEEPER', keeper), r('DEFENSE', backFour()),
+      r('MIDFIELD', [s('lcm', 'CM'), s('cdm', 'CDM'), s('rcm', 'CM')]),
+      r('ATTACK', [s('lw', 'LW'), s('st', 'ST'), s('rw', 'RW')])],
+  },
+  {
+    id: '4-4-2-diamond', name: '4-4-2 Diamond / Narrow', shape: '4–4–2 Diamond',
+    rows: [r('GOALKEEPER', keeper), r('DEFENSE', backFour()),
+      r('HOLDING MIDFIELD', [s('cdm', 'CDM')]),
+      r('CENTRAL MIDFIELD', [s('lcm', 'CM'), s('rcm', 'CM')]),
+      r('ATTACKING MIDFIELD', [s('cam', 'CAM')]),
+      r('ATTACK', [s('lst', 'ST'), s('rst', 'ST')])],
+  },
+  {
+    id: '4-2-3-1-narrow', name: '4-2-3-1 Narrow', shape: '4–2–3–1 Narrow',
+    rows: [r('GOALKEEPER', keeper), r('DEFENSE', backFour()),
+      r('HOLDING MIDFIELD', [s('ldm', 'CDM'), s('rdm', 'CDM')]),
+      r('ATTACKING MIDFIELD', [s('lcam', 'CAM'), s('cam', 'CAM'), s('rcam', 'CAM')]),
+      r('STRIKER', [s('st', 'ST')])],
+  },
+  {
+    id: '5-4-1', name: '5-4-1', shape: '5–4–1',
+    rows: [r('GOALKEEPER', keeper),
+      r('DEFENSE', [s('lwb', 'LWB'), s('lcb', 'CB'), s('cb', 'CB'), s('rcb', 'CB'), s('rwb', 'RWB')]),
+      r('MIDFIELD', [s('lm', 'LM'), s('lcm', 'CM'), s('rcm', 'CM'), s('rm', 'RM')]),
+      r('STRIKER', [s('st', 'ST')])],
   },
 ];
 
@@ -237,42 +274,10 @@ export function getOverallRating(player: Player): number | null {
     : null;
 }
 
-function positionAttributeScore(player: Player, code: PositionCode): number {
-  const ratings = getCategoryRatings(player.ratings);
-  let weights: Partial<Record<RatingCategory, number>>;
-  if (code === 'GK') weights = { goalkeeper: 1 };
-  else if (code === 'CB') weights = { defense: 0.72, physical: 0.28 };
-  else if (['LB', 'RB', 'LWB', 'RWB'].includes(code)) {
-    weights = { defense: 0.48, physical: 0.32, technical: 0.2 };
-  } else if (code === 'CDM') {
-    weights = { defense: 0.4, technical: 0.35, physical: 0.15, mental: 0.1 };
-  } else if (code === 'CM') {
-    weights = { technical: 0.38, mental: 0.25, physical: 0.2, offense: 0.17 };
-  } else if (code === 'CAM') {
-    weights = { technical: 0.38, offense: 0.35, mental: 0.27 };
-  } else if (['LM', 'RM'].includes(code)) {
-    weights = { physical: 0.3, technical: 0.32, offense: 0.25, mental: 0.13 };
-  } else if (['LW', 'RW'].includes(code)) {
-    weights = { offense: 0.45, physical: 0.3, technical: 0.25 };
-  } else {
-    weights = { offense: 0.56, physical: 0.24, mental: 0.2 };
-  }
-  let total = 0;
-  let weightTotal = 0;
-  for (const [category, weight] of Object.entries(weights) as [RatingCategory, number][]) {
-    const value = ratings[category];
-    if (value !== null) {
-      total += value * weight;
-      weightTotal += weight;
-    }
-  }
-  return weightTotal ? total / weightTotal : 50;
-}
-
-export function getAutoFitScore(player: Player, code: PositionCode): number {
+export function getAutoFitScore(player: Player, code: PositionCode, context: TacticalContext = {}): number {
   if (code === 'GK' && !player.goalkeeper) return Number.NEGATIVE_INFINITY;
   return (
-    positionAttributeScore(player, code) +
+    (evaluateSuitability(player, code, context)?.score ?? 0) +
     (player.coachPositions.includes(code) ? 32 : 0) +
     (player.preferredPositions.includes(code) ? 18 : 0) +
     (player.goalkeeper && code !== 'GK' ? -8 : 0)
@@ -282,7 +287,9 @@ export function getAutoFitScore(player: Player, code: PositionCode): number {
 export function autoFillLineup(
   players: Player[],
   formation: Formation,
+  tactics?: TacticalSettings,
 ): Record<string, string | null> {
+  const context = { formationId: formation.id, tactics };
   const slots = formation.rows.flatMap(({ slots: rowSlots }) => rowSlots);
   const assignments: Record<string, string | null> = Object.fromEntries(
     slots.map(({ id }) => [id, null]),
@@ -292,7 +299,7 @@ export function autoFillLineup(
   if (keeperSlot) {
     const goalkeeper = remaining
       .filter((player) => player.goalkeeper)
-      .sort((a, b) => getAutoFitScore(b, 'GK') - getAutoFitScore(a, 'GK'))[0];
+      .sort((a, b) => getAutoFitScore(b, 'GK', context) - getAutoFitScore(a, 'GK', context))[0];
     if (goalkeeper) {
       assignments[keeperSlot.id] = goalkeeper.id;
       remaining.splice(remaining.indexOf(goalkeeper), 1);
@@ -306,7 +313,7 @@ export function autoFillLineup(
     return preferenceCount || players.length;
   };
   const bestScore = (code: PositionCode) =>
-    Math.max(0, ...players.map((player) => getAutoFitScore(player, code)));
+    Math.max(0, ...players.map((player) => getAutoFitScore(player, code, context)));
   fieldSlots.sort(
     (a, b) =>
       scarcity(a.code) - scarcity(b.code) ||
@@ -316,8 +323,8 @@ export function autoFillLineup(
     if (!remaining.length) break;
     const best = [...remaining].sort(
       (a, b) =>
-        getAutoFitScore(b, formationSlot.code) -
-          getAutoFitScore(a, formationSlot.code) ||
+        getAutoFitScore(b, formationSlot.code, context) -
+          getAutoFitScore(a, formationSlot.code, context) ||
         a.lastName.localeCompare(b.lastName),
     )[0];
     assignments[formationSlot.id] = best.id;

@@ -1,9 +1,11 @@
 import { FORMATIONS, type Player } from './squad';
+import { normalizeTactics, type TacticalSettings } from './tactics';
 
 export interface LineupState {
   formationId: string;
   assignments: Record<string, string | null>;
   keeperAtTop: boolean;
+  tactics?: TacticalSettings;
 }
 
 export interface SavedLineup extends LineupState {
@@ -28,7 +30,7 @@ export function normalizeLineup(value: unknown, players: Player[]): LineupState 
       used.add(playerId);
     }
   }
-  return { formationId: formation.id, assignments, keeperAtTop: record.keeperAtTop === true };
+  return { formationId: formation.id, assignments, keeperAtTop: record.keeperAtTop === true, tactics: normalizeTactics(record.tactics) };
 }
 
 export function normalizeSavedLineups(
@@ -55,6 +57,8 @@ export function normalizeSavedLineups(
 }
 
 export function lineupMatches(a: LineupState, b: LineupState): boolean {
+  const aTactics = normalizeTactics(a.tactics), bTactics = normalizeTactics(b.tactics);
+  if (aTactics.highPressing !== bTactics.highPressing || aTactics.invertedFullbacks !== bTactics.invertedFullbacks) return false;
   if (a.formationId !== b.formationId || a.keeperAtTop !== b.keeperAtTop) return false;
   const slots = new Set([...Object.keys(a.assignments), ...Object.keys(b.assignments)]);
   return [...slots].every((slot) => (a.assignments[slot] ?? null) === (b.assignments[slot] ?? null));

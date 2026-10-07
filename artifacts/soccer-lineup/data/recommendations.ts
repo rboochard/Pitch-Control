@@ -1,44 +1,25 @@
-import { FORMATIONS, POSITION_OPTIONS, RATING_ATTRIBUTES, type AttributeKey, type Formation, type Player, type PositionCode } from './squad';
-
-type Weights = Partial<Record<AttributeKey, number>>;
-const fullBack: Weights = { pace: 2, stamina: 2, standingTackle: 2, defensiveAwareness: 2, interceptions: 1, crossing: 1, shortPassing: 1 };
-const wingBack: Weights = { pace: 2, stamina: 3, crossing: 2, dribbling: 1, standingTackle: 2, workRate: 2 };
-const wideMid: Weights = { pace: 2, stamina: 2, crossing: 2, dribbling: 2, shortPassing: 1, workRate: 1 };
-const winger: Weights = { pace: 3, acceleration: 2, dribbling: 3, crossing: 2, finishing: 1, attackingPositioning: 1 };
-export const POSITION_WEIGHTS: Record<PositionCode, Weights> = {
-  GK: { diving: 2, handling: 2, reflexes: 3, positioning: 2, oneOnOne: 2, kicking: 1 },
-  CB: { defensiveAwareness: 3, marking: 2, standingTackle: 3, interceptions: 2, defensiveHeading: 2, strength: 2, communication: 1 },
-  LB: fullBack, RB: fullBack, LWB: wingBack, RWB: wingBack,
-  CDM: { interceptions: 3, defensiveAwareness: 2, standingTackle: 2, shortPassing: 2, longPassing: 1, decisions: 2, stamina: 1 },
-  CM: { shortPassing: 3, longPassing: 2, ballControl: 2, vision: 2, decisions: 2, stamina: 2, teamwork: 1 },
-  CAM: { vision: 3, shortPassing: 2, ballControl: 2, dribbling: 2, attackingPositioning: 2, decisions: 2, longShots: 1 },
-  LM: wideMid, RM: wideMid, LW: winger, RW: winger,
-  ST: { finishing: 4, attackingPositioning: 3, shotPower: 2, composure: 2, heading: 1, acceleration: 1 },
-  CF: { finishing: 3, ballControl: 2, shortPassing: 2, vision: 2, attackingPositioning: 2, composure: 2 },
-};
+import { FORMATIONS, POSITION_OPTIONS, RATING_ATTRIBUTES, type Formation, type Player, type PositionCode } from './squad';
+import { evaluateSuitability, type TacticalContext, type TacticalFit, type TacticalSettings } from './tactics';
+export { POSITION_WEIGHTS } from './tactics';
 const labels = Object.fromEntries(Object.values(RATING_ATTRIBUTES).flat().map(({ key, label }) => [key, label]));
-export interface PositionFit {
-  code: PositionCode;
-  score: number;
-  coverage: number;
-  known: number;
-  total: number;
+export interface PositionFit extends TacticalFit {
   strengths: string[];
+  weaknesses: string[];
+  missing: string[];
 }
 
 /** Fit is a weighted rating, not a probability; missing values are never invented. */
-export function getPositionFit(player: Player, code: PositionCode): PositionFit | null {
-  if (code === 'GK' && !player.goalkeeper) return null;
-  const entries = Object.entries(POSITION_WEIGHTS[code]) as [AttributeKey, number][];
-  const known = entries.filter(([key]) => typeof player.ratings[key] === 'number' && Number.isFinite(player.ratings[key]));
-  const totalWeight = entries.reduce((sum, [, weight]) => sum + weight, 0);
-  const knownWeight = known.reduce((sum, [, weight]) => sum + weight, 0);
-  const coverage = knownWeight / totalWeight;
-  if (known.length < 3 || coverage < 0.35) return null;
-  const score = known.reduce((sum, [key, weight]) => sum + player.ratings[key]! * weight, 0) / knownWeight;
-  const strengths = [...known].sort((a, b) => player.ratings[b[0]]! * b[1] - player.ratings[a[0]]! * a[1])
-    .slice(0, 3).map(([key]) => `${labels[key]} ${player.ratings[key]}`);
-  return { code, score, coverage, known: known.length, total: entries.length, strengths };
+export function getPositionFit(player: Player, code: PositionCode, context: TacticalContext = {}): PositionFit | null {
+  const fit = evaluateSuitability(player, code, context);
+  if (!fit) return null;
+  const strengths = fit.contributions.filter((item) => item.value !== null && item.value >= 75)
+    .sort((a, b) => b.weight * (b.value! - 50) - a.weight * (a.value! - 50))
+    .slice(0, 3).map((item) => `${labels[item.key]} ${item.value}`);
+  const weaknesses = fit.contributions.filter((item) => item.value !== null && item.value < 60)
+    .sort((a, b) => b.weight * (100 - b.value!) - a.weight * (100 - a.value!))
+    .slice(0, 3).map((item) => `${labels[item.key]} ${item.value}`);
+  const missing = fit.contributions.filter((item) => item.value === null).map((item) => labels[item.key]);
+  return { ...fit, strengths, weaknesses, missing };
 }
 
 export interface PositionSuggestion extends PositionFit { label: string; codes: PositionCode[] }
@@ -49,9 +30,11 @@ const roleGroups: { codes: PositionCode[]; label: string }[] = [
   { codes: ['CAM'], label: 'Attacking midfielder' }, { codes: ['LM', 'RM'], label: 'Wide midfielder' },
   { codes: ['LW', 'RW'], label: 'Winger' }, { codes: ['ST'], label: 'Striker' }, { codes: ['CF'], label: 'Center forward' },
 ];
-export function suggestPositions(player: Player): PositionSuggestion[] {
-  return roleGroups.flatMap(({ codes, label }) => {
-    const fit = getPositionFit(player, codes[0]);
+export function suggestPositions(player: Player, context: TacticalContext = {}): PositionSuggestion[] {
+  const formation = FORMATIONS.find((item) => item.id === context.formationId);
+  const available = formation ? new Set(formation.rows.flatMap((row) => row.slots.map((slot) => slot.code))) : null;
+  return roleGroups.filter(({ codes }) => !available || codes.some((code) => available.has(code))).flatMap(({ codes, label }) => {
+    const fit = getPositionFit(player, codes[0], context);
     return fit ? [{ ...fit, label, codes }] : [];
   }).sort((a, b) => b.score - a.score || b.coverage - a.coverage).slice(0, 3);
 }
@@ -97,10 +80,10 @@ function bestAssignment(cost: number[][]): number[] {
   return result;
 }
 
-export function suggestFormations(players: Player[]): FormationSuggestion[] {
-  const results = FORMATIONS.map((formation) => {
+export function suggestFormations(players: Player[], tactics?: TacticalSettings): FormationSuggestion[] {
+  const results = FORMATIONS.filter((formation) => !formation.legacy).map((formation) => {
     const slots = formation.rows.flatMap((row) => row.slots);
-    const fits = slots.map((slot) => players.map((player) => getPositionFit(player, slot.code)));
+    const fits = slots.map((slot) => players.map((player) => getPositionFit(player, slot.code, { formationId: formation.id, tactics })));
     const costs = fits.map((row) => [
       ...row.map((fit) => fit ? -fit.score * (0.5 + 0.5 * fit.coverage) : 10000),
       ...slots.map(() => 0),
@@ -113,7 +96,7 @@ export function suggestFormations(players: Player[]): FormationSuggestion[] {
     const evaluated = placements.flatMap(({ fit }) => fit ? [fit] : []);
     return {
       formation, placements, filled: evaluated.length,
-      score: evaluated.reduce((sum, fit) => sum + fit.score * (0.5 + 0.5 * fit.coverage), 0) / slots.length,
+      score: Math.max(0, Math.min(100, evaluated.reduce((sum, fit) => sum + fit.score * (0.5 + 0.5 * fit.coverage), 0) / slots.length)),
       coverage: evaluated.length ? evaluated.reduce((sum, fit) => sum + fit.coverage, 0) / evaluated.length : 0,
     };
   }).filter((result) => result.filled > 0);

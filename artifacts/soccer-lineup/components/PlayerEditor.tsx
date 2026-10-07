@@ -19,6 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { OutlinedText } from '@/components/OutlinedText';
 import { getRatingColor, ratingScale } from '@/constants/ratingScale';
 import {
@@ -61,6 +63,8 @@ export function PlayerEditor({
 }: PlayerEditorProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { formation, tactics } = useSquad();
+  const tacticalContext = { formationId: formation.id, tactics };
   const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
   const [validationMessage, setValidationMessage] = useState<string | null>(
     null,
@@ -425,11 +429,11 @@ export function PlayerEditor({
             ]}
           >
             <EditorSectionHeader title="Position fit"
-              summary={`Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${suggestPositions(player)[0] ? ` · Best fit: ${suggestPositions(player)[0].codes.join('/')}` : ''}`}
+              summary={`Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${suggestPositions(player, tacticalContext)[0] ? ` · Best fit: ${suggestPositions(player, tacticalContext)[0].codes.join('/')}` : ''}`}
               expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
             {sections.positions && <>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Player picks, coach approvals, and attribute fit are separate. Fit updates from ratings below; it never selects a position for you.
+              Model: {formation.name}. Player picks, coach approvals, and tactical fit are separate. Tap a fit score for its weights and explanation.
             </Text>
             <PositionMatrix
               player={player}
@@ -715,7 +719,10 @@ function PositionMatrix({
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
 }) {
   const colors = useColors();
-  const recommended = new Set(suggestPositions(player).flatMap((fit) => fit.codes));
+  const { formation, tactics } = useSquad();
+  const context = { formationId: formation.id, tactics };
+  const [detail, setDetail] = useState<PositionCode | null>(null);
+  const recommended = new Set(suggestPositions(player, context).flatMap((fit) => fit.codes));
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
@@ -729,7 +736,7 @@ function PositionMatrix({
       <View style={styles.positionGrid}>
         {POSITION_OPTIONS.filter(({ code }) => code !== 'GK' || player.goalkeeper).map(
           ({ code, label }) => {
-            const fit = getPositionFit(player, code);
+            const fit = getPositionFit(player, code, context);
             return (
             <View
               key={code}
@@ -773,7 +780,7 @@ function PositionMatrix({
                   testID={`coach-position-${code}`}
                 />
               </View>
-              <View style={styles.attributeFitSection}
+              <Pressable style={styles.attributeFitSection} accessibilityRole="button" onPress={() => setDetail(code)}
                 testID={`attribute-fit-${code}`} accessibilityLabel={`${label}, attribute fit ${fit ? `${Math.round(fit.score)} out of 100` : 'not enough ratings'}`}>
                   <Text style={{ color: fit ? colors.primary : colors.mutedForeground, fontSize: 12, fontWeight: '800' }}>
                     {fit ? `${Math.round(fit.score)}/100` : '—'}
@@ -781,12 +788,13 @@ function PositionMatrix({
                 <Text style={{ color: colors.mutedForeground, fontSize: 8, lineHeight: 12, textAlign: 'center' }}>
                   {fit ? `${recommended.has(code) ? 'Top · ' : ''}${fit.known}/${fit.total}${fit.coverage < 0.65 ? ' · Limited' : ''}` : 'Not rated'}
                 </Text>
-              </View>
+              </Pressable>
             </View>
             );
           },
         )}
       </View>
+      {detail && <SuitabilityDetails player={player} code={detail} context={context} onClose={() => setDetail(null)} />}
     </View>
   );
 }

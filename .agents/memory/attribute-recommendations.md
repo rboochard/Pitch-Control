@@ -14,3 +14,15 @@ Use transparent, offline rating heuristics rather than claiming validated predic
 **Why:** These are coaching aids based on locally entered evaluations, not calibrated probabilities of player success. Inventing average scores for missing ratings would falsely imply evidence.
 
 **How to apply:** Show the supporting attributes and rating coverage. Mark incomplete evidence provisional, leave unknown skills unknown, and account for incomplete squads when comparing formations.
+
+Evaluate role suitability in the chosen formation and tactical instructions, with an inspectable 1–100 score, supporting skills, limiting skills, and weight breakdown.
+
+**Why:** The user requested formation-specific weighting, high pressing and inverted-fullback modifiers, and said, “I'm just trying to add more detail to the calculations.”
+
+**How to apply:** Keep formation comparisons in Suggestions non-destructive. Working-lineup tactics belong to the team and named lineup snapshots; comparison-only settings must not silently change those snapshots or assignments.
+
+Reuse the existing attribute taxonomy rather than inventing or reclassifying ratings when interpreting tactical language.
+
+**Why:** Vision already belongs to Mental, and goalkeeper Positioning is a different skill from outfield positioning. The request adds calculation detail, not a rating-data migration.
+
+**How to apply:** Use Defensive positioning or Attacking positioning for outfield roles. Preserve legacy formation identifiers and old saved shapes while adding the declared variants.

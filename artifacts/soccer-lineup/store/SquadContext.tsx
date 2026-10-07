@@ -24,8 +24,11 @@ import {
   type LineupState, type SavedLineup,
 } from '@/data/lineups';
 
+import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
+
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
+  tactics: TacticalSettings;
   players: Player[];
   savedLineups: SavedLineup[];
   activeLineupId: string | null;
@@ -51,6 +54,7 @@ interface SquadContextValue extends SquadData {
   deletePlayer: (playerId: string) => void;
   replaceRoster: (players: Player[]) => void;
   setFormation: (formationId: string) => void;
+  setTactics: (tactics: TacticalSettings) => void;
   assignPlayer: (slotId: string, playerId: string | null) => void;
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
@@ -70,6 +74,7 @@ interface SquadContextValue extends SquadData {
 const INITIAL_DATA: SquadData = {
   players: [],
   formationId: '4-3-3',
+  tactics: { ...DEFAULT_TACTICS },
   assignments: {},
   keeperAtTop: false,
   savedTeams: [],
@@ -144,6 +149,7 @@ function normalizeSnapshot(value: unknown): SquadSnapshot | null {
   return {
     players,
     ...current,
+    tactics: current.tactics ?? { ...DEFAULT_TACTICS },
     savedLineups,
     activeLineupId,
   };
@@ -202,6 +208,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const snapshot = normalizeSnapshot(activeTeam ?? saved) ?? {
           players: [],
           formationId: INITIAL_DATA.formationId,
+          tactics: { ...DEFAULT_TACTICS },
           assignments: {},
           keeperAtTop: INITIAL_DATA.keeperAtTop,
           savedLineups: [],
@@ -255,6 +262,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const snapshotOf = (source: SquadSnapshot): SquadSnapshot => ({
     players: source.players,
     formationId: source.formationId,
+    tactics: { ...source.tactics },
     assignments: source.assignments,
     keeperAtTop: source.keeperAtTop,
     savedLineups: source.savedLineups,
@@ -354,6 +362,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assignments[slotId] = playerId;
       return { ...previous, assignments };
     });
+  const setTactics = (tactics: TacticalSettings) =>
+    updateSquad((previous) => ({ ...previous, tactics: { ...tactics } }));
   const setAssignments = (assignments: Record<string, string | null>) =>
     updateSquad((previous) => ({ ...previous, assignments }));
   const setKeeperAtTop = (keeperAtTop: boolean) =>
@@ -395,7 +405,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     updateSquad((previous) => {
       const lineup = previous.savedLineups.find((saved) => saved.id === lineupId);
       if (!lineup) return previous;
-      return { ...previous, ...normalizeLineup(lineup, previous.players), activeLineupId: lineupId };
+      const current = normalizeLineup(lineup, previous.players);
+      return { ...previous, ...current, tactics: current.tactics ?? { ...DEFAULT_TACTICS }, activeLineupId: lineupId };
     });
   };
   const deleteLineup = (lineupId: string) => {
@@ -422,7 +433,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const team: SavedTeam = {
         ...(empty
           ? {
-              players: [], formationId: '4-3-3', assignments: {}, keeperAtTop: false,
+              players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
               savedLineups: [], activeLineupId: null,
             }
           : snapshotOf(previous)),
@@ -542,6 +553,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       deletePlayer,
       replaceRoster,
       setFormation,
+      setTactics,
       assignPlayer,
       setAssignments,
       setKeeperAtTop,

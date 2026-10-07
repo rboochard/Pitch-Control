@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { lineupMatches } from '@/data/lineups';
+import { FORMATIONS } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
@@ -13,7 +14,8 @@ export function LineupManager() {
   const dirty = active
     ? !lineupMatches(squad, active)
     : Object.values(squad.assignments).some(Boolean) ||
-      squad.formationId !== '4-3-3' || squad.keeperAtTop;
+      squad.formationId !== '4-3-3' || squad.keeperAtTop ||
+      squad.tactics.highPressing || squad.tactics.invertedFullbacks;
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
@@ -111,7 +113,8 @@ export function LineupManager() {
                     {lineup.name}{lineup.id === activeLineupId ? ' · Selected' : ''}
                   </Text>
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                    {lineup.formationId} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
+                    {FORMATIONS.find((item) => item.id === lineup.formationId)?.name ?? lineup.formationId} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
+                    {lineup.tactics?.highPressing ? ' · High press' : ''}{lineup.tactics?.invertedFullbacks ? ' · Inverted backs' : ''}
                   </Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Delete lineup ${lineup.name}`}
