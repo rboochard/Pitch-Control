@@ -19,11 +19,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { TeamManager } from '@/components/TeamManager';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
+import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import { getRatingTrackColor } from '@/constants/ratingScale';
+import { ROSTER_RATING_GROUPS, rosterPlayerName } from '@/data/rosterDisplay';
 import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
@@ -37,9 +39,7 @@ import {
 import { sortRosterPlayers } from '@/data/rosterSorting';
 
 function getDisplayName(player: Player) {
-  return [player.firstName, player.nickname].filter(Boolean).join(' · ') ||
-    player.lastName ||
-    'New player';
+  return rosterPlayerName(player);
 }
 
 export default function RosterScreen() {
@@ -49,6 +49,7 @@ export default function RosterScreen() {
     players,
     ready,
     storageError,
+    rosterDisplay,
     addPlayer,
     addPlayers,
     updatePlayer,
@@ -954,35 +955,35 @@ const styles = StyleSheet.create({
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   jerseyBadge: {
-    minWidth: 32,
-    height: 28,
-    paddingHorizontal: 4,
+    minWidth: 42,
+    height: 38,
+    paddingHorizontal: 5,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  jerseyNumber: { fontSize: 10, fontWeight: '800' },
+  jerseyNumber: { fontSize: 15, fontWeight: '800' },
   playerIdentity: { flex: 1, minWidth: 0 },
-  playerName: { fontSize: 13, fontWeight: '800' },
-  playerSubtitle: { fontSize: 10, marginTop: 1 },
-  playerRight: { alignItems: 'center', minWidth: 36 },
-  overallValue: { fontSize: 16, lineHeight: 18, fontWeight: '800' },
-  overallLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
+  playerName: { fontSize: 17, fontWeight: '800' },
+  playerRight: { alignItems: 'center', minWidth: 38 },
+  overallValue: { fontSize: 18, lineHeight: 20, fontWeight: '800' },
+  overallLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
   ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  ratingBadges: { flex: 1, flexDirection: 'row', gap: 4 },
+  ratingBadges: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   compactRating: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 30,
-    paddingHorizontal: 2,
+    minHeight: 25,
+    flexDirection: 'row',
+    gap: 3,
+    paddingHorizontal: 6,
     paddingVertical: 3,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  compactRatingLabel: { fontSize: 7, lineHeight: 9, fontWeight: '800', letterSpacing: 0.2 },
+  compactRatingLabel: { fontSize: 8, lineHeight: 10, fontWeight: '800', letterSpacing: 0.2 },
   compactRatingValue: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
   expandButton: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  positionSummary: { fontSize: 10, lineHeight: 13 },
   playerDivider: { borderTopWidth: 1, marginVertical: 2 },
   playerDetails: { gap: 8 },
   detailBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

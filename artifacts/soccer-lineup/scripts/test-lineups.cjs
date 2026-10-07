@@ -239,6 +239,7 @@ console.log('PASS: versioned weight-profile validation, roundtrip, and custom po
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
 const { normalizeKit, DEFAULT_KIT } = loadTypeScript('data/kit.ts');
 const { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, lineupPlayerName } = loadTypeScript('data/lineupDisplay.ts');
+const { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, rosterPlayerName } = loadTypeScript('data/rosterDisplay.ts');
 const { ratingScale, getRatingColor } = loadTypeScript('constants/ratingScale.ts');
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeLineupDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_LINEUP_DISPLAY)));
 const namedPlayer = { firstName: 'Alex', lastName: 'Jones', nickname: 'Ace' };
@@ -249,6 +250,20 @@ assert.equal(lineupPlayerName(namedPlayer, { ...DEFAULT_LINEUP_DISPLAY, firstNam
 assert.equal(lineupPlayerName(namedPlayer, { firstName: false, lastName: false, number: false, position: false }), '');
 assert.equal(normalizeLineupDisplay({ firstName: false, lastName: true, number: true, position: true }).firstName, false);
 assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number, false);
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));
+assert.equal(rosterPlayerName(namedPlayer), 'Ace');
+assert.equal(rosterPlayerName({ ...namedPlayer, nickname: ' ' }), 'Alex');
+assert.equal(rosterPlayerName({ firstName: ' ', nickname: ' ' }), 'New player');
+const customizedRosterDisplay = normalizeRosterDisplay({
+  number: false,
+  overall: true,
+  positions: true,
+  attributeGroups: { physical: false, goalkeeper: 'yes' },
+});
+assert.equal(customizedRosterDisplay.number, false);
+assert.equal(customizedRosterDisplay.positions, true);
+assert.equal(customizedRosterDisplay.attributeGroups.physical, false);
+assert.equal(customizedRosterDisplay.attributeGroups.goalkeeper, true, 'invalid stored display flags retain safe defaults');
 assert.equal(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true).outfield, '#2055ca');
 assert.equal(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true).keeper, '#d96213');
 assert.equal(normalizeKit({ outfield: '#123abc', keeper: '#f97316' }, true).outfield, '#123abc', 'custom colors stay exact');

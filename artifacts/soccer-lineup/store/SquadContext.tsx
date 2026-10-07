@@ -34,6 +34,7 @@ import {
 import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
+import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -56,6 +57,7 @@ interface SquadData extends SquadSnapshot {
   appearanceVersion: number;
   kitPaletteVersion: number;
   lineupDisplay: LineupDisplay;
+  rosterDisplay: RosterDisplay;
   modelProfile: TacticalWeightProfile;
 }
 interface SquadContextValue extends SquadData {
@@ -72,6 +74,7 @@ interface SquadContextValue extends SquadData {
   setPhases: (phases: PhaseSettings) => void;
   setKit: (kit: KitColors) => void;
   setLineupDisplay: (display: LineupDisplay) => void;
+  setRosterDisplay: (display: RosterDisplay) => void;
   assignPlayer: (slotId: string, playerId: string | null) => void;
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
@@ -105,6 +108,7 @@ const INITIAL_DATA: SquadData = {
   appearanceVersion: 1,
   kitPaletteVersion: 1,
   lineupDisplay: { ...DEFAULT_LINEUP_DISPLAY },
+  rosterDisplay: DEFAULT_ROSTER_DISPLAY,
   modelProfile: DEFAULT_WEIGHT_PROFILE,
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
@@ -273,6 +277,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           appearanceVersion: 1,
           kitPaletteVersion: 1,
           lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
+          rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
           modelProfile,
         });
       })
@@ -424,6 +429,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const setLineupDisplay = (display: LineupDisplay) => {
     beginEdit();
     setData((previous) => ({ ...previous, lineupDisplay: normalizeLineupDisplay(display) }));
+  };
+  const setRosterDisplay = (display: RosterDisplay) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, rosterDisplay: normalizeRosterDisplay(display) }));
   };
   const setAssignments = (assignments: Record<string, string | null>) =>
     updateSquad((previous) => ({ ...previous, assignments }));
@@ -623,6 +632,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setPhases,
       setKit,
       setLineupDisplay,
+      setRosterDisplay,
       assignPlayer,
       setAssignments,
       setKeeperAtTop,
