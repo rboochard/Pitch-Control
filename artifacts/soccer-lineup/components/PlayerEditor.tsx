@@ -620,7 +620,7 @@ function RatingSlider({
       onAccessibilityAction={(event) => onChange(Math.max(1, Math.min(99,
         (value ?? 50) + (event.nativeEvent.actionName === 'increment' ? 5 : -5),
       )))}
-      style={{ height: 32, justifyContent: 'center', marginBottom: 8 }}
+      style={{ height: 32, justifyContent: 'center', marginBottom: 8, marginHorizontal: 16 }}
       testID={`rating-slider-${ratingKey}`}
     >
       <View pointerEvents="none" style={{ height: 8, borderRadius: 5, backgroundColor: colors.secondary }}>
@@ -939,6 +939,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 0,
     gap: 4,
+    marginRight: 8,
   },
   stepButton: {
     width: 26,

@@ -54,20 +54,20 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          tabBarIcon: ({ color }) => (
-            <Feather name="settings" size={20} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="suggestions"
         options={{
           title: 'Suggestions',
           tabBarIcon: ({ color }) => (
             <Feather name="compass" size={20} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ color }) => (
+            <Feather name="settings" size={20} color={color} />
           ),
         }}
       />

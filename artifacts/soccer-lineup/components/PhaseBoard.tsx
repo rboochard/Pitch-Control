@@ -20,23 +20,33 @@ export function PhaseBoard({ phase, onPhaseChange }: {
   const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop);
+  const phaseStyle = phase === 'attack'
+    ? phases.attack === 'wide' ? 'Wide' : phases.attack === 'counter' ? 'Quick counter' : 'Balanced'
+    : phases.defense === 'mid-block' ? 'Mid block' : phases.defense === 'low-block' ? 'Low block' : 'High press';
   const name = (item: PhasePosition) => {
     const player = players.find((player) => player.id === assignments[item.slot.id]);
     return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
   };
   return <View>
-    <View style={styles.options}>{([
-      { id: 'attack' as const, label: `Attacking · ${phases.attack === 'wide' ? 'Wide' : phases.attack === 'counter' ? 'Quick counter' : 'Balanced'}` },
-      { id: 'defense' as const, label: `Defending · ${phases.defense === 'mid-block' ? 'Mid block' : phases.defense === 'low-block' ? 'Low block' : 'High press'}` },
-    ]).map((item) => <Pressable key={item.id} accessibilityRole="button" aria-pressed={phase === item.id}
-      accessibilityState={{ selected: phase === item.id }} testID={`tactical-preview-${item.id}`}
-      onPress={() => onPhaseChange(item.id)}
-      style={[styles.option, { backgroundColor: phase === item.id ? colors.primary : colors.secondary,
-        borderColor: phase === item.id ? colors.primary : colors.border }]}>
-      <Text style={[styles.optionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
-    </Pressable>)}</View>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.options, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+    >
+      {([
+        { id: 'attack' as const, label: 'Offense' },
+        { id: 'defense' as const, label: 'Defense' },
+      ]).map((item) => <Pressable key={item.id} accessibilityRole="button"
+        accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
+        aria-pressed={phase === item.id}
+        accessibilityState={{ selected: phase === item.id }}
+        testID={`tactical-preview-${item.id}`}
+        onPress={() => onPhaseChange(item.id)}
+        style={[styles.option, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}>
+        <Text style={[styles.optionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
+      </Pressable>)}
+    </View>
     <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {formationDisplayName(formation.id)}. Tap a jersey for that player’s positioning guide.
+      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phaseStyle} · {formationDisplayName(formation.id)}. Tap a jersey for that player’s positioning guide.
     </Text>
     <View style={[styles.pitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]} testID={`phase-pitch-${phase}`}>
       <View pointerEvents="none" style={[styles.boundary, { borderColor: colors.pitchLine }]} />
@@ -81,9 +91,9 @@ export function PhaseBoard({ phase, onPhaseChange }: {
   </View>;
 }
 const styles = StyleSheet.create({
-  options: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 8 },
-  option: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 9, borderWidth: 1 },
-  optionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  options: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, marginTop: 8 },
+  option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
+  optionText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   pitch: { height: 540, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
   boundary: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderWidth: 1, borderRadius: 10, opacity: 0.5 },
