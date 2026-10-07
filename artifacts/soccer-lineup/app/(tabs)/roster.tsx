@@ -25,7 +25,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
-import { getRatingTrackColor } from '@/constants/ratingScale';
+import { getRatingColor, getRatingTextColor } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import {
   RATING_ATTRIBUTES,
@@ -829,17 +829,22 @@ function PlayerCard({
             return (
               <View
                 key={category}
-                style={[
-                  styles.compactRating,
-                  { backgroundColor: value !== null ? getRatingTrackColor(value) : colors.secondary },
-                ]}
+                style={[styles.compactRating, { backgroundColor: colors.secondary }]}
               >
                 <Text style={[styles.compactRatingLabel, { color: colors.foreground }]}>
                   {shortCategory[category]}
                 </Text>
-                <Text style={[styles.compactRatingValue, { color: value !== null ? '#FFFFFF' : colors.mutedForeground }]}>
-                  {value ?? '—'}
-                </Text>
+                <View style={[
+                  styles.compactRatingValueBox,
+                  { backgroundColor: value !== null ? getRatingColor(value) : colors.muted },
+                ]}>
+                  <Text style={[
+                    styles.compactRatingValue,
+                    { color: value !== null ? getRatingTextColor(value) : colors.mutedForeground },
+                  ]}>
+                    {value ?? '—'}
+                  </Text>
+                </View>
               </View>
             );
           })}
@@ -1051,16 +1056,17 @@ const styles = StyleSheet.create({
   ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   ratingBadges: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   compactRating: {
-    minHeight: 25,
+    minHeight: 29,
     flexDirection: 'row',
-    gap: 3,
-    paddingHorizontal: 6,
+    gap: 4,
+    paddingHorizontal: 5,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  compactRatingLabel: { fontSize: 8, lineHeight: 10, fontWeight: '800', letterSpacing: 0.2 },
+  compactRatingLabel: { fontSize: 9, lineHeight: 12, fontWeight: '800', letterSpacing: 0.2 },
+  compactRatingValueBox: { minWidth: 23, height: 21, paddingHorizontal: 4, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
   compactRatingValue: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
   expandButton: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   positionSummary: { fontSize: 10, lineHeight: 13 },
