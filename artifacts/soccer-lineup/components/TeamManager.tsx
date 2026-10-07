@@ -3,6 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
+import { KitColors } from './KitColors';
 
 export function TeamManager() {
   const colors = useColors();
@@ -64,6 +65,7 @@ export function TeamManager() {
             <Text style={[styles.title, { color: colors.primary }]}>Create an empty team with this name</Text>
           </Pressable>
           {issue ? <Text style={[styles.hint, { color: colors.destructive }]}>{issue}</Text> : null}
+          <KitColors />
           <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
             {savedTeams.map((team) => (
               <View key={team.id} style={[styles.teamRow, { borderTopColor: colors.border }]}>

@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import {
   EMPTY_RATINGS,
+  withPositionEligibility,
   FORMATIONS,
   RATING_ATTRIBUTES,
   type AttributeKey,
@@ -25,10 +26,14 @@ import {
 } from '@/data/lineups';
 
 import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
+import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
+import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
   tactics: TacticalSettings;
+  phases: PhaseSettings;
+  kit: KitColors;
   players: Player[];
   savedLineups: SavedLineup[];
   activeLineupId: string | null;
@@ -55,6 +60,8 @@ interface SquadContextValue extends SquadData {
   replaceRoster: (players: Player[]) => void;
   setFormation: (formationId: string) => void;
   setTactics: (tactics: TacticalSettings) => void;
+  setPhases: (phases: PhaseSettings) => void;
+  setKit: (kit: KitColors) => void;
   assignPlayer: (slotId: string, playerId: string | null) => void;
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
@@ -75,6 +82,8 @@ const INITIAL_DATA: SquadData = {
   players: [],
   formationId: '4-3-3',
   tactics: { ...DEFAULT_TACTICS },
+  phases: { ...DEFAULT_PHASES },
+  kit: { ...DEFAULT_KIT },
   assignments: {},
   keeperAtTop: false,
   savedTeams: [],
@@ -122,7 +131,7 @@ function normalizePlayer(value: unknown): Player | null {
         ? score
         : null;
   }
-  return {
+  return withPositionEligibility({
     id: player.id,
     firstName: player.firstName,
     lastName: player.lastName,
@@ -132,7 +141,7 @@ function normalizePlayer(value: unknown): Player | null {
     preferredPositions: [...player.preferredPositions],
     coachPositions: [...player.coachPositions],
     ratings,
-  };
+  });
 }
 
 function normalizeSnapshot(value: unknown): SquadSnapshot | null {
@@ -150,6 +159,8 @@ function normalizeSnapshot(value: unknown): SquadSnapshot | null {
     players,
     ...current,
     tactics: current.tactics ?? { ...DEFAULT_TACTICS },
+    phases: current.phases ?? { ...DEFAULT_PHASES },
+    kit: normalizeKit(record.kit),
     savedLineups,
     activeLineupId,
   };
@@ -209,6 +220,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           players: [],
           formationId: INITIAL_DATA.formationId,
           tactics: { ...DEFAULT_TACTICS },
+          phases: { ...DEFAULT_PHASES },
+          kit: { ...DEFAULT_KIT },
           assignments: {},
           keeperAtTop: INITIAL_DATA.keeperAtTop,
           savedLineups: [],
@@ -263,6 +276,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     players: source.players,
     formationId: source.formationId,
     tactics: { ...source.tactics },
+    phases: { ...source.phases },
+    kit: { ...source.kit },
     assignments: source.assignments,
     keeperAtTop: source.keeperAtTop,
     savedLineups: source.savedLineups,
@@ -302,19 +317,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     );
 
   const addPlayer = (player: Player) =>
-    updateSquad((previous) => ({ ...previous, players: [...previous.players, player] }));
+    updateSquad((previous) => ({ ...previous, players: [...previous.players, withPositionEligibility(player)] }));
   const addPlayers = (players: Player[]) => {
     if (!players.length) return;
     updateSquad((previous) => ({
       ...previous,
-      players: [...previous.players, ...players],
+      players: [...previous.players, ...players.map(withPositionEligibility)],
     }));
   };
   const updatePlayer = (player: Player) =>
     updateSquad((previous) => ({
       ...previous,
       players: previous.players.map((current) =>
-        current.id === player.id ? player : current,
+        current.id === player.id ? withPositionEligibility(player) : current,
       ),
     }));
   const deletePlayer = (playerId: string) =>
@@ -328,7 +343,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const importedIds = new Set(players.map((player) => player.id));
       return {
         ...previous,
-        players,
+        players: players.map(withPositionEligibility),
         assignments: Object.fromEntries(
           Object.entries(previous.assignments).map(([slotId, playerId]) => [
             slotId,
@@ -363,7 +378,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return { ...previous, assignments };
     });
   const setTactics = (tactics: TacticalSettings) =>
-    updateSquad((previous) => ({ ...previous, tactics: { ...tactics } }));
+    updateSquad((previous) => ({ ...previous, tactics: { ...tactics }, phases: normalizePhases(previous.phases, tactics) }));
+  const setPhases = (phases: PhaseSettings) =>
+    updateSquad((previous) => {
+      const tactics = { ...previous.tactics, highPressing: phases.defense === 'high-press' };
+      return { ...previous, tactics, phases: normalizePhases(phases, tactics) };
+    });
+  const setKit = (kit: KitColors) =>
+    updateSquad((previous) => ({ ...previous, kit: normalizeKit(kit) }));
   const setAssignments = (assignments: Record<string, string | null>) =>
     updateSquad((previous) => ({ ...previous, assignments }));
   const setKeeperAtTop = (keeperAtTop: boolean) =>
@@ -406,7 +428,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const lineup = previous.savedLineups.find((saved) => saved.id === lineupId);
       if (!lineup) return previous;
       const current = normalizeLineup(lineup, previous.players);
-      return { ...previous, ...current, tactics: current.tactics ?? { ...DEFAULT_TACTICS }, activeLineupId: lineupId };
+      return { ...previous, ...current, tactics: current.tactics ?? { ...DEFAULT_TACTICS }, phases: current.phases ?? { ...DEFAULT_PHASES }, activeLineupId: lineupId };
     });
   };
   const deleteLineup = (lineupId: string) => {
@@ -434,6 +456,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ...(empty
           ? {
               players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
+              phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
               savedLineups: [], activeLineupId: null,
             }
           : snapshotOf(previous)),
@@ -554,6 +577,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       replaceRoster,
       setFormation,
       setTactics,
+      setPhases,
+      setKit,
       assignPlayer,
       setAssignments,
       setKeeperAtTop,

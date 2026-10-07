@@ -1,11 +1,13 @@
 import { FORMATIONS, type Player } from './squad';
 import { normalizeTactics, type TacticalSettings } from './tactics';
+import { normalizePhases, type PhaseSettings } from './phases';
 
 export interface LineupState {
   formationId: string;
   assignments: Record<string, string | null>;
   keeperAtTop: boolean;
   tactics?: TacticalSettings;
+  phases?: PhaseSettings;
 }
 
 export interface SavedLineup extends LineupState {
@@ -30,7 +32,8 @@ export function normalizeLineup(value: unknown, players: Player[]): LineupState 
       used.add(playerId);
     }
   }
-  return { formationId: formation.id, assignments, keeperAtTop: record.keeperAtTop === true, tactics: normalizeTactics(record.tactics) };
+  const tactics = normalizeTactics(record.tactics);
+  return { formationId: formation.id, assignments, keeperAtTop: record.keeperAtTop === true, tactics, phases: normalizePhases(record.phases, tactics) };
 }
 
 export function normalizeSavedLineups(
@@ -59,6 +62,8 @@ export function normalizeSavedLineups(
 export function lineupMatches(a: LineupState, b: LineupState): boolean {
   const aTactics = normalizeTactics(a.tactics), bTactics = normalizeTactics(b.tactics);
   if (aTactics.highPressing !== bTactics.highPressing || aTactics.invertedFullbacks !== bTactics.invertedFullbacks) return false;
+  const aPhases = normalizePhases(a.phases, aTactics), bPhases = normalizePhases(b.phases, bTactics);
+  if (aPhases.attack !== bPhases.attack || aPhases.defense !== bPhases.defense) return false;
   if (a.formationId !== b.formationId || a.keeperAtTop !== b.keeperAtTop) return false;
   const slots = new Set([...Object.keys(a.assignments), ...Object.keys(b.assignments)]);
   return [...slots].every((slot) => (a.assignments[slot] ?? null) === (b.assignments[slot] ?? null));

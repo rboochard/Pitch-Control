@@ -25,6 +25,8 @@ import {
 } from '@/data/squad';
 
 import { TacticalControls } from '@/components/TacticalControls';
+import { PhaseBoard } from '@/components/PhaseBoard';
+import { Jersey } from '@/components/KitColors';
 
 function displayName(player: Player) {
   return (
@@ -55,6 +57,7 @@ export default function LineupScreen() {
   const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
   const teamName = savedTeams.find((team) => team.id === activeTeamId)?.name;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
+  const [pitchMode, setPitchMode] = useState<'lineup' | 'attack' | 'defense'>('lineup');
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
     [formation],
@@ -227,6 +230,15 @@ export default function LineupScreen() {
           <Text style={[styles.shapeText, { color: colors.foreground }]}>Flip field · keeper at {keeperAtTop ? 'top' : 'bottom'}</Text>
         </Pressable>
 
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, marginBottom: 8 }}>
+          {([{ id: 'lineup', label: 'Lineup' }, { id: 'attack', label: 'Attacking' }, { id: 'defense', label: 'Defending' }] as const).map((mode) =>
+            <Pressable key={mode.id} accessibilityRole="button" aria-pressed={pitchMode === mode.id}
+              onPress={() => setPitchMode(mode.id)} testID={`pitch-mode-${mode.id}`}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 9, backgroundColor: pitchMode === mode.id ? colors.primary : colors.secondary }}>
+              <Text style={{ fontSize: 12, fontWeight: '800', color: pitchMode === mode.id ? colors.primaryForeground : colors.foreground }}>{mode.label}</Text>
+            </Pressable>)}
+        </View>
+        {pitchMode !== 'lineup' ? <PhaseBoard key={`${activeTeamId}-${pitchMode}`} phase={pitchMode} /> :
         <View style={[styles.pitch, { backgroundColor: colors.pitch }]}>
           <View style={[styles.pitchBorder, { borderColor: colors.pitchLine }]} />
           <View style={[styles.halfwayLine, { borderTopColor: colors.pitchLine }]} />
@@ -240,7 +252,7 @@ export default function LineupScreen() {
           {fieldRows.map((formationRow, rowIndex) => (
             <View key={`${formation.id}-${formationRow.label}`} style={styles.fieldRow}>
               <View style={styles.fieldSlots}>
-                {formationRow.slots.map((slot) => {
+                {(keeperAtTop ? [...formationRow.slots].reverse() : formationRow.slots).map((slot) => {
                   const assignedPlayer = players.find(
                     (player) => player.id === assignments[slot.id],
                   );
@@ -259,7 +271,7 @@ export default function LineupScreen() {
               ) : null}
             </View>
           ))}
-        </View>
+        </View>}
 
         {filledCount < 11 ? (
           <View style={[styles.openSlotsHint, { backgroundColor: colors.card }]}>
@@ -342,6 +354,7 @@ function FieldSlot({
   onPress: () => void;
 }) {
   const colors = useColors();
+  const { kit } = useSquad();
   return (
     <Pressable
       accessibilityRole="button"
@@ -364,17 +377,13 @@ function FieldSlot({
         style={[
           styles.playerMarker,
           {
-            backgroundColor: player ? colors.lime : 'rgba(255,255,255,0.12)',
-            borderColor: player ? colors.lime : 'rgba(255,255,255,0.42)',
+            backgroundColor: player ? 'transparent' : 'rgba(255,255,255,0.12)',
+            borderColor: player ? 'transparent' : 'rgba(255,255,255,0.42)',
           },
         ]}
       >
-        {player?.jerseyNumber ? (
-          <Text style={[styles.markerNumber, { color: colors.accentForeground }]}>
-            {player.jerseyNumber}
-          </Text>
-        ) : player ? (
-          <Feather name="user" size={13} color={colors.accentForeground} />
+        {player ? (
+          <Jersey color={slot.code === 'GK' ? kit.keeper : kit.outfield} number={player.jerseyNumber || slot.code} size={38} />
         ) : (
           <Feather name="plus" size={14} color={colors.pitchText} />
         )}

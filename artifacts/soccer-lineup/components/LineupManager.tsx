@@ -15,7 +15,8 @@ export function LineupManager() {
     ? !lineupMatches(squad, active)
     : Object.values(squad.assignments).some(Boolean) ||
       squad.formationId !== '4-3-3' || squad.keeperAtTop ||
-      squad.tactics.highPressing || squad.tactics.invertedFullbacks;
+      squad.tactics.highPressing || squad.tactics.invertedFullbacks ||
+      squad.phases.attack !== 'balanced' || squad.phases.defense !== 'mid-block';
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
@@ -115,6 +116,7 @@ export function LineupManager() {
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                     {FORMATIONS.find((item) => item.id === lineup.formationId)?.name ?? lineup.formationId} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
                     {lineup.tactics?.highPressing ? ' · High press' : ''}{lineup.tactics?.invertedFullbacks ? ' · Inverted backs' : ''}
+                    {lineup.phases?.attack && lineup.phases.attack !== 'balanced' ? ` · ${lineup.phases.attack}` : ''}{lineup.phases?.defense === 'low-block' ? ' · Low block' : ''}
                   </Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Delete lineup ${lineup.name}`}

@@ -3,13 +3,19 @@ name: Team ownership
 description: User intent for named teams and player transfers.
 ---
 
-Keep teams independently editable, including each roster, formation, lineup, and field orientation. Keep appearance preferences global rather than tied to a team.
+Keep teams independently editable, including each roster, formation, lineup, field orientation, and team/keeper jersey colors. Keep the app's light/dark theme global rather than tied to a team.
 
 Each team can have multiple named lineups that share that team's roster.
 
 **Why:** The user asked, “Can we add a way to save different lineups for each team?”
 
 **How to apply:** Switching a lineup changes formation, assignments, and field orientation—not the roster. Removing or moving a player must clear that player from every affected saved lineup.
+
+Jersey colors belong to the team, not to an individual named lineup.
+
+**Why:** The user asked for a way to choose “a teams jersey color and keeper color.”
+
+**How to apply:** Team switches restore that team's kit; lineup switches retain the current team's kit. New kit controls must not accidentally change other teams' colors.
 
 Keep named lineup snapshots separate from the automatically persisted working draft. Update a named snapshot only when the user explicitly saves or updates it.
 

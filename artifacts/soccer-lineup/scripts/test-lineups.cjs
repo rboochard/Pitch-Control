@@ -23,7 +23,7 @@ function loadTypeScript(file) {
   return module.exports;
 }
 
-const { FORMATIONS } = loadTypeScript('data/squad.ts');
+const { FORMATIONS, POSITION_GROUPS, withPositionEligibility } = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
@@ -171,3 +171,40 @@ assert.equal(normalizeLineup(draft, players).tactics.highPressing, false, 'legac
 assert.equal(normalizeTactics({ highPressing: 'yes', invertedFullbacks: true }).highPressing, false);
 assert.equal(pruneSavedLineups([{ ...tacticsSaved, id: 'tactic', name: 'Press', updatedAt: '' }], players)[0].tactics.invertedFullbacks, true);
 console.log('PASS: formation variants, tactical modifiers, explanation weights, bounds, legacy migration, and saved tactics.');
+
+const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
+const { normalizeKit, DEFAULT_KIT } = loadTypeScript('data/kit.ts');
+const groupedCodes = POSITION_GROUPS.flatMap((group) => group.codes);
+assert.equal(groupedCodes.length, 15);
+assert.equal(new Set(groupedCodes).size, 15, 'every position belongs to exactly one group');
+assert.equal(withPositionEligibility({ ...unrated, goalkeeper: false, preferredPositions: ['GK'] }).goalkeeper, true);
+const legacyKeeper = withPositionEligibility({ ...unrated, goalkeeper: true });
+assert.ok(legacyKeeper.coachPositions.includes('GK'), 'legacy keeper flags remain editable in position controls');
+assert.equal(withPositionEligibility({ ...legacyKeeper, goalkeeper: false, preferredPositions: [], coachPositions: [] }).goalkeeper, false);
+assert.equal(normalizeKit({ outfield: '#ABCDEF', keeper: 'bad' }).outfield, '#abcdef');
+assert.equal(normalizeKit({ outfield: 'invalid' }).outfield, DEFAULT_KIT.outfield);
+assert.equal(normalizePhases(undefined, { highPressing: true, invertedFullbacks: false }).defense, 'high-press');
+for (const item of FORMATIONS) for (const attack of ATTACK_STYLES) for (const defense of DEFENSE_STYLES) {
+  const settings = { attack: attack.id, defense: defense.id };
+  for (const phase of ['attack', 'defense']) {
+    const tactics = { highPressing: defense.id === 'high-press', invertedFullbacks: true };
+    const diagram = getPhasePositions(item, phase, settings, tactics, false);
+    const flipped = getPhasePositions(item, phase, settings, tactics, true);
+    assert.equal(diagram.length, 11);
+    assert.equal(new Set(diagram.map((position) => position.slot.id)).size, 11);
+    for (let index = 0; index < diagram.length; index++) {
+      const position = diagram[index];
+      assert.ok(position.x >= 8 && position.x <= 92, `${item.id} ${position.slot.id}: x within pitch`);
+      assert.ok(position.y >= 8 && position.y <= 92, `${item.id} ${position.slot.id}: y within pitch`);
+      assert.ok(position.instruction.length > 40);
+      assert.ok(Math.abs(position.x + flipped[index].x - 100) < 0.00001);
+      assert.equal(position.y + flipped[index].y, 100);
+    }
+  }
+}
+const wideSnapshot = normalizeLineup({ ...draft, phases: { attack: 'wide', defense: 'low-block' } }, players);
+assert.equal(wideSnapshot.phases.attack, 'wide');
+assert.equal(wideSnapshot.phases.defense, 'low-block');
+assert.ok(!lineupMatches(draft, wideSnapshot), 'phase style edits mark the snapshot dirty');
+assert.equal(pruneSavedLineups([{ ...wideSnapshot, id: 'wide', name: 'Wide', updatedAt: '' }], players)[0].phases.attack, 'wide');
+console.log('PASS: position groups, GK derivation/migration, jersey colors, all phase diagrams, orientation and saved phase styles.');

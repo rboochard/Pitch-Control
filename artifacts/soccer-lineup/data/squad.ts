@@ -121,6 +121,22 @@ export interface Formation {
   legacy?: boolean;
   rows: FormationRow[];
 }
+export const POSITION_GROUPS: { id: string; label: string; codes: PositionCode[] }[] = [
+  { id: 'goalkeeper', label: 'Goalkeeper', codes: ['GK'] },
+  { id: 'defense', label: 'Defense', codes: ['CB', 'LB', 'RB', 'LWB', 'RWB'] },
+  { id: 'midfield', label: 'Midfield', codes: ['CDM', 'CM', 'CAM', 'LM', 'RM'] },
+  { id: 'attack', label: 'Attack', codes: ['LW', 'RW', 'CF', 'ST'] },
+];
+/** Keep legacy keeper designations, but new edits derive eligibility from the two position lists. */
+export function withPositionEligibility(player: Player): Player {
+  const selected = player.preferredPositions.includes('GK') || player.coachPositions.includes('GK');
+  const legacyKeeper = player.goalkeeper && !selected;
+  return {
+    ...player,
+    goalkeeper: selected || legacyKeeper,
+    coachPositions: legacyKeeper ? [...player.coachPositions, 'GK'] : [...player.coachPositions],
+  };
+}
 
 const s = (id: string, code: PositionCode): FormationSlot => ({ id, code });
 const r = (label: string, slots: FormationSlot[]): FormationRow => ({ label, slots });

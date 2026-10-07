@@ -10,7 +10,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -26,6 +25,8 @@ import { getRatingColor, ratingScale } from '@/constants/ratingScale';
 import {
   CATEGORY_LABELS,
   POSITION_OPTIONS,
+  POSITION_GROUPS,
+  withPositionEligibility,
   RATING_ATTRIBUTES,
   createPlayer,
   getCategoryRatings,
@@ -46,12 +47,12 @@ interface PlayerEditorProps {
 
 function copyPlayer(player: Player | null): Player {
   if (!player) return createPlayer();
-  return {
+  return withPositionEligibility({
     ...player,
     preferredPositions: [...player.preferredPositions],
     coachPositions: [...player.coachPositions],
     ratings: { ...player.ratings },
-  };
+  });
 }
 
 export function PlayerEditor({
@@ -65,6 +66,7 @@ export function PlayerEditor({
   const insets = useSafeAreaInsets();
   const { formation, tactics } = useSquad();
   const tacticalContext = { formationId: formation.id, tactics };
+  const [allPositionGroupsExpanded, setAllPositionGroupsExpanded] = useState<{ expanded: boolean } | undefined>();
   const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
   const [validationMessage, setValidationMessage] = useState<string | null>(
     null,
@@ -107,11 +109,12 @@ export function PlayerEditor({
     list: 'preferredPositions' | 'coachPositions',
     code: PositionCode,
   ) => {
-    update({
-      [list]: player[list].includes(code)
-        ? player[list].filter((item) => item !== code)
-        : [...player[list], code],
+    setPlayer((current) => {
+      const next = { ...current, [list]: current[list].includes(code)
+        ? current[list].filter((item) => item !== code) : [...current[list], code] };
+      return { ...next, goalkeeper: next.preferredPositions.includes('GK') || next.coachPositions.includes('GK') };
     });
+    setValidationMessage(null);
   };
 
   const changeRating = (
@@ -280,12 +283,14 @@ export function PlayerEditor({
             <Pressable accessibilityRole="button" testID="editor-collapse-all" onPress={() => {
               setSections({ basic: false, positions: false, ratings: false });
               setCategories({});
+              setAllPositionGroupsExpanded({ expanded: false });
             }}>
               <Text style={[styles.sectionAction, { color: colors.primary }]}>Collapse all</Text>
             </Pressable>
             <Pressable accessibilityRole="button" testID="editor-expand-all" onPress={() => {
               setSections({ basic: true, positions: true, ratings: true });
               setCategories(Object.fromEntries(Object.keys(RATING_ATTRIBUTES).map((key) => [key, true])));
+              setAllPositionGroupsExpanded({ expanded: true });
             }}>
               <Text style={[styles.sectionAction, { color: colors.primary }]}>Expand all</Text>
             </Pressable>
@@ -394,31 +399,6 @@ export function PlayerEditor({
               </View>
             </View>
 
-            <View
-              style={[
-                styles.goalkeeperRow,
-                { borderTopColor: colors.border },
-              ]}
-            >
-              <View style={[styles.goalkeeperIcon, { backgroundColor: colors.accent }]}>
-                <Feather name="shield" size={17} color={colors.accentForeground} />
-              </View>
-              <View style={styles.goalkeeperCopy}>
-                <Text style={[styles.goalkeeperTitle, { color: colors.foreground }]}>
-                  Goalkeeper
-                </Text>
-                <Text style={[styles.goalkeeperHint, { color: colors.mutedForeground }]}>
-                  Include in goalkeeper choices
-                </Text>
-              </View>
-              <Switch
-                value={player.goalkeeper}
-                onValueChange={(goalkeeper) => update({ goalkeeper })}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={colors.card}
-                testID="player-goalkeeper"
-              />
-            </View>
             </>}
           </View>
 
@@ -440,6 +420,7 @@ export function PlayerEditor({
               playerSelected={player.preferredPositions}
               coachSelected={player.coachPositions}
               onToggle={togglePosition}
+              allExpanded={allPositionGroupsExpanded}
             />
             </>}
           </View>
@@ -473,9 +454,7 @@ export function PlayerEditor({
                       { backgroundColor: colors.secondary },
                     ]}
                   >
-                    <Text style={[styles.summaryValue, { color: colors.primary }]}>
-                      {categoryRatings[category] ?? '—'}
-                    </Text>
+                    <RatingBadge value={categoryRatings[category]} />
                     <Text
                       numberOfLines={1}
                       style={[styles.summaryLabel, { color: colors.mutedForeground }]}
@@ -504,11 +483,7 @@ export function PlayerEditor({
                     <Text style={[styles.categoryName, { color: colors.foreground }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
-                    <Text style={[styles.categoryAverage, { color: colors.primary }]}>
-                      {categoryRatings[category] === null
-                        ? 'No ratings yet'
-                        : `Average ${categoryRatings[category]}`}
-                    </Text>
+                    <RatingBadge value={categoryRatings[category]} />
                     <Feather name={categories[category] ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
                   </Pressable>
                   {categories[category] && RATING_ATTRIBUTES[category].map(({ key, label }) => (
@@ -707,21 +682,34 @@ function RatingSlider({
   );
 }
 
+function RatingBadge({ value }: { value: number | null }) {
+  const colors = useColors();
+  return <View style={{ minWidth: 44, height: 30, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === null ? colors.secondary : getRatingColor(value) }}>
+    <OutlinedText style={{ fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : String(value)}</OutlinedText>
+  </View>;
+}
+
 function PositionMatrix({
   player,
   playerSelected,
   coachSelected,
   onToggle,
+  allExpanded,
 }: {
   player: Player;
   playerSelected: PositionCode[];
   coachSelected: PositionCode[];
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
+  allExpanded?: { expanded: boolean };
 }) {
   const colors = useColors();
   const { formation, tactics } = useSquad();
   const context = { formationId: formation.id, tactics };
   const [detail, setDetail] = useState<PositionCode | null>(null);
+  const [groups, setGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (allExpanded !== undefined) setGroups(Object.fromEntries(POSITION_GROUPS.map((group) => [group.id, allExpanded.expanded])));
+  }, [allExpanded]);
   const recommended = new Set(suggestPositions(player, context).flatMap((fit) => fit.codes));
   return (
     <View style={styles.positionSection}>
@@ -731,10 +719,20 @@ function PositionMatrix({
         <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text>
       </View>
       <Text style={[styles.helper, { color: colors.mutedForeground, marginBottom: 8 }]}>
-        Fit is based on rated skills. “Limited” means incomplete ratings; — means more ratings are needed.
+        Select GK under Player or Coach to include a goalkeeper. Fit uses rated skills; — means more ratings are needed. Open a group to choose its positions.
       </Text>
       <View style={styles.positionGrid}>
-        {POSITION_OPTIONS.filter(({ code }) => code !== 'GK' || player.goalkeeper).map(
+        {POSITION_GROUPS.map((group) => <View key={group.id} style={{ gap: 6 }}>
+          <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
+            onPress={() => setGroups((previous) => ({ ...previous, [group.id]: !previous[group.id] }))}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 11 }}>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '800', color: colors.foreground }}>{group.label}</Text>
+            <Text style={{ fontSize: 10, color: colors.mutedForeground }}>
+              {group.codes.filter((code) => playerSelected.includes(code) || coachSelected.includes(code)).join(', ') || 'None selected'}
+            </Text>
+            <Feather name={groups[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
+          </Pressable>
+        {groups[group.id] && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
           ({ code, label }) => {
             const fit = getPositionFit(player, code, context);
             return (
@@ -793,6 +791,7 @@ function PositionMatrix({
             );
           },
         )}
+        </View>)}
       </View>
       {detail && <SuitabilityDetails player={player} code={detail} context={context} onClose={() => setDetail(null)} />}
     </View>
