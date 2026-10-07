@@ -5,15 +5,20 @@ export interface LineupDisplay {
   lastName: boolean;
   number: boolean;
   position: boolean;
+  markerShape: 'jersey' | 'circle';
 }
 export const DEFAULT_LINEUP_DISPLAY: LineupDisplay = {
-  firstName: true, lastName: false, number: false, position: false,
+  firstName: true, lastName: false, number: false, position: false, markerShape: 'jersey',
 };
 export function normalizeLineupDisplay(value: unknown): LineupDisplay {
   const record = (value && typeof value === 'object' ? value : {}) as Partial<LineupDisplay>;
-  return Object.fromEntries(Object.entries(DEFAULT_LINEUP_DISPLAY).map(([key, fallback]) => [
-    key, typeof record[key as keyof LineupDisplay] === 'boolean' ? record[key as keyof LineupDisplay] : fallback,
-  ])) as unknown as LineupDisplay;
+  return {
+    firstName: typeof record.firstName === 'boolean' ? record.firstName : DEFAULT_LINEUP_DISPLAY.firstName,
+    lastName: typeof record.lastName === 'boolean' ? record.lastName : DEFAULT_LINEUP_DISPLAY.lastName,
+    number: typeof record.number === 'boolean' ? record.number : DEFAULT_LINEUP_DISPLAY.number,
+    position: typeof record.position === 'boolean' ? record.position : DEFAULT_LINEUP_DISPLAY.position,
+    markerShape: record.markerShape === 'circle' ? 'circle' : 'jersey',
+  };
 }
 export function lineupPlayerName(player: Pick<Player, 'firstName' | 'lastName' | 'nickname'>, display: LineupDisplay): string {
   return [

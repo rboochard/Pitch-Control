@@ -35,6 +35,7 @@ import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
+import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -54,6 +55,7 @@ interface SquadData extends SquadSnapshot {
   savedTeams: SavedTeam[];
   activeTeamId: string | null;
   darkMode: boolean;
+  colorTheme: ColorThemeId;
   appearanceVersion: number;
   kitPaletteVersion: number;
   lineupDisplay: LineupDisplay;
@@ -79,6 +81,7 @@ interface SquadContextValue extends SquadData {
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
   setDarkMode: (darkMode: boolean) => void;
+  setColorTheme: (colorTheme: ColorThemeId) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveTeam: (name: string, empty?: boolean) => string | null;
   loadTeam: (teamId: string) => void;
@@ -105,6 +108,7 @@ const INITIAL_DATA: SquadData = {
   savedLineups: [],
   activeLineupId: null,
   darkMode: true,
+  colorTheme: 'field',
   appearanceVersion: 1,
   kitPaletteVersion: 1,
   lineupDisplay: { ...DEFAULT_LINEUP_DISPLAY },
@@ -274,6 +278,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           savedTeams,
           activeTeamId,
           darkMode,
+          colorTheme: normalizeColorTheme(saved.colorTheme),
           appearanceVersion: 1,
           kitPaletteVersion: 1,
           lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
@@ -442,6 +447,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     beginEdit();
     if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
     setData((previous) => ({ ...previous, darkMode }));
+  };
+  const setColorTheme = (colorTheme: ColorThemeId) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, colorTheme: normalizeColorTheme(colorTheme) }));
   };
   const setModelProfile = (profile: TacticalWeightProfile) => {
     beginEdit();
@@ -637,6 +646,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setAssignments,
       setKeeperAtTop,
       setDarkMode,
+      setColorTheme,
       setModelProfile,
       saveTeam,
       loadTeam,
@@ -659,4 +669,8 @@ export function useSquad() {
 
 export function useSquadDarkMode() {
   return useContext(SquadContext)?.darkMode;
+}
+
+export function useSquadColorTheme() {
+  return useContext(SquadContext)?.colorTheme;
 }

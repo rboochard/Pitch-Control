@@ -91,4 +91,106 @@ const colors = {
   radius: 16,
 };
 
+export const COLOR_THEME_OPTIONS = [
+  { id: 'field', label: 'Field Green' },
+  { id: 'ocean', label: 'Ocean Blue' },
+  { id: 'carbon', label: 'Carbon' },
+] as const;
+
+export type ColorThemeId = (typeof COLOR_THEME_OPTIONS)[number]['id'];
+
+const themeOverrides: Record<ColorThemeId, {
+  light: Partial<typeof colors.light>;
+  dark: Partial<typeof colors.dark>;
+}> = {
+  field: { light: {}, dark: {} },
+  ocean: {
+    light: {
+      background: '#f0f4fa',
+      foreground: '#1c2a3a',
+      card: '#ffffff',
+      cardForeground: '#1c2a3a',
+      primary: '#285e96',
+      primaryForeground: '#ffffff',
+      secondary: '#e4ebf4',
+      secondaryForeground: '#29425e',
+      muted: '#e8edf3',
+      mutedForeground: '#67788d',
+      accent: '#d9e5f4',
+      accentForeground: '#1e3550',
+      border: '#d9e2ed',
+      input: '#d6e1ef',
+      warmSurface: '#f8faff',
+      warningSurface: '#fff2d8',
+    },
+    dark: {
+      background: '#111a27',
+      foreground: '#eef4fb',
+      card: '#1a2636',
+      cardForeground: '#eef4fb',
+      primary: '#89b7ea',
+      primaryForeground: '#122136',
+      secondary: '#26384d',
+      secondaryForeground: '#dce8f6',
+      muted: '#263342',
+      mutedForeground: '#a3b2c6',
+      accent: '#e3c86f',
+      accentForeground: '#29200a',
+      border: '#394b61',
+      input: '#40556d',
+      warmSurface: '#202c38',
+      warningSurface: '#493d25',
+    },
+  },
+  carbon: {
+    light: {
+      background: '#f3f3f1',
+      foreground: '#282d30',
+      card: '#ffffff',
+      cardForeground: '#282d30',
+      primary: '#a45426',
+      primaryForeground: '#ffffff',
+      secondary: '#ebe7e1',
+      secondaryForeground: '#433329',
+      muted: '#ecebea',
+      mutedForeground: '#766e68',
+      accent: '#e6b775',
+      accentForeground: '#382717',
+      border: '#dcd9d4',
+      input: '#dfdbd6',
+      warmSurface: '#faf8f4',
+      warningSurface: '#fff1d9',
+    },
+    dark: {
+      background: '#17191b',
+      foreground: '#f1f2f2',
+      card: '#24272a',
+      cardForeground: '#f1f2f2',
+      primary: '#e5a362',
+      primaryForeground: '#26170c',
+      secondary: '#34383b',
+      secondaryForeground: '#e5e7e8',
+      muted: '#2d3033',
+      mutedForeground: '#b4b6b7',
+      accent: '#d7c4a0',
+      accentForeground: '#2a2014',
+      border: '#464b4e',
+      input: '#4a5054',
+      warmSurface: '#222420',
+      warningSurface: '#493823',
+    },
+  },
+};
+
+export function normalizeColorTheme(value: unknown): ColorThemeId {
+  return COLOR_THEME_OPTIONS.some((option) => option.id === value)
+    ? value as ColorThemeId
+    : 'field';
+}
+
+export function getThemePalette(theme: ColorThemeId, darkMode: boolean) {
+  const mode = darkMode ? 'dark' : 'light';
+  return { ...colors[mode], ...themeOverrides[theme][mode] };
+}
+
 export default colors;
