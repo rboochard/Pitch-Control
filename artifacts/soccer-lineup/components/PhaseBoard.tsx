@@ -7,16 +7,17 @@ import { useSquad } from '@/store/SquadContext';
 import { ATTACK_STYLES, DEFENSE_STYLES, getPhasePositions, type PlayPhase, type PhasePosition } from '@/data/phases';
 import { Jersey } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
+import { lineupPlayerName } from '@/data/lineupDisplay';
 
 export function PhaseBoard({ phase }: { phase: PlayPhase }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { formation, phases, setPhases, tactics, keeperAtTop, assignments, players, kit } = useSquad();
+  const { formation, phases, setPhases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop);
   const name = (item: PhasePosition) => {
     const player = players.find((player) => player.id === assignments[item.slot.id]);
-    return player ? player.nickname || `${player.firstName} ${player.lastName}`.trim() : positionLabel(item.slot.code);
+    return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
   };
   const stylesForPhase = phase === 'attack' ? ATTACK_STYLES : DEFENSE_STYLES;
   return <View>
@@ -38,12 +39,13 @@ export function PhaseBoard({ phase }: { phase: PlayPhase }) {
       <Text style={[styles.direction, { color: colors.pitchText, top: keeperAtTop ? undefined : 8, bottom: keeperAtTop ? 8 : undefined }]}>{keeperAtTop ? '↓' : '↑'} ATTACKING GOAL</Text>
       {positions.map((item) => {
         const player = players.find((player) => player.id === assignments[item.slot.id]);
+        const label = player ? lineupPlayerName(player, lineupDisplay) : positionLabel(item.slot.code);
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
           style={[styles.player, { left: `${item.x}%`, top: `${item.y}%` }]}>
-          <Jersey color={item.slot.code === 'GK' ? kit.keeper : kit.outfield} number={player?.jerseyNumber || item.slot.code} size={34} />
-          <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{name(item)}</Text>
-          <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.code}</Text>
+          <Jersey color={item.slot.code === 'GK' ? kit.keeper : kit.outfield} number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
+          {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
+          {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.code}</Text>}
         </Pressable>;
       })}
     </View>

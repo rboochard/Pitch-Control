@@ -27,6 +27,8 @@ import {
 import { TacticalControls } from '@/components/TacticalControls';
 import { PhaseBoard } from '@/components/PhaseBoard';
 import { Jersey } from '@/components/KitColors';
+import { LineupDisplayControls } from '@/components/LineupDisplayControls';
+import { lineupPlayerName } from '@/data/lineupDisplay';
 
 function displayName(player: Player) {
   return (
@@ -230,7 +232,8 @@ export default function LineupScreen() {
           <Text style={[styles.shapeText, { color: colors.foreground }]}>Flip field · keeper at {keeperAtTop ? 'top' : 'bottom'}</Text>
         </Pressable>
 
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 12, marginBottom: 8 }}>
+        <View style={{ marginTop: 12 }}><LineupDisplayControls /></View>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 0, marginBottom: 8 }}>
           {([{ id: 'lineup', label: 'Lineup' }, { id: 'attack', label: 'Attacking' }, { id: 'defense', label: 'Defending' }] as const).map((mode) =>
             <Pressable key={mode.id} accessibilityRole="button" aria-pressed={pitchMode === mode.id}
               onPress={() => setPitchMode(mode.id)} testID={`pitch-mode-${mode.id}`}
@@ -354,7 +357,8 @@ function FieldSlot({
   onPress: () => void;
 }) {
   const colors = useColors();
-  const { kit } = useSquad();
+  const { kit, lineupDisplay } = useSquad();
+  const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
   return (
     <Pressable
       accessibilityRole="button"
@@ -383,17 +387,17 @@ function FieldSlot({
         ]}
       >
         {player ? (
-          <Jersey color={slot.code === 'GK' ? kit.keeper : kit.outfield} number={player.jerseyNumber || slot.code} size={38} />
+          <Jersey color={slot.code === 'GK' ? kit.keeper : kit.outfield} number={lineupDisplay.number ? player.jerseyNumber : ''} size={38} />
         ) : (
           <Feather name="plus" size={14} color={colors.pitchText} />
         )}
       </View>
-      <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: colors.pitchText }]}>
-        {player ? displayName(player) : 'Add player'}
-      </Text>
-      <Text style={[styles.fieldPosition, { color: colors.pitchLine }]}>
+      {!!name && <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: colors.pitchText }]}>
+        {name}
+      </Text>}
+      {(lineupDisplay.position || !player) && <Text style={[styles.fieldPosition, { color: colors.pitchLine }]}>
         {slot.code}
-      </Text>
+      </Text>}
     </Pressable>
   );
 }

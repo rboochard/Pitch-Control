@@ -174,6 +174,26 @@ console.log('PASS: formation variants, tactical modifiers, explanation weights, 
 
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
 const { normalizeKit, DEFAULT_KIT } = loadTypeScript('data/kit.ts');
+const { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, lineupPlayerName } = loadTypeScript('data/lineupDisplay.ts');
+const { ratingScale, getRatingColor } = loadTypeScript('constants/ratingScale.ts');
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeLineupDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_LINEUP_DISPLAY)));
+const namedPlayer = { firstName: 'Alex', lastName: 'Jones', nickname: 'Ace' };
+assert.equal(lineupPlayerName(namedPlayer, DEFAULT_LINEUP_DISPLAY), 'Ace');
+assert.equal(lineupPlayerName({ ...namedPlayer, nickname: ' ' }, DEFAULT_LINEUP_DISPLAY), 'Alex');
+assert.equal(lineupPlayerName(namedPlayer, { ...DEFAULT_LINEUP_DISPLAY, lastName: true }), 'Ace Jones');
+assert.equal(lineupPlayerName(namedPlayer, { ...DEFAULT_LINEUP_DISPLAY, firstName: false, lastName: true }), 'Jones');
+assert.equal(lineupPlayerName(namedPlayer, { firstName: false, lastName: false, number: false, position: false }), '');
+assert.equal(normalizeLineupDisplay({ firstName: false, lastName: true, number: true, position: true }).firstName, false);
+assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number, false);
+assert.equal(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true).outfield, '#2055ca');
+assert.equal(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true).keeper, '#d96213');
+assert.equal(normalizeKit({ outfield: '#123abc', keeper: '#f97316' }, true).outfield, '#123abc', 'custom colors stay exact');
+assert.equal(normalizeKit({ outfield: '#2563eb' }).outfield, '#2563eb', 'explicit custom colors remain exact after migration');
+assert.equal(normalizeKit(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true), true).outfield, '#2055ca');
+ratingScale.stops.forEach((stop, index) => assert.equal(getRatingColor(stop), ratingScale.colors[index]));
+assert.equal(getRatingColor(-5), ratingScale.colors[0]);
+assert.equal(getRatingColor(110), ratingScale.colors[3]);
+console.log('PASS: compact lineup labels, independent display options, darker palette migration and rating endpoints.');
 const groupedCodes = POSITION_GROUPS.flatMap((group) => group.codes);
 assert.equal(groupedCodes.length, 15);
 assert.equal(new Set(groupedCodes).size, 15, 'every position belongs to exactly one group');

@@ -6,3 +6,4 @@
 - [Player editor density](editor-density.md) — compact positions, collapsible summaries, bold headings, and category-average navigation preserve readable evaluation controls.
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
 - [Phase-positioning guides](phase-positioning.md) — teach attacking/defending reference zones without changing assignments; saved styles and tactical scoring must stay consistent.
+- [Lineup presentation](lineup-presentation.md) — first name/nickname by default, optional player labels across pitch views, darker jersey and attribute colors.

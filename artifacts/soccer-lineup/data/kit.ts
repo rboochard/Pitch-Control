@@ -1,14 +1,20 @@
 export interface KitColors { outfield: string; keeper: string }
 export const KIT_PALETTE = [
-  { name: 'Lime', color: '#d5ef75' }, { name: 'Green', color: '#22c55e' },
-  { name: 'Blue', color: '#2563eb' }, { name: 'Red', color: '#ef4444' },
-  { name: 'Yellow', color: '#facc15' }, { name: 'Orange', color: '#f97316' },
-  { name: 'Purple', color: '#9333ea' }, { name: 'Pink', color: '#ec4899' },
-  { name: 'White', color: '#ffffff' }, { name: 'Black', color: '#171717' },
+  { name: 'Lime', color: '#aec64e' }, { name: 'Green', color: '#1ca34d' },
+  { name: 'Blue', color: '#2055ca' }, { name: 'Red', color: '#cf3939' },
+  { name: 'Yellow', color: '#d9b013' }, { name: 'Orange', color: '#d96213' },
+  { name: 'Purple', color: '#8030cc' }, { name: 'Pink', color: '#ce3d88' },
+  { name: 'White', color: '#e6e6e6' }, { name: 'Black', color: '#171717' },
 ] as const;
+const LEGACY_COLORS = ['#d5ef75', '#22c55e', '#2563eb', '#ef4444', '#facc15', '#f97316', '#9333ea', '#ec4899', '#ffffff', '#171717'];
 export const DEFAULT_KIT: KitColors = { outfield: KIT_PALETTE[0].color, keeper: KIT_PALETTE[4].color };
-export function normalizeKit(value: unknown): KitColors {
+export function normalizeKit(value: unknown, upgradePalette = false): KitColors {
   const record = (value && typeof value === 'object' ? value : {}) as Partial<KitColors>;
-  const valid = (color: unknown, fallback: string) => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : fallback;
+  const valid = (color: unknown, fallback: string) => {
+    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) return fallback;
+    const normalized = color.toLowerCase();
+    const index = upgradePalette ? LEGACY_COLORS.indexOf(normalized) : -1;
+    return index >= 0 ? KIT_PALETTE[index].color : normalized;
+  };
   return { outfield: valid(record.outfield, DEFAULT_KIT.outfield), keeper: valid(record.keeper, DEFAULT_KIT.keeper) };
 }

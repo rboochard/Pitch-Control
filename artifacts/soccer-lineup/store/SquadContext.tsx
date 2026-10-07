@@ -28,6 +28,7 @@ import {
 import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
 import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
+import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -48,6 +49,8 @@ interface SquadData extends SquadSnapshot {
   activeTeamId: string | null;
   darkMode: boolean;
   appearanceVersion: number;
+  kitPaletteVersion: number;
+  lineupDisplay: LineupDisplay;
 }
 interface SquadContextValue extends SquadData {
   ready: boolean;
@@ -62,6 +65,7 @@ interface SquadContextValue extends SquadData {
   setTactics: (tactics: TacticalSettings) => void;
   setPhases: (phases: PhaseSettings) => void;
   setKit: (kit: KitColors) => void;
+  setLineupDisplay: (display: LineupDisplay) => void;
   assignPlayer: (slotId: string, playerId: string | null) => void;
   setAssignments: (assignments: Record<string, string | null>) => void;
   setKeeperAtTop: (keeperAtTop: boolean) => void;
@@ -92,6 +96,8 @@ const INITIAL_DATA: SquadData = {
   activeLineupId: null,
   darkMode: true,
   appearanceVersion: 1,
+  kitPaletteVersion: 1,
+  lineupDisplay: { ...DEFAULT_LINEUP_DISPLAY },
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
 
@@ -144,7 +150,7 @@ function normalizePlayer(value: unknown): Player | null {
   });
 }
 
-function normalizeSnapshot(value: unknown): SquadSnapshot | null {
+function normalizeSnapshot(value: unknown, upgradePalette = false): SquadSnapshot | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Partial<SquadSnapshot>;
   const players = Array.isArray(record.players)
@@ -160,16 +166,16 @@ function normalizeSnapshot(value: unknown): SquadSnapshot | null {
     ...current,
     tactics: current.tactics ?? { ...DEFAULT_TACTICS },
     phases: current.phases ?? { ...DEFAULT_PHASES },
-    kit: normalizeKit(record.kit),
+    kit: normalizeKit(record.kit, upgradePalette),
     savedLineups,
     activeLineupId,
   };
 }
 
-function normalizeSavedTeam(value: unknown): SavedTeam | null {
+function normalizeSavedTeam(value: unknown, upgradePalette = false): SavedTeam | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Partial<SavedTeam>;
-  const snapshot = normalizeSnapshot(record);
+  const snapshot = normalizeSnapshot(record, upgradePalette);
   if (!snapshot || typeof record.id !== 'string' || !record.id || typeof record.name !== 'string') {
     return null;
   }
@@ -199,9 +205,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           return;
         }
         const saved = JSON.parse(raw) as Record<string, unknown>;
+        const upgradePalette = saved.kitPaletteVersion !== 1;
         const normalizedTeams = Array.isArray(saved.savedTeams)
           ? saved.savedTeams
-              .map(normalizeSavedTeam)
+              .map((team) => normalizeSavedTeam(team, upgradePalette))
               .filter((team): team is SavedTeam => team !== null)
           : [];
         const seenTeamIds = new Set<string>();
@@ -216,7 +223,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ? saved.activeTeamId
             : null;
         const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
-        const snapshot = normalizeSnapshot(activeTeam ?? saved) ?? {
+        const snapshot = normalizeSnapshot(activeTeam ?? saved, upgradePalette) ?? {
           players: [],
           formationId: INITIAL_DATA.formationId,
           tactics: { ...DEFAULT_TACTICS },
@@ -239,6 +246,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           activeTeamId,
           darkMode,
           appearanceVersion: 1,
+          kitPaletteVersion: 1,
+          lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
         });
       })
       .catch(() => {
@@ -386,6 +395,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     });
   const setKit = (kit: KitColors) =>
     updateSquad((previous) => ({ ...previous, kit: normalizeKit(kit) }));
+  const setLineupDisplay = (display: LineupDisplay) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, lineupDisplay: normalizeLineupDisplay(display) }));
+  };
   const setAssignments = (assignments: Record<string, string | null>) =>
     updateSquad((previous) => ({ ...previous, assignments }));
   const setKeeperAtTop = (keeperAtTop: boolean) =>
@@ -579,6 +592,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setTactics,
       setPhases,
       setKit,
+      setLineupDisplay,
       assignPlayer,
       setAssignments,
       setKeeperAtTop,

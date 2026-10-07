@@ -6,12 +6,12 @@ import { useColors } from '@/hooks/useColors';
 import { KIT_PALETTE } from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
 
-export function Jersey({ color, number, size = 38 }: { color: string; number: string; size?: number }) {
+export function Jersey({ color, number = '', size = 38 }: { color: string; number?: string; size?: number }) {
   return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <Ionicons name="shirt" size={size} color={color} />
-    <View style={{ position: 'absolute', top: size * 0.33 }}>
+    {!!number && <View style={{ position: 'absolute', top: size * 0.33 }}>
       <OutlinedText style={{ fontSize: size * 0.3, fontWeight: '800', lineHeight: size * 0.4 }}>{number}</OutlinedText>
-    </View>
+    </View>}
   </View>;
 }
 export function KitColors() {

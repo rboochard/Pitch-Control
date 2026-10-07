@@ -75,30 +75,9 @@ export function PlayerEditor({
   const categoryRatings = getCategoryRatings(player.ratings);
   const [sections, setSections] = useState({ basic: !isEditing, positions: false, ratings: true });
   const [categories, setCategories] = useState<Partial<Record<RatingCategory, boolean>>>({});
-  const [jumpCategory, setJumpCategory] = useState<RatingCategory | null>(null);
   const scrollRef = useRef<ScrollView>(null);
-  const categoryRefs = useRef<Partial<Record<RatingCategory, View>>>({});
   const toggleSection = (section: keyof typeof sections) =>
     setSections((previous) => ({ ...previous, [section]: !previous[section] }));
-  const openCategory = (category: RatingCategory) => {
-    setSections((previous) => ({ ...previous, ratings: true }));
-    setCategories((previous) => ({ ...previous, [category]: true }));
-    setJumpCategory(category);
-  };
-  useEffect(() => {
-    if (!jumpCategory) return;
-    const frame = requestAnimationFrame(() => {
-      if (Platform.OS === 'web') {
-        document.getElementById(`rating-category-${jumpCategory}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        const inner = scrollRef.current?.getInnerViewNode();
-        if (inner) categoryRefs.current[jumpCategory]?.measureLayout(inner, (_x, y) =>
-          scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }));
-      }
-      setJumpCategory(null);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [jumpCategory]);
 
   const update = (changes: Partial<Player>) => {
     setPlayer((current) => ({ ...current, ...changes }));
@@ -439,39 +418,12 @@ export function PlayerEditor({
                 </Text>
             )}
 
-            <View style={styles.summaryRow}>
-              {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
-                .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
-                .map((category) => (
-                  <Pressable
-                    key={category}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open ${CATEGORY_LABELS[category]} ratings, ${categoryRatings[category] ?? 'not rated'}`}
-                    onPress={() => openCategory(category)}
-                    testID={`rating-summary-${category}`}
-                    style={[
-                      styles.summaryCard,
-                      { backgroundColor: colors.secondary },
-                    ]}
-                  >
-                    <RatingBadge value={categoryRatings[category]} />
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.summaryLabel, { color: colors.mutedForeground }]}
-                    >
-                      {CATEGORY_LABELS[category]}
-                    </Text>
-                  </Pressable>
-                ))}
-            </View>
-
             {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => (
                 <View
                   key={category}
                   nativeID={`rating-category-${category}`}
-                  ref={(node) => { categoryRefs.current[category] = node ?? undefined; }}
                   style={[styles.ratingGroup, { borderTopColor: colors.border }]}
                 >
                   <Pressable style={styles.categoryHeader} accessibilityRole="button"
@@ -958,18 +910,6 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12, paddingBottom: 3 },
-  summaryCard: {
-    flexBasis: '30%',
-    flexGrow: 1,
-    minWidth: 70,
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  summaryValue: { fontSize: 20, fontWeight: '800' },
-  summaryLabel: { fontSize: 10, fontWeight: '700', marginTop: 3 },
   ratingGroup: { borderTopWidth: 1, marginTop: 16, paddingTop: 14 },
   categoryHeader: {
     flexDirection: 'row',

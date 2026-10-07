@@ -1,7 +1,7 @@
 /** Shared rating colors, independent of the light/dark app theme. */
 export const ratingScale = {
   stops: [0, 33, 66, 100] as const,
-  colors: ['#ef4444', '#f97316', '#facc15', '#22c55e'] as const,
+  colors: ['#b83232', '#bc5714', '#b59a13', '#178d46'] as const,
   text: '#ffffff',
   outline: '#000000',
 };
