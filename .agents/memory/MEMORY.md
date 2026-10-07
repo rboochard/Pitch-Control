@@ -2,3 +2,4 @@
 - [Team ownership](team-ownership.md) — multiple named teams own independent rosters and lineups; players can be copied or moved between teams.
 - [Expo web capability gaps](expo-web-capabilities.md) — native Alert and appearance overrides need explicit handling in the browser preview.
 - [Supported platforms](supported-platforms.md) — Pitch Control must work directly in Chrome now and retain a path to a future Android app.
+- [Attribute recommendations](attribute-recommendations.md) — advisory position and formation suggestions use local ratings, not manual picks or invented averages.

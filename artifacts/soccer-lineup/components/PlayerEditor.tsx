@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { getPositionFit, suggestPositions } from '@/data/recommendations';
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
@@ -381,9 +382,10 @@ export function PlayerEditor({
               POSITION FIT
             </Text>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Preferences and coach assessments are tracked separately.
+              Player picks, coach approvals, and attribute fit are separate. Fit updates from ratings below; it never selects a position for you.
             </Text>
             <PositionMatrix
+              player={player}
               playerSelected={player.preferredPositions}
               coachSelected={player.coachPositions}
               onToggle={togglePosition}
@@ -644,15 +646,18 @@ function RatingSlider({
 }
 
 function PositionMatrix({
+  player,
   playerSelected,
   coachSelected,
   onToggle,
 }: {
+  player: Player;
   playerSelected: PositionCode[];
   coachSelected: PositionCode[];
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
 }) {
   const colors = useColors();
+  const recommended = new Set(suggestPositions(player).flatMap((fit) => fit.codes));
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
@@ -670,8 +675,10 @@ function PositionMatrix({
         </View>
       </View>
       <View style={styles.positionGrid}>
-        {POSITION_OPTIONS.filter(({ code }) => code !== 'GK').map(
-          ({ code, label }) => (
+        {POSITION_OPTIONS.filter(({ code }) => code !== 'GK' || player.goalkeeper).map(
+          ({ code, label }) => {
+            const fit = getPositionFit(player, code);
+            return (
             <View
               key={code}
               style={[
@@ -713,8 +720,21 @@ function PositionMatrix({
                   testID={`coach-position-${code}`}
                 />
               </View>
+              <View style={[styles.attributeFitSection, { borderTopColor: colors.border }]}
+                testID={`attribute-fit-${code}`} accessibilityLabel={`${label}, attribute fit ${fit ? `${Math.round(fit.score)} out of 100` : 'not enough ratings'}`}>
+                <View style={styles.attributeFitHeader}>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 9, fontWeight: '800' }}>ATTRIBUTE FIT</Text>
+                  <Text style={{ color: fit ? colors.primary : colors.mutedForeground, fontSize: 12, fontWeight: '800' }}>
+                    {fit ? `${Math.round(fit.score)}/100` : '—'}
+                  </Text>
+                </View>
+                <Text style={{ color: colors.mutedForeground, fontSize: 10, lineHeight: 15 }}>
+                  {fit ? `${recommended.has(code) ? 'Top role · ' : ''}${fit.known}/${fit.total} rated${fit.coverage < 0.65 ? ' · Provisional' : ''}` : 'Rate 3+ key skills'}
+                </Text>
+              </View>
             </View>
-          ),
+            );
+          },
         )}
       </View>
     </View>
@@ -849,28 +869,30 @@ const styles = StyleSheet.create({
   legendLabel: { fontSize: 7, fontWeight: '800', letterSpacing: 0.45 },
   positionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   positionChip: {
-    width: '31%',
+    width: '48%',
     borderWidth: 1,
     borderRadius: 10,
-    paddingHorizontal: 5,
-    paddingVertical: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  positionCode: { fontSize: 11, fontWeight: '800', letterSpacing: 0.2 },
-  positionLabel: { fontSize: 7, marginTop: 2, textAlign: 'center' },
+  positionCode: { fontSize: 13, fontWeight: '800', letterSpacing: 0.2 },
+  positionLabel: { fontSize: 9, marginTop: 2, textAlign: 'center' },
+  attributeFitSection: { width: '100%', borderTopWidth: 1, marginTop: 8, paddingTop: 7, gap: 3 },
+  attributeFitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
   positionChoiceRow: { flexDirection: 'row', marginTop: 6, borderRadius: 6, overflow: 'hidden' },
   positionChoiceDivider: { width: 1, height: 15, alignSelf: 'center' },
   positionToggle: {
     flex: 1,
-    minHeight: 22,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
     paddingHorizontal: 1,
   },
-  positionToggleText: { fontSize: 6.5, fontWeight: '800', letterSpacing: 0.15 },
+  positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
   summaryRow: { gap: 8, paddingTop: 15, paddingBottom: 3 },

@@ -69,3 +69,56 @@ assert.ok(!lineupMatches(draft, { ...draft, keeperAtTop: false }));
 assert.ok(!lineupMatches(draft, { ...draft, formationId: '4-4-2' }));
 assert.ok(!lineupMatches(draft, { ...draft, assignments: {} }));
 console.log('PASS: legacy migration, validation, cleanup across saved lineups, immutable snapshots, and draft comparison.');
+
+const { createPlayer, EMPTY_RATINGS } = loadTypeScript('data/squad.ts');
+const { getPositionFit, suggestPositions, suggestFormations, POSITION_WEIGHTS } = loadTypeScript('data/recommendations.ts');
+const unrated = createPlayer('unrated');
+assert.equal(suggestPositions(unrated).length, 0);
+assert.equal(suggestFormations([]).length, 0);
+assert.equal(suggestFormations([unrated]).length, 0, 'unknown ratings must not become default average scores');
+const sparse = { ...unrated, ratings: { ...EMPTY_RATINGS, pace: 99, finishing: 99 } };
+assert.equal(suggestPositions(sparse).length, 0, 'two ratings are insufficient for a role');
+const goalkeeper = {
+  ...createPlayer('keeper'), goalkeeper: true,
+  ratings: { ...EMPTY_RATINGS, diving: 99, handling: 99, reflexes: 99, positioning: 99, oneOnOne: 99, kicking: 99 },
+};
+assert.equal(suggestPositions(goalkeeper)[0].code, 'GK');
+assert.equal(getPositionFit({ ...goalkeeper, goalkeeper: false }, 'GK'), null);
+const partial = { ...unrated, ratings: { ...EMPTY_RATINGS, finishing: 90, attackingPositioning: 80, shotPower: 70 } };
+const partialFit = getPositionFit(partial, 'ST');
+assert.ok(partialFit);
+assert.equal(partialFit.known, 3);
+assert.equal(Math.round(partialFit.score), 82, 'known attributes use their specific weights');
+assert.ok(partialFit.coverage < 1, 'unknown skills lower coverage, not the weighted average');
+assert.equal(getPositionFit({ ...partial, coachPositions: ['CB'], preferredPositions: ['GK'] }, 'ST').score, partialFit.score);
+const incomplete = suggestFormations([partial]);
+assert.ok(incomplete.every((item) => item.filled === 1 && item.score < 10), 'empty slots reduce formation fit');
+
+function specialist(id, code) {
+  const player = createPlayer(id);
+  player.goalkeeper = code === 'GK';
+  player.ratings = Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 5]));
+  for (const key of Object.keys(POSITION_WEIGHTS[code])) player.ratings[key] = 99;
+  return player;
+}
+const idealTeam = ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'CM', 'LW', 'ST', 'RW']
+  .map((code, index) => specialist(`specialist-${index}`, code));
+const before = JSON.stringify(idealTeam);
+const ranked = suggestFormations(idealTeam);
+assert.equal(ranked[0].formation.id, '4-3-3', 'three central midfielders and two wingers favor 4-3-3');
+assert.equal(ranked[0].filled, 11);
+assert.equal(Math.round(ranked[0].score), 99);
+assert.equal(JSON.stringify(idealTeam), before, 'recommendations must not modify players or their selections');
+for (const item of ranked) {
+  const assigned = item.placements.filter((placement) => placement.player).map((placement) => placement.player.id);
+  assert.equal(new Set(assigned).size, assigned.length, 'a player cannot fill two slots');
+  assert.ok(item.score >= 0 && item.score <= 100);
+  assert.ok(item.placements.find((placement) => placement.code === 'GK').player.goalkeeper);
+}
+const wide = suggestPositions(specialist('wide', 'LW'));
+assert.ok(wide.some((fit) => fit.codes.includes('LW') && fit.codes.includes('RW')), 'equivalent left/right roles are grouped');
+assert.ok(!suggestFormations(idealTeam.filter((player) => !player.goalkeeper))
+  .some((item) => item.placements.find((placement) => placement.code === 'GK').player), 'goalkeeper eligibility is preserved');
+const bench = [...idealTeam, specialist('bench-1', 'CM'), specialist('bench-2', 'ST')];
+assert.ok(suggestFormations(bench).every((item) => item.filled === 11), 'larger rosters select eleven without duplicate assignments');
+console.log('PASS: attribute weighting, missing data, keeper eligibility, role grouping, formation ranking, matching, and read-only analysis.');

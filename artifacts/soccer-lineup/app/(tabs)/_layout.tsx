@@ -53,6 +53,15 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="suggestions"
+        options={{
+          title: 'Suggestions',
+          tabBarIcon: ({ color }) => (
+            <Feather name="compass" size={20} color={color} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

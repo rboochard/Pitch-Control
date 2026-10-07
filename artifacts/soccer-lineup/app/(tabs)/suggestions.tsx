@@ -1,0 +1,120 @@
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+import { suggestFormations, suggestPositions } from '@/data/recommendations';
+import type { Player } from '@/data/squad';
+
+const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
+const formationReasons: Record<string, string> = {
+  '4-3-3': 'Three central midfielders support two wingers and a striker.',
+  '4-4-2': 'Two strikers, two wide midfielders, and a back four.',
+  '4-2-3-1': 'Two holding midfielders support a creator and wide attackers.',
+  '3-5-2': 'Three center backs and hard-working wing backs support two strikers.',
+  '3-4-3': 'Three center backs, wide midfielders, and a three-player attack.',
+  '4-1-4-1': 'A holding midfielder anchors a four-player midfield.',
+  '5-3-2': 'Three center backs and two wing backs give a defensive foundation.',
+};
+
+export default function SuggestionsScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { players, savedTeams, activeTeamId, ready } = useSquad();
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const formations = useMemo(() => suggestFormations(players), [players]);
+  const positionSuggestions = useMemo(() => players.map((player) => ({ player, fits: suggestPositions(player) })), [players]);
+  const team = savedTeams.find((item) => item.id === activeTeamId);
+  const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
+  const card = { backgroundColor: colors.card, borderColor: colors.border };
+  if (!ready) return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
+  return (
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{
+      padding: 20, paddingTop: Platform.OS === 'web' ? 80 : insets.top + 24, paddingBottom: 110 + insets.bottom,
+    }}>
+      <Text style={[styles.eyebrow, { color: colors.primary }]}>ATTRIBUTE ANALYSIS</Text>
+      <Text style={[styles.title, text]}>Suggestions</Text>
+      <Text style={[styles.subtitle, muted]}>{team?.name ?? 'Current team'} · {players.length} players</Text>
+      <View style={[styles.note, card]}>
+        <Feather name="info" color={colors.primary} size={18} />
+        <Text style={[styles.noteText, muted]}>Based on your ratings, not player picks or coach approvals. Fit scores are weighted ratings—not probabilities. These suggestions do not change your roster or lineups.</Text>
+      </View>
+      <Text style={[styles.heading, text]}>Formation fit</Text>
+      <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
+      {formations.length === 0 ? (
+        <View style={[styles.card, card]}>
+          <Text style={[styles.cardTitle, text]}>More ratings needed</Text>
+          <Text style={[styles.copy, muted]}>Add players and rate at least three relevant skills per role in Roster. Unknown ratings stay unknown.</Text>
+        </View>
+      ) : formations.map((suggestion, index) => {
+        const open = expanded === suggestion.formation.id;
+        const missing = suggestion.placements.filter((placement) => !placement.player);
+        return (
+          <View key={suggestion.formation.id} style={[styles.card, card]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`View ${suggestion.formation.name} suggested placements`}
+              accessibilityState={{ expanded: open }} onPress={() => setExpanded(open ? null : suggestion.formation.id)}
+              testID={`formation-suggestion-${suggestion.formation.id}`} style={styles.row}>
+              <View style={styles.flex}>
+                <Text style={[styles.cardTitle, text]}>{index + 1}. {suggestion.formation.name}</Text>
+                <Text style={[styles.small, { color: colors.primary }]}>{index === 0 ? 'Best rated fit · ' : ''}{suggestion.filled}/11 evaluated</Text>
+              </View>
+              <Text style={[styles.score, { color: colors.primary }]}>{Math.round(suggestion.score)}<Text style={styles.small}>/100</Text></Text>
+              <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+            </Pressable>
+            <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id]}</Text>
+            {(suggestion.filled < 11 || suggestion.coverage < 0.65) && <Text style={[styles.small, muted]}>Provisional: {suggestion.filled < 11 ? 'incomplete rated squad' : 'limited relevant ratings'}.</Text>}
+            {missing.length > 0 && <Text style={[styles.small, muted]}>Needs rated coverage: {missing.map((slot) => slot.code).join(', ')}.</Text>}
+            {open && <View style={[styles.placements, { borderColor: colors.border }]}>
+              {suggestion.placements.map(({ slotId, code, player, fit }) => (
+                <View key={slotId} style={styles.row}>
+                  <Text style={[styles.slot, { color: colors.primary }]}>{code}</Text>
+                  <Text style={[styles.flex, styles.copy, player ? text : muted]}>{player ? nameOf(player) : 'No rated match'}</Text>
+                  <Text style={[styles.small, muted]}>{fit ? `${Math.round(fit.score)}/100` : '—'}</Text>
+                </View>
+              ))}
+              <Text style={[styles.small, muted]}>Suggested placements only. Keep your coach-approved lineup or try these roles in the Lineup tab.</Text>
+            </View>}
+          </View>
+        );
+      })}
+      <Text style={[styles.heading, text]}>Player position fit</Text>
+      <Text style={[styles.copy, muted]}>Top three role types per player. Left/right pairs share a score because preferred foot is not rated.</Text>
+      {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
+      {positionSuggestions.map(({ player, fits }) => (
+        <View key={player.id} style={[styles.card, card]} testID={`player-suggestions-${player.id}`}>
+          <Text style={[styles.cardTitle, text]}>{player.jerseyNumber ? `#${player.jerseyNumber} · ` : ''}{nameOf(player)}</Text>
+          {!fits.length && <Text style={[styles.copy, muted]}>Not enough relevant ratings yet. Rate at least three key skills for a role.</Text>}
+          {fits.map((fit) => <View key={fit.code} style={[styles.fit, { borderColor: colors.border }]}>
+            <View style={styles.row}>
+              <Text style={[styles.flex, styles.role, text]}>{fit.codes.join('/')} · {fit.label}</Text>
+              <Text style={[styles.role, { color: colors.primary }]}>{Math.round(fit.score)}/100</Text>
+            </View>
+            <Text style={[styles.small, muted]}>{fit.strengths.join(' · ')}</Text>
+            <Text style={[styles.small, muted]}>{fit.known}/{fit.total} key skills rated{fit.coverage < 0.65 ? ' · Provisional' : ''}</Text>
+          </View>)}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  title: { fontSize: 32, fontWeight: '800', marginTop: 6 },
+  subtitle: { fontSize: 14, marginTop: 6, marginBottom: 20 },
+  note: { flexDirection: 'row', gap: 10, padding: 14, borderWidth: 1, borderRadius: 16 },
+  noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
+  heading: { fontSize: 21, fontWeight: '800', marginTop: 24, marginBottom: 8 },
+  copy: { fontSize: 13, lineHeight: 20 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 12, gap: 7 },
+  cardTitle: { fontSize: 17, fontWeight: '800' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
+  flex: { flex: 1 },
+  small: { fontSize: 11, lineHeight: 17 },
+  score: { fontSize: 25, fontWeight: '800' },
+  placements: { borderTopWidth: 1, marginTop: 7, paddingTop: 10, gap: 3 },
+  slot: { width: 36, fontWeight: '800', fontSize: 12 },
+  fit: { borderTopWidth: 1, paddingTop: 8, marginTop: 4, gap: 4 },
+  role: { fontSize: 13, fontWeight: '700' },
+});
