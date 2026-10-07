@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { getPhasePositions, type PlayPhase, type PhasePosition } from '@/data/phases';
-import { Jersey } from './KitColors';
+import { PlayerMarker } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { formationDisplayName } from '@/data/squad';
@@ -46,7 +46,7 @@ export function PhaseBoard({ phase, onPhaseChange }: {
       </Pressable>)}
     </View>
     <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phaseStyle} · {formationDisplayName(formation.id)}. Tap a jersey for that player’s positioning guide.
+      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phaseStyle} · {formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.
     </Text>
     <View style={[styles.pitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]} testID={`phase-pitch-${phase}`}>
       <View pointerEvents="none" style={[styles.boundary, { borderColor: colors.pitchLine }]} />
@@ -61,7 +61,8 @@ export function PhaseBoard({ phase, onPhaseChange }: {
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
           style={[styles.player, { left: `${item.x}%`, top: `${item.y}%` }]}>
-          <Jersey color={item.slot.code === 'GK' ? kit.keeper : kit.outfield} number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
+          <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? kit.keeper : kit.outfield}
+            number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
           {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
           {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.code}</Text>}
         </Pressable>;
@@ -77,7 +78,8 @@ export function PhaseBoard({ phase, onPhaseChange }: {
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 40 }} testID="phase-player-guide">
-          <Jersey color={detail.slot.code === 'GK' ? kit.keeper : kit.outfield} number={players.find((player) => player.id === assignments[detail.slot.id])?.jerseyNumber || detail.slot.code} size={72} />
+          <PlayerMarker shape={lineupDisplay.markerShape} color={detail.slot.code === 'GK' ? kit.keeper : kit.outfield}
+            number={players.find((player) => player.id === assignments[detail.slot.id])?.jerseyNumber || detail.slot.code} size={72} />
           <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(detail)}</Text>
           <Text style={[styles.copy, { color: colors.primary }]}>{detail.slot.code} · {positionLabel(detail.slot.code)}</Text>
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>

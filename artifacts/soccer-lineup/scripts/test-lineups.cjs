@@ -239,9 +239,18 @@ console.log('PASS: versioned weight-profile validation, roundtrip, and custom po
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
 const { normalizeKit, DEFAULT_KIT } = loadTypeScript('data/kit.ts');
 const { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, lineupPlayerName } = loadTypeScript('data/lineupDisplay.ts');
+const { COLOR_THEME_OPTIONS, normalizeColorTheme, getThemePalette } = loadTypeScript('constants/colors.ts');
 const { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, rosterPlayerName } = loadTypeScript('data/rosterDisplay.ts');
 const { ratingScale, getRatingColor } = loadTypeScript('constants/ratingScale.ts');
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeLineupDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_LINEUP_DISPLAY)));
+assert.equal(DEFAULT_LINEUP_DISPLAY.markerShape, 'jersey');
+assert.equal(normalizeLineupDisplay({ markerShape: 'circle' }).markerShape, 'circle');
+assert.equal(normalizeLineupDisplay({ markerShape: 'triangle' }).markerShape, 'jersey');
+assert.equal(normalizeColorTheme('ocean'), 'ocean');
+assert.equal(normalizeColorTheme('unknown'), 'field');
+assert.equal(COLOR_THEME_OPTIONS.map((option) => option.id).join(','), 'field,ocean,carbon');
+assert.equal(getThemePalette('ocean', true).pitch, getThemePalette('field', true).pitch);
+assert.notEqual(getThemePalette('ocean', true).primary, getThemePalette('field', true).primary);
 const namedPlayer = { firstName: 'Alex', lastName: 'Jones', nickname: 'Ace' };
 assert.equal(lineupPlayerName(namedPlayer, DEFAULT_LINEUP_DISPLAY), 'Ace');
 assert.equal(lineupPlayerName({ ...namedPlayer, nickname: ' ' }, DEFAULT_LINEUP_DISPLAY), 'Alex');

@@ -26,7 +26,7 @@ import {
 
 import { TacticalControls } from '@/components/TacticalControls';
 import { PhaseBoard } from '@/components/PhaseBoard';
-import { Jersey } from '@/components/KitColors';
+import { PlayerMarker } from '@/components/KitColors';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { FormationSelector } from '@/components/FormationSelector';
@@ -154,7 +154,7 @@ export default function LineupScreen() {
           {([
             { id: 'formation', label: 'Formation', summary: formation.shape, icon: 'git-commit' },
             { id: 'tactics', label: 'Adjust', summary: 'Attack · defense', icon: 'sliders' },
-            { id: 'display', label: 'Display', summary: 'Player labels', icon: 'eye' },
+            { id: 'display', label: 'Display', summary: 'Labels & shape', icon: 'eye' },
           ] as const).map((control) => {
             const expanded = activeControl === control.id;
             return (
@@ -408,7 +408,8 @@ function FieldSlot({
         ]}
       >
         {player ? (
-          <Jersey color={slot.code === 'GK' ? kit.keeper : kit.outfield} number={lineupDisplay.number ? player.jerseyNumber : ''} size={38} />
+          <PlayerMarker shape={lineupDisplay.markerShape} color={slot.code === 'GK' ? kit.keeper : kit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''} size={38} />
         ) : (
           <Feather name="plus" size={14} color={colors.pitchText} />
         )}

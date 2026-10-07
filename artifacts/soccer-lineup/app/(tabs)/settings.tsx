@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
+import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
@@ -45,6 +46,8 @@ export default function SettingsScreen() {
   const {
     darkMode,
     setDarkMode,
+    colorTheme,
+    setColorTheme,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -63,6 +66,7 @@ export default function SettingsScreen() {
     weights: false,
   });
   const profileDiff = pendingProfile ? compareProfiles(modelProfile, pendingProfile) : null;
+  const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
@@ -199,7 +203,7 @@ export default function SettingsScreen() {
 
       <SettingsSection
         title="Appearance"
-        summary={`Dark mode ${darkMode ? 'on' : 'off'}`}
+        summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel}`}
         expanded={expandedSections.appearance}
         onToggle={() => toggleSection('appearance')}
         testID="appearance-settings"
@@ -208,7 +212,7 @@ export default function SettingsScreen() {
           <View style={styles.settingCopy}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Dark mode</Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Use the dark color theme throughout the app.
+              Use a dark color scheme throughout the app.
             </Text>
           </View>
           <Switch
@@ -219,6 +223,51 @@ export default function SettingsScreen() {
             trackColor={{ false: colors.border, true: colors.primary }}
             thumbColor={colors.foreground}
           />
+        </View>
+        <View style={styles.themeBlock}>
+          <View>
+            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              Team and goalkeeper jersey colors stay separate.
+            </Text>
+          </View>
+          <View style={styles.themeOptions}>
+            {COLOR_THEME_OPTIONS.map((option) => {
+              const selected = colorTheme === option.id;
+              const preview = getThemePalette(option.id, darkMode);
+              return (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${option.label} color theme`}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  onPress={() => setColorTheme(option.id)}
+                  style={[
+                    styles.themeOption,
+                    {
+                      backgroundColor: selected ? colors.secondary : colors.background,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`color-theme-${option.id}`}
+                >
+                  <View style={styles.themeSwatches}>
+                    {[preview.background, preview.primary, preview.accent].map((swatch, index) => (
+                      <View
+                        key={`${option.id}-${index}`}
+                        style={[styles.themeSwatch, { backgroundColor: swatch, borderColor: preview.border }]}
+                      />
+                    ))}
+                  </View>
+                  <Text numberOfLines={1} style={[styles.themeLabel, { color: colors.foreground }]}>
+                    {option.label}
+                  </Text>
+                  {selected ? <Feather name="check-circle" size={13} color={colors.primary} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </SettingsSection>
 
@@ -416,6 +465,12 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   sectionContent: { paddingHorizontal: 15, paddingBottom: 15, gap: 14 },
+  themeBlock: { gap: 8 },
+  themeOptions: { flexDirection: 'row', gap: 6 },
+  themeOption: { flex: 1, minWidth: 0, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4, paddingVertical: 7, borderWidth: 1, borderRadius: 10 },
+  themeSwatches: { flexDirection: 'row', gap: 5 },
+  themeSwatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1 },
+  themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   settingCopy: { flex: 1, gap: 4 },

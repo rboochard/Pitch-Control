@@ -14,6 +14,29 @@ export function Jersey({ color, number = '', size = 38 }: { color: string; numbe
     </View>}
   </View>;
 }
+export function PlayerMarker({ color, number = '', size = 38, shape }: {
+  color: string;
+  number?: string;
+  size?: number;
+  shape: 'jersey' | 'circle';
+}) {
+  const colors = useColors();
+  if (shape === 'circle') {
+    return <View style={{
+      width: size,
+      height: size,
+      borderRadius: size / 2,
+      backgroundColor: color,
+      borderColor: colors.pitchText,
+      borderWidth: 1.5,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
+      {!!number && <OutlinedText style={{ fontSize: size * 0.38, fontWeight: '800', lineHeight: size * 0.42 }}>{number}</OutlinedText>}
+    </View>;
+  }
+  return <Jersey color={color} number={number} size={size} />;
+}
 export function KitColors() {
   const colors = useColors();
   const { kit, setKit, activeTeamId } = useSquad();
