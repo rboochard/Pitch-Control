@@ -23,7 +23,9 @@ function loadTypeScript(file) {
   return module.exports;
 }
 
-const { FORMATIONS, POSITION_GROUPS, withPositionEligibility } = loadTypeScript('data/squad.ts');
+const {
+  FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, formationFamilyFor, withPositionEligibility,
+} = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
@@ -109,6 +111,18 @@ const ranked = suggestFormations(idealTeam);
 assert.equal(ranked[0].formation.id, '4-3-3', 'three central midfielders and two wingers favor 4-3-3');
 assert.equal(ranked[0].filled, 11);
 assert.equal(Math.round(ranked[0].score), 99);
+const standardFamilies = FORMATION_FAMILIES.filter((family) => !family.legacy);
+assert.equal(new Set(standardFamilies.map((family) => family.id)).size, standardFamilies.length,
+  'each base formation is shown exactly once');
+for (const family of standardFamilies) {
+  for (const variation of family.variations) {
+    assert.equal(FORMATIONS.some((item) => item.id === variation.id), true,
+      `${family.label} variation ${variation.label} has a supported formation`);
+  }
+}
+const rankedFamilies = ranked.map((item) => formationFamilyFor(item.formation.id)?.id);
+assert.equal(new Set(rankedFamilies).size, rankedFamilies.length,
+  'formation recommendations include only the top variant for each base shape');
 assert.equal(JSON.stringify(idealTeam), before, 'recommendations must not modify players or their selections');
 for (const item of ranked) {
   const assigned = item.placements.filter((placement) => placement.player).map((placement) => placement.player.id);
@@ -222,6 +236,30 @@ for (const item of FORMATIONS) for (const attack of ATTACK_STYLES) for (const de
     }
   }
 }
+const baseForTacticalComparison = FORMATIONS.find((item) => item.id === '4-3-3');
+const baseTactics = { highPressing: false, invertedFullbacks: false };
+const balancedShape = getPhasePositions(baseForTacticalComparison, 'attack',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+const wideShape = getPhasePositions(baseForTacticalComparison, 'attack',
+  { attack: 'wide', defense: 'mid-block' }, baseTactics, false);
+const counterShape = getPhasePositions(baseForTacticalComparison, 'attack',
+  { attack: 'counter', defense: 'mid-block' }, baseTactics, false);
+const midBlockShape = getPhasePositions(baseForTacticalComparison, 'defense',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+const lowBlockShape = getPhasePositions(baseForTacticalComparison, 'defense',
+  { attack: 'balanced', defense: 'low-block' }, baseTactics, false);
+const highPressShape = getPhasePositions(baseForTacticalComparison, 'defense',
+  { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
+const invertedShape = getPhasePositions(baseForTacticalComparison, 'attack',
+  { attack: 'balanced', defense: 'mid-block' }, { ...baseTactics, invertedFullbacks: true }, false);
+function changesPlayerLocations(a, b) {
+  return a.some((item, index) => item.x !== b[index].x || item.y !== b[index].y);
+}
+assert.ok(changesPlayerLocations(balancedShape, wideShape), 'wide attacking style changes the pitch shape');
+assert.ok(changesPlayerLocations(balancedShape, counterShape), 'quick counter changes the pitch shape');
+assert.ok(changesPlayerLocations(midBlockShape, lowBlockShape), 'low block changes the pitch shape');
+assert.ok(changesPlayerLocations(midBlockShape, highPressShape), 'high press changes the pitch shape');
+assert.ok(changesPlayerLocations(balancedShape, invertedShape), 'inverted fullbacks change the pitch shape');
 const wideSnapshot = normalizeLineup({ ...draft, phases: { attack: 'wide', defense: 'low-block' } }, players);
 assert.equal(wideSnapshot.phases.attack, 'wide');
 assert.equal(wideSnapshot.phases.defense, 'low-block');

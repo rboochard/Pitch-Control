@@ -50,7 +50,7 @@ const colors = {
     border: '#dfe5dc',
     input: '#e2e7df',
 
-    // Soccer Lineup Builder surfaces
+    // Pitch Control surfaces
     pitch: '#286c45',
     pitchLine: '#8eb891',
     pitchText: '#f6faed',

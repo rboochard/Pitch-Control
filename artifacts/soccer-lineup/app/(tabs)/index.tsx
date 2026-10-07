@@ -17,7 +17,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import {
-  FORMATIONS,
   autoFillLineup,
   getAutoFitScore,
   type FormationSlot,
@@ -29,6 +28,8 @@ import { PhaseBoard } from '@/components/PhaseBoard';
 import { Jersey } from '@/components/KitColors';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { lineupPlayerName } from '@/data/lineupDisplay';
+import { FormationSelector } from '@/components/FormationSelector';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
 function displayName(player: Player) {
   return (
@@ -59,7 +60,8 @@ export default function LineupScreen() {
   const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
   const teamName = savedTeams.find((team) => team.id === activeTeamId)?.name;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
-  const [pitchMode, setPitchMode] = useState<'lineup' | 'attack' | 'defense'>('lineup');
+  const [pitchMode, setPitchMode] = useState<'lineup' | 'tactics'>('lineup');
+  const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
     [formation],
@@ -69,7 +71,7 @@ export default function LineupScreen() {
       assignments[slot.id] &&
       players.some((player) => player.id === assignments[slot.id]),
   ).length;
-  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const topInset = Platform.OS === 'web' ? 16 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
 
   const runAutoFill = () => {
@@ -115,20 +117,20 @@ export default function LineupScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset + 12, paddingBottom: bottomInset },
+          { paddingTop: topInset + 4, paddingBottom: bottomInset },
         ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
           <View style={styles.headingCopy}>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>
-              MATCH DAY
+              PITCH CONTROL
             </Text>
             <Text style={[styles.title, { color: colors.foreground }]}>
-              Starting XI
+              Pitch Control
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {teamName ?? 'Shape the team around your players.'}
+              {teamName ?? 'Plan your team and tactics.'}
             </Text>
           </View>
           <View style={[styles.playerCount, { backgroundColor: colors.accent }]}>
@@ -145,11 +147,11 @@ export default function LineupScreen() {
 
         <View style={styles.formationHeading}>
           <View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
               Formation
             </Text>
             <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
-              11-player setup
+              Base shape and variation
             </Text>
           </View>
           <View style={[styles.shapePill, { backgroundColor: colors.secondary }]}>
@@ -160,46 +162,11 @@ export default function LineupScreen() {
           </View>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.formationList}
-        >
-          {FORMATIONS.filter((candidate) => !candidate.legacy || candidate.id === formation.id).map((candidate) => {
-            const isSelected = candidate.id === formation.id;
-            return (
-              <Pressable
-                key={candidate.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => setFormation(candidate.id)}
-                style={[
-                  styles.formationChip,
-                  {
-                    backgroundColor: isSelected ? colors.primary : colors.card,
-                    borderColor: isSelected ? colors.primary : colors.border,
-                  },
-                ]}
-                testID={`formation-${candidate.id}`}
-              >
-                <Text
-                  style={[
-                    styles.formationChipName,
-                    {
-                      color: isSelected
-                        ? colors.primaryForeground
-                        : colors.foreground,
-                    },
-                  ]}
-                >
-                  {candidate.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        <TacticalControls showFormation={false} />
+        <FormationSelector formationId={formation.id} onChange={setFormation} />
+        <TacticalControls showFormation={false} onEdit={(phase) => {
+          setPitchMode('tactics');
+          if (phase) setPreviewPhase(phase);
+        }} />
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
@@ -232,16 +199,18 @@ export default function LineupScreen() {
           <Text style={[styles.shapeText, { color: colors.foreground }]}>Flip field · keeper at {keeperAtTop ? 'top' : 'bottom'}</Text>
         </Pressable>
 
-        <View style={{ marginTop: 12 }}><LineupDisplayControls /></View>
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 0, marginBottom: 8 }}>
-          {([{ id: 'lineup', label: 'Lineup' }, { id: 'attack', label: 'Attacking' }, { id: 'defense', label: 'Defending' }] as const).map((mode) =>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, marginBottom: 2 }}>
+          {([{ id: 'lineup', label: 'Lineup' }, { id: 'tactics', label: 'Tactics' }] as const).map((mode) =>
             <Pressable key={mode.id} accessibilityRole="button" aria-pressed={pitchMode === mode.id}
               onPress={() => setPitchMode(mode.id)} testID={`pitch-mode-${mode.id}`}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 11, borderRadius: 9, backgroundColor: pitchMode === mode.id ? colors.primary : colors.secondary }}>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: pitchMode === mode.id ? colors.primaryForeground : colors.foreground }}>{mode.label}</Text>
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9, borderWidth: 1, borderColor: pitchMode === mode.id ? colors.primary : colors.border, backgroundColor: pitchMode === mode.id ? colors.primary : colors.secondary }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: pitchMode === mode.id ? colors.primaryForeground : colors.foreground }}>{mode.label}</Text>
             </Pressable>)}
         </View>
-        {pitchMode !== 'lineup' ? <PhaseBoard key={`${activeTeamId}-${pitchMode}`} phase={pitchMode} /> :
+        {pitchMode === 'tactics' ? <PhaseBoard key={`${activeTeamId}-tactics`}
+          phase={previewPhase} onPhaseChange={setPreviewPhase} /> :
+        <View style={{ gap: 8 }}>
+        <LineupDisplayControls />
         <View style={[styles.pitch, { backgroundColor: colors.pitch }]}>
           <View style={[styles.pitchBorder, { borderColor: colors.pitchLine }]} />
           <View style={[styles.halfwayLine, { borderTopColor: colors.pitchLine }]} />
@@ -274,6 +243,7 @@ export default function LineupScreen() {
               ) : null}
             </View>
           ))}
+        </View>
         </View>}
 
         {filledCount < 11 ? (
@@ -573,11 +543,11 @@ const styles = StyleSheet.create({
   },
   loadingLabel: { fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14 },
-  header: { minHeight: 81, flexDirection: 'row', alignItems: 'center' },
+  header: { minHeight: 64, flexDirection: 'row', alignItems: 'center' },
   headingCopy: { flex: 1 },
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.6 },
-  title: { fontSize: 27, fontWeight: '800', letterSpacing: -0.6, marginTop: 2 },
-  subtitle: { fontSize: 12, marginTop: 4 },
+  title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5, marginTop: 2 },
+  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 4 },
   playerCount: {
     minWidth: 58,
     height: 52,
@@ -597,8 +567,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  sectionTitle: { fontSize: 14, fontWeight: '800' },
-  sectionHint: { fontSize: 10, marginTop: 3 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
+  sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
   shapePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -607,18 +577,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 9,
   },
-  shapeText: { fontSize: 10, fontWeight: '800' },
-  formationList: { gap: 7 },
-  formationChip: {
-    minWidth: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 11,
-    height: 35,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  formationChipName: { fontSize: 11, fontWeight: '800' },
+  shapeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   storageWarning: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -626,7 +585,7 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 11,
   },
-  storageWarningText: { flex: 1, fontSize: 11, lineHeight: 16 },
+  storageWarningText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 18 },
   lineupSummary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -634,9 +593,9 @@ const styles = StyleSheet.create({
   },
   summaryLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   liveDot: { width: 7, height: 7, borderRadius: 5 },
-  summaryTitle: { fontSize: 13, fontWeight: '800' },
-  progressText: { fontSize: 11, fontWeight: '600' },
-  progressNumber: { fontWeight: '800' },
+  summaryTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.heavy },
+  progressText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  progressNumber: { fontWeight: TEXT_WEIGHT.heavy },
   pitch: {
     minHeight: 408,
     borderRadius: 20,
@@ -752,8 +711,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   markerNumber: { fontSize: 11, fontWeight: '900' },
-  fieldPlayerName: { maxWidth: '100%', fontSize: 8, fontWeight: '700', marginTop: 4 },
-  fieldPosition: { fontSize: 8, fontWeight: '700', marginTop: 1 },
+  fieldPlayerName: { maxWidth: '100%', fontSize: 10, fontWeight: TEXT_WEIGHT.semibold, marginTop: 4 },
+  fieldPosition: { fontSize: 10, fontWeight: TEXT_WEIGHT.semibold, marginTop: 1 },
   openSlotsHint: {
     flexDirection: 'row',
     alignItems: 'center',

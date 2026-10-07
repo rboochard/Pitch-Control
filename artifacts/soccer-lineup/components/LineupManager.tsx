@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { lineupMatches } from '@/data/lineups';
-import { FORMATIONS } from '@/data/squad';
+import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 
 export function LineupManager() {
@@ -114,7 +115,7 @@ export function LineupManager() {
                     {lineup.name}{lineup.id === activeLineupId ? ' · Selected' : ''}
                   </Text>
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                    {FORMATIONS.find((item) => item.id === lineup.formationId)?.name ?? lineup.formationId} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
+                    {formationDisplayName(lineup.formationId)} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
                     {lineup.tactics?.highPressing ? ' · High press' : ''}{lineup.tactics?.invertedFullbacks ? ' · Inverted backs' : ''}
                     {lineup.phases?.attack && lineup.phases.attack !== 'balanced' ? ` · ${lineup.phases.attack}` : ''}{lineup.phases?.defense === 'low-block' ? ' · Low block' : ''}
                   </Text>
@@ -142,12 +143,12 @@ const styles = StyleSheet.create({
   card: { padding: 13, borderWidth: 1, borderRadius: 15, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   copy: { flex: 1 },
-  title: { fontSize: 13, fontWeight: '700' },
-  hint: { fontSize: 11, lineHeight: 17, marginTop: 3 },
+  title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   details: { gap: 10 },
   input: { borderWidth: 1, borderRadius: 10, height: 44, paddingHorizontal: 12, fontSize: 13 },
   button: { flex: 1, minHeight: 42, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  buttonText: { fontSize: 12, fontWeight: '700' },
+  buttonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   savedRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingVertical: 10, gap: 8 },
   delete: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

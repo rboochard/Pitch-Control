@@ -20,6 +20,7 @@ import { PlayerEditor } from '@/components/PlayerEditor';
 import { TeamManager } from '@/components/TeamManager';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { useColors } from '@/hooks/useColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
@@ -63,7 +64,7 @@ export default function RosterScreen() {
   } | null>(null);
   const [pendingImport, setPendingImport] = useState<Player[] | null>(null);
   const [importIssue, setImportIssue] = useState<string | null>(null);
-  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const topInset = Platform.OS === 'web' ? 12 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 100 : insets.bottom + 88;
 
   const filteredPlayers = useMemo(() => {
@@ -230,7 +231,7 @@ export default function RosterScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset + 16, paddingBottom: bottomInset },
+          { paddingTop: topInset + 4, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -239,10 +240,10 @@ export default function RosterScreen() {
         <View style={styles.headingRow}>
           <View style={styles.headingCopy}>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>
-              YOUR TEAM
+              PITCH CONTROL
             </Text>
             <Text style={[styles.title, { color: colors.foreground }]}>
-              Player roster
+              Roster
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
               {players.length === 1 ? '1 player' : `${players.length} players`}
@@ -731,9 +732,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headingCopy: { flex: 1 },
-  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.55, marginTop: 3 },
-  subtitle: { fontSize: 12, marginTop: 4 },
+  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1.5 },
+  title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5, marginTop: 3 },
+  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 4 },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
     height: 41,
     borderRadius: 12,
   },
-  addButtonText: { fontSize: 12, fontWeight: '700' },
+  addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   searchField: {
     height: 46,
     borderWidth: 1,
@@ -752,7 +753,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 13,
   },
-  searchInput: { flex: 1, fontSize: 13, height: '100%' },
+  searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
   csvActions: { flexDirection: 'row', gap: 9 },
   csvButton: {
     flex: 1,
@@ -801,7 +802,7 @@ const styles = StyleSheet.create({
   playerIdentity: { flex: 1 },
   playerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   playerName: { flexShrink: 1, fontSize: 14, fontWeight: '700' },
-  playerSubtitle: { fontSize: 11, marginTop: 3 },
+  playerSubtitle: { fontSize: TEXT_SIZE.small, marginTop: 3 },
   goalkeeperTag: {
     flexDirection: 'row',
     alignItems: 'center',

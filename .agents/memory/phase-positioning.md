@@ -13,4 +13,4 @@ High-press defensive positioning and the high-press scoring modifier should stay
 
 **Why:** A saved tactical plan should not teach one defensive approach while evaluating players for another.
 
-**How to apply:** Change related settings together, restore them together, and keep those saved settings separate from read-only Suggestions comparisons. Mirroring the pitch must preserve players' actual left/right roles.
+**How to apply:** Group attacking and defensive styles in Tactical mode, keep the lineup view separate from the attacking/defending preview, and change the visible diagram as its style changes. Change related settings together, restore them together, and keep those saved settings separate from read-only Suggestions comparisons. Mirroring the pitch must preserve players' actual left/right roles.

@@ -1,6 +1,6 @@
 kind = "mobile"
 previewPath = "/soccer-lineup/"
-title = "Soccer Lineup Builder"
+title = "Pitch Control"
 description = "Pitch Control runs directly in browsers and shares its Expo code with a future Android app. Coaches manage independent teams, player ratings, and soccer lineups with local storage."
 version = "1.0.0"
 id = "artifacts/soccer-lineup"

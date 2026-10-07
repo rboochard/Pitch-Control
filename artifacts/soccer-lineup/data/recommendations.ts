@@ -1,4 +1,7 @@
-import { FORMATIONS, POSITION_OPTIONS, RATING_ATTRIBUTES, type Formation, type Player, type PositionCode } from './squad';
+import {
+  FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, POSITION_OPTIONS, RATING_ATTRIBUTES,
+  type Formation, type Player, type PositionCode,
+} from './squad';
 import { evaluateSuitability, type TacticalContext, type TacticalFit, type TacticalSettings } from './tactics';
 export { POSITION_WEIGHTS } from './tactics';
 const labels = Object.fromEntries(Object.values(RATING_ATTRIBUTES).flat().map(({ key, label }) => [key, label]));
@@ -100,7 +103,16 @@ export function suggestFormations(players: Player[], tactics?: TacticalSettings)
       coverage: evaluated.length ? evaluated.reduce((sum, fit) => sum + fit.coverage, 0) / evaluated.length : 0,
     };
   }).filter((result) => result.filled > 0);
-  return results.sort((a, b) => b.score - a.score || b.filled - a.filled);
+  const familyResults = new Map<string, typeof results[number]>();
+  for (const result of results) {
+    const family = formationFamilyFor(result.formation.id);
+    if (!family || !FORMATION_FAMILIES.some((item) => item.id === family.id && !item.legacy)) continue;
+    const current = familyResults.get(family.id);
+    if (!current || result.score > current.score || (result.score === current.score && result.filled > current.filled)) {
+      familyResults.set(family.id, result);
+    }
+  }
+  return [...familyResults.values()].sort((a, b) => b.score - a.score || b.filled - a.filled);
 }
 
 export function positionLabel(code: PositionCode): string {

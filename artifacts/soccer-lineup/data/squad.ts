@@ -246,6 +246,59 @@ export const FORMATIONS: Formation[] = [
   },
 ];
 
+export interface FormationFamily {
+  id: string;
+  label: string;
+  defaultId: string;
+  legacy?: boolean;
+  variations: { id: string; label: string }[];
+}
+
+/** Formation families separate the base shape from its tactical variation in selectors. */
+export const FORMATION_FAMILIES: FormationFamily[] = [
+  {
+    id: '4-3-3', label: '4-3-3', defaultId: '4-3-3',
+    variations: [
+      { id: '4-3-3', label: 'Flat' },
+      { id: '4-3-3-attack', label: 'Attack' },
+      { id: '4-3-3-holding', label: 'Holding' },
+    ],
+  },
+  {
+    id: '4-4-2', label: '4-4-2', defaultId: '4-4-2',
+    variations: [
+      { id: '4-4-2', label: 'Flat' },
+      { id: '4-4-2-diamond', label: 'Diamond / narrow' },
+    ],
+  },
+  {
+    id: '4-2-3-1', label: '4-2-3-1', defaultId: '4-2-3-1',
+    variations: [
+      { id: '4-2-3-1', label: 'Wide' },
+      { id: '4-2-3-1-narrow', label: 'Narrow' },
+    ],
+  },
+  { id: '3-5-2', label: '3-5-2', defaultId: '3-5-2', variations: [{ id: '3-5-2', label: 'Standard' }] },
+  { id: '3-4-3', label: '3-4-3', defaultId: '3-4-3', variations: [{ id: '3-4-3', label: 'Standard' }] },
+  { id: '5-3-2', label: '5-3-2', defaultId: '5-3-2', variations: [{ id: '5-3-2', label: 'Standard' }] },
+  { id: '5-4-1', label: '5-4-1', defaultId: '5-4-1', variations: [{ id: '5-4-1', label: 'Standard' }] },
+  {
+    id: '4-1-4-1', label: '4-1-4-1', defaultId: '4-1-4-1', legacy: true,
+    variations: [{ id: '4-1-4-1', label: 'Legacy' }],
+  },
+];
+
+export function formationFamilyFor(formationId: string): FormationFamily | undefined {
+  return FORMATION_FAMILIES.find((family) => family.variations.some((variation) => variation.id === formationId));
+}
+
+export function formationDisplayName(formationId: string): string {
+  const family = formationFamilyFor(formationId);
+  const variation = family?.variations.find((item) => item.id === formationId);
+  if (!family) return FORMATIONS.find((item) => item.id === formationId)?.name ?? formationId;
+  return family.variations.length === 1 ? family.label : `${family.label} · ${variation?.label ?? ''}`;
+}
+
 export const EMPTY_RATINGS: PlayerRatings = Object.fromEntries(
   Object.values(RATING_ATTRIBUTES).flat().map(({ key }) => [key, null]),
 ) as PlayerRatings;

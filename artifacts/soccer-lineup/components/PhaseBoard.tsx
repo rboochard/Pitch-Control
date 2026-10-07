@@ -4,31 +4,39 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
-import { ATTACK_STYLES, DEFENSE_STYLES, getPhasePositions, type PlayPhase, type PhasePosition } from '@/data/phases';
+import { getPhasePositions, type PlayPhase, type PhasePosition } from '@/data/phases';
 import { Jersey } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
+import { formationDisplayName } from '@/data/squad';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
-export function PhaseBoard({ phase }: { phase: PlayPhase }) {
+export function PhaseBoard({ phase, onPhaseChange }: {
+  phase: PlayPhase;
+  onPhaseChange: (phase: PlayPhase) => void;
+}) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { formation, phases, setPhases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
+  const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop);
   const name = (item: PhasePosition) => {
     const player = players.find((player) => player.id === assignments[item.slot.id]);
     return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
   };
-  const stylesForPhase = phase === 'attack' ? ATTACK_STYLES : DEFENSE_STYLES;
   return <View>
-    <View style={styles.options}>{stylesForPhase.map((item) => <Pressable key={item.id} accessibilityRole="button"
-      aria-pressed={phases[phase] === item.id} testID={`phase-style-${item.id}`}
-      onPress={() => setPhases(phase === 'attack' ? { ...phases, attack: item.id as typeof phases.attack } : { ...phases, defense: item.id as typeof phases.defense })}
-      style={[styles.option, { backgroundColor: phases[phase] === item.id ? colors.primary : colors.secondary }]}>
-      <Text style={[styles.optionText, { color: phases[phase] === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
+    <View style={styles.options}>{([
+      { id: 'attack' as const, label: `Attacking · ${phases.attack === 'wide' ? 'Wide' : phases.attack === 'counter' ? 'Quick counter' : 'Balanced'}` },
+      { id: 'defense' as const, label: `Defending · ${phases.defense === 'mid-block' ? 'Mid block' : phases.defense === 'low-block' ? 'Low block' : 'High press'}` },
+    ]).map((item) => <Pressable key={item.id} accessibilityRole="button" aria-pressed={phase === item.id}
+      accessibilityState={{ selected: phase === item.id }} testID={`tactical-preview-${item.id}`}
+      onPress={() => onPhaseChange(item.id)}
+      style={[styles.option, { backgroundColor: phase === item.id ? colors.primary : colors.secondary,
+        borderColor: phase === item.id ? colors.primary : colors.border }]}>
+      <Text style={[styles.optionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
     </Pressable>)}</View>
     <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {formation.name}. Tap a jersey for that player’s positioning guide.
+      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {formationDisplayName(formation.id)}. Tap a jersey for that player’s positioning guide.
     </Text>
     <View style={[styles.pitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]} testID={`phase-pitch-${phase}`}>
       <View pointerEvents="none" style={[styles.boundary, { borderColor: colors.pitchLine }]} />
@@ -62,7 +70,7 @@ export function PhaseBoard({ phase }: { phase: PlayPhase }) {
           <Jersey color={detail.slot.code === 'GK' ? kit.keeper : kit.outfield} number={players.find((player) => player.id === assignments[detail.slot.id])?.jerseyNumber || detail.slot.code} size={72} />
           <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(detail)}</Text>
           <Text style={[styles.copy, { color: colors.primary }]}>{detail.slot.code} · {positionLabel(detail.slot.code)}</Text>
-          <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.name} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {stylesForPhase.find((item) => item.id === phases[phase])?.label}</Text>
+          <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
           <Text style={[styles.instructions, { color: colors.foreground }]}>{detail.instruction}</Text>
           {tactics.invertedFullbacks && phase === 'defense' && ['LB', 'RB', 'LWB', 'RWB'].includes(detail.slot.code) &&
             <Text style={[styles.instructions, { color: colors.foreground }]}>After inverting in possession, recover to your flank when the team sets its defensive block.</Text>}
@@ -74,9 +82,9 @@ export function PhaseBoard({ phase }: { phase: PlayPhase }) {
 }
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 8 },
-  option: { paddingHorizontal: 11, paddingVertical: 10, borderRadius: 9 },
-  optionText: { fontSize: 12, fontWeight: '800' },
-  copy: { fontSize: 11, lineHeight: 17, marginVertical: 8 },
+  option: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 9, borderWidth: 1 },
+  optionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   pitch: { height: 540, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
   boundary: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderWidth: 1, borderRadius: 10, opacity: 0.5 },
   halfway: { position: 'absolute', height: 1, left: 8, right: 8, top: '50%', opacity: 0.5 },
@@ -87,6 +95,6 @@ const styles = StyleSheet.create({
   role: { fontSize: 9, fontWeight: '600', lineHeight: 12 },
   direction: { position: 'absolute', alignSelf: 'center', fontSize: 8, fontWeight: '800', opacity: 0.7 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  heading: { fontSize: 21, fontWeight: '800' },
-  instructions: { fontSize: 16, lineHeight: 25, marginVertical: 18 },
+  heading: { fontSize: TEXT_SIZE.page - 4, fontWeight: TEXT_WEIGHT.heavy },
+  instructions: { fontSize: TEXT_SIZE.body, lineHeight: 23, marginVertical: 18 },
 });

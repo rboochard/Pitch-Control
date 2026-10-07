@@ -1,56 +1,105 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { FormationSelector } from '@/components/FormationSelector';
 import { FORMATIONS } from '@/data/squad';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
+import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
-export function TacticalControls({ showFormation = true, model, onModelChange }: {
+export function TacticalControls({ showFormation = true, model, onModelChange, onEdit }: {
   showFormation?: boolean;
-  model?: { formationId: string; tactics: TacticalSettings };
-  onModelChange?: (model: { formationId: string; tactics: TacticalSettings }) => void;
+  model?: { formationId: string; tactics: TacticalSettings; phases?: PhaseSettings };
+  onModelChange?: (model: { formationId: string; tactics: TacticalSettings; phases: PhaseSettings }) => void;
+  onEdit?: (phase?: 'attack' | 'defense') => void;
 }) {
   const colors = useColors();
   const squad = useSquad();
   const formation = model ? FORMATIONS.find((item) => item.id === model.formationId) ?? squad.formation : squad.formation;
   const tactics = model?.tactics ?? squad.tactics;
-  const setFormation = (formationId: string) => model && onModelChange ? onModelChange({ ...model, formationId }) : squad.setFormation(formationId);
-  const setTactics = (next: TacticalSettings) => model && onModelChange ? onModelChange({ ...model, tactics: next }) : squad.setTactics(next);
+  const phases = model?.phases ?? squad.phases;
   const [open, setOpen] = useState(false);
-  const active = [tactics.highPressing && 'High pressing', tactics.invertedFullbacks && 'Inverted backs'].filter(Boolean).join(' · ') || 'Balanced';
+  const setFormation = (formationId: string) => {
+    if (model && onModelChange) onModelChange({ ...model, formationId, phases });
+    else squad.setFormation(formationId);
+  };
+  const setTactics = (next: TacticalSettings) => {
+    if (model && onModelChange) onModelChange({ ...model, tactics: next, phases });
+    else squad.setTactics(next);
+    onEdit?.();
+  };
+  const setPhases = (next: PhaseSettings, changedPhase: 'attack' | 'defense') => {
+    const nextTactics = { ...tactics, highPressing: next.defense === 'high-press' };
+    if (model && onModelChange) onModelChange({ ...model, tactics: nextTactics, phases: next });
+    else squad.setPhases(next);
+    onEdit?.(changedPhase);
+  };
+  const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
+  const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
+  const active = `${attackLabel} attack · ${defenseLabel}${tactics.invertedFullbacks ? ' · Inverted backs' : ''}`;
   return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} testID="tactical-controls-toggle" style={styles.row}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Tactical model</Text>
-        <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.name} · {active}</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>Tactical mode</Text>
+        <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.shape} · {active}</Text>
       </View>
       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
     </Pressable>
-    {open && <View style={{ gap: 10, marginTop: 10 }}>
-      {showFormation && <View style={styles.wrap}>{FORMATIONS.filter((item) => !item.legacy || item.id === formation.id).map((item) =>
-        <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Evaluate ${item.name}`} aria-pressed={formation.id === item.id}
-          onPress={() => setFormation(item.id)} testID={`model-formation-${item.id}`}
-          style={[styles.chip, { backgroundColor: formation.id === item.id ? colors.primary : colors.secondary }]}>
-          <Text style={[styles.chipText, { color: formation.id === item.id ? colors.primaryForeground : colors.foreground }]}>{item.name}</Text>
-        </Pressable>)}</View>}
-      <View style={styles.wrap}>{([
-        ['highPressing', 'High pressing'], ['invertedFullbacks', 'Inverted fullbacks'],
-      ] as const).map(([key, label]) => <Pressable key={key} accessibilityRole="checkbox" aria-checked={tactics[key]}
-        accessibilityLabel={label} onPress={() => setTactics({ ...tactics, [key]: !tactics[key] })}
-        testID={`tactic-${key}`} style={[styles.chip, { backgroundColor: tactics[key] ? colors.primary : colors.secondary }]}>
-        <Text style={[styles.chipText, { color: tactics[key] ? colors.primaryForeground : colors.foreground }]}>{tactics[key] ? '✓ ' : ''}{label}</Text>
-      </Pressable>)}</View>
-      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Pressing favors work rate, teamwork, decisions and technical execution over raw speed. Inverted full/wing backs prioritize midfield passing and control. {model ? 'Analysis only: these comparisons do not change your working or saved lineups. Set the tactical model in Lineup to use it for autofill and save it.' : 'These settings are part of this team’s working lineup; save or update a named lineup to keep them.'}</Text>
+    {open && <View style={styles.details}>
+      {showFormation && <FormationSelector formationId={formation.id} onChange={setFormation} testPrefix="model-formation" />}
+      <View style={[styles.group, { borderTopColor: colors.border }]}>
+        <Text style={[styles.groupTitle, { color: colors.foreground }]}>In possession · attacking shape</Text>
+        <View style={styles.wrap}>{ATTACK_STYLES.map((style) => {
+          const selected = phases.attack === style.id;
+          return <Pressable key={style.id} accessibilityRole="button"
+            accessibilityState={{ selected }} aria-pressed={selected}
+            accessibilityLabel={`Attacking style: ${style.label}`}
+            onPress={() => setPhases({ ...phases, attack: style.id }, 'attack')}
+            testID={`tactic-attack-${style.id}`} style={[
+              styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border },
+            ]}>
+            <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{style.label}</Text>
+          </Pressable>;
+        })}</View>
+      </View>
+      <View style={[styles.group, { borderTopColor: colors.border }]}>
+        <Text style={[styles.groupTitle, { color: colors.foreground }]}>Out of possession · defensive shape</Text>
+        <View style={styles.wrap}>{DEFENSE_STYLES.map((style) => {
+          const selected = phases.defense === style.id;
+          return <Pressable key={style.id} accessibilityRole="button"
+            accessibilityState={{ selected }} aria-pressed={selected}
+            accessibilityLabel={`Defensive style: ${style.label}`}
+            onPress={() => setPhases({ ...phases, defense: style.id }, 'defense')}
+            testID={`tactic-defense-${style.id}`} style={[
+              styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border },
+            ]}>
+            <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{style.label}</Text>
+          </Pressable>;
+        })}</View>
+      </View>
+      <Pressable accessibilityRole="checkbox" aria-checked={tactics.invertedFullbacks}
+        accessibilityLabel="Inverted fullbacks" onPress={() => setTactics({ ...tactics, invertedFullbacks: !tactics.invertedFullbacks })}
+        testID="tactic-invertedFullbacks" style={styles.principle}>
+        <Feather name={tactics.invertedFullbacks ? 'check-square' : 'square'} size={18} color={tactics.invertedFullbacks ? colors.primary : colors.mutedForeground} />
+        <Text style={[styles.chipText, { color: colors.foreground }]}>Inverted fullbacks</Text>
+        <Text style={[styles.copy, { color: colors.mutedForeground }]}>Inside in attack</Text>
+      </Pressable>
+      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Pressing raises work-rate and teamwork weights in player fit. Inverted fullbacks shift inside in the attacking shape and adjust role weights. {model ? 'Analysis only: these choices do not change the working lineup.' : 'Choose Tactics below to preview both phases. Save or update a named lineup to keep these settings.'}</Text>
     </View>}
   </View>;
 }
 const styles = StyleSheet.create({
-  card: { padding: 12, borderWidth: 1, borderRadius: 14, marginVertical: 10 },
+  card: { padding: 12, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  title: { fontSize: 15, fontWeight: '800' },
-  copy: { fontSize: 11, lineHeight: 17, marginTop: 3 },
+  title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
+  copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 3 },
+  details: { gap: 8, marginTop: 9 },
+  group: { borderTopWidth: 1, paddingTop: 9, gap: 7 },
+  groupTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 9 },
-  chipText: { fontSize: 11, fontWeight: '700' },
+  chip: { minHeight: 36, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
+  chipText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  principle: { flexDirection: 'row', alignItems: 'center', minHeight: 38, gap: 7 },
 });

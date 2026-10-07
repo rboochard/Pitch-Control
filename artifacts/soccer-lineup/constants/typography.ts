@@ -1,0 +1,17 @@
+/** Shared type scale for Pitch Control screens and menu controls. */
+export const TEXT_SIZE = {
+  caption: 11,
+  small: 12,
+  button: 13,
+  body: 14,
+  section: 16,
+  page: 26,
+} as const;
+
+export const TEXT_WEIGHT = {
+  normal: '400',
+  medium: '500',
+  semibold: '600',
+  bold: '700',
+  heavy: '800',
+} as const;

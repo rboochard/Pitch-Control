@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import type { LineupDisplay } from '@/data/lineupDisplay';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
 const OPTIONS: { key: keyof LineupDisplay; label: string }[] = [
   { key: 'firstName', label: 'First name / nickname' },
@@ -41,8 +42,8 @@ export function LineupDisplayControls() {
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 15, padding: 12, marginBottom: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 },
-  title: { fontSize: 13, fontWeight: '800' },
-  hint: { fontSize: 11, lineHeight: 17, marginTop: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  label: { fontSize: 13, fontWeight: '600' },
+  title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },
+  hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46 },
+  label: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
 });

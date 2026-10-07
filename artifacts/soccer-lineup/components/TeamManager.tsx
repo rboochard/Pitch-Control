@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
+import { formationDisplayName } from '@/data/squad';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 
@@ -81,7 +83,7 @@ export function TeamManager() {
                     {team.name}{team.id === activeTeamId ? ' · Open' : ''}
                   </Text>
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                    {team.players.length} players · {team.formationId}
+                    {team.players.length} players · {formationDisplayName(team.formationId)}
                   </Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${team.name}`}
@@ -107,8 +109,8 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 15, padding: 13, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
-  title: { fontSize: 13, fontWeight: '700' },
-  hint: { fontSize: 11, lineHeight: 16, marginTop: 3 },
+  title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   details: { gap: 10 },
   input: { flex: 1, height: 42, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 13 },
   save: { width: 42, height: 42, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

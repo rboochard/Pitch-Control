@@ -7,7 +7,7 @@ Default pitch labels to nickname, falling back to first name. Allow independent 
 
 **Why:** The user proposed first name or nickname as the default and requested show/hide options so the lineup could be simplified.
 
-**How to apply:** Apply display choices to all three pitch views, without deleting names or numbers from player records. Keep empty slots identifiable.
+**How to apply:** Keep display controls inside Lineup, and apply their choices to the lineup pitch and both tactical phase diagrams without deleting names or numbers from player records. Keep empty slots identifiable.
 
 Keep these presentation preferences device-wide rather than tied to teams or named lineup snapshots.
 

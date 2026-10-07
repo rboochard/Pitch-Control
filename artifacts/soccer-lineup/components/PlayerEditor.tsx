@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { useColors } from '@/hooks/useColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { OutlinedText } from '@/components/OutlinedText';
@@ -173,7 +174,7 @@ export function PlayerEditor({
     );
   };
 
-  const topInset = Platform.OS === 'web' ? 67 : insets.top;
+  const topInset = Platform.OS === 'web' ? 16 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
 
   return (
@@ -832,12 +833,12 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingHorizontal: 17, paddingTop: 22, gap: 14 },
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
-  pageTitle: { fontSize: 25, fontWeight: '700', letterSpacing: -0.5 },
-  subtitle: { fontSize: 13, marginTop: 5 },
+  pageTitle: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5 },
+  subtitle: { fontSize: TEXT_SIZE.body, marginTop: 5 },
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   card: { borderRadius: 19, borderWidth: 1, padding: 17 },
-  sectionTitle: { fontSize: 17, fontWeight: '800', letterSpacing: 0.3 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
   nameField: { flex: 1 },
   numberField: { flex: 0.56 },
