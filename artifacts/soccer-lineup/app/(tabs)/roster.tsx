@@ -1034,8 +1034,9 @@ const styles = StyleSheet.create({
   playerCard: {
     borderWidth: 1,
     borderRadius: 13,
-    padding: 9,
-    gap: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    gap: 4,
   },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
