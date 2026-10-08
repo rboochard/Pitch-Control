@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800' },
   hint: { fontSize: 12, lineHeight: 18 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  team: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', gap: 10, alignItems: 'center', padding: 14, marginBottom: 8 },
+  team: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 },
   teamName: { fontSize: 13, fontWeight: '700' },
-  action: { flex: 1, padding: 15, borderRadius: 12, alignItems: 'center' },
+  action: { flex: 1, minHeight: 44, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

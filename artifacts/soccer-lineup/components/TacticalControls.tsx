@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   group: { borderTopWidth: 1, paddingTop: 9, gap: 7 },
   groupTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { minHeight: 36, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
+  chip: { minHeight: 36, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   principle: { flexDirection: 'row', alignItems: 'center', minHeight: 38, gap: 7 },
 });

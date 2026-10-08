@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   shapeHeading: { marginTop: 4 },
   shapeOptions: { flexDirection: 'row', gap: 8 },
-  shapeOption: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8 },
+  shapeOption: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8 },
   shapeLabel: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46 },
   label: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },

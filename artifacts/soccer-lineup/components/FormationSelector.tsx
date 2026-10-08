@@ -98,7 +98,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
 const styles = StyleSheet.create({
   container: { gap: 6 },
   label: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  disclosure: { minHeight: 42, paddingHorizontal: 11, paddingVertical: 6, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  disclosure: { minHeight: 42, paddingHorizontal: 11, paddingVertical: 4, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   disclosureSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   chevron: { minWidth: 20, textAlign: 'center', fontSize: 18, fontWeight: TEXT_WEIGHT.bold },

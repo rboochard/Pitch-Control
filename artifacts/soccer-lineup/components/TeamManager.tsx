@@ -180,6 +180,6 @@ const styles = StyleSheet.create({
   ageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   input: { flex: 1, height: 42, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 13 },
   save: { width: 42, height: 42, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  teamRow: { borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 11 },
+  teamRow: { borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 7 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });

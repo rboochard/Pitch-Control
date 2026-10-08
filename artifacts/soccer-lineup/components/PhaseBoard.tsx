@@ -94,7 +94,7 @@ export function PhaseBoard({ phase, onPhaseChange }: {
 }
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, marginTop: 8 },
-  option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 },
+  option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   optionText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   pitch: { height: 540, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },

@@ -147,8 +147,8 @@ const styles = StyleSheet.create({
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   details: { gap: 10 },
   input: { borderWidth: 1, borderRadius: 10, height: 44, paddingHorizontal: 12, fontSize: 13 },
-  button: { flex: 1, minHeight: 42, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  button: { flex: 1, minHeight: 40, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   buttonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  savedRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingVertical: 10, gap: 8 },
+  savedRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingVertical: 8, gap: 8 },
   delete: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

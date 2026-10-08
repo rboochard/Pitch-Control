@@ -257,7 +257,7 @@ export default function LineupScreen() {
           {([{ id: 'lineup', label: 'Lineup' }, { id: 'tactics', label: 'Tactics' }] as const).map((mode) =>
             <Pressable key={mode.id} accessibilityRole="button" aria-pressed={pitchMode === mode.id}
               onPress={() => setPitchMode(mode.id)} testID={`pitch-mode-${mode.id}`}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9, borderWidth: 1, borderColor: pitchMode === mode.id ? colors.primary : colors.border, backgroundColor: pitchMode === mode.id ? colors.primary : colors.secondary }}>
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: pitchMode === mode.id ? colors.primary : colors.border, backgroundColor: pitchMode === mode.id ? colors.primary : colors.secondary }}>
               <Text style={{ fontSize: 14, fontWeight: '700', color: pitchMode === mode.id ? colors.primaryForeground : colors.foreground }}>{mode.label}</Text>
             </Pressable>)}
         </View>
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
   controlToolButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 50,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 9,
-    paddingVertical: 7,
+    paddingVertical: 4,
     borderRadius: 9,
   },
   shapeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
   },
   completeText: { fontSize: 11, fontWeight: '700' },
   autoButton: {
-    minHeight: 60,
+    minHeight: 52,
     borderRadius: 15,
     paddingHorizontal: 13,
     flexDirection: 'row',
@@ -856,7 +856,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    padding: 11,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
     borderRadius: 11,
     marginBottom: 9,
   },
@@ -864,14 +865,14 @@ const styles = StyleSheet.create({
   pickerList: { flexGrow: 0 },
   pickerListContent: { gap: 8, paddingBottom: 8 },
   pickerPlayer: {
-    minHeight: 58,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
     borderRadius: 13,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   pickerNumber: {
     width: 36,
