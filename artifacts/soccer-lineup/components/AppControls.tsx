@@ -63,9 +63,9 @@ function getButtonSpacingStyle(
   state: PressableStateCallbackType,
   vertical: number,
   horizontal: number,
-  textScale: number,
 ): StyleProp<ViewStyle> {
   const original = typeof style === 'function' ? style(state) : style;
+  if (vertical === 0 && horizontal === 0) return original;
 
   const flattened = StyleSheet.flatten(original);
   if (
@@ -83,39 +83,19 @@ function getButtonSpacingStyle(
   const baseHorizontal = numeric(base.paddingHorizontal ?? basePadding);
   const fixedWidth = base.width !== undefined;
 
-  if (vertical === 0 && horizontal === 0) {
-    const compactBaseHeight = Math.min(numeric(base.minHeight) || 40, 40);
-    const compactMinHeight = Math.max(36, Math.round(compactBaseHeight * textScale));
-    return [
-      original,
-      {
-        minHeight: compactMinHeight,
-        padding: 0,
-        paddingTop: 0,
-        paddingBottom: 0,
-        paddingLeft: 0,
-        paddingRight: 0,
-      },
-    ];
-  }
-
-  const scaledVertical = vertical * textScale;
-  const scaledHorizontal = horizontal * textScale;
-  const scaledMinHeight = Math.round(
-    (numeric(base.minHeight) || 40) * textScale + scaledVertical * 2,
-  );
-
   return [
     original,
     {
-      minHeight: scaledMinHeight,
-      paddingTop: numeric(base.paddingTop ?? baseVertical) * textScale + scaledVertical,
-      paddingBottom: numeric(base.paddingBottom ?? baseVertical) * textScale + scaledVertical,
+      ...(typeof base.minHeight === 'number'
+        ? { minHeight: base.minHeight + vertical * 2 }
+        : {}),
+      paddingTop: numeric(base.paddingTop ?? baseVertical) + vertical,
+      paddingBottom: numeric(base.paddingBottom ?? baseVertical) + vertical,
       ...(fixedWidth
         ? {}
         : {
-            paddingLeft: numeric(base.paddingLeft ?? baseHorizontal) * textScale + scaledHorizontal,
-            paddingRight: numeric(base.paddingRight ?? baseHorizontal) * textScale + scaledHorizontal,
+            paddingLeft: numeric(base.paddingLeft ?? baseHorizontal) + horizontal,
+            paddingRight: numeric(base.paddingRight ?? baseHorizontal) + horizontal,
           }),
     },
   ];
@@ -124,9 +104,7 @@ function getButtonSpacingStyle(
 export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
   ({ children, style, ...props }, ref) => {
     const spacing = useSquadButtonSpacing();
-    const textSize = useSquadTextSize();
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
-    const textScale = UI_TEXT_SIZE_OPTIONS.find((item) => item.id === textSize)?.scale ?? 1;
     const canExpand = !!option && typeof children !== 'function' && hasTextChild(children);
 
     const adjustedStyle = canExpand
@@ -136,7 +114,6 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
             state,
             option.extraVertical,
             option.extraHorizontal,
-            textScale,
           )
       : style;
 
