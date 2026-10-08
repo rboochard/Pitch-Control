@@ -29,6 +29,7 @@ import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
 import {
   DEFAULT_WEIGHT_PROFILE,
   normalizeTacticalWeightProfile,
+  TACTICAL_AGE_GROUPS,
   type TacticalWeightProfile,
   type TacticalAgeGroup,
 } from '@/data/weightProfiles';
@@ -131,6 +132,10 @@ function isPositionCode(value: unknown): value is PositionCode {
   );
 }
 
+function normalizeAgeGroup(value: unknown): TacticalAgeGroup | null {
+  return TACTICAL_AGE_GROUPS.find((ageGroup) => ageGroup === value) ?? null;
+}
+
 function normalizePlayer(value: unknown): Player | null {
   if (!value || typeof value !== 'object') return null;
   const player = value as Partial<Player>;
@@ -211,7 +216,7 @@ function normalizeSnapshot(
     tactics: current.tactics ?? { ...DEFAULT_TACTICS },
     phases: current.phases ?? { ...DEFAULT_PHASES },
     kit: normalizeKit(record.kit, upgradePalette),
-    ageGroup: modelProfile.ageGroup ?? record.ageGroup ?? null,
+    ageGroup: modelProfile.ageGroup ?? normalizeAgeGroup(record.ageGroup),
     modelProfile,
     savedLineups,
     activeLineupId,

@@ -15,6 +15,7 @@ export const AGE_WEIGHT_PROFILE_OPTIONS = [
   { id: '14U', label: '14U', description: 'Increase role detail and introduce stronger tactical demands.' },
   { id: '16U', label: '16U', description: 'Use more specialized positional and tactical weights.' },
   { id: '18U', label: '18U', description: 'Use the full senior-style position and formation model.' },
+  { id: '20U', label: '20U', description: 'Use the full competitive model for older players.' },
 ] as const satisfies readonly { id: TacticalAgeGroup; label: string; description: string }[];
 
 const AGE_PROFILE_RULES: Record<TacticalAgeGroup, {
@@ -31,6 +32,7 @@ const AGE_PROFILE_RULES: Record<TacticalAgeGroup, {
   '14U': { positionSpecificity: 0.85, tacticalSpecificity: 0.68, rawPhysicalEmphasis: 0.83, technicalBoost: 1.5, teamworkBoost: 1.2, movementBoost: 0.8 },
   '16U': { positionSpecificity: 0.93, tacticalSpecificity: 0.84, rawPhysicalEmphasis: 0.92, technicalBoost: 0.75, teamworkBoost: 0.8, movementBoost: 0.4 },
   '18U': { positionSpecificity: 1, tacticalSpecificity: 1, rawPhysicalEmphasis: 1, technicalBoost: 0, teamworkBoost: 0, movementBoost: 0 },
+  '20U': { positionSpecificity: 1, tacticalSpecificity: 1, rawPhysicalEmphasis: 1, technicalBoost: 0, teamworkBoost: 0, movementBoost: 0 },
 };
 
 const BROAD_TECHNICAL_SKILLS: (keyof AttributeWeights)[] = ['firstTouch', 'ballControl', 'shortPassing'];
@@ -112,7 +114,9 @@ function adaptModifierMap(
 ) {
   const result: typeof modifiers = {};
   for (const [position, adjustment] of Object.entries(modifiers) as [keyof typeof modifiers, WeightAdjustment][]) {
-    if (adjustment) result[position] = adaptAdjustment(adjustment, positions[position], tacticalSpecificity);
+    if (!adjustment) continue;
+    const adapted = adaptAdjustment(adjustment, positions[position], tacticalSpecificity);
+    if (Object.keys(adapted).length) result[position] = adapted;
   }
   return result;
 }

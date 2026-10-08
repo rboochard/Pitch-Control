@@ -208,9 +208,42 @@ assert.equal(normalizeTactics({ highPressing: 'yes', invertedFullbacks: true }).
 assert.equal(pruneSavedLineups([{ ...tacticsSaved, id: 'tactic', name: 'Press', updatedAt: '' }], players)[0].tactics.invertedFullbacks, true);
 console.log('PASS: formation variants, tactical modifiers, explanation weights, bounds, legacy migration, and saved tactics.');
 
-const { DEFAULT_WEIGHT_PROFILE, normalizeTacticalWeightProfile } = loadTypeScript('data/weightProfiles.ts');
+const {
+  DEFAULT_WEIGHT_PROFILE, TACTICAL_AGE_GROUPS,
+  normalizeTacticalWeightProfile, parseTacticalWeightProfile,
+} = loadTypeScript('data/weightProfiles.ts');
 const profileRoundTrip = normalizeTacticalWeightProfile(JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)));
 assert.deepEqual(JSON.parse(JSON.stringify(profileRoundTrip)), JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)));
+const {
+  AGE_WEIGHT_PROFILE_OPTIONS, AGE_WEIGHT_PROFILES, getAgeWeightProfile,
+} = loadTypeScript('data/ageWeightProfiles.ts');
+assert.equal(AGE_WEIGHT_PROFILE_OPTIONS.map((option) => option.id).join(','), TACTICAL_AGE_GROUPS.join(','));
+assert.equal(new Set(Object.values(AGE_WEIGHT_PROFILES).map((profile) => profile.modelVersion)).size, TACTICAL_AGE_GROUPS.length,
+  'every age preset has its own versioned JSON profile');
+for (const ageGroup of TACTICAL_AGE_GROUPS) {
+  const profile = getAgeWeightProfile(ageGroup);
+  assert.equal(profile.ageGroup, ageGroup);
+  assert.equal(profile.name, `${ageGroup} Developmental`);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(parseTacticalWeightProfile(JSON.stringify(profile)))),
+    JSON.parse(JSON.stringify(profile)),
+    `${ageGroup} preset exports and validates as JSON`,
+  );
+}
+assert.ok(
+  getDynamicWeights('CM', { modelProfile: getAgeWeightProfile('8U') }).weights.firstTouch >
+    (getDynamicWeights('CM', { modelProfile: getAgeWeightProfile('18U') }).weights.firstTouch ?? 0),
+  'younger profiles emphasize broad fundamentals over role specialization',
+);
+assert.ok(
+  getDynamicWeights('CDM', { formationId: '4-3-3-holding', modelProfile: getAgeWeightProfile('8U') }).weights.decisions <
+    getDynamicWeights('CDM', { formationId: '4-3-3-holding', modelProfile: getAgeWeightProfile('18U') }).weights.decisions,
+  'formation-specific weights increase with the selected age profile',
+);
+assert.throws(
+  () => normalizeTacticalWeightProfile({ ...DEFAULT_WEIGHT_PROFILE, ageGroup: '9U' }),
+  /Unsupported profile age group/,
+);
 const customProfileData = JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE));
 customProfileData.name = 'Local custom profile';
 customProfileData.modelVersion = '2.1';

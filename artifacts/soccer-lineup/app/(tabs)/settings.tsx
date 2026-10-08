@@ -9,6 +9,7 @@ import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
+import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 
 function stableJson(value: unknown): string {
@@ -71,12 +72,12 @@ export default function SettingsScreen() {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
 
-  const exportModelProfile = async () => {
+  const exportModelProfile = async (profileToExport: TacticalWeightProfile = modelProfile) => {
     setProfileBusy('export');
     setProfileNotice(null);
     try {
-      const json = JSON.stringify(modelProfile, null, 2);
-      const safeName = modelProfile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tactical-weights';
+      const json = JSON.stringify(profileToExport, null, 2);
+      const safeName = profileToExport.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tactical-weights';
       const filename = `${safeName}.json`;
       if (Platform.OS === 'web') {
         const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
@@ -102,7 +103,7 @@ export default function SettingsScreen() {
           UTI: 'public.json',
         });
       }
-      setProfileNotice({ kind: 'success', text: `${modelProfile.name} exported as JSON.` });
+      setProfileNotice({ kind: 'success', text: `${profileToExport.name} exported as JSON.` });
     } catch (error) {
       setProfileNotice({
         kind: 'error',
@@ -196,7 +197,7 @@ export default function SettingsScreen() {
           <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
           <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            Appearance and field preferences.
+            Appearance, field, and team scoring preferences.
           </Text>
         </View>
       </View>
@@ -308,15 +309,15 @@ export default function SettingsScreen() {
         testID="tactical-weight-settings"
       >
         <Text style={[styles.description, { color: colors.mutedForeground }]}>
-          Active profile: {modelProfile.name} · v{modelProfile.modelVersion}. This scoring model applies across all teams; rosters and lineups stay separate.
+          Active profile: {modelProfile.name} · v{modelProfile.modelVersion}. Scoring profiles are saved separately with each team.
         </Text>
         <Text style={[styles.description, { color: colors.mutedForeground }]}>
-          Export a versioned JSON backup, import a file, or check a public HTTPS JSON URL. Remote hosts must allow browser requests. Nothing changes until you apply a validated profile.
+          Export the current profile, import a file, or check a public HTTPS JSON URL. Remote hosts must allow browser requests. Imported profiles apply to this team only.
         </Text>
         <View style={styles.profileActions}>
           <Pressable
             accessibilityRole="button"
-            onPress={exportModelProfile}
+            onPress={() => exportModelProfile()}
             disabled={!!profileBusy}
             style={[styles.profileButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: profileBusy ? 0.6 : 1 }]}
             testID="export-weight-profile"
@@ -336,6 +337,39 @@ export default function SettingsScreen() {
               {profileBusy === 'import' ? 'Opening…' : 'Import JSON'}
             </Text>
           </Pressable>
+        </View>
+        <View style={[styles.ageProfiles, { borderColor: colors.border }]} testID="age-profile-exports">
+          <View>
+            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Age-range JSON files</Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              Export a versioned preset for each age group. These are coach-adjustable starting points, not validated performance predictions.
+            </Text>
+          </View>
+          {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => (
+            <View key={option.id} style={[styles.ageProfileRow, { borderTopColor: colors.border }]}>
+              <View style={styles.settingCopy}>
+                <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>
+                <Text style={[styles.description, { color: colors.mutedForeground }]}>{option.description}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Export ${option.label} weight profile JSON`}
+                onPress={() => exportModelProfile(getAgeWeightProfile(option.id))}
+                disabled={!!profileBusy}
+                style={[
+                  styles.profileButton,
+                  {
+                    backgroundColor: colors.secondary,
+                    borderColor: colors.border,
+                    opacity: profileBusy ? 0.6 : 1,
+                  },
+                ]}
+                testID={`export-age-profile-${option.id}`}
+              >
+                <Text style={[styles.profileButtonText, { color: colors.foreground }]}>Export JSON</Text>
+              </Pressable>
+            </View>
+          ))}
         </View>
         <View style={styles.remoteProfile}>
           <TextInput
@@ -377,7 +411,7 @@ export default function SettingsScreen() {
               {pendingProfile.name} · v{pendingProfile.modelVersion}
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Includes weights for {Object.keys(pendingProfile.positions).length} positions and {Object.keys(pendingProfile.formationModifiers).length} formation variants. Applying replaces the active scoring model for every team; players and saved lineups are not changed.
+              Includes weights for {Object.keys(pendingProfile.positions).length} positions and {Object.keys(pendingProfile.formationModifiers).length} formation variants. Applying changes scoring for {activeTeam?.name ?? 'the current team'} only; player ratings and saved lineups are not changed.
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
               {profileDiff && profileDiff.changedPositions + profileDiff.changedFormations + profileDiff.changedTactics === 0
@@ -482,6 +516,8 @@ const styles = StyleSheet.create({
   profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   profileButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   remoteProfile: { gap: 8 },
+  ageProfiles: { borderTopWidth: 1, paddingTop: 12, gap: 8 },
+  ageProfileRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 8 },
   urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },
   remoteButton: { alignSelf: 'flex-start' },
   profileNotice: { fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.semibold },

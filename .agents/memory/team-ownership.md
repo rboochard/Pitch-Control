@@ -17,6 +17,12 @@ Jersey colors belong to the team, not to an individual named lineup.
 
 **How to apply:** Team switches restore that team's kit; lineup switches retain the current team's kit. New kit controls must not accidentally change other teams' colors.
 
+Tactical position and formation scoring profiles, including the selected youth age range, belong to each team.
+
+**Why:** The user asked to choose an age range and apply its position/formation weights to a team.
+
+**How to apply:** Switching teams restores that team's profile. Applying an imported or age-based profile must not change other teams' scoring or their saved lineups.
+
 Keep named lineup snapshots separate from the automatically persisted working draft. Update a named snapshot only when the user explicitly saves or updates it.
 
 **Why:** Preparing an alternative formation should not silently overwrite the lineup the coach intended to keep.

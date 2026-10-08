@@ -2,7 +2,7 @@ import type { AttributeKey, PositionCode } from './squad';
 
 export const WEIGHT_PROFILE_FORMAT = 'pitch-control-weight-profile';
 export const WEIGHT_PROFILE_SCHEMA_VERSION = 1;
-export const TACTICAL_AGE_GROUPS = ['8U', '10U', '12U', '14U', '16U', '18U'] as const;
+export const TACTICAL_AGE_GROUPS = ['8U', '10U', '12U', '14U', '16U', '18U', '20U'] as const;
 export type TacticalAgeGroup = (typeof TACTICAL_AGE_GROUPS)[number];
 
 export type AttributeWeights = Partial<Record<AttributeKey, number>>;
