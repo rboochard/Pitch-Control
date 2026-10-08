@@ -39,6 +39,14 @@ import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phas
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
+import {
+  DEFAULT_APP_BUTTON_SPACING,
+  DEFAULT_APP_TEXT_SIZE,
+  normalizeAppButtonSpacing,
+  normalizeAppTextSize,
+  type AppButtonSpacing,
+  type AppTextSize,
+} from '@/constants/uiPreferences';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -67,6 +75,8 @@ interface SquadData extends SquadSnapshot {
   lineupDisplay: LineupDisplay;
   rosterDisplay: RosterDisplay;
   modelProfile: TacticalWeightProfile;
+  textSize: AppTextSize;
+  buttonSpacing: AppButtonSpacing;
 }
 interface SquadContextValue extends SquadData {
   ready: boolean;
@@ -88,6 +98,8 @@ interface SquadContextValue extends SquadData {
   setKeeperAtTop: (keeperAtTop: boolean) => void;
   setDarkMode: (darkMode: boolean) => void;
   setColorTheme: (colorTheme: ColorThemeId) => void;
+  setTextSize: (textSize: AppTextSize) => void;
+  setButtonSpacing: (spacing: AppButtonSpacing) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveTeam: (name: string, empty?: boolean) => string | null;
@@ -122,6 +134,8 @@ const INITIAL_DATA: SquadData = {
   lineupDisplay: { ...DEFAULT_LINEUP_DISPLAY },
   rosterDisplay: DEFAULT_ROSTER_DISPLAY,
   modelProfile: DEFAULT_WEIGHT_PROFILE,
+  textSize: DEFAULT_APP_TEXT_SIZE,
+  buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
 
@@ -317,6 +331,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
           rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
           modelProfile: snapshot.modelProfile,
+          textSize: normalizeAppTextSize(saved.textSize),
+          buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
         });
       })
       .catch(() => {
@@ -486,6 +502,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const setColorTheme = (colorTheme: ColorThemeId) => {
     beginEdit();
     setData((previous) => ({ ...previous, colorTheme: normalizeColorTheme(colorTheme) }));
+  };
+  const setTextSize = (textSize: AppTextSize) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, textSize: normalizeAppTextSize(textSize) }));
+  };
+  const setButtonSpacing = (buttonSpacing: AppButtonSpacing) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      buttonSpacing: normalizeAppButtonSpacing(buttonSpacing),
+    }));
   };
   const setModelProfile = (profile: TacticalWeightProfile) => {
     const normalizedProfile = normalizeTacticalWeightProfile(profile);
@@ -691,6 +718,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setKeeperAtTop,
       setDarkMode,
       setColorTheme,
+      setTextSize,
+      setButtonSpacing,
       setAgeGroup,
       setModelProfile,
       saveTeam,
@@ -718,4 +747,12 @@ export function useSquadDarkMode() {
 
 export function useSquadColorTheme() {
   return useContext(SquadContext)?.colorTheme;
+}
+
+export function useSquadTextSize() {
+  return useContext(SquadContext)?.textSize ?? DEFAULT_APP_TEXT_SIZE;
+}
+
+export function useSquadButtonSpacing() {
+  return useContext(SquadContext)?.buttonSpacing ?? DEFAULT_APP_BUTTON_SPACING;
 }

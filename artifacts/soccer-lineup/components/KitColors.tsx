@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { KIT_PALETTE } from '@/data/kit';

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import type { LineupDisplay } from '@/data/lineupDisplay';

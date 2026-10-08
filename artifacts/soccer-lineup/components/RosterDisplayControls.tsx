@@ -1,6 +1,7 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { ROSTER_RATING_GROUPS, type RosterDisplay } from '@/data/rosterDisplay';
 import { CATEGORY_LABELS, type RatingCategory } from '@/data/squad';

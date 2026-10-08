@@ -2,7 +2,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, Platform } from 'react-native';
+import { ScrollView, StyleSheet, Switch, TextInput, View, Platform } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
@@ -11,6 +12,7 @@ import { useSquad } from '@/store/SquadContext';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
+import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -49,6 +51,10 @@ export default function SettingsScreen() {
     setDarkMode,
     colorTheme,
     setColorTheme,
+    textSize,
+    setTextSize,
+    buttonSpacing,
+    setButtonSpacing,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -68,6 +74,8 @@ export default function SettingsScreen() {
   });
   const profileDiff = pendingProfile ? compareProfiles(modelProfile, pendingProfile) : null;
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
+  const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
+  const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
@@ -270,6 +278,34 @@ export default function SettingsScreen() {
             })}
           </View>
         </View>
+        <PreferenceOptions
+          title="Text size"
+          description="Adjust text throughout the app."
+          selected={textSize}
+          options={UI_TEXT_SIZE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setTextSize}
+          testID="text-size"
+        />
+        <PreferenceOptions
+          title="Button spacing"
+          description="Add more room around button labels across the app."
+          selected={buttonSpacing}
+          options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setButtonSpacing}
+          testID="button-spacing"
+        />
+        <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
+            Preview · {textSizeLabel} text · {buttonSpacingLabel} buttons
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.preferencePreviewButton, { backgroundColor: colors.primary }]}
+            testID="button-size-preview"
+          >
+            <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Button preview</Text>
+          </Pressable>
+        </View>
       </SettingsSection>
 
       <SettingsSection
@@ -447,6 +483,59 @@ export default function SettingsScreen() {
   );
 }
 
+function PreferenceOptions<T extends string>({
+  title,
+  description,
+  selected,
+  options,
+  onChange,
+  testID,
+}: {
+  title: string;
+  description: string;
+  selected: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+  testID: string;
+}) {
+  const colors = useColors();
+  return (
+    <View style={styles.preferenceBlock} testID={`${testID}-setting`}>
+      <View>
+        <Text style={[styles.settingTitle, { color: colors.foreground }]}>{title}</Text>
+        <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
+      </View>
+      <View style={styles.preferenceChoices}>
+        {options.map((option) => {
+          const isSelected = option.value === selected;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityLabel={`${title}: ${option.label}`}
+              accessibilityState={{ selected: isSelected }}
+              aria-pressed={isSelected}
+              onPress={() => onChange(option.value)}
+              style={[
+                styles.preferenceOption,
+                {
+                  backgroundColor: isSelected ? colors.primary : colors.secondary,
+                  borderColor: isSelected ? colors.primary : colors.border,
+                },
+              ]}
+              testID={`${testID}-${option.value}`}
+            >
+              <Text style={[styles.preferenceOptionText, { color: isSelected ? colors.primaryForeground : colors.foreground }]}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function SettingsSection({
   title,
   summary,
@@ -505,6 +594,13 @@ const styles = StyleSheet.create({
   themeSwatches: { flexDirection: 'row', gap: 5 },
   themeSwatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  preferenceBlock: { gap: 8 },
+  preferenceChoices: { flexDirection: 'row', gap: 7 },
+  preferenceOption: { flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: 10 },
+  preferenceOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
+  preferencePreviewText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  preferencePreviewButton: { minHeight: 38, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 10 },
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   settingCopy: { flex: 1, gap: 4 },
