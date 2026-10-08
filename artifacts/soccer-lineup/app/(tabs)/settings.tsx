@@ -2,8 +2,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, TextInput, View, Platform } from 'react-native';
-import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
@@ -287,8 +287,8 @@ export default function SettingsScreen() {
           testID="text-size"
         />
         <PreferenceOptions
-          title="Button spacing"
-          description="Add more room around button labels across the app."
+          title="Button size"
+          description="Choose how much space surrounds button labels throughout the app."
           selected={buttonSpacing}
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}

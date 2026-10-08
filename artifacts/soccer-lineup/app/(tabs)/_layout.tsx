@@ -4,10 +4,14 @@ import { Platform } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { useSquadTextSize } from '@/store/SquadContext';
 
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const textSize = useSquadTextSize();
+  const textScale = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1;
   const isWeb = Platform.OS === 'web';
   return (
     <Tabs
@@ -17,8 +21,8 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarShowLabel: true,
         tabBarLabelStyle: {
-          fontSize: 12,
-          lineHeight: 18,
+          fontSize: Math.round(12 * textScale),
+          lineHeight: Math.round(18 * textScale),
           fontWeight: '700',
           marginTop: 3,
         },
