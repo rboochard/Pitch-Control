@@ -33,10 +33,35 @@ const {
 } = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
 const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
+const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
+const pickerPlayers = [
+  { id: 'starter', score: 99 },
+  { id: 'bench-low', score: 55 },
+  { id: 'bench-high', score: 82 },
+  { id: 'other-starter', score: 70 },
+];
+const pickerAssignments = { forward: 'starter', midfield: 'other-starter' };
+const pickerSlots = ['forward', 'midfield'];
+const sortedPickerPlayers = sortBenchPlayersFirst(
+  pickerPlayers,
+  pickerSlots,
+  pickerAssignments,
+  (a, b) => b.score - a.score,
+);
+assert.equal(
+  sortedPickerPlayers.map((player) => player.id).join(','),
+  'bench-high,bench-low,starter,other-starter',
+  'bench players come before assigned players while preserving suitability ranking within each group',
+);
+assert.deepEqual(
+  pickerPlayers.map((player) => player.id),
+  ['starter', 'bench-low', 'bench-high', 'other-starter'],
+  'sorting the picker does not mutate the roster order',
+);
 const draft = {
   formationId: formation.id, keeperAtTop: true,
   assignments: { [slots[0]]: 'a', [slots[1]]: 'b' },

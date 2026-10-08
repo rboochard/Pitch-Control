@@ -29,6 +29,7 @@ import { PhaseBoard } from '@/components/PhaseBoard';
 import { PlayerMarker } from '@/components/KitColors';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { lineupPlayerName } from '@/data/lineupDisplay';
+import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
@@ -86,15 +87,16 @@ export default function LineupScreen() {
 
   const availablePlayers = useMemo(() => {
     if (!selectedSlot) return [];
-    return players
-      .filter((player) => selectedSlot.code !== 'GK' || player.goalkeeper)
-      .sort(
-        (a, b) =>
-          getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) -
-            getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) ||
-          displayName(a).localeCompare(displayName(b)),
-      );
-  }, [players, selectedSlot, formation.id, tactics, modelProfile]);
+    return sortBenchPlayersFirst(
+      players.filter((player) => selectedSlot.code !== 'GK' || player.goalkeeper),
+      slots.map((slot) => slot.id),
+      assignments,
+      (a, b) =>
+        getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) -
+          getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) ||
+        displayName(a).localeCompare(displayName(b)),
+    );
+  }, [players, selectedSlot, formation.id, tactics, modelProfile, slots, assignments]);
 
   const choosePlayer = (playerId: string | null) => {
     if (!selectedSlot) return;
@@ -472,7 +474,7 @@ function PlayerPicker({
                 {slot ? `Play ${slot.code}` : 'Choose player'}
               </Text>
               <Text style={[styles.pickerSubtitle, { color: colors.mutedForeground }]}>
-                Best positional fit appears first.
+                Bench players first; best positional fit within each group.
               </Text>
             </View>
             <Pressable

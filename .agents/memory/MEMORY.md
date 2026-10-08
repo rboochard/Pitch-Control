@@ -8,3 +8,4 @@
 - [Phase-positioning guides](phase-positioning.md) — teach attacking/defending reference zones without changing assignments; saved styles and tactical scoring must stay consistent.
 - [Lineup presentation](lineup-presentation.md) — first name/nickname by default, optional player labels across pitch views, darker jersey and attribute colors.
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
+- [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.
