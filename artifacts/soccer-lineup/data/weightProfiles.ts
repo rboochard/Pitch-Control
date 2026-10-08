@@ -2,6 +2,8 @@ import type { AttributeKey, PositionCode } from './squad';
 
 export const WEIGHT_PROFILE_FORMAT = 'pitch-control-weight-profile';
 export const WEIGHT_PROFILE_SCHEMA_VERSION = 1;
+export const TACTICAL_AGE_GROUPS = ['8U', '10U', '12U', '14U', '16U', '18U'] as const;
+export type TacticalAgeGroup = (typeof TACTICAL_AGE_GROUPS)[number];
 
 export type AttributeWeights = Partial<Record<AttributeKey, number>>;
 
@@ -16,6 +18,7 @@ export interface TacticalWeightProfile {
   schemaVersion: typeof WEIGHT_PROFILE_SCHEMA_VERSION;
   name: string;
   modelVersion: string;
+  ageGroup?: TacticalAgeGroup;
   positions: Record<PositionCode, AttributeWeights>;
   formationModifiers: Record<string, Partial<Record<PositionCode, WeightAdjustment>>>;
   tacticalModifiers: {
@@ -236,6 +239,9 @@ export function normalizeTacticalWeightProfile(value: unknown): TacticalWeightPr
   if (typeof value.modelVersion !== 'string' || !value.modelVersion.trim() || value.modelVersion.length > 40) {
     throw new Error('The profile needs a model version of 1–40 characters.');
   }
+  if (value.ageGroup !== undefined && !TACTICAL_AGE_GROUPS.includes(value.ageGroup as TacticalAgeGroup)) {
+    throw new Error(`Unsupported profile age group: ${String(value.ageGroup)}.`);
+  }
   if (!isRecord(value.positions)) throw new Error('The profile is missing its position weights.');
   const unknownPositions = Object.keys(value.positions).filter((code) => !positionCodes.has(code));
   if (unknownPositions.length) throw new Error(`The profile contains an unknown position: ${unknownPositions.join(', ')}.`);
@@ -274,6 +280,7 @@ export function normalizeTacticalWeightProfile(value: unknown): TacticalWeightPr
     schemaVersion: WEIGHT_PROFILE_SCHEMA_VERSION,
     name: value.name.trim(),
     modelVersion: value.modelVersion.trim(),
+    ...(value.ageGroup ? { ageGroup: value.ageGroup as TacticalAgeGroup } : {}),
     positions,
     formationModifiers,
     tacticalModifiers,

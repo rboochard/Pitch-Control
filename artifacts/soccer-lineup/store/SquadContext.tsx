@@ -30,7 +30,9 @@ import {
   DEFAULT_WEIGHT_PROFILE,
   normalizeTacticalWeightProfile,
   type TacticalWeightProfile,
+  type TacticalAgeGroup,
 } from '@/data/weightProfiles';
+import { getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
@@ -42,6 +44,8 @@ interface SquadSnapshot extends LineupState {
   tactics: TacticalSettings;
   phases: PhaseSettings;
   kit: KitColors;
+  ageGroup: TacticalAgeGroup | null;
+  modelProfile: TacticalWeightProfile;
   players: Player[];
   savedLineups: SavedLineup[];
   activeLineupId: string | null;
@@ -56,6 +60,7 @@ interface SquadData extends SquadSnapshot {
   activeTeamId: string | null;
   darkMode: boolean;
   colorTheme: ColorThemeId;
+  ageGroup: TacticalAgeGroup | null;
   appearanceVersion: number;
   kitPaletteVersion: number;
   lineupDisplay: LineupDisplay;
@@ -82,6 +87,7 @@ interface SquadContextValue extends SquadData {
   setKeeperAtTop: (keeperAtTop: boolean) => void;
   setDarkMode: (darkMode: boolean) => void;
   setColorTheme: (colorTheme: ColorThemeId) => void;
+  setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveTeam: (name: string, empty?: boolean) => string | null;
   loadTeam: (teamId: string) => void;
@@ -101,6 +107,7 @@ const INITIAL_DATA: SquadData = {
   tactics: { ...DEFAULT_TACTICS },
   phases: { ...DEFAULT_PHASES },
   kit: { ...DEFAULT_KIT },
+  ageGroup: null,
   assignments: {},
   keeperAtTop: false,
   savedTeams: [],
@@ -175,9 +182,21 @@ function normalizePlayer(value: unknown): Player | null {
   });
 }
 
-function normalizeSnapshot(value: unknown, upgradePalette = false): SquadSnapshot | null {
+function normalizeSnapshot(
+  value: unknown,
+  upgradePalette = false,
+  fallbackProfile: TacticalWeightProfile = DEFAULT_WEIGHT_PROFILE,
+): SquadSnapshot | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Partial<SquadSnapshot>;
+  let modelProfile = fallbackProfile;
+  if (record.modelProfile !== undefined) {
+    try {
+      modelProfile = normalizeTacticalWeightProfile(record.modelProfile);
+    } catch {
+      modelProfile = fallbackProfile;
+    }
+  }
   const players = Array.isArray(record.players)
     ? record.players.map(normalizePlayer).filter((player): player is Player => player !== null)
     : [];
@@ -192,15 +211,21 @@ function normalizeSnapshot(value: unknown, upgradePalette = false): SquadSnapsho
     tactics: current.tactics ?? { ...DEFAULT_TACTICS },
     phases: current.phases ?? { ...DEFAULT_PHASES },
     kit: normalizeKit(record.kit, upgradePalette),
+    ageGroup: modelProfile.ageGroup ?? record.ageGroup ?? null,
+    modelProfile,
     savedLineups,
     activeLineupId,
   };
 }
 
-function normalizeSavedTeam(value: unknown, upgradePalette = false): SavedTeam | null {
+function normalizeSavedTeam(
+  value: unknown,
+  upgradePalette = false,
+  fallbackProfile: TacticalWeightProfile = DEFAULT_WEIGHT_PROFILE,
+): SavedTeam | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Partial<SavedTeam>;
-  const snapshot = normalizeSnapshot(record, upgradePalette);
+  const snapshot = normalizeSnapshot(record, upgradePalette, fallbackProfile);
   if (!snapshot || typeof record.id !== 'string' || !record.id || typeof record.name !== 'string') {
     return null;
   }
@@ -231,9 +256,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         }
         const saved = JSON.parse(raw) as Record<string, unknown>;
         const upgradePalette = saved.kitPaletteVersion !== 1;
+        let legacyModelProfile = DEFAULT_WEIGHT_PROFILE;
+        if (saved.modelProfile !== undefined) {
+          try {
+            legacyModelProfile = normalizeTacticalWeightProfile(saved.modelProfile);
+          } catch {
+            // Preserve the built-in scoring model when an old profile is invalid.
+          }
+        }
         const normalizedTeams = Array.isArray(saved.savedTeams)
           ? saved.savedTeams
-              .map((team) => normalizeSavedTeam(team, upgradePalette))
+              .map((team) => normalizeSavedTeam(team, upgradePalette, legacyModelProfile))
               .filter((team): team is SavedTeam => team !== null)
           : [];
         const seenTeamIds = new Set<string>();
@@ -248,12 +281,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ? saved.activeTeamId
             : null;
         const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
-        const snapshot = normalizeSnapshot(activeTeam ?? saved, upgradePalette) ?? {
+        const snapshot = normalizeSnapshot(activeTeam ?? saved, upgradePalette, legacyModelProfile) ?? {
           players: [],
           formationId: INITIAL_DATA.formationId,
           tactics: { ...DEFAULT_TACTICS },
           phases: { ...DEFAULT_PHASES },
           kit: { ...DEFAULT_KIT },
+          ageGroup: null,
+          modelProfile: DEFAULT_WEIGHT_PROFILE,
           assignments: {},
           keeperAtTop: INITIAL_DATA.keeperAtTop,
           savedLineups: [],
@@ -264,14 +299,6 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const darkMode = saved.appearanceVersion === 1 && typeof saved.darkMode === 'boolean'
           ? saved.darkMode
           : true;
-        let modelProfile = DEFAULT_WEIGHT_PROFILE;
-        if (saved.modelProfile !== undefined) {
-          try {
-            modelProfile = normalizeTacticalWeightProfile(saved.modelProfile);
-          } catch {
-            // If the saved profile is malformed, keep the built-in scoring model usable.
-          }
-        }
         if (Platform.OS !== 'web') Appearance.setColorScheme(darkMode ? 'dark' : 'light');
         setData({
           ...snapshot,
@@ -280,10 +307,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           darkMode,
           colorTheme: normalizeColorTheme(saved.colorTheme),
           appearanceVersion: 1,
+          ageGroup: snapshot.ageGroup,
           kitPaletteVersion: 1,
           lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
           rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
-          modelProfile,
+          modelProfile: snapshot.modelProfile,
         });
       })
       .catch(() => {
@@ -323,6 +351,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     tactics: { ...source.tactics },
     phases: { ...source.phases },
     kit: { ...source.kit },
+    ageGroup: source.ageGroup,
+    modelProfile: source.modelProfile,
     assignments: source.assignments,
     keeperAtTop: source.keeperAtTop,
     savedLineups: source.savedLineups,
@@ -453,8 +483,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({ ...previous, colorTheme: normalizeColorTheme(colorTheme) }));
   };
   const setModelProfile = (profile: TacticalWeightProfile) => {
-    beginEdit();
-    setData((previous) => ({ ...previous, modelProfile: profile }));
+    const normalizedProfile = normalizeTacticalWeightProfile(profile);
+    updateSquad((previous) => ({
+      ...previous,
+      ageGroup: normalizedProfile.ageGroup ?? null,
+      modelProfile: normalizedProfile,
+    }));
+  };
+  const setAgeGroup = (ageGroup: TacticalAgeGroup | null) => {
+    const modelProfile = ageGroup ? getAgeWeightProfile(ageGroup) : DEFAULT_WEIGHT_PROFILE;
+    updateSquad((previous) => ({ ...previous, ageGroup, modelProfile }));
   };
 
   const saveLineup = (rawName: string, lineupId?: string): string | null => {
@@ -518,6 +556,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           ? {
               players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
               phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
+              ageGroup: previous.ageGroup, modelProfile: previous.modelProfile,
               savedLineups: [], activeLineupId: null,
             }
           : snapshotOf(previous)),
@@ -647,6 +686,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setKeeperAtTop,
       setDarkMode,
       setColorTheme,
+      setAgeGroup,
       setModelProfile,
       saveTeam,
       loadTeam,
