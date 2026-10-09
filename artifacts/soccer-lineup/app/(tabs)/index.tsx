@@ -306,14 +306,7 @@ export default function LineupScreen() {
               {' '}Tap a position to choose a player.
             </Text>
           </View>
-        ) : (
-          <View style={[styles.completeHint, { backgroundColor: colors.accent }]}>
-            <Feather name="check-circle" size={16} color={colors.accentForeground} />
-            <Text style={[styles.completeText, { color: colors.accentForeground }]}>
-              All eleven positions are filled.
-            </Text>
-          </View>
-        )}
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
@@ -328,8 +321,8 @@ export default function LineupScreen() {
           ]}
           testID="auto-fill-lineup"
         >
-          <View style={[styles.autoIcon, { backgroundColor: colors.lime }]}>
-            <Feather name="zap" size={17} color={colors.accentForeground} />
+          <View style={[styles.autoIcon, { backgroundColor: colors.primaryForeground }]}>
+            <Feather name="zap" size={17} color={colors.primary} />
           </View>
           <View style={styles.autoCopy}>
             <Text style={[styles.autoTitle, { color: colors.primaryForeground }]}>
@@ -791,14 +784,6 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   openSlotsText: { flex: 1, fontSize: 11, lineHeight: 16 },
-  completeHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 11,
-    borderRadius: 11,
-  },
-  completeText: { fontSize: 11, fontWeight: '700' },
   autoButton: {
     minHeight: 52,
     borderRadius: 15,

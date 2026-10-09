@@ -19,8 +19,8 @@ Prefer slightly darker jersey palette colors and darker attribute colors, retain
 
 **How to apply:** Update existing preset kits consistently while retaining custom color choices. Avoid repeatedly modifying custom colors on reload.
 
-Use the active theme’s primary color for GK and In Squad badges instead of a fixed yellow. Let roster attribute-group rating boxes use either the theme color or the rating gradient.
+Use the active theme’s colors for GK, In Squad, and Auto-fill indicators; do not force fixed yellow/lime. Omit a separate success banner when all 11 lineup slots are filled, but keep the compact selected count. Let roster attribute-group rating boxes use either the theme color or the rating gradient.
 
-**Why:** The user clarified that GK and In Squad badges should change with the selected theme and need not remain bright yellow; they also requested a choice between theme-colored and rating-colored attribute badges.
+**Why:** The user clarified that status colors should follow the selected theme, requested theme-colored or rating-colored attribute badges, and asked to remove the full-lineup confirmation while keeping the interface concise.
 
-**How to apply:** Use theme palette colors for GK and squad-count indicators. Keep the roster’s score gradient available and make the theme-color option follow the active palette.
+**How to apply:** Use theme palette colors for GK, squad-count, and Auto-fill indicators. Keep the roster’s score gradient available and make the theme-color option follow the active palette.
