@@ -207,17 +207,15 @@ export default function GameDayScreen() {
 
         <View style={styles.matchHeading}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Games</Text>
-          {matches.length > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={addNewMatch}
-              style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
-              testID="gameday-new-match"
-            >
-              <Feather name="plus" size={17} color={colors.primaryForeground} />
-              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={addNewMatch}
+            style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
+            testID="gameday-new-match"
+          >
+            <Feather name="plus" size={17} color={colors.primaryForeground} />
+            <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
+          </Pressable>
         </View>
 
         {matches.length ? (
@@ -267,14 +265,6 @@ export default function GameDayScreen() {
             <Text style={[styles.body, { color: colors.mutedForeground }]}>
               Create a game to save the opponent, formation, and match stats for {activeTeamName}.
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={addNewMatch}
-              style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-              testID="gameday-create-first"
-            >
-              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Create a game</Text>
-            </Pressable>
           </View>
         )}
 
