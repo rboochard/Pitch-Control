@@ -1,5 +1,6 @@
 import type { Formation, FormationSlot, PositionCode } from './squad';
 import type { TacticalSettings } from './tactics';
+import type { TacticalAgeGroup } from './weightProfiles';
 export type PlayPhase = 'attack' | 'defense';
 export interface PhaseSettings { attack: 'balanced' | 'wide' | 'counter'; defense: 'mid-block' | 'low-block' | 'high-press' }
 export const DEFAULT_PHASES: PhaseSettings = { attack: 'balanced', defense: 'mid-block' };
@@ -13,7 +14,14 @@ export function normalizePhases(value: unknown, tactics?: TacticalSettings): Pha
   };
 }
 export interface PhasePosition { slot: FormationSlot; x: number; y: number; instruction: string }
-export function getPhasePositions(formation: Formation, phase: PlayPhase, settings: PhaseSettings, tactics: TacticalSettings, keeperAtTop: boolean): PhasePosition[] {
+export function getPhasePositions(
+  formation: Formation,
+  phase: PlayPhase,
+  settings: PhaseSettings,
+  tactics: TacticalSettings,
+  keeperAtTop: boolean,
+  ageGroup: TacticalAgeGroup | null = null,
+): PhasePosition[] {
   const attackY: Record<PositionCode, number> = { GK: 88, CB: 70, LB: 53, RB: 53, LWB: 44, RWB: 44, CDM: 59, CM: 45, CAM: 30, LM: 40, RM: 40, LW: 15, RW: 15, ST: 12, CF: 25 };
   const midY: Record<PositionCode, number> = { GK: 92, CB: 75, LB: 75, RB: 75, LWB: 75, RWB: 75, CDM: 60, CM: 55, CAM: 39, LM: 55, RM: 55, LW: 37, RW: 37, ST: 23, CF: 33 };
   const lowY: Record<PositionCode, number> = { GK: 92, CB: 77, LB: 77, RB: 77, LWB: 77, RWB: 77, CDM: 65, CM: 54, CAM: 42, LM: 54, RM: 54, LW: 41, RW: 41, ST: 27, CF: 38 };
@@ -59,14 +67,25 @@ export function getPhasePositions(formation: Formation, phase: PlayPhase, settin
     if (phase === 'attack' && tactics.invertedFullbacks && code === 'CDM' && row.slots.filter((item) => item.code === 'CDM').length === 2) {
       x = index === 0 ? 43 : 57; y = 65;
     }
-    let instruction = positionInstruction(code, phase, settings, inverted);
-    if (formation.id === '3-4-3' && ['LM', 'RM'].includes(code) && phase === 'defense') {
-      instruction = 'Recover along your flank beside the nearest center back. In a mid or low block, help form a five-player back line; in a high press, engage the wide receiver with cover behind you. Shift inward when the ball is on the opposite side.';
-    }
+    const instruction = ageAwareInstruction(
+      positionInstruction(code, phase, settings, inverted, formation.id),
+      code,
+      phase,
+      settings,
+      inverted,
+      ageGroup,
+    );
     return { slot, x: keeperAtTop ? 100 - x : x, y: keeperAtTop ? 100 - y : y, instruction };
   }));
 }
-function positionInstruction(code: PositionCode, phase: PlayPhase, settings: PhaseSettings, inverted: boolean): string {
+
+function positionInstruction(
+  code: PositionCode,
+  phase: PlayPhase,
+  settings: PhaseSettings,
+  inverted: boolean,
+  formationId: string,
+): string {
   if (phase === 'attack') {
     const instructions: Record<PositionCode, string> = {
       GK: 'Offer a safe passing option behind the center backs. Scan before distributing and stay ready to cover a turnover.',
@@ -88,6 +107,14 @@ function positionInstruction(code: PositionCode, phase: PlayPhase, settings: Pha
     return (inverted ? 'Move inside alongside midfield. Offer short passing angles and protect the central channel when possession is lost.' : instructions[code]) +
       (settings.attack === 'wide' ? ' Team focus: stretch the pitch and keep clear passing lanes.' : settings.attack === 'counter' ? ' Team focus: look forward quickly after winning the ball, without sending everyone ahead of it.' : ' Team focus: maintain a balanced shape with cover behind the attack.');
   }
+  if (formationId === '3-4-3' && ['LM', 'RM'].includes(code)) {
+    return settings.defense === 'high-press'
+      ? 'Stay high enough to close the opposing wide defender when a pass travels there. The nearest central midfielder covers inside; recover into your midfield line if the press is beaten.'
+      : 'Drop alongside the outside center back to help form a five-player back line. Track the wide runner and shift inward when the ball is on the opposite side.';
+  }
+  if (settings.defense === 'high-press' && ['LWB', 'RWB'].includes(code)) {
+    return 'Press the opposing wide player when the ball enters your lane, with a teammate covering inside. Recover toward the back line if the press is beaten.';
+  }
   const instructions: Record<PositionCode, string> = {
     GK: 'Stay connected to the defensive line. Communicate cover and judge whether to claim, hold position, or sweep behind the defenders.',
     CB: 'Stay goal-side of danger, protect central space, and coordinate cover before stepping toward the ball.',
@@ -106,4 +133,96 @@ function positionInstruction(code: PositionCode, phase: PlayPhase, settings: Pha
     CF: 'Screen the pivot and support the striker’s pressure. Do not let an easy central pass split the front line.',
   };
   return instructions[code] + (settings.defense === 'high-press' ? ' Team focus: press together on a bad touch, backward pass, or isolated receiver; recover if the press is beaten.' : settings.defense === 'low-block' ? ' Team focus: protect the box, keep short distances, and avoid chasing the ball out of the block.' : ' Team focus: hold a compact mid block and engage when the opponent enters your zone.');
+}
+
+const AGE_FOCUS: Record<TacticalAgeGroup, string> = {
+  '8U': '8U focus: keep the job simple—help a teammate and find open space.',
+  '10U': '10U focus: practice the main role action, then move to offer the next pass.',
+  '12U': '12U focus: scan before receiving and support the nearest teammate.',
+  '14U': '14U focus: coordinate with your unit and react when possession changes.',
+  '16U': '16U focus: manage line spacing, support angles, and transitions.',
+  '18U': '18U focus: coordinate this role with the selected phase and team structure.',
+  '20U': '20U focus: adapt timing to the match while keeping the team shape connected.',
+};
+
+function simpleRoleCue(code: PositionCode, phase: PlayPhase, inverted: boolean): string {
+  if (phase === 'attack') {
+    if (inverted && ['LB', 'RB', 'LWB', 'RWB'].includes(code)) {
+      return 'Move inside to offer a short pass, while a teammate covers the space behind you.';
+    }
+    const cues: Record<PositionCode, string> = {
+      GK: 'Stay near your goal and offer a safe pass to start play.',
+      CB: 'Stay behind the ball and offer a safe pass to help your team move forward.',
+      LB: 'Stay wide on the left to offer a pass; go forward only when a teammate can cover you.',
+      RB: 'Stay wide on the right to offer a pass; go forward only when a teammate can cover you.',
+      LWB: 'Use the left side as a passing option and be ready to run back when the ball is lost.',
+      RWB: 'Use the right side as a passing option and be ready to run back when the ball is lost.',
+      CDM: 'Offer a pass in the middle and stay ready to help defend.',
+      CM: 'Move into open space to give a teammate a passing option.',
+      CAM: 'Find open space near the forwards and help connect the next pass.',
+      LM: 'Stay wide on the left and give teammates a passing option.',
+      RM: 'Stay wide on the right and give teammates a passing option.',
+      LW: 'Use the left-side space, then move toward goal when a teammate can pass.',
+      RW: 'Use the right-side space, then move toward goal when a teammate can pass.',
+      ST: 'Stay near the middle and move into space when a teammate can pass forward.',
+      CF: 'Come toward the ball to help connect a pass, then move forward again.',
+    };
+    return cues[code];
+  }
+  const cues: Record<PositionCode, string> = {
+    GK: 'Stay between the ball and your goal; keep watching the ball and your teammates.',
+    CB: 'Protect the middle and stay between the ball and your goal.',
+    LB: 'Protect the left side and stay close enough to help a teammate.',
+    RB: 'Protect the right side and stay close enough to help a teammate.',
+    LWB: 'Recover on the left and stay near the center backs.',
+    RWB: 'Recover on the right and stay near the center backs.',
+    CDM: 'Protect the space in front of the defenders and watch the middle.',
+    CM: 'Stay connected to your midfield teammates and help protect the middle.',
+    CAM: 'Help the forwards pressure the ball and protect the middle.',
+    LM: 'Recover on the left and help protect your team’s wide space.',
+    RM: 'Recover on the right and help protect your team’s wide space.',
+    LW: 'Recover on the left and help your team protect the middle.',
+    RW: 'Recover on the right and help your team protect the middle.',
+    ST: 'Help pressure the ball when it is near; otherwise stay connected to the team.',
+    CF: 'Help pressure the ball when it is near; otherwise stay connected to the team.',
+  };
+  return cues[code];
+}
+
+function simpleTeamFocus(phase: PlayPhase, settings: PhaseSettings): string {
+  if (phase === 'attack') {
+    const cues: Record<PhaseSettings['attack'], string> = {
+      balanced: 'Team focus: spread out and keep a teammate available for a pass.',
+      wide: 'Team focus: use the outside space and keep a teammate nearby to help.',
+      counter: 'Team focus: when space opens, move forward together and leave support behind.',
+    };
+    return cues[settings.attack];
+  }
+  const cues: Record<PhaseSettings['defense'], string> = {
+    'mid-block': 'Team focus: stay connected and protect the middle.',
+    'low-block': 'Team focus: stay close together near goal and protect the space in front.',
+    'high-press': 'Team focus: close down together near the ball and recover together if it gets past you.',
+  };
+  return cues[settings.defense];
+}
+
+function ageAwareInstruction(
+  instruction: string,
+  code: PositionCode,
+  phase: PlayPhase,
+  settings: PhaseSettings,
+  inverted: boolean,
+  ageGroup: TacticalAgeGroup | null,
+): string {
+  if (!ageGroup) return instruction;
+  if (ageGroup === '8U') {
+    return `${simpleRoleCue(code, phase, inverted)} ${simpleTeamFocus(phase, settings)} ${AGE_FOCUS[ageGroup]}`;
+  }
+  if (ageGroup === '10U') {
+    const nextAction = phase === 'attack'
+      ? 'Before the ball arrives, look for a teammate or open space.'
+      : 'Stay close enough to help the teammate nearest you.';
+    return `${simpleRoleCue(code, phase, inverted)} ${nextAction} ${simpleTeamFocus(phase, settings)} ${AGE_FOCUS[ageGroup]}`;
+  }
+  return `${instruction} ${AGE_FOCUS[ageGroup]}`;
 }

@@ -34,9 +34,9 @@ export function PhaseBoard({
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
+  const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay, ageGroup } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
-  const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop);
+  const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop, ageGroup);
   const displayedDetail = detail
     ? positions.find((item) => item.slot.id === detail.slot.id) ?? detail
     : null;
@@ -146,7 +146,7 @@ export function PhaseBoard({
             number={players.find((player) => player.id === assignments[displayedDetail.slot.id])?.jerseyNumber || displayedDetail.slot.code} size={72} />
           <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(displayedDetail)}</Text>
           <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>
-          <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
+          <Text style={[styles.copy, { color: colors.mutedForeground }]}>{ageGroup ? `${ageGroup} · ` : ''}{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
           <Text style={[styles.instructions, { color: colors.foreground }]}>{displayedDetail.instruction}</Text>
           {tactics.invertedFullbacks && phase === 'defense' && ['LB', 'RB', 'LWB', 'RWB'].includes(displayedDetail.slot.code) &&
             <Text style={[styles.instructions, { color: colors.foreground }]}>After inverting in possession, recover to your flank when the team sets its defensive block.</Text>}
