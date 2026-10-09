@@ -11,10 +11,18 @@ import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { formationDisplayName } from '@/data/squad';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { PITCH_ASPECT_RATIO, PitchMarkings, type PitchSize } from './PitchMarkings';
 
-export function PhaseBoard({ phase, onPhaseChange }: {
+export function PhaseBoard({
+  phase,
+  onPhaseChange,
+  compact = false,
+  pitchSize,
+}: {
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
+  compact?: boolean;
+  pitchSize?: PitchSize;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
