@@ -15,6 +15,7 @@ import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { formatSeasonRosterPath } from '@/data/organizations';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 const formationReasons: Record<string, string> = {
@@ -30,7 +31,7 @@ const formationReasons: Record<string, string> = {
 export default function SuggestionsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { players, savedTeams, activeTeamId, ready, formation, tactics, phases, modelProfile } = useSquad();
+  const { players, savedTeams, activeTeamId, ready, formation, tactics, phases, modelProfile, clubs, teams, seasons } = useSquad();
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
   const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings; phases: PhaseSettings } | null>(null);
   useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics, phases]);
@@ -45,7 +46,8 @@ export default function SuggestionsScreen() {
     () => players.map((player) => ({ player, fits: suggestPositions(player, context) })),
     [players, context.formationId, context.tactics, modelProfile],
   );
-  const team = savedTeams.find((item) => item.id === activeTeamId);
+  const activeRoster = savedTeams.find((item) => item.id === activeTeamId);
+  const teamName = activeRoster ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons) : 'Current roster';
   const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
   const card = { backgroundColor: colors.card, borderColor: colors.border };
   if (!ready) return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
@@ -58,7 +60,7 @@ export default function SuggestionsScreen() {
         <View style={styles.headerCopy}>
           <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
           <Text style={[styles.title, text]}>Suggestions</Text>
-          <Text style={[styles.subtitle, muted]}>{team?.name ?? 'Current team'} · {players.length} players</Text>
+          <Text style={[styles.subtitle, muted]}>{teamName} · {players.length} players</Text>
         </View>
         <SettingsShortcut />
       </View>

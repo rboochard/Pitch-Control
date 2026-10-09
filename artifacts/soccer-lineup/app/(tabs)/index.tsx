@@ -32,6 +32,7 @@ import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
+import { formatSeasonRosterPath } from '@/data/organizations';
 
 function displayName(player: Player) {
   return (
@@ -58,8 +59,12 @@ export default function LineupScreen() {
     setAssignments,
     savedTeams,
     activeTeamId,
+    clubs,
+    teams,
+    seasons,
   } = useSquad();
-  const teamName = savedTeams.find((team) => team.id === activeTeamId)?.name;
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const teamName = activeRoster ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons) : undefined;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
   const [editingLineup, setEditingLineup] = useState(false);
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');

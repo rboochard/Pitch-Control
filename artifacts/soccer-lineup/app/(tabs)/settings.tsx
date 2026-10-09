@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
+import { formatSeasonRosterPath } from '@/data/organizations';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
@@ -61,8 +62,14 @@ export default function SettingsScreen() {
     setKeeperAtTop,
     activeTeamId,
     savedTeams,
+    clubs,
+    teams,
+    seasons,
   } = useSquad();
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+  const activeTeamLabel = activeTeam
+    ? formatSeasonRosterPath(activeTeam, clubs, teams, seasons)
+    : 'the current roster';
   const [remoteUrl, setRemoteUrl] = useState('');
   const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
@@ -447,7 +454,7 @@ export default function SettingsScreen() {
               {pendingProfile.name} · v{pendingProfile.modelVersion}
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Includes weights for {Object.keys(pendingProfile.positions).length} positions and {Object.keys(pendingProfile.formationModifiers).length} formation variants. Applying changes scoring for {activeTeam?.name ?? 'the current team'} only; player ratings and saved lineups are not changed.
+              Includes weights for {Object.keys(pendingProfile.positions).length} positions and {Object.keys(pendingProfile.formationModifiers).length} formation variants. Applying changes scoring for {activeTeamLabel} only; player ratings and saved lineups are not changed.
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
               {profileDiff && profileDiff.changedPositions + profileDiff.changedFormations + profileDiff.changedTactics === 0

@@ -95,6 +95,7 @@ export type PlayerRatings = Record<AttributeKey, number | null>;
 
 export interface Player {
   id: string;
+  identityId: string;
   firstName: string;
   lastName: string;
   nickname: string;
@@ -308,8 +309,10 @@ export const EMPTY_RATINGS: PlayerRatings = Object.fromEntries(
 ) as PlayerRatings;
 
 export function createPlayer(id?: string): Player {
+  const playerId = id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   return {
-    id: id ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    id: playerId,
+    identityId: playerId,
     firstName: '',
     lastName: '',
     nickname: '',

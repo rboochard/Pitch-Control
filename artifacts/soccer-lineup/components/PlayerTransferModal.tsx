@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { type Player } from '@/data/squad';
+import { formatSeasonRosterPath } from '@/data/organizations';
 
 export function PlayerTransferModal({
   player, onClose, onTransferred,
@@ -16,7 +17,7 @@ export function PlayerTransferModal({
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { savedTeams, activeTeamId, transferPlayer } = useSquad();
+  const { savedTeams, activeTeamId, transferPlayer, clubs, teams: squads, seasons } = useSquad();
   const teams = savedTeams.filter((team) => team.id !== activeTeamId);
   const [targetId, setTargetId] = useState<string | null>(teams[0]?.id ?? null);
   const [issue, setIssue] = useState<string | null>(null);
@@ -26,7 +27,8 @@ export function PlayerTransferModal({
     const error = transferPlayer(player.id, targetId, mode);
     setIssue(error);
     if (!error) {
-      const targetName = teams.find((team) => team.id === targetId)?.name;
+      const target = teams.find((team) => team.id === targetId);
+      const targetName = target ? formatSeasonRosterPath(target, clubs, squads, seasons) : 'the other roster';
       onTransferred(`${name} ${mode === 'copy' ? 'copied' : 'moved'} to ${targetName}.`);
       onClose();
     }
@@ -43,7 +45,7 @@ export function PlayerTransferModal({
             </Pressable>
           </View>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Choose a destination team. All player details and ratings are preserved.
+            Choose a destination season roster. All player details and ratings are preserved.
           </Text>
           <ScrollView style={{ maxHeight: 260 }}>
             {teams.map((team) => (
@@ -51,11 +53,11 @@ export function PlayerTransferModal({
                 style={[styles.team, { borderColor: targetId === team.id ? colors.primary : colors.border }]}
                 testID={`transfer-destination-${team.id}`}>
                 <Feather name={targetId === team.id ? 'check-circle' : 'circle'} size={18} color={colors.primary} />
-                <Text style={[styles.teamName, { color: colors.foreground }]}>{team.name}</Text>
+                <Text style={[styles.teamName, { color: colors.foreground }]}>{formatSeasonRosterPath(team, clubs, squads, seasons)}</Text>
               </Pressable>
             ))}
           </ScrollView>
-          {!teams.length ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>Create another named team first.</Text> : null}
+          {!teams.length ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>Create another season roster first.</Text> : null}
           {issue ? <Text style={[styles.hint, { color: colors.destructive }]}>{issue}</Text> : null}
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
             Copy keeps the player here. Move removes the player from this roster and its lineup.

@@ -50,6 +50,15 @@ import {
 } from '@/data/gameday';
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
+  isValidDateValue,
+  makeOrganizationId,
+  normalizeOrganizationData,
+  type ClubRecord,
+  type SeasonRecord,
+  type SeasonRosterInput,
+  type TeamRecord,
+} from '@/data/organizations';
+import {
   DEFAULT_APP_BUTTON_SPACING,
   DEFAULT_APP_TEXT_SIZE,
   normalizeAppButtonSpacing,
@@ -74,11 +83,17 @@ interface SquadSnapshot extends LineupState {
 interface SavedTeam extends SquadSnapshot {
   id: string;
   name: string;
+  clubId: string;
+  teamId: string;
+  seasonId: string;
   updatedAt: string;
 }
 interface SquadData extends SquadSnapshot {
   savedTeams: SavedTeam[];
   activeTeamId: string | null;
+  clubs: ClubRecord[];
+  teams: TeamRecord[];
+  seasons: SeasonRecord[];
   darkMode: boolean;
   colorTheme: ColorThemeId;
   ageGroup: TacticalAgeGroup | null;
@@ -114,7 +129,7 @@ interface SquadContextValue extends SquadData {
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
-  saveTeam: (name: string, empty?: boolean) => string | null;
+  saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
   saveLineup: (name: string, lineupId?: string) => string | null;
@@ -125,6 +140,7 @@ interface SquadContextValue extends SquadData {
     targetTeamId: string,
     mode: 'copy' | 'move',
   ) => string | null;
+  linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
   createMatch: () => string;
   selectMatch: (matchId: string) => void;
   updateMatch: (
@@ -148,6 +164,9 @@ const INITIAL_DATA: SquadData = {
   keeperAtTop: false,
   savedTeams: [],
   activeTeamId: null,
+  clubs: [],
+  teams: [],
+  seasons: [],
   savedLineups: [],
   activeLineupId: null,
   matches: [],
@@ -206,6 +225,10 @@ function normalizePlayer(value: unknown): Player | null {
   }
   return withPositionEligibility({
     id: player.id,
+    identityId:
+      typeof player.identityId === 'string' && player.identityId.trim()
+        ? player.identityId.trim()
+        : player.id,
     firstName: player.firstName,
     lastName: player.lastName,
     nickname: player.nickname,
@@ -282,6 +305,9 @@ function normalizeSavedTeam(
     ...snapshot,
     id: record.id,
     name,
+    clubId: typeof record.clubId === 'string' ? record.clubId : '',
+    teamId: typeof record.teamId === 'string' ? record.teamId : '',
+    seasonId: typeof record.seasonId === 'string' ? record.seasonId : '',
     updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : '',
   };
 }
@@ -317,10 +343,29 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               .filter((team): team is SavedTeam => team !== null)
           : [];
         const seenTeamIds = new Set<string>();
-        const savedTeams = normalizedTeams.filter((team) => {
+        const uniqueRosters = normalizedTeams.filter((team) => {
           if (seenTeamIds.has(team.id)) return false;
           seenTeamIds.add(team.id);
           return true;
+        });
+        const organization = normalizeOrganizationData(
+          { clubs: saved.clubs, teams: saved.teams, seasons: saved.seasons },
+          uniqueRosters.map((roster) => ({
+            id: roster.id,
+            name: roster.name,
+            clubId: roster.clubId,
+            teamId: roster.teamId,
+            seasonId: roster.seasonId,
+          })),
+        );
+        const rosterReferences = new Map(
+          organization.rosterReferences.map((roster) => [roster.id, roster]),
+        );
+        const savedTeams = uniqueRosters.map((roster) => {
+          const reference = rosterReferences.get(roster.id);
+          return reference
+            ? { ...roster, clubId: reference.clubId, teamId: reference.teamId, seasonId: reference.seasonId }
+            : roster;
         });
         const activeTeamId =
           typeof saved.activeTeamId === 'string' &&
@@ -353,6 +398,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           ...snapshot,
           savedTeams,
           activeTeamId,
+          clubs: organization.clubs,
+          teams: organization.teams,
+          seasons: organization.seasons,
           darkMode,
           colorTheme: normalizeColorTheme(saved.colorTheme),
           appearanceVersion: 1,
@@ -607,33 +655,140 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const saveTeam = (rawName: string, empty = false): string | null => {
-    const name = rawName.trim();
-    if (empty && !data.activeTeamId && data.players.length) {
-      return 'Save the current roster as a named team before creating an empty team.';
+  const saveSeasonRoster = (
+    input: SeasonRosterInput,
+    empty = false,
+    rosterId?: string,
+  ): string | null => {
+    const clubName = input.clubName.trim();
+    const teamName = input.teamName.trim();
+    const seasonName = input.seasonName.trim();
+    const rosterLabel = input.rosterLabel.trim() || `${teamName} · ${seasonName}`;
+    if (!clubName || !teamName || !seasonName) {
+      return 'Enter a club, team, and season name.';
     }
-    if (!name) return 'Enter a team name first.';
-    if (name.length > 36) return 'Team names can be at most 36 characters.';
-    if (data.savedTeams.some((team) => team.name.toLowerCase() === name.toLowerCase())) {
-      return 'A team with that name already exists.';
+    if (clubName.length > 48 || teamName.length > 48 || seasonName.length > 48 || rosterLabel.length > 48) {
+      return 'Club, team, season, and roster labels must be 48 characters or fewer.';
     }
+    if (!isValidDateValue(input.startDate) || !isValidDateValue(input.endDate) || input.startDate > input.endDate) {
+      return 'Enter a valid start and end date, with the start date on or before the end date.';
+    }
+    if (empty && !rosterId && !data.activeTeamId && data.players.length) {
+      return 'Save the current roster first, or clear it before creating an empty season roster.';
+    }
+    const editingRoster = rosterId ? data.savedTeams.find((roster) => roster.id === rosterId) : null;
+    if (rosterId && !editingRoster) return 'Could not find that season roster.';
+
+    const clubByName = data.clubs.find((club) => club.name.toLowerCase() === clubName.toLowerCase());
+    const clubId = clubByName?.id ?? makeOrganizationId('club');
+    const teamByName = data.teams.find(
+      (team) => team.clubId === clubId && team.name.toLowerCase() === teamName.toLowerCase(),
+    );
+    const teamId = teamByName?.id ?? makeOrganizationId('team');
+    const seasonByName = data.seasons.find((season) => season.name.toLowerCase() === seasonName.toLowerCase());
+    const editingSeason = editingRoster
+      ? data.seasons.find((season) => season.id === editingRoster.seasonId)
+      : null;
+    if (seasonByName && seasonByName.id !== editingSeason?.id &&
+      (seasonByName.startDate !== input.startDate || seasonByName.endDate !== input.endDate)) {
+      return 'That season name already exists with a different date range.';
+    }
+    if (!seasonByName && !editingSeason && rosterId) {
+      return 'Could not find the season for that roster.';
+    }
+    const seasonId = seasonByName?.id ?? editingSeason?.id ?? makeOrganizationId('season');
+    const duplicate = data.savedTeams.find(
+      (roster) => roster.id !== rosterId && roster.teamId === teamId && roster.seasonId === seasonId,
+    );
+    if (duplicate) return 'That team already has a roster for this season.';
+
+    const id = rosterId ?? `roster_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const updatedAt = new Date().toISOString();
     beginEdit();
-    const id = `team_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     setData((previous) => {
-      const team: SavedTeam = {
-        ...(empty
-          ? {
-              players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
-              phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
-              ageGroup: previous.ageGroup, modelProfile: previous.modelProfile,
-              savedLineups: [], activeLineupId: null, matches: [], activeMatchId: null,
-            }
-          : { ...snapshotOf(previous), matches: [], activeMatchId: null }),
-        id,
-        name,
-        updatedAt: new Date().toISOString(),
+      const currentClub = previous.clubs.find((club) => club.id === clubId);
+      const club: ClubRecord = {
+        id: clubId,
+        name: clubName,
+        abbreviation: input.clubAbbreviation.trim().slice(0, 12),
       };
-      return { ...previous, ...snapshotOf(team), savedTeams: [...previous.savedTeams, team], activeTeamId: id };
+      const clubs = currentClub
+        ? previous.clubs.map((item) => item.id === clubId ? club : item)
+        : [...previous.clubs, club];
+
+      const currentTeam = previous.teams.find((team) => team.id === teamId);
+      const team: TeamRecord = {
+        id: teamId,
+        clubId,
+        name: teamName,
+        abbreviation: input.teamAbbreviation.trim().slice(0, 12),
+      };
+      const teams = currentTeam
+        ? previous.teams.map((item) => item.id === teamId ? team : item)
+        : [...previous.teams, team];
+
+      const currentSeason = previous.seasons.find((season) => season.id === seasonId);
+      const season: SeasonRecord = {
+        id: seasonId,
+        name: seasonName,
+        startDate: input.startDate,
+        endDate: input.endDate,
+      };
+      const seasons = currentSeason
+        ? previous.seasons.map((item) => item.id === seasonId ? season : item)
+        : [...previous.seasons, season];
+
+      const currentRoster = previous.savedTeams.find((roster) => roster.id === id);
+      const roster: SavedTeam = currentRoster
+        ? {
+            ...currentRoster,
+            name: rosterLabel,
+            clubId,
+            teamId,
+            seasonId,
+            updatedAt,
+          }
+        : {
+            ...(empty
+              ? {
+                  players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
+                  phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
+                  ageGroup: previous.ageGroup, modelProfile: previous.modelProfile,
+                  savedLineups: [], activeLineupId: null, matches: [], activeMatchId: null,
+                }
+              : { ...snapshotOf(previous), matches: [], activeMatchId: null }),
+            id,
+            name: rosterLabel,
+            clubId,
+            teamId,
+            seasonId,
+            updatedAt,
+          };
+      const savedTeams = currentRoster
+        ? previous.savedTeams.map((item) => item.id === id ? roster : item)
+        : [...previous.savedTeams, roster];
+      if (currentRoster) {
+        const updated = {
+          ...previous,
+          clubs,
+          teams,
+          seasons,
+          savedTeams,
+        };
+        return saveActiveTeamSnapshot({
+          ...updated,
+          ...(previous.activeTeamId === id ? snapshotOf(roster) : {}),
+        });
+      }
+      return {
+        ...previous,
+        ...snapshotOf(roster),
+        clubs,
+        teams,
+        seasons,
+        savedTeams,
+        activeTeamId: id,
+      };
     });
     return null;
   };
@@ -730,6 +885,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       };
     });
     return null;
+  };
+  const linkPlayerIdentities = (keepIdentityId: string, mergeIdentityId: string) => {
+    if (!keepIdentityId || !mergeIdentityId || keepIdentityId === mergeIdentityId) return;
+    beginEdit();
+    setData((previous) => {
+      const link = (player: Player) =>
+        player.identityId === mergeIdentityId
+          ? { ...player, identityId: keepIdentityId }
+          : player;
+      return saveActiveTeamSnapshot({
+        ...previous,
+        players: previous.players.map(link),
+        savedTeams: previous.savedTeams.map((roster) => ({
+          ...roster,
+          players: roster.players.map(link),
+        })),
+      });
+    });
   };
   const createMatch = (): string => {
     const match = createGameDayMatch();
@@ -897,13 +1070,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setButtonSpacing,
       setAgeGroup,
       setModelProfile,
-      saveTeam,
+      saveSeasonRoster,
       loadTeam,
       deleteTeam,
       saveLineup,
       loadLineup,
       deleteLineup,
       transferPlayer,
+      linkPlayerIdentities,
       createMatch,
       selectMatch,
       updateMatch,

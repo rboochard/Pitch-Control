@@ -40,6 +40,8 @@ const {
   normalizeGameDayMatches,
   normalizeActiveMatchId,
 } = loadTypeScript('data/gameday.ts');
+const { normalizeOrganizationData, isValidDateValue } = loadTypeScript('data/organizations.ts');
+const { getPlayerSeasonStats, getSeasonPlayerIdentityOptions } = loadTypeScript('data/playerStats.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
@@ -613,3 +615,106 @@ assert.equal(normalizedMatches[1].opponentFormationId, null, 'unknown opponent f
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'match-b'), 'match-b');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'missing-match'), 'match-a', 'active match falls back to the first saved game');
 console.log('PASS: Game Day dates, per-match records, opponent roster cleanup, goal history, and active match recovery.');
+
+const migratedOrganization = normalizeOrganizationData({}, [
+  { id: 'legacy-roster-one', name: 'Fall roster' },
+  { id: 'legacy-roster-two', name: 'Spring roster' },
+]);
+assert.equal(migratedOrganization.clubs[0].name, 'My Club');
+assert.equal(migratedOrganization.teams.length, 2, 'legacy rosters remain separate teams');
+assert.notEqual(
+  migratedOrganization.rosterReferences[0].seasonId,
+  migratedOrganization.rosterReferences[1].seasonId,
+  'unassigned legacy seasons are independent so setting one date range cannot change another roster',
+);
+assert.equal(migratedOrganization.seasons.every((season) => season.name === 'Dates not set'), true);
+assert.equal(isValidDateValue('2026-10-31'), true);
+assert.equal(isValidDateValue('2026-02-30'), false, 'impossible calendar dates are rejected');
+assert.equal(isValidDateValue('2026-10-1'), false, 'season dates use YYYY-MM-DD');
+console.log('PASS: legacy roster organization migration and strict season date validation.');
+
+const seasonPlayer = { ...createPlayer('sam-roster-a'), identityId: 'identity-sam', firstName: 'Sam', nickname: '' };
+const seasonPlayerCopy = { ...createPlayer('sam-roster-b'), identityId: 'identity-sam', firstName: 'Samuel', nickname: '' };
+const seasonAssistant = { ...createPlayer('assistant'), identityId: 'identity-assistant', firstName: 'Alex', nickname: '' };
+const season = {
+  id: 'fall-2026',
+  name: 'Fall 2026',
+  startDate: '2026-09-01',
+  endDate: '2026-10-31',
+};
+const statsRosterA = {
+  id: 'roster-a',
+  clubName: 'North United',
+  clubAbbreviation: 'NUSC',
+  teamName: 'U10 Girls',
+  teamAbbreviation: '10G',
+  rosterName: '10G · Fall 2026',
+  players: [seasonPlayer, seasonAssistant],
+  matches: [
+    {
+      id: 'in-range-start',
+      date: '2026-09-01',
+      goals: [{
+        scorerPlayerId: seasonPlayer.id,
+        scorerName: 'Sam',
+        assisterPlayerId: seasonAssistant.id,
+        assisterName: 'Alex',
+      }],
+      actions: [
+        {
+          type: 'good-pass',
+          fromPlayerId: seasonAssistant.id,
+          fromPlayerName: 'Alex',
+          toPlayerId: seasonPlayer.id,
+          toPlayerName: 'Sam',
+        },
+        { type: 'good-tackle', playerId: seasonPlayer.id, playerName: 'Sam' },
+      ],
+    },
+    {
+      id: 'outside-range',
+      date: '2026-08-31',
+      goals: [{ scorerPlayerId: seasonPlayer.id, scorerName: 'Sam' }],
+      actions: [],
+    },
+    {
+      id: 'in-range-end',
+      date: '2026-10-31',
+      goals: [{ scorerPlayerId: seasonPlayerCopy.id, scorerName: 'Samuel' }],
+      actions: [],
+    },
+  ],
+};
+const statsRosterB = {
+  id: 'roster-b',
+  clubName: 'AYSO',
+  clubAbbreviation: 'AYSO',
+  teamName: 'U10 Blue',
+  teamAbbreviation: '10B',
+  rosterName: '10B · Fall 2026',
+  players: [seasonPlayerCopy],
+  matches: [{
+    id: 'second-team-match',
+    date: '2026-10-15',
+    goals: [{ scorerPlayerId: seasonPlayerCopy.id, scorerName: 'Samuel' }],
+    actions: [{ type: 'good-save', playerId: seasonPlayerCopy.id, playerName: 'Samuel' }],
+  }],
+};
+const seasonStats = getPlayerSeasonStats(season, [statsRosterA, statsRosterB]);
+const samStats = seasonStats.find((player) => player.identityId === 'identity-sam');
+assert.ok(samStats);
+assert.equal(samStats.totals.goals, 3, 'date boundaries are inclusive and matching identity records aggregate across rosters');
+assert.equal(samStats.totals.goodPassesReceived, 1);
+assert.equal(samStats.totals.tackles, 1);
+assert.equal(samStats.totals.saves, 1);
+assert.equal(samStats.rosters.length, 2);
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.goals, 2);
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').stats.goals, 1);
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').rosterLabel, 'AYSO · 10B');
+const alexStats = seasonStats.find((player) => player.identityId === 'identity-assistant');
+assert.equal(alexStats.totals.assists, 1);
+assert.equal(alexStats.totals.goodPassesMade, 1);
+const identityOptions = getSeasonPlayerIdentityOptions([statsRosterA, statsRosterB]);
+assert.equal(identityOptions.filter((option) => option.identityId === 'identity-sam').length, 1);
+assert.equal(identityOptions.find((option) => option.identityId === 'identity-sam').rosterLabels.length, 2);
+console.log('PASS: per-season player stats, inclusive date filtering, per-roster columns, and shared player identities.');

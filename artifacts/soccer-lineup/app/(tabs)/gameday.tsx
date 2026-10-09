@@ -9,6 +9,7 @@ import { MatchActionModal } from '@/components/MatchActionModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { formatSeasonRosterPath } from '@/data/organizations';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
   GOAL_TYPE_OPTIONS,
@@ -73,6 +74,9 @@ export default function GameDayScreen() {
     ready,
     savedTeams,
     activeTeamId,
+    clubs,
+    teams,
+    seasons,
     matches,
     activeMatchId,
     createMatch,
@@ -90,7 +94,10 @@ export default function GameDayScreen() {
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
 
-  const activeTeamName = savedTeams.find((team) => team.id === activeTeamId)?.name ?? 'Current team';
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeamName = activeRoster
+    ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
+    : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
   const topInset = Platform.OS === 'web' ? 14 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 102;

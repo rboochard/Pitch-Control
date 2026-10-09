@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import type { PlayerIdentityOption } from '@/data/playerStats';
+import { useColors } from '@/hooks/useColors';
+
+interface PlayerLinkModalProps {
+  visible: boolean;
+  candidates: PlayerIdentityOption[];
+  onClose: () => void;
+  onLink: (keepIdentityId: string, mergeIdentityId: string) => void;
+}
+
+export function PlayerLinkModal({ visible, candidates, onClose, onLink }: PlayerLinkModalProps) {
+  const colors = useColors();
+  const [keepIdentityId, setKeepIdentityId] = useState<string | null>(null);
+  const [mergeIdentityId, setMergeIdentityId] = useState<string | null>(null);
+  const [issue, setIssue] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setKeepIdentityId(null);
+      setMergeIdentityId(null);
+      setIssue(null);
+    }
+  }, [visible]);
+
+  const optionList = (selectedId: string | null, onSelect: (id: string) => void, excludedId: string | null) => (
+    <View style={styles.options}>
+      {candidates.filter((candidate) => candidate.identityId !== excludedId).map((candidate) => (
+        <Pressable
+          key={candidate.identityId}
+          accessibilityRole="button"
+          accessibilityState={{ selected: candidate.identityId === selectedId }}
+          onPress={() => {
+            onSelect(candidate.identityId);
+            setIssue(null);
+          }}
+          style={[
+            styles.option,
+            {
+              backgroundColor: candidate.identityId === selectedId ? colors.primary : colors.card,
+              borderColor: candidate.identityId === selectedId ? colors.primary : colors.border,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.optionName,
+              { color: candidate.identityId === selectedId ? colors.primaryForeground : colors.foreground },
+            ]}
+          >
+            {candidate.name}
+          </Text>
+          <Text
+            style={[
+              styles.optionTeam,
+              { color: candidate.identityId === selectedId ? colors.primaryForeground : colors.mutedForeground },
+            ]}
+          >
+            {candidate.rosterLabels.join(' · ')}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  const submit = () => {
+    if (!keepIdentityId || !mergeIdentityId) {
+      setIssue('Choose both player records.');
+      return;
+    }
+    if (keepIdentityId === mergeIdentityId) {
+      setIssue('Choose two different player records.');
+      return;
+    }
+    onLink(keepIdentityId, mergeIdentityId);
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.overlay}>
+        <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={styles.header}>
+            <View style={styles.headerCopy}>
+              <Text style={[styles.eyebrow, { color: colors.primary }]}>PLAYER IDENTITY</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>Link player records</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close player linking"
+              onPress={onClose}
+              style={styles.close}
+            >
+              <Feather name="x" size={22} color={colors.foreground} />
+            </Pressable>
+          </View>
+          <Text style={[styles.description, { color: colors.mutedForeground }]}>
+            Link two roster entries for the same person. Their season stats will combine; their roster details stay separate.
+          </Text>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Keep this player identity</Text>
+            {optionList(keepIdentityId, setKeepIdentityId, mergeIdentityId)}
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 18 }]}>Also link this entry</Text>
+            {optionList(mergeIdentityId, setMergeIdentityId, keepIdentityId)}
+          </ScrollView>
+          {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={submit}
+            style={[styles.submit, { backgroundColor: colors.primary }]}
+            testID="link-player-identities"
+          >
+            <Text style={[styles.submitText, { color: colors.primaryForeground }]}>Link player records</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
+  sheet: { maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 24 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  headerCopy: { gap: 3 },
+  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
+  title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
+  close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  description: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 8 },
+  content: { paddingTop: 20, paddingBottom: 12 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 9 },
+  options: { gap: 7 },
+  option: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center' },
+  optionName: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
+  optionTeam: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
+  issue: { fontSize: TEXT_SIZE.small, marginVertical: 8, fontWeight: TEXT_WEIGHT.semibold },
+  submit: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14, padding: 12, marginTop: 12 },
+  submitText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+});

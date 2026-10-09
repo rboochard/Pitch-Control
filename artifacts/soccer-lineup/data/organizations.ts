@@ -1,0 +1,192 @@
+export interface ClubRecord {
+  id: string;
+  name: string;
+  abbreviation: string;
+}
+
+export interface TeamRecord {
+  id: string;
+  clubId: string;
+  name: string;
+  abbreviation: string;
+}
+
+export interface SeasonRecord {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface SeasonRosterInput {
+  clubName: string;
+  clubAbbreviation: string;
+  teamName: string;
+  teamAbbreviation: string;
+  seasonName: string;
+  startDate: string;
+  endDate: string;
+  rosterLabel: string;
+}
+
+export interface SeasonRosterReference {
+  id: string;
+  name: string;
+  clubId?: string;
+  teamId?: string;
+  seasonId?: string;
+}
+
+export interface NormalizedOrganizationData {
+  clubs: ClubRecord[];
+  teams: TeamRecord[];
+  seasons: SeasonRecord[];
+  rosterReferences: (SeasonRosterReference & {
+    clubId: string;
+    teamId: string;
+    seasonId: string;
+  })[];
+}
+
+export function formatSeasonRosterPath(
+  roster: { clubId: string; teamId: string; seasonId: string },
+  clubs: ClubRecord[],
+  teams: TeamRecord[],
+  seasons: SeasonRecord[],
+): string {
+  const club = clubs.find((item) => item.id === roster.clubId);
+  const team = teams.find((item) => item.id === roster.teamId);
+  const season = seasons.find((item) => item.id === roster.seasonId);
+  return [
+    club?.abbreviation || club?.name,
+    team?.abbreviation || team?.name,
+    season?.name === 'Dates not set' ? 'Season dates needed' : season?.name,
+  ].filter(Boolean).join(' · ');
+}
+
+function cleanText(value: unknown, maxLength: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+}
+
+export function isValidDateValue(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function normalizeClubs(value: unknown): ClubRecord[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const raw = item as Partial<ClubRecord>;
+    const id = cleanText(raw.id, 80);
+    const name = cleanText(raw.name, 48);
+    if (!id || !name || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, name, abbreviation: cleanText(raw.abbreviation, 12) }];
+  });
+}
+
+function normalizeTeams(value: unknown): TeamRecord[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const raw = item as Partial<TeamRecord>;
+    const id = cleanText(raw.id, 80);
+    const clubId = cleanText(raw.clubId, 80);
+    const name = cleanText(raw.name, 48);
+    if (!id || !clubId || !name || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, clubId, name, abbreviation: cleanText(raw.abbreviation, 12) }];
+  });
+}
+
+function normalizeSeasons(value: unknown): SeasonRecord[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const raw = item as Partial<SeasonRecord>;
+    const id = cleanText(raw.id, 80);
+    const name = cleanText(raw.name, 48);
+    const startDate = cleanText(raw.startDate, 10);
+    const endDate = cleanText(raw.endDate, 10);
+    const isUnassignedLegacySeason = !startDate && !endDate && name === 'Dates not set';
+    if (
+      !id ||
+      !name ||
+      seen.has(id) ||
+      (!isUnassignedLegacySeason &&
+        (!isValidDateValue(startDate) || !isValidDateValue(endDate) || startDate > endDate))
+    ) {
+      return [];
+    }
+    seen.add(id);
+    return [{ id, name, startDate, endDate }];
+  });
+}
+
+export function normalizeOrganizationData(
+  value: { clubs?: unknown; teams?: unknown; seasons?: unknown },
+  rosterReferences: SeasonRosterReference[],
+): NormalizedOrganizationData {
+  const clubs = normalizeClubs(value.clubs);
+  const teams = normalizeTeams(value.teams).filter((team) => clubs.some((club) => club.id === team.clubId));
+  const seasons = normalizeSeasons(value.seasons);
+  const hasLegacyRosters = rosterReferences.length > 0;
+
+  if (!clubs.length && hasLegacyRosters) {
+    clubs.push({ id: 'club_default', name: 'My Club', abbreviation: '' });
+  }
+  const defaultClub = clubs[0] ?? null;
+  const referencedClubIds = new Set(clubs.map((club) => club.id));
+  const referencedTeamIds = new Set(teams.map((team) => team.id));
+  const referencedSeasonIds = new Set(seasons.map((season) => season.id));
+
+  const normalizedRosterReferences = rosterReferences.map((roster) => {
+    let clubId = roster.clubId && referencedClubIds.has(roster.clubId) ? roster.clubId : defaultClub?.id;
+    if (!clubId) {
+      clubId = 'club_default';
+      clubs.push({ id: clubId, name: 'My Club', abbreviation: '' });
+      referencedClubIds.add(clubId);
+    }
+
+    let teamId = roster.teamId && referencedTeamIds.has(roster.teamId) ? roster.teamId : undefined;
+    if (!teamId) {
+      teamId = `team_legacy_${roster.id}`;
+      if (!referencedTeamIds.has(teamId)) {
+        teams.push({
+          id: teamId,
+          clubId,
+          name: cleanText(roster.name, 48) || 'Team',
+          abbreviation: '',
+        });
+        referencedTeamIds.add(teamId);
+      }
+    }
+    const team = teams.find((item) => item.id === teamId);
+    if (team && team.clubId !== clubId) clubId = team.clubId;
+
+    let seasonId = roster.seasonId && referencedSeasonIds.has(roster.seasonId)
+      ? roster.seasonId
+      : `season_dates_missing_${roster.id}`;
+    if (!referencedSeasonIds.has(seasonId)) {
+      seasons.push({ id: seasonId, name: 'Dates not set', startDate: '', endDate: '' });
+      referencedSeasonIds.add(seasonId);
+    }
+    return { ...roster, clubId, teamId, seasonId };
+  }).filter((roster): roster is NonNullable<typeof roster> => roster !== null);
+
+  return {
+    clubs,
+    teams,
+    seasons,
+    rosterReferences: normalizedRosterReferences,
+  };
+}
+
+export function makeOrganizationId(prefix: 'club' | 'team' | 'season'): string {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}

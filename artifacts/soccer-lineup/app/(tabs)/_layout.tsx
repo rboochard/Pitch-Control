@@ -60,7 +60,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="suggestions"
         options={{
-          title: 'Suggestions',
+          title: 'Suggest',
           tabBarIcon: ({ color }) => (
             <Feather name="compass" size={20} color={color} />
           ),
@@ -72,6 +72,15 @@ export default function TabLayout() {
           title: 'Game Day',
           tabBarIcon: ({ color }) => (
             <Feather name="calendar" size={20} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="stats"
+        options={{
+          title: 'Stats',
+          tabBarIcon: ({ color }) => (
+            <Feather name="bar-chart-2" size={20} color={color} />
           ),
         }}
       />

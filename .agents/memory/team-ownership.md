@@ -7,6 +7,18 @@ Keep teams independently editable, including each roster, formation, lineup, fie
 
 Each team can have multiple named lineups that share that team's roster.
 
+Use the hierarchy Club → Team → Season roster. Each season roster owns its roster, lineup/tactics, kit, and match history, with a required date range for season reporting. Keep migrated rosters with dates unset separate so completing one legacy roster cannot silently assign a date range to another.
+
+**Why:** The user chose the club/team/season-roster structure so player stats can be grouped by roster and season without mixing independent teams.
+
+**How to apply:** New season rosters should preserve each saved snapshot and start with separate match history. Aggregate match events only when the match date falls inside that season's inclusive date range.
+
+Player identity must be explicit, not inferred from matching names. A player copied to another roster keeps the same identity; separately entered duplicates can be linked by the user. Show totals by identity and separate stat lines for each roster.
+
+**Why:** The same player may appear on multiple rosters in one season, and names are not reliable identifiers.
+
+**How to apply:** Keep local roster player records independently editable and use a shared identity key only for cross-roster reporting.
+
 **Why:** The user asked, “Can we add a way to save different lineups for each team?”
 
 **How to apply:** Switching a lineup changes formation, assignments, and field orientation—not the roster. Removing or moving a player must clear that player from every affected saved lineup.
