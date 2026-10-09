@@ -33,8 +33,8 @@ Keep named lineup snapshots separate from the automatically persisted working dr
 
 **How to apply:** A copy preserves the source player and creates an independently editable destination record. A move removes the source player and clears their source lineup assignments. Preserve offline/local behavior and existing saved data.
 
-Game schedules, opponent notes, and goal logs belong to the selected team. New teams start with empty match history, and goal entries keep scorer/assister name snapshots so older stats remain readable after roster edits.
+Game schedules, opponent notes, and timestamped goal/pass/tackle/save logs belong to the selected team. New teams start with empty match history, and event entries keep player-name snapshots so older stats remain readable after roster edits.
 
 **Why:** Match records describe one team’s season, and historical goal logs should not lose their displayed names when its roster changes.
 
-**How to apply:** Keep match data inside each team’s persisted snapshot, and record both player IDs and name snapshots for scorer and assist attribution.
+**How to apply:** Keep match data inside each team’s persisted snapshot; save local timestamps, optional event notes, and both player IDs and name snapshots for every event participant.

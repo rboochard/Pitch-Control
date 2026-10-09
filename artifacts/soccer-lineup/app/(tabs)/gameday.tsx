@@ -5,11 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { MatchActionModal } from '@/components/MatchActionModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
-import { GOAL_TYPE_OPTIONS, type GameDayMatch, type GoalType } from '@/data/gameday';
+import {
+  GOAL_TYPE_OPTIONS,
+  MATCH_ACTION_OPTIONS,
+  type GameDayMatch,
+  type GoalType,
+  type MatchActionType,
+} from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
@@ -25,6 +32,26 @@ function matchDateLabel(date: string): string {
   return Number.isNaN(parsed.getTime())
     ? date
     : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function eventTimestamp(recordedAt: string): string {
+  const parsed = new Date(recordedAt);
+  return Number.isNaN(parsed.getTime())
+    ? 'Time unavailable'
+    : parsed.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+}
+
+function actionParticipants(action: GameDayMatch['actions'][number]): string {
+  if (action.type === 'good-pass') {
+    return `${action.fromPlayerName ?? 'Unknown passer'} → ${action.toPlayerName ?? 'Unknown receiver'}`;
+  }
+  return action.playerName ?? 'Unknown player';
 }
 
 function confirmAction(title: string, message: string, action: () => void): void {
@@ -54,9 +81,12 @@ export default function GameDayScreen() {
     deleteMatch,
     addGoal,
     deleteGoal,
+    addMatchAction,
+    deleteMatchAction,
   } = useSquad();
   const [view, setView] = useState<MatchView>('match');
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
 
@@ -82,6 +112,15 @@ export default function GameDayScreen() {
       types,
     };
   }, [activeMatch?.goals]);
+  const actionCounts = useMemo(() => {
+    const counts: Record<MatchActionType, number> = {
+      'good-pass': 0,
+      'good-tackle': 0,
+      'good-save': 0,
+    };
+    for (const action of activeMatch?.actions ?? []) counts[action.type] += 1;
+    return counts;
+  }, [activeMatch?.actions]);
 
   const addNewMatch = () => {
     const matchId = createMatch();
@@ -116,11 +155,20 @@ export default function GameDayScreen() {
     );
   };
 
+  const removeMatchAction = (actionId: string, label: string) => {
+    if (!activeMatch) return;
+    confirmAction(
+      'Delete event?',
+      `Remove this ${label.toLowerCase()} from the match log?`,
+      () => deleteMatchAction(activeMatch.id, actionId),
+    );
+  };
+
   const removeCurrentMatch = () => {
     if (!activeMatch) return;
     confirmAction(
       'Delete this game?',
-      'This also deletes its opponent details and goal log. This cannot be undone.',
+      'This also deletes its opponent details and match events. This cannot be undone.',
       () => deleteMatch(activeMatch.id),
     );
   };
@@ -431,7 +479,7 @@ export default function GameDayScreen() {
                   <Text style={[styles.goalCount, { color: colors.primary }]}>{activeMatch.goals.length}</Text>
                 </View>
                 <Text style={[styles.statsNote, { color: colors.mutedForeground }]}>
-                  Only your team’s goals are recorded here.
+                  Goals and positive moments for your team.
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -442,6 +490,37 @@ export default function GameDayScreen() {
                   <Feather name="plus" size={17} color={colors.primaryForeground} />
                   <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Log a goal</Text>
                 </Pressable>
+
+                <Text style={[styles.subheading, { color: colors.foreground }]}>Add a match event</Text>
+                <View style={styles.actionButtons}>
+                  {MATCH_ACTION_OPTIONS.map((option) => (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      onPress={() => setActionType(option.id)}
+                      style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID={`gameday-add-${option.id}`}
+                    >
+                      <Feather
+                        name={option.id === 'good-pass' ? 'corner-up-right' : option.id === 'good-tackle' ? 'shield' : 'life-buoy'}
+                        size={16}
+                        color={colors.primary}
+                      />
+                      <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{option.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={styles.actionSummary}>
+                  {MATCH_ACTION_OPTIONS.map((option) => (
+                    <View
+                      key={option.id}
+                      style={[styles.actionStat, { backgroundColor: colors.background, borderColor: colors.border }]}
+                    >
+                      <Text style={[styles.actionStatCount, { color: colors.primary }]}>{actionCounts[option.id]}</Text>
+                      <Text style={[styles.actionStatLabel, { color: colors.mutedForeground }]}>{option.label}</Text>
+                    </View>
+                  ))}
+                </View>
 
                 {activeMatch.goals.length ? (
                   <>
@@ -459,6 +538,12 @@ export default function GameDayScreen() {
                               <Text style={[styles.body, { color: colors.mutedForeground }]}>
                                 {goalTypeLabel}{goal.assisterName ? ` · Assist: ${goal.assisterName}` : ''}
                               </Text>
+                              <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
+                                {eventTimestamp(goal.recordedAt)}
+                              </Text>
+                              {goal.notes ? (
+                                <Text style={[styles.eventNotes, { color: colors.foreground }]}>{goal.notes}</Text>
+                              ) : null}
                             </View>
                             <Pressable
                               accessibilityRole="button"
@@ -482,6 +567,54 @@ export default function GameDayScreen() {
                     </Text>
                   </View>
                 )}
+
+                {activeMatch.actions.length ? (
+                  <>
+                    <Text style={[styles.subheading, { color: colors.foreground }]}>Match events</Text>
+                    <View style={styles.goalList}>
+                      {[...activeMatch.actions]
+                        .sort((first, second) => second.recordedAt.localeCompare(first.recordedAt))
+                        .map((action) => {
+                          const label = MATCH_ACTION_OPTIONS.find((option) => option.id === action.type)?.label ?? 'Event';
+                          return (
+                            <View
+                              key={action.id}
+                              style={[styles.goalRow, { borderColor: colors.border }]}
+                              testID={`gameday-action-${action.id}`}
+                            >
+                              <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
+                                <Feather
+                                  name={action.type === 'good-pass' ? 'corner-up-right' : action.type === 'good-tackle' ? 'shield' : 'life-buoy'}
+                                  size={15}
+                                  color={colors.primary}
+                                />
+                              </View>
+                              <View style={styles.flex}>
+                                <Text style={[styles.goalScorer, { color: colors.foreground }]}>{label}</Text>
+                                <Text style={[styles.body, { color: colors.mutedForeground }]}>{actionParticipants(action)}</Text>
+                                <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
+                                  {eventTimestamp(action.recordedAt)}
+                                </Text>
+                                {action.notes ? (
+                                  <Text style={[styles.eventNotes, { color: colors.foreground }]}>{action.notes}</Text>
+                                ) : null}
+                              </View>
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`Delete ${label.toLowerCase()} event`}
+                                onPress={() => removeMatchAction(action.id, label)}
+                                hitSlop={8}
+                                style={styles.goalDelete}
+                                testID={`gameday-delete-action-${action.id}`}
+                              >
+                                <Feather name="trash-2" size={16} color={colors.mutedForeground} />
+                              </Pressable>
+                            </View>
+                          );
+                        })}
+                    </View>
+                  </>
+                ) : null}
 
                 <View style={styles.breakdown}>
                   <Text style={[styles.subheading, { color: colors.foreground }]}>By scorer</Text>
@@ -524,7 +657,17 @@ export default function GameDayScreen() {
           visible={goalModalVisible}
           players={players}
           onClose={() => setGoalModalVisible(false)}
-          onSave={(scorerId, assisterId, type) => addGoal(activeMatch.id, scorerId, assisterId, type)}
+          onSave={(scorerId, assisterId, type, notes) => addGoal(activeMatch.id, scorerId, assisterId, type, notes)}
+        />
+      ) : null}
+      {activeMatch ? (
+        <MatchActionModal
+          key={`action-${activeMatch.id}-${actionType ?? 'closed'}`}
+          visible={actionType !== null}
+          actionType={actionType ?? 'good-pass'}
+          players={players}
+          onClose={() => setActionType(null)}
+          onSave={(input) => addMatchAction(activeMatch.id, input)}
         />
       ) : null}
     </View>
@@ -576,12 +719,21 @@ const styles = StyleSheet.create({
   goalCount: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold },
   statsNote: { fontSize: TEXT_SIZE.caption, marginTop: -5 },
   primaryButton: { minHeight: 44, borderRadius: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  actionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  actionButton: { flexGrow: 1, minWidth: '30%', minHeight: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  actionButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  actionSummary: { flexDirection: 'row', gap: 8 },
+  actionStat: { flex: 1, minHeight: 57, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7 },
+  actionStatCount: { fontSize: 18, lineHeight: 22, fontWeight: TEXT_WEIGHT.bold },
+  actionStatLabel: { fontSize: TEXT_SIZE.caption, textAlign: 'center' },
   subheading: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, marginTop: 16, marginBottom: 3 },
   goalList: { gap: 8 },
   goalRow: { minHeight: 58, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   goalNumber: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   goalNumberText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   goalScorer: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  eventMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 16, marginTop: 2 },
+  eventNotes: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 4 },
   goalDelete: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   emptyStats: { borderRadius: 12, padding: 12, marginTop: 8 },
   breakdown: { marginTop: 16 },

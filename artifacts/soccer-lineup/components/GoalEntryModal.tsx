@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { Modal, StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { GOAL_TYPE_OPTIONS, type GoalType } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -11,7 +12,7 @@ interface GoalEntryModalProps {
   visible: boolean;
   players: Player[];
   onClose: () => void;
-  onSave: (scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType) => string | null;
+  onSave: (scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes: string) => string | null;
 }
 
 function playerLabel(player: Player): string {
@@ -24,6 +25,7 @@ export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryM
   const [scorerId, setScorerId] = useState<string | null>(null);
   const [assisterId, setAssisterId] = useState<string | null>(null);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
+  const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,6 +33,7 @@ export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryM
       setScorerId(null);
       setAssisterId(null);
       setGoalType('open-play');
+      setNotes('');
       setIssue(null);
     }
   }, [visible]);
@@ -40,7 +43,7 @@ export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryM
       setIssue('Select the player who scored.');
       return;
     }
-    const error = onSave(scorerId, assisterId, goalType);
+    const error = onSave(scorerId, assisterId, goalType, notes);
     if (error) {
       setIssue(error);
       return;
@@ -73,7 +76,7 @@ export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryM
               <Feather name="x" size={22} color={colors.foreground} />
             </Pressable>
           </View>
-          <ScrollView
+          <KeyboardAwareScrollViewCompat
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
@@ -180,6 +183,22 @@ export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryM
                 );
               })}
             </View>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Add a detail about the goal"
+              placeholderTextColor={colors.mutedForeground}
+              maxLength={240}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              style={[
+                styles.notesInput,
+                { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              testID="goal-notes"
+            />
             {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
             <Pressable
               accessibilityRole="button"
@@ -189,7 +208,7 @@ export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryM
             >
               <Text style={[styles.saveText, { color: colors.primaryForeground }]}>Add goal</Text>
             </Pressable>
-          </ScrollView>
+          </KeyboardAwareScrollViewCompat>
         </View>
       </View>
     </Modal>
@@ -228,6 +247,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },
   goalTypes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   goalType: {
     minWidth: '30%',

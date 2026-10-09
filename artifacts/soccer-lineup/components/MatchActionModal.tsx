@@ -1,0 +1,213 @@
+import { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Modal, StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import {
+  MATCH_ACTION_OPTIONS,
+  type MatchActionType,
+  type NewMatchAction,
+} from '@/data/gameday';
+import type { Player } from '@/data/squad';
+import { useColors } from '@/hooks/useColors';
+
+interface MatchActionModalProps {
+  visible: boolean;
+  actionType: MatchActionType;
+  players: Player[];
+  onClose: () => void;
+  onSave: (action: NewMatchAction) => string | null;
+}
+
+function playerLabel(player: Player): string {
+  const name = player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
+  return player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ${name}` : name;
+}
+
+export function MatchActionModal({
+  visible,
+  actionType,
+  players,
+  onClose,
+  onSave,
+}: MatchActionModalProps) {
+  const colors = useColors();
+  const [fromPlayerId, setFromPlayerId] = useState<string | null>(null);
+  const [toPlayerId, setToPlayerId] = useState<string | null>(null);
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  const [notes, setNotes] = useState('');
+  const [issue, setIssue] = useState<string | null>(null);
+  const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Log event';
+
+  useEffect(() => {
+    if (visible) {
+      setFromPlayerId(null);
+      setToPlayerId(null);
+      setPlayerId(null);
+      setNotes('');
+      setIssue(null);
+    }
+  }, [visible, actionType]);
+
+  const choices = (
+    selectedId: string | null,
+    onSelect: (id: string) => void,
+    excludeId: string | null = null,
+  ) => (
+    <View style={styles.playerOptions}>
+      {players.filter((player) => player.id !== excludeId).map((player) => {
+        const selected = selectedId === player.id;
+        return (
+          <Pressable
+            key={player.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => {
+              onSelect(player.id);
+              setIssue(null);
+            }}
+            style={[
+              styles.playerOption,
+              {
+                backgroundColor: selected ? colors.primary : colors.card,
+                borderColor: selected ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+              {playerLabel(player)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  const save = () => {
+    if (actionType === 'good-pass') {
+      if (!fromPlayerId || !toPlayerId) {
+        setIssue('Select who made the pass and who received it.');
+        return;
+      }
+      if (fromPlayerId === toPlayerId) {
+        setIssue('The passer and receiver must be different players.');
+        return;
+      }
+      const error = onSave({ type: 'good-pass', fromPlayerId, toPlayerId, notes });
+      if (error) {
+        setIssue(error);
+        return;
+      }
+    } else {
+      if (!playerId) {
+        setIssue(`Select the player for this ${actionType === 'good-save' ? 'save' : 'tackle'}.`);
+        return;
+      }
+      const error = onSave({ type: actionType, playerId, notes });
+      if (error) {
+        setIssue(error);
+        return;
+      }
+    }
+    onClose();
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={styles.overlay}>
+        <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={styles.header}>
+            <View style={styles.headerCopy}>
+              <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{actionLabel}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close event form"
+              onPress={onClose}
+              style={styles.iconButton}
+              testID="match-action-close"
+            >
+              <Feather name="x" size={22} color={colors.foreground} />
+            </Pressable>
+          </View>
+          <KeyboardAwareScrollViewCompat
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.content}
+          >
+            {actionType === 'good-pass' ? (
+              <>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
+                {players.length ? choices(fromPlayerId, setFromPlayerId, toPlayerId) : (
+                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                )}
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>To player</Text>
+                {players.length ? choices(toPlayerId, setToPlayerId, fromPlayerId) : null}
+              </>
+            ) : (
+              <>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+                  {actionType === 'good-save' ? 'Who made the save?' : 'Who made the tackle?'}
+                </Text>
+                {players.length ? choices(playerId, setPlayerId) : (
+                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                )}
+              </>
+            )}
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Add a detail about the play"
+              placeholderTextColor={colors.mutedForeground}
+              maxLength={240}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+              testID="match-action-notes"
+            />
+            {issue ? (
+              <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={save}
+              style={[styles.saveButton, { backgroundColor: colors.primary }]}
+              testID="match-action-save"
+            >
+              <Text style={[styles.saveText, { color: colors.primaryForeground }]}>Log {actionLabel.toLowerCase()}</Text>
+            </Pressable>
+          </KeyboardAwareScrollViewCompat>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.58)' },
+  sheet: { maxHeight: '90%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 26 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  headerCopy: { gap: 3 },
+  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
+  title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
+  iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingTop: 20, paddingBottom: 20 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 10 },
+  playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  playerOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
+  playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },
+  hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  saveButton: { marginTop: 20, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  saveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+});

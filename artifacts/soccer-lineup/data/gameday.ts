@@ -134,7 +134,16 @@ function normalizeAction(value: unknown): MatchAction | null {
   const fromPlayerName = cleanText(action.fromPlayerName, 72);
   const toPlayerName = cleanText(action.toPlayerName, 72);
   const type = action.type as MatchActionType;
-  if (type === 'good-pass' ? !fromPlayerName || !toPlayerName : !playerName) return null;
+  if (
+    type === 'good-pass'
+      ? !fromPlayerName ||
+        !toPlayerName ||
+        (typeof action.fromPlayerId === 'string' &&
+          action.fromPlayerId === action.toPlayerId)
+      : !playerName
+  ) {
+    return null;
+  }
 
   return {
     id: action.id,

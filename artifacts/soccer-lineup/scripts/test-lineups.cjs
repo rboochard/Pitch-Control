@@ -531,6 +531,7 @@ assert.match(createdMatch.id, /^match_/);
 assert.equal(createdMatch.date, '2026-10-09', 'new matches use the local calendar date');
 assert.equal(createdMatch.opponentFormationId, '4-3-3');
 assert.equal(createdMatch.opponentRoster.length, 0);
+assert.equal(createdMatch.actions.length, 0);
 const normalizedMatches = normalizeGameDayMatches([
   {
     ...createdMatch,
@@ -545,6 +546,7 @@ const normalizedMatches = normalizeGameDayMatches([
         assisterPlayerId: null,
         assisterName: null,
         type: 'penalty',
+        notes: '  Low into the corner  ',
         recordedAt: '2026-10-09T15:00:00.000Z',
       },
       { id: 'invalid-goal', scorerName: 'Bad Type', type: 'own-goal' },
@@ -553,6 +555,41 @@ const normalizedMatches = normalizeGameDayMatches([
         scorerName: 'Duplicate',
         assisterName: null,
         type: 'open-play',
+      },
+    ],
+    actions: [
+      {
+        id: 'action-pass',
+        type: 'good-pass',
+        fromPlayerId: 'passer-id',
+        fromPlayerName: 'Alex Snapshot',
+        toPlayerId: 'receiver-id',
+        toPlayerName: 'Bailey Snapshot',
+        notes: 'Split the defenders',
+        recordedAt: '2026-10-09T15:01:00.000Z',
+      },
+      {
+        id: 'action-tackle',
+        type: 'good-tackle',
+        playerId: 'removed-player',
+        playerName: 'Taylor Snapshot',
+        notes: '',
+        recordedAt: '2026-10-09T15:02:00.000Z',
+      },
+      { id: 'action-invalid', type: 'unknown-event', playerName: 'Unknown' },
+      {
+        id: 'action-pass',
+        type: 'good-save',
+        playerName: 'Duplicate ID',
+        recordedAt: '2026-10-09T15:03:00.000Z',
+      },
+      {
+        id: 'action-self-pass',
+        type: 'good-pass',
+        fromPlayerId: 'same-player',
+        fromPlayerName: 'Taylor',
+        toPlayerId: 'same-player',
+        toPlayerName: 'Taylor',
       },
     ],
   },
@@ -564,6 +601,14 @@ assert.equal(normalizedMatches[0].opponentName, 'Visitors');
 assert.equal(normalizedMatches[0].opponentRoster.join(','), 'Alex,Bailey', 'opponent names are cleaned and deduplicated');
 assert.equal(normalizedMatches[0].goals.length, 1, 'invalid and duplicate goal records are removed');
 assert.equal(normalizedMatches[0].goals[0].scorerName, 'Taylor Snapshot', 'goal snapshots retain the player name after roster edits');
+assert.equal(normalizedMatches[0].goals[0].notes, 'Low into the corner', 'goal notes are normalized');
+assert.equal(normalizedMatches[0].actions.length, 2, 'valid timestamped actions survive normalization and duplicate actions are removed');
+assert.equal(normalizedMatches[0].actions[0].fromPlayerName, 'Alex Snapshot');
+assert.equal(normalizedMatches[0].actions[0].toPlayerName, 'Bailey Snapshot');
+assert.equal(normalizedMatches[0].actions[0].notes, 'Split the defenders');
+assert.equal(normalizedMatches[0].actions[1].type, 'good-tackle');
+const legacyMatchWithoutActions = normalizeGameDayMatches([{ id: 'legacy-match' }])[0];
+assert.equal(legacyMatchWithoutActions.actions.length, 0, 'older local matches receive an empty action list');
 assert.equal(normalizedMatches[1].opponentFormationId, null, 'unknown opponent formations are cleared');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'match-b'), 'match-b');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'missing-match'), 'match-a', 'active match falls back to the first saved game');
