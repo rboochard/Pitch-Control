@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerStatValues } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
@@ -78,7 +79,7 @@ export default function PlayerStatsScreen() {
   );
   const identityOptions = useMemo(() => getSeasonPlayerIdentityOptions(seasonRosters), [seasonRosters]);
   const selectedPlayer = playerStats.find((player) => player.identityId === selectedIdentityId) ?? playerStats[0] ?? null;
-  const topInset = Platform.OS === 'web' ? 18 : insets.top;
+  const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
 
   const clearRouteSelection = () => {
@@ -111,15 +112,15 @@ export default function PlayerStatsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
-            <Text style={[styles.title, { color: colors.foreground }]}>Player stats</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <ScreenHeader
+          title="Player stats"
+          subtitle={
+            <Text style={{ color: colors.mutedForeground }}>
               Season totals from saved match events
             </Text>
-          </View>
-          <View style={styles.headerActions}>
+          }
+          rightAction={
+            <View style={styles.headerActions}>
             {identityOptions.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
@@ -132,8 +133,9 @@ export default function PlayerStatsScreen() {
               </Pressable>
             ) : null}
             <SettingsShortcut />
-          </View>
-        </View>
+            </View>
+          }
+        />
 
         {validSeasons.length ? (
           <>
@@ -337,13 +339,9 @@ export default function PlayerStatsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 18, gap: 14 },
+  content: { paddingHorizontal: 16, gap: 14 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 2 },
-  headerCopy: { flex: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.5 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

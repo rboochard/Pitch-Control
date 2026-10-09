@@ -33,6 +33,7 @@ import { FormationSelector } from '@/components/FormationSelector';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function displayName(player: Player) {
   return (
@@ -77,7 +78,7 @@ export default function LineupScreen() {
       assignments[slot.id] &&
       players.some((player) => player.id === assignments[slot.id]),
   ).length;
-  const topInset = Platform.OS === 'web' ? 16 : insets.top;
+  const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
   const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -150,21 +151,15 @@ export default function LineupScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset + 4, paddingBottom: bottomInset },
+          { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={styles.headingCopy}>
-            <Text style={[styles.eyebrow, { color: colors.primary }]}>
-              PITCH CONTROL
-            </Text>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              Lineup
-            </Text>
-            <TeamContextSwitcher />
-          </View>
-          <View style={styles.headerActions}>
+        <ScreenHeader
+          title="Lineup"
+          subtitle={<TeamContextSwitcher />}
+          rightAction={
+            <View style={styles.headerActions}>
             <View style={[styles.playerCount, { backgroundColor: colors.primary }]}>
               <Text style={[styles.playerCountValue, { color: colors.primaryForeground }]}>
                 {players.length}
@@ -174,8 +169,9 @@ export default function LineupScreen() {
               </Text>
             </View>
             <SettingsShortcut />
-          </View>
-        </View>
+            </View>
+          }
+        />
 
         <LineupManager key={activeTeamId ?? 'current-team'} />
 
@@ -619,12 +615,7 @@ const styles = StyleSheet.create({
   },
   loadingLabel: { fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14 },
-  header: { minHeight: 64, flexDirection: 'row', alignItems: 'center' },
-  headingCopy: { flex: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.6 },
-  title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5, marginTop: 2 },
-  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 4 },
   playerCount: {
     minWidth: 58,
     height: 52,

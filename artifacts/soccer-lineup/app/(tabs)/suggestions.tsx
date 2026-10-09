@@ -11,6 +11,7 @@ import { TacticalControls } from '@/components/TacticalControls';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
@@ -52,16 +53,15 @@ export default function SuggestionsScreen() {
   return (
     <>
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{
-      padding: 20, paddingTop: Platform.OS === 'web' ? 18 : insets.top + 14, paddingBottom: 110 + insets.bottom,
+      paddingHorizontal: 16,
+      paddingTop: screenHeaderTopPadding(insets.top),
+      paddingBottom: 110 + insets.bottom,
     }}>
-      <View style={styles.pageHeader}>
-        <View style={styles.headerCopy}>
-          <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
-          <Text style={[styles.title, text]}>Suggestions</Text>
-          <TeamContextSwitcher />
-        </View>
-        <SettingsShortcut />
-      </View>
+      <ScreenHeader
+        title="Suggestions"
+        subtitle={<TeamContextSwitcher />}
+        rightAction={<SettingsShortcut />}
+      />
       <View style={[styles.note, card]}>
         <Feather name="info" color={colors.primary} size={18} />
         <Text style={[styles.noteText, muted]}>Role fit uses the selected analysis formation and tactics. Formation rankings evaluate every shape using those tactics. Scores are coaching heuristics—not probabilities. Analysis never replaces your working or saved lineups.</Text>
@@ -178,11 +178,6 @@ export default function SuggestionsScreen() {
 }
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1.5 },
-  title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, marginTop: 4 },
-  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 5, marginBottom: 0 },
   note: { flexDirection: 'row', gap: 10, padding: 14, borderWidth: 1, borderRadius: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   controlToolbar: { flexDirection: 'row', gap: 7, marginTop: 14 },

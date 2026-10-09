@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
@@ -14,6 +15,7 @@ import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/w
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -47,6 +49,7 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 
 export default function SettingsScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const {
     darkMode,
     setDarkMode,
@@ -203,19 +206,21 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: screenHeaderTopPadding(insets.top) },
+      ]}
       testID="settings-screen"
     >
-      <View style={styles.headingRow}>
-        <SettingsBackButton />
-        <View style={styles.heading}>
-          <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
-          <Text style={[styles.title, { color: colors.foreground }]}>Settings</Text>
+      <ScreenHeader
+        title="Settings"
+        leftAction={<SettingsBackButton />}
+        subtitle={
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
             Appearance, field, and team scoring preferences.
           </Text>
-        </View>
-      </View>
+        }
+      />
 
       <SettingsSection
         title="Appearance"
@@ -583,11 +588,7 @@ function SettingsSection({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 18, paddingTop: 22, paddingBottom: 112, gap: 18 },
-  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-  heading: { flex: 1, gap: 5 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.4 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold },
+  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 18 },
   subtitle: { fontSize: TEXT_SIZE.body, lineHeight: 21 },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 15, paddingVertical: 8 },

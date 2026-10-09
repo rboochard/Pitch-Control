@@ -17,6 +17,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { TeamManager } from '@/components/TeamManager';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -79,7 +80,7 @@ export default function RosterScreen() {
   } | null>(null);
   const [pendingImport, setPendingImport] = useState<Player[] | null>(null);
   const [importIssue, setImportIssue] = useState<string | null>(null);
-  const topInset = Platform.OS === 'web' ? 12 : insets.top;
+  const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 100 : insets.bottom + 88;
 
   const filteredPlayers = useMemo(() => {
@@ -275,27 +276,23 @@ export default function RosterScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset + 4, paddingBottom: bottomInset },
+          { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.headingRow}>
-          <View style={styles.headingCopy}>
-            <Text style={[styles.eyebrow, { color: colors.primary }]}>
-              PITCH CONTROL
-            </Text>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              Roster
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        <ScreenHeader
+          title="Roster"
+          subtitle={
+            <Text style={{ color: colors.mutedForeground }}>
               {players.length === 1 ? '1 player' : `${players.length} players`}
               {' · '}
               stored on this device
             </Text>
-          </View>
-          <View style={styles.headerActions}>
+          }
+          rightAction={
+            <View style={styles.headerActions}>
             {players.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
@@ -311,8 +308,9 @@ export default function RosterScreen() {
               </Pressable>
             ) : null}
             <SettingsShortcut />
-          </View>
-        </View>
+            </View>
+          }
+        />
 
         {ready ? <TeamManager /> : null}
 
@@ -985,17 +983,7 @@ function PlayerCard({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 17, gap: 15 },
-  headingRow: {
-    minHeight: 80,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headingCopy: { flex: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1.5 },
-  title: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5, marginTop: 3 },
-  subtitle: { fontSize: TEXT_SIZE.small, marginTop: 4 },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',

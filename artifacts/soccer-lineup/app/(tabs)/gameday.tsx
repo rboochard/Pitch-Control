@@ -8,6 +8,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { MatchActionModal } from '@/components/MatchActionModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
@@ -99,7 +100,7 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
-  const topInset = Platform.OS === 'web' ? 14 : insets.top;
+  const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 102;
   const formationOptions = FORMATIONS.filter((formation) => !formation.legacy);
   const goalBreakdown = useMemo(() => {
@@ -198,14 +199,11 @@ export default function GameDayScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.pageHeader}>
-          <View style={styles.flex}>
-            <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
-            <Text style={[styles.pageTitle, { color: colors.foreground }]}>Game Day</Text>
-            <TeamContextSwitcher />
-          </View>
-          <SettingsShortcut />
-        </View>
+        <ScreenHeader
+          title="Game Day"
+          subtitle={<TeamContextSwitcher />}
+          rightAction={<SettingsShortcut />}
+        />
 
         <View style={styles.matchHeading}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Games</Text>
@@ -686,10 +684,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 18, gap: 14 },
-  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 2 },
-  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.5 },
-  pageTitle: { fontSize: 28, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold },
-  subtitle: { marginTop: 2, fontSize: TEXT_SIZE.small },
   matchHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 2 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { minHeight: 40, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },

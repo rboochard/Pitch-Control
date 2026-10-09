@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '@/components/AppControls';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { useColors } from '@/hooks/useColors';
+
+type ScreenHeaderProps = {
+  title: string;
+  subtitle?: ReactNode;
+  leftAction?: ReactNode;
+  rightAction?: ReactNode;
+};
+
+export function screenHeaderTopPadding(safeAreaTop: number): number {
+  return Platform.OS === 'web' ? 16 : safeAreaTop + 4;
+}
+
+export function ScreenHeader({
+  title,
+  subtitle,
+  leftAction,
+  rightAction,
+}: ScreenHeaderProps) {
+  const colors = useColors();
+
+  return (
+    <View style={styles.row}>
+      {leftAction}
+      <View style={styles.copy}>
+        <Text style={[styles.brand, { color: colors.primary }]}>PITCH CONTROL</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+        {subtitle ? <View style={styles.subtitle}>{subtitle}</View> : null}
+      </View>
+      {rightAction}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  copy: { flex: 1, minWidth: 0 },
+  brand: {
+    fontSize: TEXT_SIZE.caption,
+    lineHeight: 14,
+    fontWeight: TEXT_WEIGHT.heavy,
+    letterSpacing: 1.5,
+  },
+  title: {
+    fontSize: TEXT_SIZE.page,
+    lineHeight: 32,
+    fontWeight: TEXT_WEIGHT.heavy,
+    letterSpacing: -0.5,
+    marginTop: 2,
+  },
+  subtitle: { minWidth: 0, marginTop: 4 },
+});
