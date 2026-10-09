@@ -49,6 +49,7 @@ export type NewMatchAction =
 
 export interface GameDayMatch {
   id: string;
+  gameNumber: number;
   opponentName: string;
   date: string;
   time: string;
@@ -81,6 +82,7 @@ function localDateValue(date: Date): string {
 export function createGameDayMatch(now = new Date()): GameDayMatch {
   return {
     id: makeId('match'),
+    gameNumber: 1,
     opponentName: '',
     date: localDateValue(now),
     time: '',
@@ -183,6 +185,10 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
 
   return {
     id: match.id,
+    gameNumber:
+      Number.isSafeInteger(match.gameNumber) && (match.gameNumber ?? 0) > 0
+        ? match.gameNumber!
+        : 0,
     opponentName: cleanText(match.opponentName, 72),
     date: cleanText(match.date, 20),
     time: cleanText(match.time, 12),
@@ -209,11 +215,56 @@ export function normalizeGameDayMatches(value: unknown): GameDayMatch[] {
   if (!Array.isArray(value)) return [];
   const matches = value.map(normalizeMatch).filter((match): match is GameDayMatch => match !== null);
   const seenIds = new Set<string>();
-  return matches.filter((match) => {
+  const uniqueMatches = matches.filter((match) => {
     if (seenIds.has(match.id)) return false;
     seenIds.add(match.id);
     return true;
   });
+
+  // Existing saves contain matches newest-first. Give legacy records stable
+  // numbers in creation order on their first normalization.
+  if (uniqueMatches.every((match) => match.gameNumber === 0)) {
+    return uniqueMatches.map((match, index) => ({
+      ...match,
+      gameNumber: uniqueMatches.length - index,
+    }));
+  }
+
+  const usedNumbers = new Set<number>();
+  const highestExistingNumber = uniqueMatches.reduce(
+    (highest, match) => Math.max(highest, match.gameNumber),
+    0,
+  );
+  let nextNumber = highestExistingNumber + 1;
+  return uniqueMatches.map((match) => {
+    if (match.gameNumber > 0 && !usedNumbers.has(match.gameNumber)) {
+      usedNumbers.add(match.gameNumber);
+      return match;
+    }
+    while (usedNumbers.has(nextNumber)) nextNumber += 1;
+    const numberedMatch = { ...match, gameNumber: nextNumber };
+    usedNumbers.add(nextNumber);
+    nextNumber += 1;
+    return numberedMatch;
+  });
+}
+
+export function getNextGameNumber(
+  matches: Pick<GameDayMatch, 'gameNumber'>[],
+  requestedNextNumber?: unknown,
+): number {
+  const highestAssignedNumber = matches.reduce(
+    (highest, match) =>
+      Number.isSafeInteger(match.gameNumber) && match.gameNumber > highest
+        ? match.gameNumber
+        : highest,
+    0,
+  );
+  const storedNextNumber =
+    Number.isSafeInteger(requestedNextNumber) && typeof requestedNextNumber === 'number' && requestedNextNumber > 0
+      ? requestedNextNumber
+      : 1;
+  return Math.max(storedNextNumber, highestAssignedNumber + 1);
 }
 
 export function normalizeActiveMatchId(matches: GameDayMatch[], value: unknown): string | null {

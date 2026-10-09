@@ -1,6 +1,6 @@
 import { getPlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from './playerStats';
 import { isValidDateValue, type ClubRecord, type SeasonRecord, type TeamRecord } from './organizations';
-import { normalizeGameDayMatches, type GameDayMatch } from './gameday';
+import { getNextGameNumber, normalizeGameDayMatches, type GameDayMatch } from './gameday';
 import type { Player } from './squad';
 
 export const TRANSFER_FORMATS = {
@@ -22,6 +22,7 @@ export interface GamesTransferFile {
     players: { id: string; identityId: string; firstName: string; lastName: string; nickname: string; jerseyNumber: string }[];
   };
   matches: GameDayMatch[];
+  nextGameNumber: number;
 }
 
 export interface SeasonsTransferFile {
@@ -44,13 +45,16 @@ export interface BackupTransferFile {
 export function createGamesTransferFile(
   roster: GamesTransferFile['roster'],
   matches: GameDayMatch[],
+  nextGameNumber?: number,
 ): string {
+  const normalizedMatches = normalizeGameDayMatches(matches);
   return JSON.stringify({
     format: TRANSFER_FORMATS.games,
     version: TRANSFER_VERSION,
     exportedAt: new Date().toISOString(),
     roster,
-    matches,
+    matches: normalizedMatches,
+    nextGameNumber: getNextGameNumber(normalizedMatches, nextGameNumber),
   }, null, 2);
 }
 
@@ -112,6 +116,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
     throw new Error('Every imported match needs an ID and a valid date so its events can be attached to a season.');
   }
   const matches = normalizeGameDayMatches(rawMatches);
+  const nextGameNumber = getNextGameNumber(matches, record.nextGameNumber);
   const lostEvents = rawMatches.some((match, index) => {
     const item = match as Record<string, unknown>;
     const normalized = matches[index];
@@ -146,6 +151,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
     exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
     roster: { ...roster, players: rosterPlayers },
     matches,
+    nextGameNumber,
   };
 }
 

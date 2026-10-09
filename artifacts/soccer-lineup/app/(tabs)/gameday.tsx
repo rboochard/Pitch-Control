@@ -24,16 +24,20 @@ import { useSquad } from '@/store/SquadContext';
 
 type MatchView = 'match' | 'stats';
 
-function displayMatchName(match: GameDayMatch, index: number): string {
-  return match.opponentName.trim() || `Game ${index + 1}`;
+function displayMatchName(match: GameDayMatch): string {
+  const opponent = match.opponentName.trim() || 'Opponent TBD';
+  return `vs. ${opponent} · ${matchDateLabel(match.date)}`;
 }
 
 function matchDateLabel(date: string): string {
   if (!date) return 'Date not set';
-  const parsed = new Date(`${date}T12:00:00`);
+  const matchDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!matchDate) return 'Date not set';
+  const [, year, month, day] = matchDate;
+  const parsed = new Date(Number(year), Number(month) - 1, Number(day));
   return Number.isNaN(parsed.getTime())
-    ? date
-    : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    ? 'Date not set'
+    : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function eventTimestamp(recordedAt: string): string {
@@ -226,7 +230,7 @@ export default function GameDayScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.matchList}
           >
-            {matches.map((match, index) => {
+            {matches.map((match) => {
               const selected = match.id === activeMatchId;
               return (
                 <Pressable
@@ -250,10 +254,10 @@ export default function GameDayScreen() {
                     numberOfLines={1}
                     style={[styles.matchChipTitle, { color: selected ? colors.primaryForeground : colors.foreground }]}
                   >
-                    {displayMatchName(match, index)}
+                    {displayMatchName(match)}
                   </Text>
                   <Text style={[styles.matchChipDate, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
-                    {matchDateLabel(match.date)}
+                    Game {match.gameNumber}
                   </Text>
                 </Pressable>
               );
@@ -299,9 +303,11 @@ export default function GameDayScreen() {
                 <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <View style={styles.cardHeader}>
                     <View style={styles.flex}>
-                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match details</Text>
+                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                        {displayMatchName(activeMatch)}
+                      </Text>
                       <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                        {activeTeamName} vs. {activeMatch.opponentName.trim() || 'Opponent'}
+                        Game {activeMatch.gameNumber} · {activeTeamName}
                       </Text>
                     </View>
                     <Feather name="check-circle" size={17} color={colors.primary} />

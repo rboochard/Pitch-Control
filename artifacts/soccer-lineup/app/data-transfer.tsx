@@ -125,6 +125,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     savedLineups,
     activeLineupId,
     matches,
+    nextGameNumber,
     activeMatchId,
     savedTeams,
     activeTeamId,
@@ -156,6 +157,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   const [rosterImportIssue, setRosterImportIssue] = useState<string | null>(null);
   const [pendingMatches, setPendingMatches] = useState<{
     matches: GameDayMatch[];
+    nextGameNumber: number;
     source: string;
     purpose: 'games' | 'stats';
     outsideSeason: number;
@@ -222,6 +224,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         })),
       },
       matches,
+      nextGameNumber,
     );
     return runExport(
       'games-export',
@@ -250,6 +253,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           : mapped.matches.length;
         setPendingMatches({
           matches: mapped.matches,
+          nextGameNumber: parsed.nextGameNumber,
           source: parsed.roster.name || file.name,
           purpose,
           outsideSeason,
@@ -265,7 +269,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
   const applyMatchesImport = () => {
     if (!pendingMatches) return;
-    const result = importMatches(pendingMatches.matches);
+    const result = importMatches(pendingMatches.matches, pendingMatches.nextGameNumber);
     if (result.error) {
       setNotice({ kind: 'error', text: result.error });
     } else {
@@ -338,6 +342,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     savedLineups,
     activeLineupId,
     matches,
+    nextGameNumber,
     activeMatchId,
     savedTeams,
     activeTeamId,

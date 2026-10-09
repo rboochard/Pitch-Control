@@ -40,6 +40,7 @@ import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } fr
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
 import {
   createGameDayMatch,
+  getNextGameNumber,
   normalizeActiveMatchId,
   normalizeGameDayMatches,
   type GameDayMatch,
@@ -78,6 +79,7 @@ interface SquadSnapshot extends LineupState {
   savedLineups: SavedLineup[];
   activeLineupId: string | null;
   matches: GameDayMatch[];
+  nextGameNumber: number;
   activeMatchId: string | null;
 }
 interface SavedTeam extends SquadSnapshot {
@@ -140,7 +142,7 @@ interface SquadContextValue extends SquadData {
     targetTeamId: string,
     mode: 'copy' | 'move',
   ) => string | null;
-  importMatches: (matches: GameDayMatch[]) => { added: number; skipped: number; error?: string };
+  importMatches: (matches: GameDayMatch[], nextGameNumber?: number) => { added: number; skipped: number; error?: string };
   importSeasonArchive: (archive: unknown) => { added: number; skipped: number; error?: string };
   restoreBackup: (backup: unknown) => string | null;
   linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
@@ -173,6 +175,7 @@ const INITIAL_DATA: SquadData = {
   savedLineups: [],
   activeLineupId: null,
   matches: [],
+  nextGameNumber: 1,
   activeMatchId: null,
   darkMode: true,
   colorTheme: 'field',
@@ -276,6 +279,7 @@ function normalizeSnapshot(
     ? record.activeLineupId!
     : !Array.isArray(record.savedLineups) ? savedLineups[0]?.id ?? null : null;
   const matches = normalizeGameDayMatches(record.matches);
+  const nextGameNumber = getNextGameNumber(matches, record.nextGameNumber);
   return {
     players,
     ...current,
@@ -287,6 +291,7 @@ function normalizeSnapshot(
     savedLineups,
     activeLineupId,
     matches,
+    nextGameNumber,
     activeMatchId: normalizeActiveMatchId(matches, record.activeMatchId),
   };
 }
@@ -389,6 +394,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           savedLineups: [],
           activeLineupId: null,
           matches: [],
+          nextGameNumber: 1,
           activeMatchId: null,
         };
         // Apply the new dark default once to older installations.
@@ -465,6 +471,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       goals: match.goals.map((goal) => ({ ...goal })),
       actions: match.actions.map((action) => ({ ...action })),
     })),
+    nextGameNumber: source.nextGameNumber,
     activeMatchId: source.activeMatchId,
   });
   const saveActiveTeamSnapshot = (next: SquadData): SquadData => {
@@ -757,9 +764,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
                   players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
                   phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
                   ageGroup: previous.ageGroup, modelProfile: previous.modelProfile,
-                  savedLineups: [], activeLineupId: null, matches: [], activeMatchId: null,
+                  savedLineups: [], activeLineupId: null, matches: [], nextGameNumber: 1, activeMatchId: null,
                 }
-              : { ...snapshotOf(previous), matches: [], activeMatchId: null }),
+              : { ...snapshotOf(previous), matches: [], nextGameNumber: 1, activeMatchId: null }),
             id,
             name: rosterLabel,
             clubId,
@@ -817,7 +824,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       activeTeamId: previous.activeTeamId === teamId ? null : previous.activeTeamId,
     }));
   };
-  const importMatches = (incomingMatches: GameDayMatch[]) => {
+  const importMatches = (incomingMatches: GameDayMatch[], incomingNextGameNumber?: number) => {
     if (!data.activeTeamId) {
       return { added: 0, skipped: 0, error: 'Select a saved season roster before importing match data.' };
     }
@@ -831,10 +838,32 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (additions.length) {
       updateSquad((previous) => {
         const latestIds = new Set(previous.matches.map((match) => match.id));
-        const newMatches = additions.filter((match) => !latestIds.has(match.id));
+        const usedNumbers = new Set(previous.matches.map((match) => match.gameNumber));
+        let nextNumber = Math.max(
+          getNextGameNumber(previous.matches, previous.nextGameNumber),
+          typeof incomingNextGameNumber === 'number' &&
+          Number.isSafeInteger(incomingNextGameNumber) &&
+          incomingNextGameNumber > 0
+            ? incomingNextGameNumber
+            : 1,
+        );
+        const newMatches = additions
+          .filter((match) => !latestIds.has(match.id))
+          .map((match) => {
+            let gameNumber = match.gameNumber;
+            if (usedNumbers.has(gameNumber)) {
+              while (usedNumbers.has(nextNumber)) nextNumber += 1;
+              gameNumber = nextNumber;
+            }
+            usedNumbers.add(gameNumber);
+            nextNumber = Math.max(nextNumber, gameNumber + 1);
+            return { ...match, gameNumber };
+          });
+        const allMatches = [...newMatches, ...previous.matches];
         return {
           ...previous,
-          matches: [...newMatches, ...previous.matches],
+          matches: allMatches,
+          nextGameNumber: getNextGameNumber(allMatches, nextNumber),
           activeMatchId: previous.activeMatchId ?? newMatches[0]?.id ?? null,
         };
       });
@@ -1170,11 +1199,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   };
   const createMatch = (): string => {
     const match = createGameDayMatch();
-    updateSquad((previous) => ({
-      ...previous,
-      matches: [match, ...previous.matches],
-      activeMatchId: match.id,
-    }));
+    updateSquad((previous) => {
+      const gameNumber = getNextGameNumber(previous.matches, previous.nextGameNumber);
+      return {
+        ...previous,
+        matches: [{ ...match, gameNumber }, ...previous.matches],
+        nextGameNumber: gameNumber + 1,
+        activeMatchId: match.id,
+      };
+    });
     return match.id;
   };
   const selectMatch = (matchId: string) =>

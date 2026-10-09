@@ -37,6 +37,7 @@ const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
   createGameDayMatch,
+  getNextGameNumber,
   normalizeGameDayMatches,
   normalizeActiveMatchId,
 } = loadTypeScript('data/gameday.ts');
@@ -544,6 +545,7 @@ console.log('PASS: foot preference and experience survive CSV export/import; old
 
 const createdMatch = createGameDayMatch(new Date(2026, 9, 9, 12));
 assert.match(createdMatch.id, /^match_/);
+assert.equal(createdMatch.gameNumber, 1);
 assert.equal(createdMatch.date, '2026-10-09', 'new matches use the local calendar date');
 assert.equal(createdMatch.opponentFormationId, '4-3-3');
 assert.equal(createdMatch.opponentRoster.length, 0);
@@ -613,6 +615,7 @@ const normalizedMatches = normalizeGameDayMatches([
   { ...createdMatch, id: 'match-a', opponentName: 'Duplicate match' },
 ]);
 assert.equal(normalizedMatches.length, 2, 'duplicate match IDs are removed');
+assert.equal(normalizedMatches.map((match) => match.gameNumber).join(','), '1,2', 'duplicate game numbers are repaired');
 assert.equal(normalizedMatches[0].opponentName, 'Visitors');
 assert.equal(normalizedMatches[0].opponentRoster.join(','), 'Alex,Bailey', 'opponent names are cleaned and deduplicated');
 assert.equal(normalizedMatches[0].goals.length, 1, 'invalid and duplicate goal records are removed');
@@ -625,6 +628,18 @@ assert.equal(normalizedMatches[0].actions[0].notes, 'Split the defenders');
 assert.equal(normalizedMatches[0].actions[1].type, 'good-tackle');
 const legacyMatchWithoutActions = normalizeGameDayMatches([{ id: 'legacy-match' }])[0];
 assert.equal(legacyMatchWithoutActions.actions.length, 0, 'older local matches receive an empty action list');
+assert.equal(legacyMatchWithoutActions.gameNumber, 1, 'older local matches receive a stable game number');
+const migratedLegacyMatches = normalizeGameDayMatches([
+  { ...createdMatch, id: 'legacy-newest', gameNumber: undefined },
+  { ...createdMatch, id: 'legacy-oldest', gameNumber: undefined },
+]);
+assert.equal(migratedLegacyMatches.map((match) => match.gameNumber).join(','), '2,1', 'legacy newest-first games get numbers in creation order');
+assert.equal(getNextGameNumber(migratedLegacyMatches), 3);
+assert.equal(
+  getNextGameNumber(normalizedMatches.filter((match) => match.id === 'match-a'), 3),
+  3,
+  'the stored sequence remains ahead after deleting its highest-numbered game',
+);
 assert.equal(normalizedMatches[1].opponentFormationId, null, 'unknown opponent formations are cleared');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'match-b'), 'match-b');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'missing-match'), 'match-a', 'active match falls back to the first saved game');
@@ -767,9 +782,12 @@ console.log('PASS: per-season player stats, inclusive date filtering, per-roster
 const gamesExport = parseGamesTransferFile(createGamesTransferFile(
   { id: 'roster-a', name: 'AYSO · U10 Blue · Fall 2026', season: 'Fall 2026', players: [] },
   [normalizedMatches[0]],
+  8,
 ));
 assert.equal(gamesExport.matches.length, 1);
 assert.equal(gamesExport.matches[0].id, 'match-a');
+assert.equal(gamesExport.matches[0].gameNumber, 1);
+assert.equal(gamesExport.nextGameNumber, 8, 'games exports preserve the next stable number after deletions');
 assert.equal(gamesExport.matches[0].goals[0].notes, 'Low into the corner');
 assert.throws(() => parseGamesTransferFile('{"format":"pitch-control-games","version":999,"matches":[]}'));
 const mappedImportedMatch = mapImportedMatchPlayers(
@@ -794,8 +812,12 @@ const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
   rosters: [statsRosterA],
 }));
 assert.equal(seasonsExport.rosters.length, 1);
-const backupExport = parseBackupTransferFile(createBackupTransferFile({ savedTeams: [statsRosterA] }));
+const backupExport = parseBackupTransferFile(createBackupTransferFile({
+  savedTeams: [statsRosterA],
+  nextGameNumber: 8,
+}));
 assert.equal(backupExport.data.savedTeams.length, 1);
+assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
 const statsRosterRecordA = {
   ...statsRosterA,
   name: 'Fall roster',
