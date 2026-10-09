@@ -24,11 +24,13 @@ export function PhaseBoard({
   onPhaseChange,
   compact = false,
   pitchSize,
+  pitchActions,
 }: {
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
   compact?: boolean;
   pitchSize?: PitchSize;
+  pitchActions?: React.ReactNode;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -93,6 +95,7 @@ export function PhaseBoard({
           {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.code}</Text>}
         </Pressable>;
       })}
+      {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
     {!compact ? (
       <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Wide/counter options change this guide; High press also updates tactical scoring. Save or update a named lineup to keep its phase styles.</Text>
@@ -130,6 +133,7 @@ const styles = StyleSheet.create({
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   compactSummary: { fontSize: 10, lineHeight: 14, marginVertical: 5 },
   pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
+  pitchActions: { position: 'absolute', top: 6, left: 7, right: 7, zIndex: 10, elevation: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   player: { position: 'absolute', width: 68, marginLeft: -34, marginTop: -27, alignItems: 'center', minHeight: 54 },
   name: { fontSize: 10, fontWeight: '800', lineHeight: 13, maxWidth: 52 },
   role: { fontSize: 9, fontWeight: '600', lineHeight: 12 },

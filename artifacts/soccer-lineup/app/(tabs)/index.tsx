@@ -89,6 +89,19 @@ export default function LineupScreen() {
     width: fullScreenPitchHeight * PITCH_ASPECT_RATIO,
     height: fullScreenPitchHeight,
   };
+  const pitchActions = (isFullScreen: boolean) => (
+    <>
+      <EditLineupToggle
+        editing={editingLineup}
+        onPress={() => setEditingLineup((value) => !value)}
+        fullScreen={isFullScreen}
+      />
+      <PitchFullscreenToggle
+        fullScreen={isFullScreen}
+        onPress={() => setFullScreen(!isFullScreen)}
+      />
+    </>
+  );
 
   const runAutoFill = () => {
     const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile);
@@ -266,26 +279,18 @@ export default function LineupScreen() {
             {' / 11 selected'}
           </Text>
         </View>
-        <View style={styles.pitchToolbar}>
-          <EditLineupToggle editing={editingLineup} onPress={() => setEditingLineup((value) => !value)} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open pitch full screen"
-            onPress={() => setFullScreen(true)}
-            style={styles.fullScreenButton}
-            testID="enter-fullscreen"
-          >
-            <Feather name="maximize-2" size={17} color={colors.foreground} />
-          </Pressable>
-        </View>
-              {editingLineup ? (
-          <LineupPitch onSelectSlot={setSelectedSlot} />
+        {editingLineup ? (
+          <LineupPitch
+            onSelectSlot={setSelectedSlot}
+            pitchActions={pitchActions(false)}
+          />
         ) : (
           <PhaseBoard
             key={`${activeTeamId}-attacking-shape`}
             phase={previewPhase}
             onPhaseChange={setPreviewPhase}
             compact
+            pitchActions={pitchActions(false)}
           />
         )}
 
@@ -357,7 +362,7 @@ export default function LineupScreen() {
               styles.fullScreenStage,
               {
                 minHeight: windowHeight,
-                paddingTop: fullScreenTopInset + 52,
+                paddingTop: fullScreenTopInset + 8,
                 paddingBottom: fullScreenBottomInset + 8,
               },
             ]}
@@ -368,6 +373,7 @@ export default function LineupScreen() {
                 key={`${activeTeamId}-lineup-fullscreen`}
                 onSelectSlot={setSelectedSlot}
                 pitchSize={fullScreenPitchSize}
+                pitchActions={pitchActions(true)}
               />
             ) : (
               <PhaseBoard
@@ -376,31 +382,10 @@ export default function LineupScreen() {
                 onPhaseChange={setPreviewPhase}
                 compact
                 pitchSize={fullScreenPitchSize}
+                pitchActions={pitchActions(true)}
               />
             )}
           </ScrollView>
-          <View style={[styles.fullScreenControls, { top: fullScreenTopInset + 8 }]}>
-            <EditLineupToggle
-              editing={editingLineup}
-              onPress={() => setEditingLineup((value) => !value)}
-              fullScreen
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Exit full screen"
-              onPress={() => setFullScreen(false)}
-              style={[
-                styles.fullScreenExit,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-              testID="exit-fullscreen"
-            >
-              <Feather name="x" size={16} color={colors.foreground} />
-              <Text style={[styles.fullScreenExitText, { color: colors.foreground }]}>
-                Exit
-              </Text>
-            </Pressable>
-          </View>
         </View>
       </Modal>
 
@@ -439,10 +424,38 @@ function EditLineupToggle({
       <Feather
         name={editing ? 'check' : 'edit-2'}
         size={fullScreen ? 16 : 14}
-        color={editing ? colors.primary : colors.mutedForeground}
+        color={colors.pitchText}
       />
-      <Text style={[styles.editLineupText, { color: editing ? colors.primary : colors.mutedForeground }]}>
+      <Text style={[styles.editLineupText, { color: colors.pitchText }]}>
         {editing ? 'Done' : 'Edit'}
+      </Text>
+    </Pressable>
+  );
+}
+
+function PitchFullscreenToggle({
+  fullScreen,
+  onPress,
+}: {
+  fullScreen: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={fullScreen ? 'Exit full screen' : 'Open pitch full screen'}
+      onPress={onPress}
+      style={styles.pitchActionButton}
+      testID={fullScreen ? 'exit-fullscreen' : 'enter-fullscreen'}
+    >
+      <Feather
+        name={fullScreen ? 'minimize-2' : 'maximize-2'}
+        size={16}
+        color={colors.pitchText}
+      />
+      <Text style={[styles.editLineupText, { color: colors.pitchText }]}>
+        {fullScreen ? 'Exit' : 'Full screen'}
       </Text>
     </Pressable>
   );
@@ -689,14 +702,6 @@ const styles = StyleSheet.create({
   summaryTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.heavy },
   progressText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   progressNumber: { fontWeight: TEXT_WEIGHT.heavy },
-  pitchToolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    justifyContent: 'flex-end',
-    marginTop: 6,
-    marginBottom: 2,
-  },
   editLineupButton: {
     minHeight: 36,
     flexDirection: 'row',
@@ -713,35 +718,16 @@ const styles = StyleSheet.create({
     fontSize: TEXT_SIZE.small,
     fontWeight: TEXT_WEIGHT.bold,
   },
-  fullScreenButton: {
-    width: 36,
-    height: 36,
+  pitchActionButton: {
+    minHeight: 36,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
   },
   fullScreenModal: { flex: 1 },
   fullScreenScroll: { flex: 1 },
-  fullScreenControls: {
-    position: 'absolute',
-    left: 8,
-    right: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 6,
-    zIndex: 2,
-  },
-  fullScreenExit: {
-    minHeight: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    paddingHorizontal: 12,
-    borderRadius: 11,
-    borderWidth: 1,
-  },
-  fullScreenExitText: { fontSize: 12, fontWeight: '700' },
   fullScreenStage: {
     flexGrow: 1,
     alignItems: 'center',

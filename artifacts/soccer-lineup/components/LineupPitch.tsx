@@ -20,9 +20,11 @@ function accessiblePlayerName(player: Player) {
 export function LineupPitch({
   onSelectSlot,
   pitchSize,
+  pitchActions,
 }: {
   onSelectSlot: (slot: FormationSlot) => void;
   pitchSize?: PitchSize;
+  pitchActions?: React.ReactNode;
 }) {
   const colors = useColors();
   const { formation, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
@@ -92,6 +94,7 @@ export function LineupPitch({
           {rowIndex < fieldRows.length - 1 ? <View style={styles.rowSpace} /> : null}
         </View>
       ))}
+      {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
   );
 }
@@ -107,6 +110,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     overflow: 'hidden',
     position: 'relative',
+  },
+  pitchActions: {
+    position: 'absolute',
+    top: 6,
+    left: 7,
+    right: 7,
+    zIndex: 10,
+    elevation: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   fieldRow: { flex: 1, zIndex: 1 },
   fieldSlots: {
