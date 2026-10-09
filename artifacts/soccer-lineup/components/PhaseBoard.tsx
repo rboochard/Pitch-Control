@@ -37,6 +37,9 @@ export function PhaseBoard({
   const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop);
+  const displayedDetail = detail
+    ? positions.find((item) => item.slot.id === detail.slot.id) ?? detail
+    : null;
   const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
   const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
   const phaseStyle = phase === 'attack' ? attackLabel : defenseLabel;
@@ -100,7 +103,7 @@ export function PhaseBoard({
     {!compact ? (
       <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Wide/counter options change this guide; High press also updates tactical scoring. Save or update a named lineup to keep its phase styles.</Text>
     ) : null}
-    {detail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
+    {displayedDetail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>
         <View style={styles.modalHeader}>
           <Text style={[styles.heading, { flex: 1, color: colors.foreground }]}>Player positioning</Text>
@@ -109,13 +112,43 @@ export function PhaseBoard({
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 40 }} testID="phase-player-guide">
-          <PlayerMarker shape={lineupDisplay.markerShape} color={detail.slot.code === 'GK' ? kit.keeper : kit.outfield}
-            number={players.find((player) => player.id === assignments[detail.slot.id])?.jerseyNumber || detail.slot.code} size={72} />
-          <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(detail)}</Text>
-          <Text style={[styles.copy, { color: colors.primary }]}>{detail.slot.code} · {positionLabel(detail.slot.code)}</Text>
+          <View
+            accessibilityRole="tablist"
+            style={[styles.detailPhaseToggle, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          >
+            {([
+              { id: 'attack' as const, label: 'Offense' },
+              { id: 'defense' as const, label: 'Defense' },
+            ]).map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Show ${item.label.toLowerCase()} instructions`}
+                accessibilityState={{ selected: phase === item.id }}
+                aria-pressed={phase === item.id}
+                onPress={() => onPhaseChange(item.id)}
+                style={[
+                  styles.detailPhaseButton,
+                  { backgroundColor: phase === item.id ? colors.primary : 'transparent' },
+                ]}
+                testID={`player-guide-phase-${item.id}`}
+              >
+                <Text style={[
+                  styles.optionText,
+                  { color: phase === item.id ? colors.primaryForeground : colors.foreground },
+                ]}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <PlayerMarker shape={lineupDisplay.markerShape} color={displayedDetail.slot.code === 'GK' ? kit.keeper : kit.outfield}
+            number={players.find((player) => player.id === assignments[displayedDetail.slot.id])?.jerseyNumber || displayedDetail.slot.code} size={72} />
+          <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(displayedDetail)}</Text>
+          <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
-          <Text style={[styles.instructions, { color: colors.foreground }]}>{detail.instruction}</Text>
-          {tactics.invertedFullbacks && phase === 'defense' && ['LB', 'RB', 'LWB', 'RWB'].includes(detail.slot.code) &&
+          <Text style={[styles.instructions, { color: colors.foreground }]}>{displayedDetail.instruction}</Text>
+          {tactics.invertedFullbacks && phase === 'defense' && ['LB', 'RB', 'LWB', 'RWB'].includes(displayedDetail.slot.code) &&
             <Text style={[styles.instructions, { color: colors.foreground }]}>After inverting in possession, recover to your flank when the team sets its defensive block.</Text>}
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>A coaching reference for sharing with players. Adapt to the ball, opposition and coach’s instructions.</Text>
         </ScrollView>
@@ -139,6 +172,8 @@ const styles = StyleSheet.create({
   role: { fontSize: 9, fontWeight: '600', lineHeight: 12 },
   direction: { position: 'absolute', alignSelf: 'center', fontSize: 8, fontWeight: '800', opacity: 0.7 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+  detailPhaseToggle: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, marginBottom: 16 },
+  detailPhaseButton: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   heading: { fontSize: TEXT_SIZE.page - 4, fontWeight: TEXT_WEIGHT.heavy },
   instructions: { fontSize: TEXT_SIZE.body, lineHeight: 23, marginVertical: 18 },
 });
