@@ -5,7 +5,7 @@
 - [Attribute recommendations](attribute-recommendations.md) — advisory position and formation suggestions use local ratings, not manual picks or invented averages.
 - [Player editor density](editor-density.md) — compact positions, collapsible summaries, bold headings, and category-average navigation preserve readable evaluation controls.
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
-- [Phase-positioning guides](phase-positioning.md) — teach attacking/defending reference zones without changing assignments; saved styles and tactical scoring must stay consistent.
+- [Phase-positioning guides](phase-positioning.md) — age-aware attack/defense coaching cues must stay consistent with the active team’s tactics and lineup.
 - [Lineup presentation](lineup-presentation.md) — player labels, theme-matched status/Auto-fill colors, no full-lineup banner, and selectable roster rating colors.
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
 - [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.
