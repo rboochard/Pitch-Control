@@ -79,10 +79,10 @@ export default function LineupScreen() {
   const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const fullScreenPitchHeight = Math.max(
-    220,
+    180,
     Math.min(
-      (windowWidth - 32) / PITCH_ASPECT_RATIO,
-      windowHeight - fullScreenTopInset - fullScreenBottomInset - 220,
+      (windowWidth - 16) / PITCH_ASPECT_RATIO,
+      windowHeight - fullScreenTopInset - fullScreenBottomInset - 80,
     ),
   );
   const fullScreenPitchSize: PitchSize = {
@@ -348,37 +348,37 @@ export default function LineupScreen() {
         statusBarTranslucent
       >
         <View style={[styles.fullScreenModal, { backgroundColor: colors.background }]}>
-          <View style={[styles.fullScreenHeader, { paddingTop: fullScreenTopInset }]}>
-            <View style={styles.fullScreenTitleCopy}>
-              <Text style={[styles.fullScreenEyebrow, { color: colors.primary }]}>
-                PITCH CONTROL
-              </Text>
-              <Text style={[styles.fullScreenTitle, { color: colors.foreground }]}>
-                {pitchMode === 'lineup' ? 'Lineup' : 'Tactics'}
-              </Text>
-              <Text numberOfLines={1} style={[styles.fullScreenSubtitle, { color: colors.mutedForeground }]}>
-                {teamName ?? 'Full-screen pitch'}
-              </Text>
+          <View
+            style={[
+              styles.fullScreenStage,
+              {
+                paddingTop: fullScreenTopInset + 52,
+                paddingBottom: fullScreenBottomInset + 8,
+              },
+            ]}
+          >
+            <View style={[styles.fullScreenControls, { top: fullScreenTopInset + 8 }]}>
+              {pitchMode === 'tactics' ? (
+                <FullScreenPhaseSelector phase={previewPhase} onChange={setPreviewPhase} />
+              ) : (
+                <Text style={[styles.fullScreenModeLabel, { color: colors.foreground }]}>Lineup</Text>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Exit full screen"
+                onPress={() => setFullScreen(false)}
+                style={[
+                  styles.fullScreenExit,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+                testID="exit-fullscreen"
+              >
+                <Feather name="x" size={16} color={colors.foreground} />
+                <Text style={[styles.fullScreenExitText, { color: colors.foreground }]}>
+                  Exit
+                </Text>
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Exit full screen"
-              onPress={() => setFullScreen(false)}
-              style={[styles.fullScreenExit, { backgroundColor: colors.card, borderColor: colors.border }]}
-              testID="exit-fullscreen"
-            >
-              <Feather name="minimize-2" size={16} color={colors.foreground} />
-              <Text style={[styles.fullScreenExitText, { color: colors.foreground }]}>Exit</Text>
-            </Pressable>
-          </View>
-          <View style={styles.fullScreenModeWrapper}>
-            <PitchModeSelector
-              mode={pitchMode}
-              onChange={setPitchMode}
-              testIDSuffix="fullscreen"
-            />
-          </View>
-          <View style={[styles.fullScreenStage, { paddingBottom: fullScreenBottomInset }]}>
             {pitchMode === 'tactics' ? (
               <PhaseBoard
                 key={`${activeTeamId}-tactics-fullscreen`}
@@ -446,6 +446,51 @@ function PitchModeSelector({
               fontSize: 14,
               fontWeight: '700',
               color: mode === item.id ? colors.primaryForeground : colors.foreground,
+            }}
+          >
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function FullScreenPhaseSelector({
+  phase,
+  onChange,
+}: {
+  phase: 'attack' | 'defense';
+  onChange: (phase: 'attack' | 'defense') => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={styles.fullScreenPhaseSelector}>
+      {([
+        { id: 'attack' as const, label: 'Offense' },
+        { id: 'defense' as const, label: 'Defense' },
+      ]).map((item) => (
+        <Pressable
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Show ${item.label.toLowerCase()} positioning`}
+          accessibilityState={{ selected: phase === item.id }}
+          aria-pressed={phase === item.id}
+          onPress={() => onChange(item.id)}
+          style={[
+            styles.fullScreenPhaseButton,
+            {
+              backgroundColor: phase === item.id ? colors.primary : colors.card,
+              borderColor: phase === item.id ? colors.primary : colors.border,
+            },
+          ]}
+          testID={`fullscreen-phase-${item.id}`}
+        >
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: '700',
+              color: phase === item.id ? colors.primaryForeground : colors.foreground,
             }}
           >
             {item.label}
@@ -723,18 +768,27 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   fullScreenModal: { flex: 1 },
-  fullScreenHeader: {
-    minHeight: 60,
+  fullScreenControls: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
+    zIndex: 2,
   },
-  fullScreenTitleCopy: { flex: 1, minWidth: 0 },
-  fullScreenEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
-  fullScreenTitle: { fontSize: 20, fontWeight: '800', marginTop: 2 },
-  fullScreenSubtitle: { fontSize: 11, marginTop: 2 },
+  fullScreenModeLabel: { flex: 1, fontSize: 14, fontWeight: '800' },
+  fullScreenPhaseSelector: { flex: 1, flexDirection: 'row', gap: 6 },
+  fullScreenPhaseButton: {
+    flex: 1,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 9,
+    borderRadius: 9,
+    borderWidth: 1,
+  },
   fullScreenExit: {
     minHeight: 40,
     flexDirection: 'row',
@@ -746,12 +800,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   fullScreenExitText: { fontSize: 12, fontWeight: '700' },
-  fullScreenModeWrapper: { paddingHorizontal: 16, paddingVertical: 6 },
   fullScreenStage: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
   },
   openSlotsHint: {
     flexDirection: 'row',

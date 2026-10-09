@@ -37,28 +37,30 @@ export function PhaseBoard({
     return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
   };
   return <View style={pitchSize ? { width: pitchSize.width, alignSelf: 'center' } : undefined}>
-    <View
-      accessibilityRole="tablist"
-      style={[styles.options, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-    >
-      {([
-        { id: 'attack' as const, label: 'Offense' },
-        { id: 'defense' as const, label: 'Defense' },
-      ]).map((item) => <Pressable key={item.id} accessibilityRole="button"
-        accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
-        aria-pressed={phase === item.id}
-        accessibilityState={{ selected: phase === item.id }}
-        testID={`tactical-preview-${item.id}`}
-        onPress={() => onPhaseChange(item.id)}
-        style={[styles.option, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}>
-        <Text style={[styles.optionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
-      </Pressable>)}
-    </View>
-    <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-      {compact
-        ? `${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}`
-        : `${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
-    </Text>
+    {!compact ? (
+      <>
+        <View
+          accessibilityRole="tablist"
+          style={[styles.options, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        >
+          {([
+            { id: 'attack' as const, label: 'Offense' },
+            { id: 'defense' as const, label: 'Defense' },
+          ]).map((item) => <Pressable key={item.id} accessibilityRole="button"
+            accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
+            aria-pressed={phase === item.id}
+            accessibilityState={{ selected: phase === item.id }}
+            testID={`tactical-preview-${item.id}`}
+            onPress={() => onPhaseChange(item.id)}
+            style={[styles.option, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}>
+            <Text style={[styles.optionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
+          </Pressable>)}
+        </View>
+        <Text style={[styles.copy, { color: colors.mutedForeground }]}>
+          {`${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
+        </Text>
+      </>
+    ) : null}
     <View style={[
       styles.pitch,
       { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
