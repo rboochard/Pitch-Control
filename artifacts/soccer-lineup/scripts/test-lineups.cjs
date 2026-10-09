@@ -41,7 +41,11 @@ const {
   normalizeActiveMatchId,
 } = loadTypeScript('data/gameday.ts');
 const { normalizeOrganizationData, isValidDateValue } = loadTypeScript('data/organizations.ts');
-const { getPlayerSeasonStats, getSeasonPlayerIdentityOptions } = loadTypeScript('data/playerStats.ts');
+const {
+  getPlayerSeasonStats,
+  getSeasonPlayerIdentityOptions,
+  getPlayerStatsSeasonId,
+} = loadTypeScript('data/playerStats.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
@@ -717,4 +721,35 @@ assert.equal(alexStats.totals.goodPassesMade, 1);
 const identityOptions = getSeasonPlayerIdentityOptions([statsRosterA, statsRosterB]);
 assert.equal(identityOptions.filter((option) => option.identityId === 'identity-sam').length, 1);
 assert.equal(identityOptions.find((option) => option.identityId === 'identity-sam').rosterLabels.length, 2);
+const laterSeason = {
+  id: 'spring-2027',
+  name: 'Spring 2027',
+  startDate: '2027-01-01',
+  endDate: '2027-05-31',
+};
+const statsRosterC = {
+  id: 'roster-c',
+  seasonId: laterSeason.id,
+  players: [seasonPlayerCopy],
+};
+const playerStatsMemberships = [
+  { id: 'roster-a', seasonId: season.id, players: statsRosterA.players },
+  { id: 'roster-b', seasonId: season.id, players: statsRosterB.players },
+  statsRosterC,
+];
+assert.equal(
+  getPlayerStatsSeasonId(seasonPlayer, 'roster-a', playerStatsMemberships, [season, laterSeason]),
+  season.id,
+  'the roster currently being viewed is preferred when it has a dated season',
+);
+assert.equal(
+  getPlayerStatsSeasonId(seasonPlayer, null, playerStatsMemberships, [season, laterSeason]),
+  laterSeason.id,
+  'without an active roster, the most recent dated season containing the player is preferred',
+);
+assert.equal(
+  getPlayerStatsSeasonId(seasonPlayer, null, playerStatsMemberships, [{ ...season, startDate: '', endDate: '' }]),
+  null,
+  'no shortcut is shown until a roster has a dated season',
+);
 console.log('PASS: per-season player stats, inclusive date filtering, per-roster columns, and shared player identities.');

@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import React, { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Modal,
@@ -25,6 +26,7 @@ import { useSquad } from '@/store/SquadContext';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
+import { getPlayerStatsSeasonId } from '@/data/playerStats';
 import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
@@ -44,11 +46,15 @@ function getDisplayName(player: Player) {
 export default function RosterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const {
     players,
     ready,
     storageError,
     rosterDisplay,
+    activeTeamId,
+    savedTeams,
+    seasons,
     addPlayer,
     addPlayers,
     updatePlayer,
@@ -508,18 +514,30 @@ export default function RosterScreen() {
           </View>
         ) : filteredPlayers.length ? (
           <View style={styles.playerList}>
-            {filteredPlayers.map((player) => (
-              <PlayerCard
-                key={player.id}
-                player={player}
-                display={rosterDisplay}
-                onPress={() => {
-                  setEditingPlayer(player);
-                  setEditorOpen(true);
-                }}
-                onTransfer={() => setTransferringPlayer(player)}
-              />
-            ))}
+            {filteredPlayers.map((player) => {
+              const seasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
+              return (
+                <PlayerCard
+                  key={player.id}
+                  player={player}
+                  display={rosterDisplay}
+                  onPress={() => {
+                    setEditingPlayer(player);
+                    setEditorOpen(true);
+                  }}
+                  onTransfer={() => setTransferringPlayer(player)}
+                  onShowStats={seasonId
+                    ? () => router.push({
+                        pathname: '/stats',
+                        params: {
+                          seasonId,
+                          identityId: player.identityId || player.id,
+                        },
+                      })
+                    : undefined}
+                />
+              );
+            })}
           </View>
         ) : players.length === 0 ? (
           <View
@@ -751,11 +769,13 @@ function PlayerCard({
   display,
   onPress,
   onTransfer,
+  onShowStats,
 }: {
   player: Player;
   display: RosterDisplay;
   onPress: () => void;
   onTransfer: () => void;
+  onShowStats?: () => void;
 }) {
   const colors = useColors();
   const [expanded, setExpanded] = useState(false);
@@ -818,6 +838,18 @@ function PlayerCard({
             </View>
           ) : null}
         </Pressable>
+        {onShowStats ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Show stats for ${getDisplayName(player)}`}
+            onPress={onShowStats}
+            hitSlop={8}
+            style={({ pressed }) => [styles.statsButton, { opacity: pressed ? 0.58 : 1 }]}
+            testID={`player-stats-${player.id}`}
+          >
+            <Feather name="bar-chart-2" size={15} color={colors.mutedForeground} />
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.ratingSummaryRow}>
@@ -1048,6 +1080,7 @@ const styles = StyleSheet.create({
   },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   jerseyBadge: {
     minWidth: 42,
     height: 38,

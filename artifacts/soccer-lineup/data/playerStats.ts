@@ -42,6 +42,12 @@ export interface PlayerIdentityOption {
   rosterLabels: string[];
 }
 
+export interface PlayerSeasonMembership {
+  id: string;
+  seasonId: string;
+  players: Player[];
+}
+
 function emptyStats(): PlayerStatValues {
   return {
     goals: 0,
@@ -187,4 +193,29 @@ export function getSeasonPlayerIdentityOptions(
     name: identity.name,
     rosterLabels: [...identity.rosterLabels],
   }));
+}
+
+export function getPlayerStatsSeasonId(
+  player: Pick<Player, 'id' | 'identityId'>,
+  activeRosterId: string | null,
+  rosters: PlayerSeasonMembership[],
+  seasons: SeasonRecord[],
+): string | null {
+  const datedSeasonIds = new Set(
+    seasons.filter((season) => season.startDate && season.endDate).map((season) => season.id),
+  );
+  const identityId = player.identityId || player.id;
+  const matchingRosters = rosters
+    .filter((roster) =>
+      datedSeasonIds.has(roster.seasonId) &&
+      roster.players.some((candidate) => (candidate.identityId || candidate.id) === identityId),
+    )
+    .sort((first, second) => {
+      if (first.id === activeRosterId) return -1;
+      if (second.id === activeRosterId) return 1;
+      const firstSeason = seasons.find((season) => season.id === first.seasonId);
+      const secondSeason = seasons.find((season) => season.id === second.seasonId);
+      return (secondSeason?.startDate ?? '').localeCompare(firstSeason?.startDate ?? '');
+    });
+  return matchingRosters[0]?.seasonId ?? null;
 }

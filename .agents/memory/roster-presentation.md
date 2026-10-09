@@ -16,3 +16,9 @@ Keep cards and button-like controls throughout the app vertically compact by tri
 **Why:** The user asked to reduce empty space at the top and bottom of roster cards while keeping text size unchanged, then asked to apply the same treatment to buttons across the app. A global sizing adjustment affected unrelated controls and the user said it threw off the app.
 
 **How to apply:** Preserve existing shared button geometry. Make spacing changes narrowly in the specific controls that need them, preserving readable text and usable touch areas.
+
+Keep access to player stats from the roster minimal so it does not compete with player details or ratings.
+
+**Why:** The user asked for an unobtrusive option to show a player's stats.
+
+**How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.

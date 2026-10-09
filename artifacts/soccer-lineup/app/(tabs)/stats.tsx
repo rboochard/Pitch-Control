@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -33,6 +33,9 @@ export default function PlayerStatsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ seasonId?: string; identityId?: string }>();
+  const requestedSeasonId = typeof params.seasonId === 'string' ? params.seasonId : undefined;
+  const requestedIdentityId = typeof params.identityId === 'string' ? params.identityId : undefined;
   const {
     ready,
     clubs,
@@ -76,6 +79,19 @@ export default function PlayerStatsScreen() {
   const selectedPlayer = playerStats.find((player) => player.identityId === selectedIdentityId) ?? playerStats[0] ?? null;
   const topInset = Platform.OS === 'web' ? 18 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
+
+  const clearRouteSelection = () => {
+    if (requestedSeasonId || requestedIdentityId) {
+      router.setParams({ seasonId: undefined, identityId: undefined });
+    }
+  };
+
+  useEffect(() => {
+    if (requestedSeasonId && validSeasons.some((item) => item.id === requestedSeasonId)) {
+      setSelectedSeasonId(requestedSeasonId);
+    }
+    if (requestedIdentityId) setSelectedIdentityId(requestedIdentityId);
+  }, [requestedSeasonId, requestedIdentityId, validSeasons]);
 
   if (!ready) {
     return (
@@ -134,7 +150,10 @@ export default function PlayerStatsScreen() {
                       key={item.id}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
-                      onPress={() => setSelectedSeasonId(item.id)}
+                       onPress={() => {
+                         clearRouteSelection();
+                         setSelectedSeasonId(item.id);
+                       }}
                       style={[
                         styles.seasonChip,
                         {
@@ -168,7 +187,10 @@ export default function PlayerStatsScreen() {
                         key={player.identityId}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
-                        onPress={() => setSelectedIdentityId(player.identityId)}
+                         onPress={() => {
+                           clearRouteSelection();
+                           setSelectedIdentityId(player.identityId);
+                         }}
                         style={[
                           styles.playerChip,
                           {
