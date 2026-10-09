@@ -38,6 +38,14 @@ import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
+import {
+  createGameDayMatch,
+  normalizeActiveMatchId,
+  normalizeGameDayMatches,
+  type GameDayMatch,
+  type GoalType,
+  type MatchGoal,
+} from '@/data/gameday';
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
   DEFAULT_APP_BUTTON_SPACING,
@@ -58,6 +66,8 @@ interface SquadSnapshot extends LineupState {
   players: Player[];
   savedLineups: SavedLineup[];
   activeLineupId: string | null;
+  matches: GameDayMatch[];
+  activeMatchId: string | null;
 }
 interface SavedTeam extends SquadSnapshot {
   id: string;
@@ -113,6 +123,15 @@ interface SquadContextValue extends SquadData {
     targetTeamId: string,
     mode: 'copy' | 'move',
   ) => string | null;
+  createMatch: () => string;
+  selectMatch: (matchId: string) => void;
+  updateMatch: (
+    matchId: string,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>,
+  ) => void;
+  deleteMatch: (matchId: string) => void;
+  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType) => string | null;
+  deleteGoal: (matchId: string, goalId: string) => void;
 }
 const INITIAL_DATA: SquadData = {
   players: [],
@@ -127,6 +146,8 @@ const INITIAL_DATA: SquadData = {
   activeTeamId: null,
   savedLineups: [],
   activeLineupId: null,
+  matches: [],
+  activeMatchId: null,
   darkMode: true,
   colorTheme: 'field',
   appearanceVersion: 1,
@@ -224,6 +245,7 @@ function normalizeSnapshot(
   const activeLineupId = savedLineups.some((lineup) => lineup.id === record.activeLineupId)
     ? record.activeLineupId!
     : !Array.isArray(record.savedLineups) ? savedLineups[0]?.id ?? null : null;
+  const matches = normalizeGameDayMatches(record.matches);
   return {
     players,
     ...current,
@@ -234,6 +256,8 @@ function normalizeSnapshot(
     modelProfile,
     savedLineups,
     activeLineupId,
+    matches,
+    activeMatchId: normalizeActiveMatchId(matches, record.activeMatchId),
   };
 }
 
@@ -312,6 +336,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           keeperAtTop: INITIAL_DATA.keeperAtTop,
           savedLineups: [],
           activeLineupId: null,
+          matches: [],
+          activeMatchId: null,
         };
         // Apply the new dark default once to older installations.
         // Subsequent explicit light/dark choices remain saved.
@@ -378,6 +404,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     keeperAtTop: source.keeperAtTop,
     savedLineups: source.savedLineups,
     activeLineupId: source.activeLineupId,
+    matches: source.matches.map((match) => ({
+      ...match,
+      opponentRoster: [...match.opponentRoster],
+      goals: match.goals.map((goal) => ({ ...goal })),
+    })),
+    activeMatchId: source.activeMatchId,
   });
   const saveActiveTeamSnapshot = (next: SquadData): SquadData => {
     if (!next.activeTeamId) return next;
@@ -589,9 +621,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
               phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
               ageGroup: previous.ageGroup, modelProfile: previous.modelProfile,
-              savedLineups: [], activeLineupId: null,
+              savedLineups: [], activeLineupId: null, matches: [], activeMatchId: null,
             }
-          : snapshotOf(previous)),
+          : { ...snapshotOf(previous), matches: [], activeMatchId: null }),
         id,
         name,
         updatedAt: new Date().toISOString(),
@@ -694,6 +726,85 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     });
     return null;
   };
+  const createMatch = (): string => {
+    const match = createGameDayMatch();
+    updateSquad((previous) => ({
+      ...previous,
+      matches: [match, ...previous.matches],
+      activeMatchId: match.id,
+    }));
+    return match.id;
+  };
+  const selectMatch = (matchId: string) =>
+    updateSquad((previous) => previous.matches.some((match) => match.id === matchId)
+      ? { ...previous, activeMatchId: matchId }
+      : previous);
+  const updateMatch = (
+    matchId: string,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>,
+  ) =>
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => match.id === matchId
+        ? {
+            ...match,
+            ...patch,
+            opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
+          }
+        : match),
+    }));
+  const deleteMatch = (matchId: string) =>
+    updateSquad((previous) => {
+      const matches = previous.matches.filter((match) => match.id !== matchId);
+      return {
+        ...previous,
+        matches,
+        activeMatchId: previous.activeMatchId === matchId
+          ? normalizeActiveMatchId(matches, null)
+          : previous.activeMatchId,
+      };
+    });
+  const addGoal = (
+    matchId: string,
+    scorerPlayerId: string,
+    assisterPlayerId: string | null,
+    type: GoalType,
+  ): string | null => {
+    const match = data.matches.find((candidate) => candidate.id === matchId);
+    const scorer = data.players.find((player) => player.id === scorerPlayerId);
+    const assister = assisterPlayerId
+      ? data.players.find((player) => player.id === assisterPlayerId)
+      : undefined;
+    if (!match) return 'Select a game before logging a goal.';
+    if (!scorer) return 'Choose a scorer from this team’s roster.';
+    if (assisterPlayerId && !assister) return 'Choose an assister from this team’s roster.';
+    if (assister && assister.id === scorer.id) return 'The scorer and assister must be different players.';
+    const playerName = (player: Player) =>
+      player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
+    const goal: MatchGoal = {
+      id: `goal_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      scorerPlayerId: scorer.id,
+      scorerName: playerName(scorer),
+      assisterPlayerId: assister?.id ?? null,
+      assisterName: assister ? playerName(assister) : null,
+      type,
+      recordedAt: new Date().toISOString(),
+    };
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((candidate) => candidate.id === matchId
+        ? { ...candidate, goals: [...candidate.goals, goal] }
+        : candidate),
+    }));
+    return null;
+  };
+  const deleteGoal = (matchId: string, goalId: string) =>
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => match.id === matchId
+        ? { ...match, goals: match.goals.filter((goal) => goal.id !== goalId) }
+        : match),
+    }));
 
   const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
   const value = useMemo<SquadContextValue>(
@@ -729,6 +840,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       loadLineup,
       deleteLineup,
       transferPlayer,
+      createMatch,
+      selectMatch,
+      updateMatch,
+      deleteMatch,
+      addGoal,
+      deleteGoal,
     }),
     [data, ready, storageError, formation],
   );
