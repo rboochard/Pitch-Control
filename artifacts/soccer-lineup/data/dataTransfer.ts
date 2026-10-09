@@ -1,6 +1,6 @@
 import { getPlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from './playerStats';
-import type { ClubRecord, SeasonRecord, TeamRecord } from './organizations';
-import type { GameDayMatch } from './gameday';
+import { isValidDateValue, type ClubRecord, type SeasonRecord, type TeamRecord } from './organizations';
+import { normalizeGameDayMatches, type GameDayMatch } from './gameday';
 import type { Player } from './squad';
 
 export const TRANSFER_FORMATS = {
@@ -15,7 +15,12 @@ export interface GamesTransferFile {
   format: typeof TRANSFER_FORMATS.games;
   version: number;
   exportedAt: string;
-  roster: { id: string | null; name: string; season: string };
+  roster: {
+    id: string | null;
+    name: string;
+    season: string;
+    players: { id: string; identityId: string; firstName: string; lastName: string; nickname: string; jerseyNumber: string }[];
+  };
   matches: GameDayMatch[];
 }
 
@@ -92,15 +97,115 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
   if (!record.matches.length) {
     throw new Error('This games file contains no matches.');
   }
+  const rawMatches = record.matches as unknown[];
+  const missingDetails = rawMatches.some((match) => {
+    if (!match || typeof match !== 'object' || Array.isArray(match)) return true;
+    const item = match as Record<string, unknown>;
+    return (
+      typeof item.id !== 'string' ||
+      !item.id.trim() ||
+      typeof item.date !== 'string' ||
+      !isValidDateValue(item.date)
+    );
+  });
+  if (missingDetails) {
+    throw new Error('Every imported match needs an ID and a valid date so its events can be attached to a season.');
+  }
+  const matches = normalizeGameDayMatches(rawMatches);
+  const lostEvents = rawMatches.some((match, index) => {
+    const item = match as Record<string, unknown>;
+    const normalized = matches[index];
+    if (!normalized) return true;
+    const goals = Array.isArray(item.goals) ? item.goals.length : 0;
+    const actions = Array.isArray(item.actions) ? item.actions.length : 0;
+    return goals !== normalized.goals.length || actions !== normalized.actions.length;
+  });
+  if (matches.length !== rawMatches.length || lostEvents) {
+    throw new Error('The file contains duplicate or invalid match events. No matches were imported.');
+  }
   const roster = record.roster && typeof record.roster === 'object'
     ? record.roster as GamesTransferFile['roster']
-    : { id: null, name: 'Imported games', season: '' };
+    : { id: null, name: 'Imported games', season: '', players: [] };
+  const rosterPlayers = Array.isArray(roster.players)
+    ? roster.players
+        .filter((player) =>
+          player && typeof player.id === 'string' && typeof player.identityId === 'string',
+        )
+        .map((player) => ({
+          id: player.id,
+          identityId: player.identityId,
+          firstName: typeof player.firstName === 'string' ? player.firstName : '',
+          lastName: typeof player.lastName === 'string' ? player.lastName : '',
+          nickname: typeof player.nickname === 'string' ? player.nickname : '',
+          jerseyNumber: typeof player.jerseyNumber === 'string' ? player.jerseyNumber : '',
+        }))
+    : [];
   return {
     format: TRANSFER_FORMATS.games,
     version: TRANSFER_VERSION,
     exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
-    roster,
-    matches: record.matches as GameDayMatch[],
+    roster: { ...roster, players: rosterPlayers },
+    matches,
+  };
+}
+
+export function mapImportedMatchPlayers(
+  matches: GameDayMatch[],
+  sourcePlayers: Pick<Player, 'id' | 'identityId'>[],
+  targetPlayers: Pick<Player, 'id' | 'identityId'>[],
+): { matches: GameDayMatch[]; unmatchedPlayerIds: string[] } {
+  const targetByIdentity = new Map<string, string>();
+  const targetIds = new Set(targetPlayers.map((player) => player.id));
+  for (const player of targetPlayers) {
+    if (player.identityId && !targetByIdentity.has(player.identityId)) {
+      targetByIdentity.set(player.identityId, player.id);
+    }
+  }
+  const sourceToTarget = new Map<string, string>();
+  for (const player of sourcePlayers) {
+    const targetId = targetIds.has(player.id)
+      ? player.id
+      : player.identityId
+        ? targetByIdentity.get(player.identityId)
+        : undefined;
+    if (targetId) sourceToTarget.set(player.id, targetId);
+  }
+  const referencedIds = new Set<string>();
+  for (const match of matches) {
+    for (const goal of match.goals) {
+      if (goal.scorerPlayerId) referencedIds.add(goal.scorerPlayerId);
+      if (goal.assisterPlayerId) referencedIds.add(goal.assisterPlayerId);
+    }
+    for (const action of match.actions) {
+      if (action.type === 'good-pass') {
+        if (action.fromPlayerId) referencedIds.add(action.fromPlayerId);
+        if (action.toPlayerId) referencedIds.add(action.toPlayerId);
+      } else if (action.playerId) {
+        referencedIds.add(action.playerId);
+      }
+    }
+  }
+  const unmatchedPlayerIds = [...referencedIds].filter(
+    (id) => !targetIds.has(id) && !sourceToTarget.has(id),
+  );
+  const mapId = (id: string | null) => (id ? sourceToTarget.get(id) ?? id : null);
+  return {
+    unmatchedPlayerIds,
+    matches: matches.map((match) => ({
+      ...match,
+      goals: match.goals.map((goal) => ({
+        ...goal,
+        scorerPlayerId: mapId(goal.scorerPlayerId),
+        assisterPlayerId: mapId(goal.assisterPlayerId),
+      })),
+      actions: match.actions.map((action) => action.type === 'good-pass'
+        ? {
+            ...action,
+            fromPlayerId: mapId(action.fromPlayerId),
+            toPlayerId: mapId(action.toPlayerId),
+          }
+        : { ...action, playerId: mapId(action.playerId) }),
+    })),
   };
 }
 
@@ -109,13 +214,16 @@ export function parseSeasonsTransferFile(json: string): SeasonsTransferFile {
   if (!Array.isArray(record.rosters) || record.rosters.length === 0) {
     throw new Error('The season file contains no saved season rosters.');
   }
+  if (!Array.isArray(record.clubs) || !Array.isArray(record.teams) || !Array.isArray(record.seasons)) {
+    throw new Error('The season file is missing its club, team, or season records.');
+  }
   return {
     format: TRANSFER_FORMATS.seasons,
     version: TRANSFER_VERSION,
     exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
-    clubs: Array.isArray(record.clubs) ? record.clubs : [],
-    teams: Array.isArray(record.teams) ? record.teams : [],
-    seasons: Array.isArray(record.seasons) ? record.seasons : [],
+    clubs: record.clubs,
+    teams: record.teams,
+    seasons: record.seasons,
     rosters: record.rosters,
   };
 }
@@ -204,8 +312,9 @@ export function createPlayerStatsCsv(
     for (const player of seasonStats) {
       for (const rosterStats of player.rosters) {
         const roster = seasonRosters.find((item) => item.id === rosterStats.rosterId);
-        const club = roster ? clubs.find((item) => item.name === roster.clubName) : undefined;
-        const team = roster ? teams.find((item) => item.name === roster.teamName) : undefined;
+        const sourceRoster = savedTeams.find((item) => item.id === rosterStats.rosterId);
+        const club = sourceRoster ? clubs.find((item) => item.id === sourceRoster.clubId) : undefined;
+        const team = sourceRoster ? teams.find((item) => item.id === sourceRoster.teamId) : undefined;
         rows.push([
           season.name,
           season.startDate,

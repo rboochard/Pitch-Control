@@ -46,6 +46,16 @@ const {
   getSeasonPlayerIdentityOptions,
   getPlayerStatsSeasonId,
 } = loadTypeScript('data/playerStats.ts');
+const {
+  createGamesTransferFile,
+  parseGamesTransferFile,
+  createSeasonsTransferFile,
+  parseSeasonsTransferFile,
+  createBackupTransferFile,
+  parseBackupTransferFile,
+  createPlayerStatsCsv,
+  mapImportedMatchPlayers,
+} = loadTypeScript('data/dataTransfer.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
@@ -753,3 +763,62 @@ assert.equal(
   'no shortcut is shown until a roster has a dated season',
 );
 console.log('PASS: per-season player stats, inclusive date filtering, per-roster columns, and shared player identities.');
+
+const gamesExport = parseGamesTransferFile(createGamesTransferFile(
+  { id: 'roster-a', name: 'AYSO · U10 Blue · Fall 2026', season: 'Fall 2026', players: [] },
+  [normalizedMatches[0]],
+));
+assert.equal(gamesExport.matches.length, 1);
+assert.equal(gamesExport.matches[0].id, 'match-a');
+assert.equal(gamesExport.matches[0].goals[0].notes, 'Low into the corner');
+assert.throws(() => parseGamesTransferFile('{"format":"pitch-control-games","version":999,"matches":[]}'));
+const mappedImportedMatch = mapImportedMatchPlayers(
+  [normalizedMatches[0]],
+  [
+    { id: 'removed-player', identityId: 'identity-sam' },
+    { id: 'passer-id', identityId: 'identity-alex' },
+    { id: 'receiver-id', identityId: 'identity-bailey' },
+  ],
+  [
+    { id: 'local-sam', identityId: 'identity-sam' },
+    { id: 'local-alex', identityId: 'identity-alex' },
+    { id: 'local-bailey', identityId: 'identity-bailey' },
+  ],
+);
+assert.equal(mappedImportedMatch.matches[0].goals[0].scorerPlayerId, 'local-sam');
+assert.equal(mappedImportedMatch.unmatchedPlayerIds.length, 0);
+const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
+  clubs: [{ id: 'club-a' }],
+  teams: [{ id: 'team-a' }],
+  seasons: [season],
+  rosters: [statsRosterA],
+}));
+assert.equal(seasonsExport.rosters.length, 1);
+const backupExport = parseBackupTransferFile(createBackupTransferFile({ savedTeams: [statsRosterA] }));
+assert.equal(backupExport.data.savedTeams.length, 1);
+const statsRosterRecordA = {
+  ...statsRosterA,
+  name: 'Fall roster',
+  clubId: 'club-a',
+  teamId: 'team-a',
+  seasonId: season.id,
+};
+const statsRosterRecordB = {
+  ...statsRosterB,
+  name: 'Spring roster',
+  clubId: 'club-a',
+  teamId: 'team-b',
+  seasonId: season.id,
+};
+const statsCsv = createPlayerStatsCsv(
+  [season],
+  [statsRosterRecordA, statsRosterRecordB],
+  [{ id: 'club-a', name: 'AYSO', abbreviation: 'AYSO' }],
+  [
+    { id: 'team-a', clubId: 'club-a', name: 'U10 Blue', abbreviation: '10B' },
+    { id: 'team-b', clubId: 'club-a', name: 'U10 Red', abbreviation: '10R' },
+  ],
+);
+assert.match(statsCsv, /Season total/);
+assert.match(statsCsv, /,3,0,0,1,1,1$/m, 'CSV includes the calculated player season totals');
+console.log('PASS: versioned games, season, and backup transfer formats plus derived-stat CSV export.');

@@ -1,0 +1,736 @@
+import { Feather } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SettingsBackButton } from '@/components/SettingsShortcut';
+import { useColors } from '@/hooks/useColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { useSquad } from '@/store/SquadContext';
+import { formatSeasonRosterPath } from '@/data/organizations';
+import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
+import {
+  createBackupTransferFile,
+  createGamesTransferFile,
+  createPlayerStatsCsv,
+  createSeasonsTransferFile,
+  mapImportedMatchPlayers,
+  parseBackupTransferFile,
+  parseGamesTransferFile,
+  parseSeasonsTransferFile,
+} from '@/data/dataTransfer';
+import type { Player } from '@/data/squad';
+import type { GameDayMatch } from '@/data/gameday';
+
+type Notice = { kind: 'success' | 'error'; text: string };
+
+async function pickTextFile(types: string[]) {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: types,
+    copyToCacheDirectory: true,
+    multiple: false,
+  });
+  if (result.canceled) return null;
+  const asset = result.assets[0];
+  const text = Platform.OS === 'web' && asset.file
+    ? await asset.file.text()
+    : await FileSystem.readAsStringAsync(asset.uri, { encoding: 'utf8' });
+  return { text, name: asset.name };
+}
+
+async function saveTextFile(filename: string, contents: string, mimeType: string, uti: string) {
+  if (Platform.OS === 'web') {
+    const blob = new Blob([contents], { type: `${mimeType};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+  const directory = FileSystem.cacheDirectory;
+  if (!directory) throw new Error('This device does not have a writable file location.');
+  const uri = `${directory}${filename}`;
+  await FileSystem.writeAsStringAsync(uri, contents, { encoding: 'utf8' });
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('File sharing is unavailable on this device.');
+  }
+  await Sharing.shareAsync(uri, { mimeType, UTI: uti, dialogTitle: `Export ${filename}` });
+}
+
+function confirmAction(title: string, message: string, destructive = false): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return Promise.resolve(typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`));
+  }
+  return new Promise((resolve) => {
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: destructive ? 'Replace data' : 'Continue', style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) });
+  });
+}
+
+function TransferSection({
+  title,
+  description,
+  icon,
+  children,
+}: {
+  title: string;
+  description: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  children: React.ReactNode;
+}) {
+  const colors = useColors();
+  return (
+    <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={styles.sectionHeading}>
+        <View style={[styles.sectionIcon, { backgroundColor: colors.secondary }]}>
+          <Feather name={icon} size={17} color={colors.primary} />
+        </View>
+        <View style={styles.sectionCopy}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+          <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
+        </View>
+      </View>
+      <View style={styles.actions}>{children}</View>
+    </View>
+  );
+}
+
+export default function DataTransferScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const {
+    players,
+    formationId,
+    tactics,
+    phases,
+    kit,
+    ageGroup,
+    modelProfile,
+    assignments,
+    keeperAtTop,
+    savedLineups,
+    activeLineupId,
+    matches,
+    activeMatchId,
+    savedTeams,
+    activeTeamId,
+    clubs,
+    teams,
+    seasons,
+    darkMode,
+    colorTheme,
+    appearanceVersion,
+    kitPaletteVersion,
+    lineupDisplay,
+    rosterDisplay,
+    textSize,
+    buttonSpacing,
+    addPlayers,
+    replaceRoster,
+    importMatches,
+    importSeasonArchive,
+    restoreBackup,
+  } = useSquad();
+  const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+  const activeSeason = seasons.find((season) => season.id === activeTeam?.seasonId);
+  const rosterLabel = activeTeam
+    ? formatSeasonRosterPath(activeTeam, clubs, teams, seasons)
+    : 'Current roster (not linked to a saved season)';
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [pendingPlayers, setPendingPlayers] = useState<Player[] | null>(null);
+  const [rosterImportIssue, setRosterImportIssue] = useState<string | null>(null);
+  const [pendingMatches, setPendingMatches] = useState<{
+    matches: GameDayMatch[];
+    source: string;
+    purpose: 'games' | 'stats';
+    outsideSeason: number;
+    unmatchedPlayers: number;
+  } | null>(null);
+
+  const statsCsv = useMemo(
+    () => createPlayerStatsCsv(seasons, savedTeams, clubs, teams),
+    [seasons, savedTeams, clubs, teams],
+  );
+  const rosterName = activeTeam?.name ?? 'Current roster';
+
+  const runExport = async (key: string, filename: string, contents: string, mime: string, uti: string, label: string) => {
+    setBusy(key);
+    setNotice(null);
+    try {
+      await saveTextFile(filename, contents, mime, uti);
+      setNotice({ kind: 'success', text: label });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not export this file.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportRoster = () => runExport(
+    'roster-export',
+    `team-roster-${new Date().toISOString().slice(0, 10)}.csv`,
+    exportRosterCsv(players),
+    'text/csv',
+    'public.comma-separated-values-text',
+    `${players.length} ${players.length === 1 ? 'player' : 'players'} exported as CSV.`,
+  );
+
+  const importRoster = async () => {
+    setBusy('roster-import');
+    setNotice(null);
+    try {
+      const file = await pickTextFile(['text/csv', 'text/comma-separated-values', 'application/vnd.ms-excel']);
+      if (file) {
+        setRosterImportIssue(null);
+        setPendingPlayers(parseRosterCsv(file.text));
+      }
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that CSV file.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportGames = () => {
+    const contents = createGamesTransferFile(
+      {
+        id: activeTeamId,
+        name: rosterLabel,
+        season: activeSeason?.name ?? '',
+        players: players.map(({ id, identityId, firstName, lastName, nickname, jerseyNumber }) => ({
+          id,
+          identityId,
+          firstName,
+          lastName,
+          nickname,
+          jerseyNumber,
+        })),
+      },
+      matches,
+    );
+    return runExport(
+      'games-export',
+      `${rosterName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-games.json`,
+      contents,
+      'application/json',
+      'public.json',
+      `${matches.length} ${matches.length === 1 ? 'match' : 'matches'} exported with their event details.`,
+    );
+  };
+
+  const chooseGamesFile = async (purpose: 'games' | 'stats') => {
+    if (!activeTeamId) {
+      setNotice({ kind: 'error', text: 'Select a saved season roster before importing matches or stats.' });
+      return;
+    }
+    setBusy(`${purpose}-import`);
+    setNotice(null);
+    try {
+      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
+      if (file) {
+        const parsed = parseGamesTransferFile(file.text);
+        const mapped = mapImportedMatchPlayers(parsed.matches, parsed.roster.players, players);
+        const outsideSeason = activeSeason
+          ? mapped.matches.filter((match) => match.date < activeSeason.startDate || match.date > activeSeason.endDate).length
+          : mapped.matches.length;
+        setPendingMatches({
+          matches: mapped.matches,
+          source: parsed.roster.name || file.name,
+          purpose,
+          outsideSeason,
+          unmatchedPlayers: mapped.unmatchedPlayerIds.length,
+        });
+      }
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that games file.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const applyMatchesImport = () => {
+    if (!pendingMatches) return;
+    const result = importMatches(pendingMatches.matches);
+    if (result.error) {
+      setNotice({ kind: 'error', text: result.error });
+    } else {
+      setNotice({
+        kind: 'success',
+        text: `${result.added} ${result.added === 1 ? 'match' : 'matches'} added to ${rosterName}; ${result.skipped} duplicate or invalid ${result.skipped === 1 ? 'match was' : 'matches were'} skipped. Player stats recalculate from the imported events.`,
+      });
+    }
+    setPendingMatches(null);
+  };
+
+  const exportSeasons = () => {
+    if (!savedTeams.length) {
+      setNotice({ kind: 'error', text: 'There are no saved season rosters to export yet.' });
+      return;
+    }
+    const contents = createSeasonsTransferFile({ clubs, teams, seasons, rosters: savedTeams });
+    return runExport(
+      'seasons-export',
+      `pitch-control-seasons-${new Date().toISOString().slice(0, 10)}.json`,
+      contents,
+      'application/json',
+      'public.json',
+      `${savedTeams.length} saved ${savedTeams.length === 1 ? 'season roster' : 'season rosters'} exported, including their games and stats events.`,
+    );
+  };
+
+  const importSeasons = async () => {
+    setBusy('seasons-import');
+    setNotice(null);
+    try {
+      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
+      if (!file) return;
+      const archive = parseSeasonsTransferFile(file.text);
+      const confirmed = await confirmAction(
+        'Add season rosters?',
+        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups and games. Existing roster IDs are skipped; current data will not be replaced.`,
+      );
+      if (!confirmed) return;
+      const result = importSeasonArchive(archive);
+      setNotice(result.error
+        ? { kind: 'error', text: result.error }
+        : { kind: 'success', text: `${result.added} season roster(s) added; ${result.skipped} existing roster(s) skipped.` });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these seasons.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportStats = () => runExport(
+    'stats-export',
+    `pitch-control-player-stats-${new Date().toISOString().slice(0, 10)}.csv`,
+    statsCsv,
+    'text/csv',
+    'public.comma-separated-values-text',
+    'Player stats exported as CSV. The file includes roster rows and season totals.',
+  );
+
+  const makeBackupData = () => ({
+    players,
+    formationId,
+    tactics,
+    phases,
+    kit,
+    ageGroup,
+    modelProfile,
+    assignments,
+    keeperAtTop,
+    savedLineups,
+    activeLineupId,
+    matches,
+    activeMatchId,
+    savedTeams,
+    activeTeamId,
+    clubs,
+    teams,
+    seasons,
+    darkMode,
+    colorTheme,
+    appearanceVersion,
+    kitPaletteVersion,
+    lineupDisplay,
+    rosterDisplay,
+    textSize,
+    buttonSpacing,
+  });
+
+  const exportBackup = () => runExport(
+    'backup-export',
+    `pitch-control-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    createBackupTransferFile(makeBackupData()),
+    'application/json',
+    'public.json',
+    'Full device backup exported.',
+  );
+
+  const importBackup = async () => {
+    setBusy('backup-import');
+    setNotice(null);
+    try {
+      const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
+      if (!file) return;
+      const backup = parseBackupTransferFile(file.text);
+      const backupTeams = Array.isArray(backup.data.savedTeams) ? backup.data.savedTeams.length : 0;
+      const confirmed = await confirmAction(
+        'Replace all Pitch Control data?',
+        `Restore ${backupTeams} saved season roster(s) from this backup. This replaces the data currently on this device, including rosters, teams, matches, lineups, and app settings.`,
+        true,
+      );
+      if (!confirmed) return;
+      const error = restoreBackup(backup);
+      setNotice(error
+        ? { kind: 'error', text: error }
+        : { kind: 'success', text: `Backup restored from ${file.name}.` });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not restore this backup.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const addImportedPlayers = () => {
+    if (!pendingPlayers) return;
+    const existingIds = new Set(players.map((player) => player.id));
+    const additions = pendingPlayers.filter((player) => !existingIds.has(player.id));
+    const jerseyNumbers = new Set(players.map((player) => player.jerseyNumber.trim()).filter(Boolean));
+    const conflict = additions.find((player) => player.jerseyNumber && jerseyNumbers.has(player.jerseyNumber));
+    if (conflict) {
+      setRosterImportIssue(`Jersey number ${conflict.jerseyNumber} is already in this roster. Choose “Replace roster” or edit the CSV.`);
+      return;
+    }
+    addPlayers(additions);
+    setNotice({
+      kind: 'success',
+      text: additions.length
+        ? `Added ${additions.length} player(s) to the roster.`
+        : 'All imported player IDs are already in this roster.',
+    });
+    setPendingPlayers(null);
+  };
+
+  const replaceImportedRoster = () => {
+    if (!pendingPlayers) return;
+    replaceRoster(pendingPlayers);
+    setNotice({ kind: 'success', text: `Roster replaced with ${pendingPlayers.length} imported player(s).` });
+    setPendingPlayers(null);
+  };
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: screenHeaderTopPadding(insets.top), paddingBottom: Platform.OS === 'web' ? 100 : insets.bottom + 92 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenHeader
+          title="Data transfer"
+          leftAction={<SettingsBackButton />}
+          subtitle={
+            <View style={styles.headerSubtitle}>
+              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+                Import and export files for teams, games, stats, and seasons.
+              </Text>
+              <Text style={[styles.activeRoster, { color: colors.primary }]} numberOfLines={2}>
+                {rosterLabel}
+              </Text>
+            </View>
+          }
+        />
+
+        {notice ? (
+          <View style={[
+            styles.notice,
+            {
+              backgroundColor: notice.kind === 'error' ? colors.warningSurface : colors.secondary,
+              borderColor: notice.kind === 'error' ? colors.destructive : colors.border,
+            },
+          ]}>
+            <Feather
+              name={notice.kind === 'error' ? 'alert-circle' : 'check-circle'}
+              size={17}
+              color={notice.kind === 'error' ? colors.destructive : colors.primary}
+            />
+            <Text style={[styles.noticeText, { color: colors.foreground }]}>{notice.text}</Text>
+          </View>
+        ) : null}
+
+        <TransferSection
+          title="Roster CSV"
+          description="Spreadsheet-friendly player lists. Import can add to or replace the current roster."
+          icon="users"
+        >
+          <TransferButton
+            label="Export CSV"
+            icon="download"
+            busy={busy === 'roster-export'}
+            disabled={!!busy}
+            testID="export-roster-csv"
+            onPress={exportRoster}
+          />
+          <TransferButton
+            label="Import CSV"
+            icon="upload"
+            busy={busy === 'roster-import'}
+            disabled={!!busy}
+            testID="import-roster-csv"
+            onPress={importRoster}
+          />
+        </TransferSection>
+
+        <TransferSection
+          title="Games & match stats"
+          description={matches.length
+            ? 'A match file includes opponent, date, lineup, goals, assists, passes, tackles, saves, timestamps, and notes. Imports add matches to the selected saved season roster.'
+            : 'No match history is saved in this roster yet. Match files include event details and recalculate stats when imported.'}
+          icon="calendar"
+        >
+          <TransferButton
+            label="Export games JSON"
+            icon="download"
+            busy={busy === 'games-export'}
+            disabled={!!busy || !matches.length}
+            testID="export-games-json"
+            onPress={exportGames}
+          />
+          <TransferButton
+            label="Import games + stats"
+            icon="upload"
+            busy={busy === 'games-import'}
+            disabled={!!busy || !activeTeamId}
+            testID="import-games-json"
+            onPress={() => chooseGamesFile('games')}
+          />
+        </TransferSection>
+
+        <TransferSection
+          title="Player stats report"
+          description="Export player totals by roster and season, plus season totals. To import stats, import the match JSON above; stats are recalculated from its dated events."
+          icon="bar-chart-2"
+        >
+          <TransferButton
+            label="Export stats CSV"
+            icon="download"
+            busy={busy === 'stats-export'}
+            disabled={!!busy || !savedTeams.length}
+            testID="export-player-stats-csv"
+            onPress={exportStats}
+          />
+          <TransferButton
+            label="Import match stats"
+            icon="upload"
+            busy={busy === 'stats-import'}
+            disabled={!!busy || !activeTeamId}
+            testID="import-match-stats"
+            onPress={() => chooseGamesFile('stats')}
+          />
+        </TransferSection>
+
+        <TransferSection
+          title="Season rosters"
+          description="Transfer clubs, teams, dated seasons, full rosters, lineups, tactics, and match history. Imports add new records and skip existing roster IDs."
+          icon="folder"
+        >
+          <TransferButton
+            label="Export seasons JSON"
+            icon="download"
+            busy={busy === 'seasons-export'}
+            disabled={!!busy || !savedTeams.length}
+            testID="export-seasons-json"
+            onPress={exportSeasons}
+          />
+          <TransferButton
+            label="Import seasons JSON"
+            icon="upload"
+            busy={busy === 'seasons-import'}
+            disabled={!!busy}
+            testID="import-seasons-json"
+            onPress={importSeasons}
+          />
+        </TransferSection>
+
+        <TransferSection
+          title="Full device backup"
+          description="A complete backup includes the current roster, saved seasons, games, lineups, tactics, and app settings. Restoring replaces all local data."
+          icon="archive"
+        >
+          <TransferButton
+            label="Export full backup"
+            icon="download"
+            busy={busy === 'backup-export'}
+            disabled={!!busy}
+            testID="export-full-backup"
+            onPress={exportBackup}
+          />
+          <TransferButton
+            label="Restore backup"
+            icon="upload"
+            busy={busy === 'backup-import'}
+            disabled={!!busy}
+            destructive
+            testID="import-full-backup"
+            onPress={importBackup}
+          />
+        </TransferSection>
+      </ScrollView>
+
+      <Modal
+        visible={pendingPlayers !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => { setPendingPlayers(null); setRosterImportIssue(null); }}
+      >
+        <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
+          <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.dialogTitle, { color: colors.foreground }]}>Import roster CSV</Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              {pendingPlayers?.length ?? 0} players found. Choose whether to add them or replace the current roster.
+            </Text>
+            {rosterImportIssue ? (
+              <Text style={[styles.noticeText, { color: colors.destructive }]}>{rosterImportIssue}</Text>
+            ) : null}
+            <TransferButton
+              label="Add players"
+              icon="user-plus"
+              disabled={!pendingPlayers?.length}
+              onPress={addImportedPlayers}
+              testID="add-imported-players"
+            />
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              Replace removes current roster players not included in this file.
+            </Text>
+            <TransferButton
+              label="Replace roster"
+              icon="refresh-cw"
+              destructive
+              disabled={!pendingPlayers?.length}
+              onPress={replaceImportedRoster}
+              testID="replace-imported-roster"
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => { setPendingPlayers(null); setRosterImportIssue(null); }}
+              style={[styles.cancelButton, { borderColor: colors.border }]}
+            >
+              <Text style={[styles.buttonText, { color: colors.foreground }]}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={pendingMatches !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPendingMatches(null)}
+      >
+        <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
+          <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.dialogTitle, { color: colors.foreground }]}>
+              {pendingMatches?.purpose === 'stats' ? 'Import match stats' : 'Import games'}
+            </Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              {pendingMatches?.matches.length ?? 0} match(es) from {pendingMatches?.source ?? 'file'} will be added to {rosterName}. Duplicate match IDs will be skipped; no current games will be replaced.
+            </Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              Player totals will be rebuilt from the imported event history and match dates.
+            </Text>
+            {pendingMatches?.outsideSeason ? (
+              <Text style={[styles.description, { color: colors.destructive }]}>
+                {pendingMatches.outsideSeason} match(es) fall outside this season’s date range and will not count in its stats.
+              </Text>
+            ) : null}
+            {pendingMatches?.unmatchedPlayers ? (
+              <Text style={[styles.description, { color: colors.mutedForeground }]}>
+                {pendingMatches.unmatchedPlayers} event participant(s) do not match players in this roster. Their names and events stay in the match file, but their totals remain separate. Import the matching season roster file for the original player links.
+              </Text>
+            ) : null}
+            <TransferButton
+              label={pendingMatches?.purpose === 'stats' ? 'Import match and stats' : 'Add matches'}
+              icon="check"
+              disabled={false}
+              onPress={applyMatchesImport}
+              testID="confirm-import-matches"
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPendingMatches(null)}
+              style={[styles.cancelButton, { borderColor: colors.border }]}
+            >
+              <Text style={[styles.buttonText, { color: colors.foreground }]}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function TransferButton({
+  label,
+  icon,
+  busy,
+  disabled,
+  destructive,
+  onPress,
+  testID,
+}: {
+  label: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  busy?: boolean;
+  disabled?: boolean;
+  destructive?: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const colors = useColors();
+  const color = destructive ? colors.destructive : colors.foreground;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={disabled || busy}
+      style={[
+        styles.actionButton,
+        {
+          backgroundColor: destructive ? colors.warningSurface : colors.secondary,
+          borderColor: destructive ? colors.destructive : colors.border,
+          opacity: disabled || busy ? 0.55 : 1,
+        },
+      ]}
+      testID={testID}
+    >
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Feather name={icon} size={15} color={destructive ? colors.destructive : colors.primary} />}
+      <Text style={[styles.buttonText, { color }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 12 },
+  headerSubtitle: { gap: 5 },
+  subtitle: { fontSize: TEXT_SIZE.body, lineHeight: 21 },
+  activeRoster: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 12 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  sectionCopy: { flex: 1, gap: 4 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  actionButton: { minHeight: 40, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, borderWidth: 1, borderRadius: 10 },
+  buttonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderWidth: 1, borderRadius: 12 },
+  noticeText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 19, fontWeight: TEXT_WEIGHT.semibold },
+  modalScrim: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center' },
+  importDialog: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 18, padding: 16, gap: 11 },
+  dialogTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  cancelButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
+});

@@ -16,6 +16,7 @@ import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeigh
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { useRouter } from 'expo-router';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -50,6 +51,7 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const {
     darkMode,
     setDarkMode,
@@ -81,6 +83,7 @@ export default function SettingsScreen() {
     appearance: true,
     lineup: false,
     weights: false,
+    data: false,
   });
   const profileDiff = pendingProfile ? compareProfiles(modelProfile, pendingProfile) : null;
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
@@ -345,6 +348,32 @@ export default function SettingsScreen() {
             style={[styles.flipButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
           >
             <Text style={[styles.flipButtonText, { color: colors.foreground }]}>Flip field</Text>
+          </Pressable>
+        </View>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Data & backups"
+        summary="Rosters · games · stats · seasons"
+        expanded={expandedSections.data}
+        onToggle={() => toggleSection('data')}
+        testID="data-transfer-settings"
+      >
+        <Text style={[styles.description, { color: colors.mutedForeground }]}>
+          Import and export roster files, match history, player stats, season rosters, or a complete device backup.
+        </Text>
+        <View style={styles.profileActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/data-transfer')}
+            style={[
+              styles.profileButton,
+              { backgroundColor: colors.primary, borderColor: colors.primary, flexDirection: 'row', gap: 8 },
+            ]}
+            testID="open-data-transfer"
+          >
+            <Feather name="archive" size={15} color={colors.primaryForeground} />
+            <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Open data transfer</Text>
           </Pressable>
         </View>
       </SettingsSection>

@@ -50,3 +50,9 @@ Game schedules, opponent notes, and timestamped goal/pass/tackle/save logs belon
 **Why:** Match records describe one team’s season, and historical goal logs should not lose their displayed names when its roster changes.
 
 **How to apply:** Keep match data inside each team’s persisted snapshot; save local timestamps, optional event notes, and both player IDs and name snapshots for every event participant.
+
+Import player stats through complete match records, not as independent totals. Imported matches need valid dates and event history; rebuild stats from those events inside the destination season’s date range. Preserve player identity IDs when possible and never link players by name alone.
+
+**Why:** The user chose to recalculate stats from imported games and said stats need to arrive with enough match information to recreate a match if necessary.
+
+**How to apply:** Use match JSON for stats import and a season-roster archive when the destination is missing the source players or their identity links.

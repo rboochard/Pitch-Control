@@ -140,6 +140,9 @@ interface SquadContextValue extends SquadData {
     targetTeamId: string,
     mode: 'copy' | 'move',
   ) => string | null;
+  importMatches: (matches: GameDayMatch[]) => { added: number; skipped: number; error?: string };
+  importSeasonArchive: (archive: unknown) => { added: number; skipped: number; error?: string };
+  restoreBackup: (backup: unknown) => string | null;
   linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
   createMatch: () => string;
   selectMatch: (matchId: string) => void;
@@ -814,6 +817,267 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       activeTeamId: previous.activeTeamId === teamId ? null : previous.activeTeamId,
     }));
   };
+  const importMatches = (incomingMatches: GameDayMatch[]) => {
+    if (!data.activeTeamId) {
+      return { added: 0, skipped: 0, error: 'Select a saved season roster before importing match data.' };
+    }
+    const normalized = normalizeGameDayMatches(incomingMatches);
+    if (!normalized.length) {
+      return { added: 0, skipped: incomingMatches.length, error: 'The file did not contain any valid matches.' };
+    }
+    const existingIds = new Set(data.matches.map((match) => match.id));
+    const additions = normalized.filter((match) => !existingIds.has(match.id));
+    const skipped = incomingMatches.length - additions.length;
+    if (additions.length) {
+      updateSquad((previous) => {
+        const latestIds = new Set(previous.matches.map((match) => match.id));
+        const newMatches = additions.filter((match) => !latestIds.has(match.id));
+        return {
+          ...previous,
+          matches: [...newMatches, ...previous.matches],
+          activeMatchId: previous.activeMatchId ?? newMatches[0]?.id ?? null,
+        };
+      });
+    }
+    return { added: additions.length, skipped };
+  };
+  const importSeasonArchive = (archive: unknown) => {
+    if (!archive || typeof archive !== 'object' || Array.isArray(archive)) {
+      return { added: 0, skipped: 0, error: 'The season file is not valid.' };
+    }
+    const record = archive as Record<string, unknown>;
+    if (
+      record.format !== 'pitch-control-seasons' ||
+      record.version !== 1 ||
+      !Array.isArray(record.rosters) ||
+      record.rosters.length === 0
+    ) {
+      return { added: 0, skipped: 0, error: 'This is not a supported season archive.' };
+    }
+    const normalizedRosters = record.rosters
+      .map((roster) => normalizeSavedTeam(roster))
+      .filter((roster): roster is SavedTeam => roster !== null);
+    if (!normalizedRosters.length || normalizedRosters.length !== record.rosters.length) {
+      return { added: 0, skipped: 0, error: 'Some season rosters in this file are incomplete or invalid.' };
+    }
+    const rosterIds = new Set<string>();
+    if (normalizedRosters.some((roster) => {
+      if (rosterIds.has(roster.id)) return true;
+      rosterIds.add(roster.id);
+      return false;
+    })) {
+      return { added: 0, skipped: 0, error: 'This season file contains duplicate roster IDs.' };
+    }
+
+    const importedClubs = Array.isArray(record.clubs) ? record.clubs : [];
+    const importedTeams = Array.isArray(record.teams) ? record.teams : [];
+    const importedSeasons = Array.isArray(record.seasons) ? record.seasons : [];
+    const idsOf = (items: unknown[]) => {
+      const ids = new Set<string>();
+      for (const item of items) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+        const id = (item as Record<string, unknown>).id;
+        if (typeof id !== 'string' || !id || ids.has(id)) return null;
+        ids.add(id);
+      }
+      return ids;
+    };
+    const clubIds = idsOf(importedClubs);
+    const teamIds = idsOf(importedTeams);
+    const seasonIds = idsOf(importedSeasons);
+    if (!clubIds || !teamIds || !seasonIds) {
+      return { added: 0, skipped: 0, error: 'The season archive contains incomplete or duplicate organization records.' };
+    }
+    const teamRecords = new Map(
+      importedTeams.map((team) => [(team as Record<string, unknown>).id as string, team as Record<string, unknown>]),
+    );
+    const invalidSeason = importedSeasons.some((season) => {
+      const item = season as Record<string, unknown>;
+      return (
+        typeof item.name !== 'string' ||
+        typeof item.startDate !== 'string' ||
+        !isValidDateValue(item.startDate) ||
+        typeof item.endDate !== 'string' ||
+        !isValidDateValue(item.endDate) ||
+        String(item.startDate) > String(item.endDate)
+      );
+    });
+    const invalidRosterLink = normalizedRosters.some((roster) => {
+      const team = teamRecords.get(roster.teamId);
+      return (
+        !clubIds.has(roster.clubId) ||
+        !teamIds.has(roster.teamId) ||
+        !seasonIds.has(roster.seasonId) ||
+        !team ||
+        team.clubId !== roster.clubId
+      );
+    });
+    if (invalidSeason || invalidRosterLink) {
+      return { added: 0, skipped: 0, error: 'Some season rosters are not linked to valid clubs, teams, and date ranges.' };
+    }
+    const hasConflict = (
+      existing: { id: string }[],
+      incoming: unknown[],
+      fields: string[],
+    ) => incoming.some((candidate) => {
+      if (!candidate || typeof candidate !== 'object') return true;
+      const next = candidate as Record<string, unknown>;
+      if (typeof next.id !== 'string') return true;
+      const previous = existing.find((item) => item.id === next.id) as unknown as Record<string, unknown> | undefined;
+      return !!previous && fields.some((field) => previous[field] !== next[field]);
+    });
+    if (
+      hasConflict(data.clubs, importedClubs, ['name', 'abbreviation']) ||
+      hasConflict(data.teams, importedTeams, ['clubId', 'name', 'abbreviation']) ||
+      hasConflict(data.seasons, importedSeasons, ['name', 'startDate', 'endDate'])
+    ) {
+      return {
+        added: 0,
+        skipped: 0,
+        error: 'This archive has conflicting club, team, or season IDs. No data was changed.',
+      };
+    }
+    const additions = normalizedRosters.filter(
+      (roster) => !data.savedTeams.some((existing) => existing.id === roster.id),
+    );
+    const skipped = normalizedRosters.length - additions.length;
+    if (!additions.length) return { added: 0, skipped };
+
+    beginEdit();
+    setData((previous) => {
+      const savedTeams = [...previous.savedTeams, ...additions];
+      const uniqueById = <T extends { id: string }>(existing: T[], incoming: unknown[]) => {
+        const values = [...existing];
+        const ids = new Set(existing.map((item) => item.id));
+        for (const value of incoming) {
+          if (!value || typeof value !== 'object') continue;
+          const item = value as T;
+          if (typeof item.id === 'string' && !ids.has(item.id)) {
+            values.push(item);
+            ids.add(item.id);
+          }
+        }
+        return values;
+      };
+      const organization = normalizeOrganizationData(
+        {
+          clubs: uniqueById(previous.clubs, importedClubs),
+          teams: uniqueById(previous.teams, importedTeams),
+          seasons: uniqueById(previous.seasons, importedSeasons),
+        },
+        savedTeams.map((roster) => ({
+          id: roster.id,
+          name: roster.name,
+          clubId: roster.clubId,
+          teamId: roster.teamId,
+          seasonId: roster.seasonId,
+        })),
+      );
+      const references = new Map(organization.rosterReferences.map((item) => [item.id, item]));
+      const linkedRosters = savedTeams.map((roster) => {
+        const reference = references.get(roster.id);
+        return reference
+          ? { ...roster, clubId: reference.clubId, teamId: reference.teamId, seasonId: reference.seasonId }
+          : roster;
+      });
+      return saveActiveTeamSnapshot({
+        ...previous,
+        savedTeams: linkedRosters,
+        clubs: organization.clubs,
+        teams: organization.teams,
+        seasons: organization.seasons,
+      });
+    });
+    return { added: additions.length, skipped };
+  };
+  const restoreBackup = (backup: unknown) => {
+    if (!backup || typeof backup !== 'object' || Array.isArray(backup)) {
+      return 'The backup file is not valid.';
+    }
+    const envelope = backup as Record<string, unknown>;
+    if (
+      envelope.format !== 'pitch-control-backup' ||
+      envelope.version !== 1 ||
+      !envelope.data ||
+      typeof envelope.data !== 'object' ||
+      Array.isArray(envelope.data)
+    ) {
+      return 'This is not a supported Pitch Control backup.';
+    }
+    const saved = envelope.data as Record<string, unknown>;
+    if (!Array.isArray(saved.savedTeams) || !Array.isArray(saved.players)) {
+      return 'The backup is missing its roster data.';
+    }
+    const upgradePalette = saved.kitPaletteVersion !== 1;
+    let fallbackProfile = DEFAULT_WEIGHT_PROFILE;
+    if (saved.modelProfile !== undefined) {
+      try {
+        fallbackProfile = normalizeTacticalWeightProfile(saved.modelProfile);
+      } catch {
+        return 'The backup contains an invalid scoring profile.';
+      }
+    }
+    const normalizedRosters = saved.savedTeams
+      .map((team) => normalizeSavedTeam(team, upgradePalette, fallbackProfile))
+      .filter((team): team is SavedTeam => team !== null);
+    if (normalizedRosters.length !== saved.savedTeams.length) {
+      return 'Some rosters in this backup are incomplete or invalid. No data was changed.';
+    }
+    const seenIds = new Set<string>();
+    if (normalizedRosters.some((team) => {
+      if (seenIds.has(team.id)) return true;
+      seenIds.add(team.id);
+      return false;
+    })) {
+      return 'This backup contains duplicate roster IDs.';
+    }
+    const organization = normalizeOrganizationData(
+      { clubs: saved.clubs, teams: saved.teams, seasons: saved.seasons },
+      normalizedRosters.map((roster) => ({
+        id: roster.id,
+        name: roster.name,
+        clubId: roster.clubId,
+        teamId: roster.teamId,
+        seasonId: roster.seasonId,
+      })),
+    );
+    const references = new Map(organization.rosterReferences.map((item) => [item.id, item]));
+    const savedTeams = normalizedRosters.map((roster) => {
+      const reference = references.get(roster.id);
+      return reference
+        ? { ...roster, clubId: reference.clubId, teamId: reference.teamId, seasonId: reference.seasonId }
+        : roster;
+    });
+    const activeTeamId = typeof saved.activeTeamId === 'string' &&
+      savedTeams.some((team) => team.id === saved.activeTeamId)
+      ? saved.activeTeamId
+      : null;
+    const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+    const snapshot = normalizeSnapshot(activeTeam ?? saved, upgradePalette, fallbackProfile);
+    if (!snapshot) return 'The backup does not include a valid current roster.';
+
+    beginEdit();
+    setData({
+      ...snapshot,
+      savedTeams,
+      activeTeamId,
+      clubs: organization.clubs,
+      teams: organization.teams,
+      seasons: organization.seasons,
+      darkMode: typeof saved.darkMode === 'boolean' ? saved.darkMode : INITIAL_DATA.darkMode,
+      colorTheme: normalizeColorTheme(saved.colorTheme),
+      appearanceVersion: 1,
+      kitPaletteVersion: 1,
+      lineupDisplay: normalizeLineupDisplay(saved.lineupDisplay),
+      rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
+      textSize: normalizeAppTextSize(saved.textSize),
+      buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
+    });
+    if (Platform.OS !== 'web') {
+      Appearance.setColorScheme(typeof saved.darkMode === 'boolean' && saved.darkMode ? 'dark' : 'light');
+    }
+    return null;
+  };
   const transferPlayer = (
     playerId: string,
     targetTeamId: string,
@@ -1073,6 +1337,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       saveSeasonRoster,
       loadTeam,
       deleteTeam,
+      importMatches,
+      importSeasonArchive,
+      restoreBackup,
       saveLineup,
       loadLineup,
       deleteLineup,
