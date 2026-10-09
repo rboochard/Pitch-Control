@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
@@ -16,7 +16,8 @@ import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeigh
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import DataTransferScreen from '../data-transfer';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -51,7 +52,8 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const { expand } = useLocalSearchParams<{ expand?: string }>();
+  const shouldExpandData = expand === 'data';
   const {
     darkMode,
     setDarkMode,
@@ -83,8 +85,11 @@ export default function SettingsScreen() {
     appearance: true,
     lineup: false,
     weights: false,
-    data: false,
+    data: shouldExpandData,
   });
+  const settingsScrollRef = useRef<ScrollView>(null);
+  const dataSectionY = useRef<number | null>(null);
+  const dataSectionScrollStarted = useRef(false);
   const profileDiff = pendingProfile ? compareProfiles(modelProfile, pendingProfile) : null;
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
@@ -92,6 +97,19 @@ export default function SettingsScreen() {
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
+  useEffect(() => {
+    if (shouldExpandData) {
+      dataSectionScrollStarted.current = false;
+      setExpandedSections((current) => current.data ? current : { ...current, data: true });
+      requestAnimationFrame(() => {
+        const offset = dataSectionY.current;
+        if (offset !== null && settingsScrollRef.current && !dataSectionScrollStarted.current) {
+          dataSectionScrollStarted.current = true;
+          settingsScrollRef.current.scrollTo({ y: Math.max(0, offset - 12), animated: true });
+        }
+      });
+    }
+  }, [shouldExpandData]);
 
   const exportModelProfile = async (profileToExport: TacticalWeightProfile = modelProfile) => {
     setProfileBusy('export');
@@ -208,6 +226,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
+      ref={settingsScrollRef}
       style={[styles.screen, { backgroundColor: colors.background }]}
       contentContainerStyle={[
         styles.content,
@@ -352,31 +371,28 @@ export default function SettingsScreen() {
         </View>
       </SettingsSection>
 
-      <SettingsSection
-        title="Data & backups"
-        summary="Rosters · games · stats · seasons"
-        expanded={expandedSections.data}
-        onToggle={() => toggleSection('data')}
-        testID="data-transfer-settings"
+      <View
+        onLayout={(event) => {
+          const offset = event.nativeEvent.layout.y;
+          dataSectionY.current = offset;
+          if (shouldExpandData && !dataSectionScrollStarted.current) {
+            dataSectionScrollStarted.current = true;
+            requestAnimationFrame(() => {
+              settingsScrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
+            });
+          }
+        }}
       >
-        <Text style={[styles.description, { color: colors.mutedForeground }]}>
-          Import and export roster files, match history, player stats, season rosters, or a complete device backup.
-        </Text>
-        <View style={styles.profileActions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/data-transfer')}
-            style={[
-              styles.profileButton,
-              { backgroundColor: colors.primary, borderColor: colors.primary, flexDirection: 'row', gap: 8 },
-            ]}
-            testID="open-data-transfer"
-          >
-            <Feather name="archive" size={15} color={colors.primaryForeground} />
-            <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Open data transfer</Text>
-          </Pressable>
-        </View>
-      </SettingsSection>
+        <SettingsSection
+          title="Data & backups"
+          summary="Rosters · games · stats · seasons"
+          expanded={expandedSections.data}
+          onToggle={() => toggleSection('data')}
+          testID="data-transfer-settings"
+        >
+          <DataTransferScreen embedded />
+        </SettingsSection>
+      </View>
 
       <SettingsSection
         title="Position & formation weights"

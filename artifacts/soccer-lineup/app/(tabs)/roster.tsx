@@ -471,14 +471,14 @@ export default function RosterScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open data transfer"
-            onPress={() => router.push('/data-transfer')}
+            accessibilityLabel="Open Data & backups settings"
+            onPress={() => router.push({ pathname: '/settings', params: { expand: 'data' } })}
             style={[styles.csvButton, { backgroundColor: colors.secondary, borderColor: colors.border, borderWidth: 1 }]}
-            testID="open-data-transfer-from-roster"
+            testID="open-data-backups-from-roster"
           >
             <Feather name="archive" size={15} color={colors.primary} />
             <Text style={[styles.csvButtonText, { color: colors.foreground }]}>
-              Open data transfer
+              Data & backups
             </Text>
             <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
           </Pressable>

@@ -8,14 +8,11 @@ import {
   Alert,
   Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -113,9 +110,8 @@ function TransferSection({
   );
 }
 
-export default function DataTransferScreen() {
+export default function DataTransferScreen({ embedded = false }: { embedded?: boolean }) {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const {
     players,
     formationId,
@@ -419,30 +415,17 @@ export default function DataTransferScreen() {
     setPendingPlayers(null);
   };
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: screenHeaderTopPadding(insets.top), paddingBottom: Platform.OS === 'web' ? 100 : insets.bottom + 92 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <ScreenHeader
-          title="Data transfer"
-          leftAction={<SettingsBackButton />}
-          subtitle={
-            <View style={styles.headerSubtitle}>
-              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-                Import and export files for teams, games, stats, and seasons.
-              </Text>
-              <Text style={[styles.activeRoster, { color: colors.primary }]} numberOfLines={2}>
-                {rosterLabel}
-              </Text>
-            </View>
-          }
-        />
+  if (!embedded) {
+    return <Redirect href={{ pathname: '/settings', params: { expand: 'data' } }} />;
+  }
 
+  return (
+    <View style={styles.panelContent}>
+      <Text style={[styles.contextLine, { color: colors.mutedForeground }]}>
+        {activeTeam
+          ? `Selected roster: ${rosterLabel}`
+          : 'The current roster is not linked to a saved season. Select a saved season roster before importing games or stats.'}
+      </Text>
         {notice ? (
           <View style={[
             styles.notice,
@@ -577,8 +560,6 @@ export default function DataTransferScreen() {
             onPress={importBackup}
           />
         </TransferSection>
-      </ScrollView>
-
       <Modal
         visible={pendingPlayers !== null}
         transparent
@@ -713,11 +694,8 @@ function TransferButton({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 12 },
-  headerSubtitle: { gap: 5 },
-  subtitle: { fontSize: TEXT_SIZE.body, lineHeight: 21 },
-  activeRoster: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  panelContent: { gap: 12 },
+  contextLine: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 12 },
   sectionHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
