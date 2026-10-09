@@ -11,12 +11,12 @@ Show assigned players their attacking and defending reference positions for each
 
 High-press defensive positioning and the high-press scoring modifier should stay consistent, and phase styles should be retained with named lineups.
 
-**Why:** A saved tactical plan should not teach one defensive approach while evaluating players for another.
+**Why:** A saved tactical plan should not teach one defensive approach while evaluating players for another. The user also wants the attacking diagram as the default, with assignment changes behind an explicit Edit toggle.
 
-**How to apply:** Group attacking and defensive styles in Tactical mode, keep the lineup view separate from the attacking/defending preview, and change the visible diagram as its style changes. Change related settings together, restore them together, and keep those saved settings separate from read-only Suggestions comparisons. Mirroring the pitch must preserve players' actual left/right roles.
+**How to apply:** Default to the attacking reference diagram and allow switching to the defensive diagram. Show the selected attack style, defense style, and inverted-back option as information. Edit toggles to assignment slots; player taps outside Edit only open their positioning guide. Keep styles synchronized with scoring and saved lineups, separate from read-only Suggestions comparisons, and preserve actual left/right roles when mirroring the pitch.
 
-Keep Lineup and Tactical views at the same pitch proportions with matching full-field markings, and keep a visible Exit control in full-screen view.
+Keep the assignment board and attacking/defensive reference boards at the same pitch proportions with matching markings, and keep a visible Exit control in full-screen view.
 
-**Why:** The user asked for the pitch length and field lines to stay consistent between the two views, and requested a full-screen lineup view with a way back.
+**Why:** The user asked for consistent pitch length and field lines across lineup and tactical views, plus full-screen viewing with a way back.
 
-**How to apply:** Share the field geometry and markings across both views. Do not vary the pitch aspect or omit penalty/goal-box markings when switching modes; retain an explicit way to close the full-screen view.
+**How to apply:** Share field geometry and markings across assignment and positioning diagrams. Do not vary the pitch aspect or omit penalty/goal-box markings when switching modes; retain an explicit way to close full-screen view.

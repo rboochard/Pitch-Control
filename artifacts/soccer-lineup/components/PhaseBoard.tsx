@@ -5,7 +5,13 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
-import { getPhasePositions, type PlayPhase, type PhasePosition } from '@/data/phases';
+import {
+  ATTACK_STYLES,
+  DEFENSE_STYLES,
+  getPhasePositions,
+  type PlayPhase,
+  type PhasePosition,
+} from '@/data/phases';
 import { PlayerMarker } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -29,38 +35,45 @@ export function PhaseBoard({
   const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop);
-  const phaseStyle = phase === 'attack'
-    ? phases.attack === 'wide' ? 'Wide' : phases.attack === 'counter' ? 'Quick counter' : 'Balanced'
-    : phases.defense === 'mid-block' ? 'Mid block' : phases.defense === 'low-block' ? 'Low block' : 'High press';
+  const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
+  const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
+  const phaseStyle = phase === 'attack' ? attackLabel : defenseLabel;
+  const tacticalSummary = [
+    `${attackLabel} attack`,
+    defenseLabel,
+    tactics.invertedFullbacks ? 'Inverted backs' : null,
+    formationDisplayName(formation.id),
+  ].filter(Boolean).join(' · ');
   const name = (item: PhasePosition) => {
     const player = players.find((player) => player.id === assignments[item.slot.id]);
     return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
   };
   return <View style={pitchSize ? { width: pitchSize.width, alignSelf: 'center' } : undefined}>
-    {!compact ? (
-      <>
-        <View
-          accessibilityRole="tablist"
-          style={[styles.options, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-        >
-          {([
-            { id: 'attack' as const, label: 'Offense' },
-            { id: 'defense' as const, label: 'Defense' },
-          ]).map((item) => <Pressable key={item.id} accessibilityRole="button"
-            accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
-            aria-pressed={phase === item.id}
-            accessibilityState={{ selected: phase === item.id }}
-            testID={`tactical-preview-${item.id}`}
-            onPress={() => onPhaseChange(item.id)}
-            style={[styles.option, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}>
-            <Text style={[styles.optionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
-          </Pressable>)}
-        </View>
-        <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-          {`${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
-        </Text>
-      </>
-    ) : null}
+    <View
+      accessibilityRole="tablist"
+      style={[styles.options, compact && styles.compactOptions, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+    >
+      {([
+        { id: 'attack' as const, label: 'Offense' },
+        { id: 'defense' as const, label: 'Defense' },
+      ]).map((item) => <Pressable key={item.id} accessibilityRole="button"
+        accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
+        aria-pressed={phase === item.id}
+        accessibilityState={{ selected: phase === item.id }}
+        testID={`tactical-preview-${item.id}`}
+        onPress={() => onPhaseChange(item.id)}
+        style={[styles.option, compact && styles.compactOption, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}>
+        <Text style={[styles.optionText, compact && styles.compactOptionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
+      </Pressable>)}
+    </View>
+    <Text
+      numberOfLines={compact ? 2 : undefined}
+      style={[compact ? styles.compactSummary : styles.copy, { color: colors.mutedForeground }]}
+    >
+      {compact
+        ? `${phase === 'attack' ? 'Attacking shape' : 'Defensive shape'} · ${tacticalSummary}`
+        : `${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
+    </Text>
     <View style={[
       styles.pitch,
       { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
@@ -109,9 +122,13 @@ export function PhaseBoard({
 }
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, marginTop: 8 },
+  compactOptions: { marginTop: 4, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
+  compactOption: { minHeight: 32, paddingVertical: 3 },
   optionText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  compactOptionText: { fontSize: TEXT_SIZE.small },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
+  compactSummary: { fontSize: 10, lineHeight: 14, marginVertical: 5 },
   pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
   player: { position: 'absolute', width: 68, marginLeft: -34, marginTop: -27, alignItems: 'center', minHeight: 54 },
   name: { fontSize: 10, fontWeight: '800', lineHeight: 13, maxWidth: 52 },

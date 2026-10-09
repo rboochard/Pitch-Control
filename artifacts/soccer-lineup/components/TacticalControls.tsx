@@ -88,7 +88,12 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         <Text style={[styles.chipText, { color: colors.foreground }]}>Inverted fullbacks</Text>
         <Text style={[styles.copy, { color: colors.mutedForeground }]}>Inside in attack</Text>
       </Pressable>
-      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Pressing raises work-rate and teamwork weights in player fit. Inverted fullbacks shift inside in the attacking shape and adjust role weights. {model ? 'Analysis only: these choices do not change the working lineup.' : 'Choose Tactics below to preview both phases. Save or update a named lineup to keep these settings.'}</Text>
+      <Text style={[styles.copy, { color: colors.mutedForeground }]}>
+        Pressing raises work-rate and teamwork weights in player fit. Inverted fullbacks shift inside in the attacking shape and adjust role weights.{' '}
+        {model
+          ? 'Analysis only: these choices do not change the working lineup.'
+          : 'Outside Edit mode, the pitch shows the attacking shape and these choices as information. Select Edit to assign players; save a named lineup to keep these settings.'}
+      </Text>
     </View>}
   </View>;
 }

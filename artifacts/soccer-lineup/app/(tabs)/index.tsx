@@ -61,7 +61,7 @@ export default function LineupScreen() {
   } = useSquad();
   const teamName = savedTeams.find((team) => team.id === activeTeamId)?.name;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
-  const [pitchMode, setPitchMode] = useState<'lineup' | 'tactics'>('lineup');
+  const [editingLineup, setEditingLineup] = useState(false);
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
@@ -236,7 +236,7 @@ export default function LineupScreen() {
             showFormation={false}
             initiallyOpen
             onEdit={(phase) => {
-              setPitchMode('tactics');
+              setEditingLineup(false);
               if (phase) setPreviewPhase(phase);
             }}
           />
@@ -256,7 +256,7 @@ export default function LineupScreen() {
           <View style={styles.summaryLeft}>
             <View style={[styles.liveDot, { backgroundColor: colors.primary }]} />
             <Text style={[styles.summaryTitle, { color: colors.foreground }]}>
-              Your lineup
+              {editingLineup ? 'Edit your lineup' : previewPhase === 'attack' ? 'Attacking shape' : 'Defensive shape'}
             </Text>
           </View>
           <Text style={[styles.progressText, { color: colors.mutedForeground }]}>
@@ -267,25 +267,26 @@ export default function LineupScreen() {
           </Text>
         </View>
         <View style={styles.pitchToolbar}>
-          <PitchModeSelector mode={pitchMode} onChange={setPitchMode} />
+          <EditLineupToggle editing={editingLineup} onPress={() => setEditingLineup((value) => !value)} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Open pitch in full screen"
+            accessibilityLabel="Open pitch full screen"
             onPress={() => setFullScreen(true)}
-            style={[styles.fullScreenButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={styles.fullScreenButton}
             testID="enter-fullscreen"
           >
             <Feather name="maximize-2" size={17} color={colors.foreground} />
           </Pressable>
         </View>
-        {pitchMode === 'tactics' ? (
+              {editingLineup ? (
+          <LineupPitch onSelectSlot={setSelectedSlot} />
+        ) : (
           <PhaseBoard
-            key={`${activeTeamId}-tactics`}
+            key={`${activeTeamId}-attacking-shape`}
             phase={previewPhase}
             onPhaseChange={setPreviewPhase}
+            compact
           />
-        ) : (
-          <LineupPitch onSelectSlot={setSelectedSlot} />
         )}
 
         {filledCount < 11 ? (
@@ -293,7 +294,9 @@ export default function LineupScreen() {
             <Feather name="info" size={15} color={colors.primary} />
             <Text style={[styles.openSlotsText, { color: colors.mutedForeground }]}>
               {11 - filledCount} {11 - filledCount === 1 ? 'spot is' : 'spots are'} open.
-              {' '}Tap a position to choose a player.
+              {editingLineup
+                ? ' Tap a position to choose a player.'
+                : ' Select Edit to fill the remaining positions.'}
             </Text>
           </View>
         ) : null}
@@ -348,51 +351,55 @@ export default function LineupScreen() {
         statusBarTranslucent
       >
         <View style={[styles.fullScreenModal, { backgroundColor: colors.background }]}>
-          <View
-            style={[
+          <ScrollView
+            style={styles.fullScreenScroll}
+            contentContainerStyle={[
               styles.fullScreenStage,
               {
+                minHeight: windowHeight,
                 paddingTop: fullScreenTopInset + 52,
                 paddingBottom: fullScreenBottomInset + 8,
               },
             ]}
+            showsVerticalScrollIndicator={false}
           >
-            <View style={[styles.fullScreenControls, { top: fullScreenTopInset + 8 }]}>
-              {pitchMode === 'tactics' ? (
-                <FullScreenPhaseSelector phase={previewPhase} onChange={setPreviewPhase} />
-              ) : (
-                <Text style={[styles.fullScreenModeLabel, { color: colors.foreground }]}>Lineup</Text>
-              )}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Exit full screen"
-                onPress={() => setFullScreen(false)}
-                style={[
-                  styles.fullScreenExit,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-                testID="exit-fullscreen"
-              >
-                <Feather name="x" size={16} color={colors.foreground} />
-                <Text style={[styles.fullScreenExitText, { color: colors.foreground }]}>
-                  Exit
-                </Text>
-              </Pressable>
-            </View>
-            {pitchMode === 'tactics' ? (
+            {editingLineup ? (
+              <LineupPitch
+                key={`${activeTeamId}-lineup-fullscreen`}
+                onSelectSlot={setSelectedSlot}
+                pitchSize={fullScreenPitchSize}
+              />
+            ) : (
               <PhaseBoard
-                key={`${activeTeamId}-tactics-fullscreen`}
+                key={`${activeTeamId}-attacking-shape-fullscreen`}
                 phase={previewPhase}
                 onPhaseChange={setPreviewPhase}
                 compact
                 pitchSize={fullScreenPitchSize}
               />
-            ) : (
-              <LineupPitch
-                onSelectSlot={setSelectedSlot}
-                pitchSize={fullScreenPitchSize}
-              />
             )}
+          </ScrollView>
+          <View style={[styles.fullScreenControls, { top: fullScreenTopInset + 8 }]}>
+            <EditLineupToggle
+              editing={editingLineup}
+              onPress={() => setEditingLineup((value) => !value)}
+              fullScreen
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Exit full screen"
+              onPress={() => setFullScreen(false)}
+              style={[
+                styles.fullScreenExit,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              testID="exit-fullscreen"
+            >
+              <Feather name="x" size={16} color={colors.foreground} />
+              <Text style={[styles.fullScreenExitText, { color: colors.foreground }]}>
+                Exit
+              </Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
@@ -409,95 +416,35 @@ export default function LineupScreen() {
   );
 }
 
-function PitchModeSelector({
-  mode,
-  onChange,
-  testIDSuffix,
+function EditLineupToggle({
+  editing,
+  onPress,
+  fullScreen = false,
 }: {
-  mode: 'lineup' | 'tactics';
-  onChange: (mode: 'lineup' | 'tactics') => void;
-  testIDSuffix?: string;
+  editing: boolean;
+  onPress: () => void;
+  fullScreen?: boolean;
 }) {
   const colors = useColors();
   return (
-    <View style={styles.pitchModeSelector}>
-      {([
-        { id: 'lineup' as const, label: 'Lineup' },
-        { id: 'tactics' as const, label: 'Tactics' },
-      ]).map((item) => (
-        <Pressable
-          key={item.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Show ${item.label.toLowerCase()} view`}
-          accessibilityState={{ selected: mode === item.id }}
-          aria-pressed={mode === item.id}
-          onPress={() => onChange(item.id)}
-          style={[
-            styles.pitchModeButton,
-            {
-              borderColor: mode === item.id ? colors.primary : colors.border,
-              backgroundColor: mode === item.id ? colors.primary : colors.secondary,
-            },
-          ]}
-          testID={`pitch-mode-${item.id}${testIDSuffix ? `-${testIDSuffix}` : ''}`}
-        >
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: '700',
-              color: mode === item.id ? colors.primaryForeground : colors.foreground,
-            }}
-          >
-            {item.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-function FullScreenPhaseSelector({
-  phase,
-  onChange,
-}: {
-  phase: 'attack' | 'defense';
-  onChange: (phase: 'attack' | 'defense') => void;
-}) {
-  const colors = useColors();
-  return (
-    <View style={styles.fullScreenPhaseSelector}>
-      {([
-        { id: 'attack' as const, label: 'Offense' },
-        { id: 'defense' as const, label: 'Defense' },
-      ]).map((item) => (
-        <Pressable
-          key={item.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Show ${item.label.toLowerCase()} positioning`}
-          accessibilityState={{ selected: phase === item.id }}
-          aria-pressed={phase === item.id}
-          onPress={() => onChange(item.id)}
-          style={[
-            styles.fullScreenPhaseButton,
-            {
-              backgroundColor: phase === item.id ? colors.primary : colors.card,
-              borderColor: phase === item.id ? colors.primary : colors.border,
-            },
-          ]}
-          testID={`fullscreen-phase-${item.id}`}
-        >
-          <Text
-            style={{
-              fontSize: 11,
-              fontWeight: '700',
-              color: phase === item.id ? colors.primaryForeground : colors.foreground,
-            }}
-          >
-            {item.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={editing ? 'Finish editing lineup' : 'Edit lineup'}
+      accessibilityState={{ selected: editing }}
+      aria-pressed={editing}
+      onPress={onPress}
+      style={[styles.editLineupButton, fullScreen && styles.fullScreenEditLineupButton]}
+      testID={fullScreen ? 'fullscreen-edit-lineup' : 'edit-lineup'}
+    >
+      <Feather
+        name={editing ? 'check' : 'edit-2'}
+        size={fullScreen ? 16 : 14}
+        color={editing ? colors.primary : colors.mutedForeground}
+      />
+      <Text style={[styles.editLineupText, { color: editing ? colors.primary : colors.mutedForeground }]}>
+        {editing ? 'Done' : 'Edit'}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -746,48 +693,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    justifyContent: 'flex-end',
     marginTop: 6,
     marginBottom: 2,
   },
-  pitchModeSelector: { flex: 1, flexDirection: 'row', gap: 6 },
-  pitchModeButton: {
-    flex: 1,
-    minHeight: 40,
+  editLineupButton: {
+    minHeight: 36,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 9,
-    borderWidth: 1,
+    gap: 5,
+    paddingHorizontal: 8,
+  },
+  fullScreenEditLineupButton: {
+    minHeight: 40,
+    paddingHorizontal: 10,
+  },
+  editLineupText: {
+    fontSize: TEXT_SIZE.small,
+    fontWeight: TEXT_WEIGHT.bold,
   },
   fullScreenButton: {
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 11,
   },
   fullScreenModal: { flex: 1 },
+  fullScreenScroll: { flex: 1 },
   fullScreenControls: {
     position: 'absolute',
     left: 8,
     right: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    justifyContent: 'flex-end',
+    gap: 6,
     zIndex: 2,
-  },
-  fullScreenModeLabel: { flex: 1, fontSize: 14, fontWeight: '800' },
-  fullScreenPhaseSelector: { flex: 1, flexDirection: 'row', gap: 6 },
-  fullScreenPhaseButton: {
-    flex: 1,
-    minHeight: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 9,
-    borderRadius: 9,
-    borderWidth: 1,
   },
   fullScreenExit: {
     minHeight: 40,
@@ -801,7 +743,7 @@ const styles = StyleSheet.create({
   },
   fullScreenExitText: { fontSize: 12, fontWeight: '700' },
   fullScreenStage: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
