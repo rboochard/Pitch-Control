@@ -19,6 +19,6 @@ Keep cards and button-like controls throughout the app vertically compact by tri
 
 Keep access to player stats from the roster minimal so it does not compete with player details or ratings.
 
-**Why:** The user asked for an unobtrusive option to show a player's stats.
+**Why:** The user asked for an unobtrusive option to show a player's stats and confirmed that the icon-only shortcut works well.
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
