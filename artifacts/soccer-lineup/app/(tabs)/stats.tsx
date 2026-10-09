@@ -7,6 +7,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerStatValues } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
@@ -113,11 +114,14 @@ export default function PlayerStatsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader
-          title="Player stats"
+          title="Stats"
           subtitle={
-            <Text style={{ color: colors.mutedForeground }}>
-              Season totals from saved match events
-            </Text>
+            <View style={styles.headerSubtitle}>
+              <TeamContextSwitcher />
+              <Text style={{ color: colors.mutedForeground }}>
+                Season totals from saved match events
+              </Text>
+            </View>
           }
           rightAction={
             <View style={styles.headerActions}>
@@ -340,6 +344,7 @@ export default function PlayerStatsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 14 },
+  headerSubtitle: { alignItems: 'flex-start', gap: 6 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },

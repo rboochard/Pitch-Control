@@ -62,3 +62,9 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 **Why:** The user chose a permanent Teams tab and asked to integrate lineup and player suggestions into the relevant sections.
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
+
+Use “Add” consistently for player and game creation actions, and show the active team/season context at the top of Teams and Stats.
+
+**Why:** The user asked for matching Add player/Add game labels and the selected team to be visible on both pages.
+
+**How to apply:** Keep those labels aligned when adding creation entry points, and use the shared team context control in these page headers.

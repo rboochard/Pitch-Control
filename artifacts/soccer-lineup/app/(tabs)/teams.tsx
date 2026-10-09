@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TeamManager } from '@/components/TeamManager';
 import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE } from '@/constants/typography';
@@ -28,7 +29,12 @@ export default function TeamsScreen() {
     >
       <ScreenHeader
         title="Teams"
-        subtitle={<Text style={{ color: colors.mutedForeground }}>Clubs, teams, and season rosters</Text>}
+        subtitle={
+          <View style={styles.headerSubtitle}>
+            <TeamContextSwitcher />
+            <Text style={{ color: colors.mutedForeground }}>Clubs, teams, and season rosters</Text>
+          </View>
+        }
         rightAction={<SettingsShortcut />}
       />
       {ready ? (
@@ -46,6 +52,7 @@ export default function TeamsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 14 },
+  headerSubtitle: { alignItems: 'flex-start', gap: 6 },
   loading: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 9 },
   loadingText: { fontSize: TEXT_SIZE.small },
 });

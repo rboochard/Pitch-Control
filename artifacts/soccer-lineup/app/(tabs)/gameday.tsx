@@ -206,12 +206,13 @@ export default function GameDayScreen() {
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel="Add game"
                 onPress={addNewMatch}
                 style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
                 testID="gameday-new-match"
               >
                 <Feather name="plus" size={17} color={colors.primaryForeground} />
-                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add game</Text>
               </Pressable>
               <SettingsShortcut />
             </View>
