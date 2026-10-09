@@ -284,7 +284,7 @@ export default function PlayerStatsScreen() {
                       </View>
                     ))}
                     <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-                      Totals are calculated from goals, assists, good passes, tackles, and saves logged in Game Day.
+                      Totals are calculated from goals, assists, good passes, tackles, and saves logged in Games.
                     </Text>
                   </>
                 ) : (
@@ -315,7 +315,7 @@ export default function PlayerStatsScreen() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/roster', params: { openSetup: 'season' } })}
+              onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
               style={[styles.setupButton, { backgroundColor: colors.primary }]}
             >
               <Text style={[styles.setupButtonText, { color: colors.primaryForeground }]}>Open roster setup</Text>

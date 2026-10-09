@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,13 +33,20 @@ const formationReasons: Record<string, string> = {
 export default function SuggestionsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { view } = useLocalSearchParams<{ view?: string }>();
   const { players, activeTeamId, ready, formation, tactics, phases, modelProfile } = useSquad();
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
   const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings; phases: PhaseSettings } | null>(null);
   useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics, phases]);
   const context = { ...(analysis ?? { formationId: formation.id, tactics, phases }), modelProfile };
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<'analysis' | 'formations' | 'players' | null>('formations');
+  const [activeSection, setActiveSection] = useState<'analysis' | 'formations' | 'players' | null>(
+    view === 'players' ? 'players' : 'formations',
+  );
+  useEffect(() => {
+    if (view === 'players' || view === 'formations') setActiveSection(view);
+  }, [view]);
   const formations = useMemo(
     () => suggestFormations(players, context.tactics, modelProfile),
     [players, context.tactics, modelProfile],
@@ -55,10 +63,21 @@ export default function SuggestionsScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{
       paddingHorizontal: 16,
       paddingTop: screenHeaderTopPadding(insets.top),
-      paddingBottom: 110 + insets.bottom,
+       paddingBottom: 32 + insets.bottom,
     }}>
       <ScreenHeader
-        title="Suggestions"
+        title={activeSection === 'players' ? 'Player suggestions' : activeSection === 'formations' ? 'Lineup suggestions' : 'Suggestions'}
+        leftAction={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to the previous section"
+            onPress={() => router.back()}
+            style={styles.backButton}
+            testID="suggestions-back"
+          >
+            <Feather name="arrow-left" size={20} color={colors.foreground} />
+          </Pressable>
+        }
         subtitle={<TeamContextSwitcher />}
         rightAction={<SettingsShortcut />}
       />
@@ -69,7 +88,7 @@ export default function SuggestionsScreen() {
       <View style={styles.controlToolbar}>
         {([
           { id: 'analysis', label: 'Analysis', icon: 'sliders' },
-          { id: 'formations', label: 'Formations', icon: 'git-commit' },
+          { id: 'formations', label: 'Lineup', icon: 'git-commit' },
           { id: 'players', label: 'Players', icon: 'users' },
         ] as const).map((section) => {
           const selected = activeSection === section.id;
@@ -183,6 +202,7 @@ const styles = StyleSheet.create({
   controlToolbar: { flexDirection: 'row', gap: 7, marginTop: 14 },
   controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 5, borderWidth: 1, borderRadius: 11 },
   controlButtonText: { flexShrink: 1, fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy, marginTop: 20, marginBottom: 7 },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 12, gap: 7 },

@@ -56,3 +56,9 @@ Import player stats through complete match records, not as independent totals. I
 **Why:** The user chose to recalculate stats from imported games and said stats need to arrive with enough match information to recreate a match if necessary.
 
 **How to apply:** Use match JSON for stats import and a season-roster archive when the destination is missing the source players or their identity links.
+
+Keep team and season management on a permanent Teams tab; keep Roster focused on the selected season’s players. Reach lineup and player suggestions from their corresponding sections rather than a permanent Suggestions tab.
+
+**Why:** The user chose a permanent Teams tab and asked to integrate lineup and player suggestions into the relevant sections.
+
+**How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.

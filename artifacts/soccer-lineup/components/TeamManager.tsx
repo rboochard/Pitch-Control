@@ -29,7 +29,7 @@ export function TeamManager() {
     loadTeam,
     deleteTeam,
   } = useSquad();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season') return;

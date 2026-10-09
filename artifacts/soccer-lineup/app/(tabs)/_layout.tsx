@@ -49,6 +49,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="teams"
+        options={{
+          title: 'Teams',
+          tabBarIcon: ({ color }) => (
+            <Feather name="folder" size={20} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="roster"
         options={{
           title: 'Roster',
@@ -58,18 +67,9 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="suggestions"
-        options={{
-          title: 'Suggest',
-          tabBarIcon: ({ color }) => (
-            <Feather name="compass" size={20} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="gameday"
         options={{
-          title: 'Game Day',
+          title: 'Games',
           tabBarIcon: ({ color }) => (
             <Feather name="calendar" size={20} color={color} />
           ),
@@ -83,6 +83,10 @@ export default function TabLayout() {
             <Feather name="bar-chart-2" size={20} color={color} />
           ),
         }}
+      />
+      <Tabs.Screen
+        name="suggestions"
+        options={{ href: null, tabBarStyle: { display: 'none' } }}
       />
       <Tabs.Screen
         name="settings"

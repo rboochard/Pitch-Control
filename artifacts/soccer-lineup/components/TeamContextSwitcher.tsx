@@ -31,7 +31,7 @@ export function TeamContextSwitcher() {
 
   const openSwitcher = () => {
     if (!savedTeams.length) {
-      router.push('/roster');
+      router.push('/teams');
       return;
     }
     setVisible(true);
@@ -156,13 +156,13 @@ export function TeamContextSwitcher() {
               accessibilityRole="button"
               onPress={() => {
                 setVisible(false);
-                router.push('/roster');
+                router.push('/teams');
               }}
               style={[styles.manageButton, { borderColor: colors.border, backgroundColor: colors.card }]}
-              testID="manage-season-rosters"
+              testID="manage-teams"
             >
               <Feather name="edit-2" size={15} color={colors.primary} />
-              <Text style={[styles.manageText, { color: colors.foreground }]}>Manage rosters</Text>
+              <Text style={[styles.manageText, { color: colors.foreground }]}>Manage teams</Text>
             </Pressable>
           </View>
         </View>

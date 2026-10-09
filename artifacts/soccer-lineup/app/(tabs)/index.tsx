@@ -239,6 +239,18 @@ export default function LineupScreen() {
               </View>
             </View>
             <FormationSelector formationId={formation.id} onChange={setFormation} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/suggestions', params: { view: 'formations' } })}
+              style={styles.formationSuggestionLink}
+              testID="lineup-formation-suggestions"
+            >
+              <Feather name="compass" size={16} color={colors.primary} />
+              <Text style={[styles.formationSuggestionText, { color: colors.primary }]}>
+                Compare suggested formations
+              </Text>
+              <Feather name="arrow-up-right" size={14} color={colors.primary} />
+            </Pressable>
           </View>
         ) : null}
         {activeControl === 'tactics' ? (
@@ -616,6 +628,8 @@ const styles = StyleSheet.create({
   loadingLabel: { fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  formationSuggestionLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
+  formationSuggestionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   playerCount: {
     minWidth: 58,
     height: 52,

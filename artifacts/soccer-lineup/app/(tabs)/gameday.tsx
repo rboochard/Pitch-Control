@@ -200,23 +200,23 @@ export default function GameDayScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <ScreenHeader
-          title="Game Day"
+          title="Games"
           subtitle={<TeamContextSwitcher />}
-          rightAction={<SettingsShortcut />}
+          rightAction={
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={addNewMatch}
+                style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
+                testID="gameday-new-match"
+              >
+                <Feather name="plus" size={17} color={colors.primaryForeground} />
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
+              </Pressable>
+              <SettingsShortcut />
+            </View>
+          }
         />
-
-        <View style={styles.matchHeading}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Games</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={addNewMatch}
-            style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
-            testID="gameday-new-match"
-          >
-            <Feather name="plus" size={17} color={colors.primaryForeground} />
-            <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
-          </Pressable>
-        </View>
 
         {matches.length ? (
           <ScrollView
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, gap: 14 },
-  matchHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 2 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { minHeight: 40, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },

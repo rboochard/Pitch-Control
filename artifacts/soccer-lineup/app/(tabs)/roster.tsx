@@ -12,8 +12,8 @@ import {
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
-import { TeamManager } from '@/components/TeamManager';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -164,13 +164,7 @@ export default function RosterScreen() {
       >
         <ScreenHeader
           title="Roster"
-          subtitle={
-            <Text style={{ color: colors.mutedForeground }}>
-              {players.length === 1 ? '1 player' : `${players.length} players`}
-              {' · '}
-              stored on this device
-            </Text>
-          }
+          subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
             {players.length > 0 ? (
@@ -192,7 +186,21 @@ export default function RosterScreen() {
           }
         />
 
-        {ready ? <TeamManager /> : null}
+        <View style={styles.rosterSummaryRow}>
+          <Text style={[styles.rosterCount, { color: colors.mutedForeground }]}>
+            {players.length === 1 ? '1 player' : `${players.length} players`} · stored on this device
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Player position suggestions"
+            onPress={() => router.push({ pathname: '/suggestions', params: { view: 'players' } })}
+            style={styles.playerFitLink}
+            testID="roster-player-suggestions"
+          >
+            <Feather name="compass" size={15} color={colors.primary} />
+            <Text style={[styles.playerFitText, { color: colors.primary }]}>Player fit</Text>
+          </Pressable>
+        </View>
 
         <View style={styles.rosterToolbar}>
           {([
@@ -736,6 +744,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 15 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  rosterCount: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  rosterSummaryRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  playerFitLink: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 4 },
+  playerFitText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
