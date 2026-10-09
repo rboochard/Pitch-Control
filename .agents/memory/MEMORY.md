@@ -6,6 +6,6 @@
 - [Player editor density](editor-density.md) — compact positions, collapsible summaries, bold headings, and category-average navigation preserve readable evaluation controls.
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
 - [Phase-positioning guides](phase-positioning.md) — teach attacking/defending reference zones without changing assignments; saved styles and tactical scoring must stay consistent.
-- [Lineup presentation](lineup-presentation.md) — player labels, darker jersey and attribute colors, and consistent yellow GK/squad highlights across themes.
+- [Lineup presentation](lineup-presentation.md) — player labels, darker colors, theme-matched GK/squad badges, and selectable roster rating colors.
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
 - [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.

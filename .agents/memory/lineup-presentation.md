@@ -19,8 +19,8 @@ Prefer slightly darker jersey palette colors and darker attribute colors, retain
 
 **How to apply:** Update existing preset kits consistently while retaining custom color choices. Avoid repeatedly modifying custom colors on reload.
 
-Keep the GK and In Squad highlights yellow in every app color theme, and offer a neutral gray theme.
+Use the active theme’s primary color for GK and In Squad badges instead of a fixed yellow. Let roster attribute-group rating boxes use either the theme color or the rating gradient.
 
-**Why:** The user wants a gray-based theme while retaining the familiar yellow goalkeeper and squad-count indicators across themes.
+**Why:** The user clarified that GK and In Squad badges should change with the selected theme and need not remain bright yellow; they also requested a choice between theme-colored and rating-colored attribute badges.
 
-**How to apply:** Use a shared semantic highlight color for those indicators; do not let per-theme accent colors replace it.
+**How to apply:** Use theme palette colors for GK and squad-count indicators. Keep the roster’s score gradient available and make the theme-color option follow the active palette.
