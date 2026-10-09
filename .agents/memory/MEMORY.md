@@ -1,5 +1,5 @@
 - [Expo installs in this monorepo](expo-workspace-installs.md) — Replit's generic Node installer targets the workspace root; install Expo modules from the specific artifact to keep SDK alignment.
-- [Team ownership](team-ownership.md) — rosters, lineups, kits, and tactical age-weight profiles are independent per team.
+- [Team ownership](team-ownership.md) — rosters, lineups, kits, tactical profiles, and game records stay independent per team.
 - [Expo web capability gaps](expo-web-capabilities.md) — native Alert and appearance overrides need explicit handling in the browser preview.
 - [Supported platforms](supported-platforms.md) — Pitch Control must work directly in Chrome now and retain a path to a future Android app.
 - [Attribute recommendations](attribute-recommendations.md) — advisory position and formation suggestions use local ratings, not manual picks or invented averages.

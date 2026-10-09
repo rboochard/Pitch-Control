@@ -35,6 +35,11 @@ const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches
 const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
 const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
+const {
+  createGameDayMatch,
+  normalizeGameDayMatches,
+  normalizeActiveMatchId,
+} = loadTypeScript('data/gameday.ts');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
@@ -520,3 +525,46 @@ const legacyCsvImport = parseRosterCsv('First Name,Goalkeeper Eligible\nLegacy,f
 assert.equal(legacyCsvImport.leftFoot, false, 'older CSV files default missing foot information to false');
 assert.equal(legacyCsvImport.yearsExperience, null, 'older CSV files leave experience unknown');
 console.log('PASS: foot preference and experience survive CSV export/import; older files keep safe defaults.');
+
+const createdMatch = createGameDayMatch(new Date(2026, 9, 9, 12));
+assert.match(createdMatch.id, /^match_/);
+assert.equal(createdMatch.date, '2026-10-09', 'new matches use the local calendar date');
+assert.equal(createdMatch.opponentFormationId, '4-3-3');
+assert.equal(createdMatch.opponentRoster.length, 0);
+const normalizedMatches = normalizeGameDayMatches([
+  {
+    ...createdMatch,
+    id: 'match-a',
+    opponentName: '  Visitors  ',
+    opponentRoster: ['Alex', ' alex ', ' Bailey '],
+    goals: [
+      {
+        id: 'goal-a',
+        scorerPlayerId: 'removed-player',
+        scorerName: 'Taylor Snapshot',
+        assisterPlayerId: null,
+        assisterName: null,
+        type: 'penalty',
+        recordedAt: '2026-10-09T15:00:00.000Z',
+      },
+      { id: 'invalid-goal', scorerName: 'Bad Type', type: 'own-goal' },
+      {
+        id: 'goal-a',
+        scorerName: 'Duplicate',
+        assisterName: null,
+        type: 'open-play',
+      },
+    ],
+  },
+  { ...createdMatch, id: 'match-b', opponentFormationId: 'invalid-formation' },
+  { ...createdMatch, id: 'match-a', opponentName: 'Duplicate match' },
+]);
+assert.equal(normalizedMatches.length, 2, 'duplicate match IDs are removed');
+assert.equal(normalizedMatches[0].opponentName, 'Visitors');
+assert.equal(normalizedMatches[0].opponentRoster.join(','), 'Alex,Bailey', 'opponent names are cleaned and deduplicated');
+assert.equal(normalizedMatches[0].goals.length, 1, 'invalid and duplicate goal records are removed');
+assert.equal(normalizedMatches[0].goals[0].scorerName, 'Taylor Snapshot', 'goal snapshots retain the player name after roster edits');
+assert.equal(normalizedMatches[1].opponentFormationId, null, 'unknown opponent formations are cleared');
+assert.equal(normalizeActiveMatchId(normalizedMatches, 'match-b'), 'match-b');
+assert.equal(normalizeActiveMatchId(normalizedMatches, 'missing-match'), 'match-a', 'active match falls back to the first saved game');
+console.log('PASS: Game Day dates, per-match records, opponent roster cleanup, goal history, and active match recovery.');

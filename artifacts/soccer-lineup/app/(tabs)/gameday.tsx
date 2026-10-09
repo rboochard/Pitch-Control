@@ -1,0 +1,592 @@
+import { Feather } from '@expo/vector-icons';
+import React, { useMemo, useState } from 'react';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { GoalEntryModal } from '@/components/GoalEntryModal';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { TeamManager } from '@/components/TeamManager';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { FORMATIONS, formationDisplayName } from '@/data/squad';
+import { GOAL_TYPE_OPTIONS, type GameDayMatch, type GoalType } from '@/data/gameday';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+
+type MatchView = 'match' | 'stats';
+
+function displayMatchName(match: GameDayMatch, index: number): string {
+  return match.opponentName.trim() || `Game ${index + 1}`;
+}
+
+function matchDateLabel(date: string): string {
+  if (!date) return 'Date not set';
+  const parsed = new Date(`${date}T12:00:00`);
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function confirmAction(title: string, message: string, action: () => void): void {
+  if (Platform.OS === 'web') {
+    if (window.confirm(`${title}\n${message}`)) action();
+  } else {
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: action },
+    ]);
+  }
+}
+
+export default function GameDayScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const {
+    players,
+    ready,
+    savedTeams,
+    activeTeamId,
+    matches,
+    activeMatchId,
+    createMatch,
+    selectMatch,
+    updateMatch,
+    deleteMatch,
+    addGoal,
+    deleteGoal,
+  } = useSquad();
+  const [view, setView] = useState<MatchView>('match');
+  const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
+  const [formationExpanded, setFormationExpanded] = useState(false);
+
+  const activeTeamName = savedTeams.find((team) => team.id === activeTeamId)?.name ?? 'Current team';
+  const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
+  const topInset = Platform.OS === 'web' ? 14 : insets.top;
+  const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 102;
+  const formationOptions = FORMATIONS.filter((formation) => !formation.legacy);
+  const goalBreakdown = useMemo(() => {
+    const scorers = new Map<string, number>();
+    const assisters = new Map<string, number>();
+    const types = new Map<GoalType, number>();
+    for (const goal of activeMatch?.goals ?? []) {
+      scorers.set(goal.scorerName, (scorers.get(goal.scorerName) ?? 0) + 1);
+      if (goal.assisterName) {
+        assisters.set(goal.assisterName, (assisters.get(goal.assisterName) ?? 0) + 1);
+      }
+      types.set(goal.type, (types.get(goal.type) ?? 0) + 1);
+    }
+    return {
+      scorers: [...scorers.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+      assisters: [...assisters.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+      types,
+    };
+  }, [activeMatch?.goals]);
+
+  const addNewMatch = () => {
+    const matchId = createMatch();
+    selectMatch(matchId);
+    setView('match');
+  };
+
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>) => {
+    if (activeMatch) updateMatch(activeMatch.id, patch);
+  };
+
+  const addOpponentPlayer = () => {
+    const name = opponentPlayerDraft.trim().slice(0, 48);
+    if (!name || !activeMatch) return;
+    const alreadyListed = activeMatch.opponentRoster.some((player) => player.toLowerCase() === name.toLowerCase());
+    if (!alreadyListed) updateCurrentMatch({ opponentRoster: [...activeMatch.opponentRoster, name] });
+    setOpponentPlayerDraft('');
+  };
+
+  const removeOpponentPlayer = (name: string) => {
+    updateCurrentMatch({
+      opponentRoster: activeMatch?.opponentRoster.filter((player) => player !== name) ?? [],
+    });
+  };
+
+  const removeGoal = (goalId: string, scorerName: string) => {
+    if (!activeMatch) return;
+    confirmAction(
+      'Delete goal?',
+      `Remove ${scorerName}’s goal from this match’s stats?`,
+      () => deleteGoal(activeMatch.id, goalId),
+    );
+  };
+
+  const removeCurrentMatch = () => {
+    if (!activeMatch) return;
+    confirmAction(
+      'Delete this game?',
+      'This also deletes its opponent details and goal log. This cannot be undone.',
+      () => deleteMatch(activeMatch.id),
+    );
+  };
+
+  if (!ready) {
+    return (
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <Text style={[styles.body, { color: colors.mutedForeground }]}>Loading game day…</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <KeyboardAwareScrollViewCompat
+        style={styles.flex}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: topInset, paddingBottom: bottomInset },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.pageHeader}>
+          <View style={styles.flex}>
+            <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
+            <Text style={[styles.pageTitle, { color: colors.foreground }]}>Game Day</Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{activeTeamName}</Text>
+          </View>
+          <SettingsShortcut />
+        </View>
+
+        <TeamManager />
+
+        <View style={styles.matchHeading}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Games</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={addNewMatch}
+            style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
+            testID="gameday-new-match"
+          >
+            <Feather name="plus" size={17} color={colors.primaryForeground} />
+            <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
+          </Pressable>
+        </View>
+
+        {matches.length ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.matchList}
+          >
+            {matches.map((match, index) => {
+              const selected = match.id === activeMatchId;
+              return (
+                <Pressable
+                  key={match.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    selectMatch(match.id);
+                    setView('match');
+                  }}
+                  style={[
+                    styles.matchChip,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.card,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`gameday-match-${match.id}`}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.matchChipTitle, { color: selected ? colors.primaryForeground : colors.foreground }]}
+                  >
+                    {displayMatchName(match, index)}
+                  </Text>
+                  <Text style={[styles.matchChipDate, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
+                    {matchDateLabel(match.date)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : (
+          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="calendar" size={24} color={colors.primary} />
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>No games saved</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>
+              Create a game to save the opponent, formation, and match stats for {activeTeamName}.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={addNewMatch}
+              style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+              testID="gameday-create-first"
+            >
+              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Create a game</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {activeMatch ? (
+          <>
+            <View style={[styles.segment, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {(['match', 'stats'] as const).map((section) => {
+                const selected = view === section;
+                return (
+                  <Pressable
+                    key={section}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setView(section)}
+                    style={[
+                      styles.segmentButton,
+                      { backgroundColor: selected ? colors.primary : 'transparent' },
+                    ]}
+                    testID={`gameday-view-${section}`}
+                  >
+                    <Text style={[styles.segmentText, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
+                      {section === 'match' ? 'Match' : 'Stats'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {view === 'match' ? (
+              <>
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.cardHeader}>
+                    <View style={styles.flex}>
+                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match details</Text>
+                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                        {activeTeamName} vs. {activeMatch.opponentName.trim() || 'Opponent'}
+                      </Text>
+                    </View>
+                    <Feather name="check-circle" size={17} color={colors.primary} />
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent team</Text>
+                  <TextInput
+                    value={activeMatch.opponentName}
+                    onChangeText={(opponentName) => updateCurrentMatch({ opponentName })}
+                    placeholder="Team name"
+                    placeholderTextColor={colors.mutedForeground}
+                    maxLength={72}
+                    style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                    testID="gameday-opponent-name"
+                  />
+                  <View style={styles.fieldRow}>
+                    <View style={styles.fieldColumn}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
+                      <TextInput
+                        value={activeMatch.date}
+                        onChangeText={(date) => updateCurrentMatch({ date })}
+                        placeholder="YYYY-MM-DD"
+                        placeholderTextColor={colors.mutedForeground}
+                        maxLength={10}
+                        autoCapitalize="none"
+                        style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                        testID="gameday-date"
+                      />
+                    </View>
+                    <View style={styles.fieldColumn}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Time</Text>
+                      <TextInput
+                        value={activeMatch.time}
+                        onChangeText={(time) => updateCurrentMatch({ time })}
+                        placeholder="e.g. 5:30 PM"
+                        placeholderTextColor={colors.mutedForeground}
+                        maxLength={12}
+                        style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                        testID="gameday-time"
+                      />
+                    </View>
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Location</Text>
+                  <TextInput
+                    value={activeMatch.location}
+                    onChangeText={(location) => updateCurrentMatch({ location })}
+                    placeholder="Field or venue"
+                    placeholderTextColor={colors.mutedForeground}
+                    maxLength={120}
+                    style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                    testID="gameday-location"
+                  />
+                </View>
+
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: formationExpanded }}
+                    onPress={() => setFormationExpanded(!formationExpanded)}
+                    style={styles.sectionToggle}
+                    testID="gameday-formation-toggle"
+                  >
+                    <View style={styles.flex}>
+                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent formation</Text>
+                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                        {activeMatch.opponentFormationId
+                          ? formationDisplayName(activeMatch.opponentFormationId)
+                          : 'Not selected'}
+                      </Text>
+                    </View>
+                    <Feather name={formationExpanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.mutedForeground} />
+                  </Pressable>
+                  {formationExpanded ? (
+                    <View style={styles.formationGrid}>
+                      {formationOptions.map((formation) => {
+                        const selected = formation.id === activeMatch.opponentFormationId;
+                        return (
+                          <Pressable
+                            key={formation.id}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => {
+                              updateCurrentMatch({ opponentFormationId: formation.id });
+                              setFormationExpanded(false);
+                            }}
+                            style={[
+                              styles.formationOption,
+                              {
+                                backgroundColor: selected ? colors.primary : colors.background,
+                                borderColor: selected ? colors.primary : colors.border,
+                              },
+                            ]}
+                            testID={`opponent-formation-${formation.id}`}
+                          >
+                            <Text style={[styles.formationText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                              {formation.name}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
+
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent roster</Text>
+                  <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                    Optional. Add names or jersey numbers for game notes.
+                  </Text>
+                  <View style={styles.addRosterRow}>
+                    <TextInput
+                      value={opponentPlayerDraft}
+                      onChangeText={setOpponentPlayerDraft}
+                      placeholder="Player name or #"
+                      placeholderTextColor={colors.mutedForeground}
+                      maxLength={48}
+                      returnKeyType="done"
+                      onSubmitEditing={addOpponentPlayer}
+                      style={[styles.input, styles.flex, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                      testID="opponent-roster-input"
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Add opponent player"
+                      onPress={addOpponentPlayer}
+                      style={[styles.addButton, { backgroundColor: colors.secondary }]}
+                      testID="opponent-roster-add"
+                    >
+                      <Feather name="plus" size={20} color={colors.primary} />
+                    </Pressable>
+                  </View>
+                  {activeMatch.opponentRoster.length ? (
+                    <View style={styles.rosterChips}>
+                      {activeMatch.opponentRoster.map((name) => (
+                        <View key={name} style={[styles.rosterChip, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                          <Text style={[styles.rosterChipText, { color: colors.foreground }]}>{name}</Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${name} from opponent roster`}
+                            onPress={() => removeOpponentPlayer(name)}
+                            hitSlop={7}
+                          >
+                            <Feather name="x" size={14} color={colors.mutedForeground} />
+                          </Pressable>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
+                    <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>No opponent players added</Text>
+                  )}
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={removeCurrentMatch}
+                  style={styles.deleteMatchButton}
+                  testID="gameday-delete-match"
+                >
+                  <Feather name="trash-2" size={16} color={colors.destructive} />
+                  <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete game</Text>
+                </Pressable>
+              </>
+            ) : (
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.statsHeader}>
+                  <View style={styles.flex}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>Goals scored</Text>
+                    <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                      {activeTeamName} · {activeMatch.opponentName.trim() || 'Opponent'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.goalCount, { color: colors.primary }]}>{activeMatch.goals.length}</Text>
+                </View>
+                <Text style={[styles.statsNote, { color: colors.mutedForeground }]}>
+                  Only your team’s goals are recorded here.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setGoalModalVisible(true)}
+                  style={[styles.primaryButton, { backgroundColor: colors.primary }]}
+                  testID="gameday-log-goal"
+                >
+                  <Feather name="plus" size={17} color={colors.primaryForeground} />
+                  <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Log a goal</Text>
+                </Pressable>
+
+                {activeMatch.goals.length ? (
+                  <>
+                    <Text style={[styles.subheading, { color: colors.foreground }]}>Goal log</Text>
+                    <View style={styles.goalList}>
+                      {activeMatch.goals.map((goal, index) => {
+                        const goalTypeLabel = GOAL_TYPE_OPTIONS.find((option) => option.id === goal.type)?.label ?? 'Goal';
+                        return (
+                          <View key={goal.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-goal-${goal.id}`}>
+                            <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
+                              <Text style={[styles.goalNumberText, { color: colors.primary }]}>{index + 1}</Text>
+                            </View>
+                            <View style={styles.flex}>
+                              <Text style={[styles.goalScorer, { color: colors.foreground }]}>{goal.scorerName}</Text>
+                              <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                                {goalTypeLabel}{goal.assisterName ? ` · Assist: ${goal.assisterName}` : ''}
+                              </Text>
+                            </View>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`Delete goal by ${goal.scorerName}`}
+                              onPress={() => removeGoal(goal.id, goal.scorerName)}
+                              hitSlop={8}
+                              style={styles.goalDelete}
+                              testID={`gameday-delete-goal-${goal.id}`}
+                            >
+                              <Feather name="trash-2" size={16} color={colors.mutedForeground} />
+                            </Pressable>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : (
+                  <View style={[styles.emptyStats, { backgroundColor: colors.background }]}>
+                    <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                      No goals logged yet. Use “Log a goal” to add a scorer, assist, and goal type.
+                    </Text>
+                  </View>
+                )}
+
+                <View style={styles.breakdown}>
+                  <Text style={[styles.subheading, { color: colors.foreground }]}>By scorer</Text>
+                  {goalBreakdown.scorers.length ? goalBreakdown.scorers.map(([name, count]) => (
+                    <View key={name} style={[styles.breakdownRow, { borderBottomColor: colors.border }]}>
+                      <Text style={[styles.body, { color: colors.foreground }]}>{name}</Text>
+                      <Text style={[styles.breakdownCount, { color: colors.primary }]}>{count}</Text>
+                    </View>
+                  )) : <Text style={[styles.body, { color: colors.mutedForeground }]}>No scorers yet</Text>}
+
+                  <Text style={[styles.subheading, { color: colors.foreground, marginTop: 16 }]}>By assist</Text>
+                  {goalBreakdown.assisters.length ? goalBreakdown.assisters.map(([name, count]) => (
+                    <View key={name} style={[styles.breakdownRow, { borderBottomColor: colors.border }]}>
+                      <Text style={[styles.body, { color: colors.foreground }]}>{name}</Text>
+                      <Text style={[styles.breakdownCount, { color: colors.primary }]}>{count}</Text>
+                    </View>
+                  )) : <Text style={[styles.body, { color: colors.mutedForeground }]}>No assists yet</Text>}
+
+                  <Text style={[styles.subheading, { color: colors.foreground, marginTop: 16 }]}>By goal type</Text>
+                  <View style={styles.typeGrid}>
+                    {GOAL_TYPE_OPTIONS.map((option) => (
+                      <View key={option.id} style={[styles.typeCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                        <Text style={[styles.body, { color: colors.mutedForeground }]}>{option.label}</Text>
+                        <Text style={[styles.breakdownCount, { color: colors.foreground }]}>
+                          {goalBreakdown.types.get(option.id) ?? 0}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            )}
+          </>
+        ) : null}
+      </KeyboardAwareScrollViewCompat>
+
+      {activeMatch ? (
+        <GoalEntryModal
+          key={activeMatch.id}
+          visible={goalModalVisible}
+          players={players}
+          onClose={() => setGoalModalVisible(false)}
+          onSave={(scorerId, assisterId, type) => addGoal(activeMatch.id, scorerId, assisterId, type)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  flex: { flex: 1 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 18, gap: 14 },
+  pageHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 2 },
+  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.5 },
+  pageTitle: { fontSize: 28, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold },
+  subtitle: { marginTop: 2, fontSize: TEXT_SIZE.small },
+  matchHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 2 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  newMatchButton: { minHeight: 40, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  matchList: { flexDirection: 'row', gap: 8, paddingVertical: 1 },
+  matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
+  matchChipTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  matchChipDate: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
+  emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 22, gap: 10 },
+  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
+  cardTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  body: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
+  segment: { borderWidth: 1, borderRadius: 15, padding: 4, flexDirection: 'row', gap: 5 },
+  segmentButton: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  fieldLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, marginTop: 3 },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
+  fieldRow: { flexDirection: 'row', gap: 10 },
+  fieldColumn: { flex: 1, gap: 7 },
+  sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
+  formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
+  formationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  addRosterRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  addButton: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  rosterChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 30, paddingVertical: 6, paddingHorizontal: 10 },
+  rosterChipText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
+  emptyRoster: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
+  deleteMatchButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 },
+  deleteText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  statsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  goalCount: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold },
+  statsNote: { fontSize: TEXT_SIZE.caption, marginTop: -5 },
+  primaryButton: { minHeight: 44, borderRadius: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  subheading: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, marginTop: 16, marginBottom: 3 },
+  goalList: { gap: 8 },
+  goalRow: { minHeight: 58, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goalNumber: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  goalNumberText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  goalScorer: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  goalDelete: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
+  emptyStats: { borderRadius: 12, padding: 12, marginTop: 8 },
+  breakdown: { marginTop: 16 },
+  breakdownRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
+  breakdownCount: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  typeCard: { width: '31%', minHeight: 60, borderWidth: 1, borderRadius: 12, padding: 9, alignItems: 'center', justifyContent: 'center', gap: 3 },
+});
