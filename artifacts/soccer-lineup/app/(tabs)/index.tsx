@@ -91,14 +91,14 @@ export default function LineupScreen() {
   };
   const pitchActions = (isFullScreen: boolean) => (
     <>
+      <PitchFullscreenToggle
+        fullScreen={isFullScreen}
+        onPress={() => setFullScreen(!isFullScreen)}
+      />
       <EditLineupToggle
         editing={editingLineup}
         onPress={() => setEditingLineup((value) => !value)}
         fullScreen={isFullScreen}
-      />
-      <PitchFullscreenToggle
-        fullScreen={isFullScreen}
-        onPress={() => setFullScreen(!isFullScreen)}
       />
     </>
   );
@@ -265,20 +265,6 @@ export default function LineupScreen() {
           </View>
         ) : null}
 
-        <View style={styles.lineupSummary}>
-          <View style={styles.summaryLeft}>
-            <View style={[styles.liveDot, { backgroundColor: colors.primary }]} />
-            <Text style={[styles.summaryTitle, { color: colors.foreground }]}>
-              {editingLineup ? 'Edit your lineup' : previewPhase === 'attack' ? 'Attacking shape' : 'Defensive shape'}
-            </Text>
-          </View>
-          <Text style={[styles.progressText, { color: colors.mutedForeground }]}>
-            <Text style={[styles.progressNumber, { color: colors.primary }]}>
-              {filledCount}
-            </Text>
-            {' / 11 selected'}
-          </Text>
-        </View>
         {editingLineup ? (
           <LineupPitch
             onSelectSlot={setSelectedSlot}
@@ -692,16 +678,6 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   storageWarningText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  lineupSummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  summaryLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  liveDot: { width: 7, height: 7, borderRadius: 5 },
-  summaryTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.heavy },
-  progressText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  progressNumber: { fontWeight: TEXT_WEIGHT.heavy },
   editLineupButton: {
     minHeight: 36,
     flexDirection: 'row',
