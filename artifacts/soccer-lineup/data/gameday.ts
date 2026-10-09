@@ -11,6 +11,14 @@ export const GOAL_TYPE_OPTIONS = [
 
 export type GoalType = (typeof GOAL_TYPE_OPTIONS)[number]['id'];
 
+export const MATCH_ACTION_OPTIONS = [
+  { id: 'good-pass', label: 'Good pass' },
+  { id: 'good-tackle', label: 'Good tackle' },
+  { id: 'good-save', label: 'Good save' },
+] as const;
+
+export type MatchActionType = (typeof MATCH_ACTION_OPTIONS)[number]['id'];
+
 export interface MatchGoal {
   id: string;
   scorerPlayerId: string | null;
@@ -18,8 +26,26 @@ export interface MatchGoal {
   assisterPlayerId: string | null;
   assisterName: string | null;
   type: GoalType;
+  notes: string;
   recordedAt: string;
 }
+
+export interface MatchAction {
+  id: string;
+  type: MatchActionType;
+  playerId: string | null;
+  playerName: string | null;
+  fromPlayerId: string | null;
+  fromPlayerName: string | null;
+  toPlayerId: string | null;
+  toPlayerName: string | null;
+  notes: string;
+  recordedAt: string;
+}
+
+export type NewMatchAction =
+  | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
+  | { type: 'good-tackle' | 'good-save'; playerId: string; notes?: string };
 
 export interface GameDayMatch {
   id: string;
@@ -30,9 +56,11 @@ export interface GameDayMatch {
   opponentFormationId: string | null;
   opponentRoster: string[];
   goals: MatchGoal[];
+  actions: MatchAction[];
 }
 
 const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
+const validActionTypes = new Set<string>(MATCH_ACTION_OPTIONS.map(({ id }) => id));
 const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
 
 function cleanText(value: unknown, limit: number): string {
@@ -60,6 +88,7 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     opponentFormationId: '4-3-3',
     opponentRoster: [],
     goals: [],
+    actions: [],
   };
 }
 
@@ -84,7 +113,40 @@ function normalizeGoal(value: unknown): MatchGoal | null {
     assisterPlayerId: typeof goal.assisterPlayerId === 'string' ? goal.assisterPlayerId : null,
     assisterName: assisterName || null,
     type: goal.type as GoalType,
+    notes: cleanText(goal.notes, 240),
     recordedAt: cleanText(goal.recordedAt, 40),
+  };
+}
+
+function normalizeAction(value: unknown): MatchAction | null {
+  if (!value || typeof value !== 'object') return null;
+  const action = value as Partial<MatchAction>;
+  if (
+    typeof action.id !== 'string' ||
+    !action.id ||
+    typeof action.type !== 'string' ||
+    !validActionTypes.has(action.type)
+  ) {
+    return null;
+  }
+
+  const playerName = cleanText(action.playerName, 72);
+  const fromPlayerName = cleanText(action.fromPlayerName, 72);
+  const toPlayerName = cleanText(action.toPlayerName, 72);
+  const type = action.type as MatchActionType;
+  if (type === 'good-pass' ? !fromPlayerName || !toPlayerName : !playerName) return null;
+
+  return {
+    id: action.id,
+    type,
+    playerId: typeof action.playerId === 'string' ? action.playerId : null,
+    playerName: playerName || null,
+    fromPlayerId: typeof action.fromPlayerId === 'string' ? action.fromPlayerId : null,
+    fromPlayerName: fromPlayerName || null,
+    toPlayerId: typeof action.toPlayerId === 'string' ? action.toPlayerId : null,
+    toPlayerName: toPlayerName || null,
+    notes: cleanText(action.notes, 240),
+    recordedAt: cleanText(action.recordedAt, 40),
   };
 }
 
@@ -104,7 +166,11 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const goals = Array.isArray(match.goals)
     ? match.goals.map(normalizeGoal).filter((goal): goal is MatchGoal => goal !== null)
     : [];
+  const actions = Array.isArray(match.actions)
+    ? match.actions.map(normalizeAction).filter((action): action is MatchAction => action !== null)
+    : [];
   const seenGoalIds = new Set<string>();
+  const seenActionIds = new Set<string>();
 
   return {
     id: match.id,
@@ -120,6 +186,11 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     goals: goals.filter((goal) => {
       if (seenGoalIds.has(goal.id)) return false;
       seenGoalIds.add(goal.id);
+      return true;
+    }),
+    actions: actions.filter((action) => {
+      if (seenActionIds.has(action.id)) return false;
+      seenActionIds.add(action.id);
       return true;
     }),
   };

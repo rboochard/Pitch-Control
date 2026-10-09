@@ -43,6 +43,8 @@ import {
   normalizeActiveMatchId,
   normalizeGameDayMatches,
   type GameDayMatch,
+  type MatchAction,
+  type NewMatchAction,
   type GoalType,
   type MatchGoal,
 } from '@/data/gameday';
@@ -130,8 +132,10 @@ interface SquadContextValue extends SquadData {
     patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>,
   ) => void;
   deleteMatch: (matchId: string) => void;
-  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType) => string | null;
+  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string) => string | null;
   deleteGoal: (matchId: string, goalId: string) => void;
+  addMatchAction: (matchId: string, input: NewMatchAction) => string | null;
+  deleteMatchAction: (matchId: string, actionId: string) => void;
 }
 const INITIAL_DATA: SquadData = {
   players: [],
@@ -408,6 +412,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...match,
       opponentRoster: [...match.opponentRoster],
       goals: match.goals.map((goal) => ({ ...goal })),
+      actions: match.actions.map((action) => ({ ...action })),
     })),
     activeMatchId: source.activeMatchId,
   });
@@ -769,6 +774,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     scorerPlayerId: string,
     assisterPlayerId: string | null,
     type: GoalType,
+    notes = '',
   ): string | null => {
     const match = data.matches.find((candidate) => candidate.id === matchId);
     const scorer = data.players.find((player) => player.id === scorerPlayerId);
@@ -788,6 +794,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assisterPlayerId: assister?.id ?? null,
       assisterName: assister ? playerName(assister) : null,
       type,
+      notes: notes.trim().slice(0, 240),
       recordedAt: new Date().toISOString(),
     };
     updateSquad((previous) => ({
@@ -803,6 +810,63 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       matches: previous.matches.map((match) => match.id === matchId
         ? { ...match, goals: match.goals.filter((goal) => goal.id !== goalId) }
+        : match),
+    }));
+  const addMatchAction = (matchId: string, input: NewMatchAction): string | null => {
+    const match = data.matches.find((candidate) => candidate.id === matchId);
+    if (!match) return 'Select a game before logging an event.';
+    const playerById = (playerId: string) => data.players.find((player) => player.id === playerId);
+    const playerName = (player: Player) =>
+      player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
+    const base = {
+      id: `action_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      type: input.type,
+      playerId: null,
+      playerName: null,
+      fromPlayerId: null,
+      fromPlayerName: null,
+      toPlayerId: null,
+      toPlayerName: null,
+      notes: input.notes?.trim().slice(0, 240) ?? '',
+      recordedAt: new Date().toISOString(),
+    };
+    let action: MatchAction;
+    if (input.type === 'good-pass') {
+      const passer = playerById(input.fromPlayerId);
+      const receiver = playerById(input.toPlayerId);
+      if (!passer || !receiver) return 'Choose both players from this team’s roster.';
+      if (passer.id === receiver.id) return 'The passer and receiver must be different players.';
+      action = {
+        ...base,
+        type: input.type,
+        fromPlayerId: passer.id,
+        fromPlayerName: playerName(passer),
+        toPlayerId: receiver.id,
+        toPlayerName: playerName(receiver),
+      };
+    } else {
+      const player = playerById(input.playerId);
+      if (!player) return 'Choose a player from this team’s roster.';
+      action = {
+        ...base,
+        type: input.type,
+        playerId: player.id,
+        playerName: playerName(player),
+      };
+    }
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((candidate) => candidate.id === matchId
+        ? { ...candidate, actions: [...candidate.actions, action] }
+        : candidate),
+    }));
+    return null;
+  };
+  const deleteMatchAction = (matchId: string, actionId: string) =>
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => match.id === matchId
+        ? { ...match, actions: match.actions.filter((action) => action.id !== actionId) }
         : match),
     }));
 
@@ -846,6 +910,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       deleteMatch,
       addGoal,
       deleteGoal,
+      addMatchAction,
+      deleteMatchAction,
     }),
     [data, ready, storageError, formation],
   );
