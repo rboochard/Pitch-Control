@@ -13,6 +13,7 @@ export interface RosterDisplay {
   number: boolean;
   overall: boolean;
   positions: boolean;
+  attributeColorMode: 'gradient' | 'theme';
   attributeGroups: Record<RatingCategory, boolean>;
 }
 
@@ -20,6 +21,7 @@ export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
   number: true,
   overall: true,
   positions: false,
+  attributeColorMode: 'gradient',
   attributeGroups: {
     physical: true,
     offense: true,
@@ -42,6 +44,9 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
     number: typeof record.number === 'boolean' ? record.number : DEFAULT_ROSTER_DISPLAY.number,
     overall: typeof record.overall === 'boolean' ? record.overall : DEFAULT_ROSTER_DISPLAY.overall,
     positions: typeof record.positions === 'boolean' ? record.positions : DEFAULT_ROSTER_DISPLAY.positions,
+    attributeColorMode: record.attributeColorMode === 'theme' || record.attributeColorMode === 'gradient'
+      ? record.attributeColorMode
+      : DEFAULT_ROSTER_DISPLAY.attributeColorMode,
     attributeGroups: Object.fromEntries(
       ROSTER_RATING_GROUPS.map((group) => [
         group,

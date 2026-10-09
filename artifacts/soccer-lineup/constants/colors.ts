@@ -41,8 +41,6 @@ const colors = {
     // Accent highlights (badges, selected items, focus rings)
     accent: '#d9ef80',
     accentForeground: '#1c3627',
-    highlight: '#d9ef80',
-    highlightForeground: '#1c3627',
 
     // Destructive actions (delete, error states)
     destructive: '#ef4444',
@@ -76,8 +74,6 @@ const colors = {
     mutedForeground: '#a2b1a5',
     accent: '#d9ef80',
     accentForeground: '#1c3627',
-    highlight: '#d9ef80',
-    highlightForeground: '#1c3627',
     destructive: '#ff827a',
     destructiveForeground: '#231211',
     border: '#394b3d',

@@ -237,7 +237,7 @@ export default function SettingsScreen() {
           <View>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Team and goalkeeper jersey colors stay separate. GK and squad-count highlights stay yellow in every theme.
+              GK and In Squad badges use each theme’s color. Jersey colors stay separate.
             </Text>
           </View>
           <View style={styles.themeOptions}>
@@ -262,7 +262,7 @@ export default function SettingsScreen() {
                   testID={`color-theme-${option.id}`}
                 >
                   <View style={styles.themeSwatches}>
-                    {[preview.background, preview.primary, preview.highlight].map((swatch, index) => (
+                    {[preview.background, preview.primary, preview.accent].map((swatch, index) => (
                       <View
                         key={`${option.id}-${index}`}
                         style={[styles.themeSwatch, { backgroundColor: swatch, borderColor: preview.border }]}

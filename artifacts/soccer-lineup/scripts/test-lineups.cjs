@@ -310,15 +310,9 @@ assert.equal(normalizeColorTheme('unknown'), 'field');
 assert.equal(COLOR_THEME_OPTIONS.map((option) => option.id).join(','), 'field,ocean,carbon,gray');
 assert.equal(getThemePalette('ocean', true).pitch, getThemePalette('field', true).pitch);
 assert.notEqual(getThemePalette('ocean', true).primary, getThemePalette('field', true).primary);
-for (const theme of COLOR_THEME_OPTIONS) {
-  for (const darkMode of [false, true]) {
-    const palette = getThemePalette(theme.id, darkMode);
-    assert.equal(palette.highlight, '#d9ef80');
-    assert.equal(palette.highlightForeground, '#1c3627');
-  }
-}
 assert.equal(getThemePalette('gray', false).background, '#f0f1f2');
 assert.equal(getThemePalette('gray', true).background, '#171a1c');
+assert.notEqual(getThemePalette('gray', false).primary, getThemePalette('field', false).primary);
 const namedPlayer = { firstName: 'Alex', lastName: 'Jones', nickname: 'Ace' };
 assert.equal(lineupPlayerName(namedPlayer, DEFAULT_LINEUP_DISPLAY), 'Ace');
 assert.equal(lineupPlayerName({ ...namedPlayer, nickname: ' ' }, DEFAULT_LINEUP_DISPLAY), 'Alex');
@@ -328,6 +322,9 @@ assert.equal(lineupPlayerName(namedPlayer, { firstName: false, lastName: false, 
 assert.equal(normalizeLineupDisplay({ firstName: false, lastName: true, number: true, position: true }).firstName, false);
 assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number, false);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));
+assert.equal(DEFAULT_ROSTER_DISPLAY.attributeColorMode, 'gradient');
+assert.equal(normalizeRosterDisplay({ attributeColorMode: 'theme' }).attributeColorMode, 'theme');
+assert.equal(normalizeRosterDisplay({ attributeColorMode: 'invalid' }).attributeColorMode, 'gradient');
 assert.equal(rosterPlayerName(namedPlayer), 'Ace');
 assert.equal(rosterPlayerName({ ...namedPlayer, nickname: ' ' }), 'Alex');
 assert.equal(rosterPlayerName({ firstName: ' ', nickname: ' ' }), 'New player');

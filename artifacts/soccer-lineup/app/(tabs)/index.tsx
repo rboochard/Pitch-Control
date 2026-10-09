@@ -137,11 +137,11 @@ export default function LineupScreen() {
             </Text>
           </View>
           <View style={styles.headerActions}>
-            <View style={[styles.playerCount, { backgroundColor: colors.highlight }]}>
-              <Text style={[styles.playerCountValue, { color: colors.highlightForeground }]}>
+            <View style={[styles.playerCount, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.playerCountValue, { color: colors.primaryForeground }]}>
                 {players.length}
               </Text>
-              <Text style={[styles.playerCountLabel, { color: colors.highlightForeground }]}>
+              <Text style={[styles.playerCountLabel, { color: colors.primaryForeground }]}>
                 IN SQUAD
               </Text>
             </View>
@@ -526,7 +526,7 @@ function PlayerPicker({
                         styles.pickerNumber,
                         {
                           backgroundColor: player.goalkeeper
-                            ? colors.highlight
+                            ? colors.primary
                             : colors.secondary,
                         },
                       ]}
@@ -536,7 +536,7 @@ function PlayerPicker({
                           styles.pickerNumberText,
                           {
                             color: player.goalkeeper
-                              ? colors.highlightForeground
+                              ? colors.primaryForeground
                               : colors.primary,
                           },
                         ]}

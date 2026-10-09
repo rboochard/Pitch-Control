@@ -12,6 +12,11 @@ type DisplayOption =
   | { kind: 'field'; key: 'number' | 'overall' | 'positions'; label: string; accessibleLabel: string }
   | { kind: 'group'; key: RatingCategory; label: string; accessibleLabel: string };
 
+const RATING_COLOR_MODES = [
+  { id: 'theme', label: 'Theme color' },
+  { id: 'gradient', label: 'Rating gradient' },
+] as const;
+
 const OPTIONS: DisplayOption[] = [
   { kind: 'field', key: 'number', label: 'No.', accessibleLabel: 'jersey number' },
   { kind: 'field', key: 'overall', label: 'OVR', accessibleLabel: 'overall rating' },
@@ -58,6 +63,35 @@ export function RosterDisplayControls() {
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
           Nickname replaces first name when set. These choices apply to every roster row, across teams, and save on this device.
         </Text>
+        <Text style={[styles.panelTitle, { color: colors.foreground }]}>Attribute rating color</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          Choose the active theme color or the color that reflects each rating.
+        </Text>
+        <View style={styles.ratingColorOptions}>
+          {RATING_COLOR_MODES.map((option) => {
+            const selected = rosterDisplay.attributeColorMode === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Use ${option.label.toLowerCase()} for attribute-group ratings`}
+                accessibilityState={{ selected }}
+                aria-pressed={selected}
+                onPress={() => setRosterDisplay({ ...rosterDisplay, attributeColorMode: option.id })}
+                style={[
+                  styles.ratingColorOption,
+                  {
+                    backgroundColor: selected ? colors.secondary : colors.background,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`roster-rating-color-${option.id}`}
+              >
+                <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <View style={styles.options}>
           {OPTIONS.map((option) => {
             const selected = isSelected(rosterDisplay, option);
@@ -98,6 +132,16 @@ const styles = StyleSheet.create({
   controls: { paddingHorizontal: 12, paddingVertical: 11, gap: 8 },
   panelTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 16 },
+  ratingColorOptions: { flexDirection: 'row', gap: 6 },
+  ratingColorOption: {
+    flex: 1,
+    minHeight: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+  },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   option: {
     flexBasis: '31%',
