@@ -193,7 +193,7 @@ export default function RosterScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Player position suggestions"
-            onPress={() => router.push({ pathname: '/suggestions', params: { view: 'players' } })}
+            onPress={() => router.push({ pathname: '/suggestions', params: { view: 'players', from: 'roster' } })}
             style={styles.playerFitLink}
             testID="roster-player-suggestions"
           >

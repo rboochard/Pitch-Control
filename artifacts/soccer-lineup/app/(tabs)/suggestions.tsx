@@ -34,7 +34,7 @@ export default function SuggestionsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { view } = useLocalSearchParams<{ view?: string }>();
+  const { view, from } = useLocalSearchParams<{ view?: string; from?: string }>();
   const { players, activeTeamId, ready, formation, tactics, phases, modelProfile } = useSquad();
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
   const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings; phases: PhaseSettings } | null>(null);
@@ -71,7 +71,11 @@ export default function SuggestionsScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back to the previous section"
-            onPress={() => router.back()}
+            onPress={() => {
+              if (from === 'roster') router.replace('/roster');
+              else if (from === 'lineup') router.replace('/');
+              else router.back();
+            }}
             style={styles.backButton}
             testID="suggestions-back"
           >

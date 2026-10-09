@@ -241,7 +241,7 @@ export default function LineupScreen() {
             <FormationSelector formationId={formation.id} onChange={setFormation} />
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/suggestions', params: { view: 'formations' } })}
+              onPress={() => router.push({ pathname: '/suggestions', params: { view: 'formations', from: 'lineup' } })}
               style={styles.formationSuggestionLink}
               testID="lineup-formation-suggestions"
             >
