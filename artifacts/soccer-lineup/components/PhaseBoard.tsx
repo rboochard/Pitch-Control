@@ -36,7 +36,7 @@ export function PhaseBoard({
     const player = players.find((player) => player.id === assignments[item.slot.id]);
     return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
   };
-  return <View>
+  return <View style={pitchSize ? { width: pitchSize.width, alignSelf: 'center' } : undefined}>
     <View
       accessibilityRole="tablist"
       style={[styles.options, { backgroundColor: colors.secondary, borderColor: colors.border }]}
@@ -55,14 +55,16 @@ export function PhaseBoard({
       </Pressable>)}
     </View>
     <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-      {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phaseStyle} · {formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.
+      {compact
+        ? `${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}`
+        : `${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
     </Text>
-    <View style={[styles.pitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]} testID={`phase-pitch-${phase}`}>
-      <View pointerEvents="none" style={[styles.boundary, { borderColor: colors.pitchLine }]} />
-      <View pointerEvents="none" style={[styles.halfway, { backgroundColor: colors.pitchLine }]} />
-      <View pointerEvents="none" style={[styles.circle, { borderColor: colors.pitchLine }]} />
-      <View pointerEvents="none" style={[styles.box, { borderColor: colors.pitchLine, top: 0 }]} />
-      <View pointerEvents="none" style={[styles.box, { borderColor: colors.pitchLine, bottom: 0 }]} />
+    <View style={[
+      styles.pitch,
+      { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
+      pitchSize ? { width: pitchSize.width, height: pitchSize.height } : null,
+    ]} testID={`phase-pitch-${phase}`}>
+      <PitchMarkings color={colors.pitchLine} testID={`phase-pitch-${phase}-markings`} />
       <Text style={[styles.direction, { color: colors.pitchText, top: keeperAtTop ? undefined : 8, bottom: keeperAtTop ? 8 : undefined }]}>{keeperAtTop ? '↓' : '↑'} ATTACKING GOAL</Text>
       {positions.map((item) => {
         const player = players.find((player) => player.id === assignments[item.slot.id]);
@@ -77,7 +79,9 @@ export function PhaseBoard({
         </Pressable>;
       })}
     </View>
-    <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Wide/counter options change this guide; High press also updates tactical scoring. Save or update a named lineup to keep its phase styles.</Text>
+    {!compact ? (
+      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Wide/counter options change this guide; High press also updates tactical scoring. Save or update a named lineup to keep its phase styles.</Text>
+    ) : null}
     {detail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>
         <View style={styles.modalHeader}>
@@ -106,11 +110,7 @@ const styles = StyleSheet.create({
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   optionText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
-  pitch: { height: 540, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
-  boundary: { position: 'absolute', top: 8, left: 8, right: 8, bottom: 8, borderWidth: 1, borderRadius: 10, opacity: 0.5 },
-  halfway: { position: 'absolute', height: 1, left: 8, right: 8, top: '50%', opacity: 0.5 },
-  circle: { position: 'absolute', width: 94, height: 94, left: '50%', top: '50%', marginLeft: -47, marginTop: -47, borderWidth: 1, borderRadius: 47, opacity: 0.5 },
-  box: { position: 'absolute', width: '44%', height: 65, left: '28%', borderWidth: 1, opacity: 0.5 },
+  pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
   player: { position: 'absolute', width: 68, marginLeft: -34, marginTop: -27, alignItems: 'center', minHeight: 54 },
   name: { fontSize: 10, fontWeight: '800', lineHeight: 13, maxWidth: 52 },
   role: { fontSize: 9, fontWeight: '600', lineHeight: 12 },

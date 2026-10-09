@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,12 +26,12 @@ import {
 
 import { TacticalControls } from '@/components/TacticalControls';
 import { PhaseBoard } from '@/components/PhaseBoard';
-import { PlayerMarker } from '@/components/KitColors';
+import { LineupPitch } from '@/components/LineupPitch';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
-import { lineupPlayerName } from '@/data/lineupDisplay';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 
 function displayName(player: Player) {
   return (
@@ -43,6 +44,7 @@ function displayName(player: Player) {
 export default function LineupScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
     players,
     formation,
@@ -54,15 +56,14 @@ export default function LineupScreen() {
     setFormation,
     assignPlayer,
     setAssignments,
-    keeperAtTop,
     savedTeams,
     activeTeamId,
   } = useSquad();
-  const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
   const teamName = savedTeams.find((team) => team.id === activeTeamId)?.name;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
   const [pitchMode, setPitchMode] = useState<'lineup' | 'tactics'>('lineup');
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
+  const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
@@ -75,6 +76,19 @@ export default function LineupScreen() {
   ).length;
   const topInset = Platform.OS === 'web' ? 16 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
+  const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
+  const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const fullScreenPitchHeight = Math.max(
+    220,
+    Math.min(
+      (windowWidth - 32) / PITCH_ASPECT_RATIO,
+      windowHeight - fullScreenTopInset - fullScreenBottomInset - 220,
+    ),
+  );
+  const fullScreenPitchSize: PitchSize = {
+    width: fullScreenPitchHeight * PITCH_ASPECT_RATIO,
+    height: fullScreenPitchHeight,
+  };
 
   const runAutoFill = () => {
     const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile);
@@ -252,51 +266,27 @@ export default function LineupScreen() {
             {' / 11 selected'}
           </Text>
         </View>
-        <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, marginBottom: 2 }}>
-          {([{ id: 'lineup', label: 'Lineup' }, { id: 'tactics', label: 'Tactics' }] as const).map((mode) =>
-            <Pressable key={mode.id} accessibilityRole="button" aria-pressed={pitchMode === mode.id}
-              onPress={() => setPitchMode(mode.id)} testID={`pitch-mode-${mode.id}`}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: pitchMode === mode.id ? colors.primary : colors.border, backgroundColor: pitchMode === mode.id ? colors.primary : colors.secondary }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: pitchMode === mode.id ? colors.primaryForeground : colors.foreground }}>{mode.label}</Text>
-            </Pressable>)}
+        <View style={styles.pitchToolbar}>
+          <PitchModeSelector mode={pitchMode} onChange={setPitchMode} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open pitch in full screen"
+            onPress={() => setFullScreen(true)}
+            style={[styles.fullScreenButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            testID="enter-fullscreen"
+          >
+            <Feather name="maximize-2" size={17} color={colors.foreground} />
+          </Pressable>
         </View>
-        {pitchMode === 'tactics' ? <PhaseBoard key={`${activeTeamId}-tactics`}
-          phase={previewPhase} onPhaseChange={setPreviewPhase} /> :
-        <View style={{ gap: 8 }}>
-        <View style={[styles.pitch, { backgroundColor: colors.pitch }]}>
-          <View style={[styles.pitchBorder, { borderColor: colors.pitchLine }]} />
-          <View style={[styles.halfwayLine, { borderTopColor: colors.pitchLine }]} />
-          <View style={[styles.centerCircle, { borderColor: colors.pitchLine }]} />
-          <View style={[styles.centerDot, { backgroundColor: colors.pitchLine }]} />
-          <View style={[styles.boxTop, { borderColor: colors.pitchLine }]} />
-          <View style={[styles.boxBottom, { borderColor: colors.pitchLine }]} />
-          <View style={[styles.goalTop, { borderColor: colors.pitchLine }]} />
-          <View style={[styles.goalBottom, { borderColor: colors.pitchLine }]} />
-
-          {fieldRows.map((formationRow, rowIndex) => (
-            <View key={`${formation.id}-${formationRow.label}`} style={styles.fieldRow}>
-              <View style={styles.fieldSlots}>
-                {(keeperAtTop ? [...formationRow.slots].reverse() : formationRow.slots).map((slot) => {
-                  const assignedPlayer = players.find(
-                    (player) => player.id === assignments[slot.id],
-                  );
-                  return (
-                    <FieldSlot
-                      key={slot.id}
-                      slot={slot}
-                      player={assignedPlayer}
-                      onPress={() => setSelectedSlot(slot)}
-                    />
-                  );
-                })}
-              </View>
-              {rowIndex < formation.rows.length - 1 ? (
-                <View style={styles.rowSpace} />
-              ) : null}
-            </View>
-          ))}
-        </View>
-        </View>}
+        {pitchMode === 'tactics' ? (
+          <PhaseBoard
+            key={`${activeTeamId}-tactics`}
+            phase={previewPhase}
+            onPhaseChange={setPreviewPhase}
+          />
+        ) : (
+          <LineupPitch onSelectSlot={setSelectedSlot} />
+        )}
 
         {filledCount < 11 ? (
           <View style={[styles.openSlotsHint, { backgroundColor: colors.card }]}>
@@ -350,6 +340,63 @@ export default function LineupScreen() {
         ) : null}
       </ScrollView>
 
+      <Modal
+        visible={fullScreen}
+        animationType="fade"
+        onRequestClose={() => setFullScreen(false)}
+        presentationStyle="fullScreen"
+        statusBarTranslucent
+      >
+        <View style={[styles.fullScreenModal, { backgroundColor: colors.background }]}>
+          <View style={[styles.fullScreenHeader, { paddingTop: fullScreenTopInset }]}>
+            <View style={styles.fullScreenTitleCopy}>
+              <Text style={[styles.fullScreenEyebrow, { color: colors.primary }]}>
+                PITCH CONTROL
+              </Text>
+              <Text style={[styles.fullScreenTitle, { color: colors.foreground }]}>
+                {pitchMode === 'lineup' ? 'Lineup' : 'Tactics'}
+              </Text>
+              <Text numberOfLines={1} style={[styles.fullScreenSubtitle, { color: colors.mutedForeground }]}>
+                {teamName ?? 'Full-screen pitch'}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Exit full screen"
+              onPress={() => setFullScreen(false)}
+              style={[styles.fullScreenExit, { backgroundColor: colors.card, borderColor: colors.border }]}
+              testID="exit-fullscreen"
+            >
+              <Feather name="minimize-2" size={16} color={colors.foreground} />
+              <Text style={[styles.fullScreenExitText, { color: colors.foreground }]}>Exit</Text>
+            </Pressable>
+          </View>
+          <View style={styles.fullScreenModeWrapper}>
+            <PitchModeSelector
+              mode={pitchMode}
+              onChange={setPitchMode}
+              testIDSuffix="fullscreen"
+            />
+          </View>
+          <View style={[styles.fullScreenStage, { paddingBottom: fullScreenBottomInset }]}>
+            {pitchMode === 'tactics' ? (
+              <PhaseBoard
+                key={`${activeTeamId}-tactics-fullscreen`}
+                phase={previewPhase}
+                onPhaseChange={setPreviewPhase}
+                compact
+                pitchSize={fullScreenPitchSize}
+              />
+            ) : (
+              <LineupPitch
+                onSelectSlot={setSelectedSlot}
+                pitchSize={fullScreenPitchSize}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
+
       <PlayerPicker
         slot={selectedSlot}
         players={availablePlayers}
@@ -362,59 +409,50 @@ export default function LineupScreen() {
   );
 }
 
-function FieldSlot({
-  slot,
-  player,
-  onPress,
+function PitchModeSelector({
+  mode,
+  onChange,
+  testIDSuffix,
 }: {
-  slot: FormationSlot;
-  player?: Player;
-  onPress: () => void;
+  mode: 'lineup' | 'tactics';
+  onChange: (mode: 'lineup' | 'tactics') => void;
+  testIDSuffix?: string;
 }) {
   const colors = useColors();
-  const { kit, lineupDisplay } = useSquad();
-  const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        player
-          ? `${slot.code}, ${displayName(player)}, number ${player.jerseyNumber || 'not set'}`
-          : `Choose a player for ${slot.code}`
-      }
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.fieldSlot,
-        {
-          opacity: pressed ? 0.78 : 1,
-          transform: [{ scale: pressed ? 0.96 : 1 }],
-        },
-      ]}
-      testID={`lineup-slot-${slot.id}`}
-    >
-      <View
-        style={[
-          styles.playerMarker,
-          {
-            backgroundColor: player ? 'transparent' : 'rgba(255,255,255,0.12)',
-            borderColor: player ? 'transparent' : 'rgba(255,255,255,0.42)',
-          },
-        ]}
-      >
-        {player ? (
-          <PlayerMarker shape={lineupDisplay.markerShape} color={slot.code === 'GK' ? kit.keeper : kit.outfield}
-            number={lineupDisplay.number ? player.jerseyNumber : ''} size={38} />
-        ) : (
-          <Feather name="plus" size={14} color={colors.pitchText} />
-        )}
-      </View>
-      {!!name && <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: colors.pitchText }]}>
-        {name}
-      </Text>}
-      {(lineupDisplay.position || !player) && <Text style={[styles.fieldPosition, { color: colors.pitchLine }]}>
-        {slot.code}
-      </Text>}
-    </Pressable>
+    <View style={styles.pitchModeSelector}>
+      {([
+        { id: 'lineup' as const, label: 'Lineup' },
+        { id: 'tactics' as const, label: 'Tactics' },
+      ]).map((item) => (
+        <Pressable
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Show ${item.label.toLowerCase()} view`}
+          accessibilityState={{ selected: mode === item.id }}
+          aria-pressed={mode === item.id}
+          onPress={() => onChange(item.id)}
+          style={[
+            styles.pitchModeButton,
+            {
+              borderColor: mode === item.id ? colors.primary : colors.border,
+              backgroundColor: mode === item.id ? colors.primary : colors.secondary,
+            },
+          ]}
+          testID={`pitch-mode-${item.id}${testIDSuffix ? `-${testIDSuffix}` : ''}`}
+        >
+          <Text
+            style={{
+              fontSize: 14,
+              fontWeight: '700',
+              color: mode === item.id ? colors.primaryForeground : colors.foreground,
+            }}
+          >
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -659,123 +697,62 @@ const styles = StyleSheet.create({
   summaryTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.heavy },
   progressText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   progressNumber: { fontWeight: TEXT_WEIGHT.heavy },
-  pitch: {
-    minHeight: 408,
-    borderRadius: 20,
-    paddingHorizontal: 11,
-    paddingVertical: 18,
-    justifyContent: 'space-between',
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  pitchBorder: {
-    position: 'absolute',
-    top: 8,
-    bottom: 8,
-    left: 8,
-    right: 8,
-    borderWidth: 1,
-    borderRadius: 14,
-    opacity: 0.55,
-  },
-  halfwayLine: {
-    position: 'absolute',
-    top: '50%',
-    left: 8,
-    right: 8,
-    borderTopWidth: 1,
-    opacity: 0.58,
-  },
-  centerCircle: {
-    position: 'absolute',
-    width: 82,
-    height: 82,
-    borderWidth: 1,
-    borderRadius: 50,
-    alignSelf: 'center',
-    top: '50%',
-    marginTop: -41,
-    opacity: 0.58,
-  },
-  centerDot: {
-    position: 'absolute',
-    width: 4,
-    height: 4,
-    borderRadius: 3,
-    alignSelf: 'center',
-    top: '50%',
-    marginTop: -2,
-  },
-  boxTop: {
-    position: 'absolute',
-    top: 8,
-    width: 112,
-    height: 30,
-    borderBottomWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    alignSelf: 'center',
-    opacity: 0.5,
-  },
-  boxBottom: {
-    position: 'absolute',
-    bottom: 8,
-    width: 112,
-    height: 30,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    alignSelf: 'center',
-    opacity: 0.5,
-  },
-  goalTop: {
-    position: 'absolute',
-    top: 8,
-    width: 48,
-    height: 9,
-    borderBottomWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    alignSelf: 'center',
-    opacity: 0.5,
-  },
-  goalBottom: {
-    position: 'absolute',
-    bottom: 8,
-    width: 48,
-    height: 9,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    alignSelf: 'center',
-    opacity: 0.5,
-  },
-  fieldRow: { flex: 1, zIndex: 1 },
-  fieldSlots: {
-    flex: 1,
+  pitchToolbar: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+    marginBottom: 2,
   },
-  rowSpace: { height: 1 },
-  fieldSlot: {
+  pitchModeSelector: { flex: 1, flexDirection: 'row', gap: 6 },
+  pitchModeButton: {
     flex: 1,
-    maxWidth: 68,
-    minWidth: 43,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  playerMarker: {
-    width: 31,
-    height: 31,
-    borderRadius: 16,
+    paddingVertical: 8,
+    borderRadius: 9,
     borderWidth: 1,
+  },
+  fullScreenButton: {
+    width: 42,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 11,
   },
-  markerNumber: { fontSize: 11, fontWeight: '900' },
-  fieldPlayerName: { maxWidth: '100%', fontSize: 10, fontWeight: TEXT_WEIGHT.semibold, marginTop: 4 },
-  fieldPosition: { fontSize: 10, fontWeight: TEXT_WEIGHT.semibold, marginTop: 1 },
+  fullScreenModal: { flex: 1 },
+  fullScreenHeader: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  fullScreenTitleCopy: { flex: 1, minWidth: 0 },
+  fullScreenEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  fullScreenTitle: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  fullScreenSubtitle: { fontSize: 11, marginTop: 2 },
+  fullScreenExit: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 12,
+    borderRadius: 11,
+    borderWidth: 1,
+  },
+  fullScreenExitText: { fontSize: 12, fontWeight: '700' },
+  fullScreenModeWrapper: { paddingHorizontal: 16, paddingVertical: 6 },
+  fullScreenStage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
   openSlotsHint: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -22,8 +22,7 @@ export function PitchMarkings({ color, testID }: { color: string; testID: string
       height="100%"
       viewBox={`0 0 ${PITCH_WIDTH} ${PITCH_LENGTH}`}
       preserveAspectRatio="none"
-      pointerEvents="none"
-      style={StyleSheet.absoluteFillObject}
+      style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
       testID={testID}
     >
       <Rect x="1" y="1" width="66" height="103" rx="1.3" {...lineProps} />

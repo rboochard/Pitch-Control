@@ -14,3 +14,9 @@ High-press defensive positioning and the high-press scoring modifier should stay
 **Why:** A saved tactical plan should not teach one defensive approach while evaluating players for another.
 
 **How to apply:** Group attacking and defensive styles in Tactical mode, keep the lineup view separate from the attacking/defending preview, and change the visible diagram as its style changes. Change related settings together, restore them together, and keep those saved settings separate from read-only Suggestions comparisons. Mirroring the pitch must preserve players' actual left/right roles.
+
+Keep Lineup and Tactical views at the same pitch proportions with matching full-field markings, and keep a visible Exit control in full-screen view.
+
+**Why:** The user asked for the pitch length and field lines to stay consistent between the two views, and requested a full-screen lineup view with a way back.
+
+**How to apply:** Share the field geometry and markings across both views. Do not vary the pitch aspect or omit penalty/goal-box markings when switching modes; retain an explicit way to close the full-screen view.
