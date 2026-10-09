@@ -982,7 +982,7 @@ function PlayerCard({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 17, gap: 15 },
+  content: { paddingHorizontal: 16, gap: 15 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   addButton: {
     flexDirection: 'row',
