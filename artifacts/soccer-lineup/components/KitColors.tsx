@@ -38,18 +38,30 @@ export function PlayerMarker({ color, number = '', size = 38, shape }: {
   }
   return <Jersey color={color} number={number} size={size} />;
 }
-export function KitColors() {
+export function KitColors({ collapsible = true }: { collapsible?: boolean }) {
   const colors = useColors();
   const { kit, setKit, activeTeamId } = useSquad();
   const [open, setOpen] = useState(false);
-  return <View>
-    <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open} testID="kit-colors-toggle" style={styles.heading}>
+  const showOptions = !collapsible || open;
+  const heading = (
+    <>
       <Jersey color={kit.outfield} number="7" size={30} />
       <Jersey color={kit.keeper} number="1" size={30} />
       <View style={{ flex: 1 }}><Text style={[styles.title, { color: colors.foreground }]}>Jersey colors</Text>
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Team and goalkeeper · {open ? 'Hide' : 'Choose colors'}</Text></View>
-    </Pressable>
-    {open && <View style={{ gap: 14, marginTop: 10 }}>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          Team and goalkeeper{collapsible ? ` · ${open ? 'Hide' : 'Choose colors'}` : ''}
+        </Text></View>
+    </>
+  );
+  return <View>
+    {collapsible ? (
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open} testID="kit-colors-toggle" style={styles.heading}>
+        {heading}
+      </Pressable>
+    ) : (
+      <View style={styles.heading} testID="kit-colors-heading">{heading}</View>
+    )}
+    {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
       {(['outfield', 'keeper'] as const).map((role) => <ColorChoice key={`${activeTeamId}-${role}`} role={role} value={kit[role]}
         onChange={(color) => setKit({ ...kit, [role]: color })} />)}
       <Text style={[styles.hint, { color: colors.mutedForeground }]}>Colors save with this team and appear on both pitch views. They do not change other teams’ kits.</Text>

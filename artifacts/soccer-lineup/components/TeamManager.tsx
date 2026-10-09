@@ -75,131 +75,136 @@ export function TeamManager() {
     }
   };
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.row} testID="team-manager-toggle">
-        <Feather name="folder" size={18} color={colors.primary} />
-        <View style={styles.copy}>
-          <Text style={[styles.title, { color: colors.foreground }]}>
-            {activeRoster ? rosterHeading(activeRoster.id) : 'Current roster'}
-          </Text>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            {activeRoster ? `${activeRoster.name} · Changes save automatically` : 'Set up a club, team, and season'} · {ageGroup ?? 'Default'} scoring · {savedTeams.length} rosters
-          </Text>
-        </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-      </Pressable>
-      {expanded ? (
-        <View style={styles.details}>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Each season roster keeps its players, lineups, tactics, and match history separate.
-          </Text>
-          <View style={styles.actionRow}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setRosterModalMode('create')}
-              style={[styles.addRoster, { backgroundColor: colors.primary }]}
-              testID="add-season-roster"
-            >
-              <Feather name="plus" size={17} color={colors.primaryForeground} />
-              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add season roster</Text>
-            </Pressable>
-            {activeRoster ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setRosterModalMode('edit')}
-                style={[styles.editRoster, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="edit-season-roster"
-              >
-                <Feather name="edit-2" size={16} color={colors.primary} />
-                <Text style={[styles.editRosterText, { color: colors.foreground }]}>Edit</Text>
-              </Pressable>
-            ) : null}
+    <View style={styles.manager}>
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.row} testID="team-manager-toggle">
+          <Feather name="folder" size={18} color={colors.primary} />
+          <View style={styles.copy}>
+            <Text style={[styles.title, { color: colors.foreground }]}>
+              {activeRoster ? rosterHeading(activeRoster.id) : 'Current roster'}
+            </Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              {activeRoster ? `${activeRoster.name} · Changes save automatically` : 'Set up a club, team, and season'} · {savedTeams.length} rosters
+            </Text>
           </View>
-          <KitColors />
-          <View style={[styles.ageCard, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
-            <View style={styles.ageHeading}>
-              <Text style={[styles.title, { color: colors.foreground }]}>Age group scoring</Text>
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                This season roster uses the {ageGroup ?? 'default'} profile. Selecting an age range applies its position and formation weights to this roster only.
-              </Text>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ageOptions}>
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+        </Pressable>
+        {expanded ? (
+          <View style={styles.details}>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              Each season roster keeps its players, lineups, tactics, and match history separate.
+            </Text>
+            <View style={styles.actionRow}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ selected: ageGroup === null }}
-                onPress={() => setAgeGroup(null)}
-                style={[
-                  styles.ageOption,
-                  {
-                    backgroundColor: ageGroup === null ? colors.primary : colors.secondary,
-                    borderColor: ageGroup === null ? colors.primary : colors.border,
-                  },
-                ]}
-                testID="age-group-default"
+                onPress={() => setRosterModalMode('create')}
+                style={[styles.addRoster, { backgroundColor: colors.primary }]}
+                testID="add-season-roster"
               >
-                <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground }]}>
-                  Default
-                </Text>
+                <Feather name="plus" size={17} color={colors.primaryForeground} />
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add season roster</Text>
               </Pressable>
-              {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
-                const selected = ageGroup === option.id;
-                return (
-                  <Pressable
-                    key={option.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${option.label}: ${option.description}`}
-                    accessibilityState={{ selected }}
-                    onPress={() => setAgeGroup(option.id)}
-                    style={[
-                      styles.ageOption,
-                      {
-                        backgroundColor: selected ? colors.primary : colors.secondary,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                    testID={`age-group-${option.id}`}
-                  >
-                    <Text style={[styles.ageOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                      {option.label}
+              {activeRoster ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setRosterModalMode('edit')}
+                  style={[styles.editRoster, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="edit-season-roster"
+                >
+                  <Feather name="edit-2" size={16} color={colors.primary} />
+                  <Text style={[styles.editRosterText, { color: colors.foreground }]}>Edit</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
+              {savedTeams.map((roster) => (
+                <View key={roster.id} style={[styles.teamRow, { borderTopColor: colors.border }]}>
+                  <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${roster.id}`}
+                    onPress={() => {
+                      if (!activeTeamId && players.length > 0) {
+                        confirm('Switch season rosters?', 'Your current unsaved roster will be replaced. Save it as a season roster first if you want to keep it.', () => loadTeam(roster.id));
+                      } else {
+                        loadTeam(roster.id);
+                      }
+                    }}>
+                    <Text style={[styles.title, { color: roster.id === activeTeamId ? colors.primary : colors.foreground }]}>
+                      {rosterHeading(roster.id)}{roster.id === activeTeamId ? ' · Open' : ''}
+                    </Text>
+                    <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                      {roster.name} · {roster.players.length} players · {formationDisplayName(roster.formationId)} · {roster.ageGroup ?? 'Default'}
                     </Text>
                   </Pressable>
-                );
-              })}
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${roster.name}`}
+                    style={styles.icon} testID={`delete-team-${roster.id}`}
+                    onPress={() => confirm('Delete season roster?', `${rosterHeading(roster.id)} and its games will be removed. Other rosters will not be changed.`, () => deleteTeam(roster.id))}>
+                    <Feather name="trash-2" size={16} color={colors.destructive} />
+                  </Pressable>
+                </View>
+              ))}
             </ScrollView>
-            {ageGroup ? (
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.description}
-              </Text>
-            ) : null}
           </View>
-          <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
-            {savedTeams.map((roster) => (
-              <View key={roster.id} style={[styles.teamRow, { borderTopColor: colors.border }]}>
-                <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${roster.id}`}
-                  onPress={() => {
-                    if (!activeTeamId && players.length > 0) {
-                      confirm('Switch season rosters?', 'Your current unsaved roster will be replaced. Save it as a season roster first if you want to keep it.', () => loadTeam(roster.id));
-                    } else {
-                      loadTeam(roster.id);
-                    }
-                  }}>
-                  <Text style={[styles.title, { color: roster.id === activeTeamId ? colors.primary : colors.foreground }]}>
-                    {rosterHeading(roster.id)}{roster.id === activeTeamId ? ' · Open' : ''}
-                  </Text>
-                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                    {roster.name} · {roster.players.length} players · {formationDisplayName(roster.formationId)} · {roster.ageGroup ?? 'Default'}
+        ) : null}
+      </View>
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
+        <Text style={[styles.title, { color: colors.foreground }]}>Team settings</Text>
+        <View style={[styles.ageCard, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
+          <View style={styles.ageHeading}>
+            <Text style={[styles.title, { color: colors.foreground }]}>Age group scoring</Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              This season roster uses the {ageGroup ?? 'default'} profile. Selecting an age range applies its position and formation weights to this roster only.
+            </Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ageOptions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: ageGroup === null }}
+              onPress={() => setAgeGroup(null)}
+              style={[
+                styles.ageOption,
+                {
+                  backgroundColor: ageGroup === null ? colors.primary : colors.secondary,
+                  borderColor: ageGroup === null ? colors.primary : colors.border,
+                },
+              ]}
+              testID="age-group-default"
+            >
+              <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground }]}>
+                Default
+              </Text>
+            </Pressable>
+            {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
+              const selected = ageGroup === option.id;
+              return (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${option.label}: ${option.description}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => setAgeGroup(option.id)}
+                  style={[
+                    styles.ageOption,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.secondary,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`age-group-${option.id}`}
+                >
+                  <Text style={[styles.ageOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                    {option.label}
                   </Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${roster.name}`}
-                  style={styles.icon} testID={`delete-team-${roster.id}`}
-                  onPress={() => confirm('Delete season roster?', `${rosterHeading(roster.id)} and its games will be removed. Other rosters will not be changed.`, () => deleteTeam(roster.id))}>
-                  <Feather name="trash-2" size={16} color={colors.destructive} />
-                </Pressable>
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
+          {ageGroup ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.description}
+            </Text>
+          ) : null}
         </View>
-      ) : null}
+        <KitColors collapsible={false} />
+      </View>
       <SeasonRosterModal
         visible={rosterModalMode !== null}
         editing={rosterModalMode === 'edit'}
@@ -212,6 +217,7 @@ export function TeamManager() {
 }
 
 const styles = StyleSheet.create({
+  manager: { gap: 10 },
   card: { borderWidth: 1, borderRadius: 15, padding: 13, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
