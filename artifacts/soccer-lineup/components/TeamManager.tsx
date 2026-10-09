@@ -209,6 +209,7 @@ export function TeamManager() {
         visible={rosterModalMode !== null}
         editing={rosterModalMode === 'edit'}
         initialInput={rosterModalMode === 'edit' ? rosterFormInput : createRosterFormInput}
+        clubs={clubs}
         onClose={() => setRosterModalMode(null)}
         onSave={saveRoster}
       />

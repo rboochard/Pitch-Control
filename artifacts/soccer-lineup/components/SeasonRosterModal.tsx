@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import type { SeasonRosterInput } from '@/data/organizations';
+import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 
 interface SeasonRosterModalProps {
   visible: boolean;
   editing: boolean;
   initialInput: SeasonRosterInput;
+  clubs: ClubRecord[];
   onClose: () => void;
   onSave: (input: SeasonRosterInput, empty: boolean) => string | null;
 }
@@ -30,6 +31,7 @@ export function SeasonRosterModal({
   visible,
   editing,
   initialInput,
+  clubs,
   onClose,
   onSave,
 }: SeasonRosterModalProps) {
@@ -37,12 +39,16 @@ export function SeasonRosterModal({
   const [form, setForm] = useState<SeasonRosterInput>(EMPTY_INPUT);
   const [emptyRoster, setEmptyRoster] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
+  const [showSavedClubs, setShowSavedClubs] = useState(false);
+  const [clubSearch, setClubSearch] = useState('');
 
   useEffect(() => {
     if (visible) {
       setForm({ ...initialInput });
       setEmptyRoster(false);
       setIssue(null);
+      setShowSavedClubs(false);
+      setClubSearch('');
     }
   }, [visible]);
 
@@ -57,6 +63,19 @@ export function SeasonRosterModal({
       return;
     }
     onClose();
+  };
+  const matchingClubs = clubs
+    .filter((club) => `${club.name} ${club.abbreviation}`.toLocaleLowerCase().includes(clubSearch.trim().toLocaleLowerCase()))
+    .sort((first, second) => first.name.localeCompare(second.name));
+  const selectClub = (club: ClubRecord) => {
+    setForm((current) => ({
+      ...current,
+      clubName: club.name,
+      clubAbbreviation: club.abbreviation,
+    }));
+    setShowSavedClubs(false);
+    setClubSearch('');
+    setIssue(null);
   };
 
   return (
@@ -83,7 +102,26 @@ export function SeasonRosterModal({
             </Text>
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
-                <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
+                <View style={styles.labelRow}>
+                  <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
+                  {clubs.length > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={showSavedClubs ? 'Hide saved clubs' : 'Find saved club'}
+                      onPress={() => {
+                        setShowSavedClubs((current) => !current);
+                        setClubSearch('');
+                      }}
+                      style={styles.savedClubsButton}
+                      testID="season-roster-find-club"
+                    >
+                      <Feather name={showSavedClubs ? 'x' : 'search'} size={13} color={colors.primary} />
+                      <Text style={[styles.savedClubsText, { color: colors.primary }]}>
+                        {showSavedClubs ? 'Close' : 'Saved clubs'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <TextInput
                   value={form.clubName}
                   onChangeText={(value) => setField('clubName', value)}
@@ -93,6 +131,40 @@ export function SeasonRosterModal({
                   style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                   testID="season-roster-club"
                 />
+                {showSavedClubs ? (
+                  <View style={[styles.clubPicker, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                    <TextInput
+                      value={clubSearch}
+                      onChangeText={setClubSearch}
+                      placeholder="Search saved clubs"
+                      placeholderTextColor={colors.mutedForeground}
+                      autoCapitalize="none"
+                      style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                      testID="season-roster-club-search"
+                    />
+                    <ScrollView style={styles.clubOptions} keyboardShouldPersistTaps="handled">
+                      {matchingClubs.length > 0 ? matchingClubs.map((club) => (
+                        <Pressable
+                          key={club.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Use ${club.name}${club.abbreviation ? `, ${club.abbreviation}` : ''}`}
+                          onPress={() => selectClub(club)}
+                          style={[styles.clubOption, { backgroundColor: colors.card }]}
+                          testID={`select-saved-club-${club.id}`}
+                        >
+                          <Text style={[styles.clubOptionName, { color: colors.foreground }]}>{club.name}</Text>
+                          {club.abbreviation ? (
+                            <Text style={[styles.clubOptionCode, { color: colors.mutedForeground }]}>{club.abbreviation}</Text>
+                          ) : null}
+                        </Pressable>
+                      )) : (
+                        <Text style={[styles.clubEmpty, { color: colors.mutedForeground }]}>
+                          No saved clubs match. Type a new club name above to create one.
+                        </Text>
+                      )}
+                    </ScrollView>
+                  </View>
+                ) : null}
               </View>
               <View style={[styles.fieldColumn, styles.abbreviationColumn]}>
                 <Text style={[styles.label, { color: colors.foreground }]}>Club code</Text>
@@ -248,7 +320,16 @@ const styles = StyleSheet.create({
   fieldColumn: { flex: 1, gap: 5 },
   abbreviationColumn: { flex: 0.66 },
   label: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
+  savedClubsButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  savedClubsText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   input: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 8, fontSize: TEXT_SIZE.body },
+  clubPicker: { borderWidth: 1, borderRadius: 11, padding: 8, gap: 7 },
+  clubOptions: { maxHeight: 160 },
+  clubOption: { minHeight: 38, borderRadius: 8, paddingHorizontal: 9, marginBottom: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  clubOptionName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  clubOptionCode: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  clubEmpty: { fontSize: TEXT_SIZE.caption, lineHeight: 17, paddingVertical: 5 },
   copyChoice: { borderWidth: 1, borderRadius: 13, padding: 11, gap: 8 },
   choiceRow: { flexDirection: 'row', gap: 8 },
   choiceButton: { flex: 1, minHeight: 39, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 8 },
