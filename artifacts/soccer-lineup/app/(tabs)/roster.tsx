@@ -798,10 +798,10 @@ function PlayerCard({
             <View
               style={[
                 styles.jerseyBadge,
-                { backgroundColor: player.goalkeeper ? colors.accent : colors.secondary },
+                { backgroundColor: player.goalkeeper ? colors.highlight : colors.secondary },
               ]}
             >
-              <Text style={[styles.jerseyNumber, { color: player.goalkeeper ? colors.accentForeground : colors.foreground }]}>
+              <Text style={[styles.jerseyNumber, { color: player.goalkeeper ? colors.highlightForeground : colors.foreground }]}>
                 #{player.jerseyNumber || '—'}
               </Text>
             </View>
@@ -897,8 +897,8 @@ function PlayerCard({
                 <Text style={[styles.detailText, { color: colors.foreground }]}>Foot · {preferredFoot}</Text>
               </View>
               {player.goalkeeper ? (
-                <View style={[styles.detailBadge, { backgroundColor: colors.accent }]}>
-                  <Text style={[styles.detailText, { color: colors.accentForeground }]}>Goalkeeper</Text>
+                <View style={[styles.detailBadge, { backgroundColor: colors.highlight }]}>
+                  <Text style={[styles.detailText, { color: colors.highlightForeground }]}>Goalkeeper</Text>
                 </View>
               ) : null}
             </View>

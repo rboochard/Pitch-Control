@@ -305,10 +305,20 @@ assert.equal(DEFAULT_LINEUP_DISPLAY.markerShape, 'jersey');
 assert.equal(normalizeLineupDisplay({ markerShape: 'circle' }).markerShape, 'circle');
 assert.equal(normalizeLineupDisplay({ markerShape: 'triangle' }).markerShape, 'jersey');
 assert.equal(normalizeColorTheme('ocean'), 'ocean');
+assert.equal(normalizeColorTheme('gray'), 'gray');
 assert.equal(normalizeColorTheme('unknown'), 'field');
-assert.equal(COLOR_THEME_OPTIONS.map((option) => option.id).join(','), 'field,ocean,carbon');
+assert.equal(COLOR_THEME_OPTIONS.map((option) => option.id).join(','), 'field,ocean,carbon,gray');
 assert.equal(getThemePalette('ocean', true).pitch, getThemePalette('field', true).pitch);
 assert.notEqual(getThemePalette('ocean', true).primary, getThemePalette('field', true).primary);
+for (const theme of COLOR_THEME_OPTIONS) {
+  for (const darkMode of [false, true]) {
+    const palette = getThemePalette(theme.id, darkMode);
+    assert.equal(palette.highlight, '#d9ef80');
+    assert.equal(palette.highlightForeground, '#1c3627');
+  }
+}
+assert.equal(getThemePalette('gray', false).background, '#f0f1f2');
+assert.equal(getThemePalette('gray', true).background, '#171a1c');
 const namedPlayer = { firstName: 'Alex', lastName: 'Jones', nickname: 'Ace' };
 assert.equal(lineupPlayerName(namedPlayer, DEFAULT_LINEUP_DISPLAY), 'Ace');
 assert.equal(lineupPlayerName({ ...namedPlayer, nickname: ' ' }, DEFAULT_LINEUP_DISPLAY), 'Alex');
