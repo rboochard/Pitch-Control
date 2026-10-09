@@ -32,7 +32,7 @@ import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
-import { formatSeasonRosterPath } from '@/data/organizations';
+import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 
 function displayName(player: Player) {
   return (
@@ -63,8 +63,6 @@ export default function LineupScreen() {
     teams,
     seasons,
   } = useSquad();
-  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
-  const teamName = activeRoster ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons) : undefined;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
   const [editingLineup, setEditingLineup] = useState(false);
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
@@ -164,9 +162,7 @@ export default function LineupScreen() {
             <Text style={[styles.title, { color: colors.foreground }]}>
               Lineup
             </Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {teamName ?? 'Plan your team and tactics.'}
-            </Text>
+            <TeamContextSwitcher />
           </View>
           <View style={styles.headerActions}>
             <View style={[styles.playerCount, { backgroundColor: colors.primary }]}>

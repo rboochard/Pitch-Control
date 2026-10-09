@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
@@ -13,6 +14,8 @@ import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizat
 
 export function TeamManager() {
   const colors = useColors();
+  const router = useRouter();
+  const routeParams = useLocalSearchParams<{ openSetup?: string }>();
   const {
     players,
     savedTeams,
@@ -28,6 +31,11 @@ export function TeamManager() {
   } = useSquad();
   const [expanded, setExpanded] = useState(false);
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
+  useEffect(() => {
+    if (routeParams.openSetup !== 'season') return;
+    setExpanded(true);
+    router.setParams({ openSetup: undefined });
+  }, [routeParams.openSetup, router]);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);

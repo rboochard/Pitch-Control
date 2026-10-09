@@ -5,6 +5,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
+import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerStatValues } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
@@ -118,17 +119,20 @@ export default function PlayerStatsScreen() {
               Season totals from saved match events
             </Text>
           </View>
-          {identityOptions.length > 1 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setLinkModalVisible(true)}
-              style={[styles.linkButton, { borderColor: colors.border, backgroundColor: colors.card }]}
-              testID="player-stats-link"
-            >
-              <Feather name="link-2" size={17} color={colors.primary} />
-              <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
-            </Pressable>
-          ) : null}
+          <View style={styles.headerActions}>
+            {identityOptions.length > 1 ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setLinkModalVisible(true)}
+                style={[styles.linkButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+                testID="player-stats-link"
+              >
+                <Feather name="link-2" size={17} color={colors.primary} />
+                <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
+              </Pressable>
+            ) : null}
+            <SettingsShortcut />
+          </View>
         </View>
 
         {validSeasons.length ? (
@@ -309,7 +313,7 @@ export default function PlayerStatsScreen() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push('/roster')}
+              onPress={() => router.push({ pathname: '/roster', params: { openSetup: 'season' } })}
               style={[styles.setupButton, { backgroundColor: colors.primary }]}
             >
               <Text style={[styles.setupButtonText, { color: colors.primaryForeground }]}>Open roster setup</Text>
@@ -337,6 +341,7 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 2 },
   headerCopy: { flex: 1 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.5 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },

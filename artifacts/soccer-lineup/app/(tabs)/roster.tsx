@@ -296,18 +296,20 @@ export default function RosterScreen() {
             </Text>
           </View>
           <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add player"
-              onPress={openNewPlayer}
-              style={[styles.addButton, { backgroundColor: colors.primary }]}
-              testID="add-player"
-            >
-              <Feather name="plus" size={19} color={colors.primaryForeground} />
-              <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
-                Add player
-              </Text>
-            </Pressable>
+            {players.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add player"
+                onPress={openNewPlayer}
+                style={[styles.addButton, { backgroundColor: colors.primary }]}
+                testID="add-player"
+              >
+                <Feather name="plus" size={19} color={colors.primaryForeground} />
+                <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
+                  Add player
+                </Text>
+              </Pressable>
+            ) : null}
             <SettingsShortcut />
           </View>
         </View>

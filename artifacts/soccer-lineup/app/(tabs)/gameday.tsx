@@ -7,7 +7,7 @@ import { GoalEntryModal } from '@/components/GoalEntryModal';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { MatchActionModal } from '@/components/MatchActionModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
-import { TeamManager } from '@/components/TeamManager';
+import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
@@ -202,24 +202,24 @@ export default function GameDayScreen() {
           <View style={styles.flex}>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
             <Text style={[styles.pageTitle, { color: colors.foreground }]}>Game Day</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{activeTeamName}</Text>
+            <TeamContextSwitcher />
           </View>
           <SettingsShortcut />
         </View>
 
-        <TeamManager />
-
         <View style={styles.matchHeading}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Games</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={addNewMatch}
-            style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
-            testID="gameday-new-match"
-          >
-            <Feather name="plus" size={17} color={colors.primaryForeground} />
-            <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
-          </Pressable>
+          {matches.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={addNewMatch}
+              style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
+              testID="gameday-new-match"
+            >
+              <Feather name="plus" size={17} color={colors.primaryForeground} />
+              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>New game</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {matches.length ? (
