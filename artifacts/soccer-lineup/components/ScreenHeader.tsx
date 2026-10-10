@@ -25,13 +25,13 @@ export function ScreenHeader({
 
   return (
     <View style={styles.row}>
-      {leftAction}
+      {leftAction ? <View style={styles.leftAction}>{leftAction}</View> : null}
       <View style={styles.copy}>
         <Text style={[styles.brand, { color: colors.primary }]}>PITCH CONTROL</Text>
         <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
         {subtitle ? <View style={styles.subtitle}>{subtitle}</View> : null}
       </View>
-      {rightAction}
+      {rightAction ? <View style={styles.rightAction}>{rightAction}</View> : null}
     </View>
   );
 }
@@ -40,10 +40,12 @@ const styles = StyleSheet.create({
   row: {
     width: '100%',
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
   },
+  leftAction: { marginTop: 14, flexShrink: 0 },
   copy: { flex: 1, minWidth: 0 },
+  rightAction: { marginTop: 14, flexShrink: 0 },
   brand: {
     fontSize: TEXT_SIZE.caption,
     lineHeight: 14,

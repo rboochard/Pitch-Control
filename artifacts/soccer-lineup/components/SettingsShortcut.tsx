@@ -1,15 +1,16 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 
 export function SettingsShortcut() {
   const colors = useColors();
+  const pathname = usePathname();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Open Settings"
-      onPress={() => router.push('/settings')}
+      onPress={() => router.push({ pathname: '/settings', params: { returnTo: pathname } })}
       hitSlop={8}
       style={styles.button}
       testID="open-settings"
@@ -19,15 +20,21 @@ export function SettingsShortcut() {
   );
 }
 
-export function SettingsBackButton() {
+export function SettingsBackButton({ returnTo }: { returnTo?: string }) {
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back"
       onPress={() => {
-        if (router.canGoBack()) router.back();
-        else router.replace('/');
+        if (returnTo === '/') router.replace('/');
+        else if (returnTo === '/stats') router.replace('/stats');
+        else if (returnTo === '/teams') router.replace('/teams');
+        else if (returnTo === '/roster') router.replace('/roster');
+        else if (returnTo === '/gameday') router.replace('/gameday');
+        else if (returnTo === '/suggestions') router.replace('/suggestions');
+        else if (router.canGoBack()) router.back();
+        else router.replace('/stats');
       }}
       hitSlop={8}
       style={styles.button}

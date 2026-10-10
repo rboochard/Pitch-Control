@@ -53,7 +53,7 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { expand } = useLocalSearchParams<{ expand?: string }>();
+  const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
     darkMode,
@@ -239,7 +239,7 @@ export default function SettingsScreen() {
     >
       <ScreenHeader
         title="Settings"
-        leftAction={<SettingsBackButton />}
+        leftAction={<SettingsBackButton returnTo={returnTo} />}
         subtitle={
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
             Appearance, field, and team scoring preferences.
