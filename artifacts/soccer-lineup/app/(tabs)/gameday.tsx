@@ -104,6 +104,7 @@ export default function GameDayScreen() {
   const [matchPickerVisible, setMatchPickerVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
+  const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -152,7 +153,6 @@ export default function GameDayScreen() {
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
-  const loggedEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0) + (activeMatch?.opponentEvents.length ?? 0);
   const onField = useMemo(() => activeMatch ? getMatchOnField(activeMatch) : [], [
     activeMatch?.startingLineup,
     activeMatch?.substitutions,
@@ -244,6 +244,74 @@ export default function GameDayScreen() {
       })),
     ].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
   }, [activeMatch?.actions, activeMatch?.goals, activeMatch?.opponentEvents]);
+  const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
+  const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
+  const eventLogSection = activeMatch ? (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: eventLogExpanded }}
+        onPress={() => setEventLogExpanded((expanded) => !expanded)}
+        style={styles.sectionToggle}
+        testID="gameday-event-log-toggle"
+      >
+        <View style={styles.flex}>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Events · {eventTimeline.length}</Text>
+          <View style={styles.eventCountRow}>
+            <Text style={[styles.eventCountLabel, { color: colors.primary }]}>{activeTeamName}: {ourEventCount}</Text>
+            <Text style={[styles.eventCountLabel, { color: colors.mutedForeground }]}>
+              {activeMatch.opponentName.trim() || 'Opponent'}: {opponentEventCount}
+            </Text>
+          </View>
+          {!eventLogExpanded ? (
+            <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
+              {eventTimeline[0]
+                ? `${eventTimeline[0].title} · ${eventTimeline[0].detail}`
+                : `${homeScore}–${awayScore} · No events yet`}
+            </Text>
+          ) : null}
+        </View>
+        <Feather name={eventLogExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {eventLogExpanded ? (
+        <View style={styles.eventList}>
+          <Text style={[styles.subheading, { color: colors.foreground }]}>Latest first</Text>
+          {eventTimeline.length ? eventTimeline.map((event) => (
+            <View key={event.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
+              <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
+                <Feather
+                  name={event.type === 'opponent' ? (event.opponentType === 'goal' ? 'award' : 'target') : event.type === 'goal' ? 'award' : 'activity'}
+                  size={15}
+                  color={colors.primary}
+                />
+              </View>
+              <View style={styles.flex}>
+                <Text style={[styles.goalScorer, { color: colors.foreground }]}>{event.title}</Text>
+                <Text style={[styles.body, { color: colors.mutedForeground }]}>{event.detail}</Text>
+                <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>{formatDateTime(event.recordedAt, dateFormat)}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${event.title}`}
+                onPress={() => {
+                  if (event.type === 'opponent') removeOpponentEvent(event.eventId, event.opponentType);
+                  else if (event.type === 'goal') removeGoal(event.eventId, event.title.replace(/ scored$/, ''));
+                  else removeMatchAction(event.eventId, event.title);
+                }}
+                hitSlop={8}
+                style={styles.goalDelete}
+                testID={`gameday-delete-event-${event.id}`}
+              >
+                <Feather name="trash-2" size={16} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+          )) : (
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
+          )}
+        </View>
+      ) : null}
+    </View>
+  ) : null;
 
   const addNewMatch = () => {
     const matchId = createMatch();
@@ -491,6 +559,7 @@ export default function GameDayScreen() {
                 ))}
               </View>
             </View>
+            {eventLogSection}
 
             <>
                 <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -698,62 +767,21 @@ export default function GameDayScreen() {
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{ expanded: eventLogExpanded }}
-                  onPress={() => setEventLogExpanded((expanded) => !expanded)}
+                  accessibilityState={{ expanded: matchStatsExpanded }}
+                  onPress={() => setMatchStatsExpanded((expanded) => !expanded)}
                   style={styles.sectionToggle}
-                  testID="gameday-event-log-toggle"
+                  testID="gameday-match-stats-toggle"
                 >
                   <View style={styles.flex}>
-                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>Event log · {loggedEventCount}</Text>
-                    {!eventLogExpanded ? (
-                      <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
-                        {eventTimeline[0]
-                          ? `${eventTimeline[0].title} · ${eventTimeline[0].detail}`
-                          : `${homeScore}–${awayScore} · No events yet`}
-                      </Text>
-                    ) : null}
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match stats</Text>
+                    <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
+                      {activeTeamName} {homeScore}–{awayScore} {activeMatch.opponentName.trim() || 'Opponent'} · {activeMatch.goals.length} goals
+                    </Text>
                   </View>
-                  <Feather name={eventLogExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                  <Feather name={matchStatsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                 </Pressable>
-                {eventLogExpanded ? (
+                {matchStatsExpanded ? (
                   <>
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[styles.subheading, { color: colors.foreground }]}>Recent events · latest first</Text>
-                {eventTimeline.length ? eventTimeline.map((event) => (
-                  <View key={event.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
-                    <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
-                      <Feather
-                        name={event.type === 'opponent' ? (event.opponentType === 'goal' ? 'award' : 'target') : event.type === 'goal' ? 'award' : 'activity'}
-                        size={15}
-                        color={colors.primary}
-                      />
-                    </View>
-                    <View style={styles.flex}>
-                      <Text style={[styles.goalScorer, { color: colors.foreground }]}>{event.title}</Text>
-                      <Text style={[styles.body, { color: colors.mutedForeground }]}>{event.detail}</Text>
-                      <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                        {formatDateTime(event.recordedAt, dateFormat)}
-                      </Text>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Delete ${event.title}`}
-                      onPress={() => {
-                        if (event.type === 'opponent') removeOpponentEvent(event.eventId, event.opponentType);
-                        else if (event.type === 'goal') removeGoal(event.eventId, event.title.replace(/ scored$/, ''));
-                        else removeMatchAction(event.eventId, event.title);
-                      }}
-                      hitSlop={8}
-                      style={styles.goalDelete}
-                      testID={`gameday-delete-event-${event.id}`}
-                    >
-                      <Feather name="trash-2" size={16} color={colors.mutedForeground} />
-                    </Pressable>
-                  </View>
-                )) : (
-                  <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
-                )}
-              </View>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.statsHeader}>
                   <View style={styles.flex}>
@@ -1138,6 +1166,9 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', gap: 10 },
   fieldColumn: { flex: 1, gap: 7 },
   sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  eventCountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  eventCountLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  eventList: { gap: 4 },
   doneButton: { minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
   formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
