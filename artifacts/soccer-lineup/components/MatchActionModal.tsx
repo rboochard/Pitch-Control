@@ -7,10 +7,12 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   FOUL_INFRACTION_OPTIONS,
   MATCH_ACTION_OPTIONS,
+  RESTART_OPTIONS,
   type CardType,
   type FoulInfractionType,
   type MatchActionType,
   type NewMatchAction,
+  type RestartType,
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
@@ -19,6 +21,7 @@ interface MatchActionModalProps {
   visible: boolean;
   actionType: MatchActionType;
   players: Player[];
+  opponentPlayers?: string[];
   initialPlayerId?: string | null;
   onClose: () => void;
   onSave: (action: NewMatchAction) => string | null;
@@ -33,6 +36,7 @@ export function MatchActionModal({
   visible,
   actionType,
   players,
+  opponentPlayers = [],
   initialPlayerId = null,
   onClose,
   onSave,
@@ -44,6 +48,10 @@ export function MatchActionModal({
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
+  const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
+  const [restartType, setRestartType] = useState<RestartType | null>(null);
+  const [restartTakerName, setRestartTakerName] = useState<string | null>(null);
+  const [restartTakerNumber, setRestartTakerNumber] = useState('');
   const [spectacular, setSpectacular] = useState(false);
   const [diving, setDiving] = useState(false);
   const [notes, setNotes] = useState('');
@@ -58,6 +66,10 @@ export function MatchActionModal({
       setShotOnTarget(null);
       setInfractionType(null);
       setCard(null);
+      setFouledPlayerName(null);
+      setRestartType(null);
+      setRestartTakerName(null);
+      setRestartTakerNumber('');
       setSpectacular(false);
       setDiving(false);
       setNotes('');
@@ -123,7 +135,14 @@ export function MatchActionModal({
         setIssue('Select the player involved.');
         return;
       }
-      const error = onSave({ type: 'foul', playerId, infractionType, card, notes });
+      if (!restartType || (opponentPlayers.length > 0 && (!fouledPlayerName || !restartTakerName))) {
+        setIssue('Choose the awarded restart and its taker.');
+        return;
+      }
+      const error = onSave({
+        type: 'foul', playerId, infractionType, card, fouledPlayerName,
+        restartType, restartTakerName, restartTakerNumber, notes,
+      });
       if (error) {
         setIssue(error);
         return;
@@ -244,6 +263,61 @@ export function MatchActionModal({
                         );
                       })}
                     </View>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who was fouled?</Text>
+                    {opponentPlayers.length ? (
+                      <View style={styles.playerOptions}>
+                        {opponentPlayers.map((name) => (
+                          <Pressable
+                            key={`fouled-${name}`}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: fouledPlayerName === name }}
+                            onPress={() => setFouledPlayerName(name)}
+                            style={[styles.playerOption, { backgroundColor: fouledPlayerName === name ? colors.primary : colors.card, borderColor: fouledPlayerName === name ? colors.primary : colors.border }]}
+                          >
+                            <Text style={[styles.playerOptionText, { color: fouledPlayerName === name ? colors.primaryForeground : colors.foreground }]}>{name}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : <Text style={[styles.hint, { color: colors.mutedForeground }]}>Opponent roster not entered.</Text>}
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Restart awarded</Text>
+                    <View style={styles.playerOptions}>
+                      {RESTART_OPTIONS.map((option) => (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: restartType === option.id }}
+                          onPress={() => setRestartType(option.id)}
+                          style={[styles.playerOption, { backgroundColor: restartType === option.id ? colors.primary : colors.card, borderColor: restartType === option.id ? colors.primary : colors.border }]}
+                        >
+                          <Text style={[styles.playerOptionText, { color: restartType === option.id ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who will take it?</Text>
+                    {opponentPlayers.length ? (
+                      <View style={styles.playerOptions}>
+                        {opponentPlayers.map((name) => (
+                          <Pressable
+                            key={`restart-${name}`}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: restartTakerName === name }}
+                            onPress={() => { setRestartTakerName(name); setRestartTakerNumber(''); }}
+                            style={[styles.playerOption, { backgroundColor: restartTakerName === name ? colors.primary : colors.card, borderColor: restartTakerName === name ? colors.primary : colors.border }]}
+                          >
+                            <Text style={[styles.playerOptionText, { color: restartTakerName === name ? colors.primaryForeground : colors.foreground }]}>{name}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : (
+                      <TextInput
+                        value={restartTakerNumber}
+                        onChangeText={setRestartTakerNumber}
+                        keyboardType="number-pad"
+                        placeholder="Player number (optional)"
+                        placeholderTextColor={colors.mutedForeground}
+                        style={[styles.notesInput, { minHeight: 44, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                      />
+                    )}
                   </>
                 ) : null}
                 {actionType !== 'foul' ? (

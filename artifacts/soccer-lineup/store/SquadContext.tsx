@@ -176,7 +176,7 @@ interface SquadContextValue extends SquadData {
     type: OpponentMatchEvent['type'],
     recordedAt?: string,
     minute?: number,
-    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card'>>,
+    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber'>>,
   ) => string | null;
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
@@ -1342,7 +1342,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     type: OpponentMatchEvent['type'],
     recordedAt = new Date().toISOString(),
     minute?: number,
-    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card'>> = {},
+    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber'>> = {},
   ) => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return null;
@@ -1359,6 +1359,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       playerName: details.playerName ?? null,
       infractionType: details.infractionType ?? null,
       card: details.card ?? null,
+      fouledPlayerName: details.fouledPlayerName ?? null,
+      restartType: details.restartType ?? null,
+      restartTakerName: details.restartTakerName ?? null,
+      restartTakerNumber: details.restartTakerNumber ?? null,
     };
     updateSquad((previous) => ({
       ...previous,
@@ -1467,6 +1471,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       onTarget: null,
       infractionType: null,
       card: null,
+      fouledPlayerName: null,
+      restartType: null,
+      restartTakerName: null,
+      restartTakerNumber: null,
       spectacular: false,
       diving: false,
       notes: input.notes?.trim().slice(0, 240) ?? '',
@@ -1496,6 +1504,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         playerName: playerName(player),
         infractionType: input.infractionType,
         card: input.card,
+        fouledPlayerName: input.fouledPlayerName ?? null,
+        restartType: input.restartType ?? null,
+        restartTakerName: input.restartTakerName ?? null,
+        restartTakerNumber: input.restartTakerNumber?.trim().slice(0, 8) || null,
       };
     } else if (input.type === 'good-save') {
       const player = playerById(input.playerId);

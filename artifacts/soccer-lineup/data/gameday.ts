@@ -37,6 +37,15 @@ export const FOUL_INFRACTION_OPTIONS = [
 export type FoulInfractionType = (typeof FOUL_INFRACTION_OPTIONS)[number]['id'];
 export type MatchActionType = (typeof MATCH_ACTION_OPTIONS)[number]['id'];
 export type CardType = 'yellow' | 'red';
+export const RESTART_OPTIONS = [
+  { id: 'direct-free-kick', label: 'Direct free kick' },
+  { id: 'indirect-free-kick', label: 'Indirect free kick' },
+  { id: 'penalty', label: 'Penalty' },
+  { id: 'throw-in', label: 'Throw-in' },
+  { id: 'corner', label: 'Corner' },
+  { id: 'goal-kick', label: 'Goal kick' },
+] as const;
+export type RestartType = (typeof RESTART_OPTIONS)[number]['id'];
 
 export type MatchStatus = 'scheduled' | 'first-half' | 'halftime' | 'second-half' | 'ended';
 
@@ -79,6 +88,10 @@ export interface OpponentMatchEvent {
   playerName: string | null;
   infractionType: FoulInfractionType | null;
   card: CardType | null;
+  fouledPlayerName: string | null;
+  restartType: RestartType | null;
+  restartTakerName: string | null;
+  restartTakerNumber: string | null;
 }
 
 export interface MatchGoal {
@@ -104,6 +117,10 @@ export interface MatchAction {
   onTarget: boolean | null;
   infractionType: FoulInfractionType | null;
   card: CardType | null;
+  fouledPlayerName: string | null;
+  restartType: RestartType | null;
+  restartTakerName: string | null;
+  restartTakerNumber: string | null;
   spectacular: boolean;
   diving: boolean;
   notes: string;
@@ -113,7 +130,7 @@ export interface MatchAction {
 export type NewMatchAction =
   | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
   | { type: 'shot'; playerId: string; onTarget: boolean; notes?: string }
-  | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; notes?: string }
+  | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; fouledPlayerName?: string | null; restartType?: RestartType | null; restartTakerName?: string | null; restartTakerNumber?: string; notes?: string }
   | { type: 'good-tackle' | 'interception'; playerId: string; notes?: string }
   | { type: 'good-save'; playerId: string; spectacular: boolean; diving: boolean; notes?: string };
 
@@ -389,6 +406,10 @@ function normalizeAction(value: unknown): MatchAction | null {
     card: legacyCard
       ? rawType === 'yellow-card' ? 'yellow' : 'red'
       : action.card === 'yellow' || action.card === 'red' ? action.card : null,
+    fouledPlayerName: cleanText(action.fouledPlayerName, 72) || null,
+    restartType: RESTART_OPTIONS.some(({ id }) => id === action.restartType) ? action.restartType as RestartType : null,
+    restartTakerName: cleanText(action.restartTakerName, 72) || null,
+    restartTakerNumber: cleanText(action.restartTakerNumber, 8) || null,
     spectacular: action.spectacular === true,
     diving: action.diving === true,
     notes: cleanText(action.notes, 240),
@@ -473,6 +494,10 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
           ? event.infractionType
           : null,
         card: event.card === 'yellow' || event.card === 'red' ? event.card : null,
+        fouledPlayerName: cleanText(event.fouledPlayerName, 72) || null,
+        restartType: RESTART_OPTIONS.some(({ id }) => id === event.restartType) ? event.restartType : null,
+        restartTakerName: cleanText(event.restartTakerName, 72) || null,
+        restartTakerNumber: cleanText(event.restartTakerNumber, 8) || null,
       }))
       .filter((event, index, events) =>
         events.findIndex((candidate) => candidate.id === event.id) === index)

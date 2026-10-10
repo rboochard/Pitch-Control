@@ -22,12 +22,14 @@ import {
   FOUL_INFRACTION_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
+  RESTART_OPTIONS,
   type ClockPauseReason,
   type CardType,
   type FoulInfractionType,
   type GameDayMatch,
   type GoalType,
   type MatchActionType,
+  type RestartType,
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
@@ -108,6 +110,10 @@ export default function GameDayScreen() {
   const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
   const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
+  const [foulVictimPlayerId, setFoulVictimPlayerId] = useState<string | null>(null);
+  const [foulRestartType, setFoulRestartType] = useState<RestartType | null>(null);
+  const [foulRestartTakerId, setFoulRestartTakerId] = useState<string | null>(null);
+  const [foulRestartTakerNumber, setFoulRestartTakerNumber] = useState('');
   const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
   const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string; recordedAt: string; minute: number } | null>(null);
   const [pendingTeamShot, setPendingTeamShot] = useState<{ playerId: string; notes: string; recordedAt: string } | null>(null);
@@ -158,6 +164,10 @@ export default function GameDayScreen() {
     setOpponentActionPlayer(null);
     setOpponentInfraction(null);
     setOpponentCard(null);
+    setFoulVictimPlayerId(null);
+    setFoulRestartType(null);
+    setFoulRestartTakerId(null);
+    setFoulRestartTakerNumber('');
     setOpponentActionVisible(true);
   };
   const saveOpponentAction = () => {
@@ -166,8 +176,22 @@ export default function GameDayScreen() {
       playerName: opponentActionPlayer,
       infractionType: pendingSharedAction.type === 'foul' ? opponentInfraction : null,
       card: pendingSharedAction.type === 'foul' ? opponentCard : null,
+      fouledPlayerName: pendingSharedAction.type === 'foul'
+        ? eligiblePlayers.find((player) => player.id === foulVictimPlayerId)?.nickname ||
+          eligiblePlayers.find((player) => player.id === foulVictimPlayerId)?.firstName || null
+        : null,
+      restartType: pendingSharedAction.type === 'foul' ? foulRestartType : null,
+      restartTakerName: pendingSharedAction.type === 'foul'
+        ? eligiblePlayers.find((player) => player.id === foulRestartTakerId)?.nickname ||
+          eligiblePlayers.find((player) => player.id === foulRestartTakerId)?.firstName || null
+        : null,
+      restartTakerNumber: pendingSharedAction.type === 'foul' ? foulRestartTakerNumber : null,
     };
-    if (pendingSharedAction.type === 'foul' && !opponentInfraction) return;
+    if (pendingSharedAction.type === 'foul' && (
+      !opponentInfraction ||
+      !foulRestartType ||
+      (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
+    )) return;
     if (pendingSharedAction.type === 'shot') {
       const eventId = recordOpponentEvent(
         activeMatch.id, 'shot', pendingSharedAction.recordedAt, pendingSharedAction.minute, details,
@@ -278,6 +302,13 @@ export default function GameDayScreen() {
           event.type === 'foul'
             ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === event.infractionType)?.label ?? ''
             : '',
+          event.type === 'foul' && event.fouledPlayerName ? `Fouled: ${event.fouledPlayerName}` : '',
+          event.type === 'foul'
+            ? RESTART_OPTIONS.find(({ id }) => id === event.restartType)?.label ?? ''
+            : '',
+          event.type === 'foul'
+            ? event.restartTakerName ?? (event.restartTakerNumber ? `#${event.restartTakerNumber}` : '')
+            : '',
           event.card ? `${event.card === 'yellow' ? 'Yellow' : 'Red'} card` : '',
         ].filter(Boolean).join(' · '),
         recordedAt: event.recordedAt,
@@ -304,6 +335,13 @@ export default function GameDayScreen() {
           action.type === 'shot' ? (action.onTarget ? 'On goal' : 'Off target') : '',
           action.type === 'foul'
             ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === action.infractionType)?.label ?? ''
+            : '',
+          action.type === 'foul' && action.fouledPlayerName ? `Fouled: ${action.fouledPlayerName}` : '',
+          action.type === 'foul'
+            ? RESTART_OPTIONS.find(({ id }) => id === action.restartType)?.label ?? ''
+            : '',
+          action.type === 'foul'
+            ? action.restartTakerName ?? (action.restartTakerNumber ? `#${action.restartTakerNumber}` : '')
             : '',
           action.card ? `${action.card === 'yellow' ? 'Yellow' : 'Red'} card` : '',
           action.type === 'good-save' && action.spectacular ? 'Spectacular' : '',
@@ -1355,15 +1393,89 @@ export default function GameDayScreen() {
                       );
                     })}
                   </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Who was fouled?</Text>
+                  <View style={styles.sideButtons}>
+                    {eligiblePlayers.map((player) => {
+                      const selected = foulVictimPlayerId === player.id;
+                      const playerName = player.nickname.trim() || player.firstName.trim() || player.lastName.trim();
+                      return (
+                        <Pressable
+                          key={`victim-${player.id}`}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => setFoulVictimPlayerId(player.id)}
+                          style={[styles.trackingButton, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                        >
+                          <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            {player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}{playerName}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Restart awarded</Text>
+                  <View style={styles.sideButtons}>
+                    {RESTART_OPTIONS.map((option) => {
+                      const selected = foulRestartType === option.id;
+                      return (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => setFoulRestartType(option.id)}
+                          style={[styles.trackingButton, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                        >
+                          <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Who will take it?</Text>
+                  {eligiblePlayers.length ? (
+                    <View style={styles.sideButtons}>
+                      {eligiblePlayers.map((player) => {
+                        const selected = foulRestartTakerId === player.id;
+                        const playerName = player.nickname.trim() || player.firstName.trim() || player.lastName.trim();
+                        return (
+                          <Pressable
+                            key={`taker-${player.id}`}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => { setFoulRestartTakerId(player.id); setFoulRestartTakerNumber(''); }}
+                            style={[styles.trackingButton, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                          >
+                            <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                              {player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}{playerName}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <TextInput
+                      value={foulRestartTakerNumber}
+                      onChangeText={setFoulRestartTakerNumber}
+                      keyboardType="number-pad"
+                      placeholder="Player number (optional)"
+                      placeholderTextColor={colors.mutedForeground}
+                      style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                    />
+                  )}
                 </>
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                disabled={pendingSharedAction?.type === 'foul' && !opponentInfraction}
+                disabled={pendingSharedAction?.type === 'foul' && (
+                  !opponentInfraction || !foulRestartType ||
+                  (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
+                )}
                 onPress={saveOpponentAction}
                 style={[styles.primaryButton, {
                   backgroundColor: colors.primary,
-                  opacity: pendingSharedAction?.type === 'foul' && !opponentInfraction ? 0.5 : 1,
+                  opacity: pendingSharedAction?.type === 'foul' && (
+                    !opponentInfraction || !foulRestartType ||
+                    (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
+                  ) ? 0.5 : 1,
                 }]}
               >
                 <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Save event</Text>
@@ -1378,6 +1490,7 @@ export default function GameDayScreen() {
           visible={actionType !== null}
           actionType={actionType ?? 'good-pass'}
           players={eligiblePlayers}
+          opponentPlayers={activeMatch.opponentRoster}
           initialPlayerId={actionType === 'good-save' ? currentGoalkeeperId : null}
           onClose={() => { setActionType(null); setActionRecordedAt(null); }}
           onSave={(input) => {
