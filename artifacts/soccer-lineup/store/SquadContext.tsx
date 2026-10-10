@@ -1448,6 +1448,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       onTarget: null,
       infractionType: null,
       card: null,
+      spectacular: false,
+      diving: false,
       notes: input.notes?.trim().slice(0, 240) ?? '',
       recordedAt,
     };
@@ -1475,6 +1477,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         playerName: playerName(player),
         infractionType: input.infractionType,
         card: input.card,
+      };
+    } else if (input.type === 'good-save') {
+      const player = playerById(input.playerId);
+      if (!player) return 'Choose the goalkeeper from this team’s roster.';
+      action = {
+        ...base,
+        type: 'good-save',
+        playerId: player.id,
+        playerName: playerName(player),
+        spectacular: input.spectacular,
+        diving: input.diving,
       };
     } else {
       const player = playerById(input.playerId);

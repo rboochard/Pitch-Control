@@ -101,6 +101,8 @@ export interface MatchAction {
   onTarget: boolean | null;
   infractionType: FoulInfractionType | null;
   card: CardType | null;
+  spectacular: boolean;
+  diving: boolean;
   notes: string;
   recordedAt: string;
 }
@@ -109,7 +111,8 @@ export type NewMatchAction =
   | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
   | { type: 'shot'; playerId: string; onTarget: boolean; notes?: string }
   | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; notes?: string }
-  | { type: 'good-tackle' | 'good-save' | 'interception'; playerId: string; notes?: string };
+  | { type: 'good-tackle' | 'interception'; playerId: string; notes?: string }
+  | { type: 'good-save'; playerId: string; spectacular: boolean; diving: boolean; notes?: string };
 
 export interface GameDayMatch {
   id: string;
@@ -383,6 +386,8 @@ function normalizeAction(value: unknown): MatchAction | null {
     card: legacyCard
       ? rawType === 'yellow-card' ? 'yellow' : 'red'
       : action.card === 'yellow' || action.card === 'red' ? action.card : null,
+    spectacular: action.spectacular === true,
+    diving: action.diving === true,
     notes: cleanText(action.notes, 240),
     recordedAt: cleanText(action.recordedAt, 40),
   };

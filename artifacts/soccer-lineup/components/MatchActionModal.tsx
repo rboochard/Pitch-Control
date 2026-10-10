@@ -19,6 +19,7 @@ interface MatchActionModalProps {
   visible: boolean;
   actionType: MatchActionType;
   players: Player[];
+  initialPlayerId?: string | null;
   onClose: () => void;
   onSave: (action: NewMatchAction) => string | null;
 }
@@ -32,6 +33,7 @@ export function MatchActionModal({
   visible,
   actionType,
   players,
+  initialPlayerId = null,
   onClose,
   onSave,
 }: MatchActionModalProps) {
@@ -42,6 +44,8 @@ export function MatchActionModal({
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
+  const [spectacular, setSpectacular] = useState(false);
+  const [diving, setDiving] = useState(false);
   const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Log event';
@@ -50,14 +54,16 @@ export function MatchActionModal({
     if (visible) {
       setFromPlayerId(null);
       setToPlayerId(null);
-      setPlayerId(null);
+      setPlayerId(initialPlayerId);
       setShotOnTarget(null);
       setInfractionType(null);
       setCard(null);
+      setSpectacular(false);
+      setDiving(false);
       setNotes('');
       setIssue(null);
     }
-  }, [visible, actionType]);
+  }, [visible, actionType, initialPlayerId]);
 
   const choices = (
     selectedId: string | null,
@@ -131,9 +137,11 @@ export function MatchActionModal({
         setIssue('Choose whether the shot was on goal.');
         return;
       }
-      const error = onSave(actionType === 'shot'
-        ? { type: 'shot', playerId, onTarget: shotOnTarget === true, notes }
-        : { type: actionType, playerId, notes });
+      const error = actionType === 'shot'
+        ? onSave({ type: 'shot', playerId, onTarget: shotOnTarget === true, notes })
+        : actionType === 'good-save'
+          ? onSave({ type: 'good-save', playerId, spectacular, diving, notes })
+          : onSave({ type: actionType, playerId, notes });
       if (error) {
         setIssue(error);
         return;
@@ -276,6 +284,27 @@ export function MatchActionModal({
                     </View>
                   </>
                 ) : null}
+                {actionType === 'good-save' ? (
+                  <View style={styles.saveTags}>
+                    {[
+                      { value: spectacular, set: setSpectacular, label: 'Spectacular' },
+                      { value: diving, set: setDiving, label: 'Diving' },
+                    ].map((tag) => (
+                      <Pressable
+                        key={tag.label}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: tag.value }}
+                        onPress={() => tag.set(!tag.value)}
+                        style={[styles.playerOption, {
+                          backgroundColor: tag.value ? colors.primary : colors.card,
+                          borderColor: tag.value ? colors.primary : colors.border,
+                        }]}
+                      >
+                        <Text style={[styles.playerOptionText, { color: tag.value ? colors.primaryForeground : colors.foreground }]}>{tag.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
               </>
             )}
             <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
@@ -324,6 +353,7 @@ const styles = StyleSheet.create({
   infractionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   infractionDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 2 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
   playerOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },

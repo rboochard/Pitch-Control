@@ -95,7 +95,9 @@ export default function GameDayScreen() {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [goalRecordedAt, setGoalRecordedAt] = useState<string | null>(null);
   const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
-  const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string } | null>(null);
+  const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string; recordedAt: string; minute: number } | null>(null);
+  const [pendingTeamShot, setPendingTeamShot] = useState<{ playerId: string; notes: string; recordedAt: string } | null>(null);
+  const [shotResolutionSide, setShotResolutionSide] = useState<'them' | 'us' | null>(null);
   const [shotPromptVisible, setShotPromptVisible] = useState(false);
   const [clockPauseModalVisible, setClockPauseModalVisible] = useState(false);
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
@@ -130,7 +132,7 @@ export default function GameDayScreen() {
     const eventId = recordOpponentEvent(activeMatch.id, type, moment.recordedAt, moment.minute);
     if (type === 'goal') return;
     if (eventId) {
-      setPendingShot({ matchId: activeMatch.id, eventId });
+      setPendingShot({ matchId: activeMatch.id, eventId, recordedAt: moment.recordedAt, minute: moment.minute });
       setShotPromptVisible(true);
     }
   };
@@ -157,6 +159,7 @@ export default function GameDayScreen() {
     activeMatch?.startingLineup,
     activeMatch?.substitutions,
   ]);
+  const currentGoalkeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
   const playerMinutes = useMemo(() => {
     if (!activeMatch) return new Map<string, number>();
     return getMatchPlayerMinutes(activeMatch);
@@ -238,6 +241,8 @@ export default function GameDayScreen() {
             ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === action.infractionType)?.label ?? ''
             : '',
           action.card ? `${action.card === 'yellow' ? 'Yellow' : 'Red'} card` : '',
+          action.type === 'good-save' && action.spectacular ? 'Spectacular' : '',
+          action.type === 'good-save' && action.diving ? 'Diving' : '',
           action.notes,
         ].filter(Boolean).join(' · '),
         recordedAt: action.recordedAt,
@@ -501,62 +506,33 @@ export default function GameDayScreen() {
             ) : null}
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track event</Text>
-              <View style={styles.trackingGrid}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    const moment = captureEventMoment();
-                    setGoalRecordedAt(moment.recordedAt);
-                    stopMatchClock(activeMatch.id, 'goal');
-                    setGoalModalVisible(true);
-                  }}
-                  style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="gameday-log-goal"
-                >
-                  <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
-                  <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Goal</Text>
-                </Pressable>
-                {MATCH_ACTION_OPTIONS.map((option) => (
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
+              <View style={styles.sideGroups}>
+                <View style={[styles.sideGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>THEM</Text>
                   <Pressable
-                    key={option.id}
                     accessibilityRole="button"
-                    onPress={() => {
-                      setActionRecordedAt(captureEventMoment().recordedAt);
-                      setActionType(option.id);
-                    }}
+                    onPress={() => logOpponentEvent('shot')}
                     style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                    testID={`gameday-add-${option.id}`}
+                    testID="opponent-shot"
                   >
-                    {option.id === 'good-save' ? (
-                      <MaterialCommunityIcons name="hand-back-left" size={17} color={colors.primary} />
-                    ) : option.id === 'shot' ? (
-                      <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
-                    ) : (
-                      <Feather name={
-                        option.id === 'good-pass' ? 'corner-up-right'
-                          : option.id === 'good-tackle' ? 'shield'
-                          : option.id === 'foul' ? 'alert-triangle'
-                          : 'corner-up-left'
-                      } size={16} color={colors.primary} />
-                    )}
-                    <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
+                    <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
+                    <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Shot</Text>
                   </Pressable>
-                ))}
-                {(['shot', 'goal'] as const).map((type) => (
-                  <Pressable
-                    key={type}
-                    accessibilityRole="button"
-                    onPress={() => logOpponentEvent(type)}
-                    style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                    testID={`opponent-${type}`}
-                  >
-                    {type === 'shot'
-                      ? <Feather name="target" size={16} color={colors.primary} />
-                      : <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />}
-                    <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Opponent {type}</Text>
-                  </Pressable>
-                ))}
+                </View>
+                <View style={[styles.sideGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>US</Text>
+                  <View style={styles.sideButtons}>
+                    <Pressable accessibilityRole="button" onPress={() => { setActionRecordedAt(captureEventMoment().recordedAt); setActionType('shot'); }} style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="gameday-add-shot">
+                      <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} /><Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Shot</Text>
+                    </Pressable>
+                    {MATCH_ACTION_OPTIONS.filter((option) => !['shot', 'good-save'].includes(option.id)).map((option) => (
+                      <Pressable key={option.id} accessibilityRole="button" onPress={() => { setActionRecordedAt(captureEventMoment().recordedAt); setActionType(option.id); }} style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID={`gameday-add-${option.id}`}>
+                        <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
               </View>
             </View>
             {eventLogSection}
@@ -1032,7 +1008,7 @@ export default function GameDayScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Was the shot on goal?</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Was the shot on target?</Text>
               <Pressable
                 accessibilityLabel="Close shot target question"
                 onPress={() => setShotPromptVisible(false)}
@@ -1043,7 +1019,7 @@ export default function GameDayScreen() {
             </View>
             <View style={styles.shotAnswerRow}>
               {[
-                { value: true, label: 'On goal' },
+                { value: true, label: 'On target' },
                 { value: false, label: 'Off target' },
               ].map(({ value, label }) => (
                 <Pressable
@@ -1051,11 +1027,69 @@ export default function GameDayScreen() {
                   accessibilityRole="button"
                   onPress={() => {
                     if (pendingShot) updateOpponentShotTarget(pendingShot.matchId, pendingShot.eventId, value);
-                    setPendingShot(null);
                     setShotPromptVisible(false);
+                    if (value) setShotResolutionSide('them');
+                    else setPendingShot(null);
                   }}
                   style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID={`gameday-shot-${value ? 'on-target' : 'off-target'}`}
+                >
+                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={shotResolutionSide !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => { setShotResolutionSide(null); setPendingShot(null); setPendingTeamShot(null); }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+              {shotResolutionSide === 'them' ? 'Opponent shot: outcome' : 'Our shot: outcome'}
+            </Text>
+            <View style={styles.shotAnswerRow}>
+              {[
+                { value: 'goal', label: shotResolutionSide === 'them' ? 'Opponent goal' : 'Goal' },
+                { value: 'saved', label: shotResolutionSide === 'them' ? 'Saved by our keeper' : 'Saved by opponent' },
+              ].map(({ value, label }) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (!activeMatch) return;
+                    if (shotResolutionSide === 'them' && pendingShot) {
+                      if (value === 'goal') {
+                        stopMatchClock(activeMatch.id, 'goal');
+                        recordOpponentEvent(activeMatch.id, 'goal', pendingShot.recordedAt, pendingShot.minute);
+                        setPendingShot(null);
+                      } else {
+                        setActionRecordedAt(pendingShot.recordedAt);
+                        setActionType('good-save');
+                        setPendingShot(null);
+                      }
+                    } else if (shotResolutionSide === 'us' && pendingTeamShot) {
+                      addMatchAction(activeMatch.id, {
+                        type: 'shot',
+                        playerId: pendingTeamShot.playerId,
+                        onTarget: true,
+                        notes: [pendingTeamShot.notes, value === 'goal' ? 'Goal' : 'Saved by opponent'].filter(Boolean).join(' · '),
+                      }, pendingTeamShot.recordedAt);
+                      if (value === 'goal') {
+                        stopMatchClock(activeMatch.id, 'goal');
+                        setGoalRecordedAt(pendingTeamShot.recordedAt);
+                        setGoalModalVisible(true);
+                      }
+                      setPendingTeamShot(null);
+                    }
+                    setShotResolutionSide(null);
+                  }}
+                  style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 >
                   <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
                 </Pressable>
@@ -1117,8 +1151,16 @@ export default function GameDayScreen() {
           visible={actionType !== null}
           actionType={actionType ?? 'good-pass'}
           players={eligiblePlayers}
+          initialPlayerId={actionType === 'good-save' ? currentGoalkeeperId : null}
           onClose={() => { setActionType(null); setActionRecordedAt(null); }}
-          onSave={(input) => addMatchAction(activeMatch.id, input, actionRecordedAt ?? undefined)}
+          onSave={(input) => {
+            if (input.type === 'shot' && input.onTarget) {
+              setPendingTeamShot({ playerId: input.playerId, notes: input.notes ?? '', recordedAt: actionRecordedAt ?? new Date().toISOString() });
+              setShotResolutionSide('us');
+              return null;
+            }
+            return addMatchAction(activeMatch.id, input, actionRecordedAt ?? undefined);
+          }}
         />
       ) : null}
     </View>
@@ -1148,8 +1190,10 @@ const styles = StyleSheet.create({
   scoreTeamName: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   scoreNumber: { fontSize: 30, lineHeight: 36, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreDivider: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
-  trackingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  trackingButton: { width: '31%', flexGrow: 1, minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  sideGroups: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  sideGroup: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 13, padding: 8, gap: 7 },
+  sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   matchSheet: { maxHeight: '78%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 18 },
