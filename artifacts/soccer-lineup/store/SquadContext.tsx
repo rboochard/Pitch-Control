@@ -176,7 +176,7 @@ interface SquadContextValue extends SquadData {
     type: OpponentMatchEvent['type'],
     recordedAt?: string,
     minute?: number,
-    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber'>>,
+    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes'>>,
   ) => string | null;
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
@@ -1342,7 +1342,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     type: OpponentMatchEvent['type'],
     recordedAt = new Date().toISOString(),
     minute?: number,
-    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber'>> = {},
+    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes'>> = {},
   ) => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return null;
@@ -1363,6 +1363,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       restartType: details.restartType ?? null,
       restartTakerName: details.restartTakerName ?? null,
       restartTakerNumber: details.restartTakerNumber ?? null,
+      notes: details.notes?.trim().slice(0, 240) ?? '',
     };
     updateSquad((previous) => ({
       ...previous,

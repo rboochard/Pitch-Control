@@ -20,12 +20,14 @@ import {
   getMatchPlayerMinutes,
   CLOCK_PAUSE_REASONS,
   FOUL_INFRACTION_OPTIONS,
+  FOUL_SUBMENU_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
   RESTART_OPTIONS,
   type ClockPauseReason,
   type CardType,
   type FoulInfractionType,
+  type FoulSubmenuType,
   type GameDayMatch,
   type GoalType,
   type MatchActionType,
@@ -109,6 +111,8 @@ export default function GameDayScreen() {
   const [opponentActionVisible, setOpponentActionVisible] = useState(false);
   const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
   const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
+  const [opponentInfractionMenu, setOpponentInfractionMenu] = useState<FoulSubmenuType | null>(null);
+  const [opponentInfractionNotes, setOpponentInfractionNotes] = useState('');
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [foulVictimPlayerId, setFoulVictimPlayerId] = useState<string | null>(null);
   const [foulRestartType, setFoulRestartType] = useState<RestartType | null>(null);
@@ -163,6 +167,8 @@ export default function GameDayScreen() {
     }
     setOpponentActionPlayer(null);
     setOpponentInfraction(null);
+    setOpponentInfractionMenu(null);
+    setOpponentInfractionNotes('');
     setOpponentCard(null);
     setFoulVictimPlayerId(null);
     setFoulRestartType(null);
@@ -175,6 +181,7 @@ export default function GameDayScreen() {
     const details = {
       playerName: opponentActionPlayer,
       infractionType: pendingSharedAction.type === 'foul' ? opponentInfraction : null,
+      notes: pendingSharedAction.type === 'foul' && opponentInfraction === 'other' ? opponentInfractionNotes.trim() : '',
       card: pendingSharedAction.type === 'foul' ? opponentCard : null,
       fouledPlayerName: pendingSharedAction.type === 'foul'
         ? eligiblePlayers.find((player) => player.id === foulVictimPlayerId)?.nickname ||
@@ -189,6 +196,7 @@ export default function GameDayScreen() {
     };
     if (pendingSharedAction.type === 'foul' && (
       !opponentInfraction ||
+      (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
       !foulRestartType ||
       (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
     )) return;
@@ -310,6 +318,7 @@ export default function GameDayScreen() {
             ? event.restartTakerName ?? (event.restartTakerNumber ? `#${event.restartTakerNumber}` : '')
             : '',
           event.card ? `${event.card === 'yellow' ? 'Yellow' : 'Red'} card` : '',
+          event.notes,
         ].filter(Boolean).join(' · '),
         recordedAt: event.recordedAt,
       })),
@@ -1350,30 +1359,51 @@ export default function GameDayScreen() {
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or infraction</Text>
                   <View style={styles.infractionPicker}>
                     <View style={styles.infractionOtherColumn}>
-                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>OTHER</Text>
-                      {FOUL_INFRACTION_OPTIONS.filter((option) => !option.common).map((option) => {
-                        const selected = opponentInfraction === option.id;
-                        return (
+                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>{opponentInfractionMenu ? 'CHOOSE TYPE' : 'MORE OPTIONS'}</Text>
+                      {opponentInfractionMenu ? (
+                        <>
                           <Pressable
-                            key={option.id}
                             accessibilityRole="button"
-                            accessibilityHint={option.description}
-                            accessibilityState={{ selected }}
-                            onPress={() => setOpponentInfraction(option.id)}
-                            style={[styles.trackingButton, styles.infractionButton, {
-                              backgroundColor: selected ? colors.primary : colors.secondary,
-                              borderColor: selected ? colors.primary : colors.border,
-                            }]}
+                            onPress={() => setOpponentInfractionMenu(null)}
+                            style={[styles.trackingButton, styles.infractionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                           >
-                            <Text numberOfLines={2} style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                              {option.label}
-                            </Text>
+                            <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>‹ Back</Text>
                           </Pressable>
-                        );
-                      })}
+                          {FOUL_INFRACTION_OPTIONS.filter((option) => option.submenu === opponentInfractionMenu).map((option) => {
+                            const selected = opponentInfraction === option.id;
+                            return (
+                              <Pressable
+                                key={option.id}
+                                accessibilityRole="button"
+                                accessibilityHint={option.description}
+                                accessibilityState={{ selected }}
+                                onPress={() => setOpponentInfraction(option.id)}
+                                style={[styles.trackingButton, styles.infractionButton, {
+                                  backgroundColor: selected ? colors.primary : colors.secondary,
+                                  borderColor: selected ? colors.primary : colors.border,
+                                }]}
+                              >
+                                <Text numberOfLines={2} style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                                  {option.label}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </>
+                      ) : FOUL_SUBMENU_OPTIONS.map((option) => (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: opponentInfractionMenu === option.id }}
+                          onPress={() => setOpponentInfractionMenu(option.id)}
+                          style={[styles.trackingButton, styles.infractionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                        >
+                          <Text numberOfLines={2} style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label} ›</Text>
+                        </Pressable>
+                      ))}
                     </View>
                     <View style={styles.infractionCommonColumn}>
-                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>COMMON</Text>
+                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>QUICK PICKS</Text>
                       <View style={styles.infractionCommonGrid}>
                         {FOUL_INFRACTION_OPTIONS.filter((option) => option.common).map((option) => {
                           const selected = opponentInfraction === option.id;
@@ -1383,7 +1413,10 @@ export default function GameDayScreen() {
                               accessibilityRole="button"
                               accessibilityHint={option.description}
                               accessibilityState={{ selected }}
-                              onPress={() => setOpponentInfraction(option.id)}
+                              onPress={() => {
+                                setOpponentInfractionMenu(null);
+                                setOpponentInfraction(option.id);
+                              }}
                               style={[styles.trackingButton, styles.infractionButton, styles.infractionCommonButton, {
                                 backgroundColor: selected ? colors.primary : colors.secondary,
                                 borderColor: selected ? colors.primary : colors.border,
@@ -1398,6 +1431,19 @@ export default function GameDayScreen() {
                       </View>
                     </View>
                   </View>
+                  {opponentInfraction === 'other' ? (
+                    <>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Describe other (required)</Text>
+                      <TextInput
+                        value={opponentInfractionNotes}
+                        onChangeText={setOpponentInfractionNotes}
+                        placeholder="What happened?"
+                        placeholderTextColor={colors.mutedForeground}
+                        maxLength={240}
+                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                      />
+                    </>
+                  ) : null}
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Card</Text>
                   <View style={styles.sideButtons}>
                     {[
@@ -1496,6 +1542,7 @@ export default function GameDayScreen() {
                 accessibilityRole="button"
                 disabled={pendingSharedAction?.type === 'foul' && (
                   !opponentInfraction || !foulRestartType ||
+                  (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
                   (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
                 )}
                 onPress={saveOpponentAction}
@@ -1503,6 +1550,7 @@ export default function GameDayScreen() {
                   backgroundColor: colors.primary,
                   opacity: pendingSharedAction?.type === 'foul' && (
                     !opponentInfraction || !foulRestartType ||
+                    (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
                     (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
                   ) ? 0.5 : 1,
                 }]}

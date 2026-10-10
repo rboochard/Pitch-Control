@@ -6,10 +6,12 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   FOUL_INFRACTION_OPTIONS,
+  FOUL_SUBMENU_OPTIONS,
   MATCH_ACTION_OPTIONS,
   RESTART_OPTIONS,
   type CardType,
   type FoulInfractionType,
+  type FoulSubmenuType,
   type MatchActionType,
   type NewMatchAction,
   type RestartType,
@@ -47,6 +49,7 @@ export function MatchActionModal({
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
+  const [infractionMenu, setInfractionMenu] = useState<FoulSubmenuType | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
@@ -65,6 +68,7 @@ export function MatchActionModal({
       setPlayerId(initialPlayerId);
       setShotOnTarget(null);
       setInfractionType(null);
+      setInfractionMenu(null);
       setCard(null);
       setFouledPlayerName(null);
       setRestartType(null);
@@ -129,6 +133,10 @@ export function MatchActionModal({
     } else if (actionType === 'foul') {
       if (!infractionType) {
         setIssue('Choose the foul or infraction.');
+        return;
+      }
+      if (infractionType === 'other' && !notes.trim()) {
+        setIssue('Describe the other foul or infraction.');
         return;
       }
       if (!playerId) {
@@ -214,29 +222,46 @@ export function MatchActionModal({
                     <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
                     <View style={styles.infractionPicker}>
                       <View style={styles.infractionOtherColumn}>
-                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>OTHER</Text>
-                        {FOUL_INFRACTION_OPTIONS.filter((option) => !option.common).map((option) => (
+                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>{infractionMenu ? 'CHOOSE TYPE' : 'MORE OPTIONS'}</Text>
+                        {infractionMenu ? (
+                          <>
+                            <Pressable style={[styles.infractionOption, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={() => setInfractionMenu(null)}>
+                              <Text style={[styles.infractionTitle, { color: colors.foreground }]}>‹ Back</Text>
+                            </Pressable>
+                            {FOUL_INFRACTION_OPTIONS.filter((option) => option.submenu === infractionMenu).map((option) => (
+                              <Pressable
+                                key={option.id}
+                                accessibilityRole="button"
+                                accessibilityHint={option.description}
+                                accessibilityState={{ selected: infractionType === option.id }}
+                                onPress={() => {
+                                  if (infractionType !== option.id) setCard(null);
+                                  setInfractionType(option.id);
+                                  setIssue(null);
+                                }}
+                                style={[styles.infractionOption, {
+                                  backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
+                                  borderColor: infractionType === option.id ? colors.primary : colors.border,
+                                }]}
+                              >
+                                <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
+                              </Pressable>
+                            ))}
+                          </>
+                        ) : FOUL_SUBMENU_OPTIONS.map((option) => (
                           <Pressable
                             key={option.id}
                             accessibilityRole="button"
-                            accessibilityHint={option.description}
-                            accessibilityState={{ selected: infractionType === option.id }}
-                            onPress={() => {
-                              if (infractionType !== option.id) setCard(null);
-                              setInfractionType(option.id);
-                              setIssue(null);
-                            }}
-                            style={[styles.infractionOption, {
-                              backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
-                              borderColor: infractionType === option.id ? colors.primary : colors.border,
-                            }]}
+                            accessibilityState={{ selected: infractionMenu === option.id }}
+                            onPress={() => setInfractionMenu(option.id)}
+                            style={[styles.infractionOption, { backgroundColor: colors.card, borderColor: colors.border }]}
                           >
-                            <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
+                            <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label} ›</Text>
                           </Pressable>
                         ))}
                       </View>
                       <View style={styles.infractionCommonColumn}>
-                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>COMMON</Text>
+                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>QUICK PICKS</Text>
                         <View style={styles.infractionCommonGrid}>
                           {FOUL_INFRACTION_OPTIONS.filter((option) => option.common).map((option) => (
                             <Pressable
@@ -245,6 +270,7 @@ export function MatchActionModal({
                               accessibilityHint={option.description}
                               accessibilityState={{ selected: infractionType === option.id }}
                               onPress={() => {
+                                setInfractionMenu(null);
                                 if (infractionType !== option.id) setCard(null);
                                 setInfractionType(option.id);
                                 setIssue(null);
@@ -260,6 +286,9 @@ export function MatchActionModal({
                         </View>
                       </View>
                     </View>
+                    {infractionType === 'other' ? (
+                      <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: 8 }]}>Describe the other foul or infraction in Notes below.</Text>
+                    ) : null}
                   </>
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
@@ -406,7 +435,9 @@ export function MatchActionModal({
                 ) : null}
               </>
             )}
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
+              {actionType === 'foul' && infractionType === 'other' ? 'Describe other (required)' : 'Notes (optional)'}
+            </Text>
             <TextInput
               value={notes}
               onChangeText={setNotes}
