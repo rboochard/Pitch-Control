@@ -575,29 +575,45 @@ export default function GameDayScreen() {
               <Text style={[styles.body, { color: colors.mutedForeground }]}>
                 Choose a side for shots, fouls, and interceptions.
               </Text>
-              <View style={styles.sideButtons}>
-                {MATCH_ACTION_OPTIONS.filter((option) => option.id !== 'good-save').map((option) => {
-                  const asksTeam = ['shot', 'foul', 'interception'].includes(option.id);
-                  return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
-                        else {
-                          setActionRecordedAt(captureEventMoment().recordedAt);
-                          setActionType(option.id);
-                        }
-                      }}
-                      style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                      testID={`gameday-add-${option.id}`}
-                    >
-                      {option.id === 'shot' ? <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} /> : null}
-                      <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {([
+                ['good-pass', 'shot'],
+                ['foul', 'interception', 'good-tackle'],
+              ] as const).map((row, rowIndex) => (
+                <View key={rowIndex} style={styles.eventActionRow}>
+                  {row.map((actionId) => {
+                    const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
+                    const asksTeam = ['shot', 'foul', 'interception'].includes(option.id);
+                    const icon = option.id === 'good-pass'
+                      ? <Feather name="corner-up-right" size={18} color={colors.primary} />
+                      : option.id === 'shot'
+                        ? <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
+                        : option.id === 'foul'
+                          ? <Feather name="alert-triangle" size={18} color={colors.primary} />
+                          : option.id === 'interception'
+                            ? <Feather name="shield" size={18} color={colors.primary} />
+                            : <Feather name="check-circle" size={18} color={colors.primary} />;
+                    return (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={option.label}
+                        onPress={() => {
+                          if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
+                          else {
+                            setActionRecordedAt(captureEventMoment().recordedAt);
+                            setActionType(option.id);
+                          }
+                        }}
+                        style={[styles.trackingButton, styles.eventActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                        testID={`gameday-add-${option.id}`}
+                      >
+                        {icon}
+                        <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
             </View>
             {eventLogSection}
 
@@ -1405,6 +1421,8 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 30, lineHeight: 36, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreDivider: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  eventActionRow: { flexDirection: 'row', gap: 7 },
+  eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   opponentActionScroll: { maxHeight: 460, marginTop: 12 },
