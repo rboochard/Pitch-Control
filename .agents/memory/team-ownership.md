@@ -68,3 +68,9 @@ Use “Add” consistently for player and game creation actions, and show the ac
 **Why:** The user asked for matching Add player/Add game labels and the selected team to be visible on both pages.
 
 **How to apply:** Keep those labels aligned when adding creation entry points, and use the shared team context control in these page headers.
+
+Game-day lineup and clock history should be saved on each match, independently of the team's current lineup. Record both elapsed match minutes and local event timestamps so halftime pauses do not distort player minutes.
+
+**Why:** Coaches need to review who played where and for how long after the match, even if the team's working lineup changes later.
+
+**How to apply:** Keep starting assignments and substitution events on the match record, calculate player minutes from game-clock intervals, and preserve the history when normalizing or transferring match records.

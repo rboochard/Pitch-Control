@@ -1,4 +1,4 @@
-import type { GameDayMatch } from './gameday';
+import { getMatchPlayerMinutes, type GameDayMatch } from './gameday';
 import type { Player } from './squad';
 import type { SeasonRecord } from './organizations';
 
@@ -9,6 +9,7 @@ export interface PlayerStatValues {
   goodPassesReceived: number;
   tackles: number;
   saves: number;
+  minutesPlayed: number;
 }
 
 export interface PlayerStatsRoster {
@@ -56,6 +57,7 @@ function emptyStats(): PlayerStatValues {
     goodPassesReceived: 0,
     tackles: 0,
     saves: 0,
+    minutesPlayed: 0,
   };
 }
 
@@ -140,6 +142,11 @@ export function getPlayerSeasonStats(
           const playerId = addEventPlayer(roster, action.playerId, action.playerName ?? 'Unknown player');
           rosterStats.get(roster.id)!.get(playerId)!.saves += 1;
         }
+      }
+      for (const [playerId, minutes] of getMatchPlayerMinutes(match)) {
+        const player = roster.players.find((candidate) => candidate.id === playerId);
+        const identityId = addEventPlayer(roster, playerId, player ? playerDisplayName(player) : 'Unknown player');
+        rosterStats.get(roster.id)!.get(identityId)!.minutesPlayed += minutes;
       }
     }
   }

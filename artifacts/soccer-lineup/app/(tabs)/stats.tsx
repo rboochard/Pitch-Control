@@ -20,6 +20,7 @@ const METRICS: { key: keyof PlayerStatValues; label: string }[] = [
   { key: 'goodPassesReceived', label: 'Received' },
   { key: 'tackles', label: 'Tackles' },
   { key: 'saves', label: 'Saves' },
+  { key: 'minutesPlayed', label: 'Minutes' },
 ];
 
 function shortDate(value: string): string {
@@ -45,6 +46,9 @@ export default function PlayerStatsScreen() {
     teams,
     seasons,
     savedTeams,
+    matches,
+    activeMatchId,
+    startGame,
     linkPlayerIdentities,
   } = useSquad();
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
@@ -125,6 +129,20 @@ export default function PlayerStatsScreen() {
           }
           rightAction={
             <View style={styles.headerActions}>
+            {activeMatchId && matches.find((match) => match.id === activeMatchId)?.status === 'scheduled' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  startGame(activeMatchId);
+                  router.push('/gameday');
+                }}
+                style={[styles.linkButton, { borderColor: colors.primary, backgroundColor: colors.primary }]}
+                testID="stats-start-game"
+              >
+                <Feather name="play" size={16} color={colors.primaryForeground} />
+                <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Start game</Text>
+              </Pressable>
+            ) : null}
             {identityOptions.length > 1 ? (
               <Pressable
                 accessibilityRole="button"

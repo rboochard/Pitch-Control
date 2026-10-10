@@ -48,6 +48,9 @@ import {
   type NewMatchAction,
   type GoalType,
   type MatchGoal,
+  type MatchStatus,
+  type MatchSubstitution,
+  type OpponentMatchEvent,
 } from '@/data/gameday';
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
@@ -150,8 +153,12 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds' | 'selectedStarterPlayerIds'>>,
   ) => void;
+  setMatchStatus: (matchId: string, status: MatchStatus) => void;
+  startGame: (matchId: string) => void;
+  recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
+  recordOpponentEvent: (matchId: string, type: 'shot' | 'goal') => void;
   deleteMatch: (matchId: string) => void;
   addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string) => string | null;
   deleteGoal: (matchId: string, goalId: string) => void;
@@ -1216,7 +1223,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds' | 'selectedStarterPlayerIds'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1225,9 +1232,95 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ...match,
             ...patch,
             opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
+            absentPlayerIds: patch.absentPlayerIds ? [...patch.absentPlayerIds] : match.absentPlayerIds,
+            selectedStarterPlayerIds: patch.selectedStarterPlayerIds ? [...patch.selectedStarterPlayerIds] : match.selectedStarterPlayerIds,
           }
         : match),
     }));
+  const startGame = (matchId: string) => {
+    const now = new Date().toISOString();
+    const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
+    const slots = formation.rows.flatMap((row) => row.slots);
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => {
+        if (match.id !== matchId || match.status !== 'scheduled') return match;
+        const absent = new Set(match.absentPlayerIds);
+        const selectedStarters = new Set(match.selectedStarterPlayerIds);
+        const startingLineup = slots.flatMap((slot) => {
+          const playerId = previous.assignments[slot.id];
+          const player = previous.players.find((candidate) => candidate.id === playerId);
+          return player && !absent.has(player.id) &&
+            (!selectedStarters.size || selectedStarters.has(player.id))
+            ? [{ playerId: player.id, playerName: player.nickname || player.firstName || player.lastName || 'Player', slotId: slot.id, positionCode: slot.code }]
+            : [];
+        });
+        return { ...match, startingLineup, status: 'first-half' as const, clockStartedAt: now };
+      }),
+    }));
+  };
+  const setMatchStatus = (matchId: string, status: MatchStatus) => {
+    const now = new Date();
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => {
+        if (match.id !== matchId) return match;
+        let elapsedSeconds = match.elapsedSeconds;
+        if (match.clockStartedAt) {
+          const start = new Date(match.clockStartedAt).getTime();
+          if (Number.isFinite(start)) elapsedSeconds += Math.max(0, Math.floor((now.getTime() - start) / 1000));
+        }
+        return {
+          ...match,
+          elapsedSeconds,
+          clockStartedAt: status === 'second-half' ? now.toISOString() : null,
+          status,
+        };
+      }),
+    }));
+  };
+  const recordSubstitution = (matchId: string, playerOffId: string, playerOnId: string): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    const off = data.players.find((item) => item.id === playerOffId);
+    const on = data.players.find((item) => item.id === playerOnId);
+    if (!match || !off || !on) return 'Choose players from this roster.';
+    const currentSlot = [...match.startingLineup].reverse().find((entry) =>
+      entry.playerId === playerOffId || match.substitutions.some((sub) => sub.playerOnId === playerOffId && sub.slotId === entry.slotId),
+    )?.slotId;
+    if (!currentSlot) return 'The outgoing player is not in the current game lineup.';
+    const seconds = match.elapsedSeconds + (match.clockStartedAt
+      ? Math.max(0, Math.floor((Date.now() - new Date(match.clockStartedAt).getTime()) / 1000))
+      : 0);
+    const substitution: MatchSubstitution = {
+      id: `sub_${Date.now().toString(36)}`,
+      playerOffId, playerOffName: off.nickname || off.firstName || off.lastName,
+      playerOnId, playerOnName: on.nickname || on.firstName || on.lastName,
+      slotId: currentSlot, minute: Math.floor(seconds / 60), recordedAt: new Date().toISOString(),
+    };
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? { ...item, substitutions: [...item.substitutions, substitution] }
+        : item),
+    }));
+    return null;
+  };
+  const recordOpponentEvent = (matchId: string, type: 'shot' | 'goal') => {
+    const match = data.matches.find((item) => item.id === matchId);
+    if (!match) return;
+    const seconds = match.elapsedSeconds + (match.clockStartedAt
+      ? Math.max(0, Math.floor((Date.now() - new Date(match.clockStartedAt).getTime()) / 1000))
+      : 0);
+    const event: OpponentMatchEvent = {
+      id: `opp_${Date.now().toString(36)}`, type, minute: Math.floor(seconds / 60), recordedAt: new Date().toISOString(),
+    };
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? { ...item, opponentEvents: [...item.opponentEvents, event] }
+        : item),
+    }));
+  };
   const deleteMatch = (matchId: string) =>
     updateSquad((previous) => {
       const matches = previous.matches.filter((match) => match.id !== matchId);
@@ -1381,6 +1474,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       createMatch,
       selectMatch,
       updateMatch,
+      setMatchStatus,
+      startGame,
+      recordSubstitution,
+      recordOpponentEvent,
       deleteMatch,
       addGoal,
       deleteGoal,

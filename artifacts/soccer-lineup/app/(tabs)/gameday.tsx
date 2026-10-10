@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
@@ -76,6 +76,8 @@ export default function GameDayScreen() {
   const insets = useSafeAreaInsets();
   const {
     players,
+    assignments,
+    formation,
     ready,
     savedTeams,
     activeTeamId,
@@ -87,6 +89,10 @@ export default function GameDayScreen() {
     createMatch,
     selectMatch,
     updateMatch,
+    setMatchStatus,
+    startGame,
+    recordSubstitution,
+    recordOpponentEvent,
     deleteMatch,
     addGoal,
     deleteGoal,
@@ -98,12 +104,66 @@ export default function GameDayScreen() {
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
+  const [subOutId, setSubOutId] = useState<string | null>(null);
+  const [subInId, setSubInId] = useState<string | null>(null);
+  const [, setClockTick] = useState(0);
 
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeamName = activeRoster
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
+  const assignedSlots = formation.rows.flatMap((row) => row.slots);
+  const assignedPlayerIds = assignedSlots.flatMap((slot) => assignments[slot.id] ? [assignments[slot.id]!] : []);
+  const eligiblePlayers = activeMatch
+    ? players.filter((player) => !activeMatch.absentPlayerIds.includes(player.id))
+    : players;
+  useEffect(() => {
+    if (!activeMatch?.clockStartedAt) return;
+    const timer = setInterval(() => setClockTick((tick) => tick + 1), 1000);
+    return () => clearInterval(timer);
+  }, [activeMatch?.clockStartedAt]);
+  const matchSeconds = activeMatch
+    ? activeMatch.elapsedSeconds + (activeMatch.clockStartedAt
+      ? Math.max(0, Math.floor((Date.now() - new Date(activeMatch.clockStartedAt).getTime()) / 1000))
+      : 0)
+    : 0;
+  const currentMinute = Math.floor(matchSeconds / 60);
+  const onField = useMemo(() => {
+    if (!activeMatch) return [];
+    const slots = new Map(activeMatch.startingLineup.map((entry) => [entry.slotId, entry]));
+    for (const sub of activeMatch.substitutions) {
+      const current = slots.get(sub.slotId);
+      if (current?.playerId === sub.playerOffId) {
+        slots.set(sub.slotId, { ...current, playerId: sub.playerOnId, playerName: sub.playerOnName });
+      }
+    }
+    return [...slots.values()];
+  }, [activeMatch?.startingLineup, activeMatch?.substitutions]);
+  const playerMinutes = useMemo(() => {
+    if (!activeMatch) return new Map<string, number>();
+    const totals = new Map<string, number>();
+    const entered = new Map(activeMatch.startingLineup.map((entry) => [entry.playerId, 0]));
+    for (const sub of activeMatch.substitutions) {
+      const started = entered.get(sub.playerOffId);
+      if (started !== undefined) {
+        totals.set(sub.playerOffId, (totals.get(sub.playerOffId) ?? 0) + Math.max(0, sub.minute - started));
+        entered.delete(sub.playerOffId);
+      }
+      entered.set(sub.playerOnId, sub.minute);
+    }
+    for (const [playerId, started] of entered) {
+      totals.set(playerId, (totals.get(playerId) ?? 0) + Math.max(0, currentMinute - started));
+    }
+    return totals;
+  }, [activeMatch?.startingLineup, activeMatch?.substitutions, currentMinute]);
+  const matchParticipants = useMemo(() => {
+    if (!activeMatch) return [] as { id: string; name: string }[];
+    const names = new Map<string, string>();
+    for (const starter of activeMatch.startingLineup) names.set(starter.playerId, starter.playerName);
+    for (const sub of activeMatch.substitutions) names.set(sub.playerOnId, sub.playerOnName);
+    return [...names].map(([id, name]) => ({ id, name }));
+  }, [activeMatch?.startingLineup, activeMatch?.substitutions]);
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 102;
   const formationOptions = FORMATIONS.filter((formation) => !formation.legacy);
@@ -140,7 +200,7 @@ export default function GameDayScreen() {
     setView('match');
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds' | 'selectedStarterPlayerIds'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
   };
 
@@ -296,6 +356,157 @@ export default function GameDayScreen() {
                   </Pressable>
                 );
               })}
+            </View>
+
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Game lineup</Text>
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                {activeMatch.status === 'scheduled'
+                  ? 'Mark absences, then start from the current lineup. Changes are saved with this game.'
+                  : `${activeMatch.status === 'ended' ? 'Final' : activeMatch.status.replace('-', ' ')} · ${currentMinute} min`}
+              </Text>
+              {activeMatch.status === 'scheduled' ? (
+                <>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
+                  <View style={styles.rosterChips}>
+                    {players.map((player) => {
+                      const absent = activeMatch.absentPlayerIds.includes(player.id);
+                      const name = player.nickname || player.firstName || player.lastName || 'Player';
+                      return (
+                        <Pressable
+                          key={player.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: absent }}
+                          onPress={() => updateCurrentMatch({
+                            absentPlayerIds: absent
+                              ? activeMatch.absentPlayerIds.filter((id) => id !== player.id)
+                              : [...activeMatch.absentPlayerIds, player.id],
+                          })}
+                          style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
+                        >
+                          <Text style={[styles.rosterChipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
+                            {absent ? '× ' : ''}{name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground, marginTop: 10 }]}>Starting lineup</Text>
+                  <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                    Choose from the current pitch assignments. Players marked unavailable are excluded.
+                  </Text>
+                  <View style={styles.rosterChips}>
+                    {assignedSlots.map((slot) => {
+                      const playerId = assignments[slot.id];
+                      const player = players.find((candidate) => candidate.id === playerId);
+                      if (!player || activeMatch.absentPlayerIds.includes(player.id)) return null;
+                      const selectedIds = activeMatch.selectedStarterPlayerIds.length
+                        ? activeMatch.selectedStarterPlayerIds
+                        : assignedPlayerIds.filter((id) => !activeMatch.absentPlayerIds.includes(id));
+                      const selected = selectedIds.includes(player.id);
+                      const name = player.nickname || player.firstName || player.lastName || 'Player';
+                      return (
+                        <Pressable
+                          key={slot.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => {
+                            const next = selected
+                              ? selectedIds.filter((id) => id !== player.id)
+                              : [...selectedIds, player.id];
+                            updateCurrentMatch({ selectedStarterPlayerIds: next });
+                          }}
+                          style={[styles.rosterChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: colors.border }]}
+                        >
+                          <Text style={[styles.rosterChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            {selected ? '✓ ' : ''}{name} · {slot.code}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => startGame(activeMatch.id)}
+                    style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
+                    testID="gameday-start-game"
+                  >
+                    <Feather name="play" size={16} color={colors.primaryForeground} />
+                    <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start game</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <View style={styles.actionButtons}>
+                    {activeMatch.status === 'first-half' ? (
+                      <Pressable onPress={() => setMatchStatus(activeMatch.id, 'halftime')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Half time</Text>
+                      </Pressable>
+                    ) : null}
+                    {activeMatch.status === 'halftime' ? (
+                      <Pressable onPress={() => setMatchStatus(activeMatch.id, 'second-half')} style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+                        <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start second half</Text>
+                      </Pressable>
+                    ) : null}
+                    {activeMatch.status === 'second-half' ? (
+                      <Pressable onPress={() => setMatchStatus(activeMatch.id, 'ended')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>End game</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the field</Text>
+                  {onField.map((entry) => {
+                    const played = playerMinutes.get(entry.playerId) ?? 0;
+                    return (
+                      <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
+                        {entry.playerName} · {entry.positionCode} · {played} min
+                      </Text>
+                    );
+                  })}
+                  {activeMatch.status !== 'ended' ? (
+                    <>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Substitute</Text>
+                      <View style={styles.rosterChips}>
+                        {onField.map((entry) => (
+                          <Pressable key={`off-${entry.playerId}`} onPress={() => setSubOutId(entry.playerId)} style={[styles.rosterChip, { backgroundColor: subOutId === entry.playerId ? colors.primary : colors.background, borderColor: colors.border }]}>
+                            <Text style={[styles.rosterChipText, { color: subOutId === entry.playerId ? colors.primaryForeground : colors.foreground }]}>− {entry.playerName}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      <View style={styles.rosterChips}>
+                        {players.filter((player) => !onField.some((entry) => entry.playerId === player.id) && !activeMatch.absentPlayerIds.includes(player.id)).map((player) => (
+                          <Pressable key={`in-${player.id}`} onPress={() => setSubInId(player.id)} style={[styles.rosterChip, { backgroundColor: subInId === player.id ? colors.primary : colors.background, borderColor: colors.border }]}>
+                            <Text style={[styles.rosterChipText, { color: subInId === player.id ? colors.primaryForeground : colors.foreground }]}>+ {player.nickname || player.firstName || player.lastName}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                      {subOutId && subInId ? (
+                        <Pressable
+                          onPress={() => {
+                            recordSubstitution(activeMatch.id, subOutId, subInId);
+                            setSubOutId(null);
+                            setSubInId(null);
+                          }}
+                          style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 8 }]}
+                        >
+                          <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Record substitution at {currentMinute}′</Text>
+                        </Pressable>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {activeMatch.substitutions.map((sub) => (
+                    <Text key={sub.id} style={[styles.body, { color: colors.mutedForeground }]}>
+                      {sub.minute}′ · {sub.playerOffName} off, {sub.playerOnName} on
+                    </Text>
+                  ))}
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
+                  {matchParticipants.map((participant) => (
+                    <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
+                      {participant.name} · {playerMinutes.get(participant.id) ?? 0} min
+                    </Text>
+                  ))}
+                </>
+              )}
             </View>
 
             {view === 'match' ? (
@@ -470,6 +681,32 @@ export default function GameDayScreen() {
                 </Pressable>
               </>
             ) : (
+              <>
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent</Text>
+                <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                  {activeMatch.opponentEvents.filter((event) => event.type === 'shot').length} shots · {activeMatch.opponentEvents.filter((event) => event.type === 'goal').length} goals
+                </Text>
+                <View style={styles.actionButtons}>
+                  {(['shot', 'goal'] as const).map((type) => (
+                    <Pressable
+                      key={type}
+                      accessibilityRole="button"
+                      onPress={() => recordOpponentEvent(activeMatch.id, type)}
+                      style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID={`opponent-${type}`}
+                    >
+                      <Feather name={type === 'shot' ? 'target' : 'award'} size={16} color={colors.primary} />
+                      <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Opponent {type}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {activeMatch.opponentEvents.map((event) => (
+                  <Text key={event.id} style={[styles.body, { color: colors.mutedForeground }]}>
+                    {event.minute}′ · Opponent {event.type}
+                  </Text>
+                ))}
+              </View>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.statsHeader}>
                   <View style={styles.flex}>
@@ -648,6 +885,7 @@ export default function GameDayScreen() {
                   </View>
                 </View>
               </View>
+              </>
             )}
           </>
         ) : null}
@@ -657,7 +895,7 @@ export default function GameDayScreen() {
         <GoalEntryModal
           key={activeMatch.id}
           visible={goalModalVisible}
-          players={players}
+          players={eligiblePlayers}
           onClose={() => setGoalModalVisible(false)}
           onSave={(scorerId, assisterId, type, notes) => addGoal(activeMatch.id, scorerId, assisterId, type, notes)}
         />
@@ -667,7 +905,7 @@ export default function GameDayScreen() {
           key={`action-${activeMatch.id}-${actionType ?? 'closed'}`}
           visible={actionType !== null}
           actionType={actionType ?? 'good-pass'}
-          players={players}
+          players={eligiblePlayers}
           onClose={() => setActionType(null)}
           onSave={(input) => addMatchAction(activeMatch.id, input)}
         />

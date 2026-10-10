@@ -19,6 +19,33 @@ export const MATCH_ACTION_OPTIONS = [
 
 export type MatchActionType = (typeof MATCH_ACTION_OPTIONS)[number]['id'];
 
+export type MatchStatus = 'scheduled' | 'first-half' | 'halftime' | 'second-half' | 'ended';
+
+export interface MatchStarter {
+  playerId: string;
+  playerName: string;
+  slotId: string;
+  positionCode: string;
+}
+
+export interface MatchSubstitution {
+  id: string;
+  playerOffId: string;
+  playerOffName: string;
+  playerOnId: string;
+  playerOnName: string;
+  slotId: string;
+  minute: number;
+  recordedAt: string;
+}
+
+export interface OpponentMatchEvent {
+  id: string;
+  type: 'shot' | 'goal';
+  minute: number;
+  recordedAt: string;
+}
+
 export interface MatchGoal {
   id: string;
   scorerPlayerId: string | null;
@@ -58,6 +85,14 @@ export interface GameDayMatch {
   opponentRoster: string[];
   goals: MatchGoal[];
   actions: MatchAction[];
+  absentPlayerIds: string[];
+  selectedStarterPlayerIds: string[];
+  status: MatchStatus;
+  elapsedSeconds: number;
+  clockStartedAt: string | null;
+  startingLineup: MatchStarter[];
+  substitutions: MatchSubstitution[];
+  opponentEvents: OpponentMatchEvent[];
 }
 
 const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
@@ -91,6 +126,14 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     opponentRoster: [],
     goals: [],
     actions: [],
+    absentPlayerIds: [],
+    selectedStarterPlayerIds: [],
+    status: 'scheduled',
+    elapsedSeconds: 0,
+    clockStartedAt: null,
+    startingLineup: [],
+    substitutions: [],
+    opponentEvents: [],
   };
 }
 
@@ -180,6 +223,51 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const actions = Array.isArray(match.actions)
     ? match.actions.map(normalizeAction).filter((action): action is MatchAction => action !== null)
     : [];
+  const absentPlayerIds = Array.isArray(match.absentPlayerIds)
+    ? [...new Set(match.absentPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
+    : [];
+  const selectedStarterPlayerIds = Array.isArray(match.selectedStarterPlayerIds)
+    ? [...new Set(match.selectedStarterPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
+    : [];
+  const validStatuses = new Set<MatchStatus>(['scheduled', 'first-half', 'halftime', 'second-half', 'ended']);
+  const status = typeof match.status === 'string' && validStatuses.has(match.status as MatchStatus)
+    ? match.status as MatchStatus
+    : 'scheduled';
+  const startingLineup = Array.isArray(match.startingLineup)
+    ? match.startingLineup.filter((entry): entry is MatchStarter =>
+        !!entry && typeof entry.playerId === 'string' && typeof entry.slotId === 'string')
+      .map((entry) => ({
+        playerId: entry.playerId,
+        playerName: cleanText(entry.playerName, 72),
+        slotId: entry.slotId,
+        positionCode: cleanText(entry.positionCode, 8),
+      }))
+    : [];
+  const substitutions = Array.isArray(match.substitutions)
+    ? match.substitutions.filter((entry): entry is MatchSubstitution =>
+        !!entry && typeof entry.id === 'string' && typeof entry.playerOffId === 'string' &&
+        typeof entry.playerOnId === 'string' && typeof entry.slotId === 'string')
+      .map((entry) => ({
+        id: entry.id,
+        playerOffId: entry.playerOffId,
+        playerOffName: cleanText(entry.playerOffName, 72),
+        playerOnId: entry.playerOnId,
+        playerOnName: cleanText(entry.playerOnName, 72),
+        slotId: entry.slotId,
+        minute: Number.isFinite(entry.minute) ? Math.max(0, Math.floor(entry.minute)) : 0,
+        recordedAt: cleanText(entry.recordedAt, 40),
+      }))
+    : [];
+  const opponentEvents = Array.isArray(match.opponentEvents)
+    ? match.opponentEvents.filter((event): event is OpponentMatchEvent =>
+        !!event && typeof event.id === 'string' && (event.type === 'shot' || event.type === 'goal'))
+      .map((event) => ({
+        id: event.id,
+        type: event.type,
+        minute: Number.isFinite(event.minute) ? Math.max(0, Math.floor(event.minute)) : 0,
+        recordedAt: cleanText(event.recordedAt, 40),
+      }))
+    : [];
   const seenGoalIds = new Set<string>();
   const seenActionIds = new Set<string>();
 
@@ -208,6 +296,14 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       seenActionIds.add(action.id);
       return true;
     }),
+    absentPlayerIds,
+    selectedStarterPlayerIds,
+    status,
+    elapsedSeconds: Number.isFinite(match.elapsedSeconds) ? Math.max(0, Math.floor(match.elapsedSeconds!)) : 0,
+    clockStartedAt: typeof match.clockStartedAt === 'string' ? match.clockStartedAt : null,
+    startingLineup,
+    substitutions,
+    opponentEvents,
   };
 }
 
@@ -270,4 +366,25 @@ export function getNextGameNumber(
 export function normalizeActiveMatchId(matches: GameDayMatch[], value: unknown): string | null {
   if (typeof value === 'string' && matches.some((match) => match.id === value)) return value;
   return matches[0]?.id ?? null;
+}
+
+export function getMatchPlayerMinutes(match: GameDayMatch): Map<string, number> {
+  const totalSeconds = match.elapsedSeconds + (match.clockStartedAt
+    ? Math.max(0, Math.floor((Date.now() - new Date(match.clockStartedAt).getTime()) / 1000))
+    : 0);
+  const endMinute = Math.floor(totalSeconds / 60);
+  const totals = new Map<string, number>();
+  const entered = new Map(match.startingLineup.map((entry) => [entry.playerId, 0]));
+  for (const substitution of match.substitutions) {
+    const startedAt = entered.get(substitution.playerOffId);
+    if (startedAt !== undefined) {
+      totals.set(substitution.playerOffId, (totals.get(substitution.playerOffId) ?? 0) + Math.max(0, substitution.minute - startedAt));
+      entered.delete(substitution.playerOffId);
+    }
+    entered.set(substitution.playerOnId, substitution.minute);
+  }
+  for (const [playerId, startedAt] of entered) {
+    totals.set(playerId, (totals.get(playerId) ?? 0) + Math.max(0, endMinute - startedAt));
+  }
+  return totals;
 }
