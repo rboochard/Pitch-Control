@@ -405,11 +405,11 @@ export default function GameDayScreen() {
                     stopMatchClock(activeMatch.id, 'goal');
                     setGoalModalVisible(true);
                   }}
-                  style={[styles.trackingButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID="gameday-log-goal"
                 >
-                  <Feather name="plus" size={17} color={colors.primaryForeground} />
-                  <Text style={[styles.trackingButtonText, { color: colors.primaryForeground }]}>Goal</Text>
+                  <Feather name="plus" size={17} color={colors.primary} />
+                  <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Goal</Text>
                 </Pressable>
                 {MATCH_ACTION_OPTIONS.map((option) => (
                   <Pressable
