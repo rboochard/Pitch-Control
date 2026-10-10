@@ -19,12 +19,18 @@ import {
   type RestartType,
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
+import { POSITION_GROUPS } from '@/data/squad';
+import type { MatchStarter } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
+
+type PlayerSort = 'name-asc' | 'name-desc' | 'number' | 'position';
+type PlayerView = 'list' | 'formation';
 
 interface MatchActionModalProps {
   visible: boolean;
   actionType: MatchActionType;
   players: Player[];
+  onFieldPlayers?: MatchStarter[];
   opponentPlayers?: string[];
   clubId?: string | null;
   ageGroup?: TacticalAgeGroup | null;
@@ -43,6 +49,7 @@ export function MatchActionModal({
   visible,
   actionType,
   players,
+  onFieldPlayers = [],
   opponentPlayers = [],
   clubId = null,
   ageGroup = null,
@@ -67,6 +74,8 @@ export function MatchActionModal({
   const [diving, setDiving] = useState(false);
   const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
+  const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
+  const [playerView, setPlayerView] = useState<PlayerView>('list');
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Log event';
 
   useEffect(() => {
@@ -89,39 +98,161 @@ export function MatchActionModal({
     }
   }, [visible, actionType, initialPlayerId]);
 
+  const playerName = (player: Player) =>
+    player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
+  const compareByName = (a: Player, b: Player) => playerName(a).localeCompare(playerName(b));
+  const sortedPlayers = [...players].sort((a, b) => {
+    if (playerSort === 'name-desc') return compareByName(b, a);
+    if (playerSort === 'number') {
+      const aNumber = Number.parseInt(a.jerseyNumber, 10);
+      const bNumber = Number.parseInt(b.jerseyNumber, 10);
+      const numberOrder = (Number.isFinite(aNumber) ? aNumber : Number.MAX_SAFE_INTEGER) -
+        (Number.isFinite(bNumber) ? bNumber : Number.MAX_SAFE_INTEGER);
+      return numberOrder || compareByName(a, b);
+    }
+    if (playerSort === 'position') {
+      const order = new Map(onFieldPlayers.map((starter, index) => [starter.playerId, index]));
+      return (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER) ||
+        compareByName(a, b);
+    }
+    return compareByName(a, b);
+  });
+  const onFieldIds = new Set(onFieldPlayers.map((starter) => starter.playerId));
+  const formationGroups = [
+    ...POSITION_GROUPS.filter((group) => group.id !== 'goalkeeper').slice().reverse(),
+    ...POSITION_GROUPS.filter((group) => group.id === 'goalkeeper'),
+  ];
   const choices = (
     selectedId: string | null,
     onSelect: (id: string) => void,
     excludeId: string | null = null,
   ) => (
-    <View style={styles.playerOptions}>
-      {players.filter((player) => player.id !== excludeId).map((player) => {
-        const selected = selectedId === player.id;
-        return (
-          <Pressable
-            key={player.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => {
-              onSelect(player.id);
-              setIssue(null);
-            }}
-            style={[
-              styles.playerOption,
-              {
-                backgroundColor: selected ? colors.primary : colors.card,
-                borderColor: selected ? colors.primary : colors.border,
-              },
-            ]}
-          >
-            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-              {playerLabel(player)}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View>
+      <View style={styles.pickerToolbar}>
+        {(['list', 'formation'] as const).map((view) => {
+          const selected = playerView === view;
+          return (
+            <Pressable
+              key={view}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => setPlayerView(view)}
+              style={[styles.pickerMode, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}
+            >
+              <Text style={[styles.pickerModeText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                {view === 'list' ? 'List' : 'Formation'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {playerView === 'list' ? (
+        <>
+          <View style={styles.pickerSortRow}>
+            {([
+              ['name-asc', 'A–Z'],
+              ['name-desc', 'Z–A'],
+              ['number', '#'],
+              ['position', 'Position'],
+            ] as [PlayerSort, string][]).map(([sort, label]) => {
+              const selected = playerSort === sort;
+              return (
+                <Pressable
+                  key={sort}
+                  accessibilityRole="button"
+                  accessibilityLabel={sort === 'number' ? 'Sort by jersey number' : `Sort ${label}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => setPlayerSort(sort)}
+                  style={[styles.sortOption, { backgroundColor: selected ? colors.secondary : 'transparent', borderColor: selected ? colors.primary : colors.border }]}
+                >
+                  <Text style={[styles.sortOptionText, { color: selected ? colors.primary : colors.foreground }]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.playerOptions}>
+            {sortedPlayers.filter((player) => player.id !== excludeId).map((player) => {
+              const selected = selectedId === player.id;
+              return (
+                <Pressable
+                  key={player.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={playerLabel(player)}
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    onSelect(player.id);
+                    setIssue(null);
+                  }}
+                  style={[
+                    styles.playerOption,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.card,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text numberOfLines={2} style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                    {playerLabel(player)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : (
+        <>
+          {formationGroups.map((group) => {
+            const groupPlayers = onFieldPlayers
+              .filter((starter) => (group.codes as string[]).includes(starter.positionCode))
+              .map((starter) => players.find((player) => player.id === starter.playerId))
+              .filter((player): player is Player => !!player && player.id !== excludeId);
+            if (!groupPlayers.length) return null;
+            return (
+              <View key={group.id} style={[styles.formationGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>{group.label}</Text>
+                <View style={styles.playerOptions}>
+                  {groupPlayers.map((player) => renderPlayerButton(player, selectedId, onSelect))}
+                </View>
+              </View>
+            );
+          })}
+          {sortedPlayers.some((player) => !onFieldIds.has(player.id) && player.id !== excludeId) ? (
+            <View style={[styles.formationGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>Bench</Text>
+              <View style={styles.playerOptions}>
+                {sortedPlayers.filter((player) => !onFieldIds.has(player.id) && player.id !== excludeId)
+                  .map((player) => renderPlayerButton(player, selectedId, onSelect))}
+              </View>
+            </View>
+          ) : null}
+          {!onFieldPlayers.length ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>Set a starting lineup for this match to see player positions here.</Text>
+          ) : null}
+        </>
+      )}
     </View>
   );
+
+  function renderPlayerButton(player: Player, selectedId: string | null, onSelect: (id: string) => void) {
+    const selected = selectedId === player.id;
+    return (
+      <Pressable
+        key={player.id}
+        accessibilityRole="button"
+        accessibilityLabel={playerLabel(player)}
+        accessibilityState={{ selected }}
+        onPress={() => { onSelect(player.id); setIssue(null); }}
+        style={[styles.playerOption, {
+          backgroundColor: selected ? colors.primary : colors.card,
+          borderColor: selected ? colors.primary : colors.border,
+        }]}
+      >
+        <Text numberOfLines={2} style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+          {playerLabel(player)}
+        </Text>
+      </Pressable>
+    );
+  }
 
   const save = () => {
     if (actionType === 'good-pass') {
@@ -501,10 +632,18 @@ const styles = StyleSheet.create({
   foulOptionList: { paddingLeft: 12, gap: 6 },
   foulOption: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
   infractionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pickerToolbar: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  pickerMode: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  pickerModeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  pickerSortRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
+  sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  formationGroup: { borderWidth: 1, borderRadius: 12, padding: 8, marginBottom: 8, gap: 5 },
+  formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
+  playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  playerOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
-  playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  playerOption: { width: '48%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 10, borderWidth: 1 },
+  playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

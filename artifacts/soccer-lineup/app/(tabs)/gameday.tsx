@@ -1555,6 +1555,7 @@ export default function GameDayScreen() {
           visible={actionType !== null}
           actionType={actionType ?? 'good-pass'}
           players={eligiblePlayers}
+          onFieldPlayers={getMatchOnField(activeMatch)}
           opponentPlayers={activeMatch.opponentRoster}
           clubId={activeRoster?.clubId}
           ageGroup={activeRoster?.ageGroup}
