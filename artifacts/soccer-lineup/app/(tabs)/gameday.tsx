@@ -925,7 +925,7 @@ export default function GameDayScreen() {
                       setMatchDetailsExpanded(!match.opponentName.trim());
                       scrollRef.current?.scrollTo({ y: 0, animated: false });
                     }}
-                    style={[styles.matchOption, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}
+                    style={[styles.matchOption, { backgroundColor: selected ? colors.primarySoft : colors.card, borderColor: selected ? colors.primary : colors.border }]}
                     testID={`gameday-match-${match.id}`}
                   >
                     <View style={styles.flex}>

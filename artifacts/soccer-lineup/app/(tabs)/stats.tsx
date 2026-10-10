@@ -242,7 +242,7 @@ export default function PlayerStatsScreen() {
                             </Text>
                           ) : null}
                         </View>
-                        <View style={[styles.totalBadge, { backgroundColor: colors.secondary }]}>
+                        <View style={[styles.totalBadge, { backgroundColor: colors.primarySoft }]}>
                           <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>TOTAL</Text>
                           <Text style={[styles.totalNumber, { color: colors.primary }]}>
                             {selectedPlayer.rosters.length} {selectedPlayer.rosters.length === 1 ? 'roster' : 'rosters'}

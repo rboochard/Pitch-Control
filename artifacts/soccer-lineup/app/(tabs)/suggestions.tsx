@@ -107,7 +107,7 @@ export default function SuggestionsScreen() {
               style={[
                 styles.controlButton,
                 {
-                  backgroundColor: selected ? colors.secondary : colors.card,
+                  backgroundColor: selected ? colors.primarySoft : colors.card,
                   borderColor: selected ? colors.primary : colors.border,
                 },
               ]}

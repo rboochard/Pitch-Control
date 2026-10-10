@@ -49,7 +49,7 @@ export function LineupDisplayControls({ initiallyOpen = false }: { initiallyOpen
              onPress={() => setLineupDisplay({ ...lineupDisplay, markerShape: option.id })}
              testID={`lineup-marker-${option.id}`}
              style={[styles.shapeOption, {
-               backgroundColor: selected ? colors.secondary : colors.background,
+                backgroundColor: selected ? colors.primarySoft : colors.background,
                borderColor: selected ? colors.primary : colors.border,
              }]}>
              <PlayerMarker shape={option.id} color={kit.outfield} number="7" size={27} />

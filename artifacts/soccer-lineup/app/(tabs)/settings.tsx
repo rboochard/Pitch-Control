@@ -292,7 +292,7 @@ export default function SettingsScreen() {
                   style={[
                     styles.themeOption,
                     {
-                      backgroundColor: selected ? colors.secondary : colors.background,
+                      backgroundColor: selected ? colors.primarySoft : colors.background,
                       borderColor: selected ? colors.primary : colors.border,
                     },
                   ]}
