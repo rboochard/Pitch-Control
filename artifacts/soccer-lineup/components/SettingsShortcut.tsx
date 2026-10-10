@@ -46,5 +46,5 @@ export function SettingsBackButton({ returnTo }: { returnTo?: string }) {
 }
 
 const styles = StyleSheet.create({
-  button: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  button: { width: 40, height: 40, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center' },
 });
