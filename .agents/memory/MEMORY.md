@@ -9,3 +9,4 @@
 - [Lineup presentation](lineup-presentation.md) — player labels, theme-matched status/Auto-fill colors, no full-lineup banner, and selectable roster rating colors.
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
 - [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.
+- [Match event entry](match-event-entry.md) — shots, fouls/cards, and interceptions choose a side; pass, tackle, and keeper-save stats remain ours-only.

@@ -23,6 +23,8 @@ import {
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
   type ClockPauseReason,
+  type CardType,
+  type FoulInfractionType,
   type GameDayMatch,
   type GoalType,
   type MatchActionType,
@@ -95,9 +97,17 @@ export default function GameDayScreen() {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [goalRecordedAt, setGoalRecordedAt] = useState<string | null>(null);
   const [goalScorerDefaultId, setGoalScorerDefaultId] = useState<string | null>(null);
-  const [goalSidePromptVisible, setGoalSidePromptVisible] = useState(false);
-  const [pendingManualGoal, setPendingManualGoal] = useState<{ recordedAt: string; minute: number } | null>(null);
   const [lastShotPlayerId, setLastShotPlayerId] = useState<string | null>(null);
+  const [teamChoiceVisible, setTeamChoiceVisible] = useState(false);
+  const [pendingSharedAction, setPendingSharedAction] = useState<{
+    type: 'shot' | 'foul' | 'interception';
+    recordedAt: string;
+    minute: number;
+  } | null>(null);
+  const [opponentActionVisible, setOpponentActionVisible] = useState(false);
+  const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
+  const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
+  const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
   const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string; recordedAt: string; minute: number } | null>(null);
   const [pendingTeamShot, setPendingTeamShot] = useState<{ playerId: string; notes: string; recordedAt: string } | null>(null);
@@ -130,35 +140,58 @@ export default function GameDayScreen() {
       : 0;
     return { recordedAt, minute };
   };
-  const logOpponentShot = () => {
+  const beginSharedAction = (type: 'shot' | 'foul' | 'interception') => {
     if (!activeMatch) return;
     const moment = captureEventMoment();
-    const eventId = recordOpponentEvent(activeMatch.id, 'shot', moment.recordedAt, moment.minute);
-    if (eventId) {
-      setPendingShot({ matchId: activeMatch.id, eventId, recordedAt: moment.recordedAt, minute: moment.minute });
-      setShotPromptVisible(true);
-    }
+    setPendingSharedAction({ type, ...moment });
+    setTeamChoiceVisible(true);
   };
-  const beginGenericGoal = () => {
-    if (!activeMatch) return;
-    const moment = captureEventMoment();
-    stopMatchClock(activeMatch.id, 'goal');
-    setPendingManualGoal(moment);
-    setGoalSidePromptVisible(true);
-  };
-  const continueGenericGoal = (side: 'us' | 'them') => {
-    if (!activeMatch || !pendingManualGoal) return;
-    setGoalSidePromptVisible(false);
-    if (side === 'them') {
-      recordOpponentEvent(activeMatch.id, 'goal', pendingManualGoal.recordedAt, pendingManualGoal.minute);
-      setPendingManualGoal(null);
-      setLastShotPlayerId(null);
+  const chooseSharedActionTeam = (side: 'us' | 'them') => {
+    if (!activeMatch || !pendingSharedAction) return;
+    setTeamChoiceVisible(false);
+    if (side === 'us') {
+      setActionRecordedAt(pendingSharedAction.recordedAt);
+      setActionType(pendingSharedAction.type);
+      setPendingSharedAction(null);
       return;
     }
-    setGoalRecordedAt(pendingManualGoal.recordedAt);
-    setGoalScorerDefaultId(lastShotPlayerId);
-    setPendingManualGoal(null);
-    setGoalModalVisible(true);
+    setOpponentActionPlayer(null);
+    setOpponentInfraction(null);
+    setOpponentCard(null);
+    setOpponentActionVisible(true);
+  };
+  const saveOpponentAction = () => {
+    if (!activeMatch || !pendingSharedAction) return;
+    const details = {
+      playerName: opponentActionPlayer,
+      infractionType: pendingSharedAction.type === 'foul' ? opponentInfraction : null,
+      card: pendingSharedAction.type === 'foul' ? opponentCard : null,
+    };
+    if (pendingSharedAction.type === 'foul' && !opponentInfraction) return;
+    if (pendingSharedAction.type === 'shot') {
+      const eventId = recordOpponentEvent(
+        activeMatch.id, 'shot', pendingSharedAction.recordedAt, pendingSharedAction.minute, details,
+      );
+      if (eventId) {
+        setPendingShot({
+          matchId: activeMatch.id,
+          eventId,
+          recordedAt: pendingSharedAction.recordedAt,
+          minute: pendingSharedAction.minute,
+        });
+        setShotPromptVisible(true);
+      }
+    } else {
+      recordOpponentEvent(
+        activeMatch.id,
+        pendingSharedAction.type,
+        pendingSharedAction.recordedAt,
+        pendingSharedAction.minute,
+        details,
+      );
+    }
+    setOpponentActionVisible(false);
+    setPendingSharedAction(null);
   };
   useEffect(() => {
     setDateDraft(activeMatch ? formatIsoDate(activeMatch.date, dateFormat) : '');
@@ -236,9 +269,17 @@ export default function GameDayScreen() {
         eventId: event.id,
         opponentType: event.type,
         title: `Opponent ${event.type}`,
-        detail: event.type === 'shot'
-          ? `${event.minute}′ · ${event.onTarget === true ? 'On target' : event.onTarget === false ? 'Off target' : 'Target not recorded'}`
-          : `${event.minute}′`,
+        detail: [
+          `${event.minute}′`,
+          event.playerName ?? '',
+          event.type === 'shot'
+            ? event.onTarget === true ? 'On target' : event.onTarget === false ? 'Off target' : 'Target not recorded'
+            : '',
+          event.type === 'foul'
+            ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === event.infractionType)?.label ?? ''
+            : '',
+          event.card ? `${event.card === 'yellow' ? 'Yellow' : 'Red'} card` : '',
+        ].filter(Boolean).join(' · '),
         recordedAt: event.recordedAt,
       })),
       ...activeMatch.goals.map((goal) => ({
@@ -391,7 +432,7 @@ export default function GameDayScreen() {
     );
   };
 
-  const removeOpponentEvent = (eventId: string, type: 'shot' | 'goal') => {
+  const removeOpponentEvent = (eventId: string, type: GameDayMatch['opponentEvents'][number]['type']) => {
     if (!activeMatch) return;
     confirmAction(
       `Delete opponent ${type}?`,
@@ -531,41 +572,31 @@ export default function GameDayScreen() {
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={beginGenericGoal}
-                style={[styles.trackingButton, styles.goalTrackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="gameday-add-goal"
-              >
-                <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
-                <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Goal</Text>
-              </Pressable>
-              <View style={styles.sideGroups}>
-                <View style={[styles.sideGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>THEM</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={logOpponentShot}
-                    style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                    testID="opponent-shot"
-                  >
-                    <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
-                    <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Shot</Text>
-                  </Pressable>
-                </View>
-                <View style={[styles.sideGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>US</Text>
-                  <View style={styles.sideButtons}>
-                    <Pressable accessibilityRole="button" onPress={() => { setActionRecordedAt(captureEventMoment().recordedAt); setActionType('shot'); }} style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="gameday-add-shot">
-                      <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} /><Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Shot</Text>
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                Choose a side for shots, fouls, and interceptions.
+              </Text>
+              <View style={styles.sideButtons}>
+                {MATCH_ACTION_OPTIONS.filter((option) => option.id !== 'good-save').map((option) => {
+                  const asksTeam = ['shot', 'foul', 'interception'].includes(option.id);
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
+                        else {
+                          setActionRecordedAt(captureEventMoment().recordedAt);
+                          setActionType(option.id);
+                        }
+                      }}
+                      style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID={`gameday-add-${option.id}`}
+                    >
+                      {option.id === 'shot' ? <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} /> : null}
+                      <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
                     </Pressable>
-                    {MATCH_ACTION_OPTIONS.filter((option) => !['shot', 'good-save'].includes(option.id)).map((option) => (
-                      <Pressable key={option.id} accessibilityRole="button" onPress={() => { setActionRecordedAt(captureEventMoment().recordedAt); setActionType(option.id); }} style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID={`gameday-add-${option.id}`}>
-                        <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
+                  );
+                })}
               </View>
             </View>
             {eventLogSection}
@@ -1187,16 +1218,18 @@ export default function GameDayScreen() {
         />
       ) : null}
       <Modal
-        visible={goalSidePromptVisible}
+        visible={teamChoiceVisible}
         transparent
         animationType="slide"
-        onRequestClose={() => setGoalSidePromptVisible(false)}
+        onRequestClose={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Who scored?</Text>
-              <Pressable accessibilityLabel="Close team selection" onPress={() => setGoalSidePromptVisible(false)} hitSlop={8}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                {pendingSharedAction?.type === 'shot' ? 'Which team took the shot?' : 'Which team made this play?'}
+              </Text>
+              <Pressable accessibilityLabel="Close team selection" onPress={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
                 <Feather name="x" size={20} color={colors.mutedForeground} />
               </Pressable>
             </View>
@@ -1208,14 +1241,118 @@ export default function GameDayScreen() {
                 <Pressable
                   key={value}
                   accessibilityRole="button"
-                  onPress={() => continueGenericGoal(value)}
+                  onPress={() => chooseSharedActionTeam(value)}
                   style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID={`gameday-goal-side-${value}`}
+                  testID={`gameday-action-team-${value}`}
                 >
                   <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
                 </Pressable>
               ))}
             </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={opponentActionVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => { setOpponentActionVisible(false); setPendingSharedAction(null); }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                Opponent {pendingSharedAction?.type ?? 'event'}
+              </Text>
+              <Pressable accessibilityLabel="Close opponent event" onPress={() => { setOpponentActionVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <ScrollView style={styles.opponentActionScroll} contentContainerStyle={styles.opponentActionContent}>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Player (optional)</Text>
+              <View style={styles.sideButtons}>
+                {[null, ...(activeMatch?.opponentRoster ?? [])].map((name, index) => {
+                  const selected = opponentActionPlayer === name;
+                  return (
+                    <Pressable
+                      key={name ?? `unknown-${index}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setOpponentActionPlayer(name)}
+                      style={[styles.trackingButton, {
+                        backgroundColor: selected ? colors.primary : colors.secondary,
+                        borderColor: selected ? colors.primary : colors.border,
+                      }]}
+                    >
+                      <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                        {name ?? 'Unknown'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {pendingSharedAction?.type === 'foul' ? (
+                <>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or infraction</Text>
+                  <View style={styles.sideButtons}>
+                    {FOUL_INFRACTION_OPTIONS.map((option) => {
+                      const selected = opponentInfraction === option.id;
+                      return (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => setOpponentInfraction(option.id)}
+                          style={[styles.trackingButton, {
+                            backgroundColor: selected ? colors.primary : colors.secondary,
+                            borderColor: selected ? colors.primary : colors.border,
+                          }]}
+                        >
+                          <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            {option.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Card</Text>
+                  <View style={styles.sideButtons}>
+                    {[
+                      { value: null, label: 'No card' },
+                      { value: 'yellow' as const, label: 'Yellow' },
+                      { value: 'red' as const, label: 'Red' },
+                    ].map(({ value, label }) => {
+                      const selected = opponentCard === value;
+                      return (
+                        <Pressable
+                          key={label}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => setOpponentCard(value)}
+                          style={[styles.trackingButton, {
+                            backgroundColor: selected ? colors.primary : colors.secondary,
+                            borderColor: selected ? colors.primary : colors.border,
+                          }]}
+                        >
+                          <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                disabled={pendingSharedAction?.type === 'foul' && !opponentInfraction}
+                onPress={saveOpponentAction}
+                style={[styles.primaryButton, {
+                  backgroundColor: colors.primary,
+                  opacity: pendingSharedAction?.type === 'foul' && !opponentInfraction ? 0.5 : 1,
+                }]}
+              >
+                <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Save event</Text>
+              </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1267,12 +1404,11 @@ const styles = StyleSheet.create({
   scoreTeamName: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   scoreNumber: { fontSize: 30, lineHeight: 36, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreDivider: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
-  sideGroups: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
-  sideGroup: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 13, padding: 8, gap: 7 },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  goalTrackingButton: { width: '100%' },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  opponentActionScroll: { maxHeight: 460, marginTop: 12 },
+  opponentActionContent: { gap: 10, paddingBottom: 8 },
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   matchSheet: { maxHeight: '78%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 18 },

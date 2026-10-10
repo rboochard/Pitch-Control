@@ -171,7 +171,13 @@ interface SquadContextValue extends SquadData {
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
   resumeMatchClock: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
-  recordOpponentEvent: (matchId: string, type: 'shot' | 'goal', recordedAt?: string, minute?: number) => string | null;
+  recordOpponentEvent: (
+    matchId: string,
+    type: OpponentMatchEvent['type'],
+    recordedAt?: string,
+    minute?: number,
+    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card'>>,
+  ) => string | null;
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
   deleteMatch: (matchId: string) => void;
@@ -1331,7 +1337,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return null;
   };
-  const recordOpponentEvent = (matchId: string, type: 'shot' | 'goal', recordedAt = new Date().toISOString(), minute?: number) => {
+  const recordOpponentEvent = (
+    matchId: string,
+    type: OpponentMatchEvent['type'],
+    recordedAt = new Date().toISOString(),
+    minute?: number,
+    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card'>> = {},
+  ) => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return null;
     const now = new Date(recordedAt);
@@ -1339,7 +1351,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const seconds = getMatchElapsedSeconds(match, now.getTime());
     const eventId = `opp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     const event: OpponentMatchEvent = {
-      id: eventId, type, minute: minute ?? Math.floor(seconds / 60), recordedAt: now.toISOString(), onTarget: null,
+      id: eventId,
+      type,
+      minute: minute ?? Math.floor(seconds / 60),
+      recordedAt: now.toISOString(),
+      onTarget: null,
+      playerName: details.playerName ?? null,
+      infractionType: details.infractionType ?? null,
+      card: details.card ?? null,
     };
     updateSquad((previous) => ({
       ...previous,

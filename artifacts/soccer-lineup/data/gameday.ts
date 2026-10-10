@@ -72,10 +72,13 @@ export interface MatchSubstitution {
 
 export interface OpponentMatchEvent {
   id: string;
-  type: 'shot' | 'goal';
+  type: 'shot' | 'goal' | 'foul' | 'interception';
   minute: number;
   recordedAt: string;
   onTarget: boolean | null;
+  playerName: string | null;
+  infractionType: FoulInfractionType | null;
+  card: CardType | null;
 }
 
 export interface MatchGoal {
@@ -457,13 +460,19 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const opponentEvents = Array.isArray(match.opponentEvents)
     ? match.opponentEvents.filter((event): event is OpponentMatchEvent =>
         !!event && typeof event.id === 'string' && !!event.id &&
-        (event.type === 'shot' || event.type === 'goal') && Number.isFinite(event.minute))
+        ['shot', 'goal', 'foul', 'interception'].includes(event.type) && Number.isFinite(event.minute))
       .map((event) => ({
         id: event.id,
         type: event.type,
         minute: Math.max(0, Math.floor(event.minute)),
         recordedAt: cleanText(event.recordedAt, 40),
         onTarget: event.type === 'shot' && typeof event.onTarget === 'boolean' ? event.onTarget : null,
+        playerName: cleanText(event.playerName, 72) || null,
+        infractionType: event.type === 'foul' &&
+          FOUL_INFRACTION_OPTIONS.some(({ id }) => id === event.infractionType)
+          ? event.infractionType
+          : null,
+        card: event.card === 'yellow' || event.card === 'red' ? event.card : null,
       }))
       .filter((event, index, events) =>
         events.findIndex((candidate) => candidate.id === event.id) === index)
