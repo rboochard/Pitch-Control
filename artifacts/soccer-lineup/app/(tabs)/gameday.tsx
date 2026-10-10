@@ -19,15 +19,15 @@ import {
   getMatchOnField,
   getMatchPlayerMinutes,
   CLOCK_PAUSE_REASONS,
+  FOUL_CATEGORY_OPTIONS,
   FOUL_INFRACTION_OPTIONS,
-  FOUL_SUBMENU_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
   RESTART_OPTIONS,
   type ClockPauseReason,
   type CardType,
   type FoulInfractionType,
-  type FoulSubmenuType,
+  type FoulCategoryType,
   type GameDayMatch,
   type GoalType,
   type MatchActionType,
@@ -111,7 +111,7 @@ export default function GameDayScreen() {
   const [opponentActionVisible, setOpponentActionVisible] = useState(false);
   const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
   const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
-  const [opponentInfractionMenu, setOpponentInfractionMenu] = useState<FoulSubmenuType | null>(null);
+  const [expandedOpponentFoulCategory, setExpandedOpponentFoulCategory] = useState<FoulCategoryType | null>(null);
   const [opponentInfractionNotes, setOpponentInfractionNotes] = useState('');
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [foulVictimPlayerId, setFoulVictimPlayerId] = useState<string | null>(null);
@@ -167,7 +167,7 @@ export default function GameDayScreen() {
     }
     setOpponentActionPlayer(null);
     setOpponentInfraction(null);
-    setOpponentInfractionMenu(null);
+    setExpandedOpponentFoulCategory(null);
     setOpponentInfractionNotes('');
     setOpponentCard(null);
     setFoulVictimPlayerId(null);
@@ -1357,79 +1357,61 @@ export default function GameDayScreen() {
               {pendingSharedAction?.type === 'foul' ? (
                 <>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or infraction</Text>
-                  <View style={styles.infractionPicker}>
-                    <View style={styles.infractionOtherColumn}>
-                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>{opponentInfractionMenu ? 'CHOOSE TYPE' : 'MORE OPTIONS'}</Text>
-                      {opponentInfractionMenu ? (
-                        <>
+                  <View style={styles.foulCategoryList}>
+                    {FOUL_CATEGORY_OPTIONS.map((category) => {
+                      const expanded = expandedOpponentFoulCategory === category.id;
+                      const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
+                      return (
+                        <View key={category.id} style={styles.foulCategorySection}>
                           <Pressable
                             accessibilityRole="button"
-                            onPress={() => setOpponentInfractionMenu(null)}
-                            style={[styles.trackingButton, styles.infractionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                            accessibilityState={{ expanded }}
+                            onPress={() => setExpandedOpponentFoulCategory(expanded ? null : category.id)}
+                            style={[styles.foulCategoryHeader, { backgroundColor: expanded ? colors.primary : colors.secondary, borderColor: expanded ? colors.primary : colors.border }]}
                           >
-                            <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>‹ Back</Text>
+                            <View style={styles.foulCategoryCopy}>
+                              <Text style={[styles.foulCategoryTitle, { color: expanded ? colors.primaryForeground : colors.foreground }]}>{category.label}</Text>
+                              <Text style={[styles.foulCategoryDescription, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}>{category.description} · {options.length}</Text>
+                            </View>
+                            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? colors.primaryForeground : colors.mutedForeground} />
                           </Pressable>
-                          {FOUL_INFRACTION_OPTIONS.filter((option) => option.submenu === opponentInfractionMenu).map((option) => {
-                            const selected = opponentInfraction === option.id;
-                            return (
-                              <Pressable
-                                key={option.id}
-                                accessibilityRole="button"
-                                accessibilityHint={option.description}
-                                accessibilityState={{ selected }}
-                                onPress={() => setOpponentInfraction(option.id)}
-                                style={[styles.trackingButton, styles.infractionButton, {
-                                  backgroundColor: selected ? colors.primary : colors.secondary,
-                                  borderColor: selected ? colors.primary : colors.border,
-                                }]}
-                              >
-                                <Text numberOfLines={2} style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                                  {option.label}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </>
-                      ) : FOUL_SUBMENU_OPTIONS.map((option) => (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: opponentInfractionMenu === option.id }}
-                          onPress={() => setOpponentInfractionMenu(option.id)}
-                          style={[styles.trackingButton, styles.infractionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                        >
-                          <Text numberOfLines={2} style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label} ›</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <View style={styles.infractionCommonColumn}>
-                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>QUICK PICKS</Text>
-                      <View style={styles.infractionCommonGrid}>
-                        {FOUL_INFRACTION_OPTIONS.filter((option) => option.common).map((option) => {
-                          const selected = opponentInfraction === option.id;
-                          return (
-                            <Pressable
-                              key={option.id}
-                              accessibilityRole="button"
-                              accessibilityHint={option.description}
-                              accessibilityState={{ selected }}
-                              onPress={() => {
-                                setOpponentInfractionMenu(null);
-                                setOpponentInfraction(option.id);
-                              }}
-                              style={[styles.trackingButton, styles.infractionButton, styles.infractionCommonButton, {
-                                backgroundColor: selected ? colors.primary : colors.secondary,
-                                borderColor: selected ? colors.primary : colors.border,
-                              }]}
-                            >
-                              <Text numberOfLines={2} style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                                {option.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
+                          {expanded ? (
+                            <View style={styles.foulOptionList}>
+                              {options.map((option) => {
+                                const selected = opponentInfraction === option.id;
+                                return (
+                                  <Pressable
+                                    key={option.id}
+                                    accessibilityRole="button"
+                                    accessibilityHint={option.description}
+                                    accessibilityState={{ selected }}
+                                    onPress={() => setOpponentInfraction(option.id)}
+                                    style={[styles.foulOption, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                                  >
+                                    <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                                  </Pressable>
+                                );
+                              })}
+                            </View>
+                          ) : null}
+                        </View>
+                      );
+                    })}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: opponentInfraction === 'other' }}
+                      onPress={() => {
+                        setExpandedOpponentFoulCategory(null);
+                        setOpponentInfraction('other');
+                      }}
+                      style={[styles.foulCategoryHeader, { backgroundColor: opponentInfraction === 'other' ? colors.primary : colors.secondary, borderColor: opponentInfraction === 'other' ? colors.primary : colors.border }]}
+                    >
+                      <View style={styles.foulCategoryCopy}>
+                        <Text style={[styles.foulCategoryTitle, { color: opponentInfraction === 'other' ? colors.primaryForeground : colors.foreground }]}>Other</Text>
+                        <Text style={[styles.foulCategoryDescription, { color: opponentInfraction === 'other' ? colors.primaryForeground : colors.mutedForeground }]}>Describe an unlisted foul or infraction</Text>
                       </View>
-                    </View>
+                      <Feather name="edit-3" size={17} color={opponentInfraction === 'other' ? colors.primaryForeground : colors.mutedForeground} />
+                    </Pressable>
                   </View>
                   {opponentInfraction === 'other' ? (
                     <>
@@ -1611,13 +1593,14 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 30, lineHeight: 36, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreDivider: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  infractionPicker: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  infractionOtherColumn: { flex: 1, gap: 6 },
-  infractionCommonColumn: { flex: 2, gap: 6 },
-  infractionCommonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  infractionGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginBottom: 2 },
-  infractionButton: { flexGrow: 0, minWidth: 0, width: '100%', height: 52, minHeight: 52, paddingHorizontal: 4, paddingVertical: 2 },
-  infractionCommonButton: { width: '48%' },
+  foulCategoryList: { gap: 8 },
+  foulCategorySection: { gap: 6 },
+  foulCategoryHeader: { minHeight: 58, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  foulCategoryCopy: { flex: 1, gap: 2 },
+  foulCategoryTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  foulCategoryDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
+  foulOptionList: { paddingLeft: 12, gap: 6 },
+  foulOption: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

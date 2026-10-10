@@ -21,27 +21,27 @@ export const MATCH_ACTION_OPTIONS = [
 ] as const;
 
 export const FOUL_INFRACTION_OPTIONS = [
-  { id: 'kick', label: 'Kick / attempted kick', group: 'Foul', description: 'Kicking or swinging a foot at an opponent.', common: false, submenu: 'physical' },
-  { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.', common: false, submenu: 'physical' },
-  { id: 'push-charge', label: 'Push / charge', group: 'Foul', description: 'Shoving or running into a player with body weight.', common: false, submenu: 'physical' },
-  { id: 'hold', label: 'Hold / shirt pull', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.', common: false, submenu: 'physical' },
-  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'A high kick near an opponent or a studs-up sliding challenge.', common: false, submenu: 'physical' },
-  { id: 'keeper-back-pass', label: 'Keeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked to them by a teammate.', common: false, submenu: 'keeper' },
-  { id: 'keeper-six-seconds', label: 'Keeper 6-second', group: 'Infraction', description: 'The goalkeeper holds the ball for longer than six seconds.', common: false, submenu: 'keeper' },
-  { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.', common: false, submenu: 'other' },
-  { id: 'other', label: 'Other', group: 'Infraction', description: 'Another foul or infraction not listed.', common: false, submenu: 'other' },
-  { id: 'bad-throw-in', label: 'Throw-in', group: 'Infraction', description: 'A foot is lifted or the ball is not brought completely overhead.', common: true, submenu: null },
-  { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.', common: true, submenu: null },
-  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'An attacker ahead of the ball and second-to-last defender becomes involved in play.', common: true, submenu: null },
+  { id: 'kick', label: 'Kick / attempted kick', group: 'Foul', description: 'Kicking or swinging a foot at an opponent.', category: 'physical' },
+  { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.', category: 'physical' },
+  { id: 'push-charge', label: 'Push / charge', group: 'Foul', description: 'Shoving or running into a player with body weight.', category: 'physical' },
+  { id: 'hold', label: 'Hold / shirt pull', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.', category: 'physical' },
+  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'A high kick near an opponent or a studs-up sliding challenge.', category: 'physical' },
+  { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.', category: 'physical' },
+  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'An attacker ahead of the ball and second-to-last defender becomes involved in play.', category: 'technical' },
+  { id: 'bad-throw-in', label: 'Bad throw-in', group: 'Infraction', description: 'A foot is lifted or the ball is not brought completely overhead.', category: 'technical' },
+  { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.', category: 'technical' },
+  { id: 'keeper-back-pass', label: 'Keeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked to them by a teammate.', category: 'keeper' },
+  { id: 'keeper-six-seconds', label: 'Keeper 6-second', group: 'Infraction', description: 'The goalkeeper holds the ball for longer than six seconds.', category: 'keeper' },
+  { id: 'other', label: 'Other', group: 'Infraction', description: 'Another foul or infraction not listed.', category: null },
 ] as const;
 
 export type FoulInfractionType = (typeof FOUL_INFRACTION_OPTIONS)[number]['id'];
-export const FOUL_SUBMENU_OPTIONS = [
-  { id: 'physical', label: 'Physical' },
-  { id: 'keeper', label: 'Keeper' },
-  { id: 'other', label: 'Other' },
+export const FOUL_CATEGORY_OPTIONS = [
+  { id: 'physical', label: 'Contact & handling', description: 'Contact fouls and handball' },
+  { id: 'technical', label: 'Technical & restart', description: 'Offside and restart violations' },
+  { id: 'keeper', label: 'Goalkeeper', description: 'Goalkeeper-specific infractions' },
 ] as const;
-export type FoulSubmenuType = (typeof FOUL_SUBMENU_OPTIONS)[number]['id'];
+export type FoulCategoryType = (typeof FOUL_CATEGORY_OPTIONS)[number]['id'];
 export type MatchActionType = (typeof MATCH_ACTION_OPTIONS)[number]['id'];
 export type CardType = 'yellow' | 'red';
 export const RESTART_OPTIONS = [

@@ -6,12 +6,12 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   FOUL_INFRACTION_OPTIONS,
-  FOUL_SUBMENU_OPTIONS,
+  FOUL_CATEGORY_OPTIONS,
   MATCH_ACTION_OPTIONS,
   RESTART_OPTIONS,
   type CardType,
   type FoulInfractionType,
-  type FoulSubmenuType,
+  type FoulCategoryType,
   type MatchActionType,
   type NewMatchAction,
   type RestartType,
@@ -49,7 +49,7 @@ export function MatchActionModal({
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
-  const [infractionMenu, setInfractionMenu] = useState<FoulSubmenuType | null>(null);
+  const [expandedFoulCategory, setExpandedFoulCategory] = useState<FoulCategoryType | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
@@ -68,7 +68,7 @@ export function MatchActionModal({
       setPlayerId(initialPlayerId);
       setShotOnTarget(null);
       setInfractionType(null);
-      setInfractionMenu(null);
+      setExpandedFoulCategory(null);
       setCard(null);
       setFouledPlayerName(null);
       setRestartType(null);
@@ -220,74 +220,76 @@ export function MatchActionModal({
                 {actionType === 'foul' ? (
                   <>
                     <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
-                    <View style={styles.infractionPicker}>
-                      <View style={styles.infractionOtherColumn}>
-                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>{infractionMenu ? 'CHOOSE TYPE' : 'MORE OPTIONS'}</Text>
-                        {infractionMenu ? (
-                          <>
-                            <Pressable style={[styles.infractionOption, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={() => setInfractionMenu(null)}>
-                              <Text style={[styles.infractionTitle, { color: colors.foreground }]}>‹ Back</Text>
-                            </Pressable>
-                            {FOUL_INFRACTION_OPTIONS.filter((option) => option.submenu === infractionMenu).map((option) => (
-                              <Pressable
-                                key={option.id}
-                                accessibilityRole="button"
-                                accessibilityHint={option.description}
-                                accessibilityState={{ selected: infractionType === option.id }}
-                                onPress={() => {
-                                  if (infractionType !== option.id) setCard(null);
-                                  setInfractionType(option.id);
-                                  setIssue(null);
-                                }}
-                                style={[styles.infractionOption, {
-                                  backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
-                                  borderColor: infractionType === option.id ? colors.primary : colors.border,
-                                }]}
-                              >
-                                <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
-                              </Pressable>
-                            ))}
-                          </>
-                        ) : FOUL_SUBMENU_OPTIONS.map((option) => (
-                          <Pressable
-                            key={option.id}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: infractionMenu === option.id }}
-                            onPress={() => setInfractionMenu(option.id)}
-                            style={[styles.infractionOption, { backgroundColor: colors.card, borderColor: colors.border }]}
-                          >
-                            <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label} ›</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <View style={styles.infractionCommonColumn}>
-                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>QUICK PICKS</Text>
-                        <View style={styles.infractionCommonGrid}>
-                          {FOUL_INFRACTION_OPTIONS.filter((option) => option.common).map((option) => (
+                    <View style={styles.foulCategoryList}>
+                      {FOUL_CATEGORY_OPTIONS.map((category) => {
+                        const expanded = expandedFoulCategory === category.id;
+                        const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
+                        return (
+                          <View key={category.id} style={styles.foulCategorySection}>
                             <Pressable
-                              key={option.id}
                               accessibilityRole="button"
-                              accessibilityHint={option.description}
-                              accessibilityState={{ selected: infractionType === option.id }}
-                              onPress={() => {
-                                setInfractionMenu(null);
-                                if (infractionType !== option.id) setCard(null);
-                                setInfractionType(option.id);
-                                setIssue(null);
-                              }}
-                              style={[styles.infractionOption, styles.infractionCommonOption, {
-                                backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
-                                borderColor: infractionType === option.id ? colors.primary : colors.border,
-                              }]}
+                              accessibilityState={{ expanded }}
+                              onPress={() => setExpandedFoulCategory(expanded ? null : category.id)}
+                              style={[styles.foulCategoryHeader, { backgroundColor: expanded ? colors.primary : colors.card, borderColor: expanded ? colors.primary : colors.border }]}
                             >
-                              <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
+                              <View style={styles.foulCategoryCopy}>
+                                <Text style={[styles.foulCategoryTitle, { color: expanded ? colors.primaryForeground : colors.foreground }]}>{category.label}</Text>
+                                <Text style={[styles.foulCategoryDescription, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}>{category.description} · {options.length}</Text>
+                              </View>
+                              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? colors.primaryForeground : colors.mutedForeground} />
                             </Pressable>
-                          ))}
+                            {expanded ? (
+                              <View style={styles.foulOptionList}>
+                                {options.map((option) => (
+                                  <Pressable
+                                    key={option.id}
+                                    accessibilityRole="button"
+                                    accessibilityHint={option.description}
+                                    accessibilityState={{ selected: infractionType === option.id }}
+                                    onPress={() => {
+                                      if (infractionType !== option.id) setCard(null);
+                                      setInfractionType(option.id);
+                                      setIssue(null);
+                                    }}
+                                    style={[styles.foulOption, { backgroundColor: infractionType === option.id ? colors.primary : colors.card, borderColor: infractionType === option.id ? colors.primary : colors.border }]}
+                                  >
+                                    <Text style={[styles.infractionTitle, { color: infractionType === option.id ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                                  </Pressable>
+                                ))}
+                              </View>
+                            ) : null}
+                          </View>
+                        );
+                      })}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: infractionType === 'other' }}
+                        onPress={() => {
+                          setExpandedFoulCategory(null);
+                          setInfractionType('other');
+                          setIssue(null);
+                        }}
+                        style={[styles.foulCategoryHeader, { backgroundColor: infractionType === 'other' ? colors.primary : colors.card, borderColor: infractionType === 'other' ? colors.primary : colors.border }]}
+                      >
+                        <View style={styles.foulCategoryCopy}>
+                          <Text style={[styles.foulCategoryTitle, { color: infractionType === 'other' ? colors.primaryForeground : colors.foreground }]}>Other</Text>
+                          <Text style={[styles.foulCategoryDescription, { color: infractionType === 'other' ? colors.primaryForeground : colors.mutedForeground }]}>Describe an unlisted foul or infraction</Text>
                         </View>
-                      </View>
+                        <Feather name="edit-3" size={17} color={infractionType === 'other' ? colors.primaryForeground : colors.mutedForeground} />
+                      </Pressable>
                     </View>
                     {infractionType === 'other' ? (
-                      <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: 8 }]}>Describe the other foul or infraction in Notes below.</Text>
+                      <>
+                        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Description (required)</Text>
+                        <TextInput
+                          value={notes}
+                          onChangeText={setNotes}
+                          placeholder="What happened?"
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={240}
+                          style={[styles.notesInput, { minHeight: 56, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                        />
+                      </>
                     ) : null}
                   </>
                 ) : null}
@@ -435,21 +437,23 @@ export function MatchActionModal({
                 ) : null}
               </>
             )}
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-              {actionType === 'foul' && infractionType === 'other' ? 'Describe other (required)' : 'Notes (optional)'}
-            </Text>
-            <TextInput
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Add a detail about the play"
-              placeholderTextColor={colors.mutedForeground}
-              maxLength={240}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
-              style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-              testID="match-action-notes"
-            />
+            {!(actionType === 'foul' && infractionType === 'other') ? (
+              <>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
+                <TextInput
+                  value={notes}
+                  onChangeText={setNotes}
+                  placeholder="Add a detail about the play"
+                  placeholderTextColor={colors.mutedForeground}
+                  maxLength={240}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                  style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                  testID="match-action-notes"
+                />
+              </>
+            ) : null}
             {issue ? (
               <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text>
             ) : null}
@@ -478,14 +482,15 @@ const styles = StyleSheet.create({
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   content: { paddingTop: 20, paddingBottom: 20 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 10 },
-  groupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginBottom: 2 },
-  infractionPicker: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  infractionOtherColumn: { flex: 1, gap: 6 },
-  infractionCommonColumn: { flex: 2, gap: 6 },
-  infractionCommonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  infractionOption: { height: 52, borderWidth: 1, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  infractionCommonOption: { width: '48%', flexGrow: 0 },
-  infractionTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  foulCategoryList: { gap: 8 },
+  foulCategorySection: { gap: 6 },
+  foulCategoryHeader: { minHeight: 58, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  foulCategoryCopy: { flex: 1, gap: 2 },
+  foulCategoryTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  foulCategoryDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
+  foulOptionList: { paddingLeft: 12, gap: 6 },
+  foulOption: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
+  infractionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
   playerOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
