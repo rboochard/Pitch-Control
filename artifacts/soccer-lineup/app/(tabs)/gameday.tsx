@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -82,6 +82,7 @@ export default function GameDayScreen() {
     resumeMatchClock,
     recordSubstitution,
     recordOpponentEvent,
+    updateOpponentShotTarget,
     deleteOpponentEvent,
     deleteMatch,
     addGoal,
@@ -91,6 +92,10 @@ export default function GameDayScreen() {
   } = useSquad();
   const scrollRef = useRef<ScrollView>(null);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [goalRecordedAt, setGoalRecordedAt] = useState<string | null>(null);
+  const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
+  const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string } | null>(null);
+  const [shotPromptVisible, setShotPromptVisible] = useState(false);
   const [clockPauseModalVisible, setClockPauseModalVisible] = useState(false);
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
@@ -110,6 +115,23 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
+  const captureEventMoment = () => {
+    const recordedAt = new Date().toISOString();
+    const minute = activeMatch
+      ? Math.floor(getMatchElapsedSeconds(activeMatch, new Date(recordedAt).getTime()) / 60)
+      : 0;
+    return { recordedAt, minute };
+  };
+  const logOpponentEvent = (type: 'shot' | 'goal') => {
+    if (!activeMatch) return;
+    const moment = captureEventMoment();
+    const eventId = recordOpponentEvent(activeMatch.id, type, moment.recordedAt, moment.minute);
+    if (type === 'goal') return;
+    if (eventId) {
+      setPendingShot({ matchId: activeMatch.id, eventId });
+      setShotPromptVisible(true);
+    }
+  };
   useEffect(() => {
     setDateDraft(activeMatch ? formatIsoDate(activeMatch.date, dateFormat) : '');
     setDateInputIssue(false);
@@ -183,7 +205,9 @@ export default function GameDayScreen() {
         eventId: event.id,
         opponentType: event.type,
         title: `Opponent ${event.type}`,
-        detail: `${event.minute}′`,
+        detail: event.type === 'shot'
+          ? `${event.minute}′ · ${event.onTarget === true ? 'On target' : event.onTarget === false ? 'Off target' : 'Target not recorded'}`
+          : `${event.minute}′`,
         recordedAt: event.recordedAt,
       })),
       ...activeMatch.goals.map((goal) => ({
@@ -402,28 +426,33 @@ export default function GameDayScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
+                    const moment = captureEventMoment();
+                    setGoalRecordedAt(moment.recordedAt);
                     stopMatchClock(activeMatch.id, 'goal');
                     setGoalModalVisible(true);
                   }}
                   style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID="gameday-log-goal"
                 >
-                  <Feather name="plus" size={17} color={colors.primary} />
+                  <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
                   <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Goal</Text>
                 </Pressable>
                 {MATCH_ACTION_OPTIONS.map((option) => (
                   <Pressable
                     key={option.id}
                     accessibilityRole="button"
-                    onPress={() => setActionType(option.id)}
+                    onPress={() => {
+                      setActionRecordedAt(captureEventMoment().recordedAt);
+                      setActionType(option.id);
+                    }}
                     style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                     testID={`gameday-add-${option.id}`}
                   >
-                    <Feather
-                      name={option.id === 'good-pass' ? 'corner-up-right' : option.id === 'good-tackle' ? 'shield' : 'life-buoy'}
-                      size={16}
-                      color={colors.primary}
-                    />
+                    {option.id === 'good-save' ? (
+                      <MaterialCommunityIcons name="boxing-glove" size={17} color={colors.primary} />
+                    ) : (
+                      <Feather name={option.id === 'good-pass' ? 'corner-up-right' : 'shield'} size={16} color={colors.primary} />
+                    )}
                     <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
                   </Pressable>
                 ))}
@@ -431,11 +460,13 @@ export default function GameDayScreen() {
                   <Pressable
                     key={type}
                     accessibilityRole="button"
-                    onPress={() => recordOpponentEvent(activeMatch.id, type)}
+                    onPress={() => logOpponentEvent(type)}
                     style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                     testID={`opponent-${type}`}
                   >
-                    <Feather name={type === 'shot' ? 'target' : 'award'} size={16} color={colors.primary} />
+                    {type === 'shot'
+                      ? <Feather name="target" size={16} color={colors.primary} />
+                      : <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />}
                     <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Opponent {type}</Text>
                   </Pressable>
                 ))}
@@ -946,6 +977,48 @@ export default function GameDayScreen() {
       </Modal>
 
       <Modal
+        visible={shotPromptVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShotPromptVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Was the shot on goal?</Text>
+              <Pressable
+                accessibilityLabel="Close shot target question"
+                onPress={() => setShotPromptVisible(false)}
+                hitSlop={8}
+              >
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <View style={styles.shotAnswerRow}>
+              {[
+                { value: true, label: 'On goal' },
+                { value: false, label: 'Off target' },
+              ].map(({ value, label }) => (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (pendingShot) updateOpponentShotTarget(pendingShot.matchId, pendingShot.eventId, value);
+                    setPendingShot(null);
+                    setShotPromptVisible(false);
+                  }}
+                  style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID={`gameday-shot-${value ? 'on-target' : 'off-target'}`}
+                >
+                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
         visible={clockPauseModalVisible}
         transparent
         animationType="slide"
@@ -987,8 +1060,8 @@ export default function GameDayScreen() {
           key={activeMatch.id}
           visible={goalModalVisible}
           players={eligiblePlayers}
-          onClose={() => setGoalModalVisible(false)}
-          onSave={(scorerId, assisterId, type, notes) => addGoal(activeMatch.id, scorerId, assisterId, type, notes)}
+          onClose={() => { setGoalModalVisible(false); setGoalRecordedAt(null); }}
+          onSave={(scorerId, assisterId, type, notes) => addGoal(activeMatch.id, scorerId, assisterId, type, notes, goalRecordedAt ?? undefined)}
         />
       ) : null}
       {activeMatch ? (
@@ -997,8 +1070,8 @@ export default function GameDayScreen() {
           visible={actionType !== null}
           actionType={actionType ?? 'good-pass'}
           players={eligiblePlayers}
-          onClose={() => setActionType(null)}
-          onSave={(input) => addMatchAction(activeMatch.id, input)}
+          onClose={() => { setActionType(null); setActionRecordedAt(null); }}
+          onSave={(input) => addMatchAction(activeMatch.id, input, actionRecordedAt ?? undefined)}
         />
       ) : null}
     </View>
@@ -1065,6 +1138,8 @@ const styles = StyleSheet.create({
   actionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actionButton: { flexGrow: 1, minWidth: '30%', minHeight: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   clockControlRow: { flexDirection: 'row' },
+  shotAnswerRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  shotAnswerButton: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },
   opponentEventRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
   actionButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },

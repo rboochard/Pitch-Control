@@ -171,12 +171,13 @@ interface SquadContextValue extends SquadData {
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
   resumeMatchClock: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
-  recordOpponentEvent: (matchId: string, type: 'shot' | 'goal') => void;
+  recordOpponentEvent: (matchId: string, type: 'shot' | 'goal', recordedAt?: string, minute?: number) => string | null;
+  updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
   deleteMatch: (matchId: string) => void;
-  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string) => string | null;
+  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string, recordedAt?: string) => string | null;
   deleteGoal: (matchId: string, goalId: string) => void;
-  addMatchAction: (matchId: string, input: NewMatchAction) => string | null;
+  addMatchAction: (matchId: string, input: NewMatchAction, recordedAt?: string) => string | null;
   deleteMatchAction: (matchId: string, actionId: string) => void;
 }
 const INITIAL_DATA: SquadData = {
@@ -1330,13 +1331,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return null;
   };
-  const recordOpponentEvent = (matchId: string, type: 'shot' | 'goal') => {
+  const recordOpponentEvent = (matchId: string, type: 'shot' | 'goal', recordedAt = new Date().toISOString(), minute?: number) => {
     const match = data.matches.find((item) => item.id === matchId);
-    if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return;
-    const now = new Date();
+    if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return null;
+    const now = new Date(recordedAt);
+    if (!Number.isFinite(now.getTime())) return null;
     const seconds = getMatchElapsedSeconds(match, now.getTime());
+    const eventId = `opp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     const event: OpponentMatchEvent = {
-      id: `opp_${Date.now().toString(36)}`, type, minute: Math.floor(seconds / 60), recordedAt: now.toISOString(),
+      id: eventId, type, minute: minute ?? Math.floor(seconds / 60), recordedAt: now.toISOString(), onTarget: null,
     };
     updateSquad((previous) => ({
       ...previous,
@@ -1347,7 +1350,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           }
         : item),
     }));
+    return eventId;
   };
+  const updateOpponentShotTarget = (matchId: string, eventId: string, onTarget: boolean) =>
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => match.id === matchId
+        ? {
+            ...match,
+            opponentEvents: match.opponentEvents.map((event) =>
+              event.id === eventId && event.type === 'shot' ? { ...event, onTarget } : event),
+          }
+        : match),
+    }));
   const deleteOpponentEvent = (matchId: string, eventId: string) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1372,6 +1387,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     assisterPlayerId: string | null,
     type: GoalType,
     notes = '',
+    recordedAt = new Date().toISOString(),
   ): string | null => {
     const match = data.matches.find((candidate) => candidate.id === matchId);
     const scorer = data.players.find((player) => player.id === scorerPlayerId);
@@ -1384,7 +1400,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (assister && assister.id === scorer.id) return 'The scorer and assister must be different players.';
     const playerName = (player: Player) =>
       player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
-    const now = new Date();
+    const now = new Date(recordedAt);
+    if (!Number.isFinite(now.getTime())) return 'The event time is invalid.';
     const goal: MatchGoal = {
       id: `goal_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
       scorerPlayerId: scorer.id,
@@ -1413,7 +1430,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? { ...match, goals: match.goals.filter((goal) => goal.id !== goalId) }
         : match),
     }));
-  const addMatchAction = (matchId: string, input: NewMatchAction): string | null => {
+  const addMatchAction = (matchId: string, input: NewMatchAction, recordedAt = new Date().toISOString()): string | null => {
     const match = data.matches.find((candidate) => candidate.id === matchId);
     if (!match) return 'Select a game before logging an event.';
     const playerById = (playerId: string) => data.players.find((player) => player.id === playerId);
@@ -1429,7 +1446,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       toPlayerId: null,
       toPlayerName: null,
       notes: input.notes?.trim().slice(0, 240) ?? '',
-      recordedAt: new Date().toISOString(),
+      recordedAt,
     };
     let action: MatchAction;
     if (input.type === 'good-pass') {
@@ -1519,6 +1536,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       resumeMatchClock,
       recordSubstitution,
       recordOpponentEvent,
+      updateOpponentShotTarget,
       deleteOpponentEvent,
       deleteMatch,
       addGoal,

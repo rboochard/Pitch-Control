@@ -56,6 +56,7 @@ export interface OpponentMatchEvent {
   type: 'shot' | 'goal';
   minute: number;
   recordedAt: string;
+  onTarget: boolean | null;
 }
 
 export interface MatchGoal {
@@ -423,6 +424,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         type: event.type,
         minute: Math.max(0, Math.floor(event.minute)),
         recordedAt: cleanText(event.recordedAt, 40),
+        onTarget: event.type === 'shot' && typeof event.onTarget === 'boolean' ? event.onTarget : null,
       }))
       .filter((event, index, events) =>
         events.findIndex((candidate) => candidate.id === event.id) === index)
