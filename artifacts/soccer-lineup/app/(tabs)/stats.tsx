@@ -10,6 +10,7 @@ import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader'
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerStatValues } from '@/data/playerStats';
+import { formatIsoDate } from '@/data/dateFormat';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
@@ -23,16 +24,6 @@ const METRICS: { key: keyof PlayerStatValues; label: string }[] = [
   { key: 'minutesPlayed', label: 'Minutes' },
 ];
 
-function shortDate(value: string): string {
-  const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) return value;
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
 export default function PlayerStatsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -42,6 +33,7 @@ export default function PlayerStatsScreen() {
   const requestedIdentityId = typeof params.identityId === 'string' ? params.identityId : undefined;
   const {
     ready,
+    dateFormat,
     clubs,
     teams,
     seasons,
@@ -164,7 +156,7 @@ export default function PlayerStatsScreen() {
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Season</Text>
                 {season ? (
                   <Text style={[styles.dateRange, { color: colors.mutedForeground }]}>
-                    {shortDate(season.startDate)} – {shortDate(season.endDate)}
+                    {formatIsoDate(season.startDate, dateFormat)} – {formatIsoDate(season.endDate, dateFormat)}
                   </Text>
                 ) : null}
               </View>

@@ -15,6 +15,7 @@ import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/w
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
@@ -63,6 +64,8 @@ export default function SettingsScreen() {
     setTextSize,
     buttonSpacing,
     setButtonSpacing,
+    dateFormat,
+    setDateFormat,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -246,7 +249,7 @@ export default function SettingsScreen() {
 
       <SettingsSection
         title="Appearance"
-        summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel}`}
+        summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel} · ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}`}
         expanded={expandedSections.appearance}
         onToggle={() => toggleSection('appearance')}
         testID="appearance-settings"
@@ -327,6 +330,14 @@ export default function SettingsScreen() {
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}
           testID="button-spacing"
+        />
+        <PreferenceOptions
+          title="Date format"
+          description="Choose how dates appear and how you enter them."
+          selected={dateFormat}
+          options={DATE_FORMAT_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setDateFormat}
+          testID="date-format"
         />
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>

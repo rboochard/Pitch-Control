@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -26,36 +26,18 @@ import {
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
+import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 
 type MatchView = 'match' | 'stats';
 
-function displayMatchName(match: GameDayMatch): string {
+function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
   const opponent = match.opponentName.trim() || 'Opponent TBD';
-  return `vs. ${opponent} · ${matchDateLabel(match.date)}`;
+  return `vs. ${opponent} · ${matchDateLabel(match.date, dateFormat)}`;
 }
 
-function matchDateLabel(date: string): string {
+function matchDateLabel(date: string, dateFormat: 'MDY' | 'DMY'): string {
   if (!date) return 'Date not set';
-  const matchDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!matchDate) return 'Date not set';
-  const [, year, month, day] = matchDate;
-  const parsed = new Date(Number(year), Number(month) - 1, Number(day));
-  return Number.isNaN(parsed.getTime())
-    ? 'Date not set'
-    : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function eventTimestamp(recordedAt: string): string {
-  const parsed = new Date(recordedAt);
-  return Number.isNaN(parsed.getTime())
-    ? 'Time unavailable'
-    : parsed.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
+  return formatIsoDate(date, dateFormat) || 'Date not set';
 }
 
 function actionParticipants(action: GameDayMatch['actions'][number]): string {
@@ -89,6 +71,7 @@ export default function GameDayScreen() {
     seasons,
     matches,
     activeMatchId,
+    dateFormat,
     createMatch,
     selectMatch,
     updateMatch,
@@ -108,6 +91,10 @@ export default function GameDayScreen() {
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
+  const [matchPickerVisible, setMatchPickerVisible] = useState(false);
+  const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
+  const [dateDraft, setDateDraft] = useState('');
+  const [dateInputIssue, setDateInputIssue] = useState(false);
   const [subOutId, setSubOutId] = useState<string | null>(null);
   const [subInId, setSubInId] = useState<string | null>(null);
   const [, setClockTick] = useState(0);
@@ -117,6 +104,13 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
+  useEffect(() => {
+    setDateDraft(activeMatch ? formatIsoDate(activeMatch.date, dateFormat) : '');
+    setDateInputIssue(false);
+    setMatchDetailsExpanded(!activeMatch || !(
+      activeMatch.opponentName.trim() || activeMatch.date || activeMatch.time || activeMatch.location
+    ));
+  }, [activeMatch?.id, dateFormat]);
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
     : players;
@@ -270,46 +264,24 @@ export default function GameDayScreen() {
         />
 
         {matches.length ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.matchList}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: matchPickerVisible }}
+            onPress={() => setMatchPickerVisible(true)}
+            style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
+            testID="gameday-match-picker"
           >
-            {matches.map((match) => {
-              const selected = match.id === activeMatchId;
-              return (
-                <Pressable
-                  key={match.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    selectMatch(match.id);
-                    setView('match');
-                    scrollRef.current?.scrollTo({ y: 0, animated: false });
-                  }}
-                  style={[
-                    styles.matchChip,
-                    {
-                      backgroundColor: selected ? colors.primary : colors.card,
-                      borderColor: selected ? colors.primary : colors.border,
-                    },
-                  ]}
-                  testID={`gameday-match-${match.id}`}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.matchChipTitle, { color: selected ? colors.primaryForeground : colors.foreground }]}
-                  >
-                    {displayMatchName(match)}
-                  </Text>
-                  <Text style={[styles.matchChipDate, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
-                    Match {match.gameNumber}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+            <Feather name="calendar" size={17} color={colors.primary} />
+            <View style={styles.flex}>
+              <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
+                {activeMatch ? displayMatchName(activeMatch, dateFormat) : 'Choose a match'}
+              </Text>
+              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
+                {activeMatch ? `Match ${activeMatch.gameNumber}` : `${matches.length} matches`}
+              </Text>
+            </View>
+            <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
+          </Pressable>
         ) : (
           <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
@@ -323,32 +295,32 @@ export default function GameDayScreen() {
         {activeMatch ? (
           <>
             <View style={[styles.segment, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              {(['match', 'stats'] as const).map((section) => {
-                const selected = view === section;
+              {(['match', 'events'] as const).map((section) => {
+                const selected = section === 'match' ? view === 'match' : view === 'stats';
                 return (
                   <Pressable
                     key={section}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     onPress={() => {
-                      setView(section);
+                      setView(section === 'events' ? 'stats' : 'match');
                       scrollRef.current?.scrollTo({ y: 0, animated: false });
                     }}
                     style={[
                       styles.segmentButton,
                       { backgroundColor: selected ? colors.primary : 'transparent' },
                     ]}
-                    testID={`gameday-view-${section}`}
+                    testID={`gameday-view-${section === 'events' ? 'stats' : 'match'}`}
                   >
                     <Text style={[styles.segmentText, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
-                      {section === 'match' ? 'Match' : 'Stats'}
+                      {section === 'match' ? 'Match' : 'Events'}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {view === 'match' ? <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match lineup</Text>
               <Text style={[styles.body, { color: colors.mutedForeground }]}>
                 {activeMatch.status === 'scheduled'
@@ -472,22 +444,29 @@ export default function GameDayScreen() {
                   ))}
                 </>
               )}
-            </View>
+            </View> : null}
 
             {view === 'match' ? (
               <>
                 <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <View style={styles.cardHeader}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: matchDetailsExpanded }}
+                    onPress={() => setMatchDetailsExpanded((expanded) => !expanded)}
+                    style={styles.sectionToggle}
+                    testID="match-details-toggle"
+                  >
                     <View style={styles.flex}>
-                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                        {displayMatchName(activeMatch)}
-                      </Text>
-                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                        Match {activeMatch.gameNumber} · {activeTeamName}
-                      </Text>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Match details</Text>
+                      {!matchDetailsExpanded ? (
+                        <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                          {[activeMatch.opponentName.trim() || 'Opponent TBD', activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : null, activeMatch.time, activeMatch.location, activeMatch.opponentFormationId ? formationDisplayName(activeMatch.opponentFormationId) : null].filter(Boolean).join(' · ')}
+                        </Text>
+                      ) : null}
                     </View>
-                    <Feather name="check-circle" size={17} color={colors.primary} />
-                  </View>
+                    <Feather name={matchDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                  </Pressable>
+                  {matchDetailsExpanded ? <>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent team</Text>
                   <TextInput
                     value={activeMatch.opponentName}
@@ -502,12 +481,28 @@ export default function GameDayScreen() {
                     <View style={styles.fieldColumn}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
                       <TextInput
-                        value={activeMatch.date}
-                        onChangeText={(date) => updateCurrentMatch({ date })}
-                        placeholder="YYYY-MM-DD"
+                        value={dateDraft}
+                        onChangeText={(value) => {
+                          setDateDraft(value);
+                          setDateInputIssue(false);
+                          if (!value.trim()) updateCurrentMatch({ date: '' });
+                          else {
+                            const isoDate = parseDisplayDate(value, dateFormat);
+                            if (isoDate) updateCurrentMatch({ date: isoDate });
+                          }
+                        }}
+                        onEndEditing={() => {
+                          const parsed = parseDisplayDate(dateDraft, dateFormat);
+                          if (dateDraft.trim() && !parsed) {
+                            setDateInputIssue(true);
+                            setDateDraft(activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : '');
+                          } else if (parsed) setDateDraft(formatIsoDate(parsed, dateFormat));
+                        }}
+                        placeholder={dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}
                         placeholderTextColor={colors.mutedForeground}
                         maxLength={10}
                         autoCapitalize="none"
+                        keyboardType="numbers-and-punctuation"
                         style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                         testID="gameday-date"
                       />
@@ -525,6 +520,11 @@ export default function GameDayScreen() {
                       />
                     </View>
                   </View>
+                  {dateInputIssue ? (
+                    <Text style={[styles.body, { color: colors.destructive }]}>
+                      Enter a valid date as {dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.
+                    </Text>
+                  ) : null}
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Location</Text>
                   <TextInput
                     value={activeMatch.location}
@@ -535,8 +535,13 @@ export default function GameDayScreen() {
                     style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                     testID="gameday-location"
                   />
+                  <Pressable onPress={() => setMatchDetailsExpanded(false)} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
+                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
+                  </Pressable>
+                  </> : null}
                 </View>
 
+                {matchDetailsExpanded ? <>
                 <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
@@ -644,6 +649,7 @@ export default function GameDayScreen() {
                   <Feather name="trash-2" size={16} color={colors.destructive} />
                   <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
                 </Pressable>
+                </> : null}
               </>
             ) : (
               <>
@@ -743,7 +749,7 @@ export default function GameDayScreen() {
                                 {goalTypeLabel}{goal.assisterName ? ` · Assist: ${goal.assisterName}` : ''}
                               </Text>
                               <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                                {eventTimestamp(goal.recordedAt)}
+                                  {formatDateTime(goal.recordedAt, dateFormat)}
                               </Text>
                               {goal.notes ? (
                                 <Text style={[styles.eventNotes, { color: colors.foreground }]}>{goal.notes}</Text>
@@ -797,7 +803,7 @@ export default function GameDayScreen() {
                                 <Text style={[styles.goalScorer, { color: colors.foreground }]}>{label}</Text>
                                 <Text style={[styles.body, { color: colors.mutedForeground }]}>{actionParticipants(action)}</Text>
                                 <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                                  {eventTimestamp(action.recordedAt)}
+                                  {formatDateTime(action.recordedAt, dateFormat)}
                                 </Text>
                                 {action.notes ? (
                                   <Text style={[styles.eventNotes, { color: colors.foreground }]}>{action.notes}</Text>
@@ -856,6 +862,51 @@ export default function GameDayScreen() {
         ) : null}
       </KeyboardAwareScrollViewCompat>
 
+      <Modal visible={matchPickerVisible} transparent animationType="slide" onRequestClose={() => setMatchPickerVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <Pressable accessibilityLabel="Close match selector" onPress={() => setMatchPickerVisible(false)} style={StyleSheet.absoluteFill} />
+          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Choose a match</Text>
+              <Pressable accessibilityLabel="Close match selector" onPress={() => setMatchPickerVisible(false)} hitSlop={8}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <ScrollView style={styles.matchOptions}>
+              {matches.map((match) => {
+                const selected = match.id === activeMatchId;
+                return (
+                  <Pressable
+                    key={match.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      selectMatch(match.id);
+                      setMatchPickerVisible(false);
+                      setView('match');
+                      setMatchDetailsExpanded(!(match.opponentName.trim() || match.date || match.time || match.location));
+                      scrollRef.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    style={[styles.matchOption, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}
+                    testID={`gameday-match-${match.id}`}
+                  >
+                    <View style={styles.flex}>
+                      <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
+                        {displayMatchName(match, dateFormat)}
+                      </Text>
+                      <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
+                        Match {match.gameNumber} · {match.status.replace('-', ' ')}
+                      </Text>
+                    </View>
+                    {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       {activeMatch ? (
         <GoalEntryModal
           key={activeMatch.id}
@@ -888,10 +939,15 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { minHeight: 40, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  matchList: { flexDirection: 'row', gap: 8, paddingVertical: 1 },
+  matchPicker: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   matchChipTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchChipDate: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
+  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
+  matchSheet: { maxHeight: '78%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 18 },
+  sheetHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  matchOptions: { flexGrow: 0, maxHeight: 420, marginTop: 12 },
+  matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 22, gap: 10 },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
@@ -905,6 +961,7 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', gap: 10 },
   fieldColumn: { flex: 1, gap: 7 },
   sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  doneButton: { minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
   formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
   formationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

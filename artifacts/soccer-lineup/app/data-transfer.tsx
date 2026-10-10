@@ -140,6 +140,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     rosterDisplay,
     textSize,
     buttonSpacing,
+    dateFormat,
     addPlayers,
     replaceRoster,
     importMatches,
@@ -357,6 +358,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     rosterDisplay,
     textSize,
     buttonSpacing,
+    dateFormat,
   });
 
   const exportBackup = () => runExport(

@@ -6,6 +6,8 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
+import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
+import { useSquad } from '@/store/SquadContext';
 
 interface SeasonRosterModalProps {
   visible: boolean;
@@ -36,7 +38,10 @@ export function SeasonRosterModal({
   onSave,
 }: SeasonRosterModalProps) {
   const colors = useColors();
+  const { dateFormat } = useSquad();
   const [form, setForm] = useState<SeasonRosterInput>(EMPTY_INPUT);
+  const [startDateDraft, setStartDateDraft] = useState('');
+  const [endDateDraft, setEndDateDraft] = useState('');
   const [emptyRoster, setEmptyRoster] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
   const [showSavedClubs, setShowSavedClubs] = useState(false);
@@ -45,6 +50,8 @@ export function SeasonRosterModal({
   useEffect(() => {
     if (visible) {
       setForm({ ...initialInput });
+      setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
+      setEndDateDraft(formatIsoDate(initialInput.endDate, dateFormat));
       setEmptyRoster(false);
       setIssue(null);
       setShowSavedClubs(false);
@@ -57,7 +64,13 @@ export function SeasonRosterModal({
     setIssue(null);
   };
   const save = () => {
-    const error = onSave(form, emptyRoster);
+    const startDate = startDateDraft.trim() ? parseDisplayDate(startDateDraft, dateFormat) : '';
+    const endDate = endDateDraft.trim() ? parseDisplayDate(endDateDraft, dateFormat) : '';
+    if ((startDateDraft.trim() && !startDate) || (endDateDraft.trim() && !endDate)) {
+      setIssue(`Enter dates as ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.`);
+      return;
+    }
+    const error = onSave({ ...form, startDate: startDate ?? '', endDate: endDate ?? '' }, emptyRoster);
     if (error) {
       setIssue(error);
       return;
@@ -219,11 +232,11 @@ export function SeasonRosterModal({
             </View>
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
-                <Text style={[styles.label, { color: colors.foreground }]}>Starts (YYYY-MM-DD)</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>Starts ({dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'})</Text>
                 <TextInput
-                  value={form.startDate}
-                  onChangeText={(value) => setField('startDate', value)}
-                  placeholder="2026-08-01"
+                  value={startDateDraft}
+                  onChangeText={setStartDateDraft}
+                  placeholder={dateFormat === 'MDY' ? '08/01/2026' : '01/08/2026'}
                   placeholderTextColor={colors.mutedForeground}
                   maxLength={10}
                   autoCapitalize="none"
@@ -233,11 +246,11 @@ export function SeasonRosterModal({
                 />
               </View>
               <View style={styles.fieldColumn}>
-                <Text style={[styles.label, { color: colors.foreground }]}>Ends (YYYY-MM-DD)</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>Ends ({dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'})</Text>
                 <TextInput
-                  value={form.endDate}
-                  onChangeText={(value) => setField('endDate', value)}
-                  placeholder="2026-12-15"
+                  value={endDateDraft}
+                  onChangeText={setEndDateDraft}
+                  placeholder={dateFormat === 'MDY' ? '12/15/2026' : '15/12/2026'}
                   placeholderTextColor={colors.mutedForeground}
                   maxLength={10}
                   autoCapitalize="none"

@@ -48,6 +48,7 @@ const {
   startMatchClock,
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
+const { formatIsoDate, parseDisplayDate, normalizeDateFormat } = loadTypeScript('data/dateFormat.ts');
 const { normalizeOrganizationData, isValidDateValue } = loadTypeScript('data/organizations.ts');
 const {
   getPlayerSeasonStats,
@@ -800,7 +801,14 @@ assert.equal(migratedOrganization.seasons.every((season) => season.name === 'Dat
 assert.equal(isValidDateValue('2026-10-31'), true);
 assert.equal(isValidDateValue('2026-02-30'), false, 'impossible calendar dates are rejected');
 assert.equal(isValidDateValue('2026-10-1'), false, 'season dates use YYYY-MM-DD');
+assert.equal(normalizeDateFormat(undefined), 'MDY', 'US date format is the default');
+assert.equal(formatIsoDate('2026-10-09', 'MDY'), '10/09/2026');
+assert.equal(formatIsoDate('2026-10-09', 'DMY'), '09/10/2026');
+assert.equal(parseDisplayDate('10/09/2026', 'MDY'), '2026-10-09');
+assert.equal(parseDisplayDate('09/10/2026', 'DMY'), '2026-10-09');
+assert.equal(parseDisplayDate('02/30/2026', 'MDY'), null, 'date input rejects impossible calendar dates');
 console.log('PASS: legacy roster organization migration and strict season date validation.');
+console.log('PASS: configurable date display and input formats.');
 
 const seasonPlayer = { ...createPlayer('sam-roster-a'), identityId: 'identity-sam', firstName: 'Sam', nickname: '' };
 const seasonPlayerCopy = { ...createPlayer('sam-roster-b'), identityId: 'identity-sam', firstName: 'Samuel', nickname: '' };

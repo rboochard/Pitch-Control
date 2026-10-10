@@ -75,6 +75,7 @@ import {
   type AppButtonSpacing,
   type AppTextSize,
 } from '@/constants/uiPreferences';
+import { normalizeDateFormat, type AppDateFormat } from '@/data/dateFormat';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -114,6 +115,7 @@ interface SquadData extends SquadSnapshot {
   modelProfile: TacticalWeightProfile;
   textSize: AppTextSize;
   buttonSpacing: AppButtonSpacing;
+  dateFormat: AppDateFormat;
 }
 interface SquadContextValue extends SquadData {
   ready: boolean;
@@ -137,6 +139,7 @@ interface SquadContextValue extends SquadData {
   setColorTheme: (colorTheme: ColorThemeId) => void;
   setTextSize: (textSize: AppTextSize) => void;
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
+  setDateFormat: (format: AppDateFormat) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
@@ -198,6 +201,7 @@ const INITIAL_DATA: SquadData = {
   modelProfile: DEFAULT_WEIGHT_PROFILE,
   textSize: DEFAULT_APP_TEXT_SIZE,
   buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
+  dateFormat: 'MDY',
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
 
@@ -432,6 +436,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           modelProfile: snapshot.modelProfile,
           textSize: normalizeAppTextSize(saved.textSize),
           buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
+          dateFormat: normalizeDateFormat(saved.dateFormat),
         });
       })
       .catch(() => {
@@ -620,6 +625,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       buttonSpacing: normalizeAppButtonSpacing(buttonSpacing),
     }));
+  };
+  const setDateFormat = (dateFormat: AppDateFormat) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, dateFormat: normalizeDateFormat(dateFormat) }));
   };
   const setModelProfile = (profile: TacticalWeightProfile) => {
     const normalizedProfile = normalizeTacticalWeightProfile(profile);
@@ -1113,6 +1122,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
       textSize: normalizeAppTextSize(saved.textSize),
       buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
+      dateFormat: normalizeDateFormat(saved.dateFormat),
     });
     if (Platform.OS !== 'web') {
       Appearance.setColorScheme(typeof saved.darkMode === 'boolean' && saved.darkMode ? 'dark' : 'light');
@@ -1450,6 +1460,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setColorTheme,
       setTextSize,
       setButtonSpacing,
+      setDateFormat,
       setAgeGroup,
       setModelProfile,
       saveSeasonRoster,
