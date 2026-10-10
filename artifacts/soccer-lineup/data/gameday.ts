@@ -101,10 +101,19 @@ export interface GameDayMatch {
   status: MatchStatus;
   elapsedSeconds: number;
   clockStartedAt: string | null;
+  clockPauseReason: ClockPauseReason | null;
   startingLineup: MatchStarter[];
   substitutions: MatchSubstitution[];
   opponentEvents: OpponentMatchEvent[];
 }
+
+export type ClockPauseReason = 'goal' | 'injury' | 'substitution' | 'other';
+export const CLOCK_PAUSE_REASONS: { id: ClockPauseReason; label: string }[] = [
+  { id: 'goal', label: 'Goal' },
+  { id: 'injury', label: 'Injury' },
+  { id: 'substitution', label: 'Substitution' },
+  { id: 'other', label: 'Other' },
+];
 
 const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
 const validActionTypes = new Set<string>(MATCH_ACTION_OPTIONS.map(({ id }) => id));
@@ -141,6 +150,7 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     status: 'scheduled',
     elapsedSeconds: 0,
     clockStartedAt: null,
+    clockPauseReason: null,
     startingLineup: [],
     substitutions: [],
     opponentEvents: [],
@@ -184,6 +194,34 @@ export function getMatchElapsedSeconds(match: GameDayMatch, now = Date.now()): n
     : elapsedSeconds;
 }
 
+export function pauseMatchClock(
+  match: GameDayMatch,
+  reason: ClockPauseReason,
+  now = new Date(),
+): GameDayMatch {
+  if (match.status !== 'first-half' && match.status !== 'second-half') return match;
+  if (!match.clockStartedAt) {
+    return reason === 'goal' && match.clockPauseReason !== 'goal'
+      ? { ...match, clockPauseReason: reason }
+      : match;
+  }
+  return {
+    ...match,
+    elapsedSeconds: getMatchElapsedSeconds(match, now.getTime()),
+    clockStartedAt: null,
+    clockPauseReason: reason,
+  };
+}
+
+export function resumeMatchClock(match: GameDayMatch, now = new Date()): GameDayMatch {
+  if (
+    (match.status !== 'first-half' && match.status !== 'second-half') ||
+    match.clockStartedAt ||
+    !match.clockPauseReason
+  ) return match;
+  return { ...match, clockStartedAt: now.toISOString(), clockPauseReason: null };
+}
+
 export function startMatchClock(
   match: GameDayMatch,
   startingLineup: MatchStarter[],
@@ -196,6 +234,7 @@ export function startMatchClock(
     status: 'first-half',
     elapsedSeconds: 0,
     clockStartedAt: now.toISOString(),
+    clockPauseReason: null,
   };
 }
 
@@ -215,7 +254,7 @@ export function transitionMatchStatus(
   if (allowedTransitions[match.status] !== status) return match;
 
   if (status === 'first-half') {
-    return { ...match, status, elapsedSeconds: 0, clockStartedAt: now.toISOString() };
+    return { ...match, status, elapsedSeconds: 0, clockStartedAt: now.toISOString(), clockPauseReason: null };
   }
   const elapsedSeconds = getMatchElapsedSeconds(match, now.getTime());
   return {
@@ -223,6 +262,7 @@ export function transitionMatchStatus(
     status,
     elapsedSeconds,
     clockStartedAt: status === 'second-half' ? now.toISOString() : null,
+    clockPauseReason: null,
   };
 }
 
@@ -396,6 +436,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     Number.isFinite(new Date(match.clockStartedAt).getTime())
     ? match.clockStartedAt
     : null;
+  const pauseReason = CLOCK_PAUSE_REASONS.some(({ id }) => id === match.clockPauseReason)
+    ? match.clockPauseReason as ClockPauseReason
+    : null;
   return {
     id: match.id,
     gameNumber:
@@ -425,6 +468,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     status,
     elapsedSeconds: Number.isFinite(match.elapsedSeconds) ? Math.max(0, Math.floor(match.elapsedSeconds!)) : 0,
     clockStartedAt: status === 'first-half' || status === 'second-half' ? clockStartedAt : null,
+    clockPauseReason: !clockStartedAt && (status === 'first-half' || status === 'second-half')
+      ? pauseReason
+      : null,
     startingLineup,
     substitutions,
     opponentEvents,

@@ -46,12 +46,15 @@ import {
   getNextGameNumber,
   normalizeActiveMatchId,
   normalizeGameDayMatches,
+  pauseMatchClock as pauseGameClock,
+  resumeMatchClock as resumeGameClock,
   startMatchClock,
   transitionMatchStatus,
   type GameDayMatch,
   type MatchAction,
   type NewMatchAction,
   type GoalType,
+  type ClockPauseReason,
   type MatchGoal,
   type MatchStatus,
   type MatchSubstitution,
@@ -165,8 +168,11 @@ interface SquadContextValue extends SquadData {
   ) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
   startMatch: (matchId: string) => void;
+  stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
+  resumeMatchClock: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
   recordOpponentEvent: (matchId: string, type: 'shot' | 'goal') => void;
+  deleteOpponentEvent: (matchId: string, eventId: string) => void;
   deleteMatch: (matchId: string) => void;
   addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string) => string | null;
   deleteGoal: (matchId: string, goalId: string) => void;
@@ -1277,6 +1283,22 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         match.id === matchId ? transitionMatchStatus(match, status, now) : match),
     }));
   };
+  const stopMatchClock = (matchId: string, reason: ClockPauseReason) => {
+    const now = new Date();
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) =>
+        match.id === matchId ? pauseGameClock(match, reason, now) : match),
+    }));
+  };
+  const resumeMatchClock = (matchId: string) => {
+    const now = new Date();
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) =>
+        match.id === matchId ? resumeGameClock(match, now) : match),
+    }));
+  };
   const recordSubstitution = (matchId: string, playerOffId: string, playerOnId: string): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
     const off = data.players.find((item) => item.id === playerOffId);
@@ -1319,10 +1341,20 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((item) => item.id === matchId
-        ? { ...item, opponentEvents: [...item.opponentEvents, event] }
+        ? {
+            ...(type === 'goal' ? pauseGameClock(item, 'goal', now) : item),
+            opponentEvents: [...item.opponentEvents, event],
+          }
         : item),
     }));
   };
+  const deleteOpponentEvent = (matchId: string, eventId: string) =>
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => match.id === matchId
+        ? { ...match, opponentEvents: match.opponentEvents.filter((event) => event.id !== eventId) }
+        : match),
+    }));
   const deleteMatch = (matchId: string) =>
     updateSquad((previous) => {
       const matches = previous.matches.filter((match) => match.id !== matchId);
@@ -1352,6 +1384,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (assister && assister.id === scorer.id) return 'The scorer and assister must be different players.';
     const playerName = (player: Player) =>
       player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
+    const now = new Date();
     const goal: MatchGoal = {
       id: `goal_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
       scorerPlayerId: scorer.id,
@@ -1360,12 +1393,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assisterName: assister ? playerName(assister) : null,
       type,
       notes: notes.trim().slice(0, 240),
-      recordedAt: new Date().toISOString(),
+      recordedAt: now.toISOString(),
     };
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((candidate) => candidate.id === matchId
-        ? { ...candidate, goals: [...candidate.goals, goal] }
+        ? {
+            ...pauseGameClock(candidate, 'goal', now),
+            goals: [...candidate.goals, goal],
+          }
         : candidate),
     }));
     return null;
@@ -1479,8 +1515,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       updateMatch,
       setMatchStatus,
       startMatch,
+      stopMatchClock,
+      resumeMatchClock,
       recordSubstitution,
       recordOpponentEvent,
+      deleteOpponentEvent,
       deleteMatch,
       addGoal,
       deleteGoal,

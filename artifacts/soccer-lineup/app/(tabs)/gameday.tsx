@@ -18,8 +18,10 @@ import {
   getMatchElapsedSeconds,
   getMatchOnField,
   getMatchPlayerMinutes,
+  CLOCK_PAUSE_REASONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
+  type ClockPauseReason,
   type GameDayMatch,
   type GoalType,
   type MatchActionType,
@@ -76,8 +78,11 @@ export default function GameDayScreen() {
     updateMatch,
     setMatchStatus,
     startMatch,
+    stopMatchClock,
+    resumeMatchClock,
     recordSubstitution,
     recordOpponentEvent,
+    deleteOpponentEvent,
     deleteMatch,
     addGoal,
     deleteGoal,
@@ -86,6 +91,7 @@ export default function GameDayScreen() {
   } = useSquad();
   const scrollRef = useRef<ScrollView>(null);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [clockPauseModalVisible, setClockPauseModalVisible] = useState(false);
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
@@ -217,6 +223,15 @@ export default function GameDayScreen() {
     );
   };
 
+  const removeOpponentEvent = (eventId: string, type: 'shot' | 'goal') => {
+    if (!activeMatch) return;
+    confirmAction(
+      `Delete opponent ${type}?`,
+      `Remove this opponent ${type} from the match log?`,
+      () => deleteOpponentEvent(activeMatch.id, eventId),
+    );
+  };
+
   const removeCurrentMatch = () => {
     if (!activeMatch) return;
     confirmAction(
@@ -300,7 +315,9 @@ export default function GameDayScreen() {
               <View style={styles.scoreboardClock}>
                 <Text style={[styles.matchClock, { color: colors.primary }]}>{matchClock}</Text>
                 <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>
-                  {activeMatch.status === 'scheduled' ? 'NOT STARTED' : activeMatch.status === 'ended' ? 'FINAL' : activeMatch.status.replace('-', ' ').toUpperCase()}
+                  {activeMatch.clockPauseReason
+                    ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
+                    : activeMatch.status === 'scheduled' ? 'NOT STARTED' : activeMatch.status === 'ended' ? 'FINAL' : activeMatch.status.replace('-', ' ').toUpperCase()}
                 </Text>
               </View>
               <View style={styles.scoreboardScore}>
@@ -315,6 +332,31 @@ export default function GameDayScreen() {
                 </View>
               </View>
             </View>
+            {activeMatch.clockStartedAt ? (
+              <View style={styles.clockControlRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setClockPauseModalVisible(true)}
+                  style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="gameday-stop-clock"
+                >
+                  <Feather name="pause" size={16} color={colors.primary} />
+                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Stop clock</Text>
+                </Pressable>
+              </View>
+            ) : activeMatch.clockPauseReason ? (
+              <View style={styles.clockControlRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => resumeMatchClock(activeMatch.id)}
+                  style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  testID="gameday-resume-clock"
+                >
+                  <Feather name="play" size={16} color={colors.primaryForeground} />
+                  <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start time again</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track event</Text>
@@ -713,9 +755,21 @@ export default function GameDayScreen() {
                   {activeMatch.opponentEvents.filter((event) => event.type === 'shot').length} shots · {activeMatch.opponentEvents.filter((event) => event.type === 'goal').length} goals
                 </Text>
                 {activeMatch.opponentEvents.map((event) => (
-                  <Text key={event.id} style={[styles.body, { color: colors.mutedForeground }]}>
-                    {event.minute}′ · Opponent {event.type}
-                  </Text>
+                  <View key={event.id} style={styles.opponentEventRow} testID={`gameday-opponent-event-${event.id}`}>
+                    <Text style={[styles.body, styles.flex, { color: colors.mutedForeground }]}>
+                      {event.minute}′ · Opponent {event.type}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete opponent ${event.type}`}
+                      onPress={() => removeOpponentEvent(event.id, event.type)}
+                      hitSlop={8}
+                      style={styles.goalDelete}
+                      testID={`gameday-delete-opponent-${event.id}`}
+                    >
+                      <Feather name="trash-2" size={16} color={colors.mutedForeground} />
+                    </Pressable>
+                  </View>
                 ))}
               </View>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -918,6 +972,43 @@ export default function GameDayScreen() {
         </View>
       </Modal>
 
+      <Modal
+        visible={clockPauseModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setClockPauseModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            accessibilityLabel="Close clock stop options"
+            onPress={() => setClockPauseModalVisible(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Why stop the clock?</Text>
+              <Pressable accessibilityLabel="Close clock stop options" onPress={() => setClockPauseModalVisible(false)} hitSlop={8}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            {CLOCK_PAUSE_REASONS.map((reason) => (
+              <Pressable
+                key={reason.id}
+                accessibilityRole="button"
+                onPress={() => {
+                  if (activeMatch) stopMatchClock(activeMatch.id, reason.id as ClockPauseReason);
+                  setClockPauseModalVisible(false);
+                }}
+                style={[styles.clockReasonOption, { backgroundColor: colors.card, borderColor: colors.border }]}
+                testID={`gameday-clock-reason-${reason.id}`}
+              >
+                <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{reason.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      </Modal>
+
       {activeMatch ? (
         <GoalEntryModal
           key={activeMatch.id}
@@ -1000,6 +1091,9 @@ const styles = StyleSheet.create({
   primaryButton: { minHeight: 44, borderRadius: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   actionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actionButton: { flexGrow: 1, minWidth: '30%', minHeight: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  clockControlRow: { flexDirection: 'row' },
+  clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },
+  opponentEventRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
   actionButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   actionSummary: { flexDirection: 'row', gap: 8 },
   actionStat: { flex: 1, minHeight: 57, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7 },

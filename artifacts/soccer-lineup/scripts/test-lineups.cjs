@@ -45,6 +45,8 @@ const {
   getNextGameNumber,
   normalizeGameDayMatches,
   normalizeActiveMatchId,
+  pauseMatchClock,
+  resumeMatchClock,
   startMatchClock,
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
@@ -595,8 +597,23 @@ assert.equal(firstHalfStart.elapsedSeconds, 0);
 assert.equal(firstHalfStart.clockStartedAt, clockStart.toISOString());
 assert.equal(getMatchElapsedSeconds(firstHalfStart, new Date('2026-10-10T12:44:30.000Z').getTime()), 2670,
   'the first-half clock advances while it is running');
+const injuryPause = pauseMatchClock(firstHalfStart, 'injury', new Date('2026-10-10T12:10:00.000Z'));
+assert.equal(injuryPause.elapsedSeconds, 600);
+assert.equal(injuryPause.clockStartedAt, null);
+assert.equal(injuryPause.clockPauseReason, 'injury');
+assert.equal(injuryPause.status, 'first-half', 'stopping the clock does not change match status');
+assert.equal(getMatchElapsedSeconds(injuryPause, new Date('2026-10-10T12:15:00.000Z').getTime()), 600,
+  'the clock stays frozen during a stoppage');
+const resumedClock = resumeMatchClock(injuryPause, new Date('2026-10-10T12:20:00.000Z'));
+assert.equal(resumedClock.clockPauseReason, null);
+assert.equal(getMatchElapsedSeconds(resumedClock, new Date('2026-10-10T12:25:00.000Z').getTime()), 900,
+  'resuming continues from the saved elapsed time');
+const goalPause = pauseMatchClock(resumedClock, 'goal', new Date('2026-10-10T12:25:00.000Z'));
+assert.equal(goalPause.elapsedSeconds, 900);
+assert.equal(goalPause.clockPauseReason, 'goal', 'goal events can stop the clock with a goal reason');
 const halfTime = transitionMatchStatus(firstHalfStart, 'halftime', new Date('2026-10-10T12:45:00.000Z'));
 assert.equal(halfTime.status, 'halftime');
+assert.equal(resumeMatchClock(halfTime), halfTime, 'resuming is limited to a paused active half');
 assert.equal(halfTime.elapsedSeconds, 2700);
 assert.equal(halfTime.clockStartedAt, null);
 assert.equal(getMatchElapsedSeconds(halfTime, new Date('2026-10-10T12:55:00.000Z').getTime()), 2700,
