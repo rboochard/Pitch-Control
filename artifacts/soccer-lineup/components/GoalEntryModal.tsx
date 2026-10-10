@@ -70,15 +70,16 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
               <Text style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close goal form"
-              testID="goal-modal-close"
-              onPress={onClose}
-              style={styles.iconButton}
-            >
-              <Feather name="x" size={22} color={colors.foreground} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Add goal" testID="goal-save"
+                onPress={save} style={[styles.headerSave, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}>
+                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Log goal</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close goal form" testID="goal-modal-close"
+                onPress={onClose} style={styles.iconButton}>
+                <Feather name="x" size={22} color={colors.foreground} />
+              </Pressable>
+            </View>
           </View>
           <KeyboardAwareScrollViewCompat
             keyboardShouldPersistTaps="handled"
@@ -120,7 +121,7 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
               </Text>
             )}
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Assist</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Assist</Text>
             <View style={styles.playerOptions}>
               <Pressable
                 accessibilityRole="button"
@@ -162,7 +163,7 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
               })}
             </View>
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Type of goal</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Type of goal</Text>
             <View style={styles.goalTypes}>
               {GOAL_TYPE_OPTIONS.map((option) => {
                 const selected = goalType === option.id;
@@ -187,7 +188,7 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
                 );
               })}
             </View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Notes (optional)</Text>
             <TextInput
               value={notes}
               onChangeText={setNotes}
@@ -204,14 +205,6 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
               testID="goal-notes"
             />
             {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
-            <Pressable
-              accessibilityRole="button"
-              testID="goal-save"
-              onPress={save}
-              style={[styles.saveButton, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}
-            >
-              <Text style={[styles.saveText, { color: colors.primaryForeground }]}>Add goal</Text>
-            </Pressable>
           </KeyboardAwareScrollViewCompat>
         </View>
       </View>
@@ -226,46 +219,47 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.58)',
   },
   sheet: {
-    maxHeight: '90%',
+    maxHeight: '94%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
-    paddingTop: 18,
-    paddingHorizontal: 20,
-    paddingBottom: 26,
+    paddingTop: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  headerSave: { minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
   title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingTop: 20, paddingBottom: 20 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 10 },
+  content: { paddingTop: 10, paddingBottom: 8 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   playerOption: {
-    minHeight: 40,
+    minHeight: 34,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 1,
   },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },
+  notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   goalTypes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   goalType: {
     minWidth: '30%',
-    minHeight: 40,
+    minHeight: 34,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 5,
     borderRadius: 12,
     borderWidth: 1,
   },
   goalTypeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  saveButton: { marginTop: 20, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 12 },
-  saveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
 });

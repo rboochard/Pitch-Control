@@ -1367,9 +1367,26 @@ export default function GameDayScreen() {
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>
                 Opponent {pendingSharedAction?.type ?? 'event'}
               </Text>
-              <Pressable accessibilityLabel="Close opponent event" onPress={() => { setOpponentActionVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
+              <View style={styles.opponentHeaderActions}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Log opponent event"
+                  disabled={pendingSharedAction?.type === 'foul' && (
+                    !opponentInfraction || !foulRestartType ||
+                    (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
+                    (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
+                  )}
+                  onPress={saveOpponentAction}
+                  style={[styles.headerLogButton, { backgroundColor: colors.primary, opacity: pendingSharedAction?.type === 'foul' && (
+                    !opponentInfraction || !foulRestartType ||
+                    (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
+                    (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
+                  ) ? 0.5 : 1 }]}
+                >
+                  <Text style={[styles.trackingButtonText, { color: colors.primaryForeground }]}>Log event</Text>
+                </Pressable>
+                <Pressable accessibilityLabel="Close opponent event" onPress={() => { setOpponentActionVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
+                  <Feather name="x" size={20} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
             </View>
             <ScrollView style={styles.opponentActionScroll} contentContainerStyle={styles.opponentActionContent}>
               <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Player (optional)</Text>
@@ -1606,25 +1623,6 @@ export default function GameDayScreen() {
                   )}
                 </>
               ) : null}
-              <Pressable
-                accessibilityRole="button"
-                disabled={pendingSharedAction?.type === 'foul' && (
-                  !opponentInfraction || !foulRestartType ||
-                  (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
-                  (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
-                )}
-                onPress={saveOpponentAction}
-                style={[styles.primaryButton, {
-                  backgroundColor: colors.primary,
-                  opacity: pendingSharedAction?.type === 'foul' && (
-                    !opponentInfraction || !foulRestartType ||
-                    (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
-                    (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
-                  ) ? 0.5 : 1,
-                }]}
-              >
-                <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Save event</Text>
-              </Pressable>
             </ScrollView>
           </View>
         </View>
@@ -1683,17 +1681,19 @@ const styles = StyleSheet.create({
   foulOption: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
-  eventTeamGroup: { gap: 7, marginTop: 4 },
-  eventQuickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  quickEventButton: { width: '31%', minHeight: 48, borderWidth: 1, borderRadius: 11, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  eventTeamGroup: { gap: 5, marginTop: 2 },
+  eventQuickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  quickEventButton: { width: '31%', minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  opponentActionScroll: { maxHeight: 460, marginTop: 12 },
-  opponentActionContent: { gap: 10, paddingBottom: 8 },
+  opponentActionScroll: { maxHeight: 690, marginTop: 6 },
+  opponentActionContent: { gap: 7, paddingBottom: 4 },
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
-  matchSheet: { maxHeight: '78%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 18 },
-  sheetHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  matchSheet: { maxHeight: '94%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
+  sheetHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  opponentHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerLogButton: { minHeight: 36, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   matchOptions: { flexGrow: 0, maxHeight: 420, marginTop: 12 },
   matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 22, gap: 10 },

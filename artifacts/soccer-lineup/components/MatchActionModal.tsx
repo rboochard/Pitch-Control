@@ -383,15 +383,16 @@ export function MatchActionModal({
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
               <Text style={[styles.title, { color: colors.foreground }]}>{actionLabel}</Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close event form"
-              onPress={onClose}
-              style={styles.iconButton}
-              testID="match-action-close"
-            >
-              <Feather name="x" size={22} color={colors.foreground} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Log ${actionLabel.toLowerCase()}`}
+                onPress={save} style={[styles.headerSave, { backgroundColor: colors.primary }]} testID="match-action-save">
+                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Log</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close event form" onPress={onClose}
+                style={styles.iconButton} testID="match-action-close">
+                <Feather name="x" size={22} color={colors.foreground} />
+              </Pressable>
+            </View>
           </View>
           <KeyboardAwareScrollViewCompat
             keyboardShouldPersistTaps="handled"
@@ -403,7 +404,7 @@ export function MatchActionModal({
                 {players.length ? choices(fromPlayerId, setFromPlayerId, toPlayerId) : (
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
                 )}
-                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>To player</Text>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>To player</Text>
                 {players.length ? choices(toPlayerId, setToPlayerId, fromPlayerId) : null}
               </>
             ) : (
@@ -649,7 +650,7 @@ export function MatchActionModal({
             )}
             {!(actionType === 'foul' && infractionType === 'other') ? (
               <>
-                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Notes (optional)</Text>
                 <TextInput
                   value={notes}
                   onChangeText={setNotes}
@@ -667,14 +668,6 @@ export function MatchActionModal({
             {issue ? (
               <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text>
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={save}
-              style={[styles.saveButton, { backgroundColor: colors.primary }]}
-              testID="match-action-save"
-            >
-              <Text style={[styles.saveText, { color: colors.primaryForeground }]}>Log {actionLabel.toLowerCase()}</Text>
-            </Pressable>
           </KeyboardAwareScrollViewCompat>
         </View>
       </View>
@@ -684,14 +677,17 @@ export function MatchActionModal({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.58)' },
-  sheet: { maxHeight: '90%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 26 },
+  sheet: { maxHeight: '94%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  headerSave: { minHeight: 38, minWidth: 54, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
   title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingTop: 20, paddingBottom: 20 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 10 },
+  content: { paddingTop: 10, paddingBottom: 8 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
   foulCategoryList: { gap: 8 },
   foulCategorySection: { gap: 6 },
   foulCategoryHeader: { minHeight: 58, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -708,20 +704,18 @@ const styles = StyleSheet.create({
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
-  formationLine: { minHeight: 60, justifyContent: 'center' },
+  formationLine: { minHeight: 54, justifyContent: 'center' },
   formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
-  formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 58, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
-  markerWrap: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 51, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  markerWrap: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   formationPlayerName: { maxWidth: '100%', fontSize: 9, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
-  formationGroup: { borderWidth: 1, borderRadius: 12, padding: 8, marginBottom: 8, gap: 5 },
+  formationGroup: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 3, gap: 2 },
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
   playerOption: { width: '31.5%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5, borderRadius: 10, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
-  notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },
+  notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  saveButton: { marginTop: 20, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', padding: 12 },
-  saveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
 });
