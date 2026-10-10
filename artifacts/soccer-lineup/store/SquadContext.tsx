@@ -179,7 +179,7 @@ interface SquadContextValue extends SquadData {
     type: OpponentMatchEvent['type'],
     recordedAt?: string,
     minute?: number,
-    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes'>>,
+    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>>,
   ) => string | null;
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
@@ -1361,7 +1361,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     type: OpponentMatchEvent['type'],
     recordedAt = new Date().toISOString(),
     minute?: number,
-    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes'>> = {},
+    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
   ) => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return null;
@@ -1374,7 +1374,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       type,
       minute: minute ?? Math.floor(seconds / 60),
       recordedAt: now.toISOString(),
-      onTarget: null,
+      onTarget: type === 'shot' && typeof details.onTarget === 'boolean' ? details.onTarget : null,
       playerName: details.playerName ?? null,
       infractionType: details.infractionType ?? null,
       card: details.card ?? null,
@@ -1540,6 +1540,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         spectacular: input.spectacular,
         diving: input.diving,
       };
+    } else if (input.type === 'card') {
+      const player = playerById(input.playerId);
+      if (!player) return 'Choose a player from this team’s roster.';
+      action = {
+        ...base,
+        type: 'card',
+        playerId: player.id,
+        playerName: playerName(player),
+        card: input.card,
+      };
     } else {
       const player = playerById(input.playerId);
       if (!player) return 'Choose a player from this team’s roster.';
@@ -1548,7 +1558,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         type: input.type,
         playerId: player.id,
         playerName: playerName(player),
-        onTarget: input.type === 'shot' ? input.onTarget : null,
+        onTarget: input.type === 'shot' ? input.onTarget ?? null : null,
       };
     }
     updateSquad((previous) => ({

@@ -353,13 +353,11 @@ export function MatchActionModal({
         setIssue(`Select the player for this ${actionLabel.toLowerCase()}.`);
         return;
       }
-      if (actionType === 'shot' && shotOnTarget === null) {
-        setIssue('Choose whether the shot was on goal.');
-        return;
-      }
       const error = actionType === 'shot'
-        ? onSave({ type: 'shot', playerId, onTarget: shotOnTarget === true, notes })
-        : actionType === 'good-save'
+        ? onSave({ type: 'shot', playerId, onTarget: shotOnTarget, notes })
+        : actionType === 'card'
+          ? onSave({ type: 'card', playerId, card, notes })
+          : actionType === 'good-save'
           ? onSave({ type: 'good-save', playerId, spectacular, diving, notes })
           : onSave({ type: actionType, playerId, notes });
       if (error) {
@@ -629,6 +627,23 @@ export function MatchActionModal({
                       </Pressable>
                     ))}
                   </View>
+                ) : null}
+                {actionType === 'card' ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 16 }]}>Card (optional)</Text>
+                    <View style={styles.playerOptions}>
+                      {[{ value: 'yellow', label: 'Yellow' }, { value: 'red', label: 'Red' }].map(({ value, label }) => {
+                        const selected = card === value;
+                        return (
+                          <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }}
+                            onPress={() => setCard(selected ? null : value as CardType)}
+                            style={[styles.playerOption, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+                            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
                 ) : null}
               </>
             )}

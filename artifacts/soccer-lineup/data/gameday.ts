@@ -18,6 +18,7 @@ export const MATCH_ACTION_OPTIONS = [
   { id: 'foul', label: 'Foul / infraction' },
   { id: 'interception', label: 'Interception' },
   { id: 'good-save', label: 'Good save' },
+  { id: 'card', label: 'Card' },
 ] as const;
 
 export const FOUL_INFRACTION_OPTIONS = [
@@ -88,7 +89,7 @@ export interface MatchSubstitution {
 
 export interface OpponentMatchEvent {
   id: string;
-  type: 'shot' | 'goal' | 'foul' | 'interception';
+  type: 'shot' | 'goal' | 'foul' | 'interception' | 'good-save' | 'good-tackle' | 'card';
   minute: number;
   recordedAt: string;
   onTarget: boolean | null;
@@ -137,10 +138,11 @@ export interface MatchAction {
 
 export type NewMatchAction =
   | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
-  | { type: 'shot'; playerId: string; onTarget: boolean; notes?: string }
+  | { type: 'shot'; playerId: string; onTarget?: boolean | null; notes?: string }
   | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; fouledPlayerName?: string | null; restartType?: RestartType | null; restartTakerName?: string | null; restartTakerNumber?: string; notes?: string }
   | { type: 'good-tackle' | 'interception'; playerId: string; notes?: string }
-  | { type: 'good-save'; playerId: string; spectacular: boolean; diving: boolean; notes?: string };
+  | { type: 'good-save'; playerId: string; spectacular: boolean; diving: boolean; notes?: string }
+  | { type: 'card'; playerId: string; card: CardType | null; notes?: string };
 
 export interface GameDayMatch {
   id: string;
@@ -489,7 +491,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const opponentEvents = Array.isArray(match.opponentEvents)
     ? match.opponentEvents.filter((event): event is OpponentMatchEvent =>
         !!event && typeof event.id === 'string' && !!event.id &&
-        ['shot', 'goal', 'foul', 'interception'].includes(event.type) && Number.isFinite(event.minute))
+        ['shot', 'goal', 'foul', 'interception', 'good-save', 'good-tackle', 'card'].includes(event.type) && Number.isFinite(event.minute))
       .map((event) => ({
         id: event.id,
         type: event.type,
