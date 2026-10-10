@@ -1445,6 +1445,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       fromPlayerName: null,
       toPlayerId: null,
       toPlayerName: null,
+      onTarget: null,
       notes: input.notes?.trim().slice(0, 240) ?? '',
       recordedAt,
     };
@@ -1470,6 +1471,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         type: input.type,
         playerId: player.id,
         playerName: playerName(player),
+        onTarget: input.type === 'shot' ? input.onTarget : null,
       };
     }
     updateSquad((previous) => ({

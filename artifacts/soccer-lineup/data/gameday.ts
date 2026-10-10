@@ -13,7 +13,12 @@ export type GoalType = (typeof GOAL_TYPE_OPTIONS)[number]['id'];
 
 export const MATCH_ACTION_OPTIONS = [
   { id: 'good-pass', label: 'Good pass' },
+  { id: 'shot', label: 'Shot' },
   { id: 'good-tackle', label: 'Good tackle' },
+  { id: 'foul', label: 'Foul' },
+  { id: 'yellow-card', label: 'Yellow card' },
+  { id: 'red-card', label: 'Red card' },
+  { id: 'interception', label: 'Interception' },
   { id: 'good-save', label: 'Good save' },
 ] as const;
 
@@ -79,13 +84,15 @@ export interface MatchAction {
   fromPlayerName: string | null;
   toPlayerId: string | null;
   toPlayerName: string | null;
+  onTarget: boolean | null;
   notes: string;
   recordedAt: string;
 }
 
 export type NewMatchAction =
   | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
-  | { type: 'good-tackle' | 'good-save'; playerId: string; notes?: string };
+  | { type: 'shot'; playerId: string; onTarget: boolean; notes?: string }
+  | { type: 'good-tackle' | 'good-save' | 'foul' | 'yellow-card' | 'red-card' | 'interception'; playerId: string; notes?: string };
 
 export interface GameDayMatch {
   id: string;
@@ -349,6 +356,7 @@ function normalizeAction(value: unknown): MatchAction | null {
     fromPlayerName: fromPlayerName || null,
     toPlayerId: typeof action.toPlayerId === 'string' ? action.toPlayerId : null,
     toPlayerName: toPlayerName || null,
+    onTarget: type === 'shot' && typeof action.onTarget === 'boolean' ? action.onTarget : null,
     notes: cleanText(action.notes, 240),
     recordedAt: cleanText(action.recordedAt, 40),
   };

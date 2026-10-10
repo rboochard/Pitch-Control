@@ -190,7 +190,12 @@ export default function GameDayScreen() {
   const actionCounts = useMemo(() => {
     const counts: Record<MatchActionType, number> = {
       'good-pass': 0,
+      shot: 0,
       'good-tackle': 0,
+      foul: 0,
+      'yellow-card': 0,
+      'red-card': 0,
+      interception: 0,
       'good-save': 0,
     };
     for (const action of activeMatch?.actions ?? []) counts[action.type] += 1;
@@ -227,7 +232,11 @@ export default function GameDayScreen() {
         type: 'action' as const,
         eventId: action.id,
         title: MATCH_ACTION_OPTIONS.find((option) => option.id === action.type)?.label ?? 'Event',
-        detail: [actionParticipants(action), action.notes].filter(Boolean).join(' · '),
+        detail: [
+          actionParticipants(action),
+          action.type === 'shot' ? (action.onTarget ? 'On goal' : 'Off target') : '',
+          action.notes,
+        ].filter(Boolean).join(' · '),
         recordedAt: action.recordedAt,
       })),
     ].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
@@ -449,9 +458,18 @@ export default function GameDayScreen() {
                     testID={`gameday-add-${option.id}`}
                   >
                     {option.id === 'good-save' ? (
-                      <MaterialCommunityIcons name="boxing-glove" size={17} color={colors.primary} />
+                      <MaterialCommunityIcons name="hand-back-left" size={17} color={colors.primary} />
+                    ) : option.id === 'shot' ? (
+                      <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
                     ) : (
-                      <Feather name={option.id === 'good-pass' ? 'corner-up-right' : 'shield'} size={16} color={colors.primary} />
+                      <Feather name={
+                        option.id === 'good-pass' ? 'corner-up-right'
+                          : option.id === 'good-tackle' ? 'shield'
+                          : option.id === 'foul' ? 'alert-triangle'
+                          : option.id === 'yellow-card' ? 'alert-circle'
+                          : option.id === 'red-card' ? 'alert-octagon'
+                          : 'corner-up-left'
+                      } size={16} color={colors.primary} />
                     )}
                     <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
                   </Pressable>
@@ -746,7 +764,7 @@ export default function GameDayScreen() {
                   <Text style={[styles.goalCount, { color: colors.primary }]}>{activeMatch.goals.length}</Text>
                 </View>
                 <Text style={[styles.statsNote, { color: colors.mutedForeground }]}>
-                  Goals and positive moments for your team.
+                  Goals and tracked events for your team.
                 </Text>
                 <View style={styles.actionSummary}>
                   {MATCH_ACTION_OPTIONS.map((option) => (
@@ -1143,8 +1161,8 @@ const styles = StyleSheet.create({
   clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },
   opponentEventRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
   actionButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  actionSummary: { flexDirection: 'row', gap: 8 },
-  actionStat: { flex: 1, minHeight: 57, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7 },
+  actionSummary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  actionStat: { width: '22%', minHeight: 57, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 7 },
   actionStatCount: { fontSize: 18, lineHeight: 22, fontWeight: TEXT_WEIGHT.bold },
   actionStatLabel: { fontSize: TEXT_SIZE.caption, textAlign: 'center' },
   subheading: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, marginTop: 16, marginBottom: 3 },

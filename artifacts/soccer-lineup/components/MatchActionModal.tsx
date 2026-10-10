@@ -36,6 +36,7 @@ export function MatchActionModal({
   const [fromPlayerId, setFromPlayerId] = useState<string | null>(null);
   const [toPlayerId, setToPlayerId] = useState<string | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
+  const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Log event';
@@ -45,6 +46,7 @@ export function MatchActionModal({
       setFromPlayerId(null);
       setToPlayerId(null);
       setPlayerId(null);
+      setShotOnTarget(null);
       setNotes('');
       setIssue(null);
     }
@@ -101,10 +103,16 @@ export function MatchActionModal({
       }
     } else {
       if (!playerId) {
-        setIssue(`Select the player for this ${actionType === 'good-save' ? 'save' : 'tackle'}.`);
+        setIssue(`Select the player for this ${actionLabel.toLowerCase()}.`);
         return;
       }
-      const error = onSave({ type: actionType, playerId, notes });
+      if (actionType === 'shot' && shotOnTarget === null) {
+        setIssue('Choose whether the shot was on goal.');
+        return;
+      }
+      const error = onSave(actionType === 'shot'
+        ? { type: 'shot', playerId, onTarget: shotOnTarget === true, notes }
+        : { type: actionType, playerId, notes });
       if (error) {
         setIssue(error);
         return;
@@ -154,11 +162,41 @@ export function MatchActionModal({
             ) : (
               <>
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                  {actionType === 'good-save' ? 'Who made the save?' : 'Who made the tackle?'}
+                  {actionType === 'good-save' ? 'Who made the save?' :
+                    actionType === 'shot' ? 'Who took the shot?' :
+                    actionType === 'foul' ? 'Who committed the foul?' :
+                    actionType === 'yellow-card' || actionType === 'red-card' ? 'Who received the card?' :
+                    actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
                 </Text>
                 {players.length ? choices(playerId, setPlayerId) : (
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
                 )}
+                {actionType === 'shot' ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Was it on goal?</Text>
+                    <View style={styles.playerOptions}>
+                      {[{ value: true, label: 'On goal' }, { value: false, label: 'Off target' }].map(({ value, label }) => {
+                        const selected = shotOnTarget === value;
+                        return (
+                          <Pressable
+                            key={label}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => { setShotOnTarget(value); setIssue(null); }}
+                            style={[styles.playerOption, {
+                              backgroundColor: selected ? colors.primary : colors.card,
+                              borderColor: selected ? colors.primary : colors.border,
+                            }]}
+                          >
+                            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
               </>
             )}
             <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Notes (optional)</Text>
