@@ -94,6 +94,10 @@ export default function GameDayScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [goalRecordedAt, setGoalRecordedAt] = useState<string | null>(null);
+  const [goalScorerDefaultId, setGoalScorerDefaultId] = useState<string | null>(null);
+  const [goalSidePromptVisible, setGoalSidePromptVisible] = useState(false);
+  const [pendingManualGoal, setPendingManualGoal] = useState<{ recordedAt: string; minute: number } | null>(null);
+  const [lastShotPlayerId, setLastShotPlayerId] = useState<string | null>(null);
   const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
   const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string; recordedAt: string; minute: number } | null>(null);
   const [pendingTeamShot, setPendingTeamShot] = useState<{ playerId: string; notes: string; recordedAt: string } | null>(null);
@@ -126,15 +130,35 @@ export default function GameDayScreen() {
       : 0;
     return { recordedAt, minute };
   };
-  const logOpponentEvent = (type: 'shot' | 'goal') => {
+  const logOpponentShot = () => {
     if (!activeMatch) return;
     const moment = captureEventMoment();
-    const eventId = recordOpponentEvent(activeMatch.id, type, moment.recordedAt, moment.minute);
-    if (type === 'goal') return;
+    const eventId = recordOpponentEvent(activeMatch.id, 'shot', moment.recordedAt, moment.minute);
     if (eventId) {
       setPendingShot({ matchId: activeMatch.id, eventId, recordedAt: moment.recordedAt, minute: moment.minute });
       setShotPromptVisible(true);
     }
+  };
+  const beginGenericGoal = () => {
+    if (!activeMatch) return;
+    const moment = captureEventMoment();
+    stopMatchClock(activeMatch.id, 'goal');
+    setPendingManualGoal(moment);
+    setGoalSidePromptVisible(true);
+  };
+  const continueGenericGoal = (side: 'us' | 'them') => {
+    if (!activeMatch || !pendingManualGoal) return;
+    setGoalSidePromptVisible(false);
+    if (side === 'them') {
+      recordOpponentEvent(activeMatch.id, 'goal', pendingManualGoal.recordedAt, pendingManualGoal.minute);
+      setPendingManualGoal(null);
+      setLastShotPlayerId(null);
+      return;
+    }
+    setGoalRecordedAt(pendingManualGoal.recordedAt);
+    setGoalScorerDefaultId(lastShotPlayerId);
+    setPendingManualGoal(null);
+    setGoalModalVisible(true);
   };
   useEffect(() => {
     setDateDraft(activeMatch ? formatIsoDate(activeMatch.date, dateFormat) : '');
@@ -507,12 +531,21 @@ export default function GameDayScreen() {
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={beginGenericGoal}
+                style={[styles.trackingButton, styles.goalTrackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="gameday-add-goal"
+              >
+                <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
+                <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>Goal</Text>
+              </Pressable>
               <View style={styles.sideGroups}>
                 <View style={[styles.sideGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
                   <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>THEM</Text>
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => logOpponentEvent('shot')}
+                    onPress={logOpponentShot}
                     style={[styles.trackingButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                     testID="opponent-shot"
                   >
@@ -1055,7 +1088,7 @@ export default function GameDayScreen() {
             </Text>
             <View style={styles.shotAnswerRow}>
               {[
-                { value: 'goal', label: shotResolutionSide === 'them' ? 'Opponent goal' : 'Goal' },
+                { value: 'goal', label: 'Goal' },
                 { value: 'saved', label: shotResolutionSide === 'them' ? 'Saved by our keeper' : 'Saved by opponent' },
               ].map(({ value, label }) => (
                 <Pressable
@@ -1068,12 +1101,14 @@ export default function GameDayScreen() {
                         stopMatchClock(activeMatch.id, 'goal');
                         recordOpponentEvent(activeMatch.id, 'goal', pendingShot.recordedAt, pendingShot.minute);
                         setPendingShot(null);
+                        setLastShotPlayerId(null);
                       } else {
                         setActionRecordedAt(pendingShot.recordedAt);
                         setActionType('good-save');
                         setPendingShot(null);
                       }
                     } else if (shotResolutionSide === 'us' && pendingTeamShot) {
+                      setLastShotPlayerId(pendingTeamShot.playerId);
                       addMatchAction(activeMatch.id, {
                         type: 'shot',
                         playerId: pendingTeamShot.playerId,
@@ -1083,6 +1118,7 @@ export default function GameDayScreen() {
                       if (value === 'goal') {
                         stopMatchClock(activeMatch.id, 'goal');
                         setGoalRecordedAt(pendingTeamShot.recordedAt);
+                        setGoalScorerDefaultId(pendingTeamShot.playerId);
                         setGoalModalVisible(true);
                       }
                       setPendingTeamShot(null);
@@ -1141,10 +1177,48 @@ export default function GameDayScreen() {
           key={activeMatch.id}
           visible={goalModalVisible}
           players={eligiblePlayers}
+          initialScorerId={goalScorerDefaultId}
           onClose={() => { setGoalModalVisible(false); setGoalRecordedAt(null); }}
-          onSave={(scorerId, assisterId, type, notes) => addGoal(activeMatch.id, scorerId, assisterId, type, notes, goalRecordedAt ?? undefined)}
+          onSave={(scorerId, assisterId, type, notes) => {
+            const error = addGoal(activeMatch.id, scorerId, assisterId, type, notes, goalRecordedAt ?? undefined);
+            if (!error) setLastShotPlayerId(null);
+            return error;
+          }}
         />
       ) : null}
+      <Modal
+        visible={goalSidePromptVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setGoalSidePromptVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Who scored?</Text>
+              <Pressable accessibilityLabel="Close team selection" onPress={() => setGoalSidePromptVisible(false)} hitSlop={8}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <View style={styles.goalSideOptions}>
+              {[
+                { value: 'us' as const, label: activeTeamName },
+                { value: 'them' as const, label: activeMatch?.opponentName.trim() || 'Them' },
+              ].map(({ value, label }) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  onPress={() => continueGenericGoal(value)}
+                  style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID={`gameday-goal-side-${value}`}
+                >
+                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
       {activeMatch ? (
         <MatchActionModal
           key={`action-${activeMatch.id}-${actionType ?? 'closed'}`}
@@ -1154,10 +1228,13 @@ export default function GameDayScreen() {
           initialPlayerId={actionType === 'good-save' ? currentGoalkeeperId : null}
           onClose={() => { setActionType(null); setActionRecordedAt(null); }}
           onSave={(input) => {
-            if (input.type === 'shot' && input.onTarget) {
-              setPendingTeamShot({ playerId: input.playerId, notes: input.notes ?? '', recordedAt: actionRecordedAt ?? new Date().toISOString() });
-              setShotResolutionSide('us');
-              return null;
+            if (input.type === 'shot') {
+              setLastShotPlayerId(input.playerId);
+              if (input.onTarget) {
+                setPendingTeamShot({ playerId: input.playerId, notes: input.notes ?? '', recordedAt: actionRecordedAt ?? new Date().toISOString() });
+                setShotResolutionSide('us');
+                return null;
+              }
             }
             return addMatchAction(activeMatch.id, input, actionRecordedAt ?? undefined);
           }}
@@ -1194,6 +1271,8 @@ const styles = StyleSheet.create({
   sideGroup: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 13, padding: 8, gap: 7 },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  goalTrackingButton: { width: '100%' },
+  goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   matchSheet: { maxHeight: '78%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 18 },

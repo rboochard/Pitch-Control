@@ -11,6 +11,7 @@ import { useColors } from '@/hooks/useColors';
 interface GoalEntryModalProps {
   visible: boolean;
   players: Player[];
+  initialScorerId?: string | null;
   onClose: () => void;
   onSave: (scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes: string) => string | null;
 }
@@ -20,23 +21,26 @@ function playerLabel(player: Player): string {
   return player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ${name}` : name;
 }
 
-export function GoalEntryModal({ visible, players, onClose, onSave }: GoalEntryModalProps) {
+export function GoalEntryModal({ visible, players, initialScorerId, onClose, onSave }: GoalEntryModalProps) {
   const colors = useColors();
   const [scorerId, setScorerId] = useState<string | null>(null);
   const [assisterId, setAssisterId] = useState<string | null>(null);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
+  const validInitialScorerId = initialScorerId && players.some((player) => player.id === initialScorerId)
+    ? initialScorerId
+    : null;
 
   useEffect(() => {
     if (visible) {
-      setScorerId(null);
+      setScorerId(validInitialScorerId);
       setAssisterId(null);
       setGoalType('open-play');
       setNotes('');
       setIssue(null);
     }
-  }, [visible]);
+  }, [visible, validInitialScorerId]);
 
   const save = () => {
     if (!scorerId) {
