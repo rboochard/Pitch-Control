@@ -176,7 +176,7 @@ export default function LineupScreen() {
                 {players.length}
               </Text>
               <Text style={[styles.playerCountLabel, { color: colors.primaryForeground }]}>
-                IN SQUAD
+                SQUAD
               </Text>
             </View>
             <SettingsShortcut />
@@ -681,11 +681,11 @@ const styles = StyleSheet.create({
   formationSuggestionLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
   formationSuggestionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   playerCount: {
-    minWidth: 58,
-    height: 52,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 15,
+    borderRadius: 12,
   },
   playerCountValue: { fontSize: 19, fontWeight: '800', lineHeight: 21 },
   playerCountLabel: {
