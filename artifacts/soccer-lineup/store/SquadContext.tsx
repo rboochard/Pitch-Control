@@ -1446,6 +1446,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       toPlayerId: null,
       toPlayerName: null,
       onTarget: null,
+      infractionType: null,
+      card: null,
       notes: input.notes?.trim().slice(0, 240) ?? '',
       recordedAt,
     };
@@ -1462,6 +1464,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         fromPlayerName: playerName(passer),
         toPlayerId: receiver.id,
         toPlayerName: playerName(receiver),
+      };
+    } else if (input.type === 'foul') {
+      const player = playerById(input.playerId);
+      if (!player) return 'Choose a player from this team’s roster.';
+      action = {
+        ...base,
+        type: 'foul',
+        playerId: player.id,
+        playerName: playerName(player),
+        infractionType: input.infractionType,
+        card: input.card,
       };
     } else {
       const player = playerById(input.playerId);

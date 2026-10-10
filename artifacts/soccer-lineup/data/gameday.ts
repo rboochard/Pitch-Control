@@ -15,14 +15,28 @@ export const MATCH_ACTION_OPTIONS = [
   { id: 'good-pass', label: 'Good pass' },
   { id: 'shot', label: 'Shot' },
   { id: 'good-tackle', label: 'Good tackle' },
-  { id: 'foul', label: 'Foul' },
-  { id: 'yellow-card', label: 'Yellow card' },
-  { id: 'red-card', label: 'Red card' },
+  { id: 'foul', label: 'Foul / infraction' },
   { id: 'interception', label: 'Interception' },
   { id: 'good-save', label: 'Good save' },
 ] as const;
 
+export const FOUL_INFRACTION_OPTIONS = [
+  { id: 'kick', label: 'Kick / attempted kick', group: 'Foul', description: 'Kicking or swinging a foot at an opponent.' },
+  { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.' },
+  { id: 'push-charge', label: 'Push / charge', group: 'Foul', description: 'Shoving or running into a player with body weight.' },
+  { id: 'hold', label: 'Hold / shirt pull', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.' },
+  { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.' },
+  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'A high kick near an opponent or a studs-up sliding challenge.' },
+  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'An attacker ahead of the ball and second-to-last defender becomes involved in play.' },
+  { id: 'bad-throw-in', label: 'Bad throw-in', group: 'Infraction', description: 'A foot is lifted or the ball is not brought completely overhead.' },
+  { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.' },
+  { id: 'keeper-back-pass', label: 'Keeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked to them by a teammate.' },
+  { id: 'keeper-six-seconds', label: 'Keeper 6-second', group: 'Infraction', description: 'The goalkeeper holds the ball for longer than six seconds.' },
+] as const;
+
+export type FoulInfractionType = (typeof FOUL_INFRACTION_OPTIONS)[number]['id'];
 export type MatchActionType = (typeof MATCH_ACTION_OPTIONS)[number]['id'];
+export type CardType = 'yellow' | 'red';
 
 export type MatchStatus = 'scheduled' | 'first-half' | 'halftime' | 'second-half' | 'ended';
 
@@ -85,6 +99,8 @@ export interface MatchAction {
   toPlayerId: string | null;
   toPlayerName: string | null;
   onTarget: boolean | null;
+  infractionType: FoulInfractionType | null;
+  card: CardType | null;
   notes: string;
   recordedAt: string;
 }
@@ -92,7 +108,8 @@ export interface MatchAction {
 export type NewMatchAction =
   | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
   | { type: 'shot'; playerId: string; onTarget: boolean; notes?: string }
-  | { type: 'good-tackle' | 'good-save' | 'foul' | 'yellow-card' | 'red-card' | 'interception'; playerId: string; notes?: string };
+  | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; notes?: string }
+  | { type: 'good-tackle' | 'good-save' | 'interception'; playerId: string; notes?: string };
 
 export interface GameDayMatch {
   id: string;
@@ -124,7 +141,8 @@ export const CLOCK_PAUSE_REASONS: { id: ClockPauseReason; label: string }[] = [
 ];
 
 const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
-const validActionTypes = new Set<string>(MATCH_ACTION_OPTIONS.map(({ id }) => id));
+const validActionTypes = new Set<string>([...MATCH_ACTION_OPTIONS.map(({ id }) => id), 'yellow-card', 'red-card']);
+const validInfractionTypes = new Set<string>(FOUL_INFRACTION_OPTIONS.map(({ id }) => id));
 const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
 
 function cleanText(value: unknown, limit: number): string {
@@ -323,11 +341,12 @@ function normalizeGoal(value: unknown): MatchGoal | null {
 function normalizeAction(value: unknown): MatchAction | null {
   if (!value || typeof value !== 'object') return null;
   const action = value as Partial<MatchAction>;
+  const rawType = (value as { type?: unknown }).type;
   if (
     typeof action.id !== 'string' ||
     !action.id ||
-    typeof action.type !== 'string' ||
-    !validActionTypes.has(action.type)
+    typeof rawType !== 'string' ||
+    !validActionTypes.has(rawType)
   ) {
     return null;
   }
@@ -335,7 +354,8 @@ function normalizeAction(value: unknown): MatchAction | null {
   const playerName = cleanText(action.playerName, 72);
   const fromPlayerName = cleanText(action.fromPlayerName, 72);
   const toPlayerName = cleanText(action.toPlayerName, 72);
-  const type = action.type as MatchActionType;
+  const legacyCard = rawType === 'yellow-card' || rawType === 'red-card';
+  const type = (legacyCard ? 'foul' : rawType) as MatchActionType;
   if (
     type === 'good-pass'
       ? !fromPlayerName ||
@@ -357,6 +377,12 @@ function normalizeAction(value: unknown): MatchAction | null {
     toPlayerId: typeof action.toPlayerId === 'string' ? action.toPlayerId : null,
     toPlayerName: toPlayerName || null,
     onTarget: type === 'shot' && typeof action.onTarget === 'boolean' ? action.onTarget : null,
+    infractionType: typeof action.infractionType === 'string' && validInfractionTypes.has(action.infractionType)
+      ? action.infractionType as FoulInfractionType
+      : null,
+    card: legacyCard
+      ? rawType === 'yellow-card' ? 'yellow' : 'red'
+      : action.card === 'yellow' || action.card === 'red' ? action.card : null,
     notes: cleanText(action.notes, 240),
     recordedAt: cleanText(action.recordedAt, 40),
   };

@@ -5,7 +5,10 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
+  FOUL_INFRACTION_OPTIONS,
   MATCH_ACTION_OPTIONS,
+  type CardType,
+  type FoulInfractionType,
   type MatchActionType,
   type NewMatchAction,
 } from '@/data/gameday';
@@ -37,6 +40,8 @@ export function MatchActionModal({
   const [toPlayerId, setToPlayerId] = useState<string | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
+  const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
+  const [card, setCard] = useState<CardType | null>(null);
   const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Log event';
@@ -47,6 +52,8 @@ export function MatchActionModal({
       setToPlayerId(null);
       setPlayerId(null);
       setShotOnTarget(null);
+      setInfractionType(null);
+      setCard(null);
       setNotes('');
       setIssue(null);
     }
@@ -97,6 +104,20 @@ export function MatchActionModal({
         return;
       }
       const error = onSave({ type: 'good-pass', fromPlayerId, toPlayerId, notes });
+      if (error) {
+        setIssue(error);
+        return;
+      }
+    } else if (actionType === 'foul') {
+      if (!infractionType) {
+        setIssue('Choose the foul or infraction.');
+        return;
+      }
+      if (!playerId) {
+        setIssue('Select the player involved.');
+        return;
+      }
+      const error = onSave({ type: 'foul', playerId, infractionType, card, notes });
       if (error) {
         setIssue(error);
         return;
@@ -161,16 +182,74 @@ export function MatchActionModal({
               </>
             ) : (
               <>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                  {actionType === 'good-save' ? 'Who made the save?' :
-                    actionType === 'shot' ? 'Who took the shot?' :
-                    actionType === 'foul' ? 'Who committed the foul?' :
-                    actionType === 'yellow-card' || actionType === 'red-card' ? 'Who received the card?' :
-                    actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
-                </Text>
-                {players.length ? choices(playerId, setPlayerId) : (
-                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                )}
+                {actionType === 'foul' ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
+                    {FOUL_INFRACTION_OPTIONS.map((option, index) => (
+                      <View key={option.id}>
+                        {index === 0 || option.group !== FOUL_INFRACTION_OPTIONS[index - 1].group ? (
+                          <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>{option.group === 'Foul' ? 'COMMON FOULS' : 'TECHNICAL INFRACTIONS'}</Text>
+                        ) : null}
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: infractionType === option.id }}
+                          onPress={() => {
+                            if (infractionType !== option.id) setCard(null);
+                            setInfractionType(option.id);
+                            setIssue(null);
+                          }}
+                          style={[styles.infractionOption, {
+                            backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
+                            borderColor: infractionType === option.id ? colors.primary : colors.border,
+                          }]}
+                        >
+                          <Text style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
+                          <Text style={[styles.infractionDescription, { color: colors.mutedForeground }]}>{option.description}</Text>
+                        </Pressable>
+                      </View>
+                    ))}
+                  </>
+                ) : null}
+                {actionType === 'foul' && infractionType ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who committed it?</Text>
+                    {players.length ? choices(playerId, setPlayerId) : (
+                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                    )}
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Card (optional)</Text>
+                    <View style={styles.playerOptions}>
+                      {[{ value: null, label: 'No card' }, { value: 'yellow', label: 'Yellow' }, { value: 'red', label: 'Red' }].map(({ value, label }) => {
+                        const selected = card === value;
+                        return (
+                          <Pressable
+                            key={label}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => { setCard(value as CardType | null); setIssue(null); }}
+                            style={[styles.playerOption, {
+                              backgroundColor: selected ? colors.primary : colors.card,
+                              borderColor: selected ? colors.primary : colors.border,
+                            }]}
+                          >
+                            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
+                {actionType !== 'foul' ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+                      {actionType === 'good-save' ? 'Who made the save?' :
+                        actionType === 'shot' ? 'Who took the shot?' :
+                        actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
+                    </Text>
+                    {players.length ? choices(playerId, setPlayerId) : (
+                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                    )}
+                  </>
+                ) : null}
                 {actionType === 'shot' ? (
                   <>
                     <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Was it on goal?</Text>
@@ -240,6 +319,10 @@ const styles = StyleSheet.create({
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   content: { paddingTop: 20, paddingBottom: 20 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 10 },
+  groupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginTop: 12, marginBottom: 5 },
+  infractionOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8, marginTop: 6 },
+  infractionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  infractionDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 2 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   playerOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

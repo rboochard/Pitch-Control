@@ -19,6 +19,7 @@ import {
   getMatchOnField,
   getMatchPlayerMinutes,
   CLOCK_PAUSE_REASONS,
+  FOUL_INFRACTION_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
   type ClockPauseReason,
@@ -193,8 +194,6 @@ export default function GameDayScreen() {
       shot: 0,
       'good-tackle': 0,
       foul: 0,
-      'yellow-card': 0,
-      'red-card': 0,
       interception: 0,
       'good-save': 0,
     };
@@ -235,6 +234,10 @@ export default function GameDayScreen() {
         detail: [
           actionParticipants(action),
           action.type === 'shot' ? (action.onTarget ? 'On goal' : 'Off target') : '',
+          action.type === 'foul'
+            ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === action.infractionType)?.label ?? ''
+            : '',
+          action.card ? `${action.card === 'yellow' ? 'Yellow' : 'Red'} card` : '',
           action.notes,
         ].filter(Boolean).join(' · '),
         recordedAt: action.recordedAt,
@@ -466,8 +469,6 @@ export default function GameDayScreen() {
                         option.id === 'good-pass' ? 'corner-up-right'
                           : option.id === 'good-tackle' ? 'shield'
                           : option.id === 'foul' ? 'alert-triangle'
-                          : option.id === 'yellow-card' ? 'alert-circle'
-                          : option.id === 'red-card' ? 'alert-octagon'
                           : 'corner-up-left'
                       } size={16} color={colors.primary} />
                     )}
