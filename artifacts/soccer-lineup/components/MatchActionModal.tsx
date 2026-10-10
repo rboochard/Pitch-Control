@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  playerOption: { width: '48%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6, borderRadius: 10, borderWidth: 1 },
+  playerOption: { width: '31.5%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5, borderRadius: 10, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 82, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: TEXT_SIZE.body },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
