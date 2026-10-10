@@ -6,6 +6,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getRestartRule, type ClubRestartRules } from '@/data/restartRules';
 import type { TacticalAgeGroup } from '@/data/weightProfiles';
+import { lineupPlayerName } from '@/data/lineupDisplay';
 import {
   FOUL_INFRACTION_OPTIONS,
   FOUL_CATEGORY_OPTIONS,
@@ -21,6 +22,8 @@ import {
 import type { Player } from '@/data/squad';
 import { POSITION_GROUPS } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
+import { PlayerMarker } from '@/components/KitColors';
+import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 
 type PlayerSort = 'name-asc' | 'name-desc' | 'number' | 'position';
@@ -59,6 +62,7 @@ export function MatchActionModal({
   onSave,
 }: MatchActionModalProps) {
   const colors = useColors();
+  const { kit, lineupDisplay, keeperAtTop } = useSquad();
   const [fromPlayerId, setFromPlayerId] = useState<string | null>(null);
   const [toPlayerId, setToPlayerId] = useState<string | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
@@ -201,55 +205,66 @@ export function MatchActionModal({
         </>
       ) : (
         <>
-          {formationGroups.map((group) => {
-            const groupPlayers = onFieldPlayers
-              .filter((starter) => (group.codes as string[]).includes(starter.positionCode))
-              .map((starter) => players.find((player) => player.id === starter.playerId))
-              .filter((player): player is Player => !!player && player.id !== excludeId);
+          <View style={[styles.formationPitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]}>
+          {(keeperAtTop ? [...formationGroups].reverse() : formationGroups).map((group) => {
+            const groupStarters = onFieldPlayers.filter((starter) => (group.codes as string[]).includes(starter.positionCode));
+            const groupPlayers = groupStarters
+              .map((starter) => ({ starter, player: players.find((player) => player.id === starter.playerId) }))
+              .filter((item): item is { starter: MatchStarter; player: Player } =>
+                !!item.player && item.player.id !== excludeId);
             if (!groupPlayers.length) return null;
             return (
-              <View key={group.id} style={[styles.formationGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>{group.label}</Text>
-                <View style={styles.playerOptions}>
-                  {groupPlayers.map((player) => renderPlayerButton(player, selectedId, onSelect))}
+              <View key={group.id} style={[styles.formationLine, { borderBottomColor: colors.pitchLine }]}>
+                <Text style={[styles.formationLineLabel, { color: colors.pitchLine }]}>{group.label}</Text>
+                <View style={styles.formationLinePlayers}>
+                  {groupPlayers.map(({ player, starter }) =>
+                    renderFormationPlayer(player, starter.positionCode, selectedId, onSelect))}
                 </View>
               </View>
             );
           })}
+          {!onFieldPlayers.length ? (
+            <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>Set a starting lineup for this match to see player positions here.</Text>
+          ) : null}
+          </View>
           {sortedPlayers.some((player) => !onFieldIds.has(player.id) && player.id !== excludeId) ? (
             <View style={[styles.formationGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
               <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>Bench</Text>
-              <View style={styles.playerOptions}>
+              <View style={styles.formationLinePlayers}>
                 {sortedPlayers.filter((player) => !onFieldIds.has(player.id) && player.id !== excludeId)
-                  .map((player) => renderPlayerButton(player, selectedId, onSelect))}
+                  .map((player) => renderFormationPlayer(player, null, selectedId, onSelect))}
               </View>
             </View>
-          ) : null}
-          {!onFieldPlayers.length ? (
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>Set a starting lineup for this match to see player positions here.</Text>
           ) : null}
         </>
       )}
     </View>
   );
 
-  function renderPlayerButton(player: Player, selectedId: string | null, onSelect: (id: string) => void) {
+  function renderFormationPlayer(player: Player, positionCode: string | null, selectedId: string | null, onSelect: (id: string) => void) {
     const selected = selectedId === player.id;
+    const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
     return (
       <Pressable
         key={player.id}
         accessibilityRole="button"
-        accessibilityLabel={playerLabel(player)}
+        accessibilityLabel={`${playerLabel(player)}${positionCode ? `, ${positionCode}` : ', bench'}`}
         accessibilityState={{ selected }}
         onPress={() => { onSelect(player.id); setIssue(null); }}
-        style={[styles.playerOption, {
-          backgroundColor: selected ? colors.primary : colors.card,
-          borderColor: selected ? colors.primary : colors.border,
-        }]}
+        style={({ pressed }) => [styles.formationPlayer, { opacity: pressed ? 0.72 : 1 }]}
       >
-        <Text numberOfLines={2} style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-          {playerLabel(player)}
-        </Text>
+        <View style={[styles.markerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null]}>
+          <PlayerMarker
+            shape={lineupDisplay.markerShape}
+            color={positionCode === 'GK' ? kit.keeper : kit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''}
+            size={46}
+          />
+        </View>
+        <Text numberOfLines={1} style={[styles.formationPlayerName, { color: positionCode ? colors.pitchText : colors.foreground }]}>{name}</Text>
+        {positionCode ? (
+          <Text style={[styles.formationPlayerPosition, { color: colors.pitchLine }]}>{positionCode}</Text>
+        ) : null}
       </Pressable>
     );
   }
@@ -638,6 +653,14 @@ const styles = StyleSheet.create({
   pickerSortRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
+  formationLine: { minHeight: 72, borderBottomWidth: StyleSheet.hairlineWidth, justifyContent: 'center', paddingTop: 8 },
+  formationLineLabel: { position: 'absolute', top: 2, left: 7, fontSize: 8, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8 },
+  formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
+  formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  markerWrap: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  formationPlayerName: { maxWidth: '100%', fontSize: 10, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
+  formationPlayerPosition: { fontSize: 9, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: 0 },
   formationGroup: { borderWidth: 1, borderRadius: 12, padding: 8, marginBottom: 8, gap: 5 },
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
