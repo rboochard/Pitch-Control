@@ -19,6 +19,7 @@ import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
+import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -87,6 +88,7 @@ export default function SettingsScreen() {
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
     lineup: false,
+    restartRules: false,
     weights: false,
     data: shouldExpandData,
   });
@@ -380,6 +382,16 @@ export default function SettingsScreen() {
             <Text style={[styles.flipButtonText, { color: colors.foreground }]}>Flip field</Text>
           </Pressable>
         </View>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Restart rules"
+        summary="Club-specific · by age level"
+        expanded={expandedSections.restartRules}
+        onToggle={() => toggleSection('restartRules')}
+        testID="restart-rule-settings"
+      >
+        <RestartRuleSettings />
       </SettingsSection>
 
       <View

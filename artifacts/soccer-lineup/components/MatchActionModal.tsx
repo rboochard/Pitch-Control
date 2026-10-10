@@ -4,6 +4,8 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { getRestartRule, type ClubRestartRules } from '@/data/restartRules';
+import type { TacticalAgeGroup } from '@/data/weightProfiles';
 import {
   FOUL_INFRACTION_OPTIONS,
   FOUL_CATEGORY_OPTIONS,
@@ -24,6 +26,9 @@ interface MatchActionModalProps {
   actionType: MatchActionType;
   players: Player[];
   opponentPlayers?: string[];
+  clubId?: string | null;
+  ageGroup?: TacticalAgeGroup | null;
+  clubRestartRules?: ClubRestartRules;
   initialPlayerId?: string | null;
   onClose: () => void;
   onSave: (action: NewMatchAction) => string | null;
@@ -39,6 +44,9 @@ export function MatchActionModal({
   actionType,
   players,
   opponentPlayers = [],
+  clubId = null,
+  ageGroup = null,
+  clubRestartRules = {},
   initialPlayerId = null,
   onClose,
   onSave,
@@ -249,6 +257,7 @@ export function MatchActionModal({
                                     onPress={() => {
                                       if (infractionType !== option.id) setCard(null);
                                       setInfractionType(option.id);
+                                      setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, option.id));
                                       setIssue(null);
                                     }}
                                     style={[styles.foulOption, { backgroundColor: infractionType === option.id ? colors.primary : colors.card, borderColor: infractionType === option.id ? colors.primary : colors.border }]}
@@ -267,6 +276,7 @@ export function MatchActionModal({
                         onPress={() => {
                           setExpandedFoulCategory(null);
                           setInfractionType('other');
+                          setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, 'other'));
                           setIssue(null);
                         }}
                         style={[styles.foulCategoryHeader, { backgroundColor: infractionType === 'other' ? colors.primary : colors.card, borderColor: infractionType === 'other' ? colors.primary : colors.border }]}

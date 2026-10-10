@@ -1,0 +1,56 @@
+import { FOUL_INFRACTION_OPTIONS, RESTART_OPTIONS, type FoulInfractionType, type RestartType } from './gameday';
+import { TACTICAL_AGE_GROUPS, type TacticalAgeGroup } from './weightProfiles';
+
+export type RestartRuleMap = Partial<Record<FoulInfractionType, RestartType | null>>;
+export type ClubRestartRules = Record<string, Partial<Record<TacticalAgeGroup, RestartRuleMap>>>;
+
+// General soccer baseline; rules can be overridden independently for each club and age level.
+export const DEFAULT_RESTART_RULES: Record<FoulInfractionType, RestartType | null> = {
+  kick: 'direct-free-kick',
+  trip: 'direct-free-kick',
+  'push-charge': 'direct-free-kick',
+  hold: 'direct-free-kick',
+  'dangerous-play': 'indirect-free-kick',
+  handball: 'direct-free-kick',
+  offside: 'indirect-free-kick',
+  'bad-throw-in': 'throw-in',
+  'double-touch': 'indirect-free-kick',
+  'keeper-back-pass': 'indirect-free-kick',
+  'keeper-six-seconds': 'indirect-free-kick',
+  other: null,
+};
+
+export function getRestartRule(
+  rules: ClubRestartRules,
+  clubId: string | null | undefined,
+  ageGroup: TacticalAgeGroup | null | undefined,
+  infraction: FoulInfractionType | null | undefined,
+): RestartType | null {
+  if (!infraction) return null;
+  const override = clubId && ageGroup ? rules[clubId]?.[ageGroup]?.[infraction] : undefined;
+  return override === undefined ? DEFAULT_RESTART_RULES[infraction] : override;
+}
+
+export function normalizeClubRestartRules(value: unknown): ClubRestartRules {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const output: ClubRestartRules = {};
+  const infractionIds = new Set<string>(FOUL_INFRACTION_OPTIONS.map(({ id }) => id));
+  const restartIds = new Set<string>(RESTART_OPTIONS.map(({ id }) => id));
+  for (const [clubId, rawAges] of Object.entries(value)) {
+    if (!clubId || !rawAges || typeof rawAges !== 'object' || Array.isArray(rawAges)) continue;
+    const ages: Partial<Record<TacticalAgeGroup, RestartRuleMap>> = {};
+    for (const age of TACTICAL_AGE_GROUPS) {
+      const rawRules = (rawAges as Record<string, unknown>)[age];
+      if (!rawRules || typeof rawRules !== 'object' || Array.isArray(rawRules)) continue;
+      const mapping: RestartRuleMap = {};
+      for (const [infraction, restart] of Object.entries(rawRules)) {
+        if (!infractionIds.has(infraction)) continue;
+        if (restart === null) mapping[infraction as FoulInfractionType] = null;
+        else if (typeof restart === 'string' && restartIds.has(restart)) mapping[infraction as FoulInfractionType] = restart as RestartType;
+      }
+      ages[age] = mapping;
+    }
+    output[clubId] = ages;
+  }
+  return output;
+}

@@ -1,0 +1,96 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
+import { FOUL_INFRACTION_OPTIONS, RESTART_OPTIONS, type FoulInfractionType, type RestartType } from '@/data/gameday';
+import { getRestartRule, type RestartRuleMap } from '@/data/restartRules';
+import type { TacticalAgeGroup } from '@/data/weightProfiles';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+
+export function RestartRuleSettings() {
+  const colors = useColors();
+  const { clubs, savedTeams, activeTeamId, clubRestartRules, saveClubRestartRules } = useSquad();
+  const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
+  const [clubId, setClubId] = useState(activeTeam?.clubId ?? clubs[0]?.id ?? '');
+  const [ages, setAges] = useState<string[]>([activeTeam?.ageGroup ?? '8U']);
+  const [openId, setOpenId] = useState<FoulInfractionType | null>(null);
+  const [draft, setDraft] = useState<RestartRuleMap>({});
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!clubId && clubs.length) setClubId(activeTeam?.clubId ?? clubs[0].id);
+  }, [activeTeam?.clubId, clubId, clubs]);
+  const changeAge = (age: string) => {
+    setAges((current) => current.includes(age)
+      ? current.length === 1 ? current : current.filter((item) => item !== age)
+      : [...current, age]);
+    setDraft({});
+    setSaved(false);
+  };
+  const displayedRestart = (infraction: FoulInfractionType) => {
+    if (draft[infraction] !== undefined) return draft[infraction];
+    const values = ages.map((age) => getRestartRule(clubRestartRules, clubId, age as TacticalAgeGroup, infraction));
+    return values.every((value) => value === values[0]) ? values[0] : 'mixed';
+  };
+  const commit = () => {
+    if (!clubId || !ages.length || Object.keys(draft).length === 0) return;
+    saveClubRestartRules(clubId, ages as TacticalAgeGroup[], draft);
+    setDraft({});
+    setSaved(true);
+  };
+  return (
+    <View style={styles.content}>
+      <Text style={[styles.note, { color: colors.mutedForeground }]}>
+        General soccer baseline, customized by club and age group. Select one or more levels to edit their restart rules together.
+      </Text>
+      <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
+      <View style={styles.options}>
+        {clubs.map((club) => (
+          <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }} style={[styles.chip, { backgroundColor: clubId === club.id ? colors.primary : colors.secondary, borderColor: clubId === club.id ? colors.primary : colors.border }]}>
+            <Text style={{ color: clubId === club.id ? colors.primaryForeground : colors.foreground }}>{club.name}</Text>
+          </Pressable>
+        ))}
+        {!clubs.length ? <Text style={[styles.note, { color: colors.mutedForeground }]}>Create a club from Teams before configuring club-specific rules.</Text> : null}
+      </View>
+      <Text style={[styles.label, { color: colors.foreground }]}>Age levels</Text>
+      <View style={styles.options}>
+        {AGE_WEIGHT_PROFILE_OPTIONS.map((item) => {
+          const selected = ages.includes(item.id);
+          return <Pressable key={item.id} accessibilityState={{ selected }} onPress={() => changeAge(item.id)} style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}><Text style={{ color: selected ? colors.primaryForeground : colors.foreground }}>{item.label}</Text></Pressable>;
+        })}
+      </View>
+      {FOUL_INFRACTION_OPTIONS.map((item) => {
+        const value = displayedRestart(item.id);
+        const open = openId === item.id;
+        return (
+          <View key={item.id} style={[styles.rule, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            <Pressable onPress={() => setOpenId(open ? null : item.id)} style={styles.ruleHead}>
+              <Text style={[styles.ruleName, { color: colors.foreground }]}>{item.label}</Text>
+              <Text style={[styles.value, { color: colors.primary }]}>{value === 'mixed' ? 'Mixed' : RESTART_OPTIONS.find((option) => option.id === value)?.label ?? 'Choose restart'}  {open ? '⌃' : '⌄'}</Text>
+            </Pressable>
+            {open ? <View style={styles.options}>{RESTART_OPTIONS.map((option) => {
+              const selected = value === option.id;
+              return <Pressable key={option.id} accessibilityState={{ selected }} onPress={() => { setDraft((current) => ({ ...current, [item.id]: option.id as RestartType })); setSaved(false); }} style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}><Text style={{ color: selected ? colors.primaryForeground : colors.foreground }}>{option.label}</Text></Pressable>;
+            })}<Pressable onPress={() => { setDraft((current) => ({ ...current, [item.id]: null })); setSaved(false); }} style={[styles.chip, { backgroundColor: colors.secondary, borderColor: colors.border }]}><Text style={{ color: colors.foreground }}>No preset</Text></Pressable></View> : null}
+          </View>
+        );
+      })}
+      <Pressable onPress={commit} disabled={!clubId || !Object.keys(draft).length} style={[styles.save, { backgroundColor: colors.primary, opacity: clubId && Object.keys(draft).length ? 1 : 0.5 }]}>
+        <Text style={{ color: colors.primaryForeground, fontWeight: '700' }}>{saved ? 'Saved' : 'Save restart rules'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { gap: 9 },
+  note: { fontSize: 13, lineHeight: 18 },
+  label: { fontSize: 14, fontWeight: '700', marginTop: 3 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: { minHeight: 36, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderRadius: 10, justifyContent: 'center' },
+  rule: { borderWidth: 1, borderRadius: 11, padding: 9, gap: 8 },
+  ruleHead: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  ruleName: { flex: 1, fontSize: 14, fontWeight: '600' },
+  value: { fontSize: 12, fontWeight: '700', textAlign: 'right' },
+  save: { minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 3 },
+});

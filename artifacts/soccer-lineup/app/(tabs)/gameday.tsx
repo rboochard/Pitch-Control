@@ -34,6 +34,7 @@ import {
   type RestartType,
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
+import { getRestartRule } from '@/data/restartRules';
 import { useSquad } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 
@@ -80,6 +81,7 @@ export default function GameDayScreen() {
     matches,
     activeMatchId,
     dateFormat,
+    clubRestartRules,
     createMatch,
     selectMatch,
     updateMatch,
@@ -1385,7 +1387,10 @@ export default function GameDayScreen() {
                                     accessibilityRole="button"
                                     accessibilityHint={option.description}
                                     accessibilityState={{ selected }}
-                                    onPress={() => setOpponentInfraction(option.id)}
+                                    onPress={() => {
+                                      setOpponentInfraction(option.id);
+                                      setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, option.id));
+                                    }}
                                     style={[styles.foulOption, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
                                   >
                                     <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
@@ -1403,6 +1408,7 @@ export default function GameDayScreen() {
                       onPress={() => {
                         setExpandedOpponentFoulCategory(null);
                         setOpponentInfraction('other');
+                        setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, 'other'));
                       }}
                       style={[styles.foulCategoryHeader, { backgroundColor: opponentInfraction === 'other' ? colors.primary : colors.secondary, borderColor: opponentInfraction === 'other' ? colors.primary : colors.border }]}
                     >
@@ -1550,6 +1556,9 @@ export default function GameDayScreen() {
           actionType={actionType ?? 'good-pass'}
           players={eligiblePlayers}
           opponentPlayers={activeMatch.opponentRoster}
+          clubId={activeRoster?.clubId}
+          ageGroup={activeRoster?.ageGroup}
+          clubRestartRules={clubRestartRules}
           initialPlayerId={actionType === 'good-save' ? currentGoalkeeperId : null}
           onClose={() => { setActionType(null); setActionRecordedAt(null); }}
           onSave={(input) => {

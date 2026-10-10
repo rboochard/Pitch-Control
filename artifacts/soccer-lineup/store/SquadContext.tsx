@@ -79,6 +79,7 @@ import {
   type AppTextSize,
 } from '@/constants/uiPreferences';
 import { normalizeDateFormat, type AppDateFormat } from '@/data/dateFormat';
+import { normalizeClubRestartRules, type ClubRestartRules, type RestartRuleMap } from '@/data/restartRules';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -119,6 +120,7 @@ interface SquadData extends SquadSnapshot {
   textSize: AppTextSize;
   buttonSpacing: AppButtonSpacing;
   dateFormat: AppDateFormat;
+  clubRestartRules: ClubRestartRules;
 }
 interface SquadContextValue extends SquadData {
   ready: boolean;
@@ -143,6 +145,7 @@ interface SquadContextValue extends SquadData {
   setTextSize: (textSize: AppTextSize) => void;
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
   setDateFormat: (format: AppDateFormat) => void;
+  saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
@@ -215,6 +218,7 @@ const INITIAL_DATA: SquadData = {
   textSize: DEFAULT_APP_TEXT_SIZE,
   buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
   dateFormat: 'MDY',
+  clubRestartRules: {},
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
 
@@ -450,6 +454,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           textSize: normalizeAppTextSize(saved.textSize),
           buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
           dateFormat: normalizeDateFormat(saved.dateFormat),
+          clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
         });
       })
       .catch(() => {
@@ -642,6 +647,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const setDateFormat = (dateFormat: AppDateFormat) => {
     beginEdit();
     setData((previous) => ({ ...previous, dateFormat: normalizeDateFormat(dateFormat) }));
+  };
+  const saveClubRestartRules = (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => {
+    if (!clubId || !ageGroups.length) return;
+    beginEdit();
+    setData((previous) => {
+      const next = { ...normalizeClubRestartRules(previous.clubRestartRules) };
+      const clubRules = { ...(next[clubId] ?? {}) };
+      for (const ageGroup of ageGroups) {
+        clubRules[ageGroup] = { ...(clubRules[ageGroup] ?? {}), ...rules };
+      }
+      next[clubId] = clubRules;
+      return { ...previous, clubRestartRules: next };
+    });
   };
   const setModelProfile = (profile: TacticalWeightProfile) => {
     const normalizedProfile = normalizeTacticalWeightProfile(profile);
@@ -1136,6 +1154,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       textSize: normalizeAppTextSize(saved.textSize),
       buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
       dateFormat: normalizeDateFormat(saved.dateFormat),
+      clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
     });
     if (Platform.OS !== 'web') {
       Appearance.setColorScheme(typeof saved.darkMode === 'boolean' && saved.darkMode ? 'dark' : 'light');
@@ -1574,6 +1593,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setTextSize,
       setButtonSpacing,
       setDateFormat,
+      saveClubRestartRules,
       setAgeGroup,
       setModelProfile,
       saveSeasonRoster,
