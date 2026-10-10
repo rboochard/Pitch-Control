@@ -28,6 +28,18 @@ export interface MatchStarter {
   positionCode: string;
 }
 
+export interface MatchLineupPlayer {
+  id: string;
+  nickname?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+export interface MatchLineupSlot {
+  id: string;
+  code: string;
+}
+
 export interface MatchSubstitution {
   id: string;
   playerOffId: string;
@@ -137,6 +149,110 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
   };
 }
 
+export function getAvailableMatchPlayers<T extends { id: string }>(
+  players: T[],
+  absentPlayerIds: string[],
+): T[] {
+  const absent = new Set(absentPlayerIds);
+  return players.filter((player) => !absent.has(player.id));
+}
+
+export function getMatchStartingLineup(
+  slots: MatchLineupSlot[],
+  assignments: Record<string, string | null | undefined>,
+  players: MatchLineupPlayer[],
+  absentPlayerIds: string[],
+  selectedStarterPlayerIds: string[],
+): MatchStarter[] {
+  const available = new Set(getAvailableMatchPlayers(players, absentPlayerIds).map((player) => player.id));
+  const selected = new Set(selectedStarterPlayerIds);
+  const limitToSelected = selected.size > 0;
+  const playersById = new Map(players.map((player) => [player.id, player]));
+  return slots.flatMap((slot) => {
+    const playerId = assignments[slot.id];
+    const player = playerId ? playersById.get(playerId) : undefined;
+    if (!player || !available.has(player.id) || (limitToSelected && !selected.has(player.id))) return [];
+    const playerName = [player.nickname, player.firstName, player.lastName]
+      .find((name) => typeof name === 'string' && name.trim())?.trim() || 'Player';
+    return [{ playerId: player.id, playerName, slotId: slot.id, positionCode: slot.code }];
+  });
+}
+
+export function getMatchElapsedSeconds(match: GameDayMatch, now = Date.now()): number {
+  const elapsedSeconds = Number.isFinite(match.elapsedSeconds)
+    ? Math.max(0, Math.floor(match.elapsedSeconds))
+    : 0;
+  if (!match.clockStartedAt) return elapsedSeconds;
+  const startedAt = new Date(match.clockStartedAt).getTime();
+  return Number.isFinite(startedAt)
+    ? elapsedSeconds + Math.max(0, Math.floor((now - startedAt) / 1000))
+    : elapsedSeconds;
+}
+
+export function startMatchClock(
+  match: GameDayMatch,
+  startingLineup: MatchStarter[],
+  now = new Date(),
+): GameDayMatch {
+  if (match.status !== 'scheduled') return match;
+  return {
+    ...match,
+    startingLineup: [...startingLineup],
+    status: 'first-half',
+    elapsedSeconds: 0,
+    clockStartedAt: now.toISOString(),
+  };
+}
+
+export function transitionMatchStatus(
+  match: GameDayMatch,
+  status: MatchStatus,
+  now = new Date(),
+): GameDayMatch {
+  if (match.status === status) return match;
+  const allowedTransitions: Record<MatchStatus, MatchStatus | null> = {
+    scheduled: 'first-half',
+    'first-half': 'halftime',
+    halftime: 'second-half',
+    'second-half': 'ended',
+    ended: null,
+  };
+  if (allowedTransitions[match.status] !== status) return match;
+
+  if (status === 'first-half') {
+    return { ...match, status, elapsedSeconds: 0, clockStartedAt: now.toISOString() };
+  }
+  const elapsedSeconds = getMatchElapsedSeconds(match, now.getTime());
+  return {
+    ...match,
+    status,
+    elapsedSeconds,
+    clockStartedAt: status === 'second-half' ? now.toISOString() : null,
+  };
+}
+
+export function getMatchOnField(match: GameDayMatch): MatchStarter[] {
+  const slots = new Map(match.startingLineup.map((entry) => [entry.slotId, { ...entry }]));
+  const activePlayers = new Set([...slots.values()].map((entry) => entry.playerId));
+  for (const substitution of match.substitutions) {
+    const current = slots.get(substitution.slotId);
+    if (
+      current?.playerId === substitution.playerOffId &&
+      substitution.playerOnId !== substitution.playerOffId &&
+      !activePlayers.has(substitution.playerOnId)
+    ) {
+      slots.set(substitution.slotId, {
+        ...current,
+        playerId: substitution.playerOnId,
+        playerName: substitution.playerOnName,
+      });
+      activePlayers.delete(substitution.playerOffId);
+      activePlayers.add(substitution.playerOnId);
+    }
+  }
+  return [...slots.values()];
+}
+
 function normalizeGoal(value: unknown): MatchGoal | null {
   if (!value || typeof value !== 'object') return null;
   const goal = value as Partial<MatchGoal>;
@@ -235,18 +351,26 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     : 'scheduled';
   const startingLineup = Array.isArray(match.startingLineup)
     ? match.startingLineup.filter((entry): entry is MatchStarter =>
-        !!entry && typeof entry.playerId === 'string' && typeof entry.slotId === 'string')
+        !!entry && typeof entry.playerId === 'string' && !!entry.playerId &&
+        typeof entry.slotId === 'string' && !!entry.slotId)
       .map((entry) => ({
         playerId: entry.playerId,
         playerName: cleanText(entry.playerName, 72),
         slotId: entry.slotId,
         positionCode: cleanText(entry.positionCode, 8),
       }))
+      .filter((entry, index, entries) =>
+        entries.findIndex((candidate) =>
+          candidate.playerId === entry.playerId || candidate.slotId === entry.slotId) === index)
     : [];
   const substitutions = Array.isArray(match.substitutions)
     ? match.substitutions.filter((entry): entry is MatchSubstitution =>
-        !!entry && typeof entry.id === 'string' && typeof entry.playerOffId === 'string' &&
-        typeof entry.playerOnId === 'string' && typeof entry.slotId === 'string')
+        !!entry && typeof entry.id === 'string' && !!entry.id &&
+        typeof entry.playerOffId === 'string' && !!entry.playerOffId &&
+        typeof entry.playerOnId === 'string' && !!entry.playerOnId &&
+        entry.playerOnId !== entry.playerOffId &&
+        typeof entry.slotId === 'string' && !!entry.slotId &&
+        Number.isFinite(entry.minute))
       .map((entry) => ({
         id: entry.id,
         playerOffId: entry.playerOffId,
@@ -254,23 +378,32 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         playerOnId: entry.playerOnId,
         playerOnName: cleanText(entry.playerOnName, 72),
         slotId: entry.slotId,
-        minute: Number.isFinite(entry.minute) ? Math.max(0, Math.floor(entry.minute)) : 0,
+        minute: Math.max(0, Math.floor(entry.minute)),
         recordedAt: cleanText(entry.recordedAt, 40),
       }))
+      .filter((entry, index, entries) =>
+        entries.findIndex((candidate) => candidate.id === entry.id) === index)
     : [];
   const opponentEvents = Array.isArray(match.opponentEvents)
     ? match.opponentEvents.filter((event): event is OpponentMatchEvent =>
-        !!event && typeof event.id === 'string' && (event.type === 'shot' || event.type === 'goal'))
+        !!event && typeof event.id === 'string' && !!event.id &&
+        (event.type === 'shot' || event.type === 'goal') && Number.isFinite(event.minute))
       .map((event) => ({
         id: event.id,
         type: event.type,
-        minute: Number.isFinite(event.minute) ? Math.max(0, Math.floor(event.minute)) : 0,
+        minute: Math.max(0, Math.floor(event.minute)),
         recordedAt: cleanText(event.recordedAt, 40),
       }))
+      .filter((event, index, events) =>
+        events.findIndex((candidate) => candidate.id === event.id) === index)
     : [];
   const seenGoalIds = new Set<string>();
   const seenActionIds = new Set<string>();
 
+  const clockStartedAt = typeof match.clockStartedAt === 'string' &&
+    Number.isFinite(new Date(match.clockStartedAt).getTime())
+    ? match.clockStartedAt
+    : null;
   return {
     id: match.id,
     gameNumber:
@@ -300,7 +433,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     selectedStarterPlayerIds,
     status,
     elapsedSeconds: Number.isFinite(match.elapsedSeconds) ? Math.max(0, Math.floor(match.elapsedSeconds!)) : 0,
-    clockStartedAt: typeof match.clockStartedAt === 'string' ? match.clockStartedAt : null,
+    clockStartedAt: status === 'first-half' || status === 'second-half' ? clockStartedAt : null,
     startingLineup,
     substitutions,
     opponentEvents,
@@ -368,23 +501,33 @@ export function normalizeActiveMatchId(matches: GameDayMatch[], value: unknown):
   return matches[0]?.id ?? null;
 }
 
-export function getMatchPlayerMinutes(match: GameDayMatch): Map<string, number> {
-  const totalSeconds = match.elapsedSeconds + (match.clockStartedAt
-    ? Math.max(0, Math.floor((Date.now() - new Date(match.clockStartedAt).getTime()) / 1000))
-    : 0);
-  const endMinute = Math.floor(totalSeconds / 60);
+export function getMatchPlayerMinutes(match: GameDayMatch, now = Date.now()): Map<string, number> {
+  const endMinute = Math.floor(getMatchElapsedSeconds(match, now) / 60);
   const totals = new Map<string, number>();
-  const entered = new Map(match.startingLineup.map((entry) => [entry.playerId, 0]));
-  for (const substitution of match.substitutions) {
-    const startedAt = entered.get(substitution.playerOffId);
-    if (startedAt !== undefined) {
-      totals.set(substitution.playerOffId, (totals.get(substitution.playerOffId) ?? 0) + Math.max(0, substitution.minute - startedAt));
-      entered.delete(substitution.playerOffId);
-    }
-    entered.set(substitution.playerOnId, substitution.minute);
+  const enteredBySlot = new Map<string, { playerId: string; minute: number }>();
+  const activePlayers = new Set<string>();
+  for (const starter of match.startingLineup ?? []) {
+    if (activePlayers.has(starter.playerId) || enteredBySlot.has(starter.slotId)) continue;
+    enteredBySlot.set(starter.slotId, { playerId: starter.playerId, minute: 0 });
+    activePlayers.add(starter.playerId);
   }
-  for (const [playerId, startedAt] of entered) {
-    totals.set(playerId, (totals.get(playerId) ?? 0) + Math.max(0, endMinute - startedAt));
+  for (const substitution of match.substitutions ?? []) {
+    const current = enteredBySlot.get(substitution.slotId);
+    if (
+      !current ||
+      current.playerId !== substitution.playerOffId ||
+      current.playerId === substitution.playerOnId ||
+      activePlayers.has(substitution.playerOnId) ||
+      !Number.isFinite(substitution.minute)
+    ) continue;
+    const minute = Math.min(endMinute, Math.max(current.minute, Math.floor(substitution.minute)));
+    totals.set(current.playerId, (totals.get(current.playerId) ?? 0) + minute - current.minute);
+    activePlayers.delete(current.playerId);
+    enteredBySlot.set(substitution.slotId, { playerId: substitution.playerOnId, minute });
+    activePlayers.add(substitution.playerOnId);
+  }
+  for (const { playerId, minute } of enteredBySlot.values()) {
+    totals.set(playerId, (totals.get(playerId) ?? 0) + Math.max(0, endMinute - minute));
   }
   return totals;
 }

@@ -40,9 +40,14 @@ import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } fr
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
 import {
   createGameDayMatch,
+  getMatchElapsedSeconds,
+  getMatchOnField,
+  getMatchStartingLineup,
   getNextGameNumber,
   normalizeActiveMatchId,
   normalizeGameDayMatches,
+  startMatchClock,
+  transitionMatchStatus,
   type GameDayMatch,
   type MatchAction,
   type NewMatchAction,
@@ -1238,24 +1243,21 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         : match),
     }));
   const startGame = (matchId: string) => {
-    const now = new Date().toISOString();
+    const now = new Date();
     const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
     const slots = formation.rows.flatMap((row) => row.slots);
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((match) => {
         if (match.id !== matchId || match.status !== 'scheduled') return match;
-        const absent = new Set(match.absentPlayerIds);
-        const selectedStarters = new Set(match.selectedStarterPlayerIds);
-        const startingLineup = slots.flatMap((slot) => {
-          const playerId = previous.assignments[slot.id];
-          const player = previous.players.find((candidate) => candidate.id === playerId);
-          return player && !absent.has(player.id) &&
-            (!selectedStarters.size || selectedStarters.has(player.id))
-            ? [{ playerId: player.id, playerName: player.nickname || player.firstName || player.lastName || 'Player', slotId: slot.id, positionCode: slot.code }]
-            : [];
-        });
-        return { ...match, startingLineup, status: 'first-half' as const, clockStartedAt: now };
+        const startingLineup = getMatchStartingLineup(
+          slots,
+          previous.assignments,
+          previous.players,
+          match.absentPlayerIds,
+          match.selectedStarterPlayerIds,
+        );
+        return startMatchClock(match, startingLineup, now);
       }),
     }));
   };
@@ -1263,20 +1265,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const now = new Date();
     updateSquad((previous) => ({
       ...previous,
-      matches: previous.matches.map((match) => {
-        if (match.id !== matchId) return match;
-        let elapsedSeconds = match.elapsedSeconds;
-        if (match.clockStartedAt) {
-          const start = new Date(match.clockStartedAt).getTime();
-          if (Number.isFinite(start)) elapsedSeconds += Math.max(0, Math.floor((now.getTime() - start) / 1000));
-        }
-        return {
-          ...match,
-          elapsedSeconds,
-          clockStartedAt: status === 'second-half' ? now.toISOString() : null,
-          status,
-        };
-      }),
+      matches: previous.matches.map((match) =>
+        match.id === matchId ? transitionMatchStatus(match, status, now) : match),
     }));
   };
   const recordSubstitution = (matchId: string, playerOffId: string, playerOnId: string): string | null => {
@@ -1284,18 +1274,23 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const off = data.players.find((item) => item.id === playerOffId);
     const on = data.players.find((item) => item.id === playerOnId);
     if (!match || !off || !on) return 'Choose players from this roster.';
-    const currentSlot = [...match.startingLineup].reverse().find((entry) =>
-      entry.playerId === playerOffId || match.substitutions.some((sub) => sub.playerOnId === playerOffId && sub.slotId === entry.slotId),
-    )?.slotId;
-    if (!currentSlot) return 'The outgoing player is not in the current game lineup.';
-    const seconds = match.elapsedSeconds + (match.clockStartedAt
-      ? Math.max(0, Math.floor((Date.now() - new Date(match.clockStartedAt).getTime()) / 1000))
-      : 0);
+    if (!['first-half', 'halftime', 'second-half'].includes(match.status)) {
+      return 'Substitutions can only be recorded during a match.';
+    }
+    if (playerOffId === playerOnId) return 'Choose two different players.';
+    if (match.absentPlayerIds.includes(playerOnId)) return 'Unavailable players cannot enter the game.';
+    const currentSlot = getMatchOnField(match).find((entry) => entry.playerId === playerOffId)?.slotId;
+    if (!currentSlot) return 'The outgoing player is not on the field.';
+    if (getMatchOnField(match).some((entry) => entry.playerId === playerOnId)) {
+      return 'The incoming player is already on the field.';
+    }
+    const now = new Date();
+    const seconds = getMatchElapsedSeconds(match, now.getTime());
     const substitution: MatchSubstitution = {
       id: `sub_${Date.now().toString(36)}`,
       playerOffId, playerOffName: off.nickname || off.firstName || off.lastName,
       playerOnId, playerOnName: on.nickname || on.firstName || on.lastName,
-      slotId: currentSlot, minute: Math.floor(seconds / 60), recordedAt: new Date().toISOString(),
+      slotId: currentSlot, minute: Math.floor(seconds / 60), recordedAt: now.toISOString(),
     };
     updateSquad((previous) => ({
       ...previous,
@@ -1307,12 +1302,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   };
   const recordOpponentEvent = (matchId: string, type: 'shot' | 'goal') => {
     const match = data.matches.find((item) => item.id === matchId);
-    if (!match) return;
-    const seconds = match.elapsedSeconds + (match.clockStartedAt
-      ? Math.max(0, Math.floor((Date.now() - new Date(match.clockStartedAt).getTime()) / 1000))
-      : 0);
+    if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return;
+    const now = new Date();
+    const seconds = getMatchElapsedSeconds(match, now.getTime());
     const event: OpponentMatchEvent = {
-      id: `opp_${Date.now().toString(36)}`, type, minute: Math.floor(seconds / 60), recordedAt: new Date().toISOString(),
+      id: `opp_${Date.now().toString(36)}`, type, minute: Math.floor(seconds / 60), recordedAt: now.toISOString(),
     };
     updateSquad((previous) => ({
       ...previous,

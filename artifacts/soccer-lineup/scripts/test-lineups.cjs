@@ -37,9 +37,16 @@ const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
   createGameDayMatch,
+  getAvailableMatchPlayers,
+  getMatchElapsedSeconds,
+  getMatchOnField,
+  getMatchPlayerMinutes,
+  getMatchStartingLineup,
   getNextGameNumber,
   normalizeGameDayMatches,
   normalizeActiveMatchId,
+  startMatchClock,
+  transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
 const { normalizeOrganizationData, isValidDateValue } = loadTypeScript('data/organizations.ts');
 const {
@@ -550,6 +557,104 @@ assert.equal(createdMatch.date, '2026-10-09', 'new matches use the local calenda
 assert.equal(createdMatch.opponentFormationId, '4-3-3');
 assert.equal(createdMatch.opponentRoster.length, 0);
 assert.equal(createdMatch.actions.length, 0);
+const availableRoster = [
+  { id: 'available-a', nickname: 'A' },
+  { id: 'unavailable', nickname: 'Out' },
+  { id: 'available-b', firstName: 'B' },
+];
+const availableForMatch = getAvailableMatchPlayers(availableRoster, ['unavailable']);
+assert.equal(availableForMatch.map((player) => player.id).join(','), 'available-a,available-b',
+  'unavailable players are excluded from match event pickers');
+const filteredStartingLineup = getMatchStartingLineup(
+  [{ id: 'slot-a', code: 'ST' }, { id: 'slot-b', code: 'CM' }, { id: 'slot-c', code: 'LW' }],
+  { 'slot-a': 'available-a', 'slot-b': 'unavailable', 'slot-c': 'available-b' },
+  availableRoster,
+  ['unavailable'],
+  ['available-a', 'unavailable', 'available-b'],
+);
+assert.equal(filteredStartingLineup.map((entry) => entry.playerId).join(','), 'available-a,available-b',
+  'unavailable players cannot be included in the starting lineup, even when selected');
+assert.equal(getMatchOnField({
+  ...createdMatch,
+  startingLineup: filteredStartingLineup,
+  substitutions: [],
+}).some((entry) => entry.playerId === 'unavailable'), false);
+
+const clockStart = new Date('2026-10-10T12:00:00.000Z');
+const firstHalfStart = startMatchClock(
+  { ...createdMatch, id: 'clock-match' },
+  [
+    { playerId: 'starter-a', playerName: 'Starter A', slotId: 'slot-a', positionCode: 'ST' },
+    { playerId: 'starter-b', playerName: 'Starter B', slotId: 'slot-b', positionCode: 'CM' },
+  ],
+  clockStart,
+);
+assert.equal(firstHalfStart.status, 'first-half');
+assert.equal(firstHalfStart.elapsedSeconds, 0);
+assert.equal(firstHalfStart.clockStartedAt, clockStart.toISOString());
+assert.equal(getMatchElapsedSeconds(firstHalfStart, new Date('2026-10-10T12:44:30.000Z').getTime()), 2670,
+  'the first-half clock advances while it is running');
+const halfTime = transitionMatchStatus(firstHalfStart, 'halftime', new Date('2026-10-10T12:45:00.000Z'));
+assert.equal(halfTime.status, 'halftime');
+assert.equal(halfTime.elapsedSeconds, 2700);
+assert.equal(halfTime.clockStartedAt, null);
+assert.equal(getMatchElapsedSeconds(halfTime, new Date('2026-10-10T12:55:00.000Z').getTime()), 2700,
+  'the clock stays paused throughout halftime');
+const halftimeMinutes = getMatchPlayerMinutes({
+  ...halfTime,
+  substitutions: [{
+    id: 'halftime-sub',
+    playerOffId: 'starter-a',
+    playerOffName: 'Starter A',
+    playerOnId: 'halftime-sub',
+    playerOnName: 'Halftime substitute',
+    slotId: 'slot-a',
+    minute: 40,
+    recordedAt: '2026-10-10T12:40:00.000Z',
+  }],
+}, new Date('2026-10-10T12:55:00.000Z').getTime());
+assert.equal(halftimeMinutes.get('starter-a'), 40);
+assert.equal(halftimeMinutes.get('halftime-sub'), 5,
+  'minutes stop at halftime and do not grow while the clock is paused');
+assert.equal(halftimeMinutes.get('starter-b'), 45);
+const secondHalfStart = transitionMatchStatus(halfTime, 'second-half', new Date('2026-10-10T13:00:00.000Z'));
+assert.equal(secondHalfStart.status, 'second-half');
+assert.equal(secondHalfStart.elapsedSeconds, 2700);
+const fullTime = transitionMatchStatus(secondHalfStart, 'ended', new Date('2026-10-10T13:45:00.000Z'));
+assert.equal(fullTime.status, 'ended');
+assert.equal(fullTime.elapsedSeconds, 5400);
+assert.equal(fullTime.clockStartedAt, null);
+assert.equal(getMatchElapsedSeconds(fullTime, new Date('2026-10-10T14:00:00.000Z').getTime()), 5400,
+  'the clock stays stopped after full time');
+assert.equal(transitionMatchStatus(fullTime, 'second-half', new Date('2026-10-10T14:00:00.000Z')), fullTime,
+  'out-of-order clock transitions are ignored');
+
+const minutesMatch = {
+  ...fullTime,
+  startingLineup: [
+    { playerId: 'starter-a', playerName: 'Starter A', slotId: 'slot-a', positionCode: 'ST' },
+    { playerId: 'starter-b', playerName: 'Starter B', slotId: 'slot-b', positionCode: 'CM' },
+  ],
+  substitutions: [
+    { id: 'invalid-out', playerOffId: 'not-on-field', playerOffName: 'Not on field', playerOnId: 'bench-x', playerOnName: 'Bench X', slotId: 'slot-a', minute: 10, recordedAt: '' },
+    { id: 'invalid-in', playerOffId: 'starter-a', playerOffName: 'Starter A', playerOnId: 'starter-b', playerOnName: 'Starter B', slotId: 'slot-a', minute: 15, recordedAt: '' },
+    { id: 'sub-a-c', playerOffId: 'starter-a', playerOffName: 'Starter A', playerOnId: 'sub-c', playerOnName: 'Sub C', slotId: 'slot-a', minute: 20, recordedAt: '' },
+    { id: 'sub-c-a', playerOffId: 'sub-c', playerOffName: 'Sub C', playerOnId: 'starter-a', playerOnName: 'Starter A', slotId: 'slot-a', minute: 50, recordedAt: '' },
+    { id: 'sub-b-d', playerOffId: 'starter-b', playerOffName: 'Starter B', playerOnId: 'sub-d', playerOnName: 'Sub D', slotId: 'slot-b', minute: 45, recordedAt: '' },
+    { id: 'sub-a-c-again', playerOffId: 'starter-a', playerOffName: 'Starter A', playerOnId: 'sub-c', playerOnName: 'Sub C', slotId: 'slot-a', minute: 70, recordedAt: '' },
+  ],
+};
+const matchMinutes = getMatchPlayerMinutes(minutesMatch);
+assert.equal(matchMinutes.get('starter-a'), 40, 'a starter returning after a substitution receives both playing intervals');
+assert.equal(matchMinutes.get('starter-b'), 45);
+assert.equal(matchMinutes.get('sub-c'), 50, 'a substitute who re-enters receives both playing intervals');
+assert.equal(matchMinutes.get('sub-d'), 45);
+assert.equal(matchMinutes.has('not-on-field'), false, 'invalid outgoing events do not create player minutes');
+assert.equal(matchMinutes.has('bench-x'), false, 'invalid outgoing events do not create phantom substitute minutes');
+assert.equal(matchMinutes.has('starter-b'), true, 'a player already on the field cannot enter through a second slot');
+assert.equal(getMatchOnField(minutesMatch).map((entry) => entry.playerId).join(','), 'sub-c,sub-d',
+  'repeated substitutions update the current players in each slot');
+
 const normalizedMatches = normalizeGameDayMatches([
   {
     ...createdMatch,
@@ -643,6 +748,41 @@ assert.equal(
 assert.equal(normalizedMatches[1].opponentFormationId, null, 'unknown opponent formations are cleared');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'match-b'), 'match-b');
 assert.equal(normalizeActiveMatchId(normalizedMatches, 'missing-match'), 'match-a', 'active match falls back to the first saved game');
+
+const eventRichMatch = normalizeGameDayMatches([{
+  ...createdMatch,
+  id: 'event-rich-match',
+  status: 'ended',
+  elapsedSeconds: 5400,
+  startingLineup: [
+    { playerId: 'player-a', playerName: '  A  ', slotId: 'slot-a', positionCode: 'ST' },
+    { playerId: 'player-b', playerName: 'B', slotId: 'slot-b', positionCode: 'CM' },
+    { playerId: 'player-a', playerName: 'Duplicate player', slotId: 'slot-c', positionCode: 'LW' },
+  ],
+  substitutions: [
+    { id: 'persisted-sub', playerOffId: 'player-a', playerOffName: 'A', playerOnId: 'player-c', playerOnName: 'C', slotId: 'slot-a', minute: 30.8, recordedAt: '2026-10-10T12:30:00.000Z' },
+    { id: 'persisted-sub', playerOffId: 'player-b', playerOffName: 'B', playerOnId: 'player-d', playerOnName: 'D', slotId: 'slot-b', minute: 45, recordedAt: '' },
+    { id: 'bad-sub', playerOffId: 'player-c', playerOnId: 'player-c', slotId: 'slot-a', minute: 50 },
+  ],
+  opponentEvents: [
+    { id: 'opponent-shot', type: 'shot', minute: 12.9, recordedAt: '2026-10-10T12:12:00.000Z' },
+    { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z' },
+    { id: 'opponent-goal', type: 'shot', minute: 50, recordedAt: '' },
+    { id: 'bad-event', type: 'penalty', minute: 51 },
+  ],
+}])[0];
+assert.equal(eventRichMatch.startingLineup.length, 2, 'normalization drops duplicate player lineup entries');
+assert.equal(eventRichMatch.startingLineup[0].playerName, 'A', 'player names are cleaned in the saved match lineup');
+assert.equal(eventRichMatch.substitutions.length, 1, 'invalid and duplicate substitutions are removed');
+assert.equal(eventRichMatch.substitutions[0].minute, 30, 'substitution times are normalized to whole minutes');
+assert.equal(eventRichMatch.opponentEvents.length, 2, 'valid opponent events persist while duplicate or invalid records are dropped');
+assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal');
+const persistedMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify([eventRichMatch])))[0];
+assert.equal(persistedMatch.startingLineup.map((entry) => entry.playerId).join(','), 'player-a,player-b',
+  'match lineups survive JSON persistence and normalization');
+assert.equal(persistedMatch.substitutions[0].playerOnName, 'C');
+assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event.minute}`).join(','), 'shot:12,goal:47',
+  'opponent event type and minute survive JSON persistence and normalization');
 console.log('PASS: Game Day dates, per-match records, opponent roster cleanup, goal history, and active match recovery.');
 
 const migratedOrganization = normalizeOrganizationData({}, [
@@ -743,6 +883,26 @@ assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').r
 const alexStats = seasonStats.find((player) => player.identityId === 'identity-assistant');
 assert.equal(alexStats.totals.assists, 1);
 assert.equal(alexStats.totals.goodPassesMade, 1);
+const minuteStatsPlayers = [
+  { ...createPlayer('starter-a'), nickname: 'Starter A' },
+  { ...createPlayer('starter-b'), nickname: 'Starter B' },
+  { ...createPlayer('sub-c'), nickname: 'Sub C' },
+  { ...createPlayer('sub-d'), nickname: 'Sub D' },
+];
+const minuteSeasonStats = getPlayerSeasonStats(season, [{
+  id: 'minutes-roster',
+  clubName: 'North United',
+  clubAbbreviation: 'NUSC',
+  teamName: 'U10 Girls',
+  teamAbbreviation: '10G',
+  rosterName: '10G · Fall 2026',
+  players: minuteStatsPlayers,
+  matches: [minutesMatch],
+}]);
+assert.equal(minuteSeasonStats.find((player) => player.identityId === 'starter-a').totals.minutesPlayed, 40,
+  'season totals use the same intervals for a starter who returns to the field');
+assert.equal(minuteSeasonStats.find((player) => player.identityId === 'sub-c').totals.minutesPlayed, 50,
+  'season totals include both intervals for a substitute who re-enters');
 const identityOptions = getSeasonPlayerIdentityOptions([statsRosterA, statsRosterB]);
 assert.equal(identityOptions.filter((option) => option.identityId === 'identity-sam').length, 1);
 assert.equal(identityOptions.find((option) => option.identityId === 'identity-sam').rosterLabels.length, 2);

@@ -13,6 +13,10 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
+  getAvailableMatchPlayers,
+  getMatchElapsedSeconds,
+  getMatchOnField,
+  getMatchPlayerMinutes,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
   type GameDayMatch,
@@ -116,47 +120,23 @@ export default function GameDayScreen() {
   const assignedSlots = formation.rows.flatMap((row) => row.slots);
   const assignedPlayerIds = assignedSlots.flatMap((slot) => assignments[slot.id] ? [assignments[slot.id]!] : []);
   const eligiblePlayers = activeMatch
-    ? players.filter((player) => !activeMatch.absentPlayerIds.includes(player.id))
+    ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
     : players;
   useEffect(() => {
     if (!activeMatch?.clockStartedAt) return;
     const timer = setInterval(() => setClockTick((tick) => tick + 1), 1000);
     return () => clearInterval(timer);
   }, [activeMatch?.clockStartedAt]);
-  const matchSeconds = activeMatch
-    ? activeMatch.elapsedSeconds + (activeMatch.clockStartedAt
-      ? Math.max(0, Math.floor((Date.now() - new Date(activeMatch.clockStartedAt).getTime()) / 1000))
-      : 0)
-    : 0;
+  const matchSeconds = activeMatch ? getMatchElapsedSeconds(activeMatch) : 0;
   const currentMinute = Math.floor(matchSeconds / 60);
-  const onField = useMemo(() => {
-    if (!activeMatch) return [];
-    const slots = new Map(activeMatch.startingLineup.map((entry) => [entry.slotId, entry]));
-    for (const sub of activeMatch.substitutions) {
-      const current = slots.get(sub.slotId);
-      if (current?.playerId === sub.playerOffId) {
-        slots.set(sub.slotId, { ...current, playerId: sub.playerOnId, playerName: sub.playerOnName });
-      }
-    }
-    return [...slots.values()];
-  }, [activeMatch?.startingLineup, activeMatch?.substitutions]);
+  const onField = useMemo(() => activeMatch ? getMatchOnField(activeMatch) : [], [
+    activeMatch?.startingLineup,
+    activeMatch?.substitutions,
+  ]);
   const playerMinutes = useMemo(() => {
     if (!activeMatch) return new Map<string, number>();
-    const totals = new Map<string, number>();
-    const entered = new Map(activeMatch.startingLineup.map((entry) => [entry.playerId, 0]));
-    for (const sub of activeMatch.substitutions) {
-      const started = entered.get(sub.playerOffId);
-      if (started !== undefined) {
-        totals.set(sub.playerOffId, (totals.get(sub.playerOffId) ?? 0) + Math.max(0, sub.minute - started));
-        entered.delete(sub.playerOffId);
-      }
-      entered.set(sub.playerOnId, sub.minute);
-    }
-    for (const [playerId, started] of entered) {
-      totals.set(playerId, (totals.get(playerId) ?? 0) + Math.max(0, currentMinute - started));
-    }
-    return totals;
-  }, [activeMatch?.startingLineup, activeMatch?.substitutions, currentMinute]);
+    return getMatchPlayerMinutes(activeMatch);
+  }, [activeMatch?.startingLineup, activeMatch?.substitutions, activeMatch?.elapsedSeconds, activeMatch?.clockStartedAt, currentMinute]);
   const matchParticipants = useMemo(() => {
     if (!activeMatch) return [] as { id: string; name: string }[];
     const names = new Map<string, string>();
