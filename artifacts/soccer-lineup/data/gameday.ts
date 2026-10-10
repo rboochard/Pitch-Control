@@ -201,9 +201,7 @@ export function pauseMatchClock(
 ): GameDayMatch {
   if (match.status !== 'first-half' && match.status !== 'second-half') return match;
   if (!match.clockStartedAt) {
-    return reason === 'goal' && match.clockPauseReason !== 'goal'
-      ? { ...match, clockPauseReason: reason }
-      : match;
+    return match.clockPauseReason === reason ? match : { ...match, clockPauseReason: reason };
   }
   return {
     ...match,

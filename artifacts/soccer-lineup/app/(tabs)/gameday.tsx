@@ -98,6 +98,7 @@ export default function GameDayScreen() {
   const [matchPickerVisible, setMatchPickerVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
+  const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
   const [subOutId, setSubOutId] = useState<string | null>(null);
@@ -173,6 +174,40 @@ export default function GameDayScreen() {
     for (const action of activeMatch?.actions ?? []) counts[action.type] += 1;
     return counts;
   }, [activeMatch?.actions]);
+  const eventTimeline = useMemo(() => {
+    if (!activeMatch) return [];
+    return [
+      ...activeMatch.opponentEvents.map((event) => ({
+        id: `opponent:${event.id}`,
+        type: 'opponent' as const,
+        eventId: event.id,
+        opponentType: event.type,
+        title: `Opponent ${event.type}`,
+        detail: `${event.minute}′`,
+        recordedAt: event.recordedAt,
+      })),
+      ...activeMatch.goals.map((goal) => ({
+        id: `goal:${goal.id}`,
+        type: 'goal' as const,
+        eventId: goal.id,
+        title: `${goal.scorerName} scored`,
+        detail: [
+          GOAL_TYPE_OPTIONS.find((option) => option.id === goal.type)?.label ?? 'Goal',
+          goal.assisterName ? `Assist: ${goal.assisterName}` : '',
+          goal.notes,
+        ].filter(Boolean).join(' · '),
+        recordedAt: goal.recordedAt,
+      })),
+      ...activeMatch.actions.map((action) => ({
+        id: `action:${action.id}`,
+        type: 'action' as const,
+        eventId: action.id,
+        title: MATCH_ACTION_OPTIONS.find((option) => option.id === action.type)?.label ?? 'Event',
+        detail: [actionParticipants(action), action.notes].filter(Boolean).join(' · '),
+        recordedAt: action.recordedAt,
+      })),
+    ].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+  }, [activeMatch?.actions, activeMatch?.goals, activeMatch?.opponentEvents]);
 
   const addNewMatch = () => {
     const matchId = createMatch();
@@ -336,7 +371,10 @@ export default function GameDayScreen() {
               <View style={styles.clockControlRow}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setClockPauseModalVisible(true)}
+                  onPress={() => {
+                    stopMatchClock(activeMatch.id, 'other');
+                    setClockPauseModalVisible(true);
+                  }}
                   style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID="gameday-stop-clock"
                 >
@@ -363,7 +401,10 @@ export default function GameDayScreen() {
               <View style={styles.trackingGrid}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setGoalModalVisible(true)}
+                  onPress={() => {
+                    stopMatchClock(activeMatch.id, 'goal');
+                    setGoalModalVisible(true);
+                  }}
                   style={[styles.trackingButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
                   testID="gameday-log-goal"
                 >
@@ -399,132 +440,6 @@ export default function GameDayScreen() {
                   </Pressable>
                 ))}
               </View>
-            </View>
-
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match lineup</Text>
-              <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                {activeMatch.status === 'scheduled'
-                  ? 'Mark absences, then set the starting lineup on the Lineup tab.'
-                  : `${activeMatch.status === 'ended' ? 'Final' : activeMatch.status.replace('-', ' ')} · ${currentMinute} min`}
-              </Text>
-              {activeMatch.status === 'scheduled' ? (
-                <>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
-                  <View style={styles.rosterChips}>
-                    {players.map((player) => {
-                      const absent = activeMatch.absentPlayerIds.includes(player.id);
-                      const name = player.nickname || player.firstName || player.lastName || 'Player';
-                      return (
-                        <Pressable
-                          key={player.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: absent }}
-                          onPress={() => updateCurrentMatch({
-                            absentPlayerIds: absent
-                              ? activeMatch.absentPlayerIds.filter((id) => id !== player.id)
-                              : [...activeMatch.absentPlayerIds, player.id],
-                          })}
-                          style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
-                        >
-                          <Text style={[styles.rosterChipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
-                            {absent ? '× ' : ''}{name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={openLineupForMatch}
-                    style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
-                    testID="gameday-set-lineup"
-                  >
-                    <Feather name="layout" size={16} color={colors.primary} />
-                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set lineup</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => startMatch(activeMatch.id)}
-                    style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
-                    testID="gameday-start-game"
-                  >
-                    <Feather name="play" size={16} color={colors.primaryForeground} />
-                    <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start match</Text>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <View style={styles.actionButtons}>
-                    {activeMatch.status === 'first-half' ? (
-                      <Pressable onPress={() => setMatchStatus(activeMatch.id, 'halftime')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Half time</Text>
-                      </Pressable>
-                    ) : null}
-                    {activeMatch.status === 'halftime' ? (
-                      <Pressable onPress={() => setMatchStatus(activeMatch.id, 'second-half')} style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-                        <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start second half</Text>
-                      </Pressable>
-                    ) : null}
-                    {activeMatch.status === 'second-half' ? (
-                      <Pressable onPress={() => setMatchStatus(activeMatch.id, 'ended')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>End match</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the field</Text>
-                  {onField.map((entry) => {
-                    const played = playerMinutes.get(entry.playerId) ?? 0;
-                    return (
-                      <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
-                        {entry.playerName} · {entry.positionCode} · {played} min
-                      </Text>
-                    );
-                  })}
-                  {activeMatch.status !== 'ended' ? (
-                    <>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Substitute</Text>
-                      <View style={styles.rosterChips}>
-                        {onField.map((entry) => (
-                          <Pressable key={`off-${entry.playerId}`} onPress={() => setSubOutId(entry.playerId)} style={[styles.rosterChip, { backgroundColor: subOutId === entry.playerId ? colors.primary : colors.background, borderColor: colors.border }]}>
-                            <Text style={[styles.rosterChipText, { color: subOutId === entry.playerId ? colors.primaryForeground : colors.foreground }]}>− {entry.playerName}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <View style={styles.rosterChips}>
-                        {players.filter((player) => !onField.some((entry) => entry.playerId === player.id) && !activeMatch.absentPlayerIds.includes(player.id)).map((player) => (
-                          <Pressable key={`in-${player.id}`} onPress={() => setSubInId(player.id)} style={[styles.rosterChip, { backgroundColor: subInId === player.id ? colors.primary : colors.background, borderColor: colors.border }]}>
-                            <Text style={[styles.rosterChipText, { color: subInId === player.id ? colors.primaryForeground : colors.foreground }]}>+ {player.nickname || player.firstName || player.lastName}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                      {subOutId && subInId ? (
-                        <Pressable
-                          onPress={() => {
-                            recordSubstitution(activeMatch.id, subOutId, subInId);
-                            setSubOutId(null);
-                            setSubInId(null);
-                          }}
-                          style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 8 }]}
-                        >
-                          <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Record substitution at {currentMinute}′</Text>
-                        </Pressable>
-                      ) : null}
-                    </>
-                  ) : null}
-                  {activeMatch.substitutions.map((sub) => (
-                    <Text key={sub.id} style={[styles.body, { color: colors.mutedForeground }]}>
-                      {sub.minute}′ · {sub.playerOffName} off, {sub.playerOnName} on
-                    </Text>
-                  ))}
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
-                  {matchParticipants.map((participant) => (
-                    <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
-                      {participant.name} · {playerMinutes.get(participant.id) ?? 0} min
-                    </Text>
-                  ))}
-                </>
-              )}
             </View>
 
             <>
@@ -741,8 +656,10 @@ export default function GameDayScreen() {
                   <View style={styles.flex}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>Event log · {loggedEventCount}</Text>
                     {!eventLogExpanded ? (
-                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                        {homeScore}–{awayScore} · {activeMatch.opponentEvents.filter((event) => event.type === 'shot').length} opponent shots
+                      <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
+                        {eventTimeline[0]
+                          ? `${eventTimeline[0].title} · ${eventTimeline[0].detail}`
+                          : `${homeScore}–${awayScore} · No events yet`}
                       </Text>
                     ) : null}
                   </View>
@@ -751,26 +668,41 @@ export default function GameDayScreen() {
                 {eventLogExpanded ? (
                   <>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                  {activeMatch.opponentEvents.filter((event) => event.type === 'shot').length} shots · {activeMatch.opponentEvents.filter((event) => event.type === 'goal').length} goals
-                </Text>
-                {activeMatch.opponentEvents.map((event) => (
-                  <View key={event.id} style={styles.opponentEventRow} testID={`gameday-opponent-event-${event.id}`}>
-                    <Text style={[styles.body, styles.flex, { color: colors.mutedForeground }]}>
-                      {event.minute}′ · Opponent {event.type}
-                    </Text>
+                <Text style={[styles.subheading, { color: colors.foreground }]}>Recent events · latest first</Text>
+                {eventTimeline.length ? eventTimeline.map((event) => (
+                  <View key={event.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
+                    <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
+                      <Feather
+                        name={event.type === 'opponent' ? (event.opponentType === 'goal' ? 'award' : 'target') : event.type === 'goal' ? 'award' : 'activity'}
+                        size={15}
+                        color={colors.primary}
+                      />
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={[styles.goalScorer, { color: colors.foreground }]}>{event.title}</Text>
+                      <Text style={[styles.body, { color: colors.mutedForeground }]}>{event.detail}</Text>
+                      <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
+                        {formatDateTime(event.recordedAt, dateFormat)}
+                      </Text>
+                    </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Delete opponent ${event.type}`}
-                      onPress={() => removeOpponentEvent(event.id, event.type)}
+                      accessibilityLabel={`Delete ${event.title}`}
+                      onPress={() => {
+                        if (event.type === 'opponent') removeOpponentEvent(event.eventId, event.opponentType);
+                        else if (event.type === 'goal') removeGoal(event.eventId, event.title.replace(/ scored$/, ''));
+                        else removeMatchAction(event.eventId, event.title);
+                      }}
                       hitSlop={8}
                       style={styles.goalDelete}
-                      testID={`gameday-delete-opponent-${event.id}`}
+                      testID={`gameday-delete-event-${event.id}`}
                     >
                       <Feather name="trash-2" size={16} color={colors.mutedForeground} />
                     </Pressable>
                   </View>
-                ))}
+                )) : (
+                  <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
+                )}
               </View>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.statsHeader}>
@@ -796,100 +728,6 @@ export default function GameDayScreen() {
                     </View>
                   ))}
                 </View>
-
-                {activeMatch.goals.length ? (
-                  <>
-                    <Text style={[styles.subheading, { color: colors.foreground }]}>Goal log</Text>
-                    <View style={styles.goalList}>
-                      {activeMatch.goals.map((goal, index) => {
-                        const goalTypeLabel = GOAL_TYPE_OPTIONS.find((option) => option.id === goal.type)?.label ?? 'Goal';
-                        return (
-                          <View key={goal.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-goal-${goal.id}`}>
-                            <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
-                              <Text style={[styles.goalNumberText, { color: colors.primary }]}>{index + 1}</Text>
-                            </View>
-                            <View style={styles.flex}>
-                              <Text style={[styles.goalScorer, { color: colors.foreground }]}>{goal.scorerName}</Text>
-                              <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                                {goalTypeLabel}{goal.assisterName ? ` · Assist: ${goal.assisterName}` : ''}
-                              </Text>
-                              <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                                  {formatDateTime(goal.recordedAt, dateFormat)}
-                              </Text>
-                              {goal.notes ? (
-                                <Text style={[styles.eventNotes, { color: colors.foreground }]}>{goal.notes}</Text>
-                              ) : null}
-                            </View>
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={`Delete goal by ${goal.scorerName}`}
-                              onPress={() => removeGoal(goal.id, goal.scorerName)}
-                              hitSlop={8}
-                              style={styles.goalDelete}
-                              testID={`gameday-delete-goal-${goal.id}`}
-                            >
-                              <Feather name="trash-2" size={16} color={colors.mutedForeground} />
-                            </Pressable>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </>
-                ) : (
-                  <View style={[styles.emptyStats, { backgroundColor: colors.background }]}>
-                    <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                      No goals logged yet. Use Goal to add a scorer, assist, and goal type.
-                    </Text>
-                  </View>
-                )}
-
-                {activeMatch.actions.length ? (
-                  <>
-                    <Text style={[styles.subheading, { color: colors.foreground }]}>Match events</Text>
-                    <View style={styles.goalList}>
-                      {[...activeMatch.actions]
-                        .sort((first, second) => second.recordedAt.localeCompare(first.recordedAt))
-                        .map((action) => {
-                          const label = MATCH_ACTION_OPTIONS.find((option) => option.id === action.type)?.label ?? 'Event';
-                          return (
-                            <View
-                              key={action.id}
-                              style={[styles.goalRow, { borderColor: colors.border }]}
-                              testID={`gameday-action-${action.id}`}
-                            >
-                              <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
-                                <Feather
-                                  name={action.type === 'good-pass' ? 'corner-up-right' : action.type === 'good-tackle' ? 'shield' : 'life-buoy'}
-                                  size={15}
-                                  color={colors.primary}
-                                />
-                              </View>
-                              <View style={styles.flex}>
-                                <Text style={[styles.goalScorer, { color: colors.foreground }]}>{label}</Text>
-                                <Text style={[styles.body, { color: colors.mutedForeground }]}>{actionParticipants(action)}</Text>
-                                <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
-                                  {formatDateTime(action.recordedAt, dateFormat)}
-                                </Text>
-                                {action.notes ? (
-                                  <Text style={[styles.eventNotes, { color: colors.foreground }]}>{action.notes}</Text>
-                                ) : null}
-                              </View>
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel={`Delete ${label.toLowerCase()} event`}
-                                onPress={() => removeMatchAction(action.id, label)}
-                                hitSlop={8}
-                                style={styles.goalDelete}
-                                testID={`gameday-delete-action-${action.id}`}
-                              >
-                                <Feather name="trash-2" size={16} color={colors.mutedForeground} />
-                              </Pressable>
-                            </View>
-                          );
-                        })}
-                    </View>
-                  </>
-                ) : null}
 
                 <View style={styles.breakdown}>
                   <Text style={[styles.subheading, { color: colors.foreground }]}>By scorer</Text>
@@ -922,6 +760,141 @@ export default function GameDayScreen() {
                 </View>
               </View>
                   </>) : null}
+              </View>
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: lineupSectionExpanded }}
+                  onPress={() => setLineupSectionExpanded((expanded) => !expanded)}
+                  style={styles.sectionToggle}
+                  testID="gameday-lineup-toggle"
+                >
+                  <View style={styles.flex}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>Lineup & substitutions</Text>
+                    <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                      {activeMatch.status === 'scheduled'
+                        ? 'Absences and starting lineup'
+                        : `${onField.length} on field · ${activeMatch.substitutions.length} substitutions · ${currentMinute} min`}
+                    </Text>
+                  </View>
+                  <Feather name={lineupSectionExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                </Pressable>
+                {lineupSectionExpanded ? (
+                  activeMatch.status === 'scheduled' ? (
+                    <>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
+                      <View style={styles.rosterChips}>
+                        {players.map((player) => {
+                          const absent = activeMatch.absentPlayerIds.includes(player.id);
+                          const name = player.nickname || player.firstName || player.lastName || 'Player';
+                          return (
+                            <Pressable
+                              key={player.id}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: absent }}
+                              onPress={() => updateCurrentMatch({
+                                absentPlayerIds: absent
+                                  ? activeMatch.absentPlayerIds.filter((id) => id !== player.id)
+                                  : [...activeMatch.absentPlayerIds, player.id],
+                              })}
+                              style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
+                            >
+                              <Text style={[styles.rosterChipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
+                                {absent ? '× ' : ''}{name}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={openLineupForMatch}
+                        style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
+                        testID="gameday-set-lineup"
+                      >
+                        <Feather name="layout" size={16} color={colors.primary} />
+                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set lineup</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => startMatch(activeMatch.id)}
+                        style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
+                        testID="gameday-start-game"
+                      >
+                        <Feather name="play" size={16} color={colors.primaryForeground} />
+                        <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start match</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <>
+                      <View style={styles.actionButtons}>
+                        {activeMatch.status === 'first-half' ? (
+                          <Pressable onPress={() => setMatchStatus(activeMatch.id, 'halftime')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                            <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Half time</Text>
+                          </Pressable>
+                        ) : null}
+                        {activeMatch.status === 'halftime' ? (
+                          <Pressable onPress={() => setMatchStatus(activeMatch.id, 'second-half')} style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+                            <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start second half</Text>
+                          </Pressable>
+                        ) : null}
+                        {activeMatch.status === 'second-half' ? (
+                          <Pressable onPress={() => setMatchStatus(activeMatch.id, 'ended')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                            <Text style={[styles.actionButtonText, { color: colors.foreground }]}>End match</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the field</Text>
+                      {onField.map((entry) => (
+                        <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
+                          {entry.playerName} · {entry.positionCode} · {playerMinutes.get(entry.playerId) ?? 0} min
+                        </Text>
+                      ))}
+                      {activeMatch.status !== 'ended' ? (
+                        <>
+                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Substitute</Text>
+                          <View style={styles.rosterChips}>
+                            {onField.map((entry) => (
+                              <Pressable key={`off-${entry.playerId}`} onPress={() => setSubOutId(entry.playerId)} style={[styles.rosterChip, { backgroundColor: subOutId === entry.playerId ? colors.primary : colors.background, borderColor: colors.border }]}>
+                                <Text style={[styles.rosterChipText, { color: subOutId === entry.playerId ? colors.primaryForeground : colors.foreground }]}>− {entry.playerName}</Text>
+                              </Pressable>
+                            ))}
+                          </View>
+                          <View style={styles.rosterChips}>
+                            {players.filter((player) => !onField.some((entry) => entry.playerId === player.id) && !activeMatch.absentPlayerIds.includes(player.id)).map((player) => (
+                              <Pressable key={`in-${player.id}`} onPress={() => setSubInId(player.id)} style={[styles.rosterChip, { backgroundColor: subInId === player.id ? colors.primary : colors.background, borderColor: colors.border }]}>
+                                <Text style={[styles.rosterChipText, { color: subInId === player.id ? colors.primaryForeground : colors.foreground }]}>+ {player.nickname || player.firstName || player.lastName}</Text>
+                              </Pressable>
+                            ))}
+                          </View>
+                          {subOutId && subInId ? (
+                            <Pressable
+                              onPress={() => {
+                                recordSubstitution(activeMatch.id, subOutId, subInId);
+                                setSubOutId(null);
+                                setSubInId(null);
+                              }}
+                              style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 8 }]}
+                            >
+                              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Record substitution at {currentMinute}′</Text>
+                            </Pressable>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {activeMatch.substitutions.map((sub) => (
+                        <Text key={sub.id} style={[styles.body, { color: colors.mutedForeground }]}>
+                          {sub.minute}′ · {sub.playerOffName} off, {sub.playerOnName} on
+                        </Text>
+                      ))}
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
+                      {matchParticipants.map((participant) => (
+                        <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
+                          {participant.name} · {playerMinutes.get(participant.id) ?? 0} min
+                        </Text>
+                      ))}
+                    </>
+                  )
+                ) : null}
               </View>
             </>
           </>
