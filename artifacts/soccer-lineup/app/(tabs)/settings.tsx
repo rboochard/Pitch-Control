@@ -299,7 +299,7 @@ export default function SettingsScreen() {
                   testID={`color-theme-${option.id}`}
                 >
                   <View style={styles.themeSwatches}>
-                    {[preview.background, preview.primary, preview.accent].map((swatch, index) => (
+                    {[preview.background, preview.primarySoft, preview.primary, preview.accent].map((swatch, index) => (
                       <View
                         key={`${option.id}-${index}`}
                         style={[styles.themeSwatch, { backgroundColor: swatch, borderColor: preview.border }]}
@@ -655,8 +655,8 @@ const styles = StyleSheet.create({
   themeBlock: { gap: 8 },
   themeOptions: { flexDirection: 'row', gap: 6 },
   themeOption: { flex: 1, minWidth: 0, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4, paddingVertical: 5, borderWidth: 1, borderRadius: 10 },
-  themeSwatches: { flexDirection: 'row', gap: 5 },
-  themeSwatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1 },
+  themeSwatches: { flexDirection: 'row', gap: 4 },
+  themeSwatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   preferenceBlock: { gap: 8 },
   preferenceChoices: { flexDirection: 'row', gap: 7 },
