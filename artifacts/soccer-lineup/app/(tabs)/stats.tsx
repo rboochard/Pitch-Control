@@ -48,7 +48,6 @@ export default function PlayerStatsScreen() {
     savedTeams,
     matches,
     activeMatchId,
-    startGame,
     linkPlayerIdentities,
   } = useSquad();
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
@@ -133,14 +132,13 @@ export default function PlayerStatsScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  startGame(activeMatchId);
-                  router.push('/gameday');
+                  router.push({ pathname: '/', params: { matchSetup: activeMatchId } });
                 }}
                 style={[styles.linkButton, { borderColor: colors.primary, backgroundColor: colors.primary }]}
-                testID="stats-start-game"
+                testID="stats-set-match-lineup"
               >
-                <Feather name="play" size={16} color={colors.primaryForeground} />
-                <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Start game</Text>
+                <Feather name="layout" size={16} color={colors.primaryForeground} />
+                <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Set lineup</Text>
               </Pressable>
             ) : null}
             {identityOptions.length > 1 ? (
@@ -306,7 +304,7 @@ export default function PlayerStatsScreen() {
                       </View>
                     ))}
                     <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-                      Totals are calculated from goals, assists, good passes, tackles, and saves logged in Games.
+                      Totals are calculated from goals, assists, good passes, tackles, and saves logged in Matches.
                     </Text>
                   </>
                 ) : (
@@ -333,7 +331,7 @@ export default function PlayerStatsScreen() {
             <Feather name="calendar" size={24} color={colors.primary} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Set up a season to see player stats</Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              Add a club, team, and season date range to a saved roster. Then player stats will be calculated from games in that range.
+              Add a club, team, and season date range to a saved roster. Then player stats will be calculated from matches in that range.
             </Text>
             <Pressable
               accessibilityRole="button"

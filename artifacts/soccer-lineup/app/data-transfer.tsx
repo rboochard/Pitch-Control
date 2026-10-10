@@ -227,8 +227,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       nextGameNumber,
     );
     return runExport(
-      'games-export',
-      `${rosterName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-games.json`,
+      'matches-export',
+      `${rosterName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-matches.json`,
       contents,
       'application/json',
       'public.json',
@@ -261,7 +261,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         });
       }
     } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that games file.' });
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that match file.' });
     } finally {
       setBusy(null);
     }
@@ -293,7 +293,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       contents,
       'application/json',
       'public.json',
-      `${savedTeams.length} saved ${savedTeams.length === 1 ? 'season roster' : 'season rosters'} exported, including their games and stats events.`,
+      `${savedTeams.length} saved ${savedTeams.length === 1 ? 'season roster' : 'season rosters'} exported, including their matches and stats events.`,
     );
   };
 
@@ -306,7 +306,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       const archive = parseSeasonsTransferFile(file.text);
       const confirmed = await confirmAction(
         'Add season rosters?',
-        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups and games. Existing roster IDs are skipped; current data will not be replaced.`,
+        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups and matches. Existing roster IDs are skipped; current data will not be replaced.`,
       );
       if (!confirmed) return;
       const result = importSeasonArchive(archive);
@@ -429,7 +429,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       <Text style={[styles.contextLine, { color: colors.mutedForeground }]}>
         {activeTeam
           ? `Selected roster: ${rosterLabel}`
-          : 'The current roster is not linked to a saved season. Select a saved season roster before importing games or stats.'}
+          : 'The current roster is not linked to a saved season. Select a saved season roster before importing matches or stats.'}
       </Text>
         {notice ? (
           <View style={[
@@ -472,14 +472,14 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         </TransferSection>
 
         <TransferSection
-          title="Games & match stats"
+          title="Matches & stats"
           description={matches.length
             ? 'A match file includes opponent, date, lineup, goals, assists, passes, tackles, saves, timestamps, and notes. Imports add matches to the selected saved season roster.'
             : 'No match history is saved in this roster yet. Match files include event details and recalculate stats when imported.'}
           icon="calendar"
         >
           <TransferButton
-            label="Export games JSON"
+            label="Export matches JSON"
             icon="download"
             busy={busy === 'games-export'}
             disabled={!!busy || !matches.length}
@@ -487,7 +487,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             onPress={exportGames}
           />
           <TransferButton
-            label="Import games + stats"
+            label="Import matches + stats"
             icon="upload"
             busy={busy === 'games-import'}
             disabled={!!busy || !activeTeamId}
@@ -544,7 +544,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Full device backup"
-          description="A complete backup includes the current roster, saved seasons, games, lineups, tactics, and app settings. Restoring replaces all local data."
+          description="A complete backup includes the current roster, saved seasons, matches, lineups, tactics, and app settings. Restoring replaces all local data."
           icon="archive"
         >
           <TransferButton
@@ -618,10 +618,10 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
           <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.dialogTitle, { color: colors.foreground }]}>
-              {pendingMatches?.purpose === 'stats' ? 'Import match stats' : 'Import games'}
+              {pendingMatches?.purpose === 'stats' ? 'Import match stats' : 'Import matches'}
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              {pendingMatches?.matches.length ?? 0} match(es) from {pendingMatches?.source ?? 'file'} will be added to {rosterName}. Duplicate match IDs will be skipped; no current games will be replaced.
+              {pendingMatches?.matches.length ?? 0} match(es) from {pendingMatches?.source ?? 'file'} will be added to {rosterName}. Duplicate match IDs will be skipped; no current matches will be replaced.
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
               Player totals will be rebuilt from the imported event history and match dates.

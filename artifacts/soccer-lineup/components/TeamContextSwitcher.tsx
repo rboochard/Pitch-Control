@@ -119,7 +119,7 @@ export function TeamContextSwitcher() {
               </Pressable>
             </View>
             <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>
-              Each season roster keeps its own players, lineup, and game history.
+              Each season roster keeps its own players, lineup, and match history.
             </Text>
             <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
               {savedTeams.map((roster) => {

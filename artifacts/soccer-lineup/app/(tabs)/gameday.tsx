@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
@@ -80,8 +81,6 @@ export default function GameDayScreen() {
   const insets = useSafeAreaInsets();
   const {
     players,
-    assignments,
-    formation,
     ready,
     savedTeams,
     activeTeamId,
@@ -94,7 +93,7 @@ export default function GameDayScreen() {
     selectMatch,
     updateMatch,
     setMatchStatus,
-    startGame,
+    startMatch,
     recordSubstitution,
     recordOpponentEvent,
     deleteMatch,
@@ -104,6 +103,7 @@ export default function GameDayScreen() {
     deleteMatchAction,
   } = useSquad();
   const [view, setView] = useState<MatchView>('match');
+  const scrollRef = useRef<ScrollView>(null);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
@@ -117,8 +117,6 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
-  const assignedSlots = formation.rows.flatMap((row) => row.slots);
-  const assignedPlayerIds = assignedSlots.flatMap((slot) => assignments[slot.id] ? [assignments[slot.id]!] : []);
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
     : players;
@@ -178,10 +176,17 @@ export default function GameDayScreen() {
     const matchId = createMatch();
     selectMatch(matchId);
     setView('match');
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds' | 'selectedStarterPlayerIds'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
+  };
+
+  const openLineupForMatch = () => {
+    if (!activeMatch) return;
+    selectMatch(activeMatch.id);
+    router.push({ pathname: '/', params: { matchSetup: activeMatch.id } });
   };
 
   const addOpponentPlayer = () => {
@@ -219,7 +224,7 @@ export default function GameDayScreen() {
   const removeCurrentMatch = () => {
     if (!activeMatch) return;
     confirmAction(
-      'Delete this game?',
+      'Delete this match?',
       'This also deletes its opponent details and match events. This cannot be undone.',
       () => deleteMatch(activeMatch.id),
     );
@@ -228,7 +233,7 @@ export default function GameDayScreen() {
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
-        <Text style={[styles.body, { color: colors.mutedForeground }]}>Loading game day…</Text>
+        <Text style={[styles.body, { color: colors.mutedForeground }]}>Loading matches…</Text>
       </View>
     );
   }
@@ -236,6 +241,7 @@ export default function GameDayScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <KeyboardAwareScrollViewCompat
+        ref={scrollRef}
         style={styles.flex}
         contentContainerStyle={[
           styles.content,
@@ -244,19 +250,19 @@ export default function GameDayScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <ScreenHeader
-          title="Games"
+          title="Matches"
           subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Add game"
+                accessibilityLabel="Add match"
                 onPress={addNewMatch}
                 style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
                 testID="gameday-new-match"
               >
                 <Feather name="plus" size={17} color={colors.primaryForeground} />
-                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add game</Text>
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add match</Text>
               </Pressable>
               <SettingsShortcut />
             </View>
@@ -280,6 +286,7 @@ export default function GameDayScreen() {
                   onPress={() => {
                     selectMatch(match.id);
                     setView('match');
+                    scrollRef.current?.scrollTo({ y: 0, animated: false });
                   }}
                   style={[
                     styles.matchChip,
@@ -297,7 +304,7 @@ export default function GameDayScreen() {
                     {displayMatchName(match)}
                   </Text>
                   <Text style={[styles.matchChipDate, { color: selected ? colors.primaryForeground : colors.mutedForeground }]}>
-                    Game {match.gameNumber}
+                    Match {match.gameNumber}
                   </Text>
                 </Pressable>
               );
@@ -306,9 +313,9 @@ export default function GameDayScreen() {
         ) : (
           <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>No games saved</Text>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>No matches saved</Text>
             <Text style={[styles.body, { color: colors.mutedForeground }]}>
-              Create a game to save the opponent, formation, and match stats for {activeTeamName}.
+              Create a match to save the opponent, formation, and match stats for {activeTeamName}.
             </Text>
           </View>
         )}
@@ -323,7 +330,10 @@ export default function GameDayScreen() {
                     key={section}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    onPress={() => setView(section)}
+                    onPress={() => {
+                      setView(section);
+                      scrollRef.current?.scrollTo({ y: 0, animated: false });
+                    }}
                     style={[
                       styles.segmentButton,
                       { backgroundColor: selected ? colors.primary : 'transparent' },
@@ -339,10 +349,10 @@ export default function GameDayScreen() {
             </View>
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Game lineup</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match lineup</Text>
               <Text style={[styles.body, { color: colors.mutedForeground }]}>
                 {activeMatch.status === 'scheduled'
-                  ? 'Mark absences, then start from the current lineup. Changes are saved with this game.'
+                  ? 'Mark absences, then set the starting lineup on the Lineup tab.'
                   : `${activeMatch.status === 'ended' ? 'Final' : activeMatch.status.replace('-', ' ')} · ${currentMinute} min`}
               </Text>
               {activeMatch.status === 'scheduled' ? (
@@ -371,48 +381,23 @@ export default function GameDayScreen() {
                       );
                     })}
                   </View>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground, marginTop: 10 }]}>Starting lineup</Text>
-                  <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                    Choose from the current pitch assignments. Players marked unavailable are excluded.
-                  </Text>
-                  <View style={styles.rosterChips}>
-                    {assignedSlots.map((slot) => {
-                      const playerId = assignments[slot.id];
-                      const player = players.find((candidate) => candidate.id === playerId);
-                      if (!player || activeMatch.absentPlayerIds.includes(player.id)) return null;
-                      const selectedIds = activeMatch.selectedStarterPlayerIds.length
-                        ? activeMatch.selectedStarterPlayerIds
-                        : assignedPlayerIds.filter((id) => !activeMatch.absentPlayerIds.includes(id));
-                      const selected = selectedIds.includes(player.id);
-                      const name = player.nickname || player.firstName || player.lastName || 'Player';
-                      return (
-                        <Pressable
-                          key={slot.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => {
-                            const next = selected
-                              ? selectedIds.filter((id) => id !== player.id)
-                              : [...selectedIds, player.id];
-                            updateCurrentMatch({ selectedStarterPlayerIds: next });
-                          }}
-                          style={[styles.rosterChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: colors.border }]}
-                        >
-                          <Text style={[styles.rosterChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                            {selected ? '✓ ' : ''}{name} · {slot.code}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => startGame(activeMatch.id)}
+                    onPress={openLineupForMatch}
+                    style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
+                    testID="gameday-set-lineup"
+                  >
+                    <Feather name="layout" size={16} color={colors.primary} />
+                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set lineup</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => startMatch(activeMatch.id)}
                     style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
                     testID="gameday-start-game"
                   >
                     <Feather name="play" size={16} color={colors.primaryForeground} />
-                    <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start game</Text>
+                    <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start match</Text>
                   </Pressable>
                 </>
               ) : (
@@ -430,7 +415,7 @@ export default function GameDayScreen() {
                     ) : null}
                     {activeMatch.status === 'second-half' ? (
                       <Pressable onPress={() => setMatchStatus(activeMatch.id, 'ended')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>End game</Text>
+                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>End match</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -498,7 +483,7 @@ export default function GameDayScreen() {
                         {displayMatchName(activeMatch)}
                       </Text>
                       <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                        Game {activeMatch.gameNumber} · {activeTeamName}
+                        Match {activeMatch.gameNumber} · {activeTeamName}
                       </Text>
                     </View>
                     <Feather name="check-circle" size={17} color={colors.primary} />
@@ -605,7 +590,7 @@ export default function GameDayScreen() {
                 <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent roster</Text>
                   <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                    Optional. Add names or jersey numbers for game notes.
+                    Optional. Add names or jersey numbers for match notes.
                   </Text>
                   <View style={styles.addRosterRow}>
                     <TextInput
@@ -657,7 +642,7 @@ export default function GameDayScreen() {
                   testID="gameday-delete-match"
                 >
                   <Feather name="trash-2" size={16} color={colors.destructive} />
-                  <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete game</Text>
+                  <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
                 </Pressable>
               </>
             ) : (

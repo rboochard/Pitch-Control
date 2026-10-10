@@ -385,7 +385,7 @@ export default function SettingsScreen() {
       >
         <SettingsSection
           title="Data & backups"
-          summary="Rosters · games · stats · seasons"
+          summary="Rosters · matches · stats · seasons"
           expanded={expandedSections.data}
           onToggle={() => toggleSection('data')}
           testID="data-transfer-settings"

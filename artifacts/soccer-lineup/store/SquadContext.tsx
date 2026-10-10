@@ -158,10 +158,10 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds' | 'selectedStarterPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
-  startGame: (matchId: string) => void;
+  startMatch: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
   recordOpponentEvent: (matchId: string, type: 'shot' | 'goal') => void;
   deleteMatch: (matchId: string) => void;
@@ -1228,7 +1228,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds' | 'selectedStarterPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1238,11 +1238,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ...patch,
             opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
             absentPlayerIds: patch.absentPlayerIds ? [...patch.absentPlayerIds] : match.absentPlayerIds,
-            selectedStarterPlayerIds: patch.selectedStarterPlayerIds ? [...patch.selectedStarterPlayerIds] : match.selectedStarterPlayerIds,
           }
         : match),
     }));
-  const startGame = (matchId: string) => {
+  const startMatch = (matchId: string) => {
     const now = new Date();
     const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
     const slots = formation.rows.flatMap((row) => row.slots);
@@ -1255,7 +1254,6 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           previous.assignments,
           previous.players,
           match.absentPlayerIds,
-          match.selectedStarterPlayerIds,
         );
         return startMatchClock(match, startingLineup, now);
       }),
@@ -1469,7 +1467,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       selectMatch,
       updateMatch,
       setMatchStatus,
-      startGame,
+      startMatch,
       recordSubstitution,
       recordOpponentEvent,
       deleteMatch,

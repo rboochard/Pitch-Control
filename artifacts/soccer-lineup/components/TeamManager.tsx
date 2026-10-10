@@ -136,7 +136,7 @@ export function TeamManager() {
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${roster.name}`}
                     style={styles.icon} testID={`delete-team-${roster.id}`}
-                    onPress={() => confirm('Delete season roster?', `${rosterHeading(roster.id)} and its games will be removed. Other rosters will not be changed.`, () => deleteTeam(roster.id))}>
+                    onPress={() => confirm('Delete season roster?', `${rosterHeading(roster.id)} and its matches will be removed. Other rosters will not be changed.`, () => deleteTeam(roster.id))}>
                     <Feather name="trash-2" size={16} color={colors.destructive} />
                   </Pressable>
                 </View>

@@ -475,7 +475,7 @@ export default function RosterScreen() {
             Import & export
           </Text>
           <Text style={[styles.transferNoticeText, { color: colors.mutedForeground }]}>
-            Manage roster CSVs, games, player stats, seasons, and backups in one place.
+            Manage roster CSVs, matches, player stats, seasons, and backups in one place.
           </Text>
           <Pressable
             accessibilityRole="button"

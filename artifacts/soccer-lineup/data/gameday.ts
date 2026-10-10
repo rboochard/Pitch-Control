@@ -98,7 +98,6 @@ export interface GameDayMatch {
   goals: MatchGoal[];
   actions: MatchAction[];
   absentPlayerIds: string[];
-  selectedStarterPlayerIds: string[];
   status: MatchStatus;
   elapsedSeconds: number;
   clockStartedAt: string | null;
@@ -139,7 +138,6 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     goals: [],
     actions: [],
     absentPlayerIds: [],
-    selectedStarterPlayerIds: [],
     status: 'scheduled',
     elapsedSeconds: 0,
     clockStartedAt: null,
@@ -162,16 +160,13 @@ export function getMatchStartingLineup(
   assignments: Record<string, string | null | undefined>,
   players: MatchLineupPlayer[],
   absentPlayerIds: string[],
-  selectedStarterPlayerIds: string[],
 ): MatchStarter[] {
   const available = new Set(getAvailableMatchPlayers(players, absentPlayerIds).map((player) => player.id));
-  const selected = new Set(selectedStarterPlayerIds);
-  const limitToSelected = selected.size > 0;
   const playersById = new Map(players.map((player) => [player.id, player]));
   return slots.flatMap((slot) => {
     const playerId = assignments[slot.id];
     const player = playerId ? playersById.get(playerId) : undefined;
-    if (!player || !available.has(player.id) || (limitToSelected && !selected.has(player.id))) return [];
+    if (!player || !available.has(player.id)) return [];
     const playerName = [player.nickname, player.firstName, player.lastName]
       .find((name) => typeof name === 'string' && name.trim())?.trim() || 'Player';
     return [{ playerId: player.id, playerName, slotId: slot.id, positionCode: slot.code }];
@@ -342,9 +337,6 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const absentPlayerIds = Array.isArray(match.absentPlayerIds)
     ? [...new Set(match.absentPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
     : [];
-  const selectedStarterPlayerIds = Array.isArray(match.selectedStarterPlayerIds)
-    ? [...new Set(match.selectedStarterPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
-    : [];
   const validStatuses = new Set<MatchStatus>(['scheduled', 'first-half', 'halftime', 'second-half', 'ended']);
   const status = typeof match.status === 'string' && validStatuses.has(match.status as MatchStatus)
     ? match.status as MatchStatus
@@ -430,7 +422,6 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       return true;
     }),
     absentPlayerIds,
-    selectedStarterPlayerIds,
     status,
     elapsedSeconds: Number.isFinite(match.elapsedSeconds) ? Math.max(0, Math.floor(match.elapsedSeconds!)) : 0,
     clockStartedAt: status === 'first-half' || status === 'second-half' ? clockStartedAt : null,

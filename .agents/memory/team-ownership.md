@@ -45,7 +45,7 @@ Keep named lineup snapshots separate from the automatically persisted working dr
 
 **How to apply:** A copy preserves the source player and creates an independently editable destination record. A move removes the source player and clears their source lineup assignments. Preserve offline/local behavior and existing saved data.
 
-Game schedules, opponent notes, and timestamped goal/pass/tackle/save logs belong to the selected team. New teams start with empty match history, and event entries keep player-name snapshots so older stats remain readable after roster edits.
+Match schedules, opponent notes, and timestamped goal/pass/tackle/save logs belong to the selected team. New teams start with empty match history, and event entries keep player-name snapshots so older stats remain readable after roster edits.
 
 **Why:** Match records describe one team’s season, and historical goal logs should not lose their displayed names when its roster changes.
 
@@ -63,9 +63,9 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
-Use “Add” consistently for player and game creation actions, and show the active team/season context at the top of Teams and Stats.
+Use “Add” consistently for player and match creation actions, and show the active team/season context at the top of Teams and Stats. Use “match” terminology in the interface.
 
-**Why:** The user asked for matching Add player/Add game labels and the selected team to be visible on both pages.
+**Why:** The user asked for matching Add player/Add match labels, the selected team to be visible on both pages, and match terminology consistent with the sport.
 
 **How to apply:** Keep those labels aligned when adding creation entry points, and use the shared team context control in these page headers.
 

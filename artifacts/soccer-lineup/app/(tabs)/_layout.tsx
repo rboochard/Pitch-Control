@@ -78,7 +78,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="gameday"
         options={{
-          title: 'Games',
+          title: 'Matches',
           tabBarIcon: ({ color }) => (
             <Feather name="calendar" size={20} color={color} />
           ),

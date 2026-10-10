@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LineupManager } from '@/components/LineupManager';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import {
@@ -63,9 +63,13 @@ export default function LineupScreen() {
     clubs,
     teams,
     seasons,
+    matches,
   } = useSquad();
+  const routeParams = useLocalSearchParams<{ matchSetup?: string }>();
+  const matchSetupId = typeof routeParams.matchSetup === 'string' ? routeParams.matchSetup : null;
+  const matchSetup = matchSetupId ? matches.find((match) => match.id === matchSetupId) ?? null : null;
   const [selectedSlot, setSelectedSlot] = useState<FormationSlot | null>(null);
-  const [editingLineup, setEditingLineup] = useState(false);
+  const [editingLineup, setEditingLineup] = useState(!!matchSetupId);
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
@@ -106,6 +110,13 @@ export default function LineupScreen() {
       />
     </>
   );
+
+  useEffect(() => {
+    if (matchSetupId) {
+      setEditingLineup(true);
+      setActiveControl(null);
+    }
+  }, [matchSetupId]);
 
   const runAutoFill = () => {
     const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile);
@@ -174,6 +185,28 @@ export default function LineupScreen() {
         />
 
         <LineupManager key={activeTeamId ?? 'current-team'} />
+
+        {matchSetup ? (
+          <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
+            <View style={styles.matchSetupCopy}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+                Set lineup for {matchSetup.opponentName.trim() || 'this match'}
+              </Text>
+              <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
+                Edit the pitch or load a saved lineup. Your changes save automatically.
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.replace('/gameday')}
+              style={[styles.matchSetupButton, { backgroundColor: colors.primary }]}
+              testID="return-to-match"
+            >
+              <Text style={[styles.matchSetupButtonText, { color: colors.primaryForeground }]}>Return to match</Text>
+              <Feather name="arrow-right" size={15} color={colors.primaryForeground} />
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={styles.controlToolbar}>
           {([
@@ -627,6 +660,23 @@ const styles = StyleSheet.create({
   },
   loadingLabel: { fontSize: 12 },
   content: { paddingHorizontal: 16, gap: 14 },
+  matchSetupCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    gap: 9,
+  },
+  matchSetupCopy: { gap: 3 },
+  matchSetupButton: {
+    minHeight: 40,
+    borderRadius: 11,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  matchSetupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   formationSuggestionLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
   formationSuggestionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
