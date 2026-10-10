@@ -20,7 +20,7 @@ import {
   type RestartType,
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
-import { POSITION_GROUPS } from '@/data/squad';
+import { FORMATIONS } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { PlayerMarker } from '@/components/KitColors';
 import { useSquad } from '@/store/SquadContext';
@@ -62,7 +62,7 @@ export function MatchActionModal({
   onSave,
 }: MatchActionModalProps) {
   const colors = useColors();
-  const { kit, lineupDisplay, keeperAtTop } = useSquad();
+  const { kit, lineupDisplay, keeperAtTop, formation } = useSquad();
   const [fromPlayerId, setFromPlayerId] = useState<string | null>(null);
   const [toPlayerId, setToPlayerId] = useState<string | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(null);
@@ -122,10 +122,20 @@ export function MatchActionModal({
     return compareByName(a, b);
   });
   const onFieldIds = new Set(onFieldPlayers.map((starter) => starter.playerId));
-  const formationGroups = [
-    ...POSITION_GROUPS.filter((group) => group.id !== 'goalkeeper').slice().reverse(),
-    ...POSITION_GROUPS.filter((group) => group.id === 'goalkeeper'),
-  ];
+  const startersBySlot = new Map(onFieldPlayers.map((starter) => [starter.slotId, starter]));
+  const matchFormation = FORMATIONS.find((candidate) => {
+    const slots = candidate.rows.flatMap((row) => row.slots);
+    return slots.length === onFieldPlayers.length &&
+      slots.every((slot) => startersBySlot.get(slot.id)?.positionCode === slot.code);
+  });
+  const displayedFormation = matchFormation ?? formation;
+  const formationRows = keeperAtTop ? displayedFormation.rows : [...displayedFormation.rows].reverse();
+  const visibleFormationRows = formationRows.map((row) => ({
+    ...row,
+    slots: keeperAtTop ? [...row.slots].reverse() : row.slots,
+  }));
+  const displayedSlotIds = new Set(visibleFormationRows.flatMap((row) => row.slots.map((slot) => slot.id)));
+  const unmatchedOnField = onFieldPlayers.filter((starter) => !displayedSlotIds.has(starter.slotId));
   const choices = (
     selectedId: string | null,
     onSelect: (id: string) => void,
@@ -206,16 +216,19 @@ export function MatchActionModal({
       ) : (
         <>
           <View style={[styles.formationPitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]}>
-          {(keeperAtTop ? [...formationGroups].reverse() : formationGroups).map((group) => {
-            const groupStarters = onFieldPlayers.filter((starter) => (group.codes as string[]).includes(starter.positionCode));
+          {visibleFormationRows.map((row) => {
+            const groupStarters = row.slots.flatMap((slot) => {
+              const starter = onFieldPlayers.find((candidate) => candidate.slotId === slot.id);
+              return starter ? [starter] : [];
+            });
             const groupPlayers = groupStarters
               .map((starter) => ({ starter, player: players.find((player) => player.id === starter.playerId) }))
               .filter((item): item is { starter: MatchStarter; player: Player } =>
                 !!item.player && item.player.id !== excludeId);
             if (!groupPlayers.length) return null;
             return (
-              <View key={group.id} style={[styles.formationLine, { borderBottomColor: colors.pitchLine }]}>
-                <Text style={[styles.formationLineLabel, { color: colors.pitchLine }]}>{group.label}</Text>
+              <View key={row.label} style={[styles.formationLine, { borderBottomColor: colors.pitchLine }]}>
+                <Text style={[styles.formationLineLabel, { color: colors.pitchLine }]}>{row.label}</Text>
                 <View style={styles.formationLinePlayers}>
                   {groupPlayers.map(({ player, starter }) =>
                     renderFormationPlayer(player, starter.positionCode, selectedId, onSelect))}
@@ -223,6 +236,19 @@ export function MatchActionModal({
               </View>
             );
           })}
+          {unmatchedOnField.length ? (
+            <View style={[styles.formationLine, { borderBottomColor: colors.pitchLine }]}>
+              <Text style={[styles.formationLineLabel, { color: colors.pitchLine }]}>OTHER POSITIONS</Text>
+              <View style={styles.formationLinePlayers}>
+                {unmatchedOnField.map((starter) => {
+                  const player = players.find((candidate) => candidate.id === starter.playerId);
+                  return player && player.id !== excludeId
+                    ? renderFormationPlayer(player, starter.positionCode, selectedId, onSelect)
+                    : null;
+                })}
+              </View>
+            </View>
+          ) : null}
           {!onFieldPlayers.length ? (
             <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>Set a starting lineup for this match to see player positions here.</Text>
           ) : null}
@@ -261,10 +287,9 @@ export function MatchActionModal({
             size={46}
           />
         </View>
-        <Text numberOfLines={1} style={[styles.formationPlayerName, { color: positionCode ? colors.pitchText : colors.foreground }]}>{name}</Text>
-        {positionCode ? (
-          <Text style={[styles.formationPlayerPosition, { color: colors.pitchLine }]}>{positionCode}</Text>
-        ) : null}
+        <Text numberOfLines={1} style={[styles.formationPlayerName, { color: positionCode ? colors.pitchText : colors.foreground }]}>
+          {positionCode ? `${name} · ${positionCode}` : name}
+        </Text>
       </Pressable>
     );
   }
@@ -654,13 +679,12 @@ const styles = StyleSheet.create({
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
-  formationLine: { minHeight: 72, borderBottomWidth: StyleSheet.hairlineWidth, justifyContent: 'center', paddingTop: 8 },
+  formationLine: { minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, justifyContent: 'center', paddingTop: 7 },
   formationLineLabel: { position: 'absolute', top: 2, left: 7, fontSize: 8, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8 },
   formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
-  formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
-  markerWrap: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  formationPlayerName: { maxWidth: '100%', fontSize: 10, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
-  formationPlayerPosition: { fontSize: 9, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: 0 },
+  formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 58, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  markerWrap: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  formationPlayerName: { maxWidth: '100%', fontSize: 9, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
   formationGroup: { borderWidth: 1, borderRadius: 12, padding: 8, marginBottom: 8, gap: 5 },
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
