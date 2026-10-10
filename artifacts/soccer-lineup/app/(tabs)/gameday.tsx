@@ -1348,26 +1348,55 @@ export default function GameDayScreen() {
               {pendingSharedAction?.type === 'foul' ? (
                 <>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or infraction</Text>
-                  <View style={styles.sideButtons}>
-                    {FOUL_INFRACTION_OPTIONS.map((option) => {
-                      const selected = opponentInfraction === option.id;
-                      return (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => setOpponentInfraction(option.id)}
-                          style={[styles.trackingButton, {
-                            backgroundColor: selected ? colors.primary : colors.secondary,
-                            borderColor: selected ? colors.primary : colors.border,
-                          }]}
-                        >
-                          <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                            {option.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+                  <View style={styles.infractionPicker}>
+                    <View style={styles.infractionOtherColumn}>
+                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>OTHER</Text>
+                      {FOUL_INFRACTION_OPTIONS.filter((option) => !option.common).map((option) => {
+                        const selected = opponentInfraction === option.id;
+                        return (
+                          <Pressable
+                            key={option.id}
+                            accessibilityRole="button"
+                            accessibilityHint={option.description}
+                            accessibilityState={{ selected }}
+                            onPress={() => setOpponentInfraction(option.id)}
+                            style={[styles.trackingButton, styles.infractionButton, {
+                              backgroundColor: selected ? colors.primary : colors.secondary,
+                              borderColor: selected ? colors.primary : colors.border,
+                            }]}
+                          >
+                            <Text numberOfLines={2} style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <View style={styles.infractionCommonColumn}>
+                      <Text style={[styles.infractionGroupLabel, { color: colors.mutedForeground }]}>COMMON</Text>
+                      <View style={styles.infractionCommonGrid}>
+                        {FOUL_INFRACTION_OPTIONS.filter((option) => option.common).map((option) => {
+                          const selected = opponentInfraction === option.id;
+                          return (
+                            <Pressable
+                              key={option.id}
+                              accessibilityRole="button"
+                              accessibilityHint={option.description}
+                              accessibilityState={{ selected }}
+                              onPress={() => setOpponentInfraction(option.id)}
+                              style={[styles.trackingButton, styles.infractionButton, styles.infractionCommonButton, {
+                                backgroundColor: selected ? colors.primary : colors.secondary,
+                                borderColor: selected ? colors.primary : colors.border,
+                              }]}
+                            >
+                              <Text numberOfLines={2} style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                                {option.label}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
                   </View>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Card</Text>
                   <View style={styles.sideButtons}>
@@ -1534,6 +1563,13 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 30, lineHeight: 36, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreDivider: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  infractionPicker: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  infractionOtherColumn: { flex: 1, gap: 6 },
+  infractionCommonColumn: { flex: 2, gap: 6 },
+  infractionCommonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  infractionGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginBottom: 2 },
+  infractionButton: { flexGrow: 0, minWidth: 0, width: '100%', height: 52, minHeight: 52, paddingHorizontal: 4, paddingVertical: 2 },
+  infractionCommonButton: { width: '48%' },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

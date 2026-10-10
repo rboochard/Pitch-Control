@@ -212,29 +212,54 @@ export function MatchActionModal({
                 {actionType === 'foul' ? (
                   <>
                     <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
-                    {FOUL_INFRACTION_OPTIONS.map((option, index) => (
-                      <View key={option.id}>
-                        {index === 0 || option.group !== FOUL_INFRACTION_OPTIONS[index - 1].group ? (
-                          <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>{option.group === 'Foul' ? 'COMMON FOULS' : 'TECHNICAL INFRACTIONS'}</Text>
-                        ) : null}
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: infractionType === option.id }}
-                          onPress={() => {
-                            if (infractionType !== option.id) setCard(null);
-                            setInfractionType(option.id);
-                            setIssue(null);
-                          }}
-                          style={[styles.infractionOption, {
-                            backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
-                            borderColor: infractionType === option.id ? colors.primary : colors.border,
-                          }]}
-                        >
-                          <Text style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
-                          <Text style={[styles.infractionDescription, { color: colors.mutedForeground }]}>{option.description}</Text>
-                        </Pressable>
+                    <View style={styles.infractionPicker}>
+                      <View style={styles.infractionOtherColumn}>
+                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>OTHER</Text>
+                        {FOUL_INFRACTION_OPTIONS.filter((option) => !option.common).map((option) => (
+                          <Pressable
+                            key={option.id}
+                            accessibilityRole="button"
+                            accessibilityHint={option.description}
+                            accessibilityState={{ selected: infractionType === option.id }}
+                            onPress={() => {
+                              if (infractionType !== option.id) setCard(null);
+                              setInfractionType(option.id);
+                              setIssue(null);
+                            }}
+                            style={[styles.infractionOption, {
+                              backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
+                              borderColor: infractionType === option.id ? colors.primary : colors.border,
+                            }]}
+                          >
+                            <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
+                          </Pressable>
+                        ))}
                       </View>
-                    ))}
+                      <View style={styles.infractionCommonColumn}>
+                        <Text style={[styles.groupTitle, { color: colors.mutedForeground }]}>COMMON</Text>
+                        <View style={styles.infractionCommonGrid}>
+                          {FOUL_INFRACTION_OPTIONS.filter((option) => option.common).map((option) => (
+                            <Pressable
+                              key={option.id}
+                              accessibilityRole="button"
+                              accessibilityHint={option.description}
+                              accessibilityState={{ selected: infractionType === option.id }}
+                              onPress={() => {
+                                if (infractionType !== option.id) setCard(null);
+                                setInfractionType(option.id);
+                                setIssue(null);
+                              }}
+                              style={[styles.infractionOption, styles.infractionCommonOption, {
+                                backgroundColor: infractionType === option.id ? colors.primarySoft : colors.card,
+                                borderColor: infractionType === option.id ? colors.primary : colors.border,
+                              }]}
+                            >
+                              <Text numberOfLines={2} style={[styles.infractionTitle, { color: colors.foreground }]}>{option.label}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
+                    </View>
                   </>
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
@@ -422,10 +447,14 @@ const styles = StyleSheet.create({
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   content: { paddingTop: 20, paddingBottom: 20 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 10 },
-  groupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginTop: 12, marginBottom: 5 },
-  infractionOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8, marginTop: 6 },
-  infractionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  infractionDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 2 },
+  groupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginBottom: 2 },
+  infractionPicker: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  infractionOtherColumn: { flex: 1, gap: 6 },
+  infractionCommonColumn: { flex: 2, gap: 6 },
+  infractionCommonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  infractionOption: { height: 52, borderWidth: 1, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  infractionCommonOption: { width: '48%', flexGrow: 0 },
+  infractionTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
   playerOption: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },

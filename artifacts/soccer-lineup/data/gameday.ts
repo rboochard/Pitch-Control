@@ -21,17 +21,17 @@ export const MATCH_ACTION_OPTIONS = [
 ] as const;
 
 export const FOUL_INFRACTION_OPTIONS = [
-  { id: 'kick', label: 'Kick / attempted kick', group: 'Foul', description: 'Kicking or swinging a foot at an opponent.' },
-  { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.' },
-  { id: 'push-charge', label: 'Push / charge', group: 'Foul', description: 'Shoving or running into a player with body weight.' },
-  { id: 'hold', label: 'Hold / shirt pull', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.' },
-  { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.' },
-  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'A high kick near an opponent or a studs-up sliding challenge.' },
-  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'An attacker ahead of the ball and second-to-last defender becomes involved in play.' },
-  { id: 'bad-throw-in', label: 'Bad throw-in', group: 'Infraction', description: 'A foot is lifted or the ball is not brought completely overhead.' },
-  { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.' },
-  { id: 'keeper-back-pass', label: 'Keeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked to them by a teammate.' },
-  { id: 'keeper-six-seconds', label: 'Keeper 6-second', group: 'Infraction', description: 'The goalkeeper holds the ball for longer than six seconds.' },
+  { id: 'push-charge', label: 'Push', group: 'Foul', description: 'Shoving or running into a player with body weight.', common: true },
+  { id: 'kick', label: 'Kick / attempted kick', group: 'Foul', description: 'Kicking or swinging a foot at an opponent.', common: false },
+  { id: 'trip', label: 'Trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.', common: true },
+  { id: 'hold', label: 'Hold', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.', common: true },
+  { id: 'bad-throw-in', label: 'Throw-in', group: 'Infraction', description: 'A foot is lifted or the ball is not brought completely overhead.', common: true },
+  { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.', common: true },
+  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'An attacker ahead of the ball and second-to-last defender becomes involved in play.', common: true },
+  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'A high kick near an opponent or a studs-up sliding challenge.', common: false },
+  { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.', common: false },
+  { id: 'keeper-back-pass', label: 'Keeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked to them by a teammate.', common: false },
+  { id: 'keeper-six-seconds', label: 'Keeper 6-second', group: 'Infraction', description: 'The goalkeeper holds the ball for longer than six seconds.', common: false },
 ] as const;
 
 export type FoulInfractionType = (typeof FOUL_INFRACTION_OPTIONS)[number]['id'];
