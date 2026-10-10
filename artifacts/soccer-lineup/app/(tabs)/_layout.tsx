@@ -49,15 +49,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Lineup',
-          tabBarIcon: ({ color }) => (
-            <Feather name="layout" size={20} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="teams"
         options={{
           title: 'Teams',
@@ -72,6 +63,15 @@ export default function TabLayout() {
           title: 'Roster',
           tabBarIcon: ({ color }) => (
             <Feather name="users" size={20} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Lineup',
+          tabBarIcon: ({ color }) => (
+            <Feather name="layout" size={20} color={color} />
           ),
         }}
       />
