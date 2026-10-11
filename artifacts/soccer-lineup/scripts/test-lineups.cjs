@@ -1203,11 +1203,11 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   ).outputText, {
     module: identityModule, exports: identityModule.exports,
     require: (name) => {
-      if (name === 'react-native') return { View: 'View', StyleSheet: { create: (styles) => styles } };
+      if (name === 'react-native') return { View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (styles) => styles } };
       if (name === '@/components/AppControls') return { AppText: 'Text' };
       if (name === '@/components/PlayerBadges') return { PlayerBadges: renderBadges };
       if (name === '@/hooks/useColors') return { useColors: () => ({
-        secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217',
+        secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217', primarySoft: '#314f3a',
       }) };
       if (name === '@/data/rosterDisplay') return loadTypeScript('data/rosterDisplay.ts');
       return require(name);
@@ -1216,9 +1216,13 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const renderIdentity = identityModule.exports.RosterPlayerIdentity;
   const standardRow = renderIdentity({ player: numbered, display: defaultView }).props.children;
   assert.equal(standardRow[0].props.children.props.children, '#23');
-  assert.equal(standardRow[0].props.style[1].backgroundColor, '#8ccb9b', 'all player boxes use the selected theme accent');
-  assert.equal(standardRow[0].props.children.props.style[1].color, '#122217', 'box text uses the contrasting theme foreground');
+  assert.equal(standardRow[0].props.style[1].backgroundColor, '#314f3a', 'all player boxes use the dimmed theme surface');
+  assert.equal(standardRow[0].props.children.props.style[1].color, '#f0f4ed', 'box text uses the readable theme foreground');
   assert.equal(standardRow[0].props.children.props.style[0].fontSize, 22, 'box text is larger without adding excess padding');
+  assert.equal(standardRow[0].props.style[0].minHeight, 32, 'box is compact without shrinking its text');
+  assert.equal(standardRow[1].props.style.flexDirection, 'row', 'name and player details are on the same line');
+  assert.equal(standardRow[1].props.children[1].props.horizontal, true, 'long details remain accessible on narrow screens');
+  assert.equal(standardRow[1].props.children[1].props.contentContainerStyle.flexWrap, 'nowrap', 'metadata never creates a second row');
   assert.equal(standardRow[1].props.children[1].props.children[1].props.children, 'CM', 'position is in the identity column beside the box');
   const swappedRow = renderIdentity({ player: numbered, display: swappedView }).props.children;
   assert.equal(swappedRow[0].props.children.props.children, 'CM');
