@@ -8,9 +8,11 @@ type FootSide = 'left' | 'right';
 function CleatSilhouette({
   side,
   color,
+  letterColor,
 }: {
   side: FootSide;
   color: string;
+  letterColor: string;
 }) {
   const mirrored = side === 'left';
 
@@ -36,7 +38,7 @@ function CleatSilhouette({
       <SvgText
         x={mirrored ? 59 : 41}
         y={36}
-        fill={color}
+        fill={letterColor}
         fontSize={28}
         fontWeight="900"
         textAnchor="middle"
@@ -63,6 +65,7 @@ export function FootednessMarker({
       key={side}
       side={side}
       color={colors.primary}
+      letterColor={colors.foreground}
     />
   );
 

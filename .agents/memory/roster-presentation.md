@@ -31,6 +31,8 @@ Keep access to player stats from the roster minimal so it does not compete with 
 
 Display foot preference with a simple low-cut, side-profile soccer-cleat outline, matching the user's reference. Right-footed cleats point right; left-footed cleats point left. Display both heel-to-heel with toes outward. Place L/R inside the widest part of each boot so the letters can be as large as possible, not constrained to the heel.
 
-**Why:** The user wants footedness quickly visible on roster players and useful in other player-selection contexts.
+Use different colors for the cleat outline and the L/R letters, with high-contrast lettering.
+
+**Why:** The user wants footedness quickly visible on roster players and useful in other player-selection contexts. They reported that using the same color for the icon and letters made them hard to read.
 
 **How to apply:** Keep the marker compact and accessible, and omit it when neither foot is selected rather than implying a preference.
