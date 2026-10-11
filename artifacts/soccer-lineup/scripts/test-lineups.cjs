@@ -1159,14 +1159,14 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const renderBadges = badgeModule.exports.PlayerBadges;
   assert.equal(renderBadges({ leftFoot: false, rightFoot: false }), null);
   const labels = (props) => Array.from(renderBadges(props).props.children, (badge) => badge.props.children.props.children).join('|');
-  assert.equal(labels({ leftFoot: true, rightFoot: false }), 'L');
-  assert.equal(labels({ leftFoot: false, rightFoot: true }), 'R');
-  assert.equal(labels({ leftFoot: true, rightFoot: true, primaryPosition: 'CM' }), 'L|R|CM');
+  assert.equal(labels({ leftFoot: true, rightFoot: false }), 'Left foot');
+  assert.equal(labels({ leftFoot: false, rightFoot: true }), 'Right foot');
+  assert.equal(labels({ leftFoot: true, rightFoot: true, primaryPosition: 'CM' }), 'Both feet|CM');
   assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK' }), 'GK');
   assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK', positionGroup: 'GK' }), 'GK');
   assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'CM', positionGroup: 'Def' }), 'CM|Def');
   assert.equal(labels({ leftFoot: false, rightFoot: false, positionGroup: 'Def' }), 'Def');
-  const { rosterPositionGroup, normalizeRosterDisplay } = loadTypeScript('data/rosterDisplay.ts');
+  const { rosterPositionGroup, normalizeRosterDisplay, rosterIdentityLayout } = loadTypeScript('data/rosterDisplay.ts');
   assert.equal(rosterPositionGroup({ preferredPositions: ['LW', 'ST'], coachPositions: ['CM'] }), 'For');
   assert.equal(rosterPositionGroup({ preferredPositions: ['CDM', 'CAM'], coachPositions: ['CM', 'CB'] }), 'Mid');
   assert.equal(rosterPositionGroup({ preferredPositions: ['LB', 'RB'], coachPositions: ['CB', 'LW'] }), 'Def');
@@ -1181,6 +1181,53 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(normalizeRosterDisplay({ primaryPosition: false, positionGroup: true }).positionGroup, true);
   assert.equal(normalizeRosterDisplay({}).primaryPosition, true);
   assert.equal(normalizeRosterDisplay({}).positionGroup, true);
+  const numbered = { ...primary, jerseyNumber: '23' };
+  const defaultView = normalizeRosterDisplay({});
+  assert.equal(rosterIdentityLayout(numbered, defaultView).box, '#23');
+  assert.equal(rosterIdentityLayout(numbered, defaultView).inlinePosition, 'CM');
+  const swappedView = normalizeRosterDisplay({ identityBox: 'primaryPosition' });
+  assert.equal(normalizeRosterDisplay(JSON.parse(JSON.stringify(swappedView))).identityBox, 'primaryPosition');
+  assert.equal(rosterIdentityLayout(numbered, swappedView).box, 'CM');
+  assert.equal(rosterIdentityLayout(numbered, swappedView).inlineNumber, '#23');
+  assert.equal(rosterIdentityLayout(numbered, swappedView).inlinePosition, null);
+  assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: null }, swappedView).box, '#23');
+  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false }).box, '#23');
+  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, number: false }).inlineNumber, null);
+  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false, number: false }).box, null);
+  assert.equal(rosterIdentityLayout({ ...numbered, jerseyNumber: '' }, swappedView).inlineNumber, null);
+  assert.equal(normalizeRosterDisplay({ identityBox: 'invalid' }).identityBox, 'number');
+  const identityModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(
+    fs.readFileSync(path.resolve(__dirname, '../components/RosterPlayerIdentity.tsx'), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } },
+  ).outputText, {
+    module: identityModule, exports: identityModule.exports,
+    require: (name) => {
+      if (name === 'react-native') return { View: 'View', StyleSheet: { create: (styles) => styles } };
+      if (name === '@/components/AppControls') return { AppText: 'Text' };
+      if (name === '@/components/PlayerBadges') return { PlayerBadges: renderBadges };
+      if (name === '@/hooks/useColors') return { useColors: () => ({
+        secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217',
+      }) };
+      if (name === '@/data/rosterDisplay') return loadTypeScript('data/rosterDisplay.ts');
+      return require(name);
+    },
+  });
+  const renderIdentity = identityModule.exports.RosterPlayerIdentity;
+  const standardRow = renderIdentity({ player: numbered, display: defaultView }).props.children;
+  assert.equal(standardRow[0].props.children.props.children, '#23');
+  assert.equal(standardRow[1].props.children[1].props.children[1].props.children, 'CM', 'position is in the identity column beside the box');
+  const swappedRow = renderIdentity({ player: numbered, display: swappedView }).props.children;
+  assert.equal(swappedRow[0].props.children.props.children, 'CM');
+  assert.equal(swappedRow[1].props.children[1].props.children[0].props.children, '#23', 'number appears beside the primary-position box');
+  assert.equal(swappedRow[1].props.children[1].props.children[1], null, 'primary position is not duplicated');
+  const minimalRow = renderIdentity({
+    player: { ...numbered, leftFoot: false, rightFoot: false },
+    display: { ...swappedView, number: false, primaryPosition: false, positionGroup: false },
+  }).props.children;
+  assert.equal(minimalRow[0], null);
+  assert.equal(minimalRow[1].props.children[1], null, 'hidden metadata does not leave an empty row');
   console.log('PASS: compact L/R and position badges, manual primary positions, legacy defaults, keeper eligibility and CSV round trips.');
   console.log('PASS: independent primary/group display preferences, unique selected-position counts, ties, and persistence normalization.');
+  console.log('PASS: readable foot labels, number/primary box swapping, hidden fields, unassigned fallbacks, and saved display preferences.');
 }

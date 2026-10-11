@@ -168,6 +168,29 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
           Position Group counts each chosen position once across Player and Coach. Tied groups show together.
         </Text>
+        <Text style={[styles.panelTitle, { color: colors.foreground }]}>Number / position box</Text>
+        <View style={styles.ratingColorOptions}>
+          {([
+            { id: 'number', label: 'Jersey number' },
+            { id: 'primaryPosition', label: 'Primary position' },
+          ] as const).map((option) => (
+            <Pressable key={option.id} accessibilityRole="button"
+              accessibilityLabel={`Put ${option.label.toLowerCase()} in the player box`}
+              accessibilityState={{ selected: rosterDisplay.identityBox === option.id }}
+              aria-pressed={rosterDisplay.identityBox === option.id}
+              onPress={() => setRosterDisplay({ ...rosterDisplay, identityBox: option.id })}
+              style={[styles.ratingColorOption, {
+                backgroundColor: rosterDisplay.identityBox === option.id ? colors.secondary : colors.background,
+                borderColor: rosterDisplay.identityBox === option.id ? colors.primary : colors.border,
+              }]}
+              testID={`roster-identity-box-${option.id}`}>
+              <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          With primary position in the box, the number appears beside it with #. If the primary position is hidden or unassigned, the box uses the jersey number.
+        </Text>
       </View>
     </View>
   );

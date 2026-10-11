@@ -16,6 +16,7 @@ export interface RosterDisplay {
   positions: boolean;
   primaryPosition: boolean;
   positionGroup: boolean;
+  identityBox: 'number' | 'primaryPosition';
   attributeColorMode: 'gradient' | 'theme';
   attributeGroups: Record<RatingCategory, boolean>;
 }
@@ -27,6 +28,7 @@ export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
   positions: false,
   primaryPosition: true,
   positionGroup: true,
+  identityBox: 'number',
   attributeColorMode: 'gradient',
   attributeGroups: {
     physical: true,
@@ -66,6 +68,7 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
     positions: typeof record.positions === 'boolean' ? record.positions : DEFAULT_ROSTER_DISPLAY.positions,
     primaryPosition: typeof record.primaryPosition === 'boolean' ? record.primaryPosition : DEFAULT_ROSTER_DISPLAY.primaryPosition,
     positionGroup: typeof record.positionGroup === 'boolean' ? record.positionGroup : DEFAULT_ROSTER_DISPLAY.positionGroup,
+    identityBox: record.identityBox === 'primaryPosition' ? 'primaryPosition' : 'number',
     attributeColorMode: record.attributeColorMode === 'theme' || record.attributeColorMode === 'gradient'
       ? record.attributeColorMode
       : DEFAULT_ROSTER_DISPLAY.attributeColorMode,
@@ -75,6 +78,20 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
 
 export function rosterPlayerName(player: Pick<Player, 'firstName' | 'nickname'>): string {
   return player.nickname.trim() || player.firstName.trim() || 'New player';
+}
+
+export function rosterIdentityLayout(
+  player: Pick<Player, 'jerseyNumber' | 'primaryPosition'>,
+  display: Pick<RosterDisplay, 'number' | 'primaryPosition' | 'identityBox'>,
+) {
+  const primary = display.primaryPosition ? player.primaryPosition : null;
+  const primaryInBox = display.identityBox === 'primaryPosition' && Boolean(primary);
+  return {
+    box: primaryInBox ? primary : display.number ? `#${player.jerseyNumber || '—'}` : null,
+    inlineNumber: primaryInBox && display.number && player.jerseyNumber ? `#${player.jerseyNumber}` : null,
+    inlinePosition: primaryInBox ? null : primary,
+    primaryInBox,
+  };
 }
 
 export function rosterPositionGroup(player: Pick<Player, 'preferredPositions' | 'coachPositions'>): string | null {

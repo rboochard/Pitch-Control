@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { PlayerBadges } from '@/components/PlayerBadges';
+import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -22,7 +23,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
-import { ROSTER_RATING_GROUPS, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
+import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
 import {
   RATING_ATTRIBUTES,
@@ -607,26 +608,7 @@ function PlayerCard({
           style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
           testID={`player-card-${player.id}`}
         >
-          {display.number ? (
-            <View
-              style={[
-                styles.jerseyBadge,
-                { backgroundColor: player.goalkeeper ? colors.primary : colors.secondary },
-              ]}
-            >
-              <Text style={[styles.jerseyNumber, { color: player.goalkeeper ? colors.primaryForeground : colors.foreground }]}>
-                #{player.jerseyNumber || '—'}
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.playerIdentity}>
-            <Text numberOfLines={1} style={[styles.playerName, { color: colors.foreground }]}>
-              {rosterPlayerName(player)}
-            </Text>
-          </View>
-          <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot}
-            primaryPosition={display.primaryPosition ? player.primaryPosition : null}
-            positionGroup={display.positionGroup ? rosterPositionGroup(player) : null} />
+          <RosterPlayerIdentity player={player} display={display} />
           {includeRatings && display.ratingMode === 'all' ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
@@ -896,17 +878,6 @@ const styles = StyleSheet.create({
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
-  jerseyBadge: {
-    minWidth: 42,
-    height: 38,
-    paddingHorizontal: 5,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  jerseyNumber: { fontSize: 15, fontWeight: '800' },
-  playerIdentity: { flex: 1, minWidth: 0 },
-  playerName: { fontSize: 17, fontWeight: '800' },
   playerRight: { alignItems: 'center', minWidth: 38 },
   overallValue: { fontSize: 18, lineHeight: 20, fontWeight: '800' },
   overallLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },

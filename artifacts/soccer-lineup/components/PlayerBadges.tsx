@@ -16,10 +16,10 @@ export function PlayerBadges({
   positionGroup?: string | null;
 }) {
   const colors = useColors();
-  const labels = Array.from(new Set([leftFoot ? 'L' : null, rightFoot ? 'R' : null, primaryPosition, positionGroup]
+  const footLabel = leftFoot && rightFoot ? 'Both feet' : leftFoot ? 'Left foot' : rightFoot ? 'Right foot' : '';
+  const labels = Array.from(new Set([footLabel || null, primaryPosition, positionGroup]
     .filter((label): label is string => label !== null)));
   if (!labels.length) return null;
-  const footLabel = leftFoot && rightFoot ? 'Both feet' : leftFoot ? 'Left foot' : rightFoot ? 'Right foot' : '';
   const positionLabel = POSITION_OPTIONS.find(({ code }) => code === primaryPosition)?.label;
   return (
     <View style={styles.group} accessible accessibilityLabel={[
@@ -28,7 +28,9 @@ export function PlayerBadges({
     ].filter(Boolean).join('. ')}>
       {labels.map((label) => (
         <View key={label} style={[styles.badge, { backgroundColor: colors.secondary }]}>
-          <Text style={[styles.letter, { color: colors.foreground }]}>{label}</Text>
+          <Text style={[label === footLabel ? styles.foot : styles.position, {
+            color: label === footLabel ? colors.mutedForeground : colors.foreground,
+          }]}>{label}</Text>
         </View>
       ))}
     </View>
@@ -38,5 +40,6 @@ export function PlayerBadges({
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   badge: { minWidth: 20, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 5, alignItems: 'center' },
-  letter: { fontSize: 11, fontWeight: '800' },
+  foot: { fontSize: 10, fontWeight: '600' },
+  position: { fontSize: 11, fontWeight: '800' },
 });
