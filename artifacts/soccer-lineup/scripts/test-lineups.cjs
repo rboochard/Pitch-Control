@@ -1161,7 +1161,26 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const labels = (props) => Array.from(renderBadges(props).props.children, (badge) => badge.props.children.props.children).join('|');
   assert.equal(labels({ leftFoot: true, rightFoot: false }), 'L');
   assert.equal(labels({ leftFoot: false, rightFoot: true }), 'R');
-  assert.equal(labels({ leftFoot: true, rightFoot: true, primaryPosition: 'CM' }), 'L|R|MID');
+  assert.equal(labels({ leftFoot: true, rightFoot: true, primaryPosition: 'CM' }), 'L|R|CM');
   assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK' }), 'GK');
+  assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK', positionGroup: 'GK' }), 'GK');
+  assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'CM', positionGroup: 'Def' }), 'CM|Def');
+  assert.equal(labels({ leftFoot: false, rightFoot: false, positionGroup: 'Def' }), 'Def');
+  const { rosterPositionGroup, normalizeRosterDisplay } = loadTypeScript('data/rosterDisplay.ts');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['LW', 'ST'], coachPositions: ['CM'] }), 'For');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['CDM', 'CAM'], coachPositions: ['CM', 'CB'] }), 'Mid');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['LB', 'RB'], coachPositions: ['CB', 'LW'] }), 'Def');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['CM', 'LB', 'RB'], coachPositions: ['CM', 'LB'] }), 'Def', 'duplicate selections do not count twice');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['CM'], coachPositions: ['CB'] }), 'Def/Mid', 'ties are represented honestly');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['GK'], coachPositions: [] }), 'GK');
+  assert.equal(rosterPositionGroup({ preferredPositions: [], coachPositions: [] }), null);
+  assert.equal(rosterPositionGroup({ ...primary, primaryPosition: 'ST', preferredPositions: ['LB', 'RB'], coachPositions: [] }), 'Def', 'group depends on selected positions, not primary position');
+  const hiddenPositions = normalizeRosterDisplay(JSON.parse(JSON.stringify({ primaryPosition: false, positionGroup: false })));
+  assert.equal(hiddenPositions.primaryPosition, false);
+  assert.equal(hiddenPositions.positionGroup, false);
+  assert.equal(normalizeRosterDisplay({ primaryPosition: false, positionGroup: true }).positionGroup, true);
+  assert.equal(normalizeRosterDisplay({}).primaryPosition, true);
+  assert.equal(normalizeRosterDisplay({}).positionGroup, true);
   console.log('PASS: compact L/R and position badges, manual primary positions, legacy defaults, keeper eligibility and CSV round trips.');
+  console.log('PASS: independent primary/group display preferences, unique selected-position counts, ties, and persistence normalization.');
 }

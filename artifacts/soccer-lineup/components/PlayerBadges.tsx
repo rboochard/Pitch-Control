@@ -2,27 +2,29 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
-import { getPrimaryPositionGroup, POSITION_OPTIONS, type PositionCode } from '@/data/squad';
+import { POSITION_OPTIONS, type PositionCode } from '@/data/squad';
 
 export function PlayerBadges({
   leftFoot,
   rightFoot,
   primaryPosition = null,
+  positionGroup = null,
 }: {
   leftFoot: boolean;
   rightFoot: boolean;
   primaryPosition?: PositionCode | null;
+  positionGroup?: string | null;
 }) {
   const colors = useColors();
-  const positionGroup = getPrimaryPositionGroup(primaryPosition);
-  const labels = [leftFoot ? 'L' : null, rightFoot ? 'R' : null, positionGroup]
-    .filter((label): label is string => label !== null);
+  const labels = Array.from(new Set([leftFoot ? 'L' : null, rightFoot ? 'R' : null, primaryPosition, positionGroup]
+    .filter((label): label is string => label !== null)));
   if (!labels.length) return null;
   const footLabel = leftFoot && rightFoot ? 'Both feet' : leftFoot ? 'Left foot' : rightFoot ? 'Right foot' : '';
   const positionLabel = POSITION_OPTIONS.find(({ code }) => code === primaryPosition)?.label;
   return (
     <View style={styles.group} accessible accessibilityLabel={[
       footLabel, positionLabel ? `Primary position ${primaryPosition}, ${positionLabel}` : '',
+      positionGroup ? `Position group ${positionGroup}` : '',
     ].filter(Boolean).join('. ')}>
       {labels.map((label) => (
         <View key={label} style={[styles.badge, { backgroundColor: colors.secondary }]}>

@@ -22,7 +22,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
-import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
+import { ROSTER_RATING_GROUPS, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
 import {
   RATING_ATTRIBUTES,
@@ -624,7 +624,9 @@ function PlayerCard({
               {rosterPlayerName(player)}
             </Text>
           </View>
-          <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} primaryPosition={player.primaryPosition} />
+          <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot}
+            primaryPosition={display.primaryPosition ? player.primaryPosition : null}
+            positionGroup={display.positionGroup ? rosterPositionGroup(player) : null} />
           {includeRatings && display.ratingMode === 'all' ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>

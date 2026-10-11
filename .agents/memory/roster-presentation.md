@@ -29,8 +29,8 @@ Keep access to player stats from the roster minimal so it does not compete with 
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
 
-Use small matching text badges instead of cleat icons: L, R, or both for foot preference, and GK, DEF, MID, or FWD for the manually assigned primary position’s group.
+Use small matching text badges instead of cleat icons: L, R, or both for foot preference. Primary Position and Position Group are independent roster Display choices: primary shows the manually assigned role code; group shows For, Mid, or Def based on the most chosen positions, with GK for keepers.
 
-**Why:** After trying cleat designs and contrasting letters, the user still disliked the icons and approved L/R plus a primary-position group.
+**Why:** After trying cleat designs and contrasting letters, the user approved text badges, then explicitly asked for separate Primary Position and Position Group display controls with group based on the most selected positions.
 
-**How to apply:** Keep badges compact, accessible, and readable in every theme. Show the specific primary position in expanded details; leave unassigned information hidden. Primary position is optional and manual, not inferred from ratings or existing position lists, and does not restrict alternative playing positions.
+**How to apply:** Keep badges compact, accessible, and readable in every theme. Count distinct positions across Player and Coach selections once; show tied groups together instead of arbitrarily choosing one. Show the specific primary position in expanded details; leave unassigned information hidden. Primary position is optional and manual, not inferred from ratings or existing position lists, and does not restrict alternative playing positions.

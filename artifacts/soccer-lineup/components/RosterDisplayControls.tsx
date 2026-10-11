@@ -9,7 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
 type DisplayOption =
-  | { kind: 'field'; key: 'number' | 'positions'; label: string; accessibleLabel: string }
+  | { kind: 'field'; key: 'number' | 'positions' | 'primaryPosition' | 'positionGroup'; label: string; accessibleLabel: string }
   | { kind: 'group'; key: RatingCategory; label: string; accessibleLabel: string };
 
 const RATING_DISPLAY_MODES = [
@@ -26,6 +26,8 @@ const RATING_COLOR_MODES = [
 const OPTIONS: DisplayOption[] = [
   { kind: 'field', key: 'number', label: 'No.', accessibleLabel: 'jersey number' },
   { kind: 'field', key: 'positions', label: 'POS', accessibleLabel: 'positions' },
+  { kind: 'field', key: 'primaryPosition', label: 'Primary Position', accessibleLabel: 'primary position' },
+  { kind: 'field', key: 'positionGroup', label: 'Position Group', accessibleLabel: 'position group' },
   ...ROSTER_RATING_GROUPS.map((group) => ({
     kind: 'group' as const,
     key: group,
@@ -145,6 +147,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
                 onPress={() => toggleOption(option)}
                 style={[
                   styles.option,
+                  option.kind === 'field' ? { flexBasis: '47%' } : null,
                   {
                     backgroundColor: selected ? colors.secondary : colors.background,
                     borderColor: selected ? colors.primary : colors.border,
@@ -162,6 +165,9 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
             );
           })}
         </View>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          Position Group counts each chosen position once across Player and Coach. Tied groups show together.
+        </Text>
       </View>
     </View>
   );

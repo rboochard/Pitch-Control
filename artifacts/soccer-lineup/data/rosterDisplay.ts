@@ -1,4 +1,4 @@
-import type { Player, RatingCategory } from './squad';
+import { POSITION_GROUPS, type Player, type RatingCategory } from './squad';
 
 export const ROSTER_RATING_GROUPS: readonly RatingCategory[] = [
   'physical',
@@ -14,6 +14,8 @@ export interface RosterDisplay {
   overall: boolean;
   ratingMode: 'all' | 'groups' | 'none';
   positions: boolean;
+  primaryPosition: boolean;
+  positionGroup: boolean;
   attributeColorMode: 'gradient' | 'theme';
   attributeGroups: Record<RatingCategory, boolean>;
 }
@@ -23,6 +25,8 @@ export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
   overall: true,
   ratingMode: 'all',
   positions: false,
+  primaryPosition: true,
+  positionGroup: true,
   attributeColorMode: 'gradient',
   attributeGroups: {
     physical: true,
@@ -60,6 +64,8 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
     overall: ratingMode === 'all',
     ratingMode,
     positions: typeof record.positions === 'boolean' ? record.positions : DEFAULT_ROSTER_DISPLAY.positions,
+    primaryPosition: typeof record.primaryPosition === 'boolean' ? record.primaryPosition : DEFAULT_ROSTER_DISPLAY.primaryPosition,
+    positionGroup: typeof record.positionGroup === 'boolean' ? record.positionGroup : DEFAULT_ROSTER_DISPLAY.positionGroup,
     attributeColorMode: record.attributeColorMode === 'theme' || record.attributeColorMode === 'gradient'
       ? record.attributeColorMode
       : DEFAULT_ROSTER_DISPLAY.attributeColorMode,
@@ -69,4 +75,14 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
 
 export function rosterPlayerName(player: Pick<Player, 'firstName' | 'nickname'>): string {
   return player.nickname.trim() || player.firstName.trim() || 'New player';
+}
+
+export function rosterPositionGroup(player: Pick<Player, 'preferredPositions' | 'coachPositions'>): string | null {
+  const chosen = new Set([...player.preferredPositions, ...player.coachPositions]);
+  const counts = POSITION_GROUPS.map((group) => ({
+    label: ({ goalkeeper: 'GK', defense: 'Def', midfield: 'Mid', attack: 'For' } as Record<string, string>)[group.id],
+    count: group.codes.filter((code) => chosen.has(code)).length,
+  }));
+  const highest = Math.max(...counts.map(({ count }) => count));
+  return highest ? counts.filter(({ count }) => count === highest).map(({ label }) => label).join('/') : null;
 }
