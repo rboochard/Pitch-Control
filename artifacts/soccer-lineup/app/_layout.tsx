@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -11,7 +11,7 @@ import {
   Inter_700Bold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { Stack } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SquadProvider } from '@/store/SquadContext';
 
@@ -21,6 +21,17 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { matchSetup } = useGlobalSearchParams<{ matchSetup?: string }>();
+  const startupHandled = useRef(false);
+  useEffect(() => {
+    if (startupHandled.current) return;
+    startupHandled.current = true;
+    // Root links start at Teams; explicit match-lineup deep links stay intact.
+    // This runs once, so subsequently choosing the Lineup tab still opens "/".
+    if (pathname === '/' && !matchSetup) router.replace('/teams');
+  }, [pathname, matchSetup, router]);
   return (
     <Stack screenOptions={{ headerBackTitle: 'Back' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

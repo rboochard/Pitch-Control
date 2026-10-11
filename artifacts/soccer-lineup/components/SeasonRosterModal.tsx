@@ -99,10 +99,10 @@ export function SeasonRosterModal({
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>CLUB · TEAM · SEASON</Text>
               <Text style={[styles.title, { color: colors.foreground }]}>
-                {editing ? 'Edit season roster' : 'Add season roster'}
+                 {editing ? 'Edit team' : 'Add team'}
               </Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close roster setup" onPress={onClose} style={styles.close}>
+             <Pressable accessibilityRole="button" accessibilityLabel="Close team setup" onPress={onClose} style={styles.close}>
               <Feather name="x" size={22} color={colors.foreground} />
             </Pressable>
           </View>
@@ -111,7 +111,7 @@ export function SeasonRosterModal({
             contentContainerStyle={styles.content}
           >
             <Text style={[styles.intro, { color: colors.mutedForeground }]}>
-              Assign this roster to a club, team, and date range. Game stats in the date range will count toward the season.
+               Enter your team, club, and season. Match stats in the season date range will count toward that season.
             </Text>
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
@@ -309,7 +309,7 @@ export function SeasonRosterModal({
               testID="season-roster-save"
             >
               <Text style={[styles.saveText, { color: colors.primaryForeground }]}>
-                {editing ? 'Save changes' : 'Create season roster'}
+                {editing ? 'Save changes' : 'Add team'}
               </Text>
             </Pressable>
           </KeyboardAwareScrollViewCompat>

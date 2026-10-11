@@ -15,6 +15,7 @@ export default function TabLayout() {
   const isWeb = Platform.OS === 'web';
   return (
     <Tabs
+      initialRouteName="teams"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,

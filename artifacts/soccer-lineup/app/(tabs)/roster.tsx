@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import React, { useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActivityIndicator,
   Platform,
@@ -44,6 +44,7 @@ export default function RosterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const routeParams = useLocalSearchParams<{ addPlayer?: string }>();
   const {
     players,
     ready,
@@ -133,13 +134,33 @@ export default function RosterScreen() {
   );
 
   const openNewPlayer = () => {
+    if (!ready) return;
+    if (!activeRoster) {
+      router.push({
+        pathname: '/teams',
+        params: { next: 'add-player', ...(!savedTeams.length ? { openSetup: 'team' } : {}) },
+      });
+      return;
+    }
     setEditingPlayer(createPlayer());
     setEditorOpen(true);
   };
 
+  useEffect(() => {
+    if (!ready || !activeRoster || routeParams.addPlayer !== '1') return;
+    router.setParams({ addPlayer: undefined });
+    setEditingPlayer(createPlayer());
+    setEditorOpen(true);
+  }, [ready, activeRoster?.id, routeParams.addPlayer, router]);
+
   const closeEditor = () => setEditorOpen(false);
 
   const savePlayer = (player: Player) => {
+    if (!activeRoster) {
+      setEditorOpen(false);
+      router.push({ pathname: '/teams', params: { next: 'add-player' } });
+      return;
+    }
     if (players.some((existing) => existing.id === player.id)) {
       updatePlayer(player);
     } else {
@@ -173,10 +194,10 @@ export default function RosterScreen() {
           subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
-            {players.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Add player"
+                 disabled={!ready}
                 onPress={openNewPlayer}
                 style={[styles.addButton, { backgroundColor: colors.primary }]}
                 testID="add-player"
@@ -186,7 +207,6 @@ export default function RosterScreen() {
                   Add player
                 </Text>
               </Pressable>
-            ) : null}
             <SettingsShortcut />
             </View>
           }

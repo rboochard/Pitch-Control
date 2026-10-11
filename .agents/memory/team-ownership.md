@@ -13,6 +13,12 @@ Use the hierarchy Club → Team → Season roster. Each season roster owns its r
 
 **How to apply:** New season rosters should preserve each saved snapshot and start with separate match history. Aggregate match events only when the match date falls inside that season's inclusive date range.
 
+Coach-facing creation should say “Add team,” not “Add season roster,” and place that action in the upper-right header like Add player and Add match. Start the app on Teams, and require selecting or creating a team before entering a new player.
+
+**Why:** The user finds “Add season roster” confusing and wants new users guided through team setup before building a roster.
+
+**How to apply:** Keep the underlying club/team/season relationships intact while simplifying the entry-point wording; continue the pending add-player flow after team selection or creation.
+
 Player identity must be explicit, not inferred from matching names. A player copied to another roster keeps the same identity; separately entered duplicates can be linked by the user. Show totals by identity and separate stat lines for each roster.
 
 **Why:** The same player may appear on multiple rosters in one season, and names are not reliable identifiers.

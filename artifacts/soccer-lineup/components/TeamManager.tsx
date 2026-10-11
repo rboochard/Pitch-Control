@@ -12,10 +12,16 @@ import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
 
-export function TeamManager() {
+export function TeamManager({
+  rosterModalMode,
+  setRosterModalMode,
+}: {
+  rosterModalMode: 'create' | 'edit' | null;
+  setRosterModalMode: (mode: 'create' | 'edit' | null) => void;
+}) {
   const colors = useColors();
   const router = useRouter();
-  const routeParams = useLocalSearchParams<{ openSetup?: string }>();
+  const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string }>();
   const {
     players,
     savedTeams,
@@ -31,12 +37,12 @@ export function TeamManager() {
     setTeamRatingsEnabled,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
-  const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
   useEffect(() => {
-    if (routeParams.openSetup !== 'season') return;
+    if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
     setExpanded(true);
+    if (routeParams.openSetup === 'team') setRosterModalMode('create');
     router.setParams({ openSetup: undefined });
-  }, [routeParams.openSetup, router]);
+  }, [routeParams.openSetup, router, setRosterModalMode]);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
@@ -53,13 +59,27 @@ export function TeamManager() {
   };
   const createRosterFormInput: SeasonRosterInput = {
     ...rosterFormInput,
+    teamName: '',
+    teamAbbreviation: '',
     seasonName: '',
     startDate: '',
     endDate: '',
     rosterLabel: '',
   };
-  const saveRoster = (input: SeasonRosterInput, empty: boolean) =>
-    saveSeasonRoster(input, empty, rosterModalMode === 'edit' ? activeTeamId ?? undefined : undefined);
+  const continueAddingPlayer = () => {
+    if (routeParams.next === 'add-player') {
+      router.replace({ pathname: '/roster', params: { addPlayer: '1' } });
+    }
+  };
+  const saveRoster = (input: SeasonRosterInput, empty: boolean) => {
+    const error = saveSeasonRoster(input, empty, rosterModalMode === 'edit' ? activeTeamId ?? undefined : undefined);
+    if (!error) continueAddingPlayer();
+    return error;
+  };
+  const selectTeam = (id: string) => {
+    loadTeam(id);
+    continueAddingPlayer();
+  };
   const rosterHeading = (rosterId: string) => {
     const roster = savedTeams.find((item) => item.id === rosterId);
     if (!roster) return 'Season roster';
@@ -82,10 +102,10 @@ export function TeamManager() {
           <Feather name="folder" size={18} color={colors.primary} />
           <View style={styles.copy}>
             <Text style={[styles.title, { color: colors.foreground }]}>
-              {activeRoster ? rosterHeading(activeRoster.id) : 'Current roster'}
+              {activeRoster ? rosterHeading(activeRoster.id) : 'Your teams'}
             </Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              {activeRoster ? `${activeRoster.name} · Changes save automatically` : 'Set up a club, team, and season'} · {savedTeams.length} rosters
+              {activeRoster ? `${activeRoster.name} · Changes save automatically` : 'Use Add team above to get started'} · {savedTeams.length} rosters
             </Text>
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
@@ -96,15 +116,6 @@ export function TeamManager() {
               Each season roster keeps its players, lineups, tactics, and match history separate.
             </Text>
             <View style={styles.actionRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setRosterModalMode('create')}
-                style={[styles.addRoster, { backgroundColor: colors.primary }]}
-                testID="add-season-roster"
-              >
-                <Feather name="plus" size={17} color={colors.primaryForeground} />
-                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add season roster</Text>
-              </Pressable>
               {activeRoster ? (
                 <Pressable
                   accessibilityRole="button"
@@ -123,9 +134,9 @@ export function TeamManager() {
                   <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${roster.id}`}
                     onPress={() => {
                       if (!activeTeamId && players.length > 0) {
-                        confirm('Switch season rosters?', 'Your current unsaved roster will be replaced. Save it as a season roster first if you want to keep it.', () => loadTeam(roster.id));
+                         confirm('Switch season rosters?', 'Your current unsaved roster will be replaced. Save it as a team first if you want to keep it.', () => selectTeam(roster.id));
                       } else {
-                        loadTeam(roster.id);
+                         selectTeam(roster.id);
                       }
                     }}>
                     <Text style={[styles.title, { color: roster.id === activeTeamId ? colors.primary : colors.foreground }]}>
@@ -146,7 +157,7 @@ export function TeamManager() {
           </View>
         ) : null}
       </View>
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
+      {activeRoster ? <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground }]}>Team settings</Text>
         <View style={[styles.ageCard, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
           <View style={styles.ageHeading}>
@@ -224,7 +235,7 @@ export function TeamManager() {
           </View>
         </View> : null}
         <KitColors collapsible={false} />
-      </View>
+      </View> : null}
       <SeasonRosterModal
         visible={rosterModalMode !== null}
         editing={rosterModalMode === 'edit'}
@@ -251,8 +262,6 @@ const styles = StyleSheet.create({
   ageOption: { minWidth: 56, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   ageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   actionRow: { flexDirection: 'row', gap: 8 },
-  addRoster: { flex: 1, minHeight: 42, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   editRoster: { minWidth: 68, minHeight: 42, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   editRosterText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   teamRow: { borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 7 },
