@@ -13,7 +13,7 @@ interface CsvColumn {
   header: string;
   field?: 'id' | 'firstName' | 'lastName' | 'nickname' | 'jerseyNumber'
     | 'leftFoot' | 'rightFoot' | 'yearsExperience' | 'goalkeeper'
-    | 'preferredPositions' | 'coachPositions';
+    | 'preferredPositions' | 'coachPositions' | 'primaryPosition';
   rating?: AttributeKey;
 }
 
@@ -29,6 +29,7 @@ const PLAYER_COLUMNS: CsvColumn[] = [
   { header: 'Goalkeeper Eligible', field: 'goalkeeper' },
   { header: 'Player Preferred Positions', field: 'preferredPositions' },
   { header: 'Coach Approved Positions', field: 'coachPositions' },
+  { header: 'Primary Position', field: 'primaryPosition' },
 ];
 
 const RATING_COLUMNS: CsvColumn[] = (
@@ -175,6 +176,7 @@ export function parseRosterCsv(csv: string): Player[] {
     goalkeeper: ['goalkeepereligible', 'goalkeeper', 'isgoalkeeper', 'gkeligible'],
     preferredPositions: ['playerpreferredpositions', 'preferredpositions', 'playerpositions'],
     coachPositions: ['coachapprovedpositions', 'coachpositions', 'approvedpositions'],
+    primaryPosition: ['primaryposition', 'mainposition'],
   };
   const fieldIndexes = new Map<NonNullable<CsvColumn['field']>, number>();
   for (const [field, aliases] of Object.entries(fieldAliases) as [
@@ -223,6 +225,10 @@ export function parseRosterCsv(csv: string): Player[] {
     player.leftFoot = parseBoolean(readField(record, 'leftFoot'), rowNumber, 'left foot');
     player.rightFoot = parseBoolean(readField(record, 'rightFoot'), rowNumber, 'right foot');
     player.goalkeeper = parseBoolean(readField(record, 'goalkeeper'), rowNumber, 'goalkeeper eligibility');
+    const primaryPositions = normalizePosition(readField(record, 'primaryPosition'), rowNumber);
+    if (primaryPositions.length > 1) throw new Error(`Row ${rowNumber} must have only one primary position.`);
+    player.primaryPosition = primaryPositions[0] ?? null;
+    if (player.primaryPosition === 'GK') player.goalkeeper = true;
     player.preferredPositions = normalizePosition(
       readField(record, 'preferredPositions'),
       rowNumber,

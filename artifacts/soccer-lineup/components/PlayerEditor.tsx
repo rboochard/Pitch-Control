@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { FootednessMarker } from '@/components/FootednessMarker';
+import { PlayerBadges } from '@/components/PlayerBadges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
@@ -78,6 +78,7 @@ export function PlayerEditor({
     null,
   );
   const isEditing = initialPlayer !== null;
+  const [primaryPositionOpen, setPrimaryPositionOpen] = useState(false);
   const categoryRatings = getCategoryRatings(player.ratings);
   const [sections, setSections] = useState({ basic: !isEditing, positions: false, ratings: true });
   const [categories, setCategories] = useState<Partial<Record<RatingCategory, boolean>>>({});
@@ -97,7 +98,7 @@ export function PlayerEditor({
     setPlayer((current) => {
       const next = { ...current, [list]: current[list].includes(code)
         ? current[list].filter((item) => item !== code) : [...current[list], code] };
-      return { ...next, goalkeeper: next.preferredPositions.includes('GK') || next.coachPositions.includes('GK') };
+      return { ...next, goalkeeper: next.primaryPosition === 'GK' || next.preferredPositions.includes('GK') || next.coachPositions.includes('GK') };
     });
     setValidationMessage(null);
   };
@@ -475,7 +476,7 @@ export function PlayerEditor({
               </View>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <FootednessMarker leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
+              <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
               <Text style={[styles.helper, { color: colors.mutedForeground, flex: 1 }]}>
                 {player.leftFoot || player.rightFoot
                   ? 'Foot preference adjusts left/right position fit.'
@@ -493,9 +494,50 @@ export function PlayerEditor({
             ]}
           >
             <EditorSectionHeader title="Position fit"
-              summary={`Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${includeRatings && suggestPositions(player, tacticalContext)[0] ? ` · Best fit: ${suggestPositions(player, tacticalContext)[0].codes.join('/')}` : ''}`}
+              summary={`${player.primaryPosition ? `Primary: ${player.primaryPosition} · ` : ''}Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${includeRatings && suggestPositions(player, tacticalContext)[0] ? ` · Best fit: ${suggestPositions(player, tacticalContext)[0].codes.join('/')}` : ''}`}
               expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
             {sections.positions && <>
+            <View style={{ gap: 8, marginTop: 12 }}>
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
+              <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
+                onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.secondary }}>
+                <Text style={{ flex: 1, color: colors.foreground, fontSize: 13, fontWeight: '700' }}>
+                  {player.primaryPosition ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}` : 'Not set'}
+                </Text>
+                <Feather name={primaryPositionOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+              </Pressable>
+              {primaryPositionOpen ? (
+                <View style={{ gap: 8 }}>
+                  <Pressable accessibilityRole="button" testID="primary-position-clear" onPress={() => {
+                    update({ primaryPosition: null, goalkeeper: player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
+                    setPrimaryPositionOpen(false);
+                  }}>
+                    <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700', paddingVertical: 6 }}>Clear primary position</Text>
+                  </Pressable>
+                  {POSITION_GROUPS.map((group) => (
+                    <View key={group.id} style={{ gap: 5 }}>
+                      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: '700' }}>{group.label}</Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                        {group.codes.map((code) => (
+                          <Pressable key={code} accessibilityRole="button"
+                            accessibilityState={{ selected: player.primaryPosition === code }}
+                            accessibilityLabel={`Primary position ${POSITION_OPTIONS.find((option) => option.code === code)?.label}`}
+                            testID={`primary-position-${code}`} onPress={() => {
+                              update({ primaryPosition: code, goalkeeper: code === 'GK' || player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
+                              setPrimaryPositionOpen(false);
+                            }}
+                            style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: player.primaryPosition === code ? colors.primary : colors.secondary }}>
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: player.primaryPosition === code ? colors.primaryForeground : colors.foreground }}>{code}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              <Text style={[styles.helper, { color: colors.mutedForeground }]}>Sets the roster’s position badge. Other preferred and coach-approved positions stay available.</Text>
+            </View>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
               Model: {formation.name}. Player picks and coach approvals are separate.{includeRatings ? ' Preferred foot adjusts left/right roles. Tap a fit score for its weights and explanation.' : ' Choose player-preferred and coach-approved positions directly.'}
             </Text>
@@ -764,7 +806,7 @@ function PositionMatrix({
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
       {includeRatings ? <Text style={[styles.helper, { color: colors.mutedForeground, marginBottom: 8 }]}>
-        Select GK under Player or Coach to include a goalkeeper. Fit uses rated skills; — means more ratings are needed. Open a group to choose its positions.
+        Select GK as the primary position or under Player or Coach to include a goalkeeper. Fit uses rated skills; — means more ratings are needed. Open a group to choose its positions.
       </Text> : null}
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => <View key={group.id} style={{ gap: 6 }}>

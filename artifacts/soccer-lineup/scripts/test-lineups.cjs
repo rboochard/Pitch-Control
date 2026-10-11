@@ -1115,3 +1115,53 @@ assert.equal(normalizeLineupPlans([scheduledPlan, scheduledPlan, { ...scheduledP
 assert.equal(normalizeLineupChanges([appliedPlan, appliedPlan, { ...appliedPlan, id: 'bad-time', recordedAt: 'bad' }]).length, 1);
 assert.equal(normalizeGameDayMatches([{ ...createGameDayMatch(), lineupPlans: undefined, lineupChanges: undefined }])[0].lineupPlans.length, 0);
 console.log('PASS: immutable match plans, starting/halftime scheduling, formation changes, substitution history, minutes and import/reload migration.');
+
+{
+  const { normalizePrimaryPosition, getPrimaryPositionGroup } = loadTypeScript('data/squad.ts');
+  for (const group of POSITION_GROUPS) {
+    const expected = { goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FWD' }[group.id];
+    for (const code of group.codes) assert.equal(getPrimaryPositionGroup(code), expected);
+  }
+  for (const value of [undefined, null, '', 'INVALID', 'cm', 1, {}]) {
+    assert.equal(normalizePrimaryPosition(value), null);
+    assert.equal(getPrimaryPositionGroup(value), null);
+  }
+  const legacy = createPlayer('legacy-primary');
+  delete legacy.primaryPosition;
+  assert.equal(withPositionEligibility(legacy).primaryPosition, null);
+  const primary = { ...createPlayer('primary-cm'), firstName: 'Casey', primaryPosition: 'CM', leftFoot: true, rightFoot: true, preferredPositions: ['LW'], coachPositions: ['CB'] };
+  const normalized = withPositionEligibility(JSON.parse(JSON.stringify(primary)));
+  assert.equal(normalized.primaryPosition, 'CM');
+  assert.equal(normalized.preferredPositions.join(), 'LW');
+  assert.equal(normalized.coachPositions.join(), 'CB');
+  assert.equal(withPositionEligibility({ ...createPlayer(), primaryPosition: 'GK' }).goalkeeper, true);
+  assert.equal(parseRosterCsv(exportRosterCsv([primary]))[0].primaryPosition, 'CM');
+  assert.equal(parseRosterCsv('First Name\nAlex\n')[0].primaryPosition, null);
+  assert.equal(parseRosterCsv('First Name,Primary Position\nAlex,GK\n')[0].goalkeeper, true);
+  assert.throws(() => parseRosterCsv('First Name,Primary Position\nAlex,CM|ST\n'), /only one primary/);
+  assert.throws(() => parseRosterCsv('First Name,Primary Position\nAlex,INVALID\n'), /unknown position/);
+
+  // Render the actual badge component with lightweight native-control mocks.
+  const badgeModule = { exports: {} };
+  const badgeCode = ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '../components/PlayerBadges.tsx'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
+  }).outputText;
+  vm.runInNewContext(badgeCode, {
+    module: badgeModule, exports: badgeModule.exports,
+    require: (name) => {
+      if (name === 'react-native') return { View: 'View', StyleSheet: { create: (styles) => styles } };
+      if (name === '@/components/AppControls') return { AppText: 'Text' };
+      if (name === '@/hooks/useColors') return { useColors: () => ({ secondary: '#25332c', foreground: '#f0f4ed' }) };
+      if (name === '@/data/squad') return loadTypeScript('data/squad.ts');
+      return require(name);
+    },
+  });
+  const renderBadges = badgeModule.exports.PlayerBadges;
+  assert.equal(renderBadges({ leftFoot: false, rightFoot: false }), null);
+  const labels = (props) => Array.from(renderBadges(props).props.children, (badge) => badge.props.children.props.children).join('|');
+  assert.equal(labels({ leftFoot: true, rightFoot: false }), 'L');
+  assert.equal(labels({ leftFoot: false, rightFoot: true }), 'R');
+  assert.equal(labels({ leftFoot: true, rightFoot: true, primaryPosition: 'CM' }), 'L|R|MID');
+  assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK' }), 'GK');
+  console.log('PASS: compact L/R and position badges, manual primary positions, legacy defaults, keeper eligibility and CSV round trips.');
+}

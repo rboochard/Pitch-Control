@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { FootednessMarker } from '@/components/FootednessMarker';
+import { PlayerBadges } from '@/components/PlayerBadges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -28,6 +28,7 @@ import {
   RATING_ATTRIBUTES,
   CATEGORY_LABELS,
   createPlayer,
+  POSITION_OPTIONS,
   getCategoryRatings,
   getOverallRating,
   type AttributeKey,
@@ -623,7 +624,7 @@ function PlayerCard({
               {rosterPlayerName(player)}
             </Text>
           </View>
-          <FootednessMarker leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
+          <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} primaryPosition={player.primaryPosition} />
           {includeRatings && display.ratingMode === 'all' ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
@@ -747,7 +748,7 @@ function PlayerCard({
               </View>
               <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>Foot</Text>
-                <FootednessMarker leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
+                <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
                 {!player.leftFoot && !player.rightFoot ? (
                   <Text style={[styles.detailText, { color: colors.foreground }]}>{preferredFoot}</Text>
                 ) : null}
@@ -759,6 +760,11 @@ function PlayerCard({
               ) : null}
             </View>
             <View style={styles.positionDetails}>
+              {player.primaryPosition ? (
+                <Text style={[styles.detailText, { color: colors.foreground }]}>
+                  Primary position · {player.primaryPosition} — {POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}
+                </Text>
+              ) : null}
               <Text style={[styles.detailText, { color: colors.mutedForeground }]}>
                 Player positions · {player.preferredPositions.join(', ') || 'Not set'}
               </Text>

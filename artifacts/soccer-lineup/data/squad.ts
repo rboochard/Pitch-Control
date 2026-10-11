@@ -104,6 +104,7 @@ export interface Player {
   rightFoot: boolean;
   yearsExperience: number | null;
   goalkeeper: boolean;
+  primaryPosition: PositionCode | null;
   preferredPositions: PositionCode[];
   coachPositions: PositionCode[];
   ratings: PlayerRatings;
@@ -132,12 +133,23 @@ export const POSITION_GROUPS: { id: string; label: string; codes: PositionCode[]
   { id: 'midfield', label: 'Midfield', codes: ['CDM', 'CM', 'CAM', 'LM', 'RM'] },
   { id: 'attack', label: 'Attack', codes: ['LW', 'RW', 'CF', 'ST'] },
 ];
-/** Keep legacy keeper designations, but new edits derive eligibility from the two position lists. */
+export function normalizePrimaryPosition(value: unknown): PositionCode | null {
+  return POSITION_OPTIONS.some(({ code }) => code === value) ? value as PositionCode : null;
+}
+
+export function getPrimaryPositionGroup(value: unknown): string | null {
+  const position = normalizePrimaryPosition(value);
+  const group = position && POSITION_GROUPS.find(({ codes }) => codes.includes(position));
+  return group ? ({ goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FWD' } as Record<string, string>)[group.id] : null;
+}
+/** Keep legacy keeper designations; new edits use primary and alternative positions. */
 export function withPositionEligibility(player: Player): Player {
-  const selected = player.preferredPositions.includes('GK') || player.coachPositions.includes('GK');
+  const primaryPosition = normalizePrimaryPosition(player.primaryPosition);
+  const selected = primaryPosition === 'GK' || player.preferredPositions.includes('GK') || player.coachPositions.includes('GK');
   const legacyKeeper = player.goalkeeper && !selected;
   return {
     ...player,
+    primaryPosition,
     goalkeeper: selected || legacyKeeper,
     coachPositions: legacyKeeper ? [...player.coachPositions, 'GK'] : [...player.coachPositions],
   };
@@ -321,6 +333,7 @@ export function createPlayer(id?: string): Player {
     rightFoot: false,
     yearsExperience: null,
     goalkeeper: false,
+    primaryPosition: null,
     preferredPositions: [],
     coachPositions: [],
     ratings: { ...EMPTY_RATINGS },

@@ -29,10 +29,8 @@ Keep access to player stats from the roster minimal so it does not compete with 
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
 
-Display foot preference with a simple low-cut, side-profile soccer-cleat outline, matching the user's reference. Right-footed cleats point right; left-footed cleats point left. Display both heel-to-heel with toes outward. Place L/R inside the widest part of each boot so the letters can be as large as possible, not constrained to the heel.
+Use small matching text badges instead of cleat icons: L, R, or both for foot preference, and GK, DEF, MID, or FWD for the manually assigned primary position’s group.
 
-Use different colors for the cleat outline and the L/R letters, with high-contrast lettering.
+**Why:** After trying cleat designs and contrasting letters, the user still disliked the icons and approved L/R plus a primary-position group.
 
-**Why:** The user wants footedness quickly visible on roster players and useful in other player-selection contexts. They reported that using the same color for the icon and letters made them hard to read.
-
-**How to apply:** Keep the marker compact and accessible, and omit it when neither foot is selected rather than implying a preference.
+**How to apply:** Keep badges compact, accessible, and readable in every theme. Show the specific primary position in expanded details; leave unassigned information hidden. Primary position is optional and manual, not inferred from ratings or existing position lists, and does not restrict alternative playing positions.

@@ -12,6 +12,7 @@ import React, {
 import {
   EMPTY_RATINGS,
   withPositionEligibility,
+  normalizePrimaryPosition,
   FORMATIONS,
   RATING_ATTRIBUTES,
   type AttributeKey,
@@ -287,6 +288,7 @@ function normalizePlayer(value: unknown): Player | null {
         ? player.yearsExperience
         : null,
     goalkeeper: player.goalkeeper,
+    primaryPosition: normalizePrimaryPosition(player.primaryPosition),
     preferredPositions: [...player.preferredPositions],
     coachPositions: [...player.coachPositions],
     ratings,
