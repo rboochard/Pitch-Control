@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Jxu9pMNR8dMhBX0m-dXPm"
+uri = "file://generated-artifacts/cleat-icon-options/index.html"
+type = "html"
+title = "Soccer cleat icon options"
+description = "Compare three custom soccer-cleat silhouettes, each shown with right- and left-facing boots, R/L initials on the heel, a both-feet pair, and a compact roster preview."
+logical_id = "4082b360-f3a8-475f-a614-fa3bc8a3b1ab"
+content_hash = "sha256:4160bb4a3ab4909c3cda523cc5d347c92eee7d1005778322f43560add482695a"
+size = 20352
+mtime_ms = 1791730890667
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/4082b360-f3a8-475f-a614-fa3bc8a3b1ab/9d7a5227-7689-45c2-8585-9e2ffd5109fc"
+storage_version_token = "1791730943040738"
+content_type = "text/html"
