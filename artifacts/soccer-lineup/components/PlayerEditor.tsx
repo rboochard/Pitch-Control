@@ -127,14 +127,17 @@ export function PlayerEditor({
   const save = () => {
     const firstName = player.firstName.trim();
     const jerseyNumber = player.jerseyNumber.trim();
-    if (!firstName) {
+    const showSaveError = (message: string) => {
       setSections((previous) => ({ ...previous, basic: true }));
       scrollRef.current?.scrollTo({ y: 0, animated: true });
-      setValidationMessage('Add a first name before saving this player.');
+      setValidationMessage(message);
+    };
+    if (!firstName) {
+      showSaveError('Add a first name before saving this player.');
       return;
     }
     if (jerseyNumber && !/^\d{1,2}$/.test(jerseyNumber)) {
-      setValidationMessage('Jersey number must be between 0 and 99.');
+      showSaveError('Jersey number must be between 0 and 99.');
       return;
     }
     if (
@@ -145,7 +148,7 @@ export function PlayerEditor({
           other.jerseyNumber.trim() === jerseyNumber,
       )
     ) {
-      setValidationMessage(`Jersey number ${jerseyNumber} is already in use.`);
+      showSaveError(`Jersey number ${jerseyNumber} is already in use.`);
       return;
     }
     onSave({
@@ -245,6 +248,24 @@ export function PlayerEditor({
             </Text>
           </Pressable>
         </View>
+
+        {validationMessage ? (
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            testID="player-save-error"
+            style={[
+              styles.validation,
+              styles.headerValidation,
+              { backgroundColor: colors.warningSurface },
+            ]}
+          >
+            <Feather name="alert-circle" size={16} color={colors.destructive} />
+            <Text style={[styles.validationText, { color: colors.foreground }]}>
+              {validationMessage}
+            </Text>
+          </View>
+        ) : null}
 
         <KeyboardAwareScrollViewCompat
           ref={scrollRef}
@@ -634,20 +655,6 @@ export function PlayerEditor({
                 </View>
               ))}
           </View> : null}
-
-          {validationMessage ? (
-            <View
-              style={[
-                styles.validation,
-                { backgroundColor: colors.warningSurface },
-              ]}
-            >
-              <Feather name="alert-circle" size={16} color={colors.destructive} />
-              <Text style={[styles.validationText, { color: colors.foreground }]}>
-                {validationMessage}
-              </Text>
-            </View>
-          ) : null}
 
           <Pressable
             accessibilityRole="button"
@@ -1080,6 +1087,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   validationText: { flex: 1, fontSize: 12, lineHeight: 17 },
+  headerValidation: { marginHorizontal: 17, marginTop: 12 },
   bottomSave: {
     minHeight: 44,
     borderRadius: 13,
