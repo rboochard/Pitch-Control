@@ -9,7 +9,7 @@ Keep each rating-group label on a neutral surface with foreground text; color on
 
 **Why:** The user wants compact rows with controllable details, reported that light-mode group names were unreadable and the rating colors looked too dark, and explicitly rejected mixed number-text colors and wrapped rating groups.
 
-**How to apply:** Keep roster view preferences saved on the device and consistent across teams, without changing player records or lineups; preserve the neutral label, single-row group layout, separately colored rating-box treatment, and the three rating-visibility modes when the active team uses ratings.
+**How to apply:** Keep roster view preferences saved on the device and consistent across teams, without changing player records or lineups; preserve the neutral label, single-row group layout, separately colored rating-box treatment, and the three rating-visibility modes when the active team uses ratings. When a section is hidden, remove its layout container and move necessary controls into remaining content rather than leaving an empty row.
 
 Ratings are an optional team-level feature. Turning them off hides rating entry and scores, removes rating-based sorting and player/formation fit recommendations, and makes auto-fill rely on coach-approved and player-preferred positions. Preserve any existing rating values in local records and exports so enabling ratings later does not erase them.
 

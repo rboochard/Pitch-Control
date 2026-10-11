@@ -358,7 +358,7 @@ export default function LineupScreen() {
               Auto-fill lineup
             </Text>
             <Text style={[styles.autoSubtitle, { color: colors.primaryForeground }]}>
-              Coach fit, preferences & ratings
+              {includeRatings ? 'Coach fit, preferences & ratings' : 'Coach & player position preferences'}
             </Text>
           </View>
           <Feather name="arrow-up-right" size={18} color={colors.primaryForeground} />

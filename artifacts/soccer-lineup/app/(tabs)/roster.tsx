@@ -447,8 +447,9 @@ export default function RosterScreen() {
               Start with your players
             </Text>
             <Text style={[styles.emptyCopy, { color: colors.mutedForeground }]}>
-              Add names, positions, and ratings to build a roster you can use for
-              every lineup.
+              {includeRatings
+                ? 'Add names, positions, and ratings to build a roster you can use for every lineup.'
+                : 'Add names and positions to build a roster you can use for every lineup.'}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -551,6 +552,7 @@ function PlayerCard({
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
   const visibleGroups = ROSTER_RATING_GROUPS.filter((group) => display.attributeGroups[group]);
+  const showRatingRow = includeRatings && display.ratingMode !== 'none' && visibleGroups.length > 0;
   const preferredFoot = player.leftFoot && player.rightFoot
     ? 'Both'
     : player.leftFoot
@@ -619,11 +621,27 @@ function PlayerCard({
             <Feather name="bar-chart-2" size={15} color={colors.mutedForeground} />
           </Pressable>
         ) : null}
+        {!showRatingRow ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
+            accessibilityState={{ expanded }}
+            onPress={() => setExpanded((current) => !current)}
+            style={({ pressed }) => [
+              styles.expandButton,
+              { backgroundColor: colors.secondary, opacity: pressed ? 0.72 : 1 },
+            ]}
+            testID={`expand-player-${player.id}`}
+          >
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+          </Pressable>
+        ) : null}
       </View>
 
-      <View style={styles.ratingSummaryRow}>
-        <View style={styles.ratingBadges}>
-          {includeRatings && display.ratingMode !== 'none' ? visibleGroups.map((category) => {
+      {showRatingRow ? (
+        <View style={styles.ratingSummaryRow}>
+          <View style={styles.ratingBadges}>
+          {visibleGroups.map((category) => {
             const value = categoryRatings[category];
             const ratingBackground = value === null
               ? colors.muted
@@ -656,22 +674,23 @@ function PlayerCard({
                 </View>
               </View>
             );
-          }) : null}
+          })}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
+            accessibilityState={{ expanded }}
+            onPress={() => setExpanded((current) => !current)}
+            style={({ pressed }) => [
+              styles.expandButton,
+              { backgroundColor: colors.secondary, opacity: pressed ? 0.72 : 1 },
+            ]}
+            testID={`expand-player-${player.id}`}
+          >
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${expanded ? 'Hide' : 'Show'} more information for ${getDisplayName(player)}`}
-          accessibilityState={{ expanded }}
-          onPress={() => setExpanded((current) => !current)}
-          style={({ pressed }) => [
-            styles.expandButton,
-            { backgroundColor: colors.secondary, opacity: pressed ? 0.72 : 1 },
-          ]}
-          testID={`expand-player-${player.id}`}
-        >
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
-        </Pressable>
-      </View>
+      ) : null}
 
       {display.positions ? (
         <Text numberOfLines={1} style={[styles.positionSummary, { color: colors.mutedForeground }]}>
