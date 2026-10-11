@@ -15,33 +15,54 @@ export function FootednessMarker({
   if (!leftFoot && !rightFoot) return null;
 
   const footLabel = leftFoot && rightFoot ? 'Both feet' : leftFoot ? 'Left foot' : 'Right foot';
+  const renderCleat = (side: 'left' | 'right') => (
+    <View key={side} style={styles.cleatFrame}>
+      <MaterialCommunityIcons
+        name="shoe-cleat"
+        size={23}
+        color={colors.primary}
+        style={side === 'left' ? styles.leftShoe : undefined}
+      />
+      <View
+        style={[
+          styles.letterBadge,
+          side === 'left' ? styles.leftHeel : styles.rightHeel,
+          { backgroundColor: colors.background, borderColor: colors.primary },
+        ]}
+      >
+        <Text style={[styles.letter, { color: colors.foreground }]}>{side === 'left' ? 'L' : 'R'}</Text>
+      </View>
+    </View>
+  );
 
   return (
     <View style={styles.group} accessible accessibilityRole="image" accessibilityLabel={footLabel}>
-      {leftFoot ? (
-        <View style={styles.glyph}>
-          <MaterialCommunityIcons
-            name="shoe-cleat"
-            size={18}
-            color={colors.primary}
-            style={styles.leftShoe}
-          />
-          <Text style={[styles.letter, { color: colors.foreground }]}>L</Text>
-        </View>
-      ) : null}
+      {/* Put both labels on the outside heels so neither sits between the shoes. */}
       {rightFoot ? (
-        <View style={styles.glyph}>
-          <Text style={[styles.letter, { color: colors.foreground }]}>R</Text>
-          <MaterialCommunityIcons name="shoe-cleat" size={18} color={colors.primary} />
-        </View>
+        renderCleat('right')
+      ) : null}
+      {leftFoot ? (
+        renderCleat('left')
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  glyph: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  letter: { fontSize: 8, lineHeight: 10, fontWeight: '800' },
+  group: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  cleatFrame: { width: 25, height: 25, alignItems: 'center', justifyContent: 'center' },
+  letterBadge: {
+    position: 'absolute',
+    top: 0,
+    width: 11,
+    height: 11,
+    borderWidth: 1,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  letter: { fontSize: 7, lineHeight: 8, fontWeight: '800' },
+  rightHeel: { left: 0 },
+  leftHeel: { right: 0 },
   leftShoe: { transform: [{ scaleX: -1 }] },
 });
