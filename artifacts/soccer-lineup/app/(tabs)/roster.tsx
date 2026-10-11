@@ -51,10 +51,14 @@ export default function RosterScreen() {
     activeTeamId,
     savedTeams,
     seasons,
+    teams,
     addPlayer,
     updatePlayer,
     deletePlayer,
   } = useSquad();
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
+  const includeRatings = activeTeam?.includeRatings ?? true;
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
   const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
@@ -65,6 +69,7 @@ export default function RosterScreen() {
   const [ratingDirection, setRatingDirection] = useState<'asc' | 'desc'>('desc');
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const effectiveSortMode = includeRatings ? sortMode : 'name';
   const [transferringPlayer, setTransferringPlayer] = useState<Player | null>(null);
   const [transferNotice, setTransferNotice] = useState<{
     kind: 'success' | 'error';
@@ -88,19 +93,19 @@ export default function RosterScreen() {
         return !normalized || searchable.includes(normalized);
       });
     return sortRosterPlayers(matchesSearch, {
-      mode: sortMode,
+      mode: effectiveSortMode,
       nameField,
       nameDirection,
       category: sortCategory,
       metric: sortMetric,
       ratingDirection,
     });
-  }, [players, search, sortMode, nameField, nameDirection, sortCategory, sortMetric, ratingDirection]);
+  }, [players, search, effectiveSortMode, nameField, nameDirection, sortCategory, sortMetric, ratingDirection]);
 
   const selectedMetricLabel = sortMetric === 'average'
     ? 'Group average'
     : RATING_ATTRIBUTES[sortCategory].find(({ key }) => key === sortMetric)?.label ?? 'Group average';
-  const sortSummary = sortMode === 'name'
+  const sortSummary = effectiveSortMode === 'name'
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
 
@@ -285,10 +290,10 @@ export default function RosterScreen() {
                 <Text style={[styles.sortLabel, { color: colors.foreground }]}>Sort by</Text>
                 <View style={styles.sortChoices}>
                   {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name')}
-                  {sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings')}
+                  {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings') : null}
                 </View>
               </View>
-              {sortMode === 'name' ? (
+              {effectiveSortMode === 'name' ? (
                 <>
                   <View style={styles.sortGroup}>
                     <Text style={[styles.sortLabel, { color: colors.foreground }]}>Name field</Text>
@@ -351,7 +356,7 @@ export default function RosterScreen() {
           </View>
         ) : null}
 
-        {ready && activeTool === 'display' ? <RosterDisplayControls /> : null}
+        {ready && activeTool === 'display' ? <RosterDisplayControls includeRatings={includeRatings} /> : null}
 
         {transferNotice ? (
           <View
@@ -409,6 +414,7 @@ export default function RosterScreen() {
                   key={player.id}
                   player={player}
                   display={rosterDisplay}
+                  includeRatings={includeRatings}
                   onPress={() => {
                     setEditingPlayer(player);
                     setEditorOpen(true);
@@ -502,6 +508,7 @@ export default function RosterScreen() {
               : null
           }
           players={players}
+          includeRatings={includeRatings}
           onClose={closeEditor}
           onSave={savePlayer}
           onDelete={
@@ -527,12 +534,14 @@ export default function RosterScreen() {
 function PlayerCard({
   player,
   display,
+  includeRatings = true,
   onPress,
   onTransfer,
   onShowStats,
 }: {
   player: Player;
   display: RosterDisplay;
+  includeRatings?: boolean;
   onPress: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
@@ -591,7 +600,7 @@ function PlayerCard({
               {rosterPlayerName(player)}
             </Text>
           </View>
-          {display.ratingMode === 'all' ? (
+          {includeRatings && display.ratingMode === 'all' ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
               <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
@@ -614,7 +623,7 @@ function PlayerCard({
 
       <View style={styles.ratingSummaryRow}>
         <View style={styles.ratingBadges}>
-          {display.ratingMode !== 'none' ? visibleGroups.map((category) => {
+          {includeRatings && display.ratingMode !== 'none' ? visibleGroups.map((category) => {
             const value = categoryRatings[category];
             const ratingBackground = value === null
               ? colors.muted

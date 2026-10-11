@@ -28,7 +28,7 @@ function loadTypeScript(file) {
 }
 
 const {
-  FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, EMPTY_RATINGS, createPlayer,
+  FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, EMPTY_RATINGS, createPlayer, getAutoFitScore,
   formationFamilyFor, withPositionEligibility,
 } = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
@@ -816,6 +816,12 @@ const migratedOrganization = normalizeOrganizationData({}, [
 ]);
 assert.equal(migratedOrganization.clubs[0].name, 'My Club');
 assert.equal(migratedOrganization.teams.length, 2, 'legacy rosters remain separate teams');
+assert.equal(migratedOrganization.teams.every((team) => team.includeRatings), true, 'existing teams keep ratings enabled by default');
+const ratingsOffOrganization = normalizeOrganizationData({
+  clubs: [{ id: 'club-ratings-off', name: 'Club' }],
+  teams: [{ id: 'team-ratings-off', clubId: 'club-ratings-off', name: 'Team', includeRatings: false }],
+}, []);
+assert.equal(ratingsOffOrganization.teams[0].includeRatings, false, 'team rating preference survives organization normalization');
 assert.notEqual(
   migratedOrganization.rosterReferences[0].seasonId,
   migratedOrganization.rosterReferences[1].seasonId,
@@ -832,6 +838,10 @@ assert.equal(parseDisplayDate('10/09/2026', 'MDY'), '2026-10-09');
 assert.equal(parseDisplayDate('09/10/2026', 'DMY'), '2026-10-09');
 assert.equal(parseDisplayDate('02/30/2026', 'MDY'), null, 'date input rejects impossible calendar dates');
 console.log('PASS: legacy roster organization migration and strict season date validation.');
+const ratedForAutoFill = { ...createPlayer('rated-auto-fill'), ratings: { ...EMPTY_RATINGS, pace: 99 } };
+const coachChoiceForAutoFill = { ...createPlayer('coach-auto-fill'), coachPositions: ['ST'] };
+assert.equal(getAutoFitScore(ratedForAutoFill, 'ST', {}, false), 0, 'ratings-off auto-fill ignores attribute scores');
+assert.equal(getAutoFitScore(coachChoiceForAutoFill, 'ST', {}, false), 32, 'ratings-off auto-fill still honors coach-approved positions');
 console.log('PASS: configurable date display and input formats.');
 
 const seasonPlayer = { ...createPlayer('sam-roster-a'), identityId: 'identity-sam', firstName: 'Sam', nickname: '' };

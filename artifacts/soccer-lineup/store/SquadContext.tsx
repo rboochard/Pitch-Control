@@ -149,6 +149,7 @@ interface SquadContextValue extends SquadData {
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
+  setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
   saveLineup: (name: string, lineupId?: string) => string | null;
@@ -620,6 +621,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     beginEdit();
     setData((previous) => ({ ...previous, rosterDisplay: normalizeRosterDisplay(display) }));
   };
+  const setTeamRatingsEnabled = (teamId: string, enabled: boolean) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      teams: previous.teams.map((team) => team.id === teamId ? { ...team, includeRatings: enabled } : team),
+    }));
+  };
   const setAssignments = (assignments: Record<string, string | null>) =>
     updateSquad((previous) => ({ ...previous, assignments }));
   const setKeeperAtTop = (keeperAtTop: boolean) =>
@@ -784,6 +792,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         clubId,
         name: teamName,
         abbreviation: input.teamAbbreviation.trim().slice(0, 12),
+        includeRatings: currentTeam?.includeRatings ?? true,
       };
       const teams = currentTeam
         ? previous.teams.map((item) => item.id === teamId ? team : item)
@@ -1607,6 +1616,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setAgeGroup,
       setModelProfile,
       saveSeasonRoster,
+      setTeamRatingsEnabled,
       loadTeam,
       deleteTeam,
       importMatches,

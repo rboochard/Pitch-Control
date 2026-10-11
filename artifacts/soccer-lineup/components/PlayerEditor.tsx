@@ -38,6 +38,7 @@ import {
 interface PlayerEditorProps {
   initialPlayer: Player | null;
   players: Player[];
+  includeRatings?: boolean;
   onClose: () => void;
   onSave: (player: Player) => void;
   onDelete?: (playerId: string) => void;
@@ -61,6 +62,7 @@ function copyPlayer(player: Player | null): Player {
 export function PlayerEditor({
   initialPlayer,
   players,
+  includeRatings = true,
   onClose,
   onSave,
   onDelete,
@@ -464,11 +466,11 @@ export function PlayerEditor({
             ]}
           >
             <EditorSectionHeader title="Position fit"
-              summary={`Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${suggestPositions(player, tacticalContext)[0] ? ` · Best fit: ${suggestPositions(player, tacticalContext)[0].codes.join('/')}` : ''}`}
+              summary={`Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${includeRatings && suggestPositions(player, tacticalContext)[0] ? ` · Best fit: ${suggestPositions(player, tacticalContext)[0].codes.join('/')}` : ''}`}
               expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
             {sections.positions && <>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Model: {formation.name}. Player picks, coach approvals, and tactical fit are separate. Preferred foot adjusts left/right roles. Tap a fit score for its weights and explanation.
+              Model: {formation.name}. Player picks and coach approvals are separate.{includeRatings ? ' Preferred foot adjusts left/right roles. Tap a fit score for its weights and explanation.' : ' Choose player-preferred and coach-approved positions directly.'}
             </Text>
             <PositionMatrix
               player={player}
@@ -476,11 +478,12 @@ export function PlayerEditor({
               coachSelected={player.coachPositions}
               onToggle={togglePosition}
               allExpanded={allPositionGroupsExpanded}
+              includeRatings={includeRatings}
             />
             </>}
           </View>
 
-          <View
+          {includeRatings ? <View
             style={[
               styles.card,
               { backgroundColor: colors.card, borderColor: colors.border },
@@ -624,7 +627,7 @@ export function PlayerEditor({
                   ))}
                 </View>
               ))}
-          </View>
+          </View> : null}
 
           {validationMessage ? (
             <View
@@ -722,12 +725,14 @@ function PositionMatrix({
   coachSelected,
   onToggle,
   allExpanded,
+  includeRatings = true,
 }: {
   player: Player;
   playerSelected: PositionCode[];
   coachSelected: PositionCode[];
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
   allExpanded?: { expanded: boolean };
+  includeRatings?: boolean;
 }) {
   const colors = useColors();
   const { formation, tactics, modelProfile } = useSquad();
@@ -737,17 +742,17 @@ function PositionMatrix({
   useEffect(() => {
     if (allExpanded !== undefined) setGroups(Object.fromEntries(POSITION_GROUPS.map((group) => [group.id, allExpanded.expanded])));
   }, [allExpanded]);
-  const recommended = new Set(suggestPositions(player, context).flatMap((fit) => fit.codes));
+  const recommended = new Set(includeRatings ? suggestPositions(player, context).flatMap((fit) => fit.codes) : []);
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
         <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
-        <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text>
+        {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
-      <Text style={[styles.helper, { color: colors.mutedForeground, marginBottom: 8 }]}>
+      {includeRatings ? <Text style={[styles.helper, { color: colors.mutedForeground, marginBottom: 8 }]}>
         Select GK under Player or Coach to include a goalkeeper. Fit uses rated skills; — means more ratings are needed. Open a group to choose its positions.
-      </Text>
+      </Text> : null}
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => <View key={group.id} style={{ gap: 6 }}>
           <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
@@ -761,7 +766,7 @@ function PositionMatrix({
           </Pressable>
         {groups[group.id] && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
           ({ code, label }) => {
-            const fit = getPositionFit(player, code, context);
+            const fit = includeRatings ? getPositionFit(player, code, context) : null;
             return (
             <View
               key={code}
@@ -805,7 +810,7 @@ function PositionMatrix({
                   testID={`coach-position-${code}`}
                 />
               </View>
-              <Pressable style={styles.attributeFitSection} accessibilityRole="button" onPress={() => setDetail(code)}
+              {includeRatings ? <Pressable style={styles.attributeFitSection} accessibilityRole="button" onPress={() => setDetail(code)}
                 testID={`attribute-fit-${code}`} accessibilityLabel={`${label}, attribute fit ${fit ? `${Math.round(fit.score)} out of 100` : 'not enough ratings'}`}>
                   <Text style={{ color: fit ? colors.primary : colors.mutedForeground, fontSize: 12, fontWeight: '800' }}>
                     {fit ? `${Math.round(fit.score)}/100` : '—'}
@@ -813,14 +818,14 @@ function PositionMatrix({
                 <Text style={{ color: colors.mutedForeground, fontSize: 8, lineHeight: 12, textAlign: 'center' }}>
                   {fit ? `${recommended.has(code) ? 'Top · ' : ''}${fit.known}/${fit.total}${fit.coverage < 0.65 ? ' · Limited' : ''}` : 'Not rated'}
                 </Text>
-              </Pressable>
+              </Pressable> : null}
             </View>
             );
           },
         )}
         </View>)}
       </View>
-      {detail && <SuitabilityDetails player={player} code={detail} context={context} onClose={() => setDetail(null)} />}
+      {includeRatings && detail && <SuitabilityDetails player={player} code={detail} context={context} onClose={() => setDetail(null)} />}
     </View>
   );
 }

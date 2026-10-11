@@ -35,7 +35,10 @@ export default function SuggestionsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { view, from } = useLocalSearchParams<{ view?: string; from?: string }>();
-  const { players, activeTeamId, ready, formation, tactics, phases, modelProfile } = useSquad();
+  const { players, activeTeamId, ready, formation, tactics, phases, modelProfile, savedTeams, teams } = useSquad();
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
+  const includeRatings = activeTeam?.includeRatings ?? true;
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
   const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings; phases: PhaseSettings } | null>(null);
   useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics, phases]);
@@ -48,12 +51,12 @@ export default function SuggestionsScreen() {
     if (view === 'players' || view === 'formations') setActiveSection(view);
   }, [view]);
   const formations = useMemo(
-    () => suggestFormations(players, context.tactics, modelProfile),
-    [players, context.tactics, modelProfile],
+    () => includeRatings ? suggestFormations(players, context.tactics, modelProfile) : [],
+    [players, context.tactics, modelProfile, includeRatings],
   );
   const positionSuggestions = useMemo(
-    () => players.map((player) => ({ player, fits: suggestPositions(player, context) })),
-    [players, context.formationId, context.tactics, modelProfile],
+    () => includeRatings ? players.map((player) => ({ player, fits: suggestPositions(player, context) })) : [],
+    [players, context.formationId, context.tactics, modelProfile, includeRatings],
   );
   const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
   const card = { backgroundColor: colors.card, borderColor: colors.border };
@@ -121,11 +124,20 @@ export default function SuggestionsScreen() {
         })}
       </View>
 
+      {!includeRatings && activeSection !== 'analysis' ? (
+        <View style={[styles.card, card]} testID="ratings-disabled-suggestion">
+          <Text style={[styles.cardTitle, text]}>Player ratings are off for this team</Text>
+          <Text style={[styles.copy, muted]}>
+            Player-fit and formation rankings need attribute ratings. You can still set the lineup manually and use the analysis section for tactics.
+          </Text>
+        </View>
+      ) : null}
+
       {activeSection === 'analysis' ? (
         <TacticalControls initiallyOpen model={context} onModelChange={setAnalysis} />
       ) : null}
 
-      {activeSection === 'formations' ? (
+      {includeRatings && activeSection === 'formations' ? (
         <>
           <Text style={[styles.heading, text]}>Formation fit</Text>
           <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
@@ -168,7 +180,7 @@ export default function SuggestionsScreen() {
         </>
       ) : null}
 
-      {activeSection === 'players' ? (
+      {includeRatings && activeSection === 'players' ? (
         <>
           <Text style={[styles.heading, text]}>Player position fit</Text>
           <Text style={[styles.small, muted]}>Model: {formationDisplayName(context.formationId)}</Text>

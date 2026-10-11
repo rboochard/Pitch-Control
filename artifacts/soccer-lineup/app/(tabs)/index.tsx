@@ -65,6 +65,9 @@ export default function LineupScreen() {
     seasons,
     matches,
   } = useSquad();
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
+  const includeRatings = activeTeam?.includeRatings ?? true;
   const routeParams = useLocalSearchParams<{ matchSetup?: string }>();
   const matchSetupId = typeof routeParams.matchSetup === 'string' ? routeParams.matchSetup : null;
   const matchSetup = matchSetupId ? matches.find((match) => match.id === matchSetupId) ?? null : null;
@@ -119,7 +122,7 @@ export default function LineupScreen() {
   }, [matchSetupId]);
 
   const runAutoFill = () => {
-    const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile);
+    const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile, includeRatings);
     setAssignments(nextAssignments);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
       () => undefined,
@@ -133,8 +136,8 @@ export default function LineupScreen() {
       slots.map((slot) => slot.id),
       assignments,
       (a, b) =>
-        getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) -
-          getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }) ||
+        getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }, includeRatings) -
+          getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile }, includeRatings) ||
         displayName(a).localeCompare(displayName(b)),
     );
   }, [players, selectedSlot, formation.id, tactics, modelProfile, slots, assignments]);

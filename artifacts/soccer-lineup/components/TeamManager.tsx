@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import { formationDisplayName } from '@/data/squad';
@@ -28,6 +28,7 @@ export function TeamManager() {
     saveSeasonRoster,
     loadTeam,
     deleteTeam,
+    setTeamRatingsEnabled,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
@@ -203,6 +204,25 @@ export function TeamManager() {
             </Text>
           ) : null}
         </View>
+        {activeSquad ? <View style={[styles.ageCard, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
+          <View style={styles.row}>
+            <View style={styles.copy}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Include player ratings</Text>
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                Controls rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team.
+              </Text>
+            </View>
+            <Switch
+              value={activeSquad?.includeRatings ?? true}
+              onValueChange={(enabled) => activeSquad && setTeamRatingsEnabled(activeSquad.id, enabled)}
+              disabled={!activeSquad}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={colors.primaryForeground}
+              accessibilityLabel="Include player ratings for this team"
+              testID="team-include-ratings"
+            />
+          </View>
+        </View> : null}
         <KitColors collapsible={false} />
       </View>
       <SeasonRosterModal

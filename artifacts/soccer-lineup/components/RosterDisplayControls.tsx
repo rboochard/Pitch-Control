@@ -40,7 +40,7 @@ function isSelected(display: RosterDisplay, option: DisplayOption): boolean {
     : display[option.key];
 }
 
-export function RosterDisplayControls() {
+export function RosterDisplayControls({ includeRatings = true }: { includeRatings?: boolean }) {
   const colors = useColors();
   const { rosterDisplay, setRosterDisplay } = useSquad();
 
@@ -68,6 +68,7 @@ export function RosterDisplayControls() {
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
           Nickname replaces first name when set. These choices apply to every roster row, across teams, and save on this device.
         </Text>
+        {includeRatings ? <>
         <Text style={[styles.panelTitle, { color: colors.foreground }]}>Attribute rating color</Text>
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
           Choose the active theme color or the color that reflects each rating.
@@ -130,8 +131,9 @@ export function RosterDisplayControls() {
             );
           })}
         </View>
+        </> : null}
         <View style={styles.options}>
-          {OPTIONS.map((option) => {
+          {OPTIONS.filter((option) => includeRatings || option.kind === 'field').map((option) => {
             const selected = isSelected(rosterDisplay, option);
             return (
               <Pressable

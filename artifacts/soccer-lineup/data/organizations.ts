@@ -9,6 +9,7 @@ export interface TeamRecord {
   clubId: string;
   name: string;
   abbreviation: string;
+  includeRatings: boolean;
 }
 
 export interface SeasonRecord {
@@ -99,7 +100,13 @@ function normalizeTeams(value: unknown): TeamRecord[] {
     const name = cleanText(raw.name, 48);
     if (!id || !clubId || !name || seen.has(id)) return [];
     seen.add(id);
-    return [{ id, clubId, name, abbreviation: cleanText(raw.abbreviation, 12) }];
+    return [{
+      id,
+      clubId,
+      name,
+      abbreviation: cleanText(raw.abbreviation, 12),
+      includeRatings: typeof raw.includeRatings === 'boolean' ? raw.includeRatings : true,
+    }];
   });
 }
 
@@ -162,6 +169,7 @@ export function normalizeOrganizationData(
           clubId,
           name: cleanText(roster.name, 48) || 'Team',
           abbreviation: '',
+          includeRatings: true,
         });
         referencedTeamIds.add(teamId);
       }

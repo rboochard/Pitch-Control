@@ -353,10 +353,15 @@ export function getOverallRating(player: Player): number | null {
     : null;
 }
 
-export function getAutoFitScore(player: Player, code: PositionCode, context: TacticalContext = {}): number {
+export function getAutoFitScore(
+  player: Player,
+  code: PositionCode,
+  context: TacticalContext = {},
+  includeRatings = true,
+): number {
   if (code === 'GK' && !player.goalkeeper) return Number.NEGATIVE_INFINITY;
   return (
-    (evaluateSuitability(player, code, context)?.score ?? 0) +
+    (includeRatings ? evaluateSuitability(player, code, context)?.score ?? 0 : 0) +
     (player.coachPositions.includes(code) ? 32 : 0) +
     (player.preferredPositions.includes(code) ? 18 : 0) +
     (player.goalkeeper && code !== 'GK' ? -8 : 0)
@@ -368,6 +373,7 @@ export function autoFillLineup(
   formation: Formation,
   tactics?: TacticalSettings,
   modelProfile?: TacticalWeightProfile,
+  includeRatings = true,
 ): Record<string, string | null> {
   const context = { formationId: formation.id, tactics, modelProfile };
   const slots = formation.rows.flatMap(({ slots: rowSlots }) => rowSlots);
@@ -379,7 +385,7 @@ export function autoFillLineup(
   if (keeperSlot) {
     const goalkeeper = remaining
       .filter((player) => player.goalkeeper)
-      .sort((a, b) => getAutoFitScore(b, 'GK', context) - getAutoFitScore(a, 'GK', context))[0];
+      .sort((a, b) => getAutoFitScore(b, 'GK', context, includeRatings) - getAutoFitScore(a, 'GK', context, includeRatings))[0];
     if (goalkeeper) {
       assignments[keeperSlot.id] = goalkeeper.id;
       remaining.splice(remaining.indexOf(goalkeeper), 1);
@@ -393,7 +399,7 @@ export function autoFillLineup(
     return preferenceCount || players.length;
   };
   const bestScore = (code: PositionCode) =>
-    Math.max(0, ...players.map((player) => getAutoFitScore(player, code, context)));
+    Math.max(0, ...players.map((player) => getAutoFitScore(player, code, context, includeRatings)));
   fieldSlots.sort(
     (a, b) =>
       scarcity(a.code) - scarcity(b.code) ||
@@ -403,8 +409,8 @@ export function autoFillLineup(
     if (!remaining.length) break;
     const best = [...remaining].sort(
       (a, b) =>
-        getAutoFitScore(b, formationSlot.code, context) -
-          getAutoFitScore(a, formationSlot.code, context) ||
+        getAutoFitScore(b, formationSlot.code, context, includeRatings) -
+          getAutoFitScore(a, formationSlot.code, context, includeRatings) ||
         a.lastName.localeCompare(b.lastName),
     )[0];
     assignments[formationSlot.id] = best.id;
