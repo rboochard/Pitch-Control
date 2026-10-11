@@ -7,6 +7,8 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { GoalEntryModal } from '@/components/GoalEntryModal';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { MatchActionModal } from '@/components/MatchActionModal';
+import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
+import { getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -137,6 +139,8 @@ export default function GameDayScreen() {
   const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
+  const [lineupIssue, setLineupIssue] = useState<string | null>(null);
+  const [planOpenRequest, setPlanOpenRequest] = useState(0);
   const [subOutId, setSubOutId] = useState<string | null>(null);
   const [subInId, setSubInId] = useState<string | null>(null);
   const [, setClockTick] = useState(0);
@@ -232,6 +236,8 @@ export default function GameDayScreen() {
     setDateDraft(activeMatch ? formatIsoDate(activeMatch.date, dateFormat) : '');
     setDateInputIssue(false);
     setMatchDetailsExpanded(!activeMatch?.opponentName.trim());
+    setLineupIssue(null);
+    setPlanOpenRequest(0);
     setEventLogExpanded(false);
   }, [activeMatch?.id, dateFormat]);
   const eligiblePlayers = activeMatch
@@ -247,22 +253,30 @@ export default function GameDayScreen() {
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
+  const dueLineupPlans = (activeMatch?.lineupPlans ?? []).filter((plan) => !plan.appliedAt &&
+    activeMatch && ['first-half', 'halftime', 'second-half'].includes(activeMatch.status) &&
+    (plan.timing === 'minute' ? matchSeconds >= plan.minute * 60
+      : plan.timing === 'halftime' && ['halftime', 'second-half'].includes(activeMatch.status)));
   const onField = useMemo(() => activeMatch ? getMatchOnField(activeMatch) : [], [
     activeMatch?.startingLineup,
     activeMatch?.substitutions,
+    activeMatch?.lineupChanges,
   ]);
   const currentGoalkeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
   const playerMinutes = useMemo(() => {
     if (!activeMatch) return new Map<string, number>();
     return getMatchPlayerMinutes(activeMatch);
-  }, [activeMatch?.startingLineup, activeMatch?.substitutions, activeMatch?.elapsedSeconds, activeMatch?.clockStartedAt, currentMinute]);
+  }, [activeMatch?.startingLineup, activeMatch?.substitutions, activeMatch?.lineupChanges, activeMatch?.elapsedSeconds, activeMatch?.clockStartedAt, currentMinute]);
   const matchParticipants = useMemo(() => {
     if (!activeMatch) return [] as { id: string; name: string }[];
     const names = new Map<string, string>();
     for (const starter of activeMatch.startingLineup) names.set(starter.playerId, starter.playerName);
     for (const sub of activeMatch.substitutions) names.set(sub.playerOnId, sub.playerOnName);
+    for (const change of activeMatch.lineupChanges ?? []) {
+      for (const entry of change.players) names.set(entry.playerId, entry.playerName);
+    }
     return [...names].map(([id, name]) => ({ id, name }));
-  }, [activeMatch?.startingLineup, activeMatch?.substitutions]);
+  }, [activeMatch?.startingLineup, activeMatch?.substitutions, activeMatch?.lineupChanges]);
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 102;
   const formationOptions = FORMATIONS.filter((formation) => !formation.legacy);
@@ -592,6 +606,12 @@ export default function GameDayScreen() {
                 </View>
               </View>
             </View>
+            {dueLineupPlans.length ? <Pressable accessibilityRole="button"
+              onPress={() => { setLineupSectionExpanded(true); setPlanOpenRequest((value) => value + 1); }}
+              testID="due-lineup-plans" style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
+              <Feather name="calendar" size={16} color={colors.primary} />
+              <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{dueLineupPlans.length} lineup {dueLineupPlans.length === 1 ? 'plan' : 'plans'} due · View below</Text>
+            </Pressable> : null}
             {activeMatch.clockStartedAt ? (
               <View style={styles.clockControlRow}>
                 <Pressable
@@ -1001,6 +1021,10 @@ export default function GameDayScreen() {
                   <Feather name={lineupSectionExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                 </Pressable>
                 {lineupSectionExpanded ? (
+                  <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
+                ) : null}
+                {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
+                {lineupSectionExpanded ? (
                   activeMatch.status === 'scheduled' ? (
                     <>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
@@ -1038,7 +1062,7 @@ export default function GameDayScreen() {
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => startMatch(activeMatch.id)}
+                        onPress={() => setLineupIssue(startMatch(activeMatch.id))}
                         style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
                         testID="gameday-start-game"
                       >
@@ -1091,9 +1115,12 @@ export default function GameDayScreen() {
                           {subOutId && subInId ? (
                             <Pressable
                               onPress={() => {
-                                recordSubstitution(activeMatch.id, subOutId, subInId);
-                                setSubOutId(null);
-                                setSubInId(null);
+                                const error = recordSubstitution(activeMatch.id, subOutId, subInId);
+                                setLineupIssue(error);
+                                if (!error) {
+                                  setSubOutId(null);
+                                  setSubInId(null);
+                                }
                               }}
                               style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 8 }]}
                             >
@@ -1102,11 +1129,6 @@ export default function GameDayScreen() {
                           ) : null}
                         </>
                       ) : null}
-                      {activeMatch.substitutions.map((sub) => (
-                        <Text key={sub.id} style={[styles.body, { color: colors.mutedForeground }]}>
-                          {sub.minute}′ · {sub.playerOffName} off, {sub.playerOnName} on
-                        </Text>
-                      ))}
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
                       {matchParticipants.map((participant) => (
                         <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
@@ -1634,6 +1656,7 @@ export default function GameDayScreen() {
           actionType={actionType ?? 'good-pass'}
           players={eligiblePlayers}
           onFieldPlayers={getMatchOnField(activeMatch)}
+          matchFormationId={getMatchLineupHistory(activeMatch).at(-1)?.formationId}
           opponentPlayers={activeMatch.opponentRoster}
           clubId={activeRoster?.clubId}
           ageGroup={activeRoster?.ageGroup}

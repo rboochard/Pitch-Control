@@ -34,6 +34,7 @@ interface MatchActionModalProps {
   actionType: MatchActionType;
   players: Player[];
   onFieldPlayers?: MatchStarter[];
+  matchFormationId?: string | null;
   opponentPlayers?: string[];
   clubId?: string | null;
   ageGroup?: TacticalAgeGroup | null;
@@ -62,6 +63,7 @@ export function MatchActionModal({
   actionType,
   players,
   onFieldPlayers = [],
+  matchFormationId = null,
   opponentPlayers = [],
   clubId = null,
   ageGroup = null,
@@ -136,7 +138,7 @@ export function MatchActionModal({
   });
   const onFieldIds = new Set(onFieldPlayers.map((starter) => starter.playerId));
   const startersBySlot = new Map(onFieldPlayers.map((starter) => [starter.slotId, starter]));
-  const matchFormation = FORMATIONS.find((candidate) => {
+  const matchFormation = FORMATIONS.find((candidate) => candidate.id === matchFormationId) ?? FORMATIONS.find((candidate) => {
     const slots = candidate.rows.flatMap((row) => row.slots);
     return slots.length === onFieldPlayers.length &&
       slots.every((slot) => startersBySlot.get(slot.id)?.positionCode === slot.code);

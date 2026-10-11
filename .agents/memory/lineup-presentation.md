@@ -13,14 +13,20 @@ Keep these presentation preferences device-wide rather than tied to teams or nam
 
 **Why:** These controls format the coach's view rather than changing a team's personnel or tactics; loading a lineup should not unexpectedly change the chosen level of detail.
 
-Prefer slightly darker jersey palette colors and darker attribute colors, retaining the red–orange–yellow–green progression and outlined text.
+Prefer slightly darker jersey palette colors and darker attribute colors, retaining the red–orange–yellow–green progression. Attribute text should be white without an outline.
 
 **Why:** The user said the jersey colors need to be “a little darker” and that attribute colors should also be darker.
 
 **How to apply:** Update existing preset kits consistently while retaining custom color choices. Avoid repeatedly modifying custom colors on reload.
 
-Use the active theme’s colors for GK, In Squad, and Auto-fill indicators; do not force fixed yellow/lime. Omit a separate success banner when all 11 lineup slots are filled, but keep the compact selected count. Let roster attribute-group rating boxes use either the theme color or the rating gradient.
+Use the active theme’s colors for GK and Auto-fill indicators; do not force fixed yellow/lime. Omit a separate success banner when all 11 lineup slots are filled, but keep the compact selected count. Let roster attribute-group rating boxes use either the theme color or the rating gradient.
 
 **Why:** The user clarified that status colors should follow the selected theme, requested theme-colored or rating-colored attribute badges, and asked to remove the full-lineup confirmation while keeping the interface concise.
 
-**How to apply:** Use theme palette colors for GK, squad-count, and Auto-fill indicators. Keep the roster’s score gradient available and make the theme-color option follow the active palette.
+**How to apply:** Use theme palette colors for GK and Auto-fill indicators. Keep the roster’s score gradient available and make the theme-color option follow the active palette.
+
+Use Add lineup in the upper-right header beside Settings, like Add team, Add player, and Add match. Treat the roster count as secondary information rather than a prominent In Squad badge.
+
+**Why:** The user found the squad badge inconsistent with the other screens’ creation actions and accepted adding lineup planning alongside this change.
+
+**How to apply:** Add lineup creates a named copy of the current pitch; keep switching and updating existing named lineups available without replacing them unintentionally.

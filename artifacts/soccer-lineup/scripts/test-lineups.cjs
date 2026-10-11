@@ -1046,3 +1046,72 @@ const statsCsv = createPlayerStatsCsv(
 assert.match(statsCsv, /Season total/);
 assert.match(statsCsv, /,3,0,0,1,1,1$/m, 'CSV includes the calculated player season totals');
 console.log('PASS: versioned games, season, and backup transfer formats plus derived-stat CSV export.');
+
+// Match plans are snapshots, not automatic changes or extra reusable lineups.
+const {
+  snapshotSavedLineup, normalizeLineupPlans, normalizeLineupChanges,
+  validateMatchLineup, getMatchLineupHistory,
+} = loadTypeScript('data/matchLineups.ts');
+const planPlayers = ['plan-a', 'plan-b', 'plan-c'].map((id, index) => ({
+  ...createPlayer(), id, firstName: ['Alex', 'Blair', 'Casey'][index],
+}));
+const savedPlanLineup = {
+  id: 'saved-plan', name: 'Second shape', formationId: '4-2-3-1',
+  keeperAtTop: false, assignments: { gk: 'plan-a', cdm1: 'plan-b' }, updatedAt: '2026-10-11T12:00:00Z',
+};
+const planSlots = FORMATIONS.find((item) => item.id === savedPlanLineup.formationId).rows.flatMap((row) => row.slots);
+savedPlanLineup.assignments = { [planSlots[0].id]: 'plan-a', [planSlots[1].id]: 'plan-b' };
+const planSnapshot = snapshotSavedLineup(savedPlanLineup, planPlayers);
+assert.equal(planSnapshot.players.length, 2);
+savedPlanLineup.assignments[planSlots[1].id] = 'plan-c';
+assert.equal(planSnapshot.players[1].playerId, 'plan-b', 'later saved-lineup edits cannot alter a match plan');
+const scheduledPlan = { ...planSnapshot, id: 'plan-1', timing: 'minute', minute: 20, appliedAt: null };
+const halftimePlan = { ...scheduledPlan, id: 'plan-half', timing: 'halftime', minute: 0 };
+const plannedMatch = {
+  ...createGameDayMatch(), elapsedSeconds: 2400, status: 'ended',
+  startingFormationId: '4-3-3',
+  startingLineup: [
+    { playerId: 'plan-a', playerName: 'Alex', slotId: 'gk', positionCode: 'GK' },
+    { playerId: 'plan-c', playerName: 'Casey', slotId: 'st', positionCode: 'ST' },
+  ],
+  lineupPlans: [scheduledPlan, halftimePlan],
+};
+assert.equal(getMatchOnField(plannedMatch).map((entry) => entry.playerId).join(','), 'plan-a,plan-c');
+assert.equal(getMatchPlayerMinutes(plannedMatch).get('plan-c'), 40, 'pending plans never change playing minutes');
+assert.equal(getMatchLineupHistory(plannedMatch).length, 1, 'pending plans do not create actual match history');
+assert.equal(validateMatchLineup(planSnapshot, plannedMatch, planPlayers), null);
+assert.match(validateMatchLineup(planSnapshot, { ...plannedMatch, absentPlayerIds: ['plan-b'] }, planPlayers), /Unavailable/);
+assert.match(validateMatchLineup(planSnapshot, plannedMatch, planPlayers.filter((player) => player.id !== 'plan-b')), /Unavailable/);
+const appliedPlan = {
+  ...planSnapshot, id: 'change-1', planId: scheduledPlan.id,
+  elapsedSeconds: 1200, recordedAt: '2026-10-11T12:20:00Z',
+};
+const changedMatch = { ...plannedMatch, lineupChanges: [appliedPlan] };
+assert.equal(getMatchOnField(changedMatch).map((entry) => entry.playerId).join(','), 'plan-a,plan-b');
+assert.equal(getMatchPlayerMinutes(changedMatch).get('plan-a'), 40, 'a player retained during a shape change keeps continuous minutes');
+assert.equal(getMatchPlayerMinutes(changedMatch).get('plan-c'), 20);
+assert.equal(getMatchPlayerMinutes(changedMatch).get('plan-b'), 20);
+assert.equal(getMatchLineupHistory(changedMatch).at(-1).formationId, '4-2-3-1');
+const afterSubMatch = {
+  ...changedMatch,
+  substitutions: [{
+    id: 'sub-after-plan', playerOffId: 'plan-b', playerOffName: 'Blair',
+    playerOnId: 'plan-c', playerOnName: 'Casey', slotId: planSlots[1].id,
+    minute: 30, elapsedSeconds: 1800, recordedAt: '2026-10-11T12:30:00Z',
+  }],
+};
+const afterSubHistory = getMatchLineupHistory(afterSubMatch);
+assert.equal(afterSubHistory.length, 3);
+assert.equal(afterSubHistory[1].players[1].playerId, 'plan-b', 'later substitutions do not mutate earlier history');
+assert.equal(afterSubHistory[2].players[1].playerId, 'plan-c');
+assert.equal(getMatchPlayerMinutes(afterSubMatch).get('plan-c'), 30, 'minutes combine separate spells');
+assert.equal(getMatchPlayerMinutes(afterSubMatch).get('plan-b'), 10);
+const normalizedPlannedMatch = normalizeGameDayMatches([afterSubMatch])[0];
+assert.equal(normalizedPlannedMatch.lineupPlans.length, 2);
+assert.equal(normalizedPlannedMatch.lineupChanges.length, 1);
+assert.equal(normalizedPlannedMatch.substitutions[0].elapsedSeconds, 1800);
+assert.equal(getMatchPlayerMinutes(normalizedPlannedMatch).get('plan-c'), 30, 'reload/import preserve minute totals');
+assert.equal(normalizeLineupPlans([scheduledPlan, scheduledPlan, { ...scheduledPlan, id: 'bad-minute', minute: -1 }]).length, 1);
+assert.equal(normalizeLineupChanges([appliedPlan, appliedPlan, { ...appliedPlan, id: 'bad-time', recordedAt: 'bad' }]).length, 1);
+assert.equal(normalizeGameDayMatches([{ ...createGameDayMatch(), lineupPlans: undefined, lineupChanges: undefined }])[0].lineupPlans.length, 0);
+console.log('PASS: immutable match plans, starting/halftime scheduling, formation changes, substitution history, minutes and import/reload migration.');

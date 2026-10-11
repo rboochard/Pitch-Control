@@ -1,0 +1,154 @@
+import React, { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { formationDisplayName } from '@/data/squad';
+import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
+import type { GameDayMatch } from '@/data/gameday';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+
+export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match: GameDayMatch; seconds: number; openRequest?: number }) {
+  const colors = useColors();
+  const { savedLineups, addMatchLineupPlan, removeMatchLineupPlan, applyMatchLineupPlan } = useSquad();
+  const [expanded, setExpanded] = useState(match.status === 'scheduled');
+  const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [snapshotId, setSnapshotId] = useState<string | null>(null);
+  const [lineupId, setLineupId] = useState('@draft');
+  const [timing, setTiming] = useState<MatchLineupPlan['timing']>(match.status === 'scheduled' ? 'start' : 'minute');
+  const [minute, setMinute] = useState('20');
+  const [issue, setIssue] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const plans = match.lineupPlans ?? [];
+  const history = getMatchLineupHistory(match);
+  const started = match.status !== 'scheduled';
+  const ended = match.status === 'ended';
+  useEffect(() => {
+    if (openRequest) setExpanded(true);
+  }, [openRequest]);
+  useEffect(() => {
+    if (started && timing === 'start') setTiming('minute');
+  }, [started, timing]);
+  const buttonStyle = { backgroundColor: colors.secondary, borderColor: colors.border };
+  const badge = (selected: boolean) => ({ backgroundColor: selected ? colors.primary : colors.secondary, borderColor: colors.border });
+  const add = () => {
+    const selectedTiming = started && timing === 'start' ? 'minute' : timing;
+    if (selectedTiming === 'minute' && !/^\d+$/.test(minute.trim())) {
+      setIssue('Enter a whole match minute between 0 and 300.'); return;
+    }
+    const error = addMatchLineupPlan(match.id, lineupId, selectedTiming, selectedTiming === 'minute' ? Number(minute) : 0);
+    setIssue(error);
+    setNotice(error ? null : 'Plan saved. Changes count only when you apply them.');
+  };
+  const label = (plan: MatchLineupPlan) => plan.timing === 'start' ? 'Starting lineup'
+    : plan.timing === 'halftime' ? 'Halftime' : `${plan.minute}′`;
+  const due = (plan: MatchLineupPlan) => !plan.appliedAt && (plan.timing === 'minute'
+    ? seconds >= plan.minute * 60 : plan.timing === 'halftime' && ['halftime', 'second-half'].includes(match.status));
+  return (
+    <View style={[styles.wrapper, { borderColor: colors.border }]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
+        style={styles.heading} testID="match-lineup-plans-toggle">
+        <Feather name="calendar" size={17} color={colors.primary} />
+        <Text style={[styles.title, { color: colors.foreground }]}>Lineup plans · {plans.length}</Text>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+      </Pressable>
+      {expanded ? <View style={styles.details}>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Plan by match minute or halftime. Tap Apply now only when the change actually happens. Plans never change players or minutes automatically.</Text>
+        {!ended ? <>
+          <View style={styles.choices}>
+            <Pressable onPress={() => setLineupId('@draft')} accessibilityRole="button"
+              accessibilityState={{ selected: lineupId === '@draft' }} testID="plan-lineup-draft"
+              style={[styles.choice, badge(lineupId === '@draft')]}>
+              <Text style={[styles.text, { color: lineupId === '@draft' ? colors.primaryForeground : colors.foreground }]}>Current pitch</Text>
+            </Pressable>
+            {savedLineups.map((lineup) => <Pressable key={lineup.id} onPress={() => setLineupId(lineup.id)}
+              accessibilityRole="button" accessibilityState={{ selected: lineupId === lineup.id }}
+              testID={`plan-lineup-${lineup.id}`} style={[styles.choice, badge(lineupId === lineup.id)]}>
+              <Text style={[styles.text, { color: lineupId === lineup.id ? colors.primaryForeground : colors.foreground }]}>{lineup.name}</Text>
+            </Pressable>)}
+          </View>
+          <>
+            <View style={styles.choices}>
+              {(['start', 'minute', 'halftime'] as const).filter((value) => !started || value !== 'start').map((value) =>
+                <Pressable key={value} onPress={() => setTiming(value)} accessibilityRole="button"
+                  accessibilityState={{ selected: timing === value }} testID={`plan-timing-${value}`} style={[styles.choice, badge(timing === value)]}>
+                  <Text style={[styles.text, { color: timing === value ? colors.primaryForeground : colors.foreground }]}>{value === 'start' ? 'Starting' : value === 'minute' ? 'Match minute' : 'Halftime'}</Text>
+                </Pressable>)}
+            </View>
+            {timing === 'minute' || (started && timing === 'start') ? <TextInput value={minute} onChangeText={setMinute}
+              keyboardType="number-pad" accessibilityLabel="Planned match minute" testID="plan-minute-input"
+              style={[styles.input, { color: colors.foreground, borderColor: colors.border }]} maxLength={3} /> : null}
+            <Pressable onPress={add} accessibilityRole="button" testID="save-lineup-plan"
+              style={[styles.choice, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+              <Feather name="plus" size={16} color={colors.primaryForeground} />
+              <Text style={[styles.text, { color: colors.primaryForeground }]}>{timing === 'start' && !started ? 'Set starting lineup' : 'Add plan'}</Text>
+            </Pressable>
+          </>
+        </> : null}
+        {issue ? <Text accessibilityRole="alert" style={[styles.hint, { color: colors.destructive }]}>{issue}</Text> : null}
+        {notice ? <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.primary }]}>{notice}</Text> : null}
+        {[...plans].sort((a, b) => (a.timing === 'start' ? -1 : b.timing === 'start' ? 1 : a.minute - b.minute)).map((plan) =>
+          <View key={plan.id} style={[styles.plan, { borderColor: due(plan) ? colors.primary : colors.border }]}>
+            <Text style={[styles.text, { color: colors.foreground }]}>{label(plan)} · {plan.name}{plan.appliedAt ? ' · Applied' : due(plan) ? ' · Due' : ''}</Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{formationDisplayName(plan.formationId)} · {plan.players.length}/11 players · Saved copy</Text>
+            {!plan.appliedAt && !ended ? <View style={styles.choices}>
+              {started && plan.timing !== 'start' ? <Pressable accessibilityRole="button"
+                onPress={() => {
+                  const error = applyMatchLineupPlan(match.id, plan.id);
+                  setIssue(error);
+                  setNotice(error ? null : `Applied at ${Math.floor(seconds / 60)}′. Lineup history and minutes updated.`);
+                }} testID={`apply-plan-${plan.id}`} style={[styles.choice, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+                <Feather name="check" size={15} color={colors.primaryForeground} />
+                <Text style={[styles.text, { color: colors.primaryForeground }]}>Apply now</Text>
+              </Pressable> : <Text style={[styles.hint, { color: colors.mutedForeground }]}>{plan.timing === 'start' ? 'Used when you press Start match.' : 'Available after kickoff.'}</Text>}
+              <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${plan.name} plan`}
+                onPress={() => removeMatchLineupPlan(match.id, plan.id)} testID={`remove-plan-${plan.id}`} style={[styles.choice, buttonStyle]}>
+                <Feather name="trash-2" size={15} color={colors.mutedForeground} />
+                <Text style={[styles.text, { color: colors.foreground }]}>Remove</Text>
+              </Pressable>
+            </View> : null}
+          </View>)}
+      </View> : null}
+      {history.length ? <>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyExpanded }}
+          onPress={() => setHistoryExpanded(!historyExpanded)} style={styles.heading} testID="match-lineup-history-toggle">
+          <Feather name="clock" size={17} color={colors.primary} />
+          <Text style={[styles.title, { color: colors.foreground }]}>Lineup history · {history.length}</Text>
+          <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+        </Pressable>
+        {historyExpanded ? [...history].reverse().map((snapshot) => <View key={snapshot.id} style={[styles.plan, { borderColor: colors.border }]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: snapshotId === snapshot.id }}
+            onPress={() => setSnapshotId(snapshotId === snapshot.id ? null : snapshot.id)} style={styles.heading} testID={`view-lineup-history-${snapshot.id}`}>
+            <Text style={[styles.text, { color: colors.foreground }]}>{Math.floor(snapshot.elapsedSeconds / 60)}′ · {snapshot.name}</Text>
+            <Feather name={snapshotId === snapshot.id ? 'chevron-up' : 'chevron-down'} size={15} color={colors.mutedForeground} />
+          </Pressable>
+          {snapshotId === snapshot.id ? <>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'} · {snapshot.players.length} on field</Text>
+            <View style={styles.positions}>
+              {snapshot.players.map((entry) => <View key={entry.slotId} style={[styles.position, buttonStyle]}>
+                <Text style={[styles.text, { color: colors.primary }]}>{entry.positionCode}</Text>
+                <Text style={[styles.text, { color: colors.foreground }]}>{entry.playerName}</Text>
+              </View>)}
+            </View>
+          </> : null}
+        </View>) : null}
+      </> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: { borderTopWidth: 1, paddingTop: 10, gap: 10 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
+  title: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  text: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, flexShrink: 1 },
+  hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  details: { gap: 9 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, alignItems: 'center' },
+  choice: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: TEXT_SIZE.body },
+  plan: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 7 },
+  positions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  position: { borderWidth: 1, borderRadius: 8, padding: 7, width: '48%', gap: 3 },
+});

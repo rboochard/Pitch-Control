@@ -64,6 +64,7 @@ export default function LineupScreen() {
     teams,
     seasons,
     matches,
+    addMatchLineupPlan,
   } = useSquad();
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
@@ -76,6 +77,8 @@ export default function LineupScreen() {
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
+  const [addLineupRequest, setAddLineupRequest] = useState(0);
+  const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
     [formation],
@@ -118,6 +121,12 @@ export default function LineupScreen() {
     if (matchSetupId) {
       setEditingLineup(true);
       setActiveControl(null);
+      const plannedStart = matchSetup?.lineupPlans?.find((plan) => plan.timing === 'start');
+      if (plannedStart && matchSetup?.status === 'scheduled') {
+        setFormation(plannedStart.formationId);
+        setAssignments(Object.fromEntries(plannedStart.players.map((entry) => [entry.slotId, entry.playerId])));
+      }
+      setMatchSetupIssue(null);
     }
   }, [matchSetupId]);
 
@@ -171,23 +180,25 @@ export default function LineupScreen() {
       >
         <ScreenHeader
           title="Lineup"
-          subtitle={<TeamContextSwitcher />}
+          subtitle={<View><TeamContextSwitcher /><Text style={{ color: colors.mutedForeground, fontSize: TEXT_SIZE.small, marginTop: 4 }}>{players.length} players</Text></View>}
           rightAction={
             <View style={styles.headerActions}>
-            <View style={[styles.playerCount, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.playerCountValue, { color: colors.primaryForeground }]}>
-                {players.length}
-              </Text>
-              <Text style={[styles.playerCountLabel, { color: colors.primaryForeground }]}>
-                IN SQUAD
-              </Text>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add lineup"
+              onPress={() => setAddLineupRequest((value) => value + 1)}
+              style={[styles.addLineupButton, { backgroundColor: colors.primary }]}
+              testID="add-lineup"
+            >
+              <Feather name="plus" size={19} color={colors.primaryForeground} />
+              <Text style={[styles.addLineupText, { color: colors.primaryForeground }]}>Add lineup</Text>
+            </Pressable>
             <SettingsShortcut />
             </View>
           }
         />
 
-        <LineupManager key={activeTeamId ?? 'current-team'} />
+        <LineupManager key={activeTeamId ?? 'current-team'} addRequest={addLineupRequest} />
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -196,12 +207,18 @@ export default function LineupScreen() {
                 Set lineup for {matchSetup.opponentName.trim() || 'this match'}
               </Text>
               <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
-                Edit the pitch or load a saved lineup. Your changes save automatically.
+                Edit the pitch or load a saved lineup. Return to match saves this match’s starting lineup.
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.replace('/gameday')}
+              onPress={() => {
+                if (matchSetup.status === 'scheduled') {
+                  const error = addMatchLineupPlan(matchSetup.id, '@draft', 'start', 0);
+                  if (error) { setMatchSetupIssue(error); return; }
+                }
+                router.replace('/gameday');
+              }}
               style={[styles.matchSetupButton, { backgroundColor: colors.primary }]}
               testID="return-to-match"
             >
@@ -210,6 +227,7 @@ export default function LineupScreen() {
             </Pressable>
           </View>
         ) : null}
+        {matchSetupIssue ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: TEXT_SIZE.small }}>{matchSetupIssue}</Text> : null}
 
         <View style={styles.controlToolbar}>
           {([
@@ -683,20 +701,8 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   formationSuggestionLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
   formationSuggestionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  playerCount: {
-    minWidth: 58,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 15,
-  },
-  playerCountValue: { fontSize: 19, fontWeight: '800', lineHeight: 21 },
-  playerCountLabel: {
-    fontSize: 7,
-    fontWeight: '800',
-    letterSpacing: 0.65,
-    marginTop: 3,
-  },
+  addLineupButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, height: 41, borderRadius: 12 },
+  addLineupText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   controlToolbar: { flexDirection: 'row', gap: 7 },
   controlToolButton: {
     flex: 1,

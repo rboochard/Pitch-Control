@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
@@ -8,7 +8,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 
-export function LineupManager() {
+export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   const colors = useColors();
   const squad = useSquad();
   const { savedLineups, activeLineupId, saveLineup, loadLineup, deleteLineup } = squad;
@@ -23,6 +23,13 @@ export function LineupManager() {
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!addRequest) return;
+    setExpanded(true);
+    setName('');
+    setIssue(null);
+    setNotice(null);
+  }, [addRequest]);
   const confirm = (title: string, message: string, action: () => void) => {
     if (Platform.OS === 'web') {
       if (window.confirm(`${title}\n${message}`)) action();
@@ -66,7 +73,7 @@ export function LineupManager() {
       {expanded ? (
         <View style={styles.details}>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            All lineups share this team’s roster. Your draft saves automatically; use Save new or Update to keep a named lineup.
+            All lineups share this team’s roster. Add lineup saves a named copy of the current pitch; Update changes the selected saved lineup.
           </Text>
           <TextInput
             value={name}
@@ -74,6 +81,7 @@ export function LineupManager() {
             placeholder="Lineup name (e.g. First half)"
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Lineup name"
+            autoFocus={addRequest > 0}
             maxLength={36}
             onSubmitEditing={() => save()}
             returnKeyType="done"
@@ -84,7 +92,7 @@ export function LineupManager() {
             <Pressable accessibilityRole="button" onPress={() => save()} testID="save-new-lineup"
               style={[styles.button, { backgroundColor: colors.primary }]}>
               <Feather name="plus" size={15} color={colors.primaryForeground} />
-              <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Save new</Text>
+              <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Add lineup</Text>
             </Pressable>
             {active ? (
               <Pressable accessibilityRole="button" onPress={() => save(true)} testID="update-saved-lineup"
@@ -109,7 +117,7 @@ export function LineupManager() {
                     };
                     if (dirty) {
                       confirm('Load saved lineup?',
-                        'Unsaved field changes will be replaced. Use Save new or Update first to keep them.', load);
+                        'Unsaved field changes will be replaced. Use Add lineup or Update first to keep them.', load);
                     } else load();
                   }}>
                   <Text style={[styles.title, { color: lineup.id === activeLineupId ? colors.primary : colors.foreground }]}>

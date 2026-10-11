@@ -10,3 +10,4 @@
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
 - [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.
 - [Match event entry](match-event-entry.md) — shots, fouls/cards, and interceptions choose a side; pass, tackle, and keeper-save stats remain ours-only.
+- [Match lineup plans](match-lineup-plans.md) — planned changes require manual confirmation; match-only snapshots preserve substitution history without cluttering saved lineups.
