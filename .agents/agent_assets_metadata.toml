@@ -14,3 +14,17 @@ mtime_ms = 1791730890667
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/4082b360-f3a8-475f-a614-fa3bc8a3b1ab/9d7a5227-7689-45c2-8585-9e2ffd5109fc"
 storage_version_token = "1791730943040738"
 content_type = "text/html"
+
+[[outputs]]
+id = "FZ-hvm4VdwZUW1eMuWs_X"
+uri = "file://generated-artifacts/cleat-marker-preview.png"
+type = "image"
+title = "Updated cleat markers"
+description = "The same SVG geometry used in the app: simple outline boots, heels together, toes outward, and large letters inside. Enlarged and roster-size previews."
+logical_id = "96742d93-af4f-418e-bf9f-1b3b8ba0f440"
+content_hash = "sha256:b75d3d695e19546989d86556e09c641c415303370bf0cbb9275876994e9f01f6"
+size = 28768
+mtime_ms = 1791731851703
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/96742d93-af4f-418e-bf9f-1b3b8ba0f440/616a4bdc-5f46-4740-b88f-7f4512a40520"
+storage_version_token = "1791731883358706"
+content_type = "image/png"

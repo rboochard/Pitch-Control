@@ -29,7 +29,7 @@ Keep access to player stats from the roster minimal so it does not compete with 
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
 
-Display saved foot preference with a realistic side-profile soccer-cleat silhouette rather than a generic shoe glyph: right-footed cleats point right and carry an R inside the heel; left-footed cleats point left and carry an L inside the heel. When both are shown, keep the labelled heels on the outer edges rather than between the shoes.
+Display foot preference with a simple low-cut, side-profile soccer-cleat outline, matching the user's reference. Right-footed cleats point right; left-footed cleats point left. Display both heel-to-heel with toes outward. Place L/R inside the widest part of each boot so the letters can be as large as possible, not constrained to the heel.
 
 **Why:** The user wants footedness quickly visible on roster players and useful in other player-selection contexts.
 
