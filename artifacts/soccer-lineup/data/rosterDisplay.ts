@@ -12,6 +12,7 @@ export const ROSTER_RATING_GROUPS: readonly RatingCategory[] = [
 export interface RosterDisplay {
   number: boolean;
   overall: boolean;
+  ratingMode: 'all' | 'groups' | 'none';
   positions: boolean;
   attributeColorMode: 'gradient' | 'theme';
   attributeGroups: Record<RatingCategory, boolean>;
@@ -20,6 +21,7 @@ export interface RosterDisplay {
 export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
   number: true,
   overall: true,
+  ratingMode: 'all',
   positions: false,
   attributeColorMode: 'gradient',
   attributeGroups: {
@@ -39,22 +41,29 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
       ? record.attributeGroups
       : {}
   ) as Partial<Record<RatingCategory, unknown>>;
+  const attributeGroups = Object.fromEntries(
+    ROSTER_RATING_GROUPS.map((group) => [
+      group,
+      typeof storedGroups[group] === 'boolean'
+        ? storedGroups[group]
+        : DEFAULT_ROSTER_DISPLAY.attributeGroups[group],
+    ]),
+  ) as Record<RatingCategory, boolean>;
+  const ratingMode = record.ratingMode === 'all' || record.ratingMode === 'groups' || record.ratingMode === 'none'
+    ? record.ratingMode
+    : record.overall === false
+      ? Object.values(attributeGroups).some(Boolean) ? 'groups' : 'none'
+      : DEFAULT_ROSTER_DISPLAY.ratingMode;
 
   return {
     number: typeof record.number === 'boolean' ? record.number : DEFAULT_ROSTER_DISPLAY.number,
-    overall: typeof record.overall === 'boolean' ? record.overall : DEFAULT_ROSTER_DISPLAY.overall,
+    overall: ratingMode === 'all',
+    ratingMode,
     positions: typeof record.positions === 'boolean' ? record.positions : DEFAULT_ROSTER_DISPLAY.positions,
     attributeColorMode: record.attributeColorMode === 'theme' || record.attributeColorMode === 'gradient'
       ? record.attributeColorMode
       : DEFAULT_ROSTER_DISPLAY.attributeColorMode,
-    attributeGroups: Object.fromEntries(
-      ROSTER_RATING_GROUPS.map((group) => [
-        group,
-        typeof storedGroups[group] === 'boolean'
-          ? storedGroups[group]
-          : DEFAULT_ROSTER_DISPLAY.attributeGroups[group],
-      ]),
-    ) as Record<RatingCategory, boolean>,
+    attributeGroups,
   };
 }
 

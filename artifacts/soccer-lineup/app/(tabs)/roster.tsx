@@ -591,7 +591,7 @@ function PlayerCard({
               {rosterPlayerName(player)}
             </Text>
           </View>
-          {display.overall ? (
+          {display.ratingMode === 'all' ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
               <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
@@ -614,7 +614,7 @@ function PlayerCard({
 
       <View style={styles.ratingSummaryRow}>
         <View style={styles.ratingBadges}>
-          {visibleGroups.map((category) => {
+          {display.ratingMode !== 'none' ? visibleGroups.map((category) => {
             const value = categoryRatings[category];
             const ratingBackground = value === null
               ? colors.muted
@@ -647,7 +647,7 @@ function PlayerCard({
                 </View>
               </View>
             );
-          })}
+          }) : null}
         </View>
         <Pressable
           accessibilityRole="button"

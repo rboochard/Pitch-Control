@@ -9,8 +9,14 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
 type DisplayOption =
-  | { kind: 'field'; key: 'number' | 'overall' | 'positions'; label: string; accessibleLabel: string }
+  | { kind: 'field'; key: 'number' | 'positions'; label: string; accessibleLabel: string }
   | { kind: 'group'; key: RatingCategory; label: string; accessibleLabel: string };
+
+const RATING_DISPLAY_MODES = [
+  { id: 'all', label: 'Overall + groups' },
+  { id: 'groups', label: 'Groups only' },
+  { id: 'none', label: 'Hide ratings' },
+] as const;
 
 const RATING_COLOR_MODES = [
   { id: 'theme', label: 'Theme color' },
@@ -19,7 +25,6 @@ const RATING_COLOR_MODES = [
 
 const OPTIONS: DisplayOption[] = [
   { kind: 'field', key: 'number', label: 'No.', accessibleLabel: 'jersey number' },
-  { kind: 'field', key: 'overall', label: 'OVR', accessibleLabel: 'overall rating' },
   { kind: 'field', key: 'positions', label: 'POS', accessibleLabel: 'positions' },
   ...ROSTER_RATING_GROUPS.map((group) => ({
     kind: 'group' as const,
@@ -86,6 +91,39 @@ export function RosterDisplayControls() {
                   },
                 ]}
                 testID={`roster-rating-color-${option.id}`}
+              >
+                <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={[styles.panelTitle, { color: colors.foreground }]}>Player ratings</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          Choose whether roster rows show the overall rating, attribute-group ratings, or no ratings. Group choices below are kept when ratings are hidden.
+        </Text>
+        <View style={styles.ratingColorOptions}>
+          {RATING_DISPLAY_MODES.map((option) => {
+            const selected = rosterDisplay.ratingMode === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Show ${option.label.toLowerCase()} on roster rows`}
+                accessibilityState={{ selected }}
+                aria-pressed={selected}
+                onPress={() => setRosterDisplay({
+                  ...rosterDisplay,
+                  ratingMode: option.id,
+                  overall: option.id === 'all',
+                })}
+                style={[
+                  styles.ratingColorOption,
+                  {
+                    backgroundColor: selected ? colors.secondary : colors.background,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`roster-rating-mode-${option.id}`}
               >
                 <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
               </Pressable>

@@ -355,6 +355,13 @@ assert.equal(normalizeLineupDisplay({ firstName: false, lastName: true, number: 
 assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number, false);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));
 assert.equal(DEFAULT_ROSTER_DISPLAY.attributeColorMode, 'gradient');
+assert.equal(DEFAULT_ROSTER_DISPLAY.ratingMode, 'all');
+assert.equal(normalizeRosterDisplay({ overall: false }).ratingMode, 'groups', 'legacy overall-off preference keeps attribute groups visible');
+assert.equal(normalizeRosterDisplay({ overall: false, attributeGroups: Object.fromEntries(
+  Object.keys(DEFAULT_ROSTER_DISPLAY.attributeGroups).map((group) => [group, false]),
+) }).ratingMode, 'none', 'legacy hidden ratings stay hidden');
+assert.equal(normalizeRosterDisplay({ ratingMode: 'groups' }).ratingMode, 'groups');
+assert.equal(normalizeRosterDisplay({ ratingMode: 'none' }).ratingMode, 'none');
 assert.equal(normalizeRosterDisplay({ attributeColorMode: 'theme' }).attributeColorMode, 'theme');
 assert.equal(normalizeRosterDisplay({ attributeColorMode: 'invalid' }).attributeColorMode, 'gradient');
 assert.equal(rosterPlayerName(namedPlayer), 'Ace');
