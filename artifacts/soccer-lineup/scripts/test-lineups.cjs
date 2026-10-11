@@ -1216,6 +1216,9 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const renderIdentity = identityModule.exports.RosterPlayerIdentity;
   const standardRow = renderIdentity({ player: numbered, display: defaultView }).props.children;
   assert.equal(standardRow[0].props.children.props.children, '#23');
+  assert.equal(standardRow[0].props.style[1].backgroundColor, '#8ccb9b', 'all player boxes use the selected theme accent');
+  assert.equal(standardRow[0].props.children.props.style[1].color, '#122217', 'box text uses the contrasting theme foreground');
+  assert.equal(standardRow[0].props.children.props.style[0].fontSize, 22, 'box text is larger without adding excess padding');
   assert.equal(standardRow[1].props.children[1].props.children[1].props.children, 'CM', 'position is in the identity column beside the box');
   const swappedRow = renderIdentity({ player: numbered, display: swappedView }).props.children;
   assert.equal(swappedRow[0].props.children.props.children, 'CM');

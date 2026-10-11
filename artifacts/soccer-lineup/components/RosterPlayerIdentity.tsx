@@ -14,10 +14,10 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
   return (
     <>
       {box ? (
-        <View style={[styles.box, { backgroundColor: player.goalkeeper ? colors.primary : colors.secondary }]}
+        <View style={[styles.box, { backgroundColor: colors.primary }]}
           testID={`player-identity-box-${player.id}`}
           accessible accessibilityLabel={primaryInBox ? `Primary position ${box}` : `Jersey number ${player.jerseyNumber || 'not set'}`}>
-          <Text style={[styles.boxText, { color: player.goalkeeper ? colors.primaryForeground : colors.foreground }]}>{box}</Text>
+          <Text style={[styles.boxText, { color: colors.primaryForeground }]}>{box}</Text>
         </View>
       ) : null}
       <View style={styles.identity}>
@@ -38,8 +38,8 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
 }
 
 const styles = StyleSheet.create({
-  box: { minWidth: 42, minHeight: 38, paddingHorizontal: 5, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  boxText: { fontSize: 15, fontWeight: '800' },
+  box: { minWidth: 48, minHeight: 38, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  boxText: { fontSize: 22, fontWeight: '800' },
   identity: { flex: 1, minWidth: 0 },
   name: { fontSize: 17, fontWeight: '800' },
   details: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
