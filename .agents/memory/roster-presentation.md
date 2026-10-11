@@ -28,3 +28,9 @@ Keep access to player stats from the roster minimal so it does not compete with 
 **Why:** The user asked for an unobtrusive option to show a player's stats and confirmed that the icon-only shortcut works well.
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
+
+Display saved foot preference with compact cleat marks: right-footed cleats point right and carry an R; left-footed cleats point left and carry an L; both-footed players show both marks.
+
+**Why:** The user wants footedness quickly visible on roster players and useful in other player-selection contexts.
+
+**How to apply:** Keep the marker compact and accessible, and omit it when neither foot is selected rather than implying a preference.

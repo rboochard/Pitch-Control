@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { FootednessMarker } from '@/components/FootednessMarker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -602,6 +603,7 @@ function PlayerCard({
               {rosterPlayerName(player)}
             </Text>
           </View>
+          <FootednessMarker leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
           {includeRatings && display.ratingMode === 'all' ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
@@ -724,7 +726,11 @@ function PlayerCard({
                 </Text>
               </View>
               <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
-                <Text style={[styles.detailText, { color: colors.foreground }]}>Foot · {preferredFoot}</Text>
+                <Text style={[styles.detailText, { color: colors.foreground }]}>Foot</Text>
+                <FootednessMarker leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
+                {!player.leftFoot && !player.rightFoot ? (
+                  <Text style={[styles.detailText, { color: colors.foreground }]}>{preferredFoot}</Text>
+                ) : null}
               </View>
               {player.goalkeeper ? (
                 <View style={[styles.detailBadge, { backgroundColor: colors.primary }]}>

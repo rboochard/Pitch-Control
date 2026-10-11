@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { FootednessMarker } from '@/components/FootednessMarker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
@@ -452,9 +453,14 @@ export function PlayerEditor({
                 </View>
               </View>
             </View>
-            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Select either or both preferred feet. Foot preference adjusts left/right position fit.
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <FootednessMarker leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
+              <Text style={[styles.helper, { color: colors.mutedForeground, flex: 1 }]}>
+                {player.leftFoot || player.rightFoot
+                  ? 'Foot preference adjusts left/right position fit.'
+                  : 'Select either or both preferred feet.'}
+              </Text>
+            </View>
 
             </>}
           </View>
