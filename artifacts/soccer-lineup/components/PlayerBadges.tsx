@@ -40,6 +40,6 @@ export function PlayerBadges({
 const styles = StyleSheet.create({
   group: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   badge: { minWidth: 20, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 5, alignItems: 'center' },
-  foot: { fontSize: 10, fontWeight: '600' },
-  position: { fontSize: 11, fontWeight: '800' },
+  foot: { fontSize: 12, fontWeight: '600' },
+  position: { fontSize: 13, fontWeight: '800' },
 });

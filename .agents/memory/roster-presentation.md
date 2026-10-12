@@ -35,9 +35,9 @@ Use readable Left foot, Right foot, or Both feet labels instead of cleat icons o
 
 **How to apply:** Keep badges compact, accessible, and readable in every theme. Count distinct positions across Player and Coach selections once; show tied groups together instead of arbitrarily choosing one. Show the specific primary position in expanded details; leave unassigned information hidden. Primary position is optional and manual, not inferred from ratings or existing position lists, and does not restrict alternative playing positions.
 
-Make the roster's number/primary-position box text prominent and use a dimmed, theme-tinted background for every player's box, paired with readable text, rather than a bright action fill or a keeper-only accent.
+Make the roster's number/primary-position box text prominent and use a dimmed, theme-tinted background for every player's box. Box text uses the same theme accent as the inline position/number, not the brighter general foreground. Keep roster names, identity details, and attribute ratings legible with larger text rather than extra padding.
 
-**Why:** The user wanted larger box text and more theme color, then asked for a darker/dimmer background and all identity details on the same line as the name to leave room for attributes.
+**Why:** The user wanted larger box text and more theme color, then requested a darker/dimmer background, all identity details on the same line, and box text matching the green/theme color of the first item after the name.
 
 **How to apply:** Keep padding compact and let larger text fit without clipping. Keep the name, inline position/number, position group, and finally foot preference together on one horizontal line, without a flexible name pushing metadata to the far right. Inline numbers and positions use the same theme accent. Allow overflow details to scroll rather than wrap into a second row. Preserve the separate attribute-rating row. This applies to either number or primary-position box mode, in both light and dark themes.
 

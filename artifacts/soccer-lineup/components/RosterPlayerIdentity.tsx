@@ -17,7 +17,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
         <View style={[styles.box, { backgroundColor: colors.primarySoft }]}
           testID={`player-identity-box-${player.id}`}
           accessible accessibilityLabel={primaryInBox ? `Primary position ${player.primaryPosition || 'not assigned'}` : `Jersey number ${player.jerseyNumber || 'not set'}`}>
-          <Text style={[styles.boxText, { color: colors.foreground }]}>{box}</Text>
+          <Text style={[styles.boxText, { color: colors.primary }]}>{box}</Text>
         </View>
       ) : null}
       <View style={styles.identity}>
@@ -41,12 +41,12 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
 
 const styles = StyleSheet.create({
   box: { minWidth: 48, minHeight: 32, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  boxText: { fontSize: 22, fontWeight: '800' },
+  boxText: { fontSize: 24, fontWeight: '800' },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: 17, fontWeight: '800' },
+  name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: 19, fontWeight: '800' },
   details: { flexGrow: 0, flexShrink: 1, maxWidth: '70%', alignSelf: 'stretch' },
   detailsContent: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5 },
-  number: { fontSize: 12, fontWeight: '800' },
-  position: { fontSize: 12, fontWeight: '800' },
-  group: { fontSize: 11, fontWeight: '600' },
+  number: { fontSize: 14, fontWeight: '800' },
+  position: { fontSize: 14, fontWeight: '800' },
+  group: { fontSize: 13, fontWeight: '600' },
 });
