@@ -41,4 +41,4 @@ Keep Lineup Display concise: short labels, selectable theme-colored buttons inst
 
 **Why:** The user found the explanatory text excessive and the switches inconsistent with the rest of the app. They requested consistency within these three groups first, with other menus left unchanged until they approve this approach.
 
-**How to apply:** Avoid instruction paragraphs for simple choices. Keep labels, player shape, and field options grouped; preserve display preferences when collapsing sections. Do not extend the new control pattern to other menus without their approval.
+**How to apply:** Avoid instruction paragraphs for simple choices. Keep labels, player shape, and field options grouped; preserve display preferences when collapsing sections. Use identical text-and-checkmark option buttons rather than mixing label icons, jersey previews, and color swatches; the user reported the three groups still looked different. Do not extend the new control pattern to other menus without their approval.

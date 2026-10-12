@@ -4,9 +4,8 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
-import { FIELD_APPEARANCES, fieldAppearanceColors, type LineupDisplay } from '@/data/lineupDisplay';
+import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { PlayerMarker } from './KitColors';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
   { key: 'firstName', label: 'Name' },
@@ -21,7 +20,7 @@ const HELP = {
 };
 export function LineupDisplayControls({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const colors = useColors();
-  const { lineupDisplay, setLineupDisplay, kit } = useSquad();
+  const { lineupDisplay, setLineupDisplay } = useSquad();
   const [open, setOpen] = useState(initiallyOpen);
   const [section, setSection] = useState<'labels' | 'shape' | 'field' | null>(null);
   const [help, setHelp] = useState<keyof typeof HELP | null>(null);
@@ -57,6 +56,15 @@ export function LineupDisplayControls({ initiallyOpen = false }: { initiallyOpen
   const indicator = (selected: boolean) => <Feather name="check" size={14}
     style={{ opacity: selected ? 1 : 0 }}
     color={selected ? colors.primaryForeground : colors.foreground} />;
+  const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => (
+    <Pressable key={id} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }} aria-pressed={selected}
+      testID={id} onPress={onPress}
+      style={[styles.option, optionStyle(selected)]}>
+      <Text style={[styles.optionLabel, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+      {indicator(selected)}
+    </Pressable>
+  );
   return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
       aria-expanded={open} testID="lineup-display-toggle" style={styles.header}>
@@ -70,66 +78,31 @@ export function LineupDisplayControls({ initiallyOpen = false }: { initiallyOpen
     {open && <View style={styles.sections}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}
       {section === 'labels' && <View style={styles.options}>
-        {OPTIONS.map((option) => {
-          const selected = lineupDisplay[option.key];
-          return <Pressable key={option.key} accessibilityRole="button"
-            accessibilityLabel={option.key === 'firstName' ? 'Show first name or nickname' : `Show ${option.label.toLowerCase()}`}
-            accessibilityState={{ selected }} aria-pressed={selected}
-            testID={`lineup-display-${option.key}`}
-            onPress={() => setLineupDisplay({ ...lineupDisplay, [option.key]: !selected })}
-            style={[styles.option, optionStyle(selected)]}>
-            <View style={styles.preview}>
-            <Feather name={option.key === 'firstName' ? 'user' : option.key === 'lastName' ? 'users' : option.key === 'number' ? 'hash' : 'map-pin'} size={18}
-              color={selected ? colors.primaryForeground : colors.foreground} />
-            </View>
-            <Text style={[styles.optionLabel, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
-            {indicator(selected)}
-          </Pressable>;
-        })}
+        {OPTIONS.map((option) => optionButton(
+          `lineup-display-${option.key}`, option.label, lineupDisplay[option.key],
+          () => setLineupDisplay({ ...lineupDisplay, [option.key]: !lineupDisplay[option.key] }),
+          option.key === 'firstName' ? 'Show first name or nickname' : `Show ${option.label.toLowerCase()}`,
+        ))}
       </View>}
       {sectionHeader('shape', 'Player shape', lineupDisplay.markerShape === 'jersey' ? 'Jersey' : 'Circle')}
       {section === 'shape' && <View style={styles.options}>
         {([
           { id: 'jersey', label: 'Jersey' },
           { id: 'circle', label: 'Circle' },
-        ] as const).map((option) => {
-          const selected = lineupDisplay.markerShape === option.id;
-          return <Pressable key={option.id} accessibilityRole="button"
-            accessibilityLabel={`${option.label} player marker`}
-            accessibilityState={{ selected }} aria-pressed={selected}
-            onPress={() => setLineupDisplay({ ...lineupDisplay, markerShape: option.id })}
-            testID={`lineup-marker-${option.id}`}
-            style={[styles.option, optionStyle(selected)]}>
-            <View style={styles.preview}>
-              <PlayerMarker shape={option.id} color={kit.outfield} number="7" size={22} />
-            </View>
-            <Text style={[styles.optionLabel, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
-            {indicator(selected)}
-          </Pressable>;
-        })}
+        ] as const).map((option) => optionButton(
+          `lineup-marker-${option.id}`, option.label, lineupDisplay.markerShape === option.id,
+          () => setLineupDisplay({ ...lineupDisplay, markerShape: option.id }),
+          `${option.label} player marker`,
+        ))}
       </View>}
       {sectionHeader('field', 'Field', fieldLabel)}
       {section === 'field' && <View style={styles.options}>
-         {FIELD_APPEARANCES.map((option) => {
-           const selected = lineupDisplay.fieldAppearance === option.id;
-           return <Pressable key={option.id} accessibilityRole="button"
-             accessibilityState={{ selected }} aria-pressed={selected}
-             testID={`lineup-field-${option.id}`}
-             onPress={() => setLineupDisplay({ ...lineupDisplay, fieldAppearance: option.id })}
-             accessibilityLabel={option.id === 'theme' ? 'Translucent theme field' : `${option.label} field`}
-             style={[styles.option, optionStyle(selected)]}>
-             <View style={styles.preview}>
-               <View style={[styles.swatch, {
-                 backgroundColor: fieldAppearanceColors(option.id, colors).pitch,
-                 borderColor: selected ? colors.primaryForeground : colors.foreground,
-               }]} />
-             </View>
-             <Text style={[styles.optionLabel, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-               {option.id === 'theme' ? 'Theme' : option.label}
-             </Text>
-             {indicator(selected)}
-           </Pressable>;
-         })}
+         {FIELD_APPEARANCES.map((option) => optionButton(
+           `lineup-field-${option.id}`, option.id === 'theme' ? 'Theme' : option.label,
+           lineupDisplay.fieldAppearance === option.id,
+           () => setLineupDisplay({ ...lineupDisplay, fieldAppearance: option.id }),
+           option.id === 'theme' ? 'Translucent theme field' : `${option.label} field`,
+         ))}
        </View>}
     </View>}
     <Modal visible={help !== null} transparent animationType="fade"
@@ -164,8 +137,6 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 4 },
   option: { width: '48%', minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6 },
   optionLabel: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
-  preview: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
-  swatch: { width: 18, height: 18, borderWidth: 1, borderRadius: 4 },
   helpButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
   helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   helpCard: { width: '100%', maxWidth: 340, padding: 16, borderWidth: 1, borderRadius: 12 },

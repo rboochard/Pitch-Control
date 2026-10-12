@@ -420,6 +420,8 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(display.number, true, 'label button updates saved display state');
   assert.equal(find(render(), 'lineup-display-number').props.style[1].backgroundColor, 'primary');
   const labelStyle = find(render(), 'lineup-display-number').props.style[0];
+  const labelChildren = find(render(), 'lineup-display-number').props.children.map((child) => child.type).join('|');
+  assert.equal(labelChildren, 'Text|Icon', 'options use only text and a shared selection checkmark');
   assert.equal(findType(render(), 'Modal').props.visible, false, 'help starts hidden');
   find(render(), 'lineup-display-help-labels').props.onPress();
   assert.equal(findType(render(), 'Modal').props.visible, true, 'info opens help');
@@ -430,11 +432,15 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(find(render(), 'lineup-display-number'), null, 'opening a section collapses the previous one');
   find(render(), 'lineup-field-theme').props.onPress();
   assert.equal(find(render(), 'lineup-field-theme').props.style[0], labelStyle, 'field and label buttons share geometry');
+  assert.equal(find(render(), 'lineup-field-theme').props.children.map((child) => child.type).join('|'), labelChildren,
+    'field options use the same contents as label options, without color swatches');
   assert.equal(display.fieldAppearance, 'theme');
   assert.equal(display.number, true, 'field changes preserve label settings');
   find(render(), 'lineup-display-section-shape').props.onPress();
   find(render(), 'lineup-marker-circle').props.onPress();
   assert.equal(find(render(), 'lineup-marker-circle').props.style[0], labelStyle, 'shape and label buttons share geometry');
+  assert.equal(find(render(), 'lineup-marker-circle').props.children.map((child) => child.type).join('|'), labelChildren,
+    'shape options use the same contents as label options, without jersey previews');
   assert.equal(display.markerShape, 'circle');
   assert.equal(display.fieldAppearance, 'theme');
   find(render(), 'lineup-display-help-field').props.onPress();
