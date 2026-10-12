@@ -336,6 +336,17 @@ assert.deepEqual(JSON.parse(JSON.stringify(normalizeLineupDisplay(null))), JSON.
 assert.equal(DEFAULT_LINEUP_DISPLAY.markerShape, 'jersey');
 assert.equal(normalizeLineupDisplay({ markerShape: 'circle' }).markerShape, 'circle');
 assert.equal(normalizeLineupDisplay({ markerShape: 'triangle' }).markerShape, 'jersey');
+assert.equal(normalizeLineupDisplay({}).fieldAppearance, 'grass', 'older display preferences preserve grass');
+assert.equal(normalizeLineupDisplay({ fieldAppearance: 'invalid' }).fieldAppearance, 'grass');
+const { FIELD_APPEARANCES, fieldAppearanceColors } = loadTypeScript('data/lineupDisplay.ts');
+for (const option of FIELD_APPEARANCES) {
+  assert.equal(normalizeLineupDisplay(JSON.parse(JSON.stringify({ fieldAppearance: option.id }))).fieldAppearance, option.id);
+}
+const fieldPalette = { primary: '#81c997', foreground: '#f0f4ed', pitch: '#214c34', pitchLine: '#79a984', pitchText: '#f6faed' };
+assert.equal(fieldAppearanceColors('theme', fieldPalette).pitch, '#81c99718');
+assert.equal(fieldAppearanceColors('theme', fieldPalette).pitchText, fieldPalette.foreground);
+assert.equal(fieldAppearanceColors('grass', fieldPalette).pitch, fieldPalette.pitch);
+assert.equal(fieldAppearanceColors('blue', fieldPalette).pitch, '#203f5a');
 assert.equal(normalizeColorTheme('ocean'), 'ocean');
 assert.equal(normalizeColorTheme('gray'), 'gray');
 assert.equal(normalizeColorTheme('unknown'), 'field');

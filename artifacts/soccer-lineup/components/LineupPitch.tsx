@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { useColors } from '@/hooks/useColors';
+import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from './KitColors';
@@ -26,7 +26,7 @@ export function LineupPitch({
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
 }) {
-  const colors = useColors();
+  const colors = usePitchColors();
   const { formation, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
   const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
 

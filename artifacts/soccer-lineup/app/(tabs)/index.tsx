@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useColors } from '@/hooks/useColors';
+import { usePitchColors as useColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
 import {
   autoFillLineup,

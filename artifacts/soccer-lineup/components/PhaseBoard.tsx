@@ -3,7 +3,7 @@ import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useColors } from '@/hooks/useColors';
+import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
 import {
   ATTACK_STYLES,
@@ -32,7 +32,7 @@ export function PhaseBoard({
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
 }) {
-  const colors = useColors();
+  const colors = usePitchColors();
   const insets = useSafeAreaInsets();
   const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay, ageGroup } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);

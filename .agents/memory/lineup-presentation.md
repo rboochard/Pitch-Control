@@ -30,3 +30,9 @@ Use Add lineup in the upper-right header beside Settings, like Add team, Add pla
 **Why:** The user found the squad badge inconsistent with the other screens’ creation actions and accepted adding lineup planning alongside this change.
 
 **How to apply:** Add lineup creates a named copy of the current pitch; keep switching and updating existing named lineups available without replacing them unintentionally.
+
+Offer field appearance inside Lineup Display, including a translucent theme tint and a way back to grass colors. Treat it as a device-wide viewing preference, not a saved tactical or team property.
+
+**Why:** The user requested a translucent field matching the app theme, classic field colors, and alternate field colors; changing appearance must not change formations or personnel.
+
+**How to apply:** Keep edit, offensive, defensive, and full-screen pitch appearance consistent. Update label and marking contrast with the selected field surface without making player markers translucent.
