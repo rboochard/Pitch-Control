@@ -39,4 +39,10 @@ Make the roster's number/primary-position box text prominent and use a dimmed, t
 
 **Why:** The user wanted larger box text and more theme color, then asked for a darker/dimmer background and all identity details on the same line as the name to leave room for attributes.
 
-**How to apply:** Keep padding compact and let larger text fit without clipping. Keep the name, position/group, inline number, and foot preference on one horizontal line; allow overflow details to scroll rather than wrap into a second row. Preserve the separate attribute-rating row. This applies to either number or primary-position box mode, in both light and dark themes.
+**How to apply:** Keep padding compact and let larger text fit without clipping. Keep the name, inline position/number, position group, and finally foot preference together on one horizontal line, without a flexible name pushing metadata to the far right. Inline numbers and positions use the same theme accent. Allow overflow details to scroll rather than wrap into a second row. Preserve the separate attribute-rating row. This applies to either number or primary-position box mode, in both light and dark themes.
+
+Primary-position box mode applies to every roster row, showing — for unassigned primary positions instead of silently falling back to a jersey-number box.
+
+**Why:** The user saw only the first player switch because the fallback left other rows looking unchanged. Unassigned roles must remain explicit rather than being inferred or displaying a different box mode.
+
+**How to apply:** Choosing primary-position box mode also enables primary-position visibility. Subsequent explicit visibility changes remain respected. Do not automatically assign primary roles from ratings or other position lists.

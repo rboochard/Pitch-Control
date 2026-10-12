@@ -1190,8 +1190,9 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(rosterIdentityLayout(numbered, swappedView).box, 'CM');
   assert.equal(rosterIdentityLayout(numbered, swappedView).inlineNumber, '#23');
   assert.equal(rosterIdentityLayout(numbered, swappedView).inlinePosition, null);
-  assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: null }, swappedView).box, '#23');
-  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false }).box, '#23');
+  assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: null }, swappedView).box, '—');
+  assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: null }, swappedView).inlineNumber, '#23');
+  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false }).box, null);
   assert.equal(rosterIdentityLayout(numbered, { ...swappedView, number: false }).inlineNumber, null);
   assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false, number: false }).box, null);
   assert.equal(rosterIdentityLayout({ ...numbered, jerseyNumber: '' }, swappedView).inlineNumber, null);
@@ -1221,13 +1222,33 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(standardRow[0].props.children.props.style[0].fontSize, 22, 'box text is larger without adding excess padding');
   assert.equal(standardRow[0].props.style[0].minHeight, 32, 'box is compact without shrinking its text');
   assert.equal(standardRow[1].props.style.flexDirection, 'row', 'name and player details are on the same line');
+  assert.equal(standardRow[1].props.children[0].props.style[0].flex, undefined, 'name does not push metadata to the far right');
   assert.equal(standardRow[1].props.children[1].props.horizontal, true, 'long details remain accessible on narrow screens');
   assert.equal(standardRow[1].props.children[1].props.contentContainerStyle.flexWrap, 'nowrap', 'metadata never creates a second row');
   assert.equal(standardRow[1].props.children[1].props.children[1].props.children, 'CM', 'position is in the identity column beside the box');
   const swappedRow = renderIdentity({ player: numbered, display: swappedView }).props.children;
   assert.equal(swappedRow[0].props.children.props.children, 'CM');
   assert.equal(swappedRow[1].props.children[1].props.children[0].props.children, '#23', 'number appears beside the primary-position box');
+  assert.equal(swappedRow[1].props.children[1].props.children[0].props.style[1].color,
+    standardRow[1].props.children[1].props.children[1].props.style[1].color, 'inline number and position use the same theme color');
   assert.equal(swappedRow[1].props.children[1].props.children[1], null, 'primary position is not duplicated');
+  const swappedDetails = swappedRow[1].props.children[1].props.children;
+  assert.equal(swappedDetails[2].props.children, 'Def/For', 'position group follows inline number');
+  assert.equal(renderBadges(swappedDetails[3].props).props.children[0].props.children.props.children, 'Both feet', 'foot preference is last');
+  const multiplePlayers = [
+    numbered,
+    { ...numbered, id: 'unassigned', jerseyNumber: '12', primaryPosition: null },
+    { ...numbered, id: 'striker', jerseyNumber: '9', primaryPosition: 'ST' },
+    { ...numbered, id: 'legacy', jerseyNumber: '7', primaryPosition: null },
+  ];
+  assert.equal(multiplePlayers.map((player) =>
+    renderIdentity({ player, display: swappedView }).props.children[0].props.children.props.children).join('|'), 'CM|—|ST|—',
+    'primary-position mode applies to all rows, including unassigned players');
+  assert.equal(multiplePlayers.map((player) =>
+    renderIdentity({ player, display: defaultView }).props.children[0].props.children.props.children).join('|'), '#23|#12|#9|#7',
+    'number mode switches all rows back');
+  assert.equal(renderIdentity({ player: multiplePlayers[1], display: swappedView }).props.children[0].props.accessibilityLabel,
+    'Primary position not assigned');
   const minimalRow = renderIdentity({
     player: { ...numbered, leftFoot: false, rightFoot: false },
     display: { ...swappedView, number: false, primaryPosition: false, positionGroup: false },

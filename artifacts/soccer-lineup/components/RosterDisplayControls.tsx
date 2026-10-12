@@ -178,7 +178,11 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
               accessibilityLabel={`Put ${option.label.toLowerCase()} in the player box`}
               accessibilityState={{ selected: rosterDisplay.identityBox === option.id }}
               aria-pressed={rosterDisplay.identityBox === option.id}
-              onPress={() => setRosterDisplay({ ...rosterDisplay, identityBox: option.id })}
+              onPress={() => setRosterDisplay({
+                ...rosterDisplay,
+                identityBox: option.id,
+                primaryPosition: option.id === 'primaryPosition' ? true : rosterDisplay.primaryPosition,
+              })}
               style={[styles.ratingColorOption, {
                 backgroundColor: rosterDisplay.identityBox === option.id ? colors.secondary : colors.background,
                 borderColor: rosterDisplay.identityBox === option.id ? colors.primary : colors.border,
@@ -189,7 +193,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
           ))}
         </View>
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-          With primary position in the box, the number appears beside it with #. If the primary position is hidden or unassigned, the box uses the jersey number.
+          With primary position in the box, the number appears beside it with #. Unassigned primary positions show —. Visibility controls still apply.
         </Text>
       </View>
     </View>

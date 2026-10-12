@@ -85,9 +85,9 @@ export function rosterIdentityLayout(
   display: Pick<RosterDisplay, 'number' | 'primaryPosition' | 'identityBox'>,
 ) {
   const primary = display.primaryPosition ? player.primaryPosition : null;
-  const primaryInBox = display.identityBox === 'primaryPosition' && Boolean(primary);
+  const primaryInBox = display.identityBox === 'primaryPosition';
   return {
-    box: primaryInBox ? primary : display.number ? `#${player.jerseyNumber || '—'}` : null,
+    box: primaryInBox ? display.primaryPosition ? primary || '—' : null : display.number ? `#${player.jerseyNumber || '—'}` : null,
     inlineNumber: primaryInBox && display.number && player.jerseyNumber ? `#${player.jerseyNumber}` : null,
     inlinePosition: primaryInBox ? null : primary,
     primaryInBox,
