@@ -37,8 +37,8 @@ Offer field appearance inside Lineup Display, including a translucent theme tint
 
 **How to apply:** Keep edit, offensive, defensive, and full-screen pitch appearance consistent. Update label and marking contrast with the selected field surface without making player markers translucent.
 
-Keep Lineup Display concise: short labels, selectable theme-colored buttons instead of switches, and collapsible groups showing their current choices.
+Keep Lineup Display concise: short labels, selectable theme-colored buttons instead of switches, and collapsible groups showing their current choices. Keep all three groups visually consistent and place explanations behind tappable info icons.
 
-**Why:** The user found the explanatory text excessive and the switches inconsistent with the rest of the app.
+**Why:** The user found the explanatory text excessive and the switches inconsistent with the rest of the app. They requested consistency within these three groups first, with other menus left unchanged until they approve this approach.
 
-**How to apply:** Avoid instruction paragraphs for simple choices. Keep labels, player shape, and field options grouped; preserve display preferences when collapsing sections.
+**How to apply:** Avoid instruction paragraphs for simple choices. Keep labels, player shape, and field options grouped; preserve display preferences when collapsing sections. Do not extend the new control pattern to other menus without their approval.

@@ -381,7 +381,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
         if (!(index in hookValues)) hookValues[index] = initial;
         return [hookValues[index], (next) => { hookValues[index] = next; }];
       } };
-      if (name === 'react-native') return { View: 'View', StyleSheet: { create: (styles) => styles } };
+      if (name === 'react-native') return { View: 'View', Modal: 'Modal', StyleSheet: { create: (styles) => styles } };
       if (name === '@expo/vector-icons') return { Feather: 'Icon' };
       if (name === '@/components/AppControls') return { AppPressable: 'Button', AppText: 'Text' };
       if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
@@ -405,21 +405,41 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
     }
     return node.props?.testID === id ? node : find(node.props?.children, id);
   };
+  const findType = (node, type) => {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const child of node) { const result = findType(child, type); if (result) return result; }
+      return null;
+    }
+    return node.type === type ? node : findType(node.props?.children, type);
+  };
   assert.equal(find(render(), 'lineup-display-number'), null, 'options start collapsed');
   find(render(), 'lineup-display-section-labels').props.onPress();
   assert.equal(find(render(), 'lineup-display-number').props.accessibilityState.selected, false);
   find(render(), 'lineup-display-number').props.onPress();
   assert.equal(display.number, true, 'label button updates saved display state');
   assert.equal(find(render(), 'lineup-display-number').props.style[1].backgroundColor, 'primary');
+  const labelStyle = find(render(), 'lineup-display-number').props.style[0];
+  assert.equal(findType(render(), 'Modal').props.visible, false, 'help starts hidden');
+  find(render(), 'lineup-display-help-labels').props.onPress();
+  assert.equal(findType(render(), 'Modal').props.visible, true, 'info opens help');
+  assert.equal(find(render(), 'lineup-display-section-labels').props.accessibilityState.expanded, true, 'help does not change the open section');
+  find(render(), 'lineup-display-help-close').props.onPress();
+  assert.equal(findType(render(), 'Modal').props.visible, false, 'help can close without changing settings');
   find(render(), 'lineup-display-section-field').props.onPress();
   assert.equal(find(render(), 'lineup-display-number'), null, 'opening a section collapses the previous one');
   find(render(), 'lineup-field-theme').props.onPress();
+  assert.equal(find(render(), 'lineup-field-theme').props.style[0], labelStyle, 'field and label buttons share geometry');
   assert.equal(display.fieldAppearance, 'theme');
   assert.equal(display.number, true, 'field changes preserve label settings');
   find(render(), 'lineup-display-section-shape').props.onPress();
   find(render(), 'lineup-marker-circle').props.onPress();
+  assert.equal(find(render(), 'lineup-marker-circle').props.style[0], labelStyle, 'shape and label buttons share geometry');
   assert.equal(display.markerShape, 'circle');
   assert.equal(display.fieldAppearance, 'theme');
+  find(render(), 'lineup-display-help-field').props.onPress();
+  find(render(), 'lineup-display-help-backdrop').props.onPress();
+  assert.equal(findType(render(), 'Modal').props.visible, false, 'tapping outside dismisses help');
   find(render(), 'lineup-display-section-shape').props.onPress();
   assert.equal(find(render(), 'lineup-marker-circle'), null, 'sections can close again');
   console.log('PASS: compact lineup display accordions, themed toggle buttons, and independent saved choices.');
