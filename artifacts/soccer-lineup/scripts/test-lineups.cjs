@@ -364,6 +364,66 @@ assert.equal(lineupPlayerName(namedPlayer, { ...DEFAULT_LINEUP_DISPLAY, firstNam
 assert.equal(lineupPlayerName(namedPlayer, { firstName: false, lastName: false, number: false, position: false }), '');
 assert.equal(normalizeLineupDisplay({ firstName: false, lastName: true, number: true, position: true }).firstName, false);
 assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number, false);
+{
+  const displayModule = { exports: {} };
+  let hookIndex = 0;
+  const hookValues = [];
+  let display = { ...DEFAULT_LINEUP_DISPLAY };
+  const react = require('react');
+  vm.runInNewContext(ts.transpileModule(
+    fs.readFileSync(path.resolve(__dirname, '../components/LineupDisplayControls.tsx'), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } },
+  ).outputText, {
+    module: displayModule, exports: displayModule.exports,
+    require: (name) => {
+      if (name === 'react') return { ...react, useState: (initial) => {
+        const index = hookIndex++;
+        if (!(index in hookValues)) hookValues[index] = initial;
+        return [hookValues[index], (next) => { hookValues[index] = next; }];
+      } };
+      if (name === 'react-native') return { View: 'View', StyleSheet: { create: (styles) => styles } };
+      if (name === '@expo/vector-icons') return { Feather: 'Icon' };
+      if (name === '@/components/AppControls') return { AppPressable: 'Button', AppText: 'Text' };
+      if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
+      if (name === '@/store/SquadContext') return { useSquad: () => ({
+        lineupDisplay: display, setLineupDisplay: (next) => { display = next; }, kit: { outfield: '#963b3b' },
+      }) };
+      if (name === './KitColors') return { PlayerMarker: 'Marker' };
+      if (name.startsWith('@/')) return loadTypeScript(`${name.slice(2)}.ts`);
+      return require(name);
+    },
+  });
+  const render = () => {
+    hookIndex = 0;
+    return displayModule.exports.LineupDisplayControls({ initiallyOpen: true });
+  };
+  const find = (node, id) => {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const child of node) { const result = find(child, id); if (result) return result; }
+      return null;
+    }
+    return node.props?.testID === id ? node : find(node.props?.children, id);
+  };
+  assert.equal(find(render(), 'lineup-display-number'), null, 'options start collapsed');
+  find(render(), 'lineup-display-section-labels').props.onPress();
+  assert.equal(find(render(), 'lineup-display-number').props.accessibilityState.selected, false);
+  find(render(), 'lineup-display-number').props.onPress();
+  assert.equal(display.number, true, 'label button updates saved display state');
+  assert.equal(find(render(), 'lineup-display-number').props.style[1].backgroundColor, 'primary');
+  find(render(), 'lineup-display-section-field').props.onPress();
+  assert.equal(find(render(), 'lineup-display-number'), null, 'opening a section collapses the previous one');
+  find(render(), 'lineup-field-theme').props.onPress();
+  assert.equal(display.fieldAppearance, 'theme');
+  assert.equal(display.number, true, 'field changes preserve label settings');
+  find(render(), 'lineup-display-section-shape').props.onPress();
+  find(render(), 'lineup-marker-circle').props.onPress();
+  assert.equal(display.markerShape, 'circle');
+  assert.equal(display.fieldAppearance, 'theme');
+  find(render(), 'lineup-display-section-shape').props.onPress();
+  assert.equal(find(render(), 'lineup-marker-circle'), null, 'sections can close again');
+  console.log('PASS: compact lineup display accordions, themed toggle buttons, and independent saved choices.');
+}
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));
 assert.equal(DEFAULT_ROSTER_DISPLAY.attributeColorMode, 'gradient');
 assert.equal(DEFAULT_ROSTER_DISPLAY.ratingMode, 'all');
