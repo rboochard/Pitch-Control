@@ -1164,17 +1164,17 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(labels({ leftFoot: true, rightFoot: true, primaryPosition: 'CM' }), 'Both feet|CM');
   assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK' }), 'GK');
   assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'GK', positionGroup: 'GK' }), 'GK');
-  assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'CM', positionGroup: 'Def' }), 'CM|Def');
-  assert.equal(labels({ leftFoot: false, rightFoot: false, positionGroup: 'Def' }), 'Def');
+  assert.equal(labels({ leftFoot: false, rightFoot: false, primaryPosition: 'CM', positionGroup: 'DEF' }), 'CM|DEF');
+  assert.equal(labels({ leftFoot: false, rightFoot: false, positionGroup: 'DEF' }), 'DEF');
   const { rosterPositionGroup, normalizeRosterDisplay, rosterIdentityLayout } = loadTypeScript('data/rosterDisplay.ts');
-  assert.equal(rosterPositionGroup({ preferredPositions: ['LW', 'ST'], coachPositions: ['CM'] }), 'For');
-  assert.equal(rosterPositionGroup({ preferredPositions: ['CDM', 'CAM'], coachPositions: ['CM', 'CB'] }), 'Mid');
-  assert.equal(rosterPositionGroup({ preferredPositions: ['LB', 'RB'], coachPositions: ['CB', 'LW'] }), 'Def');
-  assert.equal(rosterPositionGroup({ preferredPositions: ['CM', 'LB', 'RB'], coachPositions: ['CM', 'LB'] }), 'Def', 'duplicate selections do not count twice');
-  assert.equal(rosterPositionGroup({ preferredPositions: ['CM'], coachPositions: ['CB'] }), 'Def/Mid', 'ties are represented honestly');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['LW', 'ST'], coachPositions: ['CM'] }), 'FOR');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['CDM', 'CAM'], coachPositions: ['CM', 'CB'] }), 'MID');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['LB', 'RB'], coachPositions: ['CB', 'LW'] }), 'DEF');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['CM', 'LB', 'RB'], coachPositions: ['CM', 'LB'] }), 'DEF', 'duplicate selections do not count twice');
+  assert.equal(rosterPositionGroup({ preferredPositions: ['CM'], coachPositions: ['CB'] }), 'DEF/MID', 'ties are represented honestly');
   assert.equal(rosterPositionGroup({ preferredPositions: ['GK'], coachPositions: [] }), 'GK');
   assert.equal(rosterPositionGroup({ preferredPositions: [], coachPositions: [] }), null);
-  assert.equal(rosterPositionGroup({ ...primary, primaryPosition: 'ST', preferredPositions: ['LB', 'RB'], coachPositions: [] }), 'Def', 'group depends on selected positions, not primary position');
+  assert.equal(rosterPositionGroup({ ...primary, primaryPosition: 'ST', preferredPositions: ['LB', 'RB'], coachPositions: [] }), 'DEF', 'group depends on selected positions, not primary position');
   const hiddenPositions = normalizeRosterDisplay(JSON.parse(JSON.stringify({ primaryPosition: false, positionGroup: false })));
   assert.equal(hiddenPositions.primaryPosition, false);
   assert.equal(hiddenPositions.positionGroup, false);
@@ -1236,7 +1236,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
     standardRow[1].props.children[1].props.children[1].props.style[1].color, 'inline number and position use the same theme color');
   assert.equal(swappedRow[1].props.children[1].props.children[1], null, 'primary position is not duplicated');
   const swappedDetails = swappedRow[1].props.children[1].props.children;
-  assert.equal(swappedDetails[2].props.children, 'Def/For', 'position group follows inline number');
+  assert.equal(swappedDetails[2].props.children, 'DEF/FOR', 'position group follows inline number');
   assert.equal(renderBadges(swappedDetails[3].props).props.children[0].props.children.props.children, 'Both feet', 'foot preference is last');
   const multiplePlayers = [
     numbered,

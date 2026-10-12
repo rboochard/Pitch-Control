@@ -29,7 +29,7 @@ Keep access to player stats from the roster minimal so it does not compete with 
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
 
-Use readable Left foot, Right foot, or Both feet labels instead of cleat icons or unexplained L/R letters. Primary Position and Position Group are independent roster Display choices: primary shows the manually assigned role code; group shows For, Mid, or Def based on the most chosen positions, with GK for keepers. Position text belongs beside the jersey-number box, not at the far right of the row. Allow the primary position in that box instead, with the jersey number beside it prefixed by #.
+Use readable Left foot, Right foot, or Both feet labels instead of cleat icons or unexplained L/R letters. Primary Position and Position Group are independent roster Display choices: primary shows the manually assigned role code; group shows FOR, MID, or DEF based on the most chosen positions, with GK for keepers. The user explicitly chose these uppercase group abbreviations. Position text belongs beside the jersey-number box, not at the far right of the row. Allow the primary position in that box instead, with the jersey number beside it prefixed by #.
 
 **Why:** The user rejected cleat icons, found bare L/R letters unclear, and asked for distinguishable position text beside the number box with an option to swap the primary position into that box.
 

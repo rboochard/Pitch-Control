@@ -97,7 +97,7 @@ export function rosterIdentityLayout(
 export function rosterPositionGroup(player: Pick<Player, 'preferredPositions' | 'coachPositions'>): string | null {
   const chosen = new Set([...player.preferredPositions, ...player.coachPositions]);
   const counts = POSITION_GROUPS.map((group) => ({
-    label: ({ goalkeeper: 'GK', defense: 'Def', midfield: 'Mid', attack: 'For' } as Record<string, string>)[group.id],
+    label: ({ goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FOR' } as Record<string, string>)[group.id],
     count: group.codes.filter((code) => chosen.has(code)).length,
   }));
   const highest = Math.max(...counts.map(({ count }) => count));
