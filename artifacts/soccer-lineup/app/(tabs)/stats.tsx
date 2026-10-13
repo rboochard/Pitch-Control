@@ -170,6 +170,7 @@ export default function PlayerStatsScreen() {
   const [pauseReasonChoices, setPauseReasonChoices] = useState(false);
   const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
   const [linkModalVisible, setLinkModalVisible] = useState(false);
+  const [help, setHelp] = useState<{ title: string; text: string } | null>(null);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const validSeasons = useMemo(
@@ -364,14 +365,7 @@ export default function PlayerStatsScreen() {
       >
         <ScreenHeader
           title="Stats"
-          subtitle={
-            <View style={styles.headerSubtitle}>
-              <TeamContextSwitcher />
-              <Text style={{ color: colors.mutedForeground }}>
-                Club, team, player and match performance
-              </Text>
-            </View>
-          }
+          subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
             {scope === 'player' && identityOptions.length > 1 ? (
@@ -385,6 +379,20 @@ export default function PlayerStatsScreen() {
                 <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
               </Pressable>
             ) : null}
+            <InfoButton
+              label="About stats"
+              onPress={() => setHelp({
+                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} stats`,
+                text: scope === 'club'
+                  ? 'Choose a season, club, statistic, and position group to compare the club’s leading players.'
+                  : scope === 'team'
+                    ? 'Choose a season, team, statistic, and position group to compare the team’s leading players.'
+                    : scope === 'match'
+                      ? 'Match stats show the score, clock, event leaders, player minutes, and lineup history.'
+                      : 'Player totals combine match events and lineup minutes within the selected season. By-roster totals keep each team separate.',
+              })}
+              testID="stats-help"
+            />
             <SettingsShortcut />
             </View>
           }
@@ -446,7 +454,7 @@ export default function PlayerStatsScreen() {
                   );
                 })}
               </ScrollView>
-            ) : <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>Add a season date range to report these totals.</Text>}
+            ) : null}
             {scope === 'club' ? (
               <>
                 <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Club</Text>
@@ -859,12 +867,15 @@ export default function PlayerStatsScreen() {
                     </View>
 
                     <View style={styles.rosterHeading}>
-                      <View style={styles.flex}>
-                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>By roster</Text>
-                        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                          Only events inside this season’s dates are counted.
-                        </Text>
-                      </View>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>By roster</Text>
+                      <InfoButton
+                        label="How roster totals are calculated"
+                        onPress={() => setHelp({
+                          title: 'By roster',
+                          text: 'Each column includes match events and lineup minutes only for matches dated within the selected season. The same player stays separated by roster.',
+                        })}
+                        testID="stats-roster-help"
+                      />
                     </View>
                     {selectedPlayer.rosters.map((roster) => (
                       <View
@@ -889,9 +900,6 @@ export default function PlayerStatsScreen() {
                         </View>
                       </View>
                     ))}
-                    <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-                      Totals are calculated from saved match events and lineup minutes inside the selected season’s dates.
-                    </Text>
                   </>
                 ) : (
                   <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -916,9 +924,6 @@ export default function PlayerStatsScreen() {
           <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Set up a season to see player stats</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              Add a club, team, and season date range to a saved roster. Then player stats will be calculated from matches in that range.
-            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
@@ -939,16 +944,44 @@ export default function PlayerStatsScreen() {
           setSelectedIdentityId(keepIdentityId);
         }}
       />
+      <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
+        <View style={styles.helpOverlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help"
+            onPress={() => setHelp(null)} style={StyleSheet.absoluteFill} testID="stats-help-backdrop" />
+          <View accessibilityViewIsModal
+            style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.helpHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{help?.title}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close help"
+                onPress={() => setHelp(null)} hitSlop={8} style={styles.helpClose}
+                testID="stats-help-close">
+                <Feather name="x" size={20} color={colors.foreground} />
+              </Pressable>
+            </View>
+            <Text style={[styles.helpText, { color: colors.foreground }]}>{help?.text}</Text>
+          </View>
+        </View>
+      </Modal>
     </View>
+  );
+}
+
+function InfoButton({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label}
+      onPress={onPress} hitSlop={6} style={styles.helpButton} testID={testID}>
+      <Feather name="info" size={17} color={colors.mutedForeground} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 14 },
-  headerSubtitle: { alignItems: 'flex-start', gap: 6 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   scopeTabs: { flexDirection: 'row', gap: 7 },
   scopeTab: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   scopeTabText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -1004,7 +1037,7 @@ const styles = StyleSheet.create({
   metricTile: { width: '31.5%', minHeight: 66, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 1 },
   metricValue: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   metricLabel: { fontSize: TEXT_SIZE.caption, textAlign: 'center' },
-  rosterHeading: { marginTop: 2 },
+  rosterHeading: { marginTop: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rosterCard: { borderWidth: 1, borderRadius: 16, padding: 13, gap: 12 },
   rosterCardHeader: { gap: 2 },
   rosterTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
@@ -1012,9 +1045,13 @@ const styles = StyleSheet.create({
   rosterMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
   rosterMetric: { width: '33.333%', alignItems: 'center', gap: 2 },
   rosterMetricValue: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
-  disclaimer: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 2 },
   emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 18, padding: 20, gap: 9, marginTop: 4 },
   emptyTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   setupButton: { marginTop: 5, minHeight: 43, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   setupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.58)' },
+  helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  helpClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22 },
 });

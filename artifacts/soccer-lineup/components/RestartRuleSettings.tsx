@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { FOUL_INFRACTION_OPTIONS, RESTART_OPTIONS, type FoulInfractionType, type RestartType } from '@/data/gameday';
@@ -8,7 +9,7 @@ import type { TacticalAgeGroup } from '@/data/weightProfiles';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
-export function RestartRuleSettings() {
+export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
   const colors = useColors();
   const { clubs, savedTeams, activeTeamId, clubRestartRules, saveClubRestartRules } = useSquad();
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
@@ -40,10 +41,15 @@ export function RestartRuleSettings() {
   };
   return (
     <View style={styles.content}>
-      <Text style={[styles.note, { color: colors.mutedForeground }]}>
-        General soccer baseline, customized by club and age group. Select one or more levels to edit their restart rules together.
-      </Text>
-      <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
+      <View style={styles.labelHeader}>
+        <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
+        {onHelp ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="About restart rules"
+            onPress={onHelp} hitSlop={6} style={styles.helpButton} testID="restart-rules-help">
+            <Feather name="info" size={17} color={colors.mutedForeground} />
+          </Pressable>
+        ) : null}
+      </View>
       <View style={styles.options}>
         {clubs.map((club) => (
           <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }} style={[styles.chip, { backgroundColor: clubId === club.id ? colors.primary : colors.secondary, borderColor: clubId === club.id ? colors.primary : colors.border }]}>
@@ -86,6 +92,8 @@ const styles = StyleSheet.create({
   content: { gap: 9 },
   note: { fontSize: 13, lineHeight: 18 },
   label: { fontSize: 14, fontWeight: '700', marginTop: 3 },
+  labelHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: { minHeight: 36, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderRadius: 10, justifyContent: 'center' },
   rule: { borderWidth: 1, borderRadius: 11, padding: 9, gap: 8 },

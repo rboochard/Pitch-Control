@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
@@ -95,6 +95,8 @@ export default function SettingsScreen() {
   const activeTeamLabel = activeTeam
     ? formatSeasonRosterPath(activeTeam, clubs, teams, seasons)
     : 'the current roster';
+  const [help, setHelp] = useState<{ title: string; text: string } | null>(null);
+  const showHelp = (title: string, text: string) => setHelp({ title, text });
   const [remoteUrl, setRemoteUrl] = useState('');
   const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
@@ -250,9 +252,10 @@ export default function SettingsScreen() {
   };
 
   return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
     <ScrollView
       ref={settingsScrollRef}
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={styles.scroll}
       contentContainerStyle={[
         styles.content,
         { paddingTop: screenHeaderTopPadding(insets.top) },
@@ -262,11 +265,10 @@ export default function SettingsScreen() {
       <ScreenHeader
         title="Settings"
         leftAction={<SettingsBackButton returnTo={returnTo} />}
-        subtitle={
-          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            Appearance, field, and team scoring preferences.
-          </Text>
-        }
+        rightAction={<InfoButton label="About settings" onPress={() => showHelp(
+          'Settings',
+          'Expand a section to edit it. The summary under each heading shows the current selection.',
+        )} testID="settings-help" />}
       />
 
       <SettingsSection
@@ -278,10 +280,13 @@ export default function SettingsScreen() {
       >
         <View style={styles.settingRow}>
           <View style={styles.settingCopy}>
-            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Dark mode</Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Use a dark color scheme throughout the app.
-            </Text>
+            <View style={styles.settingTitleRow}>
+              <Text style={[styles.settingTitle, { color: colors.foreground }]}>Dark mode</Text>
+              <InfoButton label="About dark mode" onPress={() => showHelp(
+                'Dark mode',
+                'Use a dark color scheme throughout the app.',
+              )} testID="dark-mode-help" />
+            </View>
           </View>
           <Switch
             accessibilityLabel="Dark mode"
@@ -293,11 +298,12 @@ export default function SettingsScreen() {
           />
         </View>
         <View style={styles.themeBlock}>
-          <View>
+          <View style={styles.settingTitleRow}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              GK and In Squad badges use each theme’s color. Jersey colors stay separate.
-            </Text>
+            <InfoButton label="About color themes" onPress={() => showHelp(
+              'Color theme',
+              'Themes set app-wide accents and status colors. Team jersey colors are set separately for each team.',
+            )} testID="color-theme-help" />
           </View>
           <View style={styles.themeOptions}>
             {COLOR_THEME_OPTIONS.map((option) => {
@@ -340,6 +346,7 @@ export default function SettingsScreen() {
         <PreferenceOptions
           title="Text size"
           description="Adjust text throughout the app."
+          onHelp={showHelp}
           selected={textSize}
           options={UI_TEXT_SIZE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setTextSize}
@@ -348,6 +355,7 @@ export default function SettingsScreen() {
         <PreferenceOptions
           title="Interface scale"
           description="Scale controls, icons, player displays, and text throughout the app. Text size remains a separate setting."
+          onHelp={showHelp}
           selected={interfaceScale}
           options={INTERFACE_SCALE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setInterfaceScale}
@@ -356,6 +364,7 @@ export default function SettingsScreen() {
         <PreferenceOptions
           title="Button size"
           description="Adjust spacing around buttons, fields, and content cards independently of interface scale."
+          onHelp={showHelp}
           selected={buttonSpacing}
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}
@@ -364,6 +373,7 @@ export default function SettingsScreen() {
         <PreferenceOptions
           title="Date format"
           description="Choose how dates appear and how you enter them."
+          onHelp={showHelp}
           selected={dateFormat}
           options={DATE_FORMAT_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setDateFormat}
@@ -393,6 +403,7 @@ export default function SettingsScreen() {
         <PreferenceOptions
           title="Scoreboard labels"
           description="Use venue labels, Us / Them, or short team codes on the score and event buttons."
+          onHelp={showHelp}
           selected={scoreboardLabelMode}
           options={SCOREBOARD_LABEL_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setScoreboardLabelMode}
@@ -402,6 +413,7 @@ export default function SettingsScreen() {
           <PreferenceOptions
             title="Your team’s side"
             description="Keep your score and event buttons together on this side."
+            onHelp={showHelp}
             selected={ourScoreSide}
             options={SCOREBOARD_SIDE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
             onChange={setOurScoreSide}
@@ -411,6 +423,7 @@ export default function SettingsScreen() {
         <PreferenceOptions
           title="Default event player view"
           description="Choose whether event player selection opens as a list or the match formation."
+          onHelp={showHelp}
           selected={eventPlayerView}
           options={EVENT_PLAYER_VIEW_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setEventPlayerView}
@@ -425,15 +438,24 @@ export default function SettingsScreen() {
         onToggle={() => toggleSection('lineup')}
         testID="lineup-settings"
       >
-        <Text style={[styles.description, { color: colors.mutedForeground }]}>
-          {activeTeam ? `${activeTeam.name} · ` : ''}These settings follow the selected team and saved lineup.
-        </Text>
+        <View style={styles.settingTitleRow}>
+          <Text numberOfLines={1} style={[styles.description, { color: colors.mutedForeground }]}>
+            {activeTeam ? activeTeamLabel : 'No team selected'}
+          </Text>
+          <InfoButton label="About lineup settings" onPress={() => showHelp(
+            'Lineup settings',
+            'Field orientation and saved lineups belong to the selected team. Flipping the field changes which end the goalkeeper appears at.',
+          )} testID="lineup-settings-help" />
+        </View>
         <View style={styles.orientationRow}>
           <View style={styles.settingCopy}>
-            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Field orientation</Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Goalkeeper is currently at the {keeperAtTop ? 'top' : 'bottom'} of the field.
-            </Text>
+            <View style={styles.settingTitleRow}>
+              <Text style={[styles.settingTitle, { color: colors.foreground }]}>Field orientation</Text>
+              <InfoButton label="About field orientation" onPress={() => showHelp(
+                'Field orientation',
+                'Flip the field to place the goalkeeper at the opposite end of the pitch.',
+              )} testID="field-orientation-help" />
+            </View>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -454,7 +476,10 @@ export default function SettingsScreen() {
         onToggle={() => toggleSection('restartRules')}
         testID="restart-rule-settings"
       >
-        <RestartRuleSettings />
+        <RestartRuleSettings onHelp={() => showHelp(
+          'Restart rules',
+          'Choose a club and one or more age levels, then set the restart awarded for each foul or infraction. Defaults can differ between clubs and age groups.',
+        )} />
       </SettingsSection>
 
       <View
@@ -487,12 +512,13 @@ export default function SettingsScreen() {
         onToggle={() => toggleSection('weights')}
         testID="tactical-weight-settings"
       >
-        <Text style={[styles.description, { color: colors.mutedForeground }]}>
-          Active profile: {modelProfile.name} · v{modelProfile.modelVersion}. Scoring profiles are saved separately with each team.
-        </Text>
-        <Text style={[styles.description, { color: colors.mutedForeground }]}>
-          Export the current profile, import a file, or check a public HTTPS JSON URL. Remote hosts must allow browser requests. Imported profiles apply to this team only.
-        </Text>
+        <View style={styles.settingTitleRow}>
+          <Text style={[styles.settingTitle, { color: colors.foreground }]}>Scoring profile</Text>
+          <InfoButton label="About position and formation weights" onPress={() => showHelp(
+            'Position & formation weights',
+            `Profiles adjust player-position fit and formation suggestions for ${activeTeamLabel}. Import, export, or check a public HTTPS JSON profile; review its differences before applying.`,
+          )} testID="weight-profile-help" />
+        </View>
         <View style={styles.profileActions}>
           <Pressable
             accessibilityRole="button"
@@ -518,17 +544,20 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
         <View style={[styles.ageProfiles, { borderColor: colors.border }]} testID="age-profile-exports">
-          <View>
+          <View style={styles.settingTitleRow}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Age-range JSON files</Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Export a versioned preset for each age group. These are coach-adjustable starting points, not validated performance predictions.
-            </Text>
+            <InfoButton label="About age-range JSON files" onPress={() => showHelp(
+              'Age-range JSON files',
+              'These versioned profiles are coach-adjustable starting points for each age group, not validated performance predictions.',
+            )} testID="age-profile-help" />
           </View>
           {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => (
             <View key={option.id} style={[styles.ageProfileRow, { borderTopColor: colors.border }]}>
-              <View style={styles.settingCopy}>
+              <View style={styles.ageProfileLabel}>
                 <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>
-                <Text style={[styles.description, { color: colors.mutedForeground }]}>{option.description}</Text>
+                <InfoButton label={`About ${option.label} profile`}
+                  onPress={() => showHelp(`${option.label} profile`, option.description)}
+                  testID={`age-profile-${option.id}-help`} />
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -623,6 +652,35 @@ export default function SettingsScreen() {
         ) : null}
       </SettingsSection>
     </ScrollView>
+    <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
+      <View style={styles.helpOverlay}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help"
+          onPress={() => setHelp(null)} style={StyleSheet.absoluteFill} testID="settings-help-backdrop" />
+        <View accessibilityViewIsModal
+          style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.helpHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{help?.title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close help"
+              onPress={() => setHelp(null)} hitSlop={8} style={styles.helpClose}
+              testID="settings-help-close">
+              <Feather name="x" size={20} color={colors.foreground} />
+            </Pressable>
+          </View>
+          <Text style={[styles.helpText, { color: colors.foreground }]}>{help?.text}</Text>
+        </View>
+      </View>
+    </Modal>
+    </View>
+  );
+}
+
+function InfoButton({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label}
+      onPress={onPress} hitSlop={6} style={styles.helpButton} testID={testID}>
+      <Feather name="info" size={17} color={colors.mutedForeground} />
+    </Pressable>
   );
 }
 
@@ -632,6 +690,7 @@ function PreferenceOptions<T extends string>({
   selected,
   options,
   onChange,
+  onHelp,
   testID,
 }: {
   title: string;
@@ -639,14 +698,15 @@ function PreferenceOptions<T extends string>({
   selected: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
+  onHelp: (title: string, text: string) => void;
   testID: string;
 }) {
   const colors = useColors();
   return (
     <View style={styles.preferenceBlock} testID={`${testID}-setting`}>
-      <View>
+      <View style={styles.settingTitleRow}>
         <Text style={[styles.settingTitle, { color: colors.foreground }]}>{title}</Text>
-        <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
+        <InfoButton label={`About ${title}`} onPress={() => onHelp(title, description)} testID={`${testID}-help`} />
       </View>
       <View style={styles.preferenceChoices}>
         {options.map((option) => {
@@ -719,8 +779,8 @@ function SettingsSection({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 112, gap: 18 },
-  subtitle: { fontSize: TEXT_SIZE.body, lineHeight: 21 },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 15, paddingVertical: 8 },
   sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 3 },
@@ -743,8 +803,10 @@ const styles = StyleSheet.create({
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   settingCopy: { flex: 1, gap: 4 },
+  settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   settingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
+  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   flipButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   flipButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -753,9 +815,15 @@ const styles = StyleSheet.create({
   remoteProfile: { gap: 8 },
   ageProfiles: { borderTopWidth: 1, paddingTop: 12, gap: 8 },
   ageProfileRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 8 },
+  ageProfileLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },
   remoteButton: { alignSelf: 'flex-start' },
   profileNotice: { fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.semibold },
   pendingProfile: { padding: 12, borderWidth: 1, borderRadius: 12, gap: 10 },
   pendingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.58)' },
+  helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  helpClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22 },
 });
