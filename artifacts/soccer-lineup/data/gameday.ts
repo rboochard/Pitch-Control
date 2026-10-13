@@ -57,7 +57,17 @@ export const RESTART_OPTIONS = [
 ] as const;
 export type RestartType = (typeof RESTART_OPTIONS)[number]['id'];
 
-export type MatchStatus = 'scheduled' | 'first-half' | 'halftime' | 'second-half' | 'ended';
+export type MatchPeriodFormat = 'halves' | 'quarters';
+export const MATCH_PERIOD_OPTIONS: { id: MatchPeriodFormat; label: string }[] = [
+  { id: 'halves', label: '2 halves' },
+  { id: 'quarters', label: '4 quarters' },
+];
+
+export type MatchStatus =
+  | 'scheduled'
+  | 'first-half' | 'halftime' | 'second-half'
+  | 'first-quarter' | 'quarter-break' | 'second-quarter' | 'third-quarter' | 'three-quarter-break' | 'fourth-quarter'
+  | 'ended';
 
 export interface MatchStarter {
   playerId: string;
@@ -155,6 +165,7 @@ export interface GameDayMatch {
   time: string;
   location: string;
   opponentFormationId: string | null;
+  periodFormat: MatchPeriodFormat;
   opponentRoster: string[];
   goals: MatchGoal[];
   actions: MatchAction[];
@@ -169,6 +180,42 @@ export interface GameDayMatch {
   lineupChanges?: MatchLineupChange[];
   substitutions: MatchSubstitution[];
   opponentEvents: OpponentMatchEvent[];
+}
+
+const PLAYING_PERIOD_STATUSES: MatchStatus[] = [
+  'first-half', 'second-half',
+  'first-quarter', 'second-quarter', 'third-quarter', 'fourth-quarter',
+];
+
+export function isMatchClockPeriod(status: MatchStatus): boolean {
+  return PLAYING_PERIOD_STATUSES.includes(status);
+}
+
+export function isMatchInProgress(status: MatchStatus): boolean {
+  return status !== 'scheduled' && status !== 'ended';
+}
+
+export function getMatchPeriodLabel(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): string {
+  if (match.status === 'scheduled') return match.periodFormat === 'quarters' ? '4 QUARTERS' : '2 HALVES';
+  if (match.status === 'ended') return match.periodFormat === 'quarters' ? 'FULL TIME' : 'FULL TIME';
+  if (match.periodFormat === 'quarters') {
+    const labels: Partial<Record<MatchStatus, string>> = {
+      'first-quarter': '1ST QTR',
+      'quarter-break': 'Q1 BREAK',
+      'second-quarter': '2ND QTR',
+      halftime: 'HALF TIME',
+      'third-quarter': '3RD QTR',
+      'three-quarter-break': 'Q3 BREAK',
+      'fourth-quarter': '4TH QTR',
+    };
+    return labels[match.status] ?? '4 QUARTERS';
+  }
+  const labels: Partial<Record<MatchStatus, string>> = {
+    'first-half': '1ST HALF',
+    halftime: 'HALF TIME',
+    'second-half': '2ND HALF',
+  };
+  return labels[match.status] ?? '2 HALVES';
 }
 
 export type ClockPauseReason = 'goal' | 'injury' | 'substitution' | 'other';
@@ -208,6 +255,7 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     time: '',
     location: '',
     opponentFormationId: '4-3-3',
+    periodFormat: 'halves',
     opponentRoster: [],
     goals: [],
     actions: [],
@@ -267,7 +315,7 @@ export function pauseMatchClock(
   reason: ClockPauseReason,
   now = new Date(),
 ): GameDayMatch {
-  if (match.status !== 'first-half' && match.status !== 'second-half') return match;
+  if (!isMatchClockPeriod(match.status)) return match;
   if (!match.clockStartedAt) {
     return match.clockPauseReason === reason ? match : { ...match, clockPauseReason: reason };
   }
@@ -281,7 +329,7 @@ export function pauseMatchClock(
 
 export function resumeMatchClock(match: GameDayMatch, now = new Date()): GameDayMatch {
   if (
-    (match.status !== 'first-half' && match.status !== 'second-half') ||
+    !isMatchClockPeriod(match.status) ||
     match.clockStartedAt ||
     !match.clockPauseReason
   ) return match;
@@ -297,7 +345,7 @@ export function startMatchClock(
   return {
     ...match,
     startingLineup: [...startingLineup],
-    status: 'first-half',
+    status: match.periodFormat === 'quarters' ? 'first-quarter' : 'first-half',
     elapsedSeconds: 0,
     clockStartedAt: now.toISOString(),
     clockPauseReason: null,
@@ -310,24 +358,31 @@ export function transitionMatchStatus(
   now = new Date(),
 ): GameDayMatch {
   if (match.status === status) return match;
-  const allowedTransitions: Record<MatchStatus, MatchStatus | null> = {
-    scheduled: 'first-half',
-    'first-half': 'halftime',
-    halftime: 'second-half',
-    'second-half': 'ended',
-    ended: null,
-  };
+  const allowedTransitions: Partial<Record<MatchStatus, MatchStatus>> = match.periodFormat === 'quarters'
+    ? {
+        scheduled: 'first-quarter',
+        'first-quarter': 'quarter-break',
+        'quarter-break': 'second-quarter',
+        'second-quarter': 'halftime',
+        halftime: 'third-quarter',
+        'third-quarter': 'three-quarter-break',
+        'three-quarter-break': 'fourth-quarter',
+        'fourth-quarter': 'ended',
+      }
+    : {
+        scheduled: 'first-half',
+        'first-half': 'halftime',
+        halftime: 'second-half',
+        'second-half': 'ended',
+      };
   if (allowedTransitions[match.status] !== status) return match;
 
-  if (status === 'first-half') {
-    return { ...match, status, elapsedSeconds: 0, clockStartedAt: now.toISOString(), clockPauseReason: null };
-  }
-  const elapsedSeconds = getMatchElapsedSeconds(match, now.getTime());
+  const elapsedSeconds = match.status === 'scheduled' ? 0 : getMatchElapsedSeconds(match, now.getTime());
   return {
     ...match,
     status,
     elapsedSeconds,
-    clockStartedAt: status === 'second-half' ? now.toISOString() : null,
+    clockStartedAt: isMatchClockPeriod(status) ? now.toISOString() : null,
     clockPauseReason: null,
   };
 }
@@ -440,7 +495,10 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const absentPlayerIds = Array.isArray(match.absentPlayerIds)
     ? [...new Set(match.absentPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
     : [];
-  const validStatuses = new Set<MatchStatus>(['scheduled', 'first-half', 'halftime', 'second-half', 'ended']);
+  const validStatuses = new Set<MatchStatus>([
+    'scheduled', 'first-half', 'halftime', 'second-half',
+    'first-quarter', 'quarter-break', 'second-quarter', 'third-quarter', 'three-quarter-break', 'fourth-quarter', 'ended',
+  ]);
   const status = typeof match.status === 'string' && validStatuses.has(match.status as MatchStatus)
     ? match.status as MatchStatus
     : 'scheduled';
@@ -530,6 +588,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       typeof match.opponentFormationId === 'string' && validFormationIds.has(match.opponentFormationId)
         ? match.opponentFormationId
         : null,
+    periodFormat: match.periodFormat === 'quarters' ? 'quarters' : 'halves',
     opponentRoster,
     goals: goals.filter((goal) => {
       if (seenGoalIds.has(goal.id)) return false;
@@ -544,8 +603,8 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     absentPlayerIds,
     status,
     elapsedSeconds: Number.isFinite(match.elapsedSeconds) ? Math.max(0, Math.floor(match.elapsedSeconds!)) : 0,
-    clockStartedAt: status === 'first-half' || status === 'second-half' ? clockStartedAt : null,
-    clockPauseReason: !clockStartedAt && (status === 'first-half' || status === 'second-half')
+    clockStartedAt: isMatchClockPeriod(status) ? clockStartedAt : null,
+    clockPauseReason: !clockStartedAt && isMatchClockPeriod(status)
       ? pauseReason
       : null,
     startingLineup,

@@ -20,11 +20,15 @@ import {
   getMatchElapsedSeconds,
   getMatchOnField,
   getMatchPlayerMinutes,
+  getMatchPeriodLabel,
+  isMatchClockPeriod,
+  isMatchInProgress,
   CLOCK_PAUSE_REASONS,
   FOUL_CATEGORY_OPTIONS,
   FOUL_INFRACTION_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
+  MATCH_PERIOD_OPTIONS,
   RESTART_OPTIONS,
   type ClockPauseReason,
   type CardType,
@@ -33,6 +37,7 @@ import {
   type GameDayMatch,
   type GoalType,
   type MatchActionType,
+  type MatchStatus,
   type RestartType,
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
@@ -50,6 +55,27 @@ function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): strin
 function matchDateLabel(date: string, dateFormat: 'MDY' | 'DMY'): string {
   if (!date) return 'Date not set';
   return formatIsoDate(date, dateFormat) || 'Date not set';
+}
+
+function nextPeriodAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
+  if (match.periodFormat === 'quarters') {
+    const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = {
+      'first-quarter': { status: 'quarter-break', label: 'End 1st quarter' },
+      'quarter-break': { status: 'second-quarter', label: 'Start 2nd quarter' },
+      'second-quarter': { status: 'halftime', label: 'Half time' },
+      halftime: { status: 'third-quarter', label: 'Start 3rd quarter' },
+      'third-quarter': { status: 'three-quarter-break', label: 'End 3rd quarter' },
+      'three-quarter-break': { status: 'fourth-quarter', label: 'Start 4th quarter' },
+      'fourth-quarter': { status: 'ended', label: 'End match' },
+    };
+    return actions[match.status] ?? null;
+  }
+  const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = {
+    'first-half': { status: 'halftime', label: 'Half time' },
+    halftime: { status: 'second-half', label: 'Start second half' },
+    'second-half': { status: 'ended', label: 'End match' },
+  };
+  return actions[match.status] ?? null;
 }
 
 function actionParticipants(action: GameDayMatch['actions'][number]): string {
@@ -255,10 +281,16 @@ export default function GameDayScreen() {
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
+  const periodAction = activeMatch ? nextPeriodAction(activeMatch) : null;
+  const clockStateLabel = activeMatch?.clockPauseReason
+    ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
+    : activeMatch?.status === 'scheduled' ? 'NOT STARTED'
+      : activeMatch?.status === 'ended' ? 'FINAL'
+        : activeMatch && isMatchClockPeriod(activeMatch.status) ? 'LIVE' : 'INTERVAL';
   const dueLineupPlans = (activeMatch?.lineupPlans ?? []).filter((plan) => !plan.appliedAt &&
-    activeMatch && ['first-half', 'halftime', 'second-half'].includes(activeMatch.status) &&
+    activeMatch && isMatchInProgress(activeMatch.status) &&
     (plan.timing === 'minute' ? matchSeconds >= plan.minute * 60
-      : plan.timing === 'halftime' && ['halftime', 'second-half'].includes(activeMatch.status)));
+      : plan.timing === 'halftime' && ['halftime', 'second-half', 'third-quarter', 'three-quarter-break', 'fourth-quarter'].includes(activeMatch.status)));
   const onField = useMemo(() => activeMatch ? getMatchOnField(activeMatch) : [], [
     activeMatch?.startingLineup,
     activeMatch?.substitutions,
@@ -457,7 +489,7 @@ export default function GameDayScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
   };
 
@@ -587,24 +619,23 @@ export default function GameDayScreen() {
 
         {activeMatch ? (
           <>
-            <View style={[styles.scoreboard, { backgroundColor: colors.card, borderColor: colors.border }]} testID="gameday-scoreboard">
+            <View style={[compactCardStyle(styles.scoreboard), { backgroundColor: colors.card, borderColor: colors.border }]} testID="gameday-scoreboard">
               <View style={styles.scoreboardClock}>
                 <Text style={[styles.matchClock, { color: colors.primary }]}>{matchClock}</Text>
-                <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>
-                  {activeMatch.clockPauseReason
-                    ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
-                    : activeMatch.status === 'scheduled' ? 'NOT STARTED' : activeMatch.status === 'ended' ? 'FINAL' : activeMatch.status.replace('-', ' ').toUpperCase()}
-                </Text>
+                <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>{clockStateLabel}</Text>
               </View>
               <View style={styles.scoreboardScore}>
                 <View style={styles.scoreTeam}>
-                  <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.foreground }]}>{activeTeamName}</Text>
+                  <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>HOME · {activeTeamName}</Text>
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{homeScore}</Text>
                 </View>
-                <Text style={[styles.scoreDivider, { color: colors.mutedForeground }]}>–</Text>
-                <View style={[styles.scoreTeam, styles.scoreTeamRight]}>
+                <View style={styles.scorePeriod}>
+                  <Text style={[styles.scorePeriodText, { color: colors.primary }]}>{getMatchPeriodLabel(activeMatch)}</Text>
+                  <Text style={[styles.scoreDivider, { color: colors.mutedForeground }]}>·</Text>
+                </View>
+                <View style={styles.scoreTeam}>
+                  <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>AWAY · {activeMatch.opponentName.trim() || 'Opponent'}</Text>
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{awayScore}</Text>
-                  <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.foreground }]}>{activeMatch.opponentName.trim() || 'Opponent'}</Text>
                 </View>
               </View>
             </View>
@@ -739,7 +770,7 @@ export default function GameDayScreen() {
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Match details</Text>
                       {!matchDetailsExpanded ? (
                         <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                          {[activeMatch.opponentName.trim() || 'Opponent TBD', activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : null, activeMatch.time, activeMatch.location, activeMatch.opponentFormationId ? formationDisplayName(activeMatch.opponentFormationId) : null].filter(Boolean).join(' · ')}
+                          {[activeMatch.opponentName.trim() || 'Opponent TBD', MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label, activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : null, activeMatch.time, activeMatch.location, activeMatch.opponentFormationId ? formationDisplayName(activeMatch.opponentFormationId) : null].filter(Boolean).join(' · ')}
                         </Text>
                       ) : null}
                     </View>
@@ -756,6 +787,35 @@ export default function GameDayScreen() {
                     style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                     testID="gameday-opponent-name"
                   />
+                  <View style={styles.periodSetting}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Periods</Text>
+                    <View style={styles.periodOptions}>
+                      {MATCH_PERIOD_OPTIONS.map((option) => {
+                        const selected = activeMatch.periodFormat === option.id;
+                        return (
+                          <Pressable
+                            key={option.id}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected, disabled: activeMatch.status !== 'scheduled' }}
+                            disabled={activeMatch.status !== 'scheduled'}
+                            onPress={() => updateCurrentMatch({ periodFormat: option.id })}
+                            style={[
+                              styles.periodOption,
+                              {
+                                backgroundColor: selected ? colors.primary : colors.background,
+                                borderColor: selected ? colors.primary : colors.border,
+                              },
+                            ]}
+                            testID={`gameday-period-format-${option.id}`}
+                          >
+                            <Text style={[styles.periodOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                   <View style={styles.fieldRow}>
                     <View style={styles.fieldColumn}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
@@ -1075,19 +1135,25 @@ export default function GameDayScreen() {
                   ) : (
                     <>
                       <View style={styles.actionButtons}>
-                        {activeMatch.status === 'first-half' ? (
-                          <Pressable onPress={() => setMatchStatus(activeMatch.id, 'halftime')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                            <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Half time</Text>
-                          </Pressable>
-                        ) : null}
-                        {activeMatch.status === 'halftime' ? (
-                          <Pressable onPress={() => setMatchStatus(activeMatch.id, 'second-half')} style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-                            <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start second half</Text>
-                          </Pressable>
-                        ) : null}
-                        {activeMatch.status === 'second-half' ? (
-                          <Pressable onPress={() => setMatchStatus(activeMatch.id, 'ended')} style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                            <Text style={[styles.actionButtonText, { color: colors.foreground }]}>End match</Text>
+                        {periodAction ? (
+                          <Pressable
+                            onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
+                            style={[
+                              styles.actionButton,
+                              {
+                                backgroundColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.secondary,
+                                borderColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.border,
+                              },
+                            ]}
+                            testID="gameday-next-period"
+                          >
+                            {isMatchClockPeriod(periodAction.status) ? (
+                              <Feather name="play" size={15} color={colors.primaryForeground} />
+                            ) : null}
+                            <Text style={[
+                              styles.actionButtonText,
+                              { color: isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground },
+                            ]}>{periodAction.label}</Text>
                           </Pressable>
                         ) : null}
                       </View>
@@ -1685,16 +1751,17 @@ const styles = StyleSheet.create({
   matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   matchChipTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchChipDate: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
-  scoreboard: { minHeight: 106, borderWidth: 1, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  scoreboardClock: { alignItems: 'center', minWidth: 68 },
-  matchClock: { fontSize: 25, lineHeight: 30, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  matchStatus: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8, marginTop: 3 },
-  scoreboardScore: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  scoreTeam: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  scoreTeamRight: { flexDirection: 'row-reverse' },
-  scoreTeamName: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  scoreNumber: { fontSize: 30, lineHeight: 36, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  scoreDivider: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
+  scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
+  scoreboardClock: { alignItems: 'center', gap: 1 },
+  matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  matchStatus: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8 },
+  scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
+  scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
+  scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
+  scorePeriodText: { fontSize: 11, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.3, textAlign: 'center' },
+  scoreDivider: { fontSize: 15, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   foulCategoryList: { gap: 8 },
   foulCategorySection: { gap: 6 },
@@ -1730,6 +1797,10 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   fieldRow: { flexDirection: 'row', gap: 10 },
   fieldColumn: { flex: 1, gap: 7 },
+  periodSetting: { gap: 6, marginTop: 2 },
+  periodOptions: { flexDirection: 'row', gap: 8 },
+  periodOption: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  periodOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   eventCountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   eventCountLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },

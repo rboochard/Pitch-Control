@@ -45,6 +45,7 @@ import {
   getMatchOnField,
   getMatchStartingLineup,
   getNextGameNumber,
+  isMatchInProgress,
   normalizeActiveMatchId,
   normalizeGameDayMatches,
   pauseMatchClock as pauseGameClock,
@@ -1285,7 +1286,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1293,6 +1294,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? {
             ...match,
             ...patch,
+            periodFormat: match.status === 'scheduled' && patch.periodFormat
+              ? patch.periodFormat
+              : match.periodFormat,
             opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
             absentPlayerIds: patch.absentPlayerIds ? [...patch.absentPlayerIds] : match.absentPlayerIds,
           }
@@ -1325,7 +1329,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const plan = match?.lineupPlans?.find((entry) => entry.id === planId);
     if (!match || !plan) return 'Could not find this lineup plan.';
     if (plan.appliedAt) return 'This lineup plan was already applied.';
-    if (!['first-half', 'halftime', 'second-half'].includes(match.status) || plan.timing === 'start') return 'Start the match before applying a lineup change.';
+    if (!isMatchInProgress(match.status) || plan.timing === 'start') return 'Start the match before applying a lineup change.';
     const error = validateMatchLineup(plan, match, data.players);
     if (error) return error;
     const now = new Date();
@@ -1396,7 +1400,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const off = data.players.find((item) => item.id === playerOffId);
     const on = data.players.find((item) => item.id === playerOnId);
     if (!match || !off || !on) return 'Choose players from this roster.';
-    if (!['first-half', 'halftime', 'second-half'].includes(match.status)) {
+    if (!isMatchInProgress(match.status)) {
       return 'Substitutions can only be recorded during a match.';
     }
     if (playerOffId === playerOnId) return 'Choose two different players.';
@@ -1431,7 +1435,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
   ) => {
     const match = data.matches.find((item) => item.id === matchId);
-    if (!match || !['first-half', 'halftime', 'second-half'].includes(match.status)) return null;
+    if (!match || !isMatchInProgress(match.status)) return null;
     const now = new Date(recordedAt);
     if (!Number.isFinite(now.getTime())) return null;
     const seconds = getMatchElapsedSeconds(match, now.getTime());

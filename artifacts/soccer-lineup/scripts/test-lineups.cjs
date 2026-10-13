@@ -41,8 +41,11 @@ const {
   getMatchElapsedSeconds,
   getMatchOnField,
   getMatchPlayerMinutes,
+  getMatchPeriodLabel,
   getMatchStartingLineup,
   getNextGameNumber,
+  isMatchClockPeriod,
+  isMatchInProgress,
   normalizeGameDayMatches,
   normalizeActiveMatchId,
   pauseMatchClock,
@@ -797,6 +800,42 @@ assert.equal(getMatchElapsedSeconds(fullTime, new Date('2026-10-10T14:00:00.000Z
   'the clock stays stopped after full time');
 assert.equal(transitionMatchStatus(fullTime, 'second-half', new Date('2026-10-10T14:00:00.000Z')), fullTime,
   'out-of-order clock transitions are ignored');
+
+const quarterMatch = { ...createGameDayMatch(new Date('2026-10-10T12:00:00.000Z')), id: 'quarters', periodFormat: 'quarters' };
+assert.equal(createGameDayMatch(new Date('2026-10-10T12:00:00.000Z')).periodFormat, 'halves', 'new matches default to halves');
+assert.equal(getMatchPeriodLabel(quarterMatch), '4 QUARTERS');
+const firstQuarter = startMatchClock(quarterMatch, [], new Date('2026-10-10T12:00:00.000Z'));
+assert.equal(firstQuarter.status, 'first-quarter');
+assert.equal(getMatchPeriodLabel(firstQuarter), '1ST QTR');
+assert.equal(isMatchClockPeriod(firstQuarter.status), true);
+assert.equal(isMatchInProgress(firstQuarter.status), true);
+const firstQuarterBreak = transitionMatchStatus(firstQuarter, 'quarter-break', new Date('2026-10-10T12:15:00.000Z'));
+assert.equal(firstQuarterBreak.elapsedSeconds, 900);
+assert.equal(firstQuarterBreak.clockStartedAt, null);
+assert.equal(getMatchPeriodLabel(firstQuarterBreak), 'Q1 BREAK');
+assert.equal(resumeMatchClock(firstQuarterBreak), firstQuarterBreak, 'the clock stays stopped between quarters');
+const secondQuarter = transitionMatchStatus(firstQuarterBreak, 'second-quarter', new Date('2026-10-10T12:18:00.000Z'));
+const quarterHalfTime = transitionMatchStatus(secondQuarter, 'halftime', new Date('2026-10-10T12:33:00.000Z'));
+assert.equal(quarterHalfTime.elapsedSeconds, 1800);
+assert.equal(getMatchPeriodLabel(quarterHalfTime), 'HALF TIME');
+const thirdQuarter = transitionMatchStatus(quarterHalfTime, 'third-quarter', new Date('2026-10-10T12:45:00.000Z'));
+const thirdQuarterBreak = transitionMatchStatus(thirdQuarter, 'three-quarter-break', new Date('2026-10-10T13:00:00.000Z'));
+const fourthQuarter = transitionMatchStatus(thirdQuarterBreak, 'fourth-quarter', new Date('2026-10-10T13:05:00.000Z'));
+const quarterFinal = transitionMatchStatus(fourthQuarter, 'ended', new Date('2026-10-10T13:20:00.000Z'));
+assert.equal(quarterFinal.status, 'ended');
+assert.equal(quarterFinal.elapsedSeconds, 3600);
+assert.equal(quarterFinal.clockStartedAt, null);
+assert.equal(isMatchInProgress('three-quarter-break'), true);
+assert.equal(isMatchClockPeriod('quarter-break'), false);
+const importedQuarterMatch = normalizeGameDayMatches([{
+  ...quarterMatch,
+  status: 'third-quarter',
+  elapsedSeconds: 2400,
+  clockStartedAt: '2026-10-10T13:00:00.000Z',
+}])[0];
+assert.equal(importedQuarterMatch.periodFormat, 'quarters');
+assert.equal(importedQuarterMatch.status, 'third-quarter');
+assert.equal(normalizeGameDayMatches([{ ...quarterMatch, id: 'legacy-format', periodFormat: 'unknown' }])[0].periodFormat, 'halves');
 
 const minutesMatch = {
   ...fullTime,

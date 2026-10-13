@@ -44,7 +44,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
   const label = (plan: MatchLineupPlan) => plan.timing === 'start' ? 'Starting lineup'
     : plan.timing === 'halftime' ? 'Halftime' : `${plan.minute}′`;
   const due = (plan: MatchLineupPlan) => !plan.appliedAt && (plan.timing === 'minute'
-    ? seconds >= plan.minute * 60 : plan.timing === 'halftime' && ['halftime', 'second-half'].includes(match.status));
+    ? seconds >= plan.minute * 60 : plan.timing === 'halftime' && ['halftime', 'second-half', 'third-quarter', 'three-quarter-break', 'fourth-quarter'].includes(match.status));
   return (
     <View style={[styles.wrapper, { borderColor: colors.border }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
