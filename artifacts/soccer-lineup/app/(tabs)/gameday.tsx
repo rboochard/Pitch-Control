@@ -1022,7 +1022,7 @@ export default function GameDayScreen() {
                   <View style={styles.flex}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match stats</Text>
                     <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
-                      {activeTeamName} {homeScore}–{awayScore} {activeMatch.opponentName.trim() || 'Opponent'} · {activeMatch.goals.length} goals
+                      {activeTeamName} {homeScore}–{awayScore} {activeMatch!.opponentName.trim() || 'Opponent'} · {activeMatch!.goals.length} goals
                     </Text>
                   </View>
                   <Feather name={matchStatsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
@@ -1034,10 +1034,10 @@ export default function GameDayScreen() {
                   <View style={styles.flex}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>Goals scored</Text>
                     <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                      {activeTeamName} · {activeMatch.opponentName.trim() || 'Opponent'}
+                      {activeTeamName} · {activeMatch!.opponentName.trim() || 'Opponent'}
                     </Text>
                   </View>
-                  <Text style={[styles.goalCount, { color: colors.primary }]}>{activeMatch.goals.length}</Text>
+                  <Text style={[styles.goalCount, { color: colors.primary }]}>{activeMatch!.goals.length}</Text>
                 </View>
                 <Text style={[styles.statsNote, { color: colors.mutedForeground }]}>
                   Goals and tracked events for your team.
@@ -1099,24 +1099,24 @@ export default function GameDayScreen() {
                   <View style={styles.flex}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>Lineup & substitutions</Text>
                     <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                      {activeMatch.status === 'scheduled'
+                      {activeMatch!.status === 'scheduled'
                         ? 'Absences and starting lineup'
-                        : `${onField.length} on field · ${activeMatch.substitutions.length} substitutions · ${currentMinute} min`}
+                        : `${onField.length} on field · ${activeMatch!.substitutions.length} substitutions · ${currentMinute} min`}
                     </Text>
                   </View>
                   <Feather name={lineupSectionExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                 </Pressable>
                 {lineupSectionExpanded ? (
-                  <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
+                  <MatchLineupPlanner key={activeMatch!.id} match={activeMatch!} seconds={matchSeconds} openRequest={planOpenRequest} />
                 ) : null}
                 {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
                 {lineupSectionExpanded ? (
-                  activeMatch.status === 'scheduled' ? (
+                  activeMatch!.status === 'scheduled' ? (
                     <>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
                       <View style={styles.rosterChips}>
                         {players.map((player) => {
-                          const absent = activeMatch.absentPlayerIds.includes(player.id);
+                          const absent = activeMatch!.absentPlayerIds.includes(player.id);
                           const name = player.nickname || player.firstName || player.lastName || 'Player';
                           return (
                             <Pressable
@@ -1125,8 +1125,8 @@ export default function GameDayScreen() {
                               accessibilityState={{ selected: absent }}
                               onPress={() => updateCurrentMatch({
                                 absentPlayerIds: absent
-                                  ? activeMatch.absentPlayerIds.filter((id) => id !== player.id)
-                                  : [...activeMatch.absentPlayerIds, player.id],
+                                  ? activeMatch!.absentPlayerIds.filter((id) => id !== player.id)
+                                  : [...activeMatch!.absentPlayerIds, player.id],
                               })}
                               style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
                             >
@@ -1148,7 +1148,7 @@ export default function GameDayScreen() {
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => setLineupIssue(startMatch(activeMatch.id))}
+                        onPress={() => setLineupIssue(startMatch(activeMatch!.id))}
                         style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
                         testID="gameday-start-game"
                       >
@@ -1161,23 +1161,23 @@ export default function GameDayScreen() {
                       <View style={styles.actionButtons}>
                         {periodAction ? (
                           <Pressable
-                            onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
+                            onPress={() => setMatchStatus(activeMatch!.id, periodAction!.status)}
                             style={[
                               styles.actionButton,
                               {
-                                backgroundColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.secondary,
-                                borderColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.border,
+                                backgroundColor: isMatchClockPeriod(periodAction!.status) ? colors.primary : colors.secondary,
+                                borderColor: isMatchClockPeriod(periodAction!.status) ? colors.primary : colors.border,
                               },
                             ]}
                             testID="gameday-next-period"
                           >
-                            {isMatchClockPeriod(periodAction.status) ? (
+                            {isMatchClockPeriod(periodAction!.status) ? (
                               <Feather name="play" size={15} color={colors.primaryForeground} />
                             ) : null}
                             <Text style={[
                               styles.actionButtonText,
-                              { color: isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground },
-                            ]}>{periodAction.label}</Text>
+                              { color: isMatchClockPeriod(periodAction!.status) ? colors.primaryForeground : colors.foreground },
+                            ]}>{periodAction!.label}</Text>
                           </Pressable>
                         ) : null}
                       </View>
@@ -1187,7 +1187,7 @@ export default function GameDayScreen() {
                           {entry.playerName} · {entry.positionCode} · {playerMinutes.get(entry.playerId) ?? 0} min
                         </Text>
                       ))}
-                      {activeMatch.status !== 'ended' ? (
+                      {activeMatch!.status !== 'ended' ? (
                         <>
                           <Pressable
                             accessibilityRole="button"

@@ -20,3 +20,9 @@ Live match substitutions can be staged as several field-to-bench swaps before on
 **Why:** The user wants to select players from the formation, prepare multiple substitutions together, or apply a saved lineup without changing its reusable team version.
 
 **How to apply:** Validate the whole batch against the evolving on-field group, record each swap at the same match time in order, and preserve the current match’s independent lineup history and minutes.
+
+Keep Game Day focused on the event log and the Substitution action; put the clock, period controls, lineup plans/history, and player-minute totals in Stats → Match.
+
+**Why:** The user wants the event buttons easy to reach and does not find a separate Lineup & substitutions panel useful.
+
+**How to apply:** Do not discard match snapshots or planned-lineup data when simplifying Game Day. Move their controls and reporting to the Match stats view.
