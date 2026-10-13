@@ -4,23 +4,23 @@ import { getMatchLineupHistory, matchLineupMinutes, normalizeLineupChanges, norm
   type MatchLineupPlan, type MatchLineupChange } from './matchLineups';
 
 export const GOAL_TYPE_OPTIONS = [
-  { id: 'open-play', label: 'Open play' },
-  { id: 'penalty', label: 'Penalty' },
-  { id: 'free-kick', label: 'Free kick' },
   { id: 'corner', label: 'Corner' },
+  { id: 'free-kick', label: 'Free kick' },
   { id: 'header', label: 'Header' },
+  { id: 'open-play', label: 'Open play' },
   { id: 'other', label: 'Other' },
+  { id: 'penalty', label: 'Penalty' },
 ] as const;
 
 export type GoalType = (typeof GOAL_TYPE_OPTIONS)[number]['id'];
 
 export const ASSIST_TYPE_OPTIONS = [
-  { id: 'open-play', label: 'Open play' },
   { id: 'corner', label: 'Corner' },
   { id: 'free-kick', label: 'Free kick' },
-  { id: 'throw-in', label: 'Throw-in' },
-  { id: 'penalty', label: 'Penalty' },
+  { id: 'open-play', label: 'Open play' },
   { id: 'other', label: 'Other' },
+  { id: 'penalty', label: 'Penalty' },
+  { id: 'throw-in', label: 'Throw-in' },
 ] as const;
 
 export type AssistType = (typeof ASSIST_TYPE_OPTIONS)[number]['id'];

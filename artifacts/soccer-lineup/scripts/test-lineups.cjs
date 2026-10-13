@@ -37,6 +37,8 @@ const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
   createGameDayMatch,
+  GOAL_TYPE_OPTIONS,
+  ASSIST_TYPE_OPTIONS,
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
   getMatchOnField,
@@ -54,6 +56,16 @@ const {
   startMatchClock,
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
+assert.equal(
+  GOAL_TYPE_OPTIONS.map(({ label }) => label).join('|'),
+  [...GOAL_TYPE_OPTIONS].map(({ label }) => label).sort((a, b) => a.localeCompare(b)).join('|'),
+  'goal types are alphabetized',
+);
+assert.equal(
+  ASSIST_TYPE_OPTIONS.map(({ label }) => label).join('|'),
+  [...ASSIST_TYPE_OPTIONS].map(({ label }) => label).sort((a, b) => a.localeCompare(b)).join('|'),
+  'assist types are alphabetized',
+);
 const { formatIsoDate, parseDisplayDate, normalizeDateFormat } = loadTypeScript('data/dateFormat.ts');
 const { normalizeEventPlayerView } = loadTypeScript('data/eventPlayerView.ts');
 const {
