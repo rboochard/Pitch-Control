@@ -15,7 +15,7 @@ import { useSquad } from '@/store/SquadContext';
 export default function TeamsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { ready } = useSquad();
+  const { ready, savedTeams } = useSquad();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
 
@@ -33,12 +33,7 @@ export default function TeamsScreen() {
     >
       <ScreenHeader
         title="Teams"
-        subtitle={
-          <View style={styles.headerSubtitle}>
-            <TeamContextSwitcher />
-             <Text style={{ color: colors.mutedForeground }}>Teams and seasons</Text>
-          </View>
-        }
+        subtitle={savedTeams.length > 0 ? <TeamContextSwitcher /> : undefined}
         rightAction={
           <View style={styles.headerActions}>
             <Pressable
@@ -76,7 +71,6 @@ export default function TeamsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 14 },
-  headerSubtitle: { alignItems: 'flex-start', gap: 6 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   addButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, height: 41, borderRadius: 12 },
   addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },

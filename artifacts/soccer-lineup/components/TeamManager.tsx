@@ -103,11 +103,11 @@ export function TeamManager({
         <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.row} testID="team-manager-toggle">
           <Feather name="folder" size={18} color={colors.primary} />
           <View style={styles.copy}>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              {activeRoster ? rosterHeading(activeRoster.id) : 'Your teams'}
-            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>Your teams</Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              {activeRoster ? `${activeRoster.name} · Changes save automatically` : 'Use Add team above to get started'} · {savedTeams.length} rosters
+              {activeRoster
+                ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Changes save automatically`
+                : `Use Add team above to get started · ${savedTeams.length} ${savedTeams.length === 1 ? 'roster' : 'rosters'}`}
             </Text>
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
@@ -131,30 +131,39 @@ export function TeamManager({
               ) : null}
             </View>
             <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
-              {savedTeams.map((roster) => (
-                <View key={roster.id} style={[styles.teamRow, { borderTopColor: colors.border }]}>
-                  <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${roster.id}`}
-                    onPress={() => {
-                      if (!activeTeamId && players.length > 0) {
-                         confirm('Switch season rosters?', 'Your current unsaved roster will be replaced. Save it as a team first if you want to keep it.', () => selectTeam(roster.id));
-                      } else {
-                         selectTeam(roster.id);
-                      }
-                    }}>
-                    <Text style={[styles.title, { color: roster.id === activeTeamId ? colors.primary : colors.foreground }]}>
-                      {rosterHeading(roster.id)}{roster.id === activeTeamId ? ' · Open' : ''}
-                    </Text>
-                    <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                      {roster.name} · {roster.players.length} players · {formationDisplayName(roster.formationId)} · {roster.ageGroup ?? 'Default'}
-                    </Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${roster.name}`}
-                    style={styles.icon} testID={`delete-team-${roster.id}`}
-                    onPress={() => confirm('Delete season roster?', `${rosterHeading(roster.id)} and its matches will be removed. Other rosters will not be changed.`, () => deleteTeam(roster.id))}>
-                    <Feather name="trash-2" size={16} color={colors.destructive} />
-                  </Pressable>
-                </View>
-              ))}
+              {savedTeams.map((roster) => {
+                const selected = roster.id === activeTeamId;
+                return (
+                  <View key={roster.id} style={[
+                    compactCardStyle(styles.teamRow),
+                    {
+                      backgroundColor: selected ? colors.primarySoft : colors.background,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}>
+                    <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${roster.id}`}
+                      onPress={() => {
+                        if (!activeTeamId && players.length > 0) {
+                          confirm('Switch season rosters?', 'Your current unsaved roster will be replaced. Save it as a team first if you want to keep it.', () => selectTeam(roster.id));
+                        } else {
+                          selectTeam(roster.id);
+                        }
+                      }}>
+                      <Text style={[styles.title, { color: selected ? colors.primary : colors.foreground }]}>
+                        {rosterHeading(roster.id)}{selected ? ' · Selected' : ''}
+                      </Text>
+                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                        {roster.name} · {roster.players.length} players · {formationDisplayName(roster.formationId)} · {roster.ageGroup ?? 'Default'}
+                      </Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${roster.name}`}
+                      style={styles.icon} testID={`delete-team-${roster.id}`}
+                      onPress={() => confirm('Delete season roster?', `${rosterHeading(roster.id)} and its matches will be removed. Other rosters will not be changed.`, () => deleteTeam(roster.id))}>
+                      <Feather name="trash-2" size={16} color={colors.destructive} />
+                    </Pressable>
+                  </View>
+                );
+              })}
             </ScrollView>
           </View>
         ) : null}
@@ -251,13 +260,13 @@ export function TeamManager({
 }
 
 const styles = StyleSheet.create({
-  manager: { gap: 10 },
+  manager: { gap: 14 },
   card: { borderWidth: 1, borderRadius: 15, padding: 13, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
-  details: { gap: 10 },
+  details: { gap: 12 },
   ageCard: { borderWidth: 1, borderRadius: 12, padding: 11, gap: 9 },
   ageHeading: { gap: 2 },
   ageOptions: { flexDirection: 'row', gap: 7, paddingRight: 4 },
@@ -266,6 +275,6 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', gap: 8 },
   editRoster: { minWidth: 68, minHeight: 42, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   editRosterText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  teamRow: { borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 7 },
+  teamRow: { minHeight: 58, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });
