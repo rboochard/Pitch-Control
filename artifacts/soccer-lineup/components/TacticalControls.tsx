@@ -79,7 +79,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
               style={styles.disclosure}>
               <Text style={[styles.disclosureLabel, { color: colors.foreground }]}>{group.title}</Text>
               <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>{group.summary}</Text>
-              <Text style={[styles.expandSymbol, { color: colors.mutedForeground }]}>{sections[group.id] ? '−' : '+'}</Text>
+              <Feather name={sections[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={`Help with ${group.title.toLowerCase()}`}
               testID={`lineup-adjust-help-${group.id}`} onPress={() => setHelp(group.id)}
@@ -181,7 +181,6 @@ const styles = StyleSheet.create({
   disclosure: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  expandSymbol: { minWidth: 20, textAlign: 'center', fontSize: 18, fontWeight: TEXT_WEIGHT.bold },
   menuChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   menuChip: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 11 },
   menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

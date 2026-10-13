@@ -37,7 +37,7 @@ Offer field appearance inside Lineup Display, including a translucent theme tint
 
 **How to apply:** Keep edit, offensive, defensive, and full-screen pitch appearance consistent. Update label and marking contrast with the selected field surface without making player markers translucent.
 
-Use Formation as the reference workflow for the lineup's Formation, Adjust, and Display menus: short toolbar labels, bordered plus/minus disclosure rows, independently expandable sections, and compact text-only choice chips. Keep explanations behind tappable info icons.
+Use the same small up/down chevron as other menus on expandable rows in Formation, Adjust, and Display. Keep short toolbar labels, bordered disclosure rows, independently expandable sections, and compact text-only choice chips. Keep explanations behind tappable info icons.
 
 **Why:** The user repeatedly said matching buttons alone still left different workflows. They explicitly prefer the Formation subtab and asked for the other two menus to work like it, with less text in Adjust.
 

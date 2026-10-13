@@ -40,7 +40,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       style={styles.sectionHeader}>
       <Text style={[styles.label, { color: colors.foreground }]}>{title}</Text>
       <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{value}</Text>
-      <Text style={[styles.expandSymbol, { color: colors.mutedForeground }]}>{sections[id] ? '−' : '+'}</Text>
+      <Feather name={sections[id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
     </Pressable>
     <Pressable onPress={() => setHelp(id)} accessibilityRole="button"
       accessibilityLabel={`Help with ${title.toLowerCase()}`} testID={`lineup-display-help-${id}`}
@@ -131,7 +131,6 @@ const styles = StyleSheet.create({
   sectionRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
   sectionHeader: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  expandSymbol: { minWidth: 20, textAlign: 'center', fontSize: 18, fontWeight: TEXT_WEIGHT.bold },
   options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   option: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 11 },
   optionLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
