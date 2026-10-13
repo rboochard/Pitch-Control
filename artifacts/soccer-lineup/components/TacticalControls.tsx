@@ -6,6 +6,7 @@ import { FormationSelector } from '@/components/FormationSelector';
 import { FORMATIONS } from '@/data/squad';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -19,6 +20,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   onEdit?: (phase?: 'attack' | 'defense') => void;
 }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const squad = useSquad();
   const formation = model ? FORMATIONS.find((item) => item.id === model.formationId) ?? squad.formation : squad.formation;
   const tactics = model?.tactics ?? squad.tactics;
@@ -68,7 +70,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         ] },
     ] as const;
     const activeHelp = groups.find((group) => group.id === help);
-    return <View style={[styles.card, styles.embeddedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    return <View style={[compactCardStyle([styles.card, styles.embeddedCard]), { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Text style={[styles.title, { color: colors.foreground }]}>Adjust</Text>
       <View style={styles.menuSections}>
         {groups.map((group) => <React.Fragment key={group.id}>
@@ -118,7 +120,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
       </Modal>
     </View>;
   }
-  return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+  return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} testID="tactical-controls-toggle" style={styles.row}>
       <View style={{ flex: 1 }}>
         <Text style={[styles.title, { color: colors.foreground }]}>Tactical mode</Text>

@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions } from '@/data/recommendations';
 import type { Player } from '@/data/squad';
@@ -32,6 +33,7 @@ const formationReasons: Record<string, string> = {
 
 export default function SuggestionsScreen() {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { view, from } = useLocalSearchParams<{ view?: string; from?: string }>();
@@ -88,7 +90,7 @@ export default function SuggestionsScreen() {
         subtitle={<TeamContextSwitcher />}
         rightAction={<SettingsShortcut />}
       />
-      <View style={[styles.note, card]}>
+      <View style={[compactCardStyle(styles.note), card]}>
         <Feather name="info" color={colors.primary} size={18} />
         <Text style={[styles.noteText, muted]}>Role fit uses the selected analysis formation and tactics. Formation rankings evaluate every shape using those tactics. Scores are coaching heuristics—not probabilities. Analysis never replaces your working or saved lineups.</Text>
       </View>
@@ -125,7 +127,7 @@ export default function SuggestionsScreen() {
       </View>
 
       {!includeRatings && activeSection !== 'analysis' ? (
-        <View style={[styles.card, card]} testID="ratings-disabled-suggestion">
+        <View style={[compactCardStyle(styles.card), card]} testID="ratings-disabled-suggestion">
           <Text style={[styles.cardTitle, text]}>Player ratings are off for this team</Text>
           <Text style={[styles.copy, muted]}>
             Player-fit and formation rankings need attribute ratings. You can still set the lineup manually and use the analysis section for tactics.
@@ -142,7 +144,7 @@ export default function SuggestionsScreen() {
           <Text style={[styles.heading, text]}>Formation fit</Text>
           <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
           {formations.length === 0 ? (
-            <View style={[styles.card, card]}>
+            <View style={[compactCardStyle(styles.card), card]}>
               <Text style={[styles.cardTitle, text]}>More ratings needed</Text>
               <Text style={[styles.copy, muted]}>Add players and rate at least three relevant skills per role in Roster. Unknown ratings stay unknown.</Text>
             </View>
@@ -150,7 +152,7 @@ export default function SuggestionsScreen() {
             const open = expanded === suggestion.formation.id;
             const missing = suggestion.placements.filter((placement) => !placement.player);
             return (
-              <View key={suggestion.formation.id} style={[styles.card, card]}>
+              <View key={suggestion.formation.id} style={[compactCardStyle(styles.card), card]}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`View ${suggestion.formation.name} suggested placements`}
                   accessibilityState={{ expanded: open }} onPress={() => setExpanded(open ? null : suggestion.formation.id)}
                   testID={`formation-suggestion-${suggestion.formation.id}`} style={styles.row}>
@@ -187,7 +189,7 @@ export default function SuggestionsScreen() {
           <Text style={[styles.copy, muted]}>Top three role types used in this formation. Preferred foot adjusts left/right fit; no selection stays neutral. Tap a score for the full breakdown.</Text>
           {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
           {positionSuggestions.map(({ player, fits }) => (
-            <View key={player.id} style={[styles.card, card]} testID={`player-suggestions-${player.id}`}>
+            <View key={player.id} style={[compactCardStyle(styles.card), card]} testID={`player-suggestions-${player.id}`}>
               <Text style={[styles.cardTitle, text]}>{player.jerseyNumber ? `#${player.jerseyNumber} · ` : ''}{nameOf(player)}</Text>
               {!fits.length && <Text style={[styles.copy, muted]}>Not enough relevant ratings yet. Rate at least three key skills for a role.</Text>}
               {fits.map((fit) => <View key={fit.code} style={[styles.fit, { borderColor: colors.border }]}>

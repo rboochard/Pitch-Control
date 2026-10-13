@@ -387,6 +387,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
       if (name === 'react-native') return { View: 'View', Modal: 'Modal', StyleSheet: { create: (styles) => styles } };
       if (name === '@expo/vector-icons') return { Feather: 'Icon' };
       if (name === '@/components/AppControls') return { AppPressable: 'Button', AppText: 'Text' };
+      if (name === '@/hooks/useCompactCardStyle') return { useCompactCardStyle: () => (style) => style };
       if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
       if (name === '@/store/SquadContext') return { useSquad: () => ({
         lineupDisplay: display, setLineupDisplay: (next) => { display = next; }, kit: { outfield: '#963b3b' },

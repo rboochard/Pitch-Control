@@ -4,6 +4,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
@@ -20,6 +21,7 @@ const HELP = {
 };
 export function LineupDisplayControls({ initiallyOpen = false, embedded = false }: { initiallyOpen?: boolean; embedded?: boolean }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const { lineupDisplay, setLineupDisplay } = useSquad();
   const [open, setOpen] = useState(initiallyOpen);
   const [sections, setSections] = useState({ labels: false, shape: false, field: false });
@@ -61,7 +63,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       <Text style={[styles.optionLabel, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
     </Pressable>
   );
-  return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+  return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     {embedded ? <Text style={[styles.panelTitle, { color: colors.foreground }]}>Display</Text> : <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
       aria-expanded={open} testID="lineup-display-toggle" style={styles.header}>
       <Feather name="eye" size={18} color={colors.primary} />

@@ -12,6 +12,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerStatValues } from '@/data/playerStats';
 import { formatIsoDate } from '@/data/dateFormat';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 
 const METRICS: { key: keyof PlayerStatValues; label: string }[] = [
@@ -26,6 +27,7 @@ const METRICS: { key: keyof PlayerStatValues; label: string }[] = [
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ seasonId?: string; identityId?: string }>();
@@ -151,7 +153,7 @@ export default function PlayerStatsScreen() {
 
         {validSeasons.length ? (
           <>
-            <View style={[styles.seasonCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.seasonHeading}>
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Season</Text>
                 {season ? (
@@ -232,7 +234,7 @@ export default function PlayerStatsScreen() {
 
                 {selectedPlayer ? (
                   <>
-                    <View style={[styles.playerCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <View style={[compactCardStyle(styles.playerCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                       <View style={styles.playerCardHeader}>
                         <View style={styles.flex}>
                           <Text style={[styles.playerName, { color: colors.foreground }]}>{selectedPlayer.playerName}</Text>
@@ -300,7 +302,7 @@ export default function PlayerStatsScreen() {
                     </Text>
                   </>
                 ) : (
-                  <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No players in this season yet</Text>
                     <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
                       Add players to a roster linked to this season to see their stats.
@@ -309,7 +311,7 @@ export default function PlayerStatsScreen() {
                 )}
               </>
             ) : (
-              <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Feather name="users" size={24} color={colors.primary} />
                 <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No rosters for this season</Text>
                 <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
@@ -319,7 +321,7 @@ export default function PlayerStatsScreen() {
             )}
           </>
         ) : (
-          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Set up a season to see player stats</Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>

@@ -5,11 +5,13 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { lineupMatches } from '@/data/lineups';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 
 export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const squad = useSquad();
   const { savedLineups, activeLineupId, saveLineup, loadLineup, deleteLineup } = squad;
   const active = savedLineups.find((lineup) => lineup.id === activeLineupId);
@@ -50,7 +52,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     } else setNotice(null);
   };
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Manage saved lineups"

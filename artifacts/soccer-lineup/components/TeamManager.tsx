@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -20,6 +21,7 @@ export function TeamManager({
   setRosterModalMode: (mode: 'create' | 'edit' | null) => void;
 }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string }>();
   const {
@@ -97,7 +99,7 @@ export function TeamManager({
   };
   return (
     <View style={styles.manager}>
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.row} testID="team-manager-toggle">
           <Feather name="folder" size={18} color={colors.primary} />
           <View style={styles.copy}>
@@ -157,9 +159,9 @@ export function TeamManager({
           </View>
         ) : null}
       </View>
-      {activeRoster ? <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
+      {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground }]}>Team settings</Text>
-        <View style={[styles.ageCard, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
+        <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
           <View style={styles.ageHeading}>
             <Text style={[styles.title, { color: colors.foreground }]}>Age group scoring</Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
@@ -215,7 +217,7 @@ export function TeamManager({
             </Text>
           ) : null}
         </View>
-        {activeSquad ? <View style={[styles.ageCard, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={styles.copy}>
               <Text style={[styles.title, { color: colors.foreground }]}>Include player ratings</Text>

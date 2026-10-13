@@ -327,7 +327,7 @@ export default function SettingsScreen() {
         />
         <PreferenceOptions
           title="Button size"
-          description="Reduce or add space around button labels and input fields without changing text."
+          description="Adjust spacing in buttons, fields, and content cards without changing text size."
           selected={buttonSpacing}
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}
@@ -343,7 +343,7 @@ export default function SettingsScreen() {
         />
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
-            Preview · {textSizeLabel} text · {buttonSpacingLabel} buttons
+            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing
           </Text>
           <Pressable
             accessibilityRole="button"

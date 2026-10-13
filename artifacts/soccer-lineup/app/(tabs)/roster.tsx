@@ -20,6 +20,7 @@ import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
@@ -44,6 +45,7 @@ function getDisplayName(player: Player) {
 
 export default function RosterScreen() {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{ addPlayer?: string }>();
@@ -459,7 +461,7 @@ export default function RosterScreen() {
         ) : players.length === 0 ? (
           <View
             style={[
-              styles.emptyCard,
+                compactCardStyle(styles.emptyCard),
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
@@ -571,6 +573,7 @@ function PlayerCard({
   onShowStats?: () => void;
 }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const [expanded, setExpanded] = useState(false);
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
@@ -595,7 +598,7 @@ function PlayerCard({
   return (
     <View
       style={[
-        styles.playerCard,
+        compactCardStyle(styles.playerCard),
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
       testID={`player-card-container-${player.id}`}

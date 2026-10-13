@@ -36,6 +36,7 @@ import {
   type RestartType,
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { getRestartRule } from '@/data/restartRules';
 import { useSquad } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
@@ -71,6 +72,7 @@ function confirmAction(title: string, message: string, action: () => void): void
 
 export default function GameDayScreen() {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const {
     players,
@@ -382,7 +384,7 @@ export default function GameDayScreen() {
   const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
   const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
   const eventLogSection = activeMatch ? (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: eventLogExpanded }}
@@ -574,7 +576,7 @@ export default function GameDayScreen() {
             <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
           </Pressable>
         ) : (
-          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
             <Text style={[styles.cardTitle, { color: colors.foreground }]}>No matches saved</Text>
             <Text style={[styles.body, { color: colors.mutedForeground }]}>
@@ -641,7 +643,7 @@ export default function GameDayScreen() {
               </View>
             ) : null}
 
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
               {[
                 { side: 'us' as const, label: activeTeamName },
@@ -725,7 +727,7 @@ export default function GameDayScreen() {
             {eventLogSection}
 
             <>
-                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: matchDetailsExpanded }}
@@ -819,7 +821,7 @@ export default function GameDayScreen() {
                 </View>
 
                 {matchDetailsExpanded ? <>
-                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: formationExpanded }}
@@ -869,7 +871,7 @@ export default function GameDayScreen() {
                   ) : null}
                 </View>
 
-                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent roster</Text>
                   <Text style={[styles.body, { color: colors.mutedForeground }]}>
                     Optional. Add names or jersey numbers for match notes.
@@ -927,7 +929,7 @@ export default function GameDayScreen() {
                   <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
                 </Pressable>
                 </> : null}
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: matchStatsExpanded }}
@@ -945,7 +947,7 @@ export default function GameDayScreen() {
                 </Pressable>
                 {matchStatsExpanded ? (
                   <>
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.statsHeader}>
                   <View style={styles.flex}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>Goals scored</Text>
@@ -1002,7 +1004,7 @@ export default function GameDayScreen() {
               </View>
                   </>) : null}
               </View>
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: lineupSectionExpanded }}
