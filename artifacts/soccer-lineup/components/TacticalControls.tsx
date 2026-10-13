@@ -10,6 +10,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
 export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
   showFormation?: boolean;
@@ -73,7 +74,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     return <View style={[compactCardStyle([styles.card, styles.embeddedCard]), { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.menuSections}>
         {groups.map((group) => <React.Fragment key={group.id}>
-          <View style={[styles.disclosureRow, { borderColor: colors.border }]}>
+          <View style={[styles.disclosureRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: sections[group.id] }}
               aria-expanded={sections[group.id]} testID={`lineup-adjust-section-${group.id}`}
               onPress={() => setSections({ ...sections, [group.id]: !sections[group.id] })}
@@ -88,16 +89,19 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
               <Feather name="info" size={17} color={colors.mutedForeground} />
             </Pressable>
           </View>
-          {sections[group.id] && <View style={styles.menuChoices}>{group.choices.map((choice) =>
-            <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
-              aria-pressed={choice.selected} testID={choice.id} onPress={choice.select}
-              style={[styles.menuChip, {
-                backgroundColor: choice.selected ? colors.primary : colors.secondary,
-                borderColor: choice.selected ? colors.primary : colors.border,
-              }]}>
-              <Text style={[styles.menuChipText, { color: choice.selected ? colors.primaryForeground : colors.foreground }]}>{choice.label}</Text>
-            </Pressable>,
-          )}</View>}
+          {sections[group.id] && <View style={styles.menuChoices}>{group.choices.map((choice) => {
+            const palette = submenuChoicePalette(colors, choice.selected);
+            return (
+              <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
+                aria-pressed={choice.selected} testID={choice.id} onPress={choice.select}
+                style={[styles.menuChip, {
+                  backgroundColor: palette.backgroundColor,
+                  borderColor: palette.borderColor,
+                }]}>
+                <Text style={[styles.menuChipText, { color: palette.textColor }]}>{choice.label}</Text>
+              </Pressable>
+            );
+          })}</View>}
         </React.Fragment>)}
       </View>
       <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
@@ -133,14 +137,15 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         <Text style={[styles.groupTitle, { color: colors.foreground }]}>In possession · attacking shape</Text>
         <View style={styles.wrap}>{ATTACK_STYLES.map((style) => {
           const selected = phases.attack === style.id;
+          const palette = submenuChoicePalette(colors, selected);
           return <Pressable key={style.id} accessibilityRole="button"
             accessibilityState={{ selected }} aria-pressed={selected}
             accessibilityLabel={`Attacking style: ${style.label}`}
             onPress={() => setPhases({ ...phases, attack: style.id }, 'attack')}
             testID={`tactic-attack-${style.id}`} style={[
-              styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border },
+              styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
             ]}>
-            <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{style.label}</Text>
+            <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
           </Pressable>;
         })}</View>
       </View>
@@ -148,14 +153,15 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         <Text style={[styles.groupTitle, { color: colors.foreground }]}>Out of possession · defensive shape</Text>
         <View style={styles.wrap}>{DEFENSE_STYLES.map((style) => {
           const selected = phases.defense === style.id;
+          const palette = submenuChoicePalette(colors, selected);
           return <Pressable key={style.id} accessibilityRole="button"
             accessibilityState={{ selected }} aria-pressed={selected}
             accessibilityLabel={`Defensive style: ${style.label}`}
             onPress={() => setPhases({ ...phases, defense: style.id }, 'defense')}
             testID={`tactic-defense-${style.id}`} style={[
-              styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border },
+              styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
             ]}>
-            <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{style.label}</Text>
+            <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
           </Pressable>;
         })}</View>
       </View>
@@ -199,6 +205,6 @@ const styles = StyleSheet.create({
   groupTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
-  chipText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   principle: { flexDirection: 'row', alignItems: 'center', minHeight: 38, gap: 7, marginTop: 2 },
 });

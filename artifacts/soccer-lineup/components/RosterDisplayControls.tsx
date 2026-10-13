@@ -8,6 +8,7 @@ import { CATEGORY_LABELS, type RatingCategory } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
 type DisplayOption =
   | { kind: 'field'; key: 'number' | 'positions' | 'primaryPosition' | 'positionGroup'; label: string; accessibleLabel: string }
@@ -82,7 +83,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={() => setOpenSection((current) => current === section ? null : section)}
-        style={[styles.sectionHeader, { backgroundColor: colors.card, borderColor: colors.border }]}
+        style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
         testID={`roster-display-section-${section}`}
       >
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
@@ -94,6 +95,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
 
   const displayOption = (option: DisplayOption) => {
     const selected = isSelected(rosterDisplay, option);
+    const palette = submenuChoicePalette(colors, selected);
     return (
       <Pressable
         key={`${option.kind}-${option.key}`}
@@ -106,8 +108,8 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
           styles.option,
           option.kind === 'field' ? styles.fieldOption : null,
           {
-            backgroundColor: selected ? colors.secondary : colors.background,
-            borderColor: selected ? colors.primary : colors.border,
+            backgroundColor: palette.backgroundColor,
+            borderColor: palette.borderColor,
           },
         ]}
         testID={`roster-display-${option.kind}-${option.key}`}
@@ -115,9 +117,9 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         <Feather
           name={selected ? 'check-square' : 'square'}
           size={13}
-          color={selected ? colors.primary : colors.mutedForeground}
+          color={selected ? colors.primaryForeground : colors.mutedForeground}
         />
-        <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+        <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
       </Pressable>
     );
   };
@@ -138,6 +140,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
               <View style={styles.ratingColorOptions}>
                 {RATING_COLOR_MODES.map((option) => {
                   const selected = rosterDisplay.attributeColorMode === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
                   return (
                     <Pressable
                       key={option.id}
@@ -149,13 +152,13 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
                       style={[
                         styles.ratingColorOption,
                         {
-                          backgroundColor: selected ? colors.secondary : colors.background,
-                          borderColor: selected ? colors.primary : colors.border,
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
                         },
                       ]}
                       testID={`roster-rating-color-${option.id}`}
                     >
-                      <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+                      <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -164,6 +167,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
               <View style={styles.ratingColorOptions}>
                 {RATING_DISPLAY_MODES.map((option) => {
                   const selected = rosterDisplay.ratingMode === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
                   return (
                     <Pressable
                       key={option.id}
@@ -179,13 +183,13 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
                       style={[
                         styles.ratingColorOption,
                         {
-                          backgroundColor: selected ? colors.secondary : colors.background,
-                          borderColor: selected ? colors.primary : colors.border,
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
                         },
                       ]}
                       testID={`roster-rating-mode-${option.id}`}
                     >
-                      <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
+                      <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -202,30 +206,31 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
             {([
               { id: 'number', label: 'Jersey number' },
               { id: 'primaryPosition', label: 'Primary position' },
-            ] as const).map((option) => (
-              <Pressable
-                key={option.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Put ${option.label.toLowerCase()} in the player box`}
-                accessibilityState={{ selected: rosterDisplay.identityBox === option.id }}
-                aria-pressed={rosterDisplay.identityBox === option.id}
-                onPress={() => setRosterDisplay({
-                  ...rosterDisplay,
-                  identityBox: option.id,
-                  primaryPosition: option.id === 'primaryPosition' ? true : rosterDisplay.primaryPosition,
-                })}
-                style={[
-                  styles.ratingColorOption,
-                  {
-                    backgroundColor: rosterDisplay.identityBox === option.id ? colors.secondary : colors.background,
-                    borderColor: rosterDisplay.identityBox === option.id ? colors.primary : colors.border,
-                  },
-                ]}
-                testID={`roster-identity-box-${option.id}`}
-              >
-                <Text style={[styles.optionText, { color: colors.foreground }]}>{option.label}</Text>
-              </Pressable>
-            ))}
+            ] as const).map((option) => {
+              const selected = rosterDisplay.identityBox === option.id;
+              const palette = submenuChoicePalette(colors, selected);
+              return (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Put ${option.label.toLowerCase()} in the player box`}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  onPress={() => setRosterDisplay({
+                    ...rosterDisplay,
+                    identityBox: option.id,
+                    primaryPosition: option.id === 'primaryPosition' ? true : rosterDisplay.primaryPosition,
+                  })}
+                  style={[
+                    styles.ratingColorOption,
+                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                  ]}
+                  testID={`roster-identity-box-${option.id}`}
+                >
+                  <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
       </View>
@@ -236,7 +241,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
   controls: { paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
-  sectionHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderRadius: 10 },
+  sectionHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 4, borderWidth: 1, borderRadius: 10 },
   sectionTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   ratingSettings: { gap: 5 },
@@ -248,21 +253,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 7,
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
   },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fieldOption: { flexBasis: '47%' },
   option: {
     flexBasis: '31%',
-    minHeight: 36,
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 5,
+    borderRadius: 9,
+    paddingHorizontal: 11,
   },
-  optionText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  optionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

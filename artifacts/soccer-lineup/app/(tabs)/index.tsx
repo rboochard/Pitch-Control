@@ -259,7 +259,7 @@ export default function LineupScreen() {
               >
                 <Feather
                   name={control.icon}
-                  size={14}
+                  size={15}
                   color={expanded ? colors.primary : colors.mutedForeground}
                 />
                 <Text numberOfLines={1} style={[styles.controlToolText, { flex: 1, color: colors.foreground }]}>
@@ -267,7 +267,7 @@ export default function LineupScreen() {
                 </Text>
                 <Feather
                   name={expanded ? 'chevron-up' : 'chevron-down'}
-                  size={13}
+                  size={14}
                   color={colors.mutedForeground}
                 />
               </Pressable>
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
   controlToolButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 46,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   compactControlToolButton: { paddingLeft: 14 },
-  controlToolText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  controlToolText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },

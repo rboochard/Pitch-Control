@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
 export function FormationSelector({ formationId, onChange, testPrefix = 'formation' }: {
   formationId: string;
@@ -21,6 +22,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
 
   const familyChip = (family: FormationFamily) => {
     const selected = family.id === activeFamily?.id;
+    const palette = submenuChoicePalette(colors, selected);
     return <Pressable key={family.id} accessibilityRole="button"
       accessibilityLabel={`Formation ${family.label}`} accessibilityState={{ selected }}
       aria-pressed={selected} testID={`${testPrefix}-family-${family.id}`}
@@ -28,9 +30,9 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         if (!selected) onChange(family.defaultId);
       }} style={[
         styles.familyChip,
-        { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border },
+        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
       ]}>
-      <Text style={[styles.familyText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+      <Text style={[styles.familyText, { color: palette.textColor }]}>
         {family.label}
       </Text>
     </Pressable>;
@@ -44,7 +46,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       aria-expanded={baseExpanded}
       testID={`${testPrefix}-base-toggle`}
       onPress={() => setBaseExpanded((expanded) => !expanded)}
-      style={[styles.disclosure, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[styles.disclosure, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
     >
       <Text style={[styles.label, { color: colors.foreground }]}>Base formation</Text>
       <View style={styles.disclosureSummary}>
@@ -65,7 +67,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         aria-expanded={variationExpanded}
         testID={`${testPrefix}-variation-toggle`}
         onPress={() => setVariationExpanded((expanded) => !expanded)}
-        style={[styles.disclosure, { backgroundColor: colors.card, borderColor: colors.border }]}
+        style={[styles.disclosure, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
       >
         <Text style={[styles.label, { color: colors.foreground }]}>Variation</Text>
         <View style={styles.disclosureSummary}>
@@ -78,6 +80,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       {variationExpanded && <View style={styles.choices}>
         {activeFamily.variations.map((variation) => {
           const selected = variation.id === formationId;
+          const palette = submenuChoicePalette(colors, selected);
           return <Pressable key={variation.id} accessibilityRole="button"
             accessibilityLabel={`${activeFamily.label} ${variation.label}`}
             accessibilityState={{ selected }} aria-pressed={selected}
@@ -85,9 +88,9 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
             onPress={() => { if (!selected) onChange(variation.id); }}
             style={[
               styles.variationChip,
-              { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border },
+              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
             ]}>
-            <Text style={[styles.variationText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+            <Text style={[styles.variationText, { color: palette.textColor }]}>
               {variation.label}
             </Text>
           </Pressable>;
@@ -104,8 +107,8 @@ const styles = StyleSheet.create({
   disclosureSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   choices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
-  familyChip: { minWidth: 65, minHeight: 38, paddingHorizontal: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
-  familyText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  familyChip: { minWidth: 65, minHeight: 38, paddingHorizontal: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 9 },
+  familyText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   variationChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   variationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

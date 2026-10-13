@@ -18,11 +18,12 @@ import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader'
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
@@ -46,6 +47,7 @@ function getDisplayName(player: Player) {
 export default function RosterScreen() {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
+  const buttonSpacing = useSquadButtonSpacing();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{ addPlayer?: string }>();
@@ -115,27 +117,30 @@ export default function RosterScreen() {
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
 
-  const sortChoice = (label: string, selected: boolean, onPress: () => void, testID: string) => (
-    <Pressable
-      key={testID}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      aria-pressed={selected}
-      onPress={onPress}
-      style={[
-        styles.sortChoice,
-        {
-          backgroundColor: selected ? colors.primary : colors.secondary,
-          borderColor: selected ? colors.primary : colors.border,
-        },
-      ]}
-      testID={testID}
-    >
-      <Text style={[styles.sortChoiceText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+  const sortChoice = (label: string, selected: boolean, onPress: () => void, testID: string) => {
+    const palette = submenuChoicePalette(colors, selected);
+    return (
+      <Pressable
+        key={testID}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        aria-pressed={selected}
+        onPress={onPress}
+        style={[
+          styles.sortChoice,
+          {
+            backgroundColor: palette.backgroundColor,
+            borderColor: palette.borderColor,
+          },
+        ]}
+        testID={testID}
+      >
+        <Text style={[styles.sortChoiceText, { color: palette.textColor }]}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
 
   const openNewPlayer = () => {
     if (!ready) return;
@@ -254,6 +259,7 @@ export default function RosterScreen() {
                 onPress={() => setActiveTool((current) => current === tool.id ? null : tool.id)}
                 style={[
                   styles.rosterToolButton,
+                  buttonSpacing === 'compact' && styles.compactRosterToolButton,
                   {
                     backgroundColor: expanded ? colors.secondary : colors.card,
                     borderColor: expanded ? colors.primary : colors.border,
@@ -283,7 +289,7 @@ export default function RosterScreen() {
         </View>
 
         {activeTool === 'search' ? (
-          <View style={[styles.searchField, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.searchField, { backgroundColor: colors.background, borderColor: colors.primarySoft }]}>
             <Feather name="search" size={17} color={colors.mutedForeground} />
             <TextInput
               value={search}
@@ -808,16 +814,16 @@ const styles = StyleSheet.create({
   rosterToolButton: {
     flex: 1,
     minWidth: 0,
-    height: 44,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 5,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
-  rosterToolLabel: { flexShrink: 1, fontSize: 11, fontWeight: TEXT_WEIGHT.bold },
+  compactRosterToolButton: { paddingLeft: 14 },
+  rosterToolLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   toolPanel: {
     borderWidth: 1,
     borderRadius: 13,
@@ -838,8 +844,8 @@ const styles = StyleSheet.create({
   sortLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   sortMetricChoices: { flexWrap: 'nowrap', paddingRight: 14 },
-  sortChoice: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 9 },
-  sortChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  sortChoice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },
+  sortChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   csvFooter: { marginTop: 4, paddingTop: 11, borderTopWidth: 1, gap: 8 },
   csvFooterTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   csvButton: {

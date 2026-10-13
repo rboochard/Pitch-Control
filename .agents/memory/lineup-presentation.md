@@ -41,4 +41,10 @@ Use the same small up/down chevron as other menus on expandable rows in Formatio
 
 **Why:** The user repeatedly said matching buttons alone still left different workflows. They explicitly prefer the Formation subtab and asked for the other two menus to work like it, with less text in Adjust.
 
-**How to apply:** Opening a toolbar menu should directly show its settings, not another collapsible parent. Avoid repeated panel titles when the selected toolbar label already identifies the section. Keep Formation, Adjust, and Display choice boxes the same size. Preserve settings when sections collapse; label visibility remains multi-select while formation, shape, field, and tactical styles are single-choice. The Roster Display panel may use concise, collapsible groups when requested; do not extend the lineup control pattern to other pages without approval.
+**How to apply:** Opening a toolbar menu should directly show its settings, not another collapsible parent. Avoid repeated panel titles when the selected toolbar label already identifies the section. Keep Formation, Adjust, and Display choice boxes the same size. Preserve settings when sections collapse; label visibility remains multi-select while formation, shape, field, and tactical styles are single-choice.
+
+Keep the Roster and Lineup submenus consistent in disclosure rows, chevrons, choice sizing, and selected-state contrast. Unselected choices should have a clearly visible outlined surface rather than blending into the panel.
+
+**Why:** The user asked for the roster submenus to look and feel like the lineup submenus, and said lineup options were difficult to distinguish from their background.
+
+**How to apply:** Use the same theme-driven option palette and compact layout across those menus while preserving the roster’s existing Search, Sort, and Display behavior.

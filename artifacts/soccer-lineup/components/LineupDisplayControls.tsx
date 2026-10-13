@@ -7,6 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
   { key: 'firstName', label: 'Name' },
@@ -35,7 +36,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   const fieldLabel = lineupDisplay.fieldAppearance === 'theme' ? 'Theme' :
     FIELD_APPEARANCES.find((option) => option.id === lineupDisplay.fieldAppearance)?.label ?? 'Grass';
   const sectionHeader = (id: 'labels' | 'shape' | 'field', title: string, value: string) => (
-    <View style={[styles.sectionRow, { borderColor: colors.border }]}>
+    <View style={[styles.sectionRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
     <Pressable onPress={() => setSections({ ...sections, [id]: !sections[id] })}
       accessibilityRole="button" accessibilityState={{ expanded: sections[id] }}
       aria-expanded={sections[id]} testID={`lineup-display-section-${id}`}
@@ -51,18 +52,17 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
     </Pressable>
     </View>
   );
-  const optionStyle = (selected: boolean) => ({
-    backgroundColor: selected ? colors.primary : colors.secondary,
-    borderColor: selected ? colors.primary : colors.border,
-  });
-  const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => (
-    <Pressable key={id} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }} aria-pressed={selected}
-      testID={id} onPress={onPress}
-      style={[styles.option, optionStyle(selected)]}>
-      <Text style={[styles.optionLabel, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
-    </Pressable>
-  );
+  const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => {
+    const palette = submenuChoicePalette(colors, selected);
+    return (
+      <Pressable key={id} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ selected }} aria-pressed={selected}
+        testID={id} onPress={onPress}
+        style={[styles.option, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+        <Text style={[styles.optionLabel, { color: palette.textColor }]}>{label}</Text>
+      </Pressable>
+    );
+  };
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     {!embedded ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
       aria-expanded={open} testID="lineup-display-toggle" style={styles.header}>
