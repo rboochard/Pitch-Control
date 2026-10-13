@@ -14,6 +14,17 @@ export const GOAL_TYPE_OPTIONS = [
 
 export type GoalType = (typeof GOAL_TYPE_OPTIONS)[number]['id'];
 
+export const ASSIST_TYPE_OPTIONS = [
+  { id: 'open-play', label: 'Open play' },
+  { id: 'corner', label: 'Corner' },
+  { id: 'free-kick', label: 'Free kick' },
+  { id: 'throw-in', label: 'Throw-in' },
+  { id: 'penalty', label: 'Penalty' },
+  { id: 'other', label: 'Other' },
+] as const;
+
+export type AssistType = (typeof ASSIST_TYPE_OPTIONS)[number]['id'];
+
 export const MATCH_ACTION_OPTIONS = [
   { id: 'good-pass', label: 'Good pass' },
   { id: 'shot', label: 'Shot' },
@@ -124,6 +135,7 @@ export interface MatchGoal {
   assisterPlayerId: string | null;
   assisterName: string | null;
   type: GoalType;
+  assistType?: AssistType | null;
   notes: string;
   recordedAt: string;
 }
@@ -247,6 +259,7 @@ export const CLOCK_PAUSE_REASONS: { id: ClockPauseReason; label: string }[] = [
 ];
 
 const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
+const validAssistTypes = new Set<string>(ASSIST_TYPE_OPTIONS.map(({ id }) => id));
 const validActionTypes = new Set<string>([...MATCH_ACTION_OPTIONS.map(({ id }) => id), 'yellow-card', 'red-card']);
 const validInfractionTypes = new Set<string>(FOUL_INFRACTION_OPTIONS.map(({ id }) => id));
 const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
@@ -433,6 +446,9 @@ function normalizeGoal(value: unknown): MatchGoal | null {
     assisterPlayerId: typeof goal.assisterPlayerId === 'string' ? goal.assisterPlayerId : null,
     assisterName: assisterName || null,
     type: goal.type as GoalType,
+    assistType: assisterName && typeof goal.assistType === 'string' && validAssistTypes.has(goal.assistType)
+      ? goal.assistType as AssistType
+      : null,
     notes: cleanText(goal.notes, 240),
     recordedAt: cleanText(goal.recordedAt, 40),
   };

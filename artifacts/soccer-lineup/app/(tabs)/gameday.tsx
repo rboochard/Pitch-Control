@@ -28,6 +28,7 @@ import {
   CLOCK_PAUSE_REASONS,
   FOUL_CATEGORY_OPTIONS,
   FOUL_INFRACTION_OPTIONS,
+  ASSIST_TYPE_OPTIONS,
   GOAL_TYPE_OPTIONS,
   MATCH_ACTION_OPTIONS,
   MATCH_PERIOD_OPTIONS,
@@ -404,6 +405,9 @@ export default function GameDayScreen() {
         detail: [
           GOAL_TYPE_OPTIONS.find((option) => option.id === goal.type)?.label ?? 'Goal',
           goal.assisterName ? `Assist: ${goal.assisterName}` : '',
+          goal.assistType
+            ? `Assist type: ${ASSIST_TYPE_OPTIONS.find((option) => option.id === goal.assistType)?.label ?? goal.assistType}`
+            : '',
           goal.notes,
         ].filter(Boolean).join(' · '),
         recordedAt: goal.recordedAt,
@@ -1522,8 +1526,8 @@ export default function GameDayScreen() {
           matchFormationId={goalMatchFormationId}
           initialScorerId={goalScorerDefaultId}
           onClose={() => { setGoalModalVisible(false); setGoalRecordedAt(null); }}
-          onSave={(scorerId, assisterId, type, notes) => {
-            const error = addGoal(activeMatch.id, scorerId, assisterId, type, notes, goalRecordedAt ?? undefined);
+          onSave={(scorerId, assisterId, type, assistType, notes) => {
+            const error = addGoal(activeMatch.id, scorerId, assisterId, type, notes, goalRecordedAt ?? undefined, assistType);
             if (!error) setLastShotPlayerId(null);
             return error;
           }}

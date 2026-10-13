@@ -56,6 +56,7 @@ import {
   type MatchAction,
   type NewMatchAction,
   type GoalType,
+  type AssistType,
   type ClockPauseReason,
   type MatchGoal,
   type MatchStatus,
@@ -221,7 +222,7 @@ interface SquadContextValue extends SquadData {
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
   deleteMatch: (matchId: string) => void;
-  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string, recordedAt?: string) => string | null;
+  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string, recordedAt?: string, assistType?: AssistType | null) => string | null;
   deleteGoal: (matchId: string, goalId: string) => void;
   addMatchAction: (matchId: string, input: NewMatchAction, recordedAt?: string) => string | null;
   deleteMatchAction: (matchId: string, actionId: string) => void;
@@ -1705,6 +1706,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     type: GoalType,
     notes = '',
     recordedAt = new Date().toISOString(),
+    assistType: AssistType | null = null,
   ): string | null => {
     const match = data.matches.find((candidate) => candidate.id === matchId);
     const scorer = data.players.find((player) => player.id === scorerPlayerId);
@@ -1726,6 +1728,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assisterPlayerId: assister?.id ?? null,
       assisterName: assister ? playerName(assister) : null,
       type,
+      assistType: assister ? assistType : null,
       notes: notes.trim().slice(0, 240),
       recordedAt: now.toISOString(),
     };

@@ -926,8 +926,9 @@ const normalizedMatches = normalizeGameDayMatches([
         scorerPlayerId: 'removed-player',
         scorerName: 'Taylor Snapshot',
         assisterPlayerId: null,
-        assisterName: null,
-        type: 'penalty',
+        assisterName: 'Jordan Snapshot',
+        type: 'open-play',
+        assistType: 'corner',
         notes: '  Low into the corner  ',
         recordedAt: '2026-10-09T15:00:00.000Z',
       },
@@ -984,6 +985,7 @@ assert.equal(normalizedMatches[0].opponentName, 'Visitors');
 assert.equal(normalizedMatches[0].opponentRoster.join(','), 'Alex,Bailey', 'opponent names are cleaned and deduplicated');
 assert.equal(normalizedMatches[0].goals.length, 1, 'invalid and duplicate goal records are removed');
 assert.equal(normalizedMatches[0].goals[0].scorerName, 'Taylor Snapshot', 'goal snapshots retain the player name after roster edits');
+assert.equal(normalizedMatches[0].goals[0].assistType, 'corner', 'assist delivery type survives match normalization');
 assert.equal(normalizedMatches[0].goals[0].notes, 'Low into the corner', 'goal notes are normalized');
 assert.equal(normalizedMatches[0].actions.length, 2, 'valid timestamped actions survive normalization and duplicate actions are removed');
 assert.equal(normalizedMatches[0].actions[0].fromPlayerName, 'Alex Snapshot');
