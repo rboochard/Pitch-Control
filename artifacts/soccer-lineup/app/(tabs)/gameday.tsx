@@ -168,6 +168,7 @@ export default function GameDayScreen() {
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
   const [matchPickerVisible, setMatchPickerVisible] = useState(false);
+  const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
@@ -507,6 +508,7 @@ export default function GameDayScreen() {
     const matchId = createMatch();
     selectMatch(matchId);
     setMatchDetailsExpanded(true);
+    setManageMatchVisible(true);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
@@ -566,7 +568,10 @@ export default function GameDayScreen() {
     confirmAction(
       'Delete this match?',
       'This also deletes its opponent details and match events. This cannot be undone.',
-      () => deleteMatch(activeMatch.id),
+      () => {
+        deleteMatch(activeMatch.id);
+        setManageMatchVisible(false);
+      },
     );
   };
 
@@ -751,7 +756,26 @@ export default function GameDayScreen() {
             ) : null}
             {eventLogSection}
 
-            <>
+            <Modal
+              visible={manageMatchVisible}
+              transparent
+              animationType="slide"
+              onRequestClose={() => setManageMatchVisible(false)}
+            >
+              <View style={styles.modalOverlay}>
+                <Pressable accessibilityLabel="Close match manager" onPress={() => setManageMatchVisible(false)} style={StyleSheet.absoluteFill} />
+                <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <View style={styles.sheetHeader}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>Manage match</Text>
+                    <Pressable accessibilityLabel="Close match manager" onPress={() => setManageMatchVisible(false)} hitSlop={8}>
+                      <Feather name="x" size={20} color={colors.mutedForeground} />
+                    </Pressable>
+                  </View>
+                  <KeyboardAwareScrollViewCompat
+                    keyboardShouldPersistTaps="handled"
+                    style={styles.manageMatchScroll}
+                    contentContainerStyle={styles.manageMatchContent}
+                  >
                 <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
@@ -896,7 +920,7 @@ export default function GameDayScreen() {
                     style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                     testID="gameday-location"
                   />
-                  <Pressable onPress={() => setMatchDetailsExpanded(false)} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
+                  <Pressable onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
                     <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
                   </Pressable>
                   </> : null}
@@ -1011,6 +1035,10 @@ export default function GameDayScreen() {
                   <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
                 </Pressable>
                 </> : null}
+                  </KeyboardAwareScrollViewCompat>
+                </View>
+              </View>
+            </Modal>
               {activeMatch ? (false ? (
               <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
@@ -1199,7 +1227,6 @@ export default function GameDayScreen() {
                 ) : null}
               </View>
               ) : null) : null) : null}
-            </>
           </>
         ) : null}
       </KeyboardAwareScrollViewCompat>
@@ -1225,7 +1252,9 @@ export default function GameDayScreen() {
                     onPress={() => {
                       selectMatch(match.id);
                       setMatchPickerVisible(false);
-                      setMatchDetailsExpanded(!match.opponentName.trim());
+                      const needsDetails = !match.opponentName.trim();
+                      setMatchDetailsExpanded(true);
+                      setManageMatchVisible(needsDetails);
                       scrollRef.current?.scrollTo({ y: 0, animated: false });
                     }}
                     style={[styles.matchOption, { backgroundColor: selected ? colors.primarySoft : colors.card, borderColor: selected ? colors.primary : colors.border }]}
@@ -1244,6 +1273,28 @@ export default function GameDayScreen() {
                 );
               })}
             </ScrollView>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Manage selected match"
+              disabled={!activeMatch}
+              onPress={() => {
+                setMatchPickerVisible(false);
+                setMatchDetailsExpanded(true);
+                setManageMatchVisible(true);
+              }}
+              style={[
+                styles.manageMatchButton,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  opacity: activeMatch ? 1 : 0.55,
+                },
+              ]}
+              testID="manage-match"
+            >
+              <Feather name="edit-2" size={15} color={colors.primary} />
+              <Text style={[styles.manageMatchText, { color: colors.foreground }]}>Manage match</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
@@ -1795,6 +1846,10 @@ const styles = StyleSheet.create({
   headerAddText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchOptions: { flexGrow: 0, maxHeight: 420, marginTop: 12 },
   matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  manageMatchButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, marginTop: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  manageMatchText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  manageMatchScroll: { flexGrow: 0, maxHeight: '86%', marginTop: 6 },
+  manageMatchContent: { gap: 10, paddingBottom: 10 },
   emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 22, gap: 10 },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },

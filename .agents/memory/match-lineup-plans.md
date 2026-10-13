@@ -32,3 +32,9 @@ The substitution picker accepts either tap order for a field/bench pair and swap
 **Why:** The user wants lineup edits to work from two player taps without requiring an out-first sequence, including direct repositioning of two players on the field.
 
 **How to apply:** Stage substitutions and positional swaps together, validate them in order against the changing lineup, and save the full sequence atomically with match history.
+
+Edit opponent details and match setup from the **Manage match** action at the bottom of the match selector. Keep the editor out of the main Matches page flow.
+
+**Why:** The user wants the selector to offer a clear match-management entry point and does not want a Match details panel at the bottom of Matches.
+
+**How to apply:** Preserve opponent, date/time/location, period, formation, roster, and delete controls in the Manage match sheet; do not remove the underlying editing capability when simplifying the main page.
