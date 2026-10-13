@@ -73,7 +73,7 @@ export function MatchActionModal({
   onSave,
 }: MatchActionModalProps) {
   const colors = useColors();
-  const { kit, lineupDisplay, keeperAtTop, formation, darkMode } = useSquad();
+  const { kit, lineupDisplay, keeperAtTop, formation, darkMode, eventPlayerView } = useSquad();
   const displayKit = {
     outfield: darkenHex(kit.outfield),
     keeper: darkenHex(kit.keeper),
@@ -94,11 +94,12 @@ export function MatchActionModal({
   const [notes, setNotes] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
-  const [playerView, setPlayerView] = useState<PlayerView>('list');
-  const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Log event';
+  const [playerView, setPlayerView] = useState<PlayerView>(eventPlayerView);
+  const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Event';
 
   useEffect(() => {
     if (visible) {
+      setPlayerView(eventPlayerView);
       setFromPlayerId(null);
       setToPlayerId(null);
       setPlayerId(initialPlayerId);
@@ -115,7 +116,7 @@ export function MatchActionModal({
       setNotes('');
       setIssue(null);
     }
-  }, [visible, actionType, initialPlayerId]);
+  }, [visible, actionType, initialPlayerId, eventPlayerView]);
 
   const playerName = (player: Player) =>
     player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
@@ -370,6 +371,24 @@ export function MatchActionModal({
     onClose();
   };
 
+  const notesSection = !(actionType === 'foul' && infractionType === 'other') ? (
+    <>
+      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Notes (optional)</Text>
+      <TextInput
+        value={notes}
+        onChangeText={setNotes}
+        placeholder="Add a detail about the play"
+        placeholderTextColor={colors.mutedForeground}
+        maxLength={240}
+        multiline
+        numberOfLines={3}
+        textAlignVertical="top"
+        style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+        testID="match-action-notes"
+      />
+    </>
+  ) : null;
+
   return (
     <Modal
       visible={visible}
@@ -386,9 +405,9 @@ export function MatchActionModal({
               <Text style={[styles.title, { color: colors.foreground }]}>{actionLabel}</Text>
             </View>
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Log ${actionLabel.toLowerCase()}`}
-                onPress={save} style={[styles.headerSave, { backgroundColor: colors.primary }]} testID="match-action-save">
-                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Log</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Add ${actionLabel.toLowerCase()}`}
+                onPress={save} style={[styles.headerSave, { backgroundColor: colors.primary }]} testID="match-action-add">
+                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Add</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close event form" onPress={onClose}
                 style={styles.iconButton} testID="match-action-close">
@@ -402,6 +421,7 @@ export function MatchActionModal({
           >
             {actionType === 'good-pass' ? (
               <>
+                {notesSection}
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
                 {players.length ? choices(fromPlayerId, setFromPlayerId, toPlayerId) : (
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
@@ -491,10 +511,6 @@ export function MatchActionModal({
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who committed it?</Text>
-                    {players.length ? choices(playerId, setPlayerId) : (
-                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                    )}
                     <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Card (optional)</Text>
                     <View style={styles.playerOptions}>
                       {[{ value: null, label: 'No card' }, { value: 'yellow', label: 'Yellow' }, { value: 'red', label: 'Red' }].map(({ value, label }) => {
@@ -572,18 +588,6 @@ export function MatchActionModal({
                     )}
                   </>
                 ) : null}
-                {actionType !== 'foul' ? (
-                  <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                      {actionType === 'good-save' ? 'Who made the save?' :
-                        actionType === 'shot' ? 'Who took the shot?' :
-                        actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
-                    </Text>
-                    {players.length ? choices(playerId, setPlayerId) : (
-                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                    )}
-                  </>
-                ) : null}
                 {actionType === 'shot' ? (
                   <>
                     <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Was it on goal?</Text>
@@ -648,25 +652,30 @@ export function MatchActionModal({
                     </View>
                   </>
                 ) : null}
+                {notesSection}
+                {actionType === 'foul' && infractionType ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who committed it?</Text>
+                    {players.length ? choices(playerId, setPlayerId) : (
+                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                    )}
+                  </>
+                ) : null}
+                {actionType !== 'foul' ? (
+                  <>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
+                      {actionType === 'good-save' ? 'Who made the save?' :
+                        actionType === 'shot' ? 'Who took the shot?' :
+                        actionType === 'card' ? 'Who received the card?' :
+                        actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
+                    </Text>
+                    {players.length ? choices(playerId, setPlayerId) : (
+                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                    )}
+                  </>
+                ) : null}
               </>
             )}
-            {!(actionType === 'foul' && infractionType === 'other') ? (
-              <>
-                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Notes (optional)</Text>
-                <TextInput
-                  value={notes}
-                  onChangeText={setNotes}
-                  placeholder="Add a detail about the play"
-                  placeholderTextColor={colors.mutedForeground}
-                  maxLength={240}
-                  multiline
-                  numberOfLines={3}
-                  textAlignVertical="top"
-                  style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                  testID="match-action-notes"
-                />
-              </>
-            ) : null}
             {issue ? (
               <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text>
             ) : null}

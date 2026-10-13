@@ -17,6 +17,7 @@ import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreboardDisplay';
+import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
@@ -72,6 +73,8 @@ export default function SettingsScreen() {
     setScoreboardLabelMode,
     ourScoreSide,
     setOurScoreSide,
+    eventPlayerView,
+    setEventPlayerView,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -108,6 +111,7 @@ export default function SettingsScreen() {
   const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
     ? 'Home / Away'
     : `${scoreboardLabelMode === 'us-them' ? 'Us / Them' : 'Team codes'} · Us ${ourScoreSide}`;
+  const matchDisplaySummary = `${scoreboardLabelSummary} · ${eventPlayerView === 'formation' ? 'Formation' : 'List'} picker`;
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
@@ -366,7 +370,7 @@ export default function SettingsScreen() {
 
       <SettingsSection
         title="Match display"
-        summary={scoreboardLabelSummary}
+        summary={matchDisplaySummary}
         expanded={expandedSections.matchDisplay}
         onToggle={() => toggleSection('matchDisplay')}
         testID="match-display-settings"
@@ -389,6 +393,14 @@ export default function SettingsScreen() {
             testID="scoreboard-our-side"
           />
         ) : null}
+        <PreferenceOptions
+          title="Default event player view"
+          description="Choose whether event player selection opens as a list or the match formation."
+          selected={eventPlayerView}
+          options={EVENT_PLAYER_VIEW_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setEventPlayerView}
+          testID="event-player-view"
+        />
       </SettingsSection>
 
       <SettingsSection

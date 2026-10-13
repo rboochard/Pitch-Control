@@ -143,6 +143,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     dateFormat,
     scoreboardLabelMode,
     ourScoreSide,
+    eventPlayerView,
     clubRestartRules,
     addPlayers,
     replaceRoster,
@@ -364,6 +365,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     dateFormat,
     scoreboardLabelMode,
     ourScoreSide,
+    eventPlayerView,
     clubRestartRules,
   });
 

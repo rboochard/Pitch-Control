@@ -54,6 +54,7 @@ const {
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
 const { formatIsoDate, parseDisplayDate, normalizeDateFormat } = loadTypeScript('data/dateFormat.ts');
+const { normalizeEventPlayerView } = loadTypeScript('data/eventPlayerView.ts');
 const {
   normalizeOrganizationData, isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
 } = loadTypeScript('data/organizations.ts');
@@ -87,6 +88,9 @@ assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
 assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
 assert.equal(normalizeOurScoreSide('left'), 'left');
 assert.equal(normalizeOurScoreSide('unknown'), 'right');
+assert.equal(normalizeEventPlayerView('formation'), 'formation');
+assert.equal(normalizeEventPlayerView('list'), 'list');
+assert.equal(normalizeEventPlayerView('unknown'), 'list');
 const scoreboardInput = {
   ourAbbreviation: 'NUSC', opponentAbbreviation: 'CMFC', ourScore: 3, opponentScore: 2,
 };

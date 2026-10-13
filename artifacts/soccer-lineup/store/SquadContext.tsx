@@ -90,6 +90,7 @@ import {
   type OurScoreSide,
   type ScoreboardLabelMode,
 } from '@/data/scoreboardDisplay';
+import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -132,6 +133,7 @@ interface SquadData extends SquadSnapshot {
   dateFormat: AppDateFormat;
   scoreboardLabelMode: ScoreboardLabelMode;
   ourScoreSide: OurScoreSide;
+  eventPlayerView: EventPlayerView;
   clubRestartRules: ClubRestartRules;
 }
 interface SquadContextValue extends SquadData {
@@ -159,6 +161,7 @@ interface SquadContextValue extends SquadData {
   setDateFormat: (format: AppDateFormat) => void;
   setScoreboardLabelMode: (mode: ScoreboardLabelMode) => void;
   setOurScoreSide: (side: OurScoreSide) => void;
+  setEventPlayerView: (view: EventPlayerView) => void;
   saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
@@ -238,6 +241,7 @@ const INITIAL_DATA: SquadData = {
   dateFormat: 'MDY',
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
+  eventPlayerView: 'list',
   clubRestartRules: {},
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
@@ -477,6 +481,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           dateFormat: normalizeDateFormat(saved.dateFormat),
           scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
           ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
+          eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
           clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
         });
       })
@@ -690,6 +695,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       ourScoreSide: normalizeOurScoreSide(ourScoreSide),
+    }));
+  };
+  const setEventPlayerView = (eventPlayerView: EventPlayerView) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      eventPlayerView: normalizeEventPlayerView(eventPlayerView),
     }));
   };
   const saveClubRestartRules = (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => {
@@ -1206,6 +1218,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       dateFormat: normalizeDateFormat(saved.dateFormat),
       scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
       ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
+      eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
       clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
     });
     if (Platform.OS !== 'web') {
@@ -1719,6 +1732,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setDateFormat,
       setScoreboardLabelMode,
       setOurScoreSide,
+      setEventPlayerView,
       saveClubRestartRules,
       setAgeGroup,
       setModelProfile,

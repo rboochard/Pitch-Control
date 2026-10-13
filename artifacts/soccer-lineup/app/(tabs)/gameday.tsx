@@ -1494,7 +1494,7 @@ export default function GameDayScreen() {
                 Opponent {pendingSharedAction?.type ?? 'event'}
               </Text>
               <View style={styles.opponentHeaderActions}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Log opponent event"
+                <Pressable accessibilityRole="button" accessibilityLabel="Add opponent event"
                   disabled={pendingSharedAction?.type === 'foul' && (
                     !opponentInfraction || !foulRestartType ||
                     (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
@@ -1507,7 +1507,7 @@ export default function GameDayScreen() {
                     (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
                   ) ? 0.5 : 1 }]}
                 >
-                  <Text style={[styles.trackingButtonText, { color: colors.primaryForeground }]}>Log event</Text>
+                  <Text style={[styles.trackingButtonText, { color: colors.primaryForeground }]}>Add</Text>
                 </Pressable>
                 <Pressable accessibilityLabel="Close opponent event" onPress={() => { setOpponentActionVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
                   <Feather name="x" size={20} color={colors.mutedForeground} />
@@ -1515,28 +1515,6 @@ export default function GameDayScreen() {
               </View>
             </View>
             <ScrollView style={styles.opponentActionScroll} contentContainerStyle={styles.opponentActionContent}>
-              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Player (optional)</Text>
-              <View style={styles.sideButtons}>
-                {[null, ...(activeMatch?.opponentRoster ?? [])].map((name, index) => {
-                  const selected = opponentActionPlayer === name;
-                  return (
-                    <Pressable
-                      key={name ?? `unknown-${index}`}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setOpponentActionPlayer(name)}
-                      style={[styles.trackingButton, {
-                        backgroundColor: selected ? colors.primary : colors.secondary,
-                        borderColor: selected ? colors.primary : colors.border,
-                      }]}
-                    >
-                      <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                        {name ?? 'Unknown'}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
               {pendingSharedAction?.type === 'shot' ? (
                 <>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Shot target (optional)</Text>
@@ -1749,6 +1727,28 @@ export default function GameDayScreen() {
                   )}
                 </>
               ) : null}
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Player (optional)</Text>
+              <View style={styles.sideButtons}>
+                {[null, ...(activeMatch?.opponentRoster ?? [])].map((name, index) => {
+                  const selected = opponentActionPlayer === name;
+                  return (
+                    <Pressable
+                      key={name ?? `unknown-${index}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setOpponentActionPlayer(name)}
+                      style={[styles.trackingButton, {
+                        backgroundColor: selected ? colors.primary : colors.secondary,
+                        borderColor: selected ? colors.primary : colors.border,
+                      }]}
+                    >
+                      <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                        {name ?? 'Unknown'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </ScrollView>
           </View>
         </View>
