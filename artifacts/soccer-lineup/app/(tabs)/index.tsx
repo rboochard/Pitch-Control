@@ -49,6 +49,7 @@ export default function LineupScreen() {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
     players,
+    buttonSpacing,
     formation,
     tactics,
     modelProfile,
@@ -246,6 +247,7 @@ export default function LineupScreen() {
                 onPress={() => setActiveControl((current) => current === control.id ? null : control.id)}
                 style={[
                   styles.controlToolButton,
+                  buttonSpacing === 'compact' && styles.compactControlToolButton,
                   {
                     backgroundColor: expanded ? colors.secondary : colors.card,
                     borderColor: expanded ? colors.primary : colors.border,
@@ -711,6 +713,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
+  compactControlToolButton: { paddingLeft: 14 },
   controlToolText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationHeading: {

@@ -990,31 +990,31 @@ const {
 } = loadTypeScript('constants/uiPreferences.ts');
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_SPACING_OPTIONS.map(({ id, extraVertical, extraHorizontal }) => [id, extraVertical, extraHorizontal]))),
-  [['compact', -6, -8], ['standard', 0, 0], ['spacious', 7, 5]],
+  [['compact', -8, -8], ['standard', 0, 0], ['spacious', 7, 5]],
   'compact actually removes padding, standard uses base spacing, spacious adds padding',
 );
 assert.equal(normalizeAppButtonSpacing('compact'), 'compact');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop(undefined, true))),
-  { top: 2, right: 0, bottom: 2, left: 0 }, 'compact mode keeps a 40px press area around 36px visuals');
+  { top: 4, right: 0, bottom: 4, left: 0 }, 'compact mode keeps a 40px press area around 32px visuals');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop({ top: 5, bottom: 1, left: 3, right: 4 }, true))),
-  { top: 5, right: 4, bottom: 2, left: 3 }, 'compact hit slop preserves existing larger touch insets');
+  { top: 5, right: 4, bottom: 4, left: 3 }, 'compact hit slop preserves existing larger touch insets');
 assert.equal(expandCompactHitSlop(undefined, false), undefined, 'other spacing modes do not alter touch insets');
 assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({
   minHeight: 48, minWidth: 68, paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
-}, -6, -8))), {
-  minHeight: 36, minWidth: 52, paddingTop: 2, paddingBottom: 2, paddingLeft: 4, paddingRight: 4,
+}, -8, -8))), {
+  minHeight: 32, minWidth: 52, paddingTop: 0, paddingBottom: 0, paddingLeft: 4, paddingRight: 4,
 });
-assert.equal(adjustButtonPadding({ minHeight: 40 }, -6, -8).minHeight, 36,
+assert.equal(adjustButtonPadding({ minHeight: 40 }, -8, -8).minHeight, 32,
   'compact visuals shrink while AppPressable preserves the touch target');
-assert.equal(adjustButtonPadding({ height: 54 }, -6, -8).height, 42,
+assert.equal(adjustButtonPadding({ height: 54 }, -8, -8).height, 38,
   'fixed-height buttons can get shorter too');
-assert.equal(adjustButtonPadding({ height: 38 }, -6, -8).height, 36,
+assert.equal(adjustButtonPadding({ height: 38 }, -8, -8).height, 32,
   'compact mode trims small fixed-height controls without changing text size');
-assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({ paddingTop: 1, paddingBottom: 1 }, -6, -8))), {
+assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({ paddingTop: 1, paddingBottom: 1 }, -8, -8))), {
   paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0,
 }, 'negative spacing never creates negative padding');
-assert.equal(adjustButtonPadding({ width: 80 }, -6, -8).width, 64, 'fixed-width boxes become narrower');
-assert.equal(adjustButtonPadding({ width: 48 }, -6, -8).width, 48, 'compact spacing retains a usable fixed tap width');
+assert.equal(adjustButtonPadding({ width: 80 }, -8, -8).width, 64, 'fixed-width boxes become narrower');
+assert.equal(adjustButtonPadding({ width: 48 }, -8, -8).width, 48, 'compact spacing retains a usable fixed tap width');
 assert.equal(adjustButtonPadding({ width: 80 }, 7, 5).width, 80, 'spacious mode does not alter fixed button widths');
 assert.equal(adjustButtonPadding({ height: 54, paddingTop: 4 }, 7, 5).height, 68,
   'spacious mode retains the larger touch-area option');

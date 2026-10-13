@@ -8,7 +8,7 @@ export type AppTextSize = (typeof UI_TEXT_SIZE_OPTIONS)[number]['id'];
 export const DEFAULT_APP_TEXT_SIZE: AppTextSize = 'standard';
 
 export const BUTTON_SPACING_OPTIONS = [
-  { id: 'compact', label: 'Compact', extraVertical: -6, extraHorizontal: -8 },
+  { id: 'compact', label: 'Compact', extraVertical: -8, extraHorizontal: -8 },
   { id: 'standard', label: 'Standard', extraVertical: 0, extraHorizontal: 0 },
   { id: 'spacious', label: 'Spacious', extraVertical: 7, extraHorizontal: 5 },
 ] as const;
@@ -49,16 +49,16 @@ export function expandCompactHitSlop(
   if (!compact) return hitSlop;
   if (typeof hitSlop === 'number') {
     return {
-      top: Math.max(2, hitSlop),
+      top: Math.max(4, hitSlop),
       right: hitSlop,
-      bottom: Math.max(2, hitSlop),
+      bottom: Math.max(4, hitSlop),
       left: hitSlop,
     };
   }
   return {
-    top: Math.max(2, hitSlop?.top ?? 0),
+    top: Math.max(4, hitSlop?.top ?? 0),
     right: hitSlop?.right ?? 0,
-    bottom: Math.max(2, hitSlop?.bottom ?? 0),
+    bottom: Math.max(4, hitSlop?.bottom ?? 0),
     left: hitSlop?.left ?? 0,
   };
 }
@@ -73,10 +73,10 @@ export function adjustButtonPadding(
     Math.max(0, (value ?? 0) + delta);
   return {
     ...(base.minHeight !== undefined
-      ? { minHeight: Math.max(Math.min(base.minHeight, 36), base.minHeight + vertical * 2) }
+      ? { minHeight: Math.max(Math.min(base.minHeight, 32), base.minHeight + vertical * 2) }
       : {}),
     ...(base.height !== undefined
-      ? { height: Math.max(Math.min(base.height, 36), base.height + vertical * 2) }
+      ? { height: Math.max(Math.min(base.height, 32), base.height + vertical * 2) }
       : {}),
     ...(base.minWidth !== undefined
       ? { minWidth: horizontal < 0 && base.minWidth >= 54 ? Math.max(48, base.minWidth + horizontal * 2) : base.minWidth }
