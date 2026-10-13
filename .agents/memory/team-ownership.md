@@ -19,6 +19,12 @@ Organize reports by Club, Team, Player, and Match. Club/team leaderboards honor 
 
 **How to apply:** Use the selected season’s date range for club and team totals. Keep Game Day focused on event entry and substitutions; expose match clock, period controls, plans, lineup history, and player minutes in Stats → Match.
 
+In Stats, use the selected team at the top as the Team report filter; do not repeat a second team picker inside the report. Keep the season filter independent.
+
+**Why:** The user said a second team selection made Stats feel awkward when a team was already selected at the top.
+
+**How to apply:** Team scope filters by the active roster’s team. Club scope keeps its club picker, and the selected season remains available for either scope.
+
 Coach-facing creation should say “Add team,” not “Add season roster,” and place that action in the upper-right header like Add player and Add match. Start the app on Teams, and require selecting or creating a team before entering a new player.
 
 **Why:** The user finds “Add season roster” confusing and wants new users guided through team setup before building a roster.

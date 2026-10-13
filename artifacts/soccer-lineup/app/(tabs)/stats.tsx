@@ -161,7 +161,6 @@ export default function PlayerStatsScreen() {
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
-  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
   const [selectedPositionGroup, setSelectedPositionGroup] = useState('all');
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
@@ -206,9 +205,9 @@ export default function PlayerStatsScreen() {
   const identityOptions = useMemo(() => getSeasonPlayerIdentityOptions(seasonRosters), [seasonRosters]);
   const scopeRosters = useMemo(() => {
     if (scope === 'club') return selectedClubId ? seasonRosters.filter((roster) => roster.clubId === selectedClubId) : [];
-    if (scope === 'team') return selectedTeamId ? seasonRosters.filter((roster) => roster.teamId === selectedTeamId) : [];
+    if (scope === 'team') return activeTeam ? seasonRosters.filter((roster) => roster.teamId === activeTeam.id) : [];
     return seasonRosters;
-  }, [scope, selectedClubId, selectedTeamId, seasonRosters]);
+  }, [scope, selectedClubId, activeTeam, seasonRosters]);
   const scopedPlayerStats = useMemo(
     () => season ? getPlayerSeasonStats(season, scope === 'player' ? seasonRosters : scopeRosters) : [],
     [season, scope, seasonRosters, scopeRosters],
@@ -300,13 +299,11 @@ export default function PlayerStatsScreen() {
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
   const selectedClub = clubs.find((club) => club.id === selectedClubId) ?? null;
-  const visibleTeams = teams.filter((team) => scope !== 'club' || !selectedClubId || team.clubId === selectedClubId);
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
   useEffect(() => {
     if (!activeRoster) return;
     setSelectedClubId((current) => current ?? activeRoster.clubId);
-    setSelectedTeamId((current) => current ?? activeRoster.teamId);
   }, [activeRoster?.clubId, activeRoster?.teamId]);
   useEffect(() => {
     if (!matches.length) {
@@ -386,7 +383,7 @@ export default function PlayerStatsScreen() {
                 text: scope === 'club'
                   ? 'Choose a season, club, statistic, and position group to compare the club’s leading players.'
                   : scope === 'team'
-                    ? 'Choose a season, team, statistic, and position group to compare the team’s leading players.'
+                    ? 'Choose a season, statistic, and position group to compare leading players for the team selected above.'
                     : scope === 'match'
                       ? 'Match stats show the score, clock, event leaders, player minutes, and lineup history.'
                       : 'Player totals combine match events and lineup minutes within the selected season. By-roster totals keep each team separate.',
@@ -410,7 +407,6 @@ export default function PlayerStatsScreen() {
                   setScope(option.id);
                   setStatsIssue(null);
                   if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
-                  if (option.id === 'team' && !selectedTeamId) setSelectedTeamId(activeRoster?.teamId ?? teams[0]?.id ?? null);
                 }}
                 style={[
                   styles.scopeTab,
@@ -470,22 +466,7 @@ export default function PlayerStatsScreen() {
                   })}
                 </ScrollView>
               </>
-            ) : (
-              <>
-                <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Team</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  {visibleTeams.map((team) => {
-                    const selected = selectedTeamId === team.id;
-                    return (
-                      <Pressable key={team.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedTeamId(team.id)}
-                        style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border }]}>
-                        <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{team.name}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </>
-            )}
+            ) : null}
           </View>
         ) : null}
 
@@ -521,7 +502,7 @@ export default function PlayerStatsScreen() {
                 <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <View style={styles.leaderboardHeader}>
                     <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Top {METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()}</Text>
-                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{scope === 'club' ? selectedClub?.name ?? 'Club' : teams.find((item) => item.id === selectedTeamId)?.name ?? 'Team'}</Text>
+                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{scope === 'club' ? selectedClub?.name ?? 'Club' : activeTeam?.name ?? 'Team'}</Text>
                   </View>
                   {topPlayers.filter((item) => item.value > 0).slice(0, 12).map((player, index) => (
                     <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
