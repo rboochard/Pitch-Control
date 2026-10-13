@@ -299,6 +299,21 @@ export default function PlayerStatsScreen() {
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
   const selectedClub = clubs.find((club) => club.id === selectedClubId) ?? null;
+  const reportScopeDetail = scope === 'club'
+    ? `${selectedClub?.name ?? 'Select a club'} · ${season?.name ?? 'Choose a season'}`
+    : scope === 'team'
+      ? `${activeTeam?.name ?? 'Select a team above'} · ${season?.name ?? 'Choose a season'}`
+      : scope === 'player'
+        ? season
+          ? `${selectedPlayer?.playerName ?? (visiblePlayers.length ? 'Select a player' : 'No players in this season')} · ${season.name} · all rosters`
+          : 'Choose a season'
+        : `${activeTeam?.name ?? activeRoster?.name ?? 'Select a team above'} · ${
+          selectedMatch
+            ? `${selectedMatch.opponentName.trim() || `Match ${selectedMatch.gameNumber}`} · ${
+              selectedMatch.date ? formatIsoDate(selectedMatch.date, dateFormat) : 'No date'
+            }`
+            : 'Choose a match'
+        }`;
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
   useEffect(() => {
@@ -395,32 +410,45 @@ export default function PlayerStatsScreen() {
           }
         />
 
-        <View style={styles.scopeTabs}>
-          {SCOPES.map((option) => {
-            const selected = scope === option.id;
-            return (
-              <Pressable
-                key={option.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  setScope(option.id);
-                  setStatsIssue(null);
-                  if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
-                }}
-                style={[
-                  styles.scopeTab,
-                  {
-                    backgroundColor: selected ? colors.primary : colors.secondary,
-                    borderColor: selected ? colors.primary : colors.border,
-                  },
-                ]}
-                testID={`stats-scope-${option.id}`}
-              >
-                <Text style={[styles.scopeTabText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.scopeBlock}>
+          <View style={styles.scopeTabs}>
+            {SCOPES.map((option) => {
+              const selected = scope === option.id;
+              return (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    setScope(option.id);
+                    setStatsIssue(null);
+                    if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
+                  }}
+                  style={[
+                    styles.scopeTab,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.secondary,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`stats-scope-${option.id}`}
+                >
+                  <Text style={[styles.scopeTabText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={styles.reportScope} testID="stats-scope-summary">
+            <View style={[styles.reportScopeBadge, { backgroundColor: colors.secondary }]}>
+              <Text style={[styles.reportScopeBadgeText, { color: colors.primary }]}>
+                {SCOPES.find((option) => option.id === scope)?.label.toUpperCase()}
+              </Text>
+            </View>
+            <Text style={[styles.reportScopeDetail, { color: colors.foreground }]} numberOfLines={2}>
+              {reportScopeDetail}
+            </Text>
+          </View>
         </View>
 
         {scope === 'club' || scope === 'team' ? (
@@ -963,9 +991,14 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  scopeBlock: { gap: 5 },
   scopeTabs: { flexDirection: 'row', gap: 7 },
   scopeTab: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   scopeTabText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  reportScope: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
+  reportScopeBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
+  reportScopeBadgeText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.6 },
+  reportScopeDetail: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.semibold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

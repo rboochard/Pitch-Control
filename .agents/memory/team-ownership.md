@@ -23,7 +23,7 @@ In Stats, use the selected team at the top as the Team report filter; do not rep
 
 **Why:** The user said a second team selection made Stats feel awkward when a team was already selected at the top.
 
-**How to apply:** Team scope filters by the active roster’s team. Club scope keeps its club picker, and the selected season remains available for either scope.
+**How to apply:** Team scope filters by the active roster’s team. Club scope keeps its club picker, and the selected season remains available for either scope. Show a compact report-scope line with the target and season under the report tabs.
 
 Coach-facing creation should say “Add team,” not “Add season roster,” and place that action in the upper-right header like Add player and Add match. Start the app on Teams, and require selecting or creating a team before entering a new player.
 
