@@ -117,7 +117,13 @@ export default function RosterScreen() {
     ? `${nameField === 'firstName' ? 'First name' : 'Last name'} · ${nameDirection === 'asc' ? 'A–Z' : 'Z–A'}`
     : `${CATEGORY_LABELS[sortCategory]} · ${selectedMetricLabel} · ${ratingDirection === 'desc' ? 'High to low' : 'Low to high'}`;
 
-  const sortChoice = (label: string, selected: boolean, onPress: () => void, testID: string) => {
+  const sortChoice = (
+    label: string,
+    selected: boolean,
+    onPress: () => void,
+    testID: string,
+    layout: 'half' | 'third' | 'natural' = 'natural',
+  ) => {
     const palette = submenuChoicePalette(colors, selected);
     return (
       <Pressable
@@ -128,6 +134,8 @@ export default function RosterScreen() {
         onPress={onPress}
         style={[
           styles.sortChoice,
+          layout === 'half' ? styles.sortChoiceHalf : null,
+          layout === 'third' ? styles.sortChoiceThird : null,
           {
             backgroundColor: palette.backgroundColor,
             borderColor: palette.borderColor,
@@ -320,8 +328,8 @@ export default function RosterScreen() {
               <View style={styles.sortGroup}>
                 <Text style={[styles.sortLabel, { color: colors.foreground }]}>Sort by</Text>
                 <View style={styles.sortChoices}>
-                  {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name')}
-                  {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings') : null}
+                    {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name', 'half')}
+                    {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings', 'half') : null}
                 </View>
               </View>
               {effectiveSortMode === 'name' ? (
@@ -329,15 +337,15 @@ export default function RosterScreen() {
                   <View style={styles.sortGroup}>
                     <Text style={[styles.sortLabel, { color: colors.foreground }]}>Name field</Text>
                     <View style={styles.sortChoices}>
-                      {sortChoice('First name', nameField === 'firstName', () => setNameField('firstName'), 'roster-sort-name-first')}
-                      {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last')}
+                      {sortChoice('First name', nameField === 'firstName', () => setNameField('firstName'), 'roster-sort-name-first', 'half')}
+                      {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last', 'half')}
                     </View>
                   </View>
                   <View style={styles.sortGroup}>
                     <Text style={[styles.sortLabel, { color: colors.foreground }]}>Order</Text>
                     <View style={styles.sortChoices}>
-                      {sortChoice('A–Z', nameDirection === 'asc', () => setNameDirection('asc'), 'roster-sort-name-asc')}
-                      {sortChoice('Z–A', nameDirection === 'desc', () => setNameDirection('desc'), 'roster-sort-name-desc')}
+                      {sortChoice('A–Z', nameDirection === 'asc', () => setNameDirection('asc'), 'roster-sort-name-asc', 'half')}
+                      {sortChoice('Z–A', nameDirection === 'desc', () => setNameDirection('desc'), 'roster-sort-name-desc', 'half')}
                     </View>
                   </View>
                 </>
@@ -354,31 +362,28 @@ export default function RosterScreen() {
                           setSortMetric('average');
                         },
                         `roster-sort-category-${category}`,
+                        'third',
                       ))}
                     </View>
                   </View>
                   <View style={styles.sortGroup}>
                     <Text style={[styles.sortLabel, { color: colors.foreground }]}>Value to sort by</Text>
-                    <ScrollView
-                      horizontal
-                      nestedScrollEnabled
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={[styles.sortChoices, styles.sortMetricChoices]}
-                    >
-                      {sortChoice('Group average', sortMetric === 'average', () => setSortMetric('average'), 'roster-sort-metric-average')}
+                    <View style={styles.sortChoices}>
+                      {sortChoice('Group average', sortMetric === 'average', () => setSortMetric('average'), 'roster-sort-metric-average', 'third')}
                       {RATING_ATTRIBUTES[sortCategory].map(({ key, label }) => sortChoice(
                         label,
                         sortMetric === key,
                         () => setSortMetric(key),
                         `roster-sort-attribute-${key}`,
+                        'third',
                       ))}
-                    </ScrollView>
+                    </View>
                   </View>
                   <View style={styles.sortGroup}>
                     <Text style={[styles.sortLabel, { color: colors.foreground }]}>Order</Text>
                     <View style={styles.sortChoices}>
-                      {sortChoice('High to low', ratingDirection === 'desc', () => setRatingDirection('desc'), 'roster-sort-rating-desc')}
-                      {sortChoice('Low to high', ratingDirection === 'asc', () => setRatingDirection('asc'), 'roster-sort-rating-asc')}
+                      {sortChoice('High to low', ratingDirection === 'desc', () => setRatingDirection('desc'), 'roster-sort-rating-desc', 'half')}
+                      {sortChoice('Low to high', ratingDirection === 'asc', () => setRatingDirection('asc'), 'roster-sort-rating-asc', 'half')}
                     </View>
                   </View>
                 </>
@@ -839,13 +844,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
-  sortControls: { padding: 12, gap: 13 },
+  sortControls: { padding: 12, gap: 10 },
   sortGroup: { gap: 6 },
   sortLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  sortMetricChoices: { flexWrap: 'nowrap', paddingRight: 14 },
   sortChoice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },
-  sortChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  sortChoiceHalf: { flex: 1 },
+  sortChoiceThird: { flexBasis: '31%', flexGrow: 1 },
+  sortChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   csvFooter: { marginTop: 4, paddingTop: 11, borderTopWidth: 1, gap: 8 },
   csvFooterTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   csvButton: {
