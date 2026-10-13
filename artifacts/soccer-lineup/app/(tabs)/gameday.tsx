@@ -125,6 +125,7 @@ export default function GameDayScreen() {
     stopMatchClock,
     resumeMatchClock,
     recordSubstitutions,
+    recordMatchLineupEdits,
     applySavedLineupToMatch,
     recordOpponentEvent,
     updateOpponentShotTarget,
@@ -736,7 +737,6 @@ export default function GameDayScreen() {
                 </View>
               ))}
             </View>
-            {eventLogSection}
             {isMatchInProgress(activeMatch.status) ? (
               <Pressable
                 accessibilityRole="button"
@@ -749,6 +749,7 @@ export default function GameDayScreen() {
                 <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
               </Pressable>
             ) : null}
+            {eventLogSection}
 
             <>
                 <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -1187,20 +1188,6 @@ export default function GameDayScreen() {
                           {entry.playerName} · {entry.positionCode} · {playerMinutes.get(entry.playerId) ?? 0} min
                         </Text>
                       ))}
-                      {activeMatch!.status !== 'ended' ? (
-                        <>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Make substitutions"
-                            onPress={() => setSubstitutionModalVisible(true)}
-                            style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
-                            testID="gameday-open-substitutions"
-                          >
-                            <Feather name="repeat" size={16} color={colors.primary} />
-                            <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
-                          </Pressable>
-                        </>
-                      ) : null}
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
                       {matchParticipants.map((participant) => (
                         <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
@@ -1426,7 +1413,7 @@ export default function GameDayScreen() {
           savedLineups={savedLineups}
           seconds={matchSeconds}
           onClose={() => setSubstitutionModalVisible(false)}
-          onRecordSubstitutions={(changes) => recordSubstitutions(activeMatch.id, changes)}
+          onSaveChanges={(edits) => recordMatchLineupEdits(activeMatch.id, edits)}
           onApplySavedLineup={(lineupId) => applySavedLineupToMatch(activeMatch.id, lineupId)}
         />
       ) : null}

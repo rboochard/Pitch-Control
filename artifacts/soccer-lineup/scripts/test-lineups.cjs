@@ -1375,6 +1375,33 @@ assert.equal(getMatchPlayerMinutes(normalizedPlannedMatch).get('plan-c'), 30, 'r
 assert.equal(normalizeLineupPlans([scheduledPlan, scheduledPlan, { ...scheduledPlan, id: 'bad-minute', minute: -1 }]).length, 1);
 assert.equal(normalizeLineupChanges([appliedPlan, appliedPlan, { ...appliedPlan, id: 'bad-time', recordedAt: 'bad' }]).length, 1);
 assert.equal(normalizeGameDayMatches([{ ...createGameDayMatch(), lineupPlans: undefined, lineupChanges: undefined }])[0].lineupPlans.length, 0);
+const swapBase = planSnapshot.players.map((entry) => ({ ...entry }));
+const positionSwappedPlayers = [
+  { ...swapBase[0], slotId: swapBase[1].slotId, positionCode: swapBase[1].positionCode },
+  { ...swapBase[1], slotId: swapBase[0].slotId, positionCode: swapBase[0].positionCode },
+];
+const positionSwapChange = {
+  ...planSnapshot, id: 'position-swap', planId: '', name: 'Position swap',
+  players: positionSwappedPlayers, elapsedSeconds: 600, recordedAt: '2026-10-11T12:10:00Z',
+};
+const swapMatch = {
+  ...plannedMatch, startingLineup: swapBase, startingFormationId: planSnapshot.formationId,
+  lineupChanges: [positionSwapChange],
+};
+const afterPositionSwap = getMatchLineupHistory(swapMatch);
+assert.equal(afterPositionSwap[1].players[0].slotId, swapBase[1].slotId, 'a position swap stores the first player in the second player’s slot');
+assert.equal(getMatchPlayerMinutes(swapMatch).get(swapBase[0].playerId), 40, 'position swaps do not interrupt playing time');
+const substitutionAfterSwap = {
+  ...swapMatch,
+  substitutions: [{
+    id: 'sub-after-position-swap', playerOffId: swapBase[0].playerId, playerOffName: swapBase[0].playerName,
+    playerOnId: 'plan-c', playerOnName: 'Casey', slotId: swapBase[1].slotId,
+    minute: 20, elapsedSeconds: 1200, recordedAt: '2026-10-11T12:20:00Z',
+  }],
+};
+assert.equal(getMatchLineupHistory(substitutionAfterSwap).at(-1).players
+  .find((entry) => entry.slotId === swapBase[1].slotId).playerId, 'plan-c',
+  'substitutions after a position swap keep using the player’s current slot');
 console.log('PASS: immutable match plans, starting/halftime scheduling, formation changes, substitution history, minutes and import/reload migration.');
 
 {

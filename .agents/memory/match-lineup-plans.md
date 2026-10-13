@@ -25,4 +25,10 @@ Keep Game Day focused on the event log and the Substitution action; put the cloc
 
 **Why:** The user wants the event buttons easy to reach and does not find a separate Lineup & substitutions panel useful.
 
-**How to apply:** Do not discard match snapshots or planned-lineup data when simplifying Game Day. Move their controls and reporting to the Match stats view.
+**How to apply:** Do not discard match snapshots or planned-lineup data when simplifying Game Day. Move their controls and reporting to the Match stats view, and place the Substitution action immediately above the event log.
+
+The substitution picker accepts either tap order for a field/bench pair and swaps positions when two field players are selected. Position swaps are recorded as lineup snapshots, not substitutions, so they do not interrupt playing-time totals.
+
+**Why:** The user wants lineup edits to work from two player taps without requiring an out-first sequence, including direct repositioning of two players on the field.
+
+**How to apply:** Stage substitutions and positional swaps together, validate them in order against the changing lineup, and save the full sequence atomically with match history.

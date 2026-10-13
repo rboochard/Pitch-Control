@@ -7,6 +7,9 @@ export interface MatchLineupSnapshot {
   formationId: string;
   players: MatchStarter[];
 }
+export type MatchLineupEdit =
+  | { kind: 'substitution'; playerOffId: string; playerOnId: string }
+  | { kind: 'position-swap'; playerAId: string; playerBId: string };
 export interface MatchLineupPlan extends MatchLineupSnapshot {
   id: string;
   timing: 'start' | 'minute' | 'halftime';

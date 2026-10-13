@@ -7,20 +7,30 @@ import { PlayerMarker } from '@/components/KitColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getMatchOnField, type GameDayMatch, type MatchStarter } from '@/data/gameday';
 import { formationDisplayName, FORMATIONS, type Player } from '@/data/squad';
-import { getMatchLineupHistory, snapshotSavedLineup } from '@/data/matchLineups';
+import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
 import type { SavedLineup } from '@/data/lineups';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
 type SubstitutionMode = 'current' | 'saved';
-type SubstitutionPair = { playerOffId: string; playerOnId: string };
-interface StagedSubstitution extends SubstitutionPair {
-  playerOffName: string;
-  playerOnName: string;
-  positionCode: string;
-  previousField: MatchStarter[];
-}
-
+type StagedLineupEdit =
+  | {
+    kind: 'substitution';
+    playerOffId: string;
+    playerOnId: string;
+    playerOffName: string;
+    playerOnName: string;
+    positionCode: string;
+    previousField: MatchStarter[];
+  }
+  | {
+    kind: 'position-swap';
+    playerAId: string;
+    playerBId: string;
+    playerAName: string;
+    playerBName: string;
+    previousField: MatchStarter[];
+  };
 interface MatchSubstitutionModalProps {
   visible: boolean;
   match: GameDayMatch;
@@ -28,7 +38,7 @@ interface MatchSubstitutionModalProps {
   savedLineups: SavedLineup[];
   seconds: number;
   onClose: () => void;
-  onRecordSubstitutions: (changes: SubstitutionPair[]) => string | null;
+  onSaveChanges: (edits: MatchLineupEdit[]) => string | null;
   onApplySavedLineup: (lineupId: string) => string | null;
 }
 
@@ -52,7 +62,7 @@ export function MatchSubstitutionModal({
   savedLineups,
   seconds,
   onClose,
-  onRecordSubstitutions,
+  onSaveChanges,
   onApplySavedLineup,
 }: MatchSubstitutionModalProps) {
   const colors = useColors();
@@ -64,8 +74,8 @@ export function MatchSubstitutionModal({
   const baseField = getMatchOnField(match).filter((entry) => players.some((player) => player.id === entry.playerId));
   const [mode, setMode] = useState<SubstitutionMode>('current');
   const [draftField, setDraftField] = useState<MatchStarter[]>(baseField);
-  const [selectedOutgoingId, setSelectedOutgoingId] = useState<string | null>(null);
-  const [staged, setStaged] = useState<StagedSubstitution[]>([]);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [staged, setStaged] = useState<StagedLineupEdit[]>([]);
   const [selectedLineupId, setSelectedLineupId] = useState<string | null>(null);
   const [issue, setIssue] = useState<string | null>(null);
   const currentFormationId = getMatchLineupHistory(match).at(-1)?.formationId ?? match.startingFormationId;
@@ -95,38 +105,70 @@ export function MatchSubstitutionModal({
     if (visible) {
       setMode('current');
       setDraftField(getMatchOnField(match).filter((entry) => players.some((player) => player.id === entry.playerId)));
-      setSelectedOutgoingId(null);
+      setSelectedPlayerId(null);
       setStaged([]);
       setSelectedLineupId(null);
       setIssue(null);
     }
   }, [visible, match.id]);
 
-  const addSubstitute = (incoming: Player) => {
-    if (!selectedOutgoingId) {
-      setIssue('Tap a player on the field first.');
+  const handlePlayerTap = (playerId: string) => {
+    if (!selectedPlayerId) {
+      setSelectedPlayerId(playerId);
+      setIssue(null);
       return;
     }
-    const outgoing = draftField.find((entry) => entry.playerId === selectedOutgoingId);
-    if (!outgoing) {
-      setIssue('That player is no longer on the field.');
-      setSelectedOutgoingId(null);
+    if (selectedPlayerId === playerId) {
+      setSelectedPlayerId(null);
+      setIssue(null);
       return;
     }
-    const previousField = draftField.map((entry) => ({ ...entry }));
-    setStaged((current) => [...current, {
-      playerOffId: outgoing.playerId,
-      playerOnId: incoming.id,
-      playerOffName: outgoing.playerName,
-      playerOnName: playerDisplayName(incoming),
-      positionCode: outgoing.positionCode,
-      previousField,
-    }]);
-    setDraftField((current) => current.map((entry) => entry.playerId === outgoing.playerId
-      ? { ...entry, playerId: incoming.id, playerName: playerDisplayName(incoming) }
-      : entry));
-    setSelectedOutgoingId(null);
+
+    const firstPlayer = availablePlayers.find((player) => player.id === selectedPlayerId);
+    const secondPlayer = availablePlayers.find((player) => player.id === playerId);
+    const firstEntry = draftField.find((entry) => entry.playerId === selectedPlayerId);
+    const secondEntry = draftField.find((entry) => entry.playerId === playerId);
+    if (!firstPlayer || !secondPlayer) {
+      setSelectedPlayerId(null);
+      setIssue('Choose two available players from this roster.');
+      return;
+    }
+
     setIssue(null);
+    const previousField = draftField.map((entry) => ({ ...entry }));
+    if (firstEntry && secondEntry) {
+      setStaged((current) => [...current, {
+        kind: 'position-swap',
+        playerAId: firstPlayer.id,
+        playerBId: secondPlayer.id,
+        playerAName: playerDisplayName(firstPlayer),
+        playerBName: playerDisplayName(secondPlayer),
+        previousField,
+      }]);
+      setDraftField((current) => current.map((entry) => entry.playerId === firstEntry.playerId
+        ? { ...entry, slotId: secondEntry.slotId, positionCode: secondEntry.positionCode }
+        : entry.playerId === secondEntry.playerId
+          ? { ...entry, slotId: firstEntry.slotId, positionCode: firstEntry.positionCode }
+          : entry));
+    } else if (firstEntry || secondEntry) {
+      const outgoing = firstEntry ?? secondEntry!;
+      const incoming = firstEntry ? secondPlayer : firstPlayer;
+      setStaged((current) => [...current, {
+        kind: 'substitution',
+        playerOffId: outgoing.playerId,
+        playerOnId: incoming.id,
+        playerOffName: outgoing.playerName,
+        playerOnName: playerDisplayName(incoming),
+        positionCode: outgoing.positionCode,
+        previousField,
+      }]);
+      setDraftField((current) => current.map((entry) => entry.playerId === outgoing.playerId
+        ? { ...entry, playerId: incoming.id, playerName: playerDisplayName(incoming) }
+        : entry));
+    } else {
+      setIssue('Both players are on the bench. Choose a field player and a bench player, or two field players.');
+    }
+    setSelectedPlayerId(null);
   };
 
   const undoLast = () => {
@@ -134,7 +176,7 @@ export function MatchSubstitutionModal({
     if (!last) return;
     setDraftField(last.previousField);
     setStaged((current) => current.slice(0, -1));
-    setSelectedOutgoingId(null);
+    setSelectedPlayerId(null);
     setIssue(null);
   };
 
@@ -159,10 +201,12 @@ export function MatchSubstitutionModal({
       }
     } else {
       if (!staged.length) {
-        setIssue('Choose at least one player to substitute.');
+        setIssue('Add a substitution or position swap first.');
         return;
       }
-      const error = onRecordSubstitutions(staged.map(({ playerOffId, playerOnId }) => ({ playerOffId, playerOnId })));
+      const error = onSaveChanges(staged.map((edit) => edit.kind === 'substitution'
+        ? { kind: edit.kind, playerOffId: edit.playerOffId, playerOnId: edit.playerOnId }
+        : { kind: edit.kind, playerAId: edit.playerAId, playerBId: edit.playerBId }));
       if (error) {
         setIssue(error);
         return;
@@ -174,17 +218,16 @@ export function MatchSubstitutionModal({
   function renderFieldPlayer(entry: MatchStarter) {
     const player = players.find((candidate) => candidate.id === entry.playerId);
     if (!player) return null;
-    const selected = selectedOutgoingId === player.id;
+    const selected = selectedPlayerId === player.id;
     const name = playerDisplayName(player);
     return (
       <Pressable
         key={entry.slotId}
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${entry.positionCode}${selected ? ', selected to come off' : ''}`}
+        accessibilityLabel={`${name}, ${entry.positionCode}${selected ? ', selected' : ''}`}
         accessibilityState={{ selected }}
         onPress={() => {
-          setSelectedOutgoingId(selected ? null : player.id);
-          setIssue(null);
+          handlePlayerTap(player.id);
         }}
         style={({ pressed }) => [styles.player, { opacity: pressed ? 0.72 : 1 }]}
         testID={`sub-out-${player.id}`}
@@ -201,7 +244,7 @@ export function MatchSubstitutionModal({
           />
           {selected ? (
             <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>OUT</Text>
+              <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>SEL</Text>
             </View>
           ) : null}
         </View>
@@ -215,21 +258,19 @@ export function MatchSubstitutionModal({
       <Pressable
         key={player.id}
         accessibilityRole="button"
-        accessibilityLabel={`Sub in ${playerDisplayName(player)}`}
-        accessibilityState={{ disabled: !selectedOutgoingId }}
-        disabled={!selectedOutgoingId}
-        onPress={() => addSubstitute(player)}
+        accessibilityLabel={`${playerDisplayName(player)}${selectedPlayerId === player.id ? ', selected' : ''}`}
+        accessibilityState={{ selected: selectedPlayerId === player.id }}
+        onPress={() => handlePlayerTap(player.id)}
         style={[
           styles.benchPlayer,
           {
-            backgroundColor: colors.card,
-            borderColor: selectedOutgoingId ? colors.primary : colors.border,
-            opacity: selectedOutgoingId ? 1 : 0.6,
+            backgroundColor: selectedPlayerId === player.id ? colors.secondary : colors.card,
+            borderColor: selectedPlayerId === player.id ? colors.primary : colors.border,
           },
         ]}
         testID={`sub-in-${player.id}`}
       >
-        <Feather name="plus" size={14} color={selectedOutgoingId ? colors.primary : colors.mutedForeground} />
+          <Feather name={selectedPlayerId === player.id ? 'check' : 'plus'} size={14} color={selectedPlayerId === player.id ? colors.primary : colors.mutedForeground} />
         <Text numberOfLines={2} style={[styles.benchPlayerText, { color: colors.foreground }]}>
           {player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}{playerDisplayName(player)}
         </Text>
@@ -249,7 +290,7 @@ export function MatchSubstitutionModal({
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={mode === 'saved' ? 'Apply saved lineup' : `Save ${staged.length} substitutions`}
+                accessibilityLabel={mode === 'saved' ? 'Apply saved lineup' : `Save ${staged.length} lineup changes`}
                 disabled={mode === 'saved'
                   ? !selectedLineup || !!unavailableFromSaved.length || matchesCurrent
                   : !staged.length}
@@ -265,9 +306,9 @@ export function MatchSubstitutionModal({
                 ]}
                 testID="match-substitution-save"
               >
-                <Text style={[styles.saveButtonText, { color: colors.primaryForeground }]}>
-                  {mode === 'saved' ? 'Apply' : 'Save'}
-                </Text>
+        <Text style={[styles.saveButtonText, { color: colors.primaryForeground }]}>
+          {mode === 'saved' ? 'Apply' : 'Save'}
+        </Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close substitution form" onPress={onClose} style={styles.closeButton}>
                 <Feather name="x" size={22} color={colors.foreground} />
@@ -287,7 +328,7 @@ export function MatchSubstitutionModal({
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     disabled={nextMode === 'saved' && !savedLineups.length}
-                    onPress={() => { setMode(nextMode); setIssue(null); }}
+                    onPress={() => { setMode(nextMode); setSelectedPlayerId(null); setIssue(null); }}
                     style={[
                       styles.modeOption,
                       {
@@ -306,7 +347,7 @@ export function MatchSubstitutionModal({
             {mode === 'current' ? (
               <>
                 <Text style={[styles.instructions, { color: colors.mutedForeground }]}>
-                  Tap a field player to take them off, then tap a bench player to bring them on. Repeat before saving.
+                  Tap any two players in either order. Field and bench swaps make a substitution; two field players swap positions. Save when ready.
                 </Text>
                 <View style={[
                   styles.pitch,
@@ -337,9 +378,9 @@ export function MatchSubstitutionModal({
                   ) : null}
                 </View>
 
-                {selectedOutgoingId ? (
+                {selectedPlayerId ? (
                   <Text style={[styles.instructions, { color: colors.primary }]}>
-                    Select the player coming on for {draftField.find((entry) => entry.playerId === selectedOutgoingId)?.playerName}.
+                    Player selected · tap another player to swap.
                   </Text>
                 ) : null}
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Bench · {benchPlayers.length}</Text>
@@ -353,17 +394,21 @@ export function MatchSubstitutionModal({
                   <View style={[styles.stagedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <View style={styles.stagedHeading}>
                       <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Pending · {staged.length}</Text>
-                      <Pressable accessibilityRole="button" accessibilityLabel="Undo last substitution" onPress={undoLast} style={styles.undoButton}>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Undo last lineup change" onPress={undoLast} style={styles.undoButton}>
                         <Feather name="rotate-ccw" size={14} color={colors.primary} />
                         <Text style={[styles.undoText, { color: colors.primary }]}>Undo last</Text>
                       </Pressable>
                     </View>
-                    {staged.map((substitution, index) => (
-                      <View key={`${substitution.playerOffId}-${substitution.playerOnId}-${index}`} style={[styles.stagedRow, { borderTopColor: colors.border }]}>
+                    {staged.map((edit, index) => (
+                      <View key={`${edit.kind}-${index}`} style={[styles.stagedRow, { borderTopColor: colors.border }]}>
                         <Text numberOfLines={1} style={[styles.stagedNames, { color: colors.foreground }]}>
-                          {substitution.playerOffName}  →  {substitution.playerOnName}
+                          {edit.kind === 'substitution'
+                            ? `${edit.playerOffName} → ${edit.playerOnName}`
+                            : `${edit.playerAName} ↔ ${edit.playerBName}`}
                         </Text>
-                        <Text style={[styles.positionLabel, { color: colors.primary }]}>{substitution.positionCode}</Text>
+                        <Text style={[styles.positionLabel, { color: colors.primary }]}>
+                          {edit.kind === 'substitution' ? edit.positionCode : 'Swap positions'}
+                        </Text>
                       </View>
                     ))}
                   </View>
