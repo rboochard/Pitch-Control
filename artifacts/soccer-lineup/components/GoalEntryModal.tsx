@@ -215,7 +215,7 @@ export function GoalEntryModal({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            {players.length > 0 && formationExpanded ? (
+            {players.length > 0 ? (
               <>
                 <View style={styles.stageSwitch}>
                   {([
@@ -260,13 +260,13 @@ export function GoalEntryModal({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: formationExpanded }}
-                  accessibilityLabel={`${formationExpanded ? 'Collapse' : 'Edit'} player selection`}
+                  accessibilityLabel={`${formationExpanded ? 'Collapse' : 'Expand'} formation`}
                   onPress={() => setFormationExpanded((expanded) => !expanded)}
                   style={[styles.playerPickerHeader, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID="goal-picker-formation-toggle"
                 >
                   <View style={styles.playerPickerHeaderCopy}>
-                    <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Players</Text>
+                    <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Formation</Text>
                     {!formationExpanded ? (
                       <Text numberOfLines={1} style={[styles.playerPickerSummary, { color: colors.mutedForeground }]}>
                         {selectedScorer ? playerLabel(selectedScorer) : 'Choose scorer'}
@@ -276,32 +276,31 @@ export function GoalEntryModal({
                   </View>
                   <Feather name={formationExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                 </Pressable>
+                {selectionStage === 'assist' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: assisterId === null }}
+                    onPress={() => {
+                      setAssisterId(null);
+                      setAssistType(null);
+                      setFormationExpanded(false);
+                      setIssue(null);
+                    }}
+                    style={[
+                      styles.noAssistOption,
+                      {
+                        backgroundColor: assisterId === null ? colors.secondary : colors.card,
+                        borderColor: assisterId === null ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.playerOptionText, { color: assisterId === null ? colors.primary : colors.foreground }]}>
+                      No assist
+                    </Text>
+                  </Pressable>
+                ) : null}
                 {formationExpanded ? (
-                  <>
-                    {selectionStage === 'assist' ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: assisterId === null }}
-                        onPress={() => {
-                          setAssisterId(null);
-                          setAssistType(null);
-                          setFormationExpanded(false);
-                          setIssue(null);
-                        }}
-                        style={[
-                          styles.noAssistOption,
-                          {
-                            backgroundColor: assisterId === null ? colors.secondary : colors.card,
-                            borderColor: assisterId === null ? colors.primary : colors.border,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.playerOptionText, { color: assisterId === null ? colors.primary : colors.foreground }]}>
-                          No assist
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    <View style={[
+                  <View style={[
                       styles.formationPitch,
                       { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
                     ]}>
@@ -336,31 +335,30 @@ export function GoalEntryModal({
                         </Text>
                       ) : null}
                     </View>
-                    {benchPlayers.length ? (
-                      <View style={[styles.benchGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ expanded: benchExpanded }}
-                          accessibilityLabel={`${onFieldPlayers.length ? 'Bench' : 'Roster'}, ${benchPlayers.length} players`}
-                          onPress={() => setBenchExpanded((expanded) => !expanded)}
-                          style={styles.benchHeader}
-                          testID="goal-picker-bench-toggle"
-                        >
-                          <Text style={[styles.benchTitle, { color: colors.mutedForeground }]}>
-                            {onFieldPlayers.length ? 'Bench' : 'Roster'} · {benchPlayers.length}
-                          </Text>
-                          <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-                        </Pressable>
-                        {benchExpanded ? (
-                          <View style={styles.formationLinePlayers}>
-                            {benchPlayers
-                              .filter((player) => selectionStage !== 'assist' || player.id !== scorerId)
-                              .map((player) => renderPlayer(player))}
-                          </View>
-                        ) : null}
+                ) : null}
+                {benchPlayers.length ? (
+                  <View style={[styles.benchGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: benchExpanded }}
+                      accessibilityLabel={`${onFieldPlayers.length ? 'Bench' : 'Roster'}, ${benchPlayers.length} players`}
+                      onPress={() => setBenchExpanded((expanded) => !expanded)}
+                      style={styles.benchHeader}
+                      testID="goal-picker-bench-toggle"
+                    >
+                      <Text style={[styles.benchTitle, { color: colors.mutedForeground }]}>
+                        {onFieldPlayers.length ? 'Bench' : 'Roster'} · {benchPlayers.length}
+                      </Text>
+                      <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                    </Pressable>
+                    {benchExpanded ? (
+                      <View style={styles.formationLinePlayers}>
+                        {benchPlayers
+                          .filter((player) => selectionStage !== 'assist' || player.id !== scorerId)
+                          .map((player) => renderPlayer(player))}
                       </View>
                     ) : null}
-                  </>
+                  </View>
                 ) : null}
               </View>
             ) : (
