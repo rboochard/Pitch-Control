@@ -1466,16 +1466,13 @@ export default function GameDayScreen() {
               </Pressable>
             </View>
             <View style={styles.goalSideOptions}>
-              {[
-                { value: 'us' as const, label: activeTeamName },
-                { value: 'them' as const, label: activeMatch?.opponentName.trim() || 'Them' },
-              ].map(({ value, label }) => (
+              {scoreboardSides.map(({ side, label }) => (
                 <Pressable
-                  key={value}
+                  key={side}
                   accessibilityRole="button"
-                  onPress={() => chooseSharedActionTeam(value)}
+                  onPress={() => chooseSharedActionTeam(side)}
                   style={[styles.shotAnswerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID={`gameday-action-team-${value}`}
+                  testID={`gameday-action-team-${side}`}
                 >
                   <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{label}</Text>
                 </Pressable>
