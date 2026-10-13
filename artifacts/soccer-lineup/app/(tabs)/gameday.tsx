@@ -640,10 +640,6 @@ export default function GameDayScreen() {
         {activeMatch ? (
           <>
             <View style={[compactCardStyle(styles.scoreboard), { backgroundColor: colors.card, borderColor: colors.border }]} testID="gameday-scoreboard">
-              <View style={styles.scoreboardClock}>
-                <Text style={[styles.matchClock, { color: colors.primary }]}>{matchClock}</Text>
-                <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>{clockStateLabel}</Text>
-              </View>
               <View style={styles.scoreboardScore}>
                 <View style={styles.scoreTeam}>
                   <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[0].label}</Text>
@@ -659,40 +655,6 @@ export default function GameDayScreen() {
                 </View>
               </View>
             </View>
-            {dueLineupPlans.length ? <Pressable accessibilityRole="button"
-              onPress={() => { setLineupSectionExpanded(true); setPlanOpenRequest((value) => value + 1); }}
-              testID="due-lineup-plans" style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
-              <Feather name="calendar" size={16} color={colors.primary} />
-              <Text style={[styles.actionButtonText, { color: colors.foreground }]}>{dueLineupPlans.length} lineup {dueLineupPlans.length === 1 ? 'plan' : 'plans'} due · View below</Text>
-            </Pressable> : null}
-            {activeMatch.clockStartedAt ? (
-              <View style={styles.clockControlRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    stopMatchClock(activeMatch.id, 'other');
-                    setClockPauseModalVisible(true);
-                  }}
-                  style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="gameday-stop-clock"
-                >
-                  <Feather name="pause" size={16} color={colors.primary} />
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Stop clock</Text>
-                </Pressable>
-              </View>
-            ) : activeMatch.clockPauseReason ? (
-              <View style={styles.clockControlRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => resumeMatchClock(activeMatch.id)}
-                  style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                  testID="gameday-resume-clock"
-                >
-                  <Feather name="play" size={16} color={colors.primaryForeground} />
-                  <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start time again</Text>
-                </Pressable>
-              </View>
-            ) : null}
 
             <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
@@ -775,6 +737,18 @@ export default function GameDayScreen() {
               ))}
             </View>
             {eventLogSection}
+            {isMatchInProgress(activeMatch.status) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Make substitutions"
+                onPress={() => setSubstitutionModalVisible(true)}
+                style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="gameday-open-substitutions"
+              >
+                <Feather name="repeat" size={16} color={colors.primary} />
+                <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
+              </Pressable>
+            ) : null}
 
             <>
                 <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -1036,6 +1010,7 @@ export default function GameDayScreen() {
                   <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
                 </Pressable>
                 </> : null}
+              {activeMatch ? (false ? (
               <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
@@ -1111,6 +1086,8 @@ export default function GameDayScreen() {
               </View>
                   </>) : null}
               </View>
+              ) : null) : null}
+              {activeMatch ? (periodAction ? (false ? (
               <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
@@ -1234,6 +1211,7 @@ export default function GameDayScreen() {
                   )
                 ) : null}
               </View>
+              ) : null) : null) : null}
             </>
           </>
         ) : null}

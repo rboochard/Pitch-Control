@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
@@ -9,21 +9,124 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerStatValues } from '@/data/playerStats';
+import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from '@/data/playerStats';
 import { formatIsoDate } from '@/data/dateFormat';
+import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, CLOCK_PAUSE_REASONS, type ClockPauseReason, type GameDayMatch, type MatchStatus } from '@/data/gameday';
+import { getPrimaryPositionGroup, type Player } from '@/data/squad';
+import { getScoreboardSides } from '@/data/scoreboardDisplay';
+import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 
-const METRICS: { key: keyof PlayerStatValues; label: string }[] = [
+type ExtraMetric = 'shots' | 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
+type StatMetric = keyof PlayerStatValues | ExtraMetric;
+type ReportScope = 'club' | 'team' | 'player' | 'match';
+type ExtraStats = Record<ExtraMetric, number>;
+
+const EXTRA_METRICS: ExtraMetric[] = ['shots', 'fouls', 'interceptions', 'yellowCards', 'redCards'];
+const METRICS: { key: StatMetric; label: string }[] = [
   { key: 'goals', label: 'Goals' },
   { key: 'assists', label: 'Assists' },
+  { key: 'shots', label: 'Shots' },
   { key: 'goodPassesMade', label: 'Good passes' },
   { key: 'goodPassesReceived', label: 'Received' },
   { key: 'tackles', label: 'Tackles' },
   { key: 'saves', label: 'Saves' },
+  { key: 'fouls', label: 'Fouls' },
+  { key: 'interceptions', label: 'Interceptions' },
+  { key: 'yellowCards', label: 'Yellow cards' },
+  { key: 'redCards', label: 'Red cards' },
   { key: 'minutesPlayed', label: 'Minutes' },
 ];
+
+const SCOPES: { id: ReportScope; label: string }[] = [
+  { id: 'club', label: 'Club' },
+  { id: 'team', label: 'Team' },
+  { id: 'player', label: 'Player' },
+  { id: 'match', label: 'Match' },
+];
+
+const POSITION_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'GK', label: 'GK' },
+  { id: 'DEF', label: 'DEF' },
+  { id: 'MID', label: 'MID' },
+  { id: 'FWD', label: 'FOR' },
+] as const;
+
+function emptyExtraStats(): ExtraStats {
+  return { shots: 0, fouls: 0, interceptions: 0, yellowCards: 0, redCards: 0 };
+}
+
+function emptyReportValues(): PlayerStatValues & ExtraStats {
+  return {
+    goals: 0,
+    assists: 0,
+    goodPassesMade: 0,
+    goodPassesReceived: 0,
+    tackles: 0,
+    saves: 0,
+    minutesPlayed: 0,
+    ...emptyExtraStats(),
+  };
+}
+
+function collectExtraStats(rosters: PlayerStatsRoster[], season: { startDate: string; endDate: string } | null) {
+  const byIdentity = new Map<string, ExtraStats>();
+  const byRosterIdentity = new Map<string, ExtraStats>();
+  const add = (roster: PlayerStatsRoster, playerId: string | null, metric: ExtraMetric) => {
+    if (!playerId) return;
+    const player = roster.players.find((candidate) => candidate.id === playerId);
+    const identity = player?.identityId || playerId;
+    if (!byIdentity.has(identity)) byIdentity.set(identity, emptyExtraStats());
+    byIdentity.get(identity)![metric] += 1;
+    const rosterKey = `${roster.id}:${identity}`;
+    if (!byRosterIdentity.has(rosterKey)) byRosterIdentity.set(rosterKey, emptyExtraStats());
+    byRosterIdentity.get(rosterKey)![metric] += 1;
+  };
+  for (const roster of rosters) {
+    for (const match of roster.matches) {
+      if (season && (match.date < season.startDate || match.date > season.endDate)) continue;
+      for (const action of match.actions) {
+        if (action.type === 'shot') add(roster, action.playerId, 'shots');
+        if (action.type === 'foul') add(roster, action.playerId, 'fouls');
+        if (action.type === 'interception') add(roster, action.playerId, 'interceptions');
+        if (action.type === 'card' && action.card === 'yellow') add(roster, action.playerId, 'yellowCards');
+        if (action.type === 'card' && action.card === 'red') add(roster, action.playerId, 'redCards');
+      }
+    }
+  }
+  return { byIdentity, byRosterIdentity };
+}
+
+function getPositionGroups(player: Player): Set<string> {
+  const positions = [
+    player.primaryPosition,
+    ...player.preferredPositions,
+    ...player.coachPositions,
+  ].filter(Boolean);
+  return new Set(positions.map((position) => getPrimaryPositionGroup(position)).filter((group): group is string => !!group));
+}
+
+function getNextPeriodAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
+  const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = match.periodFormat === 'quarters'
+    ? {
+        'first-quarter': { status: 'quarter-break', label: 'End 1st quarter' },
+        'quarter-break': { status: 'second-quarter', label: 'Start 2nd quarter' },
+        'second-quarter': { status: 'halftime', label: 'Half time' },
+        halftime: { status: 'third-quarter', label: 'Start 3rd quarter' },
+        'third-quarter': { status: 'three-quarter-break', label: 'End 3rd quarter' },
+        'three-quarter-break': { status: 'fourth-quarter', label: 'Start 4th quarter' },
+        'fourth-quarter': { status: 'ended', label: 'End match' },
+      }
+    : {
+        'first-half': { status: 'halftime', label: 'Half time' },
+        halftime: { status: 'second-half', label: 'Start second half' },
+        'second-half': { status: 'ended', label: 'End match' },
+      };
+  return actions[match.status] ?? null;
+}
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
@@ -36,17 +139,39 @@ export default function PlayerStatsScreen() {
   const {
     ready,
     dateFormat,
+    players,
     clubs,
     teams,
     seasons,
     savedTeams,
     matches,
     activeMatchId,
+    activeTeamId,
+    scoreboardLabelMode,
+    ourScoreSide,
+    selectMatch,
+    updateMatch,
+    startMatch,
+    setMatchStatus,
+    stopMatchClock,
+    resumeMatchClock,
     linkPlayerIdentities,
   } = useSquad();
+  const [scope, setScope] = useState<ReportScope>('player');
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
+  const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
+  const [selectedPositionGroup, setSelectedPositionGroup] = useState('all');
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [clockNow, setClockNow] = useState(Date.now());
+  const [statsIssue, setStatsIssue] = useState<string | null>(null);
+  const [pauseReasonChoices, setPauseReasonChoices] = useState(false);
+  const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
   const [linkModalVisible, setLinkModalVisible] = useState(false);
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const validSeasons = useMemo(
     () => seasons.filter((season) => season.startDate && season.endDate).sort((a, b) => b.startDate.localeCompare(a.startDate)),
     [seasons],
@@ -59,6 +184,8 @@ export default function PlayerStatsScreen() {
           const team = teams.find((item) => item.id === roster.teamId);
           return {
             id: roster.id,
+             clubId: roster.clubId,
+             teamId: roster.teamId,
             clubName: club?.name ?? 'Club',
             clubAbbreviation: club?.abbreviation ?? '',
             teamName: team?.name ?? roster.name,
@@ -76,14 +203,139 @@ export default function PlayerStatsScreen() {
     [season, seasonRosters],
   );
   const identityOptions = useMemo(() => getSeasonPlayerIdentityOptions(seasonRosters), [seasonRosters]);
-  const selectedPlayer = playerStats.find((player) => player.identityId === selectedIdentityId) ?? playerStats[0] ?? null;
+  const scopeRosters = useMemo(() => {
+    if (scope === 'club') return selectedClubId ? seasonRosters.filter((roster) => roster.clubId === selectedClubId) : [];
+    if (scope === 'team') return selectedTeamId ? seasonRosters.filter((roster) => roster.teamId === selectedTeamId) : [];
+    return seasonRosters;
+  }, [scope, selectedClubId, selectedTeamId, seasonRosters]);
+  const scopedPlayerStats = useMemo(
+    () => season ? getPlayerSeasonStats(season, scope === 'player' ? seasonRosters : scopeRosters) : [],
+    [season, scope, seasonRosters, scopeRosters],
+  );
+  const extraStats = useMemo(
+    () => collectExtraStats(scope === 'player' ? seasonRosters : scopeRosters, season),
+    [scope, seasonRosters, scopeRosters, season],
+  );
+  const positionGroupsByIdentity = useMemo(() => {
+    const result = new Map<string, Set<string>>();
+    for (const roster of scope === 'player' ? seasonRosters : scopeRosters) {
+      for (const player of roster.players) {
+        const identity = player.identityId || player.id;
+        const groups = result.get(identity) ?? new Set<string>();
+        for (const group of getPositionGroups(player)) groups.add(group);
+        result.set(identity, groups);
+      }
+    }
+    return result;
+  }, [scope, seasonRosters, scopeRosters]);
+  const visiblePlayers = scopedPlayerStats.filter((player) =>
+    selectedPositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(selectedPositionGroup));
+  const selectedPlayer = visiblePlayers.find((player) => player.identityId === selectedIdentityId) ?? visiblePlayers[0] ?? null;
+  const selectedMatch = matches.find((match) => match.id === selectedMatchId) ??
+    matches.find((match) => match.id === activeMatchId) ??
+    matches[0] ??
+    null;
+  const matchSeconds = selectedMatch ? getMatchElapsedSeconds(selectedMatch, clockNow) : 0;
+  const matchMinute = Math.floor(matchSeconds / 60);
+  const matchClock = `${matchMinute}:${String(matchSeconds % 60).padStart(2, '0')}`;
+  const matchScore = selectedMatch
+    ? [selectedMatch.goals.length, selectedMatch.opponentEvents.filter((event) => event.type === 'goal').length]
+    : [0, 0];
+  const scoreboardSides = selectedMatch ? getScoreboardSides({
+    labelMode: scoreboardLabelMode,
+    ourSide: ourScoreSide,
+    ourAbbreviation: activeTeam?.abbreviation ?? '',
+    opponentAbbreviation: selectedMatch.opponentAbbreviation,
+    ourScore: matchScore[0],
+    opponentScore: matchScore[1],
+  }) : [];
+  const periodAction = selectedMatch ? getNextPeriodAction(selectedMatch) : null;
+  const matchPlayerStats = useMemo(() => {
+    const values = new Map<string, PlayerStatValues & ExtraStats>();
+    const ensure = (id: string) => {
+      if (!values.has(id)) values.set(id, emptyReportValues());
+      return values.get(id)!;
+    };
+    if (!selectedMatch) return values;
+    for (const goal of selectedMatch.goals) {
+      if (goal.scorerPlayerId) ensure(goal.scorerPlayerId).goals += 1;
+      if (goal.assisterPlayerId) ensure(goal.assisterPlayerId).assists += 1;
+    }
+    for (const action of selectedMatch.actions) {
+      if (action.type === 'good-pass') {
+        if (action.fromPlayerId) ensure(action.fromPlayerId).goodPassesMade += 1;
+        if (action.toPlayerId) ensure(action.toPlayerId).goodPassesReceived += 1;
+        continue;
+      }
+      if (!action.playerId) continue;
+      const stats = ensure(action.playerId);
+      if (action.type === 'shot') stats.shots += 1;
+      if (action.type === 'foul') stats.fouls += 1;
+      if (action.type === 'interception') stats.interceptions += 1;
+      if (action.type === 'good-tackle') stats.tackles += 1;
+      if (action.type === 'good-save') stats.saves += 1;
+      if (action.type === 'card' && action.card === 'yellow') stats.yellowCards += 1;
+      if (action.type === 'card' && action.card === 'red') stats.redCards += 1;
+    }
+    for (const [playerId, minutes] of getMatchPlayerMinutes(selectedMatch, clockNow)) {
+      ensure(playerId).minutesPlayed = minutes;
+    }
+    return values;
+  }, [selectedMatch, clockNow]);
+  const matchPositionFiltered = players.filter((player) =>
+    selectedPositionGroup === 'all' || getPositionGroups(player).has(selectedPositionGroup));
+  const matchLeaderboard = matchPositionFiltered
+    .map((player) => ({ id: player.id, name: player.nickname || player.firstName || player.lastName, number: player.jerseyNumber, value: matchPlayerStats.get(player.id)?.[selectedMetric] ?? 0 }))
+    .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  const topPlayers = scopedPlayerStats
+    .filter((player) => selectedPositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(selectedPositionGroup))
+    .map((player) => ({
+      id: player.identityId,
+      name: player.playerName,
+      number: player.jerseyNumber,
+      value: EXTRA_METRICS.includes(selectedMetric as ExtraMetric)
+        ? extraStats.byIdentity.get(player.identityId)?.[selectedMetric as ExtraMetric] ?? 0
+        : player.totals[selectedMetric as keyof PlayerStatValues],
+    }))
+    .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  const selectedClub = clubs.find((club) => club.id === selectedClubId) ?? null;
+  const visibleTeams = teams.filter((team) => scope !== 'club' || !selectedClubId || team.clubId === selectedClubId);
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
+  useEffect(() => {
+    if (!activeRoster) return;
+    setSelectedClubId((current) => current ?? activeRoster.clubId);
+    setSelectedTeamId((current) => current ?? activeRoster.teamId);
+  }, [activeRoster?.clubId, activeRoster?.teamId]);
+  useEffect(() => {
+    if (!matches.length) {
+      setSelectedMatchId(null);
+      return;
+    }
+    if (!matches.some((match) => match.id === selectedMatchId)) {
+      setSelectedMatchId(matches.find((match) => match.id === activeMatchId)?.id ?? matches[0].id);
+    }
+  }, [matches, activeMatchId, selectedMatchId]);
+  useEffect(() => {
+    if (!selectedMatch?.clockStartedAt) return;
+    const timer = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [selectedMatch?.clockStartedAt]);
 
   const clearRouteSelection = () => {
     if (requestedSeasonId || requestedIdentityId) {
       router.setParams({ seasonId: undefined, identityId: undefined });
     }
+  };
+  const getSeasonMetricValue = (player: PlayerSeasonStats, key: StatMetric, rosterId?: string): number => {
+    if (EXTRA_METRICS.includes(key as ExtraMetric)) {
+      const values = rosterId
+        ? extraStats.byRosterIdentity.get(`${rosterId}:${player.identityId}`)
+        : extraStats.byIdentity.get(player.identityId);
+      return values?.[key as ExtraMetric] ?? 0;
+    }
+    if (rosterId) return player.rosters.find((roster) => roster.rosterId === rosterId)?.stats[key as keyof PlayerStatValues] ?? 0;
+    return player.totals[key as keyof PlayerStatValues] ?? 0;
   };
 
   useEffect(() => {
@@ -116,26 +368,13 @@ export default function PlayerStatsScreen() {
             <View style={styles.headerSubtitle}>
               <TeamContextSwitcher />
               <Text style={{ color: colors.mutedForeground }}>
-                Season totals from saved match events
+                Club, team, player and match performance
               </Text>
             </View>
           }
           rightAction={
             <View style={styles.headerActions}>
-            {activeMatchId && matches.find((match) => match.id === activeMatchId)?.status === 'scheduled' ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  router.push({ pathname: '/', params: { matchSetup: activeMatchId } });
-                }}
-                style={[styles.linkButton, { borderColor: colors.primary, backgroundColor: colors.primary }]}
-                testID="stats-set-match-lineup"
-              >
-                <Feather name="layout" size={16} color={colors.primaryForeground} />
-                <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Set lineup</Text>
-              </Pressable>
-            ) : null}
-            {identityOptions.length > 1 ? (
+            {scope === 'player' && identityOptions.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setLinkModalVisible(true)}
@@ -151,7 +390,349 @@ export default function PlayerStatsScreen() {
           }
         />
 
-        {validSeasons.length ? (
+        <View style={styles.scopeTabs}>
+          {SCOPES.map((option) => {
+            const selected = scope === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  setScope(option.id);
+                  setStatsIssue(null);
+                  if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
+                  if (option.id === 'team' && !selectedTeamId) setSelectedTeamId(activeRoster?.teamId ?? teams[0]?.id ?? null);
+                }}
+                style={[
+                  styles.scopeTab,
+                  {
+                    backgroundColor: selected ? colors.primary : colors.secondary,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`stats-scope-${option.id}`}
+              >
+                <Text style={[styles.scopeTabText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {scope === 'club' || scope === 'team' ? (
+          <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.seasonHeading}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Season</Text>
+              {season ? (
+                <Text style={[styles.dateRange, { color: colors.mutedForeground }]}>
+                  {formatIsoDate(season.startDate, dateFormat)} – {formatIsoDate(season.endDate, dateFormat)}
+                </Text>
+              ) : null}
+            </View>
+            {validSeasons.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {validSeasons.map((item) => {
+                  const selected = item.id === season?.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setSelectedSeasonId(item.id)}
+                      style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                    >
+                      <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{item.name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>Add a season date range to report these totals.</Text>}
+            {scope === 'club' ? (
+              <>
+                <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Club</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                  {clubs.map((club) => {
+                    const selected = selectedClubId === club.id;
+                    return (
+                      <Pressable key={club.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedClubId(club.id)}
+                        style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border }]}>
+                        <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{club.name}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : (
+              <>
+                <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Team</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                  {visibleTeams.map((team) => {
+                    const selected = selectedTeamId === team.id;
+                    return (
+                      <Pressable key={team.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedTeamId(team.id)}
+                        style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border }]}>
+                        <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{team.name}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            )}
+          </View>
+        ) : null}
+
+        {scope === 'club' || scope === 'team' ? (
+          <>
+            {season ? (
+              <>
+                <View style={styles.filterGroup}>
+                  <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    {METRICS.map((metric) => {
+                      const selected = selectedMetric === metric.key;
+                      return (
+                        <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedMetric(metric.key)}
+                          style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+                          <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+                <View style={styles.positionFilters}>
+                  {POSITION_FILTERS.map((position) => {
+                    const selected = selectedPositionGroup === position.id;
+                    return (
+                      <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedPositionGroup(position.id)}
+                        style={[styles.positionFilter, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+                        <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.leaderboardHeader}>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Top {METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()}</Text>
+                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{scope === 'club' ? selectedClub?.name ?? 'Club' : teams.find((item) => item.id === selectedTeamId)?.name ?? 'Team'}</Text>
+                  </View>
+                  {topPlayers.filter((item) => item.value > 0).slice(0, 12).map((player, index) => (
+                    <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
+                      <Text style={[styles.rankNumber, { color: colors.mutedForeground }]}>{index + 1}</Text>
+                      <Text style={[styles.rankName, { color: colors.foreground }]}>{player.number ? `#${player.number} ` : ''}{player.name}</Text>
+                      <Text style={[styles.rankValue, { color: colors.primary }]}>{Math.round(player.value)}</Text>
+                    </View>
+                  ))}
+                  {!topPlayers.some((item) => item.value > 0) ? (
+                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+                      No {METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this season and position yet.
+                    </Text>
+                  ) : null}
+                </View>
+              </>
+            ) : (
+              <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Feather name="calendar" size={24} color={colors.primary} />
+                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Set up a season to see team stats</Text>
+                <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
+                  style={[styles.setupButton, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.setupButtonText, { color: colors.primaryForeground }]}>Open team setup</Text>
+                </Pressable>
+              </View>
+            )}
+          </>
+        ) : null}
+
+        {scope === 'match' ? (
+          <View style={styles.matchReport}>
+            {matches.length ? (
+              <>
+                <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Match</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    {matches.map((match) => {
+                      const selected = selectedMatch?.id === match.id;
+                      return (
+                        <Pressable key={match.id} accessibilityRole="button" accessibilityState={{ selected }}
+                          onPress={() => { setSelectedMatchId(match.id); selectMatch(match.id); setStatsIssue(null); }}
+                          style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}>
+                          <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]} numberOfLines={1}>
+                            {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date || 'No date'}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+                {selectedMatch ? (
+                  <>
+                    <View style={[compactCardStyle(styles.matchScoreboard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <Text style={[styles.matchClock, { color: colors.primary }]}>{matchClock}</Text>
+                      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+                        {selectedMatch.clockPauseReason
+                          ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === selectedMatch.clockPauseReason)?.label.toUpperCase()}`
+                          : selectedMatch.status === 'scheduled' ? 'NOT STARTED'
+                            : selectedMatch.status === 'ended' ? 'FINAL'
+                              : isMatchClockPeriod(selectedMatch.status) ? 'LIVE' : 'INTERVAL'}
+                        {' · '}{getMatchPeriodLabel(selectedMatch)}
+                      </Text>
+                      <View style={styles.scoreRow}>
+                        {scoreboardSides.map((side) => (
+                          <View key={side.side} style={styles.scoreSide}>
+                            <Text style={[styles.scoreLabel, { color: colors.mutedForeground }]}>{side.label}</Text>
+                            <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{side.score}</Text>
+                          </View>
+                        ))}
+                      </View>
+                      <View style={styles.matchControls}>
+                        {selectedMatch.status === 'scheduled' ? (
+                          <>
+                            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/', params: { matchSetup: selectedMatch.id } })}
+                              style={[styles.controlButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="stats-set-match-lineup">
+                              <Feather name="layout" size={15} color={colors.primary} />
+                              <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Set lineup</Text>
+                            </Pressable>
+                            <Pressable accessibilityRole="button" onPress={() => setStatsIssue(startMatch(selectedMatch.id))}
+                              style={[styles.controlButton, { backgroundColor: colors.primary, borderColor: colors.primary }]} testID="stats-start-match">
+                              <Feather name="play" size={15} color={colors.primaryForeground} />
+                              <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Start match</Text>
+                            </Pressable>
+                          </>
+                        ) : selectedMatch.status !== 'ended' ? (
+                          <>
+                            {selectedMatch.clockStartedAt ? (
+                              <Pressable accessibilityRole="button" onPress={() => { stopMatchClock(selectedMatch.id, 'other'); setPauseReasonChoices(true); }}
+                                style={[styles.controlButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="stats-stop-clock">
+                                <Feather name="pause" size={15} color={colors.primary} />
+                                <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Stop clock</Text>
+                              </Pressable>
+                            ) : (
+                              <Pressable accessibilityRole="button" onPress={() => resumeMatchClock(selectedMatch.id)}
+                                style={[styles.controlButton, { backgroundColor: colors.primary, borderColor: colors.primary }]} testID="stats-resume-clock">
+                                <Feather name="play" size={15} color={colors.primaryForeground} />
+                                <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Start time again</Text>
+                              </Pressable>
+                            )}
+                            {periodAction ? (
+                              <Pressable accessibilityRole="button" onPress={() => setMatchStatus(selectedMatch.id, periodAction.status)}
+                                style={[styles.controlButton, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-next-period">
+                                <Text style={[styles.linkButtonText, { color: colors.foreground }]}>{periodAction.label}</Text>
+                              </Pressable>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </View>
+                      {pauseReasonChoices ? (
+                        <View style={styles.pauseReasonRow}>
+                          <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>Stopped because:</Text>
+                          {CLOCK_PAUSE_REASONS.filter(({ id }) => id === 'injury' || id === 'other').map((reason) => (
+                            <Pressable key={reason.id} accessibilityRole="button" onPress={() => {
+                              stopMatchClock(selectedMatch.id, reason.id as ClockPauseReason);
+                              setPauseReasonChoices(false);
+                            }} style={[styles.reasonChip, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                              <Text style={[styles.reasonText, { color: colors.foreground }]}>{reason.label}</Text>
+                            </Pressable>
+                          ))}
+                          <Pressable accessibilityRole="button" onPress={() => setPauseReasonChoices(false)} style={styles.reasonChip}>
+                            <Text style={[styles.reasonText, { color: colors.mutedForeground }]}>Done</Text>
+                          </Pressable>
+                        </View>
+                      ) : null}
+                    </View>
+                    {selectedMatch.status === 'scheduled' ? (
+                      <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Unavailable</Text>
+                        <View style={styles.rosterChips}>
+                          {players.map((player) => {
+                            const absent = selectedMatch.absentPlayerIds.includes(player.id);
+                            return (
+                              <Pressable key={player.id} accessibilityRole="button" accessibilityState={{ selected: absent }}
+                                onPress={() => updateMatch(selectedMatch.id, { absentPlayerIds: absent
+                                  ? selectedMatch.absentPlayerIds.filter((id) => id !== player.id)
+                                  : [...selectedMatch.absentPlayerIds, player.id] })}
+                                style={[styles.seasonChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}>
+                                <Text style={[styles.chipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
+                                  {absent ? '× ' : ''}{player.nickname || player.firstName || player.lastName}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    ) : null}
+                    <View style={styles.filterGroup}>
+                      <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                        {METRICS.map((metric) => {
+                          const selected = selectedMetric === metric.key;
+                          return (
+                            <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedMetric(metric.key)}
+                              style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+                              <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </ScrollView>
+                    </View>
+                    <View style={styles.positionFilters}>
+                      {POSITION_FILTERS.map((position) => {
+                        const selected = selectedPositionGroup === position.id;
+                        return (
+                          <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedPositionGroup(position.id)}
+                            style={[styles.positionFilter, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+                            <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Match leaders · {METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
+                      {matchLeaderboard.filter((item) => item.value > 0).slice(0, 12).map((player, index) => (
+                        <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
+                          <Text style={[styles.rankNumber, { color: colors.mutedForeground }]}>{index + 1}</Text>
+                          <Text style={[styles.rankName, { color: colors.foreground }]}>{player.number ? `#${player.number} ` : ''}{player.name}</Text>
+                          <Text style={[styles.rankValue, { color: colors.primary }]}>{Math.round(player.value)}</Text>
+                        </View>
+                      ))}
+                      {!matchLeaderboard.some((item) => item.value > 0) ? (
+                        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No player stats recorded yet.</Text>
+                      ) : null}
+                    </View>
+                    <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
+                        onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
+                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Player minutes & lineup</Text>
+                        <Feather name={lineupDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                      </Pressable>
+                      {lineupDetailsExpanded ? (
+                        <>
+                          {players.map((player) => {
+                            const minutes = getMatchPlayerMinutes(selectedMatch, clockNow).get(player.id);
+                            return minutes ? (
+                              <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
+                                <Text style={[styles.rankName, { color: colors.foreground }]}>{player.nickname || player.firstName || player.lastName}</Text>
+                                <Text style={[styles.rankValue, { color: colors.primary }]}>{minutes} min</Text>
+                              </View>
+                            ) : null;
+                          })}
+                          <MatchLineupPlanner key={selectedMatch.id} match={selectedMatch} seconds={matchSeconds} />
+                        </>
+                      ) : null}
+                    </View>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Feather name="calendar" size={24} color={colors.primary} />
+                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No matches yet</Text>
+                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Create a match to see its score, time and player stats here.</Text>
+              </View>
+            )}
+            {statsIssue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{statsIssue}</Text> : null}
+          </View>
+        ) : null}
+
+        {scope === 'player' && validSeasons.length ? (
           <>
             <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.seasonHeading}>
@@ -193,14 +774,25 @@ export default function PlayerStatsScreen() {
 
             {seasonRosters.length ? (
               <>
+                <View style={styles.positionFilters}>
+                  {POSITION_FILTERS.map((position) => {
+                    const selected = selectedPositionGroup === position.id;
+                    return (
+                      <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedPositionGroup(position.id)}
+                        style={[styles.positionFilter, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+                        <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
                 <View style={styles.playerHeading}>
                   <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Player</Text>
                   <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                    {seasonRosters.length} {seasonRosters.length === 1 ? 'roster' : 'rosters'}
+                    {visiblePlayers.length} players
                   </Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  {playerStats.map((player) => {
+                  {visiblePlayers.map((player) => {
                     const selected = selectedPlayer?.identityId === player.identityId;
                     return (
                       <Pressable
@@ -258,7 +850,7 @@ export default function PlayerStatsScreen() {
                             style={[styles.metricTile, { backgroundColor: colors.background, borderColor: colors.border }]}
                           >
                             <Text style={[styles.metricValue, { color: colors.foreground }]}>
-                              {selectedPlayer.totals[metric.key]}
+                              {Math.round(getSeasonMetricValue(selectedPlayer, metric.key))}
                             </Text>
                             <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{metric.label}</Text>
                           </View>
@@ -289,7 +881,7 @@ export default function PlayerStatsScreen() {
                           {METRICS.map((metric) => (
                             <View key={metric.key} style={styles.rosterMetric}>
                               <Text style={[styles.rosterMetricValue, { color: colors.primary }]}>
-                                {roster.stats[metric.key]}
+                                {Math.round(getSeasonMetricValue(selectedPlayer, metric.key, roster.rosterId))}
                               </Text>
                               <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{metric.label}</Text>
                             </View>
@@ -298,7 +890,7 @@ export default function PlayerStatsScreen() {
                       </View>
                     ))}
                     <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
-                      Totals are calculated from goals, assists, good passes, tackles, and saves logged in Matches.
+                      Totals are calculated from saved match events and lineup minutes inside the selected season’s dates.
                     </Text>
                   </>
                 ) : (
@@ -320,7 +912,7 @@ export default function PlayerStatsScreen() {
               </View>
             )}
           </>
-        ) : (
+        ) : scope === 'player' ? (
           <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Set up a season to see player stats</Text>
@@ -335,7 +927,7 @@ export default function PlayerStatsScreen() {
               <Text style={[styles.setupButtonText, { color: colors.primaryForeground }]}>Open roster setup</Text>
             </Pressable>
           </View>
-        )}
+        ) : null}
       </ScrollView>
 
       <PlayerLinkModal
@@ -357,6 +949,9 @@ const styles = StyleSheet.create({
   headerSubtitle: { alignItems: 'flex-start', gap: 6 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  scopeTabs: { flexDirection: 'row', gap: 7 },
+  scopeTab: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  scopeTabText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -364,6 +959,33 @@ const styles = StyleSheet.create({
   seasonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   dateRange: { fontSize: TEXT_SIZE.caption, textAlign: 'right' },
+  filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  filterGroup: { gap: 4 },
+  metricChip: { minHeight: 34, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, justifyContent: 'center' },
+  positionFilters: { flexDirection: 'row', gap: 6 },
+  positionFilter: { flex: 1, minHeight: 32, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  positionFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
+  leaderboardHeader: { gap: 2, marginBottom: 2 },
+  rankRow: { minHeight: 40, borderTopWidth: 1, paddingTop: 5, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  rankNumber: { width: 23, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  rankName: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  matchReport: { gap: 12 },
+  matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
+  matchClock: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  scoreRow: { width: '100%', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
+  scoreSide: { flex: 1, alignItems: 'center', gap: 1 },
+  scoreLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  scoreNumber: { fontSize: 30, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  matchControls: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 7 },
+  controlButton: { flex: 1, minWidth: '46%', minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  pauseReasonRow: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
+  reasonChip: { minHeight: 29, borderWidth: 1, borderColor: 'transparent', borderRadius: 9, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  reasonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  sectionToggle: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  issue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   chips: { flexDirection: 'row', gap: 8, paddingRight: 4 },
   seasonChip: { minHeight: 38, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
