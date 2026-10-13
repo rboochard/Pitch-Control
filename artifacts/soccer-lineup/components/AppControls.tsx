@@ -12,7 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { adjustButtonPadding, BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { adjustButtonPadding, BUTTON_SPACING_OPTIONS, expandCompactHitSlop, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 import { useSquadButtonSpacing, useSquadTextSize } from '@/store/SquadContext';
 
 function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, scale: number): TextStyle {
@@ -62,6 +62,7 @@ export const AppTextInput = forwardRef<
         adjustButtonPadding(
           {
             minHeight: typeof flattened?.minHeight === 'number' ? flattened.minHeight : undefined,
+            minWidth: typeof flattened?.minWidth === 'number' ? flattened.minWidth : undefined,
             height: typeof flattened?.height === 'number' ? flattened.height : undefined,
             width: typeof flattened?.width === 'number' ? flattened.width : undefined,
             paddingTop: numeric(flattened?.paddingTop, flattened?.paddingVertical, flattened?.padding),
@@ -111,6 +112,7 @@ function getButtonSpacingStyle(
     adjustButtonPadding(
       {
         ...(typeof flattened?.minHeight === 'number' ? { minHeight: flattened.minHeight } : {}),
+        ...(typeof flattened?.minWidth === 'number' ? { minWidth: flattened.minWidth } : {}),
         ...(typeof flattened?.height === 'number' ? { height: flattened.height } : {}),
         ...(typeof flattened?.width === 'number' ? { width: flattened.width } : {}),
         paddingTop: numeric(flattened?.paddingTop ?? flattened?.paddingVertical ?? basePadding),
@@ -139,9 +141,13 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
             option.extraHorizontal,
           )
       : style;
+    const compactHitSlop = expandCompactHitSlop(
+      props.hitSlop,
+      canExpand && option.extraVertical <= -6,
+    );
 
     return (
-      <NativePressable {...props} ref={ref} style={adjustedStyle}>
+      <NativePressable {...props} ref={ref} hitSlop={compactHitSlop} style={adjustedStyle}>
         {children}
       </NativePressable>
     );
