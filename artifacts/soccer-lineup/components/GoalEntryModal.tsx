@@ -10,10 +10,9 @@ import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from '@/components/KitColors';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { useColors } from '@/hooks/useColors';
+import { usePitchColors } from '@/hooks/usePitchColors';
 
 type GoalSelectionStage = 'scorer' | 'assist';
-type GoalPlayerView = 'list' | 'formation';
 
 interface GoalEntryModalProps {
   visible: boolean;
@@ -48,8 +47,8 @@ export function GoalEntryModal({
   onClose,
   onSave,
 }: GoalEntryModalProps) {
-  const colors = useColors();
-  const { kit, lineupDisplay, keeperAtTop, formation: teamFormation, darkMode, eventPlayerView } = useSquad();
+  const colors = usePitchColors();
+  const { kit, lineupDisplay, keeperAtTop, formation: teamFormation } = useSquad();
   const displayKit = {
     outfield: darkenHex(kit.outfield),
     keeper: darkenHex(kit.keeper),
@@ -57,9 +56,7 @@ export function GoalEntryModal({
   const [scorerId, setScorerId] = useState<string | null>(null);
   const [assisterId, setAssisterId] = useState<string | null>(null);
   const [selectionStage, setSelectionStage] = useState<GoalSelectionStage>('scorer');
-  const [playerView, setPlayerView] = useState<GoalPlayerView>(eventPlayerView);
-  const [viewOptionsExpanded, setViewOptionsExpanded] = useState(false);
-  const [benchExpanded, setBenchExpanded] = useState(false);
+  const [benchExpanded, setBenchExpanded] = useState(onFieldPlayers.length === 0);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [notes, setNotes] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
@@ -91,18 +88,16 @@ export function GoalEntryModal({
       setScorerId(validInitialScorerId);
       setAssisterId(null);
       setSelectionStage(validInitialScorerId ? 'assist' : 'scorer');
-      setPlayerView(eventPlayerView);
-      setViewOptionsExpanded(false);
-      setBenchExpanded(false);
+      setBenchExpanded(onFieldPlayers.length === 0);
       setGoalType('open-play');
       setNotes('');
       setNotesExpanded(false);
       setIssue(null);
     }
-  }, [visible, validInitialScorerId, eventPlayerView]);
+  }, [visible, validInitialScorerId, onFieldPlayers.length]);
 
   const choosePlayer = (playerId: string) => {
-    if (playerView === 'formation' && !onFieldIds.has(playerId)) setBenchExpanded(true);
+    if (!onFieldIds.has(playerId)) setBenchExpanded(true);
     if (selectionStage === 'scorer') {
       setScorerId(playerId);
       if (assisterId === playerId) setAssisterId(null);
@@ -275,45 +270,6 @@ export function GoalEntryModal({
 
             {players.length ? (
               <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: viewOptionsExpanded }}
-                  accessibilityLabel={`Player view: ${playerView}. Change view`}
-                  onPress={() => setViewOptionsExpanded((expanded) => !expanded)}
-                  style={[styles.viewToggle, { borderColor: colors.border, backgroundColor: colors.card }]}
-                  testID="goal-player-view-toggle"
-                >
-                  <Text style={[styles.viewToggleText, { color: colors.mutedForeground }]}>
-                    Player view · {playerView === 'list' ? 'List' : 'Formation'}
-                  </Text>
-                  <Feather name={viewOptionsExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-                </Pressable>
-                {viewOptionsExpanded ? (
-                  <View style={styles.pickerToolbar}>
-                    {(['list', 'formation'] as const).map((view) => {
-                      const selected = playerView === view;
-                      return (
-                        <Pressable
-                          key={view}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => { setPlayerView(view); setViewOptionsExpanded(false); }}
-                          style={[
-                            styles.pickerMode,
-                            {
-                              backgroundColor: selected ? colors.primary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text style={[styles.pickerModeText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                            {view === 'list' ? 'List' : 'Formation'}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
                 {selectionStage === 'assist' ? (
                   <Pressable
                     accessibilityRole="button"
@@ -332,97 +288,67 @@ export function GoalEntryModal({
                     </Text>
                   </Pressable>
                 ) : null}
-                {playerView === 'list' ? (
-                  <View style={styles.playerOptions}>
-                    {players.filter((player) => selectionStage !== 'assist' || player.id !== scorerId).map((player) => {
-                      const assignedRole = scorerId === player.id ? 'scorer' : assisterId === player.id ? 'assist' : null;
-                      const selected = assignedRole !== null;
+                <>
+                  <View style={[
+                    styles.formationPitch,
+                    { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
+                  ]}>
+                    {visibleFormationRows.map((row) => {
+                      const groupPlayers = row.slots.flatMap((slot) => {
+                        const starter = startersBySlot.get(slot.id);
+                        const player = starter && players.find((candidate) => candidate.id === starter.playerId);
+                        return starter && player ? [{ starter, player }] : [];
+                      });
+                      if (!groupPlayers.length) return null;
                       return (
-                        <Pressable
-                          key={player.id}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${playerLabel(player)}${assignedRole ? `, ${assignedRole === 'scorer' ? 'goal scorer' : 'assist'}` : ''}`}
-                          accessibilityState={{ selected }}
-                          onPress={() => choosePlayer(player.id)}
-                          style={[
-                            styles.playerOption,
-                            {
-                              backgroundColor: selected ? colors.primary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text numberOfLines={2} style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                            {playerLabel(player)}{assignedRole ? ` · ${assignedRole === 'scorer' ? 'Goal' : 'Assist'}` : ''}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : (
-                  <>
-                    <View style={[
-                      styles.formationPitch,
-                      {
-                        backgroundColor: darkMode ? darkenHex(colors.pitch) : colors.pitch,
-                        borderColor: colors.pitchLine,
-                      },
-                    ]}>
-                      {visibleFormationRows.map((row) => {
-                        const groupPlayers = row.slots.flatMap((slot) => {
-                          const starter = startersBySlot.get(slot.id);
-                          const player = starter && players.find((candidate) => candidate.id === starter.playerId);
-                          return starter && player ? [{ starter, player }] : [];
-                        });
-                        if (!groupPlayers.length) return null;
-                        return (
-                          <View key={row.label} style={styles.formationLine}>
-                            <View style={styles.formationLinePlayers}>
-                              {groupPlayers.map(({ player, starter }) => renderPlayer(player, starter.positionCode))}
-                            </View>
-                          </View>
-                        );
-                      })}
-                      {unmatchedOnField.length ? (
-                        <View style={styles.formationLine}>
+                        <View key={row.label} style={styles.formationLine}>
                           <View style={styles.formationLinePlayers}>
-                            {unmatchedOnField.map((starter) => {
-                              const player = players.find((candidate) => candidate.id === starter.playerId);
-                              return player ? renderPlayer(player, starter.positionCode) : null;
-                            })}
+                            {groupPlayers.map(({ player, starter }) => renderPlayer(player, starter.positionCode))}
                           </View>
                         </View>
-                      ) : null}
-                      {!onFieldPlayers.length ? (
-                        <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>
-                          Set this match’s lineup to place players on the field, or choose List.
-                        </Text>
-                      ) : null}
-                    </View>
-                    {benchPlayers.length ? (
-                      <View style={[styles.benchGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ expanded: benchExpanded }}
-                          accessibilityLabel={`Bench, ${benchPlayers.length} players`}
-                          onPress={() => setBenchExpanded((expanded) => !expanded)}
-                          style={styles.benchHeader}
-                          testID="goal-picker-bench-toggle"
-                        >
-                          <Text style={[styles.benchTitle, { color: colors.mutedForeground }]}>Bench · {benchPlayers.length}</Text>
-                          <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-                        </Pressable>
-                        {benchExpanded ? (
-                          <View style={styles.formationLinePlayers}>
-                            {benchPlayers
-                              .filter((player) => selectionStage !== 'assist' || player.id !== scorerId)
-                              .map((player) => renderPlayer(player))}
-                          </View>
-                        ) : null}
+                      );
+                    })}
+                    {unmatchedOnField.length ? (
+                      <View style={styles.formationLine}>
+                        <View style={styles.formationLinePlayers}>
+                          {unmatchedOnField.map((starter) => {
+                            const player = players.find((candidate) => candidate.id === starter.playerId);
+                            return player ? renderPlayer(player, starter.positionCode) : null;
+                          })}
+                        </View>
                       </View>
                     ) : null}
-                  </>
-                )}
+                    {!onFieldPlayers.length ? (
+                      <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>
+                        No match lineup is set. Choose a player from the expanded roster below.
+                      </Text>
+                    ) : null}
+                  </View>
+                  {benchPlayers.length ? (
+                    <View style={[styles.benchGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: benchExpanded }}
+                        accessibilityLabel={`${onFieldPlayers.length ? 'Bench' : 'Roster'}, ${benchPlayers.length} players`}
+                        onPress={() => setBenchExpanded((expanded) => !expanded)}
+                        style={styles.benchHeader}
+                        testID="goal-picker-bench-toggle"
+                      >
+                        <Text style={[styles.benchTitle, { color: colors.mutedForeground }]}>
+                          {onFieldPlayers.length ? 'Bench' : 'Roster'} · {benchPlayers.length}
+                        </Text>
+                        <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                      </Pressable>
+                      {benchExpanded ? (
+                        <View style={styles.formationLinePlayers}>
+                          {benchPlayers
+                            .filter((player) => selectionStage !== 'assist' || player.id !== scorerId)
+                            .map((player) => renderPlayer(player))}
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </>
               </>
             ) : (
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
@@ -500,11 +426,6 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   summaryName: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   noAssistOption: { alignSelf: 'flex-start', minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, marginBottom: 8 },
-  viewToggle: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, marginBottom: 7 },
-  viewToggleText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  pickerToolbar: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  pickerMode: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  pickerModeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
   formationLine: { minHeight: 52, justifyContent: 'center' },
   formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
@@ -518,17 +439,6 @@ const styles = StyleSheet.create({
   benchHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 3 },
   benchTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
-  playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
-  playerOption: {
-    width: '31.5%',
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 5,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   notesSection: { marginTop: 10, marginBottom: 2 },
