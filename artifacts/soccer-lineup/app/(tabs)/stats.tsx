@@ -11,10 +11,10 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from '@/data/playerStats';
 import { formatIsoDate } from '@/data/dateFormat';
-import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, CLOCK_PAUSE_REASONS, type ClockPauseReason, type GameDayMatch, type MatchStatus } from '@/data/gameday';
-import { getPrimaryPositionGroup, type Player } from '@/data/squad';
+import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, type GameDayMatch } from '@/data/gameday';
+import { getMatchLineupHistory } from '@/data/matchLineups';
+import { formationDisplayName, getPrimaryPositionGroup, type Player } from '@/data/squad';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
-import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
@@ -109,25 +109,6 @@ function getPositionGroups(player: Player): Set<string> {
   return new Set(positions.map((position) => getPrimaryPositionGroup(position)).filter((group): group is string => !!group));
 }
 
-function getNextPeriodAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
-  const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = match.periodFormat === 'quarters'
-    ? {
-        'first-quarter': { status: 'quarter-break', label: 'End 1st quarter' },
-        'quarter-break': { status: 'second-quarter', label: 'Start 2nd quarter' },
-        'second-quarter': { status: 'halftime', label: 'Half time' },
-        halftime: { status: 'third-quarter', label: 'Start 3rd quarter' },
-        'third-quarter': { status: 'three-quarter-break', label: 'End 3rd quarter' },
-        'three-quarter-break': { status: 'fourth-quarter', label: 'Start 4th quarter' },
-        'fourth-quarter': { status: 'ended', label: 'End match' },
-      }
-    : {
-        'first-half': { status: 'halftime', label: 'Half time' },
-        halftime: { status: 'second-half', label: 'Start second half' },
-        'second-half': { status: 'ended', label: 'End match' },
-      };
-  return actions[match.status] ?? null;
-}
-
 export default function PlayerStatsScreen() {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
@@ -149,12 +130,6 @@ export default function PlayerStatsScreen() {
     activeTeamId,
     scoreboardLabelMode,
     ourScoreSide,
-    selectMatch,
-    updateMatch,
-    startMatch,
-    setMatchStatus,
-    stopMatchClock,
-    resumeMatchClock,
     linkPlayerIdentities,
   } = useSquad();
   const [scope, setScope] = useState<ReportScope>('player');
@@ -164,10 +139,8 @@ export default function PlayerStatsScreen() {
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
   const [selectedPositionGroup, setSelectedPositionGroup] = useState('all');
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
-  const [clockNow, setClockNow] = useState(Date.now());
-  const [statsIssue, setStatsIssue] = useState<string | null>(null);
-  const [pauseReasonChoices, setPauseReasonChoices] = useState(false);
   const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
+  const [expandedLineupId, setExpandedLineupId] = useState<string | null>(null);
   const [linkModalVisible, setLinkModalVisible] = useState(false);
   const [help, setHelp] = useState<{ title: string; text: string } | null>(null);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
@@ -235,9 +208,20 @@ export default function PlayerStatsScreen() {
     matches.find((match) => match.id === activeMatchId) ??
     matches[0] ??
     null;
-  const matchSeconds = selectedMatch ? getMatchElapsedSeconds(selectedMatch, clockNow) : 0;
+  const matchSeconds = selectedMatch ? getMatchElapsedSeconds(selectedMatch, Date.now()) : 0;
   const matchMinute = Math.floor(matchSeconds / 60);
-  const matchClock = `${matchMinute}:${String(matchSeconds % 60).padStart(2, '0')}`;
+  const matchStateLabel = selectedMatch
+    ? `${selectedMatch.status === 'scheduled' ? 'Scheduled'
+      : selectedMatch.status === 'ended' ? 'Final'
+        : selectedMatch.clockPauseReason ? 'Paused'
+          : isMatchClockPeriod(selectedMatch.status) ? 'In progress' : 'Interval'} · ${getMatchPeriodLabel(selectedMatch)}${
+      selectedMatch.status === 'scheduled' ? '' : ` · ${matchMinute} min`
+    }`
+    : '';
+  const matchPlayerMinutes = useMemo(
+    () => selectedMatch ? getMatchPlayerMinutes(selectedMatch, matchSeconds) : new Map<string, number>(),
+    [selectedMatch, matchSeconds],
+  );
   const matchScore = selectedMatch
     ? [selectedMatch.goals.length, selectedMatch.opponentEvents.filter((event) => event.type === 'goal').length]
     : [0, 0];
@@ -249,7 +233,6 @@ export default function PlayerStatsScreen() {
     ourScore: matchScore[0],
     opponentScore: matchScore[1],
   }) : [];
-  const periodAction = selectedMatch ? getNextPeriodAction(selectedMatch) : null;
   const matchPlayerStats = useMemo(() => {
     const values = new Map<string, PlayerStatValues & ExtraStats>();
     const ensure = (id: string) => {
@@ -277,11 +260,23 @@ export default function PlayerStatsScreen() {
       if (action.type === 'card' && action.card === 'yellow') stats.yellowCards += 1;
       if (action.type === 'card' && action.card === 'red') stats.redCards += 1;
     }
-    for (const [playerId, minutes] of getMatchPlayerMinutes(selectedMatch, clockNow)) {
+    for (const [playerId, minutes] of matchPlayerMinutes) {
       ensure(playerId).minutesPlayed = minutes;
     }
     return values;
-  }, [selectedMatch, clockNow]);
+  }, [selectedMatch, matchPlayerMinutes]);
+  const matchLineupHistory = selectedMatch ? getMatchLineupHistory(selectedMatch) : [];
+  const matchPlayerNames = new Map(players.map((player) => [
+    player.id,
+    player.nickname || player.firstName || player.lastName,
+  ]));
+  matchLineupHistory.forEach((snapshot) => snapshot.players.forEach((entry) => {
+    matchPlayerNames.set(entry.playerId, entry.playerName);
+  }));
+  const matchMinuteRows = [...matchPlayerMinutes.entries()]
+    .map(([id, minutes]) => ({ id, minutes, name: matchPlayerNames.get(id) ?? 'Player' }))
+    .filter((row) => row.minutes > 0)
+    .sort((first, second) => second.minutes - first.minutes || first.name.localeCompare(second.name));
   const matchPositionFiltered = players.filter((player) =>
     selectedPositionGroup === 'all' || getPositionGroups(player).has(selectedPositionGroup));
   const matchLeaderboard = matchPositionFiltered
@@ -329,11 +324,6 @@ export default function PlayerStatsScreen() {
       setSelectedMatchId(matches.find((match) => match.id === activeMatchId)?.id ?? matches[0].id);
     }
   }, [matches, activeMatchId, selectedMatchId]);
-  useEffect(() => {
-    if (!selectedMatch?.clockStartedAt) return;
-    const timer = setInterval(() => setClockNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [selectedMatch?.clockStartedAt]);
 
   const clearRouteSelection = () => {
     if (requestedSeasonId || requestedIdentityId) {
@@ -400,7 +390,7 @@ export default function PlayerStatsScreen() {
                   : scope === 'team'
                     ? 'Choose a season, statistic, and position group to compare leading players for the team selected above.'
                     : scope === 'match'
-                      ? 'Match stats show the score, clock, event leaders, player minutes, and lineup history.'
+                      ? 'Match reports show the result, recorded player stats, minutes, and lineup history. Use Game Day for live controls and event entry.'
                       : 'Player totals combine match events and lineup minutes within the selected season. By-roster totals keep each team separate.',
               })}
               testID="stats-help"
@@ -421,7 +411,6 @@ export default function PlayerStatsScreen() {
                   accessibilityState={{ selected }}
                   onPress={() => {
                     setScope(option.id);
-                    setStatsIssue(null);
                     if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
                   }}
                   style={[
@@ -570,10 +559,14 @@ export default function PlayerStatsScreen() {
                       const selected = selectedMatch?.id === match.id;
                       return (
                         <Pressable key={match.id} accessibilityRole="button" accessibilityState={{ selected }}
-                          onPress={() => { setSelectedMatchId(match.id); selectMatch(match.id); setStatsIssue(null); }}
+                          onPress={() => {
+                            setSelectedMatchId(match.id);
+                            setLineupDetailsExpanded(false);
+                            setExpandedLineupId(null);
+                          }}
                           style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}>
                           <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]} numberOfLines={1}>
-                            {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date || 'No date'}
+                            {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}
                           </Text>
                         </Pressable>
                       );
@@ -583,15 +576,7 @@ export default function PlayerStatsScreen() {
                 {selectedMatch ? (
                   <>
                     <View style={[compactCardStyle(styles.matchScoreboard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      <Text style={[styles.matchClock, { color: colors.primary }]}>{matchClock}</Text>
-                      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                        {selectedMatch.clockPauseReason
-                          ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === selectedMatch.clockPauseReason)?.label.toUpperCase()}`
-                          : selectedMatch.status === 'scheduled' ? 'NOT STARTED'
-                            : selectedMatch.status === 'ended' ? 'FINAL'
-                              : isMatchClockPeriod(selectedMatch.status) ? 'LIVE' : 'INTERVAL'}
-                        {' · '}{getMatchPeriodLabel(selectedMatch)}
-                      </Text>
+                      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{matchStateLabel}</Text>
                       <View style={styles.scoreRow}>
                         {scoreboardSides.map((side) => (
                           <View key={side.side} style={styles.scoreSide}>
@@ -600,82 +585,7 @@ export default function PlayerStatsScreen() {
                           </View>
                         ))}
                       </View>
-                      <View style={styles.matchControls}>
-                        {selectedMatch.status === 'scheduled' ? (
-                          <>
-                            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/', params: { matchSetup: selectedMatch.id } })}
-                              style={[styles.controlButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="stats-set-match-lineup">
-                              <Feather name="layout" size={15} color={colors.primary} />
-                              <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Set lineup</Text>
-                            </Pressable>
-                            <Pressable accessibilityRole="button" onPress={() => setStatsIssue(startMatch(selectedMatch.id))}
-                              style={[styles.controlButton, { backgroundColor: colors.primary, borderColor: colors.primary }]} testID="stats-start-match">
-                              <Feather name="play" size={15} color={colors.primaryForeground} />
-                              <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Start match</Text>
-                            </Pressable>
-                          </>
-                        ) : selectedMatch.status !== 'ended' ? (
-                          <>
-                            {selectedMatch.clockStartedAt ? (
-                              <Pressable accessibilityRole="button" onPress={() => { stopMatchClock(selectedMatch.id, 'other'); setPauseReasonChoices(true); }}
-                                style={[styles.controlButton, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="stats-stop-clock">
-                                <Feather name="pause" size={15} color={colors.primary} />
-                                <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Stop clock</Text>
-                              </Pressable>
-                            ) : (
-                              <Pressable accessibilityRole="button" onPress={() => resumeMatchClock(selectedMatch.id)}
-                                style={[styles.controlButton, { backgroundColor: colors.primary, borderColor: colors.primary }]} testID="stats-resume-clock">
-                                <Feather name="play" size={15} color={colors.primaryForeground} />
-                                <Text style={[styles.linkButtonText, { color: colors.primaryForeground }]}>Start time again</Text>
-                              </Pressable>
-                            )}
-                            {periodAction ? (
-                              <Pressable accessibilityRole="button" onPress={() => setMatchStatus(selectedMatch.id, periodAction.status)}
-                                style={[styles.controlButton, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-next-period">
-                                <Text style={[styles.linkButtonText, { color: colors.foreground }]}>{periodAction.label}</Text>
-                              </Pressable>
-                            ) : null}
-                          </>
-                        ) : null}
-                      </View>
-                      {pauseReasonChoices ? (
-                        <View style={styles.pauseReasonRow}>
-                          <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>Stopped because:</Text>
-                          {CLOCK_PAUSE_REASONS.filter(({ id }) => id === 'injury' || id === 'other').map((reason) => (
-                            <Pressable key={reason.id} accessibilityRole="button" onPress={() => {
-                              stopMatchClock(selectedMatch.id, reason.id as ClockPauseReason);
-                              setPauseReasonChoices(false);
-                            }} style={[styles.reasonChip, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                              <Text style={[styles.reasonText, { color: colors.foreground }]}>{reason.label}</Text>
-                            </Pressable>
-                          ))}
-                          <Pressable accessibilityRole="button" onPress={() => setPauseReasonChoices(false)} style={styles.reasonChip}>
-                            <Text style={[styles.reasonText, { color: colors.mutedForeground }]}>Done</Text>
-                          </Pressable>
-                        </View>
-                      ) : null}
                     </View>
-                    {selectedMatch.status === 'scheduled' ? (
-                      <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Unavailable</Text>
-                        <View style={styles.rosterChips}>
-                          {players.map((player) => {
-                            const absent = selectedMatch.absentPlayerIds.includes(player.id);
-                            return (
-                              <Pressable key={player.id} accessibilityRole="button" accessibilityState={{ selected: absent }}
-                                onPress={() => updateMatch(selectedMatch.id, { absentPlayerIds: absent
-                                  ? selectedMatch.absentPlayerIds.filter((id) => id !== player.id)
-                                  : [...selectedMatch.absentPlayerIds, player.id] })}
-                                style={[styles.seasonChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}>
-                                <Text style={[styles.chipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
-                                  {absent ? '× ' : ''}{player.nickname || player.firstName || player.lastName}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </View>
-                    ) : null}
                     <View style={styles.filterGroup}>
                       <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -717,22 +627,55 @@ export default function PlayerStatsScreen() {
                     <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                       <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
                         onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
-                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Player minutes & lineup</Text>
+                        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Minutes & lineup history</Text>
                         <Feather name={lineupDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                       </Pressable>
                       {lineupDetailsExpanded ? (
-                        <>
-                          {players.map((player) => {
-                            const minutes = getMatchPlayerMinutes(selectedMatch, clockNow).get(player.id);
-                            return minutes ? (
-                              <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
-                                <Text style={[styles.rankName, { color: colors.foreground }]}>{player.nickname || player.firstName || player.lastName}</Text>
-                                <Text style={[styles.rankValue, { color: colors.primary }]}>{minutes} min</Text>
+                        <View style={styles.matchDetails}>
+                          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Minutes played</Text>
+                          {matchMinuteRows.length ? matchMinuteRows.map((row) => (
+                            <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
+                              <Text style={[styles.rankName, { color: colors.foreground }]}>{row.name}</Text>
+                              <Text style={[styles.rankValue, { color: colors.primary }]}>{row.minutes} min</Text>
+                            </View>
+                          )) : (
+                            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No player minutes recorded for this match.</Text>
+                          )}
+
+                          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Lineup history</Text>
+                          {matchLineupHistory.length ? [...matchLineupHistory].reverse().map((snapshot) => {
+                            const expanded = expandedLineupId === snapshot.id;
+                            return (
+                              <View key={snapshot.id} style={[styles.lineupHistoryRow, { borderTopColor: colors.border }]}>
+                                <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
+                                  onPress={() => setExpandedLineupId(expanded ? null : snapshot.id)}
+                                  style={styles.lineupHistoryToggle}>
+                                  <View style={styles.flex}>
+                                    <Text style={[styles.rankName, { color: colors.foreground }]}>{snapshot.name}</Text>
+                                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+                                      {snapshot.elapsedSeconds === 0 ? 'Start' : `${Math.floor(snapshot.elapsedSeconds / 60)} min`}
+                                      {' · '}{snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'}
+                                      {' · '}{snapshot.players.length} players
+                                    </Text>
+                                  </View>
+                                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+                                </Pressable>
+                                {expanded ? (
+                                  <View style={styles.lineupHistoryPlayers}>
+                                    {snapshot.players.map((entry) => (
+                                      <View key={entry.slotId} style={styles.lineupHistoryPlayer}>
+                                        <Text style={[styles.lineupHistoryPosition, { color: colors.primary }]}>{entry.positionCode}</Text>
+                                        <Text style={[styles.rankName, { color: colors.foreground }]}>{entry.playerName}</Text>
+                                      </View>
+                                    ))}
+                                  </View>
+                                ) : null}
                               </View>
-                            ) : null;
-                          })}
-                          <MatchLineupPlanner key={selectedMatch.id} match={selectedMatch} seconds={matchSeconds} />
-                        </>
+                            );
+                          }) : (
+                            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No lineup or substitution history recorded.</Text>
+                          )}
+                        </View>
                       ) : null}
                     </View>
                   </>
@@ -742,10 +685,9 @@ export default function PlayerStatsScreen() {
               <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Feather name="calendar" size={24} color={colors.primary} />
                 <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No matches yet</Text>
-                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Create a match to see its score, time and player stats here.</Text>
+                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Create a match in Game Day to see its report here.</Text>
               </View>
             )}
-            {statsIssue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{statsIssue}</Text> : null}
           </View>
         ) : null}
 
@@ -1020,19 +962,17 @@ const styles = StyleSheet.create({
   rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   matchReport: { gap: 12 },
   matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
-  matchClock: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreRow: { width: '100%', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
   scoreSide: { flex: 1, alignItems: 'center', gap: 1 },
   scoreLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   scoreNumber: { fontSize: 30, lineHeight: 34, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  matchControls: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 7 },
-  controlButton: { flex: 1, minWidth: '46%', minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  pauseReasonRow: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 },
-  reasonChip: { minHeight: 29, borderWidth: 1, borderColor: 'transparent', borderRadius: 9, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  reasonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   sectionToggle: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  issue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  matchDetails: { gap: 7 },
+  lineupHistoryRow: { borderTopWidth: 1, paddingTop: 7, gap: 6 },
+  lineupHistoryToggle: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineupHistoryPlayers: { gap: 3, paddingBottom: 4 },
+  lineupHistoryPlayer: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineupHistoryPosition: { width: 42, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   chips: { flexDirection: 'row', gap: 8, paddingRight: 4 },
   seasonChip: { minHeight: 38, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

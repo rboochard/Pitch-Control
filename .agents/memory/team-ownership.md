@@ -17,7 +17,7 @@ Organize reports by Club, Team, Player, and Match. Club/team leaderboards honor 
 
 **Why:** The user wants club/team/player/match views with top-player comparisons, while match timing and minutes belong with match statistics.
 
-**How to apply:** Use the selected season’s date range for club and team totals. Keep Game Day focused on event entry and substitutions; expose match clock, period controls, plans, lineup history, and player minutes in Stats → Match.
+**How to apply:** Use the selected season’s date range for club and team totals. Keep Game Day focused on event entry, clock controls, and substitutions. Stats → Match is a read-only report with the result, player stats, minutes, and recorded lineup history.
 
 In Stats, use the selected team at the top as the Team report filter; do not repeat a second team picker inside the report. Keep the season filter independent.
 
