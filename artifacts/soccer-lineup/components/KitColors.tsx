@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
@@ -43,33 +43,54 @@ export function PlayerMarker({ color, number = '', size = 38, shape }: {
   }
   return <Jersey color={color} number={number} size={size} />;
 }
-export function KitColors({ collapsible = true }: { collapsible?: boolean }) {
+export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolean; onHelp?: () => void }) {
   const colors = useColors();
   const { kit, setKit, activeTeamId } = useSquad();
   const [open, setOpen] = useState(false);
   const showOptions = !collapsible || open;
+  const teamColorName = KIT_PALETTE.find((item) => item.color === kit.outfield)?.name ?? kit.outfield.toUpperCase();
+  const keeperColorName = KIT_PALETTE.find((item) => item.color === kit.keeper)?.name ?? kit.keeper.toUpperCase();
   const heading = (
     <>
       <Jersey color={kit.outfield} number="7" size={30} />
       <Jersey color={kit.keeper} number="1" size={30} />
-      <View style={{ flex: 1 }}><Text style={[styles.title, { color: colors.foreground }]}>Jersey colors</Text>
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-          Team and goalkeeper{collapsible ? ` · ${open ? 'Hide' : 'Choose colors'}` : ''}
-        </Text></View>
+      <View style={styles.headingCopy}>
+        <Text style={[styles.title, { color: colors.foreground }]}>Jersey colors</Text>
+        <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
+          Team {teamColorName} · Keeper {keeperColorName}
+        </Text>
+      </View>
     </>
   );
   return <View>
     {collapsible ? (
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open} testID="kit-colors-toggle" style={styles.heading}>
-        {heading}
-      </Pressable>
+      <View style={styles.headerRow}>
+        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
+          accessibilityLabel={`${open ? 'Hide' : 'Edit'} team and keeper jersey colors`}
+          testID="kit-colors-toggle" style={styles.headerToggle}>
+          {heading}
+        </Pressable>
+        {onHelp ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="About team jersey colors"
+            onPress={onHelp} hitSlop={6} style={styles.helpButton}>
+            <Feather name="info" size={17} color={colors.mutedForeground} />
+          </Pressable>
+        ) : null}
+      </View>
     ) : (
-      <View style={styles.heading} testID="kit-colors-heading">{heading}</View>
+      <View style={styles.headerRow} testID="kit-colors-heading">
+        <View style={styles.headerToggle}>{heading}</View>
+        {onHelp ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="About team jersey colors"
+            onPress={onHelp} hitSlop={6} style={styles.helpButton}>
+            <Feather name="info" size={17} color={colors.mutedForeground} />
+          </Pressable>
+        ) : null}
+      </View>
     )}
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
       {(['outfield', 'keeper'] as const).map((role) => <ColorChoice key={`${activeTeamId}-${role}`} role={role} value={kit[role]}
         onChange={(color) => setKit({ ...kit, [role]: color })} />)}
-      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Colors save with this team and appear on both pitch views. They do not change other teams’ kits.</Text>
     </View>}
   </View>;
 }
@@ -103,6 +124,10 @@ function ColorChoice({ role, value, onChange }: { role: 'outfield' | 'keeper'; v
   </View>;
 }
 const styles = StyleSheet.create({
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  headerToggle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  headingCopy: { flex: 1, minWidth: 0 },
+  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   title: { fontSize: 13, fontWeight: '800' },
   hint: { fontSize: 11, lineHeight: 16, marginTop: 3 },

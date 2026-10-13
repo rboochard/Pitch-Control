@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -12,6 +12,25 @@ import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
+
+const TEAM_HELP = {
+  rosters: {
+    title: 'Teams and season rosters',
+    text: 'Each season roster keeps its own players, lineups, tactics, and match history. Changes save automatically.',
+  },
+  age: {
+    title: 'Age group scoring',
+    text: 'Choose the age profile used for position fit and formation suggestions. It applies only to this season roster.',
+  },
+  ratings: {
+    title: 'Player ratings',
+    text: 'Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team.',
+  },
+  kit: {
+    title: 'Team jersey colors',
+    text: 'Choose colors for field players and the keeper. The colors appear on pitch views and are saved with this team without changing other teams.',
+  },
+} as const;
 
 export function TeamManager({
   rosterModalMode,
@@ -39,6 +58,7 @@ export function TeamManager({
     setTeamRatingsEnabled,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
+  const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
     setExpanded(true);
@@ -87,6 +107,11 @@ export function TeamManager({
     if (!roster) return 'Season roster';
     return formatSeasonRosterPath(roster, clubs, teams, seasons);
   };
+  const helpContent = help ? TEAM_HELP[help] : null;
+  const selectedAgeProfile = AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup);
+  const helpText = help === 'age' && selectedAgeProfile
+    ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
+    : helpContent?.text;
   const confirm = (title: string, message: string, action: () => void) => {
     if (Platform.OS === 'web') {
       if (window.confirm(`${title}\n${message}`)) action();
@@ -100,23 +125,29 @@ export function TeamManager({
   return (
     <View style={styles.manager}>
       <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)} style={styles.row} testID="team-manager-toggle">
-          <Feather name="folder" size={18} color={colors.primary} />
-          <View style={styles.copy}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Your teams</Text>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              {activeRoster
-                ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Changes save automatically`
-                : `Use Add team above to get started · ${savedTeams.length} ${savedTeams.length === 1 ? 'roster' : 'rosters'}`}
-            </Text>
-          </View>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-        </Pressable>
+        <View style={styles.managerHeader}>
+          <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)}
+            accessibilityState={{ expanded }} aria-expanded={expanded}
+            style={styles.managerToggle} testID="team-manager-toggle">
+            <Feather name="folder" size={18} color={colors.primary} />
+            <View style={styles.copy}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Your teams</Text>
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                {activeRoster
+                  ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Saves automatically`
+                  : `${savedTeams.length} ${savedTeams.length === 1 ? 'roster' : 'rosters'}`}
+              </Text>
+            </View>
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="About teams and season rosters"
+            onPress={() => setHelp('rosters')} hitSlop={6} style={styles.helpButton}
+            testID="team-rosters-help">
+            <Feather name="info" size={17} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
         {expanded ? (
           <View style={styles.details}>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Each season roster keeps its players, lineups, tactics, and match history separate.
-            </Text>
             <View style={styles.actionRow}>
               {activeRoster ? (
                 <Pressable
@@ -170,12 +201,18 @@ export function TeamManager({
       </View>
       {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground }]}>Team settings</Text>
+        <KitColors onHelp={() => setHelp('kit')} />
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
-          <View style={styles.ageHeading}>
+          <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>Age group scoring</Text>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              This season roster uses the {ageGroup ?? 'default'} profile. Selecting an age range applies its position and formation weights to this roster only.
+            <Text style={[styles.selectedSummary, { color: colors.primary }]}>
+              {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.label ?? 'Default'}
             </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="About age group scoring"
+              onPress={() => setHelp('age')} hitSlop={6} style={styles.helpButton}
+              testID="team-age-help">
+              <Feather name="info" size={17} color={colors.mutedForeground} />
+            </Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ageOptions}>
             <Pressable
@@ -220,19 +257,16 @@ export function TeamManager({
               );
             })}
           </ScrollView>
-          {ageGroup ? (
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.description}
-            </Text>
-          ) : null}
         </View>
         {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
           <View style={styles.row}>
-            <View style={styles.copy}>
+            <View style={[styles.copy, styles.settingTitleRow]}>
               <Text style={[styles.title, { color: colors.foreground }]}>Include player ratings</Text>
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                Controls rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team.
-              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="About player ratings"
+                onPress={() => setHelp('ratings')} hitSlop={6} style={styles.helpButton}
+                testID="team-ratings-help">
+                <Feather name="info" size={17} color={colors.mutedForeground} />
+              </Pressable>
             </View>
             <Switch
               value={activeSquad?.includeRatings ?? true}
@@ -245,8 +279,26 @@ export function TeamManager({
             />
           </View>
         </View> : null}
-        <KitColors collapsible={false} />
       </View> : null}
+      <Modal visible={help !== null} transparent animationType="fade"
+        onRequestClose={() => setHelp(null)}>
+        <View style={styles.helpOverlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help"
+            onPress={() => setHelp(null)} style={StyleSheet.absoluteFill} testID="team-help-backdrop" />
+          <View accessibilityViewIsModal
+            style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.helpHeader}>
+              <Text style={[styles.title, { color: colors.foreground }]}>{helpContent?.title}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close help"
+                onPress={() => setHelp(null)} hitSlop={8} style={styles.helpClose}
+                testID="team-help-close">
+                <Feather name="x" size={20} color={colors.foreground} />
+              </Pressable>
+            </View>
+            <Text style={[styles.helpText, { color: colors.foreground }]}>{helpText}</Text>
+          </View>
+        </View>
+      </Modal>
       <SeasonRosterModal
         visible={rosterModalMode !== null}
         editing={rosterModalMode === 'edit'}
@@ -262,13 +314,17 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: 14 },
   card: { borderWidth: 1, borderRadius: 15, padding: 13, gap: 12 },
+  managerHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  managerToggle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   details: { gap: 12 },
   ageCard: { borderWidth: 1, borderRadius: 12, padding: 11, gap: 9 },
-  ageHeading: { gap: 2 },
+  settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  selectedSummary: { marginLeft: 'auto', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   ageOptions: { flexDirection: 'row', gap: 7, paddingRight: 4 },
   ageOption: { minWidth: 56, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   ageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -277,4 +333,9 @@ const styles = StyleSheet.create({
   editRosterText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   teamRow: { minHeight: 58, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.58)' },
+  helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  helpClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22 },
 });
