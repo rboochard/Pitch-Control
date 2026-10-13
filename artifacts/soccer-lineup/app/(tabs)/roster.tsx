@@ -23,7 +23,8 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
+import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
+import { useSquad, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
@@ -588,6 +589,7 @@ function PlayerCard({
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const [expanded, setExpanded] = useState(false);
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
@@ -608,12 +610,19 @@ function PlayerCard({
     mental: 'MEN',
     goalkeeper: 'GK',
   };
+  const ratingSummaryRowStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.ratingSummaryRow) ?? {}, interfaceScale);
+  const ratingBadgesStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.ratingBadges) ?? {}, interfaceScale);
+  const compactRatingStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.compactRating) ?? {}, interfaceScale);
+  const compactRatingValueBoxStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.compactRatingValueBox) ?? {}, interfaceScale);
+  const detailBadgeStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.detailBadge) ?? {}, interfaceScale);
+  const detailBadgesStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.detailBadges) ?? {}, interfaceScale);
+  const positionDetailsStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.positionDetails) ?? {}, interfaceScale);
 
   return (
     <View
       style={[
         compactCardStyle(styles.playerCard),
-        compact ? styles.compactPlayerCard : null,
+        compact ? { paddingHorizontal: 11 * interfaceScale } : null,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
       testID={`player-card-container-${player.id}`}
@@ -664,8 +673,8 @@ function PlayerCard({
       </View>
 
       {showRatingRow ? (
-        <View style={styles.ratingSummaryRow}>
-          <View style={styles.ratingBadges}>
+        <View style={ratingSummaryRowStyle}>
+          <View style={ratingBadgesStyle}>
           {visibleGroups.map((category) => {
             const value = categoryRatings[category];
             const ratingBackground = value === null
@@ -681,13 +690,13 @@ function PlayerCard({
             return (
               <View
                 key={category}
-                style={[styles.compactRating, { backgroundColor: colors.secondary }]}
+                style={[compactRatingStyle, { backgroundColor: colors.secondary }]}
               >
                 <Text numberOfLines={1} style={[styles.compactRatingLabel, { color: colors.foreground }]}>
                   {shortCategory[category]}
                 </Text>
                 <View style={[
-                  styles.compactRatingValueBox,
+                  compactRatingValueBoxStyle,
                   { backgroundColor: ratingBackground },
                 ]}>
                   <Text style={[
@@ -727,28 +736,28 @@ function PlayerCard({
         <>
           <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
           <View style={styles.playerDetails}>
-            <View style={styles.detailBadges}>
-              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+            <View style={detailBadgesStyle}>
+              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>
                   First name · {player.firstName || 'Not set'}
                 </Text>
               </View>
-              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>
                   Nickname · {player.nickname || 'Not set'}
                 </Text>
               </View>
-              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>
                   Last name · {player.lastName || 'Not set'}
                 </Text>
               </View>
-              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>
                   Experience · {player.yearsExperience === null ? 'Not set' : `${player.yearsExperience} yrs`}
                 </Text>
               </View>
-              <View style={[styles.detailBadge, { backgroundColor: colors.background }]}>
+              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
                 <Text style={[styles.detailText, { color: colors.foreground }]}>Foot</Text>
                 <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
                 {!player.leftFoot && !player.rightFoot ? (
@@ -756,12 +765,12 @@ function PlayerCard({
                 ) : null}
               </View>
               {player.goalkeeper ? (
-                <View style={[styles.detailBadge, { backgroundColor: colors.primary }]}>
+                <View style={[detailBadgeStyle, { backgroundColor: colors.primary }]}>
                   <Text style={[styles.detailText, { color: colors.primaryForeground }]}>Goalkeeper</Text>
                 </View>
               ) : null}
             </View>
-            <View style={styles.positionDetails}>
+            <View style={positionDetailsStyle}>
               {player.primaryPosition ? (
                 <Text style={[styles.detailText, { color: colors.foreground }]}>
                   Primary position · {player.primaryPosition} — {POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}
@@ -894,7 +903,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
-  compactPlayerCard: { paddingHorizontal: 11 },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },

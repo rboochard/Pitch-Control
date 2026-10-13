@@ -11,9 +11,9 @@ export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const textSize = useSquadTextSize();
-  const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1)
-    * getInterfaceScaleFactor(useSquadInterfaceScale());
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+  const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1)
+    * interfaceScale;
   const isWeb = Platform.OS === 'web';
   return (
     <Tabs
@@ -67,7 +67,7 @@ export default function TabLayout() {
         options={{
           title: 'Roster',
           tabBarIcon: ({ color }) => (
-            <Feather name="users" size={20} color={color} />
+            <Feather name="users" size={Math.round(20 * interfaceScale)} color={color} />
           ),
         }}
       />
@@ -76,7 +76,7 @@ export default function TabLayout() {
         options={{
           title: 'Lineup',
           tabBarIcon: ({ color }) => (
-            <Feather name="layout" size={20} color={color} />
+            <Feather name="layout" size={Math.round(20 * interfaceScale)} color={color} />
           ),
         }}
       />
@@ -85,7 +85,7 @@ export default function TabLayout() {
         options={{
           title: 'Matches',
           tabBarIcon: ({ color }) => (
-            <Feather name="calendar" size={20} color={color} />
+            <Feather name="calendar" size={Math.round(20 * interfaceScale)} color={color} />
           ),
         }}
       />

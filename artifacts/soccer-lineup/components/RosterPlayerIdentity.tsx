@@ -5,26 +5,42 @@ import { PlayerBadges } from '@/components/PlayerBadges';
 import { rosterIdentityLayout, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
 import type { Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
+import { useSquadInterfaceScale } from '@/store/SquadContext';
 
 export function RosterPlayerIdentity({ player, display }: { player: Player; display: RosterDisplay }) {
   const colors = useColors();
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const { box, inlineNumber, inlinePosition, primaryInBox } = rosterIdentityLayout(player, display);
   const group = display.positionGroup ? rosterPositionGroup(player) : null;
   const showDetails = Boolean(inlineNumber || inlinePosition || group || player.leftFoot || player.rightFoot);
+  const identityStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.identity) ?? {}, interfaceScale);
+  const detailsStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.details) ?? {}, interfaceScale);
+  const detailsContentStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.detailsContent) ?? {}, interfaceScale);
   return (
     <>
       {box ? (
-        <View style={[styles.box, { backgroundColor: colors.primarySoft }]}
+        <View style={[
+          styles.box,
+          {
+            minWidth: 48 * interfaceScale,
+            minHeight: 32 * interfaceScale,
+            paddingHorizontal: 6 * interfaceScale,
+            paddingVertical: 2 * interfaceScale,
+            borderRadius: 8 * interfaceScale,
+            backgroundColor: colors.primarySoft,
+          },
+        ]}
           testID={`player-identity-box-${player.id}`}
           accessible accessibilityLabel={primaryInBox ? `Primary position ${player.primaryPosition || 'not assigned'}` : `Jersey number ${player.jerseyNumber || 'not set'}`}>
           <Text style={[styles.boxText, { color: colors.primary }]}>{box}</Text>
         </View>
       ) : null}
-      <View style={styles.identity}>
+      <View style={identityStyle}>
         <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>{rosterPlayerName(player)}</Text>
         {showDetails ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
-            style={styles.details} contentContainerStyle={styles.detailsContent}
+            style={detailsStyle} contentContainerStyle={detailsContentStyle}
             testID={`player-identity-details-${player.id}`}>
             {inlineNumber ? <Text style={[styles.number, { color: colors.primary }]}>{inlineNumber}</Text> : null}
             {inlinePosition ? <Text accessibilityLabel={`Primary position ${inlinePosition}`}

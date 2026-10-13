@@ -59,7 +59,8 @@ export const AppTextInput = forwardRef<
   const spacing = useSquadButtonSpacing();
   const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
   const flattened = StyleSheet.flatten(style);
-  const layoutStyle = flattened ? scaleUiLayoutMetrics(flattened, interfaceScale) : style;
+  const scaledFlattened = flattened ? scaleUiLayoutMetrics(flattened, interfaceScale) : undefined;
+  const layoutStyle = scaledFlattened ?? style;
   const numeric = (...values: unknown[]) => {
     const value = values.find((candidate) => typeof candidate === 'number');
     return typeof value === 'number' ? value : 0;
@@ -75,18 +76,14 @@ export const AppTextInput = forwardRef<
         layoutStyle,
         adjustButtonPadding(
           {
-            minHeight: typeof layoutStyle === 'object' && layoutStyle && 'minHeight' in layoutStyle && typeof layoutStyle.minHeight === 'number'
-              ? layoutStyle.minHeight : undefined,
-            minWidth: typeof layoutStyle === 'object' && layoutStyle && 'minWidth' in layoutStyle && typeof layoutStyle.minWidth === 'number'
-              ? layoutStyle.minWidth : undefined,
-            height: typeof layoutStyle === 'object' && layoutStyle && 'height' in layoutStyle && typeof layoutStyle.height === 'number'
-              ? layoutStyle.height : undefined,
-            width: typeof layoutStyle === 'object' && layoutStyle && 'width' in layoutStyle && typeof layoutStyle.width === 'number'
-              ? layoutStyle.width : undefined,
-            paddingTop: numeric(flattened?.paddingTop, flattened?.paddingVertical, flattened?.padding),
-            paddingBottom: numeric(flattened?.paddingBottom, flattened?.paddingVertical, flattened?.padding),
-            paddingLeft: numeric(flattened?.paddingLeft, flattened?.paddingHorizontal, flattened?.padding),
-            paddingRight: numeric(flattened?.paddingRight, flattened?.paddingHorizontal, flattened?.padding),
+            minHeight: typeof scaledFlattened?.minHeight === 'number' ? scaledFlattened.minHeight : undefined,
+            minWidth: typeof scaledFlattened?.minWidth === 'number' ? scaledFlattened.minWidth : undefined,
+            height: typeof scaledFlattened?.height === 'number' ? scaledFlattened.height : undefined,
+            width: typeof scaledFlattened?.width === 'number' ? scaledFlattened.width : undefined,
+            paddingTop: numeric(scaledFlattened?.paddingTop, scaledFlattened?.paddingVertical, scaledFlattened?.padding),
+            paddingBottom: numeric(scaledFlattened?.paddingBottom, scaledFlattened?.paddingVertical, scaledFlattened?.padding),
+            paddingLeft: numeric(scaledFlattened?.paddingLeft, scaledFlattened?.paddingHorizontal, scaledFlattened?.padding),
+            paddingRight: numeric(scaledFlattened?.paddingRight, scaledFlattened?.paddingHorizontal, scaledFlattened?.padding),
           },
           vertical,
           horizontal,
@@ -183,7 +180,7 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
     const canExpand = !!option && typeof children !== 'function' && hasTextChild(children);
     const adjustedStyle = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
       const scaledStyle = scalePressableStyle(style, state, interfaceScale);
-      return canExpand
+      return canExpand && option
         ? getButtonSpacingStyle(scaledStyle, state, option.extraVertical, option.extraHorizontal)
         : scaledStyle;
     };

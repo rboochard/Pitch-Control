@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router, usePathname } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { AppPressable as Pressable } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 
 export function SettingsShortcut() {

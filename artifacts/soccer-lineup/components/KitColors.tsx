@@ -14,7 +14,7 @@ export function Jersey({ color, number = '', size = 38 }: { color: string; numbe
   return <View style={{ width: scaledSize, height: scaledSize, alignItems: 'center', justifyContent: 'center' }}>
     <Ionicons name="shirt" size={scaledSize} color={color} />
     {!!number && <View style={{ position: 'absolute', top: scaledSize * 0.33 }}>
-      <OutlinedText style={{ fontSize: scaledSize * 0.3, fontWeight: '800', lineHeight: scaledSize * 0.4 }}>{number}</OutlinedText>
+      <OutlinedText style={{ fontSize: size * 0.3, fontWeight: '800', lineHeight: size * 0.4 }}>{number}</OutlinedText>
     </View>}
   </View>;
 }
@@ -38,7 +38,7 @@ export function PlayerMarker({ color, number = '', size = 38, shape }: {
       alignItems: 'center',
       justifyContent: 'center',
     }}>
-      {!!number && <OutlinedText style={{ fontSize: scaledSize * 0.38, fontWeight: '800', lineHeight: scaledSize * 0.42 }}>{number}</OutlinedText>}
+      {!!number && <OutlinedText style={{ fontSize: size * 0.38, fontWeight: '800', lineHeight: size * 0.42 }}>{number}</OutlinedText>}
     </View>;
   }
   return <Jersey color={color} number={number} size={size} />;

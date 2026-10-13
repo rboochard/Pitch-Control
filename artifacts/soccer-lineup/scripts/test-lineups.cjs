@@ -1064,31 +1064,45 @@ assert.equal(parseDisplayDate('02/30/2026', 'MDY'), null, 'date input rejects im
 console.log('PASS: legacy roster organization migration and strict season date validation.');
 const {
   BUTTON_SPACING_OPTIONS,
+  INTERFACE_SCALE_OPTIONS,
   adjustButtonPadding,
   expandCompactHitSlop,
+  getInterfaceScaleFactor,
+  normalizeInterfaceScale,
   normalizeAppButtonSpacing,
+  scaleUiLayoutMetrics,
 } = loadTypeScript('constants/uiPreferences.ts');
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_SPACING_OPTIONS.map(({ id, extraVertical, extraHorizontal }) => [id, extraVertical, extraHorizontal]))),
-  [['compact', -8, -8], ['standard', 0, 0], ['spacious', 7, 5]],
-  'compact actually removes padding, standard uses base spacing, spacious adds padding',
+  [['compact', -3, -4], ['standard', 0, 0], ['spacious', 7, 5]],
+  'compact trims excess spacing gently, standard uses base spacing, spacious adds padding',
 );
 assert.equal(normalizeAppButtonSpacing('compact'), 'compact');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop(undefined, true))),
-  { top: 4, right: 0, bottom: 4, left: 0 }, 'compact mode keeps a 40px press area around 32px visuals');
+  { top: 7, right: 7, bottom: 7, left: 7 }, 'compact mode preserves a forgiving tap area around smaller controls');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop({ top: 5, bottom: 1, left: 3, right: 4 }, true))),
-  { top: 5, right: 4, bottom: 4, left: 3 }, 'compact hit slop preserves existing larger touch insets');
+  { top: 7, right: 7, bottom: 7, left: 7 }, 'compact hit slop preserves at least seven pixels on each edge');
 assert.equal(expandCompactHitSlop(undefined, false), undefined, 'other spacing modes do not alter touch insets');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(INTERFACE_SCALE_OPTIONS.map(({ id, label }) => [id, label]))),
+  [['small', '90%'], ['standard', '100%'], ['large', '110%']],
+  'interface scaling offers restrained, readable size choices',
+);
+assert.equal(normalizeInterfaceScale('large'), 'large');
+assert.equal(normalizeInterfaceScale('unknown'), 'standard', 'older or invalid preferences fall back to standard');
+assert.equal(getInterfaceScaleFactor('small'), 0.9);
+assert.deepEqual(JSON.parse(JSON.stringify(scaleUiLayoutMetrics({ width: 48, padding: 10, borderRadius: 8 }, 0.9))),
+  { width: 43.2, padding: 9, borderRadius: 7.2 }, 'interface scale adjusts geometry proportionally');
 assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({
   minHeight: 48, minWidth: 68, paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
-}, -8, -8))), {
-  minHeight: 32, minWidth: 52, paddingTop: 0, paddingBottom: 0, paddingLeft: 4, paddingRight: 4,
+}, -3, -4))), {
+  minHeight: 42, minWidth: 60, paddingTop: 5, paddingBottom: 5, paddingLeft: 8, paddingRight: 8,
 });
-assert.equal(adjustButtonPadding({ minHeight: 40 }, -8, -8).minHeight, 32,
+assert.equal(adjustButtonPadding({ minHeight: 40 }, -3, -4).minHeight, 34,
   'compact visuals shrink while AppPressable preserves the touch target');
-assert.equal(adjustButtonPadding({ height: 54 }, -8, -8).height, 38,
+assert.equal(adjustButtonPadding({ height: 54 }, -3, -4).height, 48,
   'fixed-height buttons can get shorter too');
-assert.equal(adjustButtonPadding({ height: 38 }, -8, -8).height, 32,
+assert.equal(adjustButtonPadding({ height: 38 }, -3, -4).height, 32,
   'compact mode trims small fixed-height controls without changing text size');
 assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({ paddingTop: 1, paddingBottom: 1 }, -8, -8))), {
   paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0,
@@ -1492,8 +1506,17 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   ).outputText, {
     module: identityModule, exports: identityModule.exports,
     require: (name) => {
-      if (name === 'react-native') return { View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (styles) => styles } };
+      if (name === 'react-native') return {
+        View: 'View',
+        ScrollView: 'ScrollView',
+        StyleSheet: { create: (styles) => styles, flatten: (style) => style },
+      };
       if (name === '@/components/AppControls') return { AppText: 'Text' };
+      if (name === '@/constants/uiPreferences') return {
+        getInterfaceScaleFactor: () => 1,
+        scaleUiLayoutMetrics: (style) => style,
+      };
+      if (name === '@/store/SquadContext') return { useSquadInterfaceScale: () => 'standard' };
       if (name === '@/components/PlayerBadges') return { PlayerBadges: renderBadges };
       if (name === '@/hooks/useColors') return { useColors: () => ({
         secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217', primarySoft: '#314f3a',
