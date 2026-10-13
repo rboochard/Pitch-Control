@@ -106,6 +106,6 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   familyChip: { minWidth: 65, minHeight: 38, paddingHorizontal: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   familyText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  variationChip: { minHeight: 34, paddingHorizontal: 11, justifyContent: 'center', borderWidth: 1, borderRadius: 9 },
+  variationChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   variationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

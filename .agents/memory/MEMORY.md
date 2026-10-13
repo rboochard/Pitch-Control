@@ -6,7 +6,7 @@
 - [Player editor density](editor-density.md) — compact positions, collapsible summaries, bold headings, and category-average navigation preserve readable evaluation controls.
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
 - [Phase-positioning guides](phase-positioning.md) — age-aware attack/defense coaching cues must stay consistent with the active team’s tactics and lineup.
-- [Lineup presentation](lineup-presentation.md) — player labels, theme-matched status/Auto-fill colors, no full-lineup banner, and selectable roster rating colors.
+- [Lineup presentation](lineup-presentation.md) — player labels, matched submenu controls without duplicate headings, and theme-aligned status and rating colors.
 - [Compact controls](compact-controls.md) — the global Button size preference adjusts control and content-card spacing without scaling text.
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
 - [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.

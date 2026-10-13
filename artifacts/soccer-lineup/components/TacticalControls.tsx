@@ -71,7 +71,6 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     ] as const;
     const activeHelp = groups.find((group) => group.id === help);
     return <View style={[compactCardStyle([styles.card, styles.embeddedCard]), { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text style={[styles.title, { color: colors.foreground }]}>Adjust</Text>
       <View style={styles.menuSections}>
         {groups.map((group) => <React.Fragment key={group.id}>
           <View style={[styles.disclosureRow, { borderColor: colors.border }]}>
@@ -184,7 +183,7 @@ const styles = StyleSheet.create({
   disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   menuChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
-  menuChip: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 11 },
+  menuChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   helpButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
   helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
@@ -199,7 +198,7 @@ const styles = StyleSheet.create({
   group: { borderTopWidth: 1, paddingTop: 12, gap: 9 },
   groupTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { minHeight: 36, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
+  chip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   principle: { flexDirection: 'row', alignItems: 'center', minHeight: 38, gap: 7, marginTop: 2 },
 });

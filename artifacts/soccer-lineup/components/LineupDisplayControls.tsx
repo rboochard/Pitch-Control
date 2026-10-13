@@ -64,7 +64,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
     </Pressable>
   );
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-    {embedded ? <Text style={[styles.panelTitle, { color: colors.foreground }]}>Display</Text> : <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+    {!embedded ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
       aria-expanded={open} testID="lineup-display-toggle" style={styles.header}>
       <Feather name="eye" size={18} color={colors.primary} />
       <View style={{ flex: 1 }}>
@@ -72,7 +72,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
         {!open && <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>{summary}</Text>}
       </View>
       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-    </Pressable>}
+   </Pressable> : null}
     {(embedded || open) && <View style={styles.sections}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}
       {sections.labels && <View style={styles.options}>
@@ -125,7 +125,6 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
 }
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 14, padding: 12 },
-  panelTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
@@ -134,7 +133,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
-  option: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 11 },
+  option: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   optionLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   helpButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
   helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },

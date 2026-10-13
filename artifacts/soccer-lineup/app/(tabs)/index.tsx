@@ -16,6 +16,7 @@ import {
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors as useColors } from '@/hooks/usePitchColors';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import {
   autoFillLineup,
@@ -45,6 +46,7 @@ function displayName(player: Player) {
 
 export default function LineupScreen() {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
@@ -274,21 +276,7 @@ export default function LineupScreen() {
         </View>
 
         {activeControl === 'formation' ? (
-          <View style={[styles.formationControls, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.formationHeading}>
-              <View>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Formation</Text>
-                <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
-                  Base shape and variation
-                </Text>
-              </View>
-              <View style={[styles.shapePill, { backgroundColor: colors.secondary }]}>
-                <Feather name="git-commit" size={13} color={colors.primary} />
-                <Text style={[styles.shapeText, { color: colors.secondaryForeground }]}>
-                  {formation.shape}
-                </Text>
-              </View>
-            </View>
+          <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <FormationSelector formationId={formation.id} onChange={setFormation} />
             <Pressable
               accessibilityRole="button"
@@ -716,22 +704,8 @@ const styles = StyleSheet.create({
   compactControlToolButton: { paddingLeft: 14 },
   controlToolText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
-  formationHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
-  shapePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 9,
-  },
-  shapeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   storageWarning: {
     flexDirection: 'row',
     alignItems: 'center',
