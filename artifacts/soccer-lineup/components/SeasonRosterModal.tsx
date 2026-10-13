@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
+import { generateTeamAbbreviation } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { useSquad } from '@/store/SquadContext';
@@ -46,10 +47,12 @@ export function SeasonRosterModal({
   const [issue, setIssue] = useState<string | null>(null);
   const [showSavedClubs, setShowSavedClubs] = useState(false);
   const [clubSearch, setClubSearch] = useState('');
+  const [teamCodeEdited, setTeamCodeEdited] = useState(false);
 
   useEffect(() => {
     if (visible) {
       setForm({ ...initialInput });
+      setTeamCodeEdited(!!initialInput.teamAbbreviation);
       setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
       setEndDateDraft(formatIsoDate(initialInput.endDate, dateFormat));
       setEmptyRoster(false);
@@ -61,6 +64,14 @@ export function SeasonRosterModal({
 
   const setField = (key: keyof SeasonRosterInput, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
+    setIssue(null);
+  };
+  const setTeamName = (value: string) => {
+    setForm((current) => ({
+      ...current,
+      teamName: value,
+      ...(!teamCodeEdited ? { teamAbbreviation: generateTeamAbbreviation(value) } : {}),
+    }));
     setIssue(null);
   };
   const save = () => {
@@ -197,7 +208,7 @@ export function SeasonRosterModal({
                 <Text style={[styles.label, { color: colors.foreground }]}>Team</Text>
                 <TextInput
                   value={form.teamName}
-                  onChangeText={(value) => setField('teamName', value)}
+                  onChangeText={setTeamName}
                   placeholder="U10 Girls"
                   placeholderTextColor={colors.mutedForeground}
                   maxLength={48}
@@ -206,18 +217,27 @@ export function SeasonRosterModal({
                 />
               </View>
               <View style={[styles.fieldColumn, styles.abbreviationColumn]}>
-                <Text style={[styles.label, { color: colors.foreground }]}>Team code</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>Team code · 3–4</Text>
                 <TextInput
                   value={form.teamAbbreviation}
-                  onChangeText={(value) => setField('teamAbbreviation', value)}
-                  placeholder="Optional"
+                  onChangeText={(value) => {
+                    const code = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+                    setTeamCodeEdited(!!code);
+                    setField('teamAbbreviation', code);
+                  }}
+                  placeholder="ABC"
                   placeholderTextColor={colors.mutedForeground}
-                  maxLength={12}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={4}
                   style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                   testID="season-roster-team-code"
                 />
               </View>
             </View>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
+            </Text>
             <View style={styles.fieldColumn}>
               <Text style={[styles.label, { color: colors.foreground }]}>Season name</Text>
               <TextInput

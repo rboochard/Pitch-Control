@@ -16,6 +16,7 @@ import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeigh
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
+import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreboardDisplay';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
@@ -67,6 +68,10 @@ export default function SettingsScreen() {
     setButtonSpacing,
     dateFormat,
     setDateFormat,
+    scoreboardLabelMode,
+    setScoreboardLabelMode,
+    ourScoreSide,
+    setOurScoreSide,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -87,6 +92,7 @@ export default function SettingsScreen() {
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
+    matchDisplay: false,
     lineup: false,
     restartRules: false,
     weights: false,
@@ -99,6 +105,9 @@ export default function SettingsScreen() {
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
   const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
+  const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
+    ? 'Home / Away'
+    : `${scoreboardLabelMode === 'us-them' ? 'Us / Them' : 'Team codes'} · Us ${ourScoreSide}`;
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
@@ -353,6 +362,33 @@ export default function SettingsScreen() {
             <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Button preview</Text>
           </Pressable>
         </View>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Match display"
+        summary={scoreboardLabelSummary}
+        expanded={expandedSections.matchDisplay}
+        onToggle={() => toggleSection('matchDisplay')}
+        testID="match-display-settings"
+      >
+        <PreferenceOptions
+          title="Scoreboard labels"
+          description="Use venue labels, Us / Them, or short team codes on the score and event buttons."
+          selected={scoreboardLabelMode}
+          options={SCOREBOARD_LABEL_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setScoreboardLabelMode}
+          testID="scoreboard-label-mode"
+        />
+        {scoreboardLabelMode !== 'home-away' ? (
+          <PreferenceOptions
+            title="Your team’s side"
+            description="Keep your score and event buttons together on this side."
+            selected={ourScoreSide}
+            options={SCOREBOARD_SIDE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+            onChange={setOurScoreSide}
+            testID="scoreboard-our-side"
+          />
+        ) : null}
       </SettingsSection>
 
       <SettingsSection

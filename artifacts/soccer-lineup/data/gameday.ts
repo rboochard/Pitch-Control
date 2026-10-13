@@ -1,4 +1,5 @@
 import { FORMATIONS } from './squad';
+import { generateTeamAbbreviation, normalizeTeamAbbreviation } from './organizations';
 import { getMatchLineupHistory, matchLineupMinutes, normalizeLineupChanges, normalizeLineupPlans,
   type MatchLineupPlan, type MatchLineupChange } from './matchLineups';
 
@@ -161,6 +162,7 @@ export interface GameDayMatch {
   id: string;
   gameNumber: number;
   opponentName: string;
+  opponentAbbreviation: string;
   date: string;
   time: string;
   location: string;
@@ -251,6 +253,7 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     id: makeId('match'),
     gameNumber: 1,
     opponentName: '',
+    opponentAbbreviation: '',
     date: localDateValue(now),
     time: '',
     location: '',
@@ -478,6 +481,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const match = value as Partial<GameDayMatch>;
   if (typeof match.id !== 'string' || !match.id) return null;
 
+  const opponentName = cleanText(match.opponentName, 72);
   const opponentRoster = Array.isArray(match.opponentRoster)
     ? match.opponentRoster
         .map((name) => cleanText(name, 48))
@@ -580,7 +584,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       Number.isSafeInteger(match.gameNumber) && (match.gameNumber ?? 0) > 0
         ? match.gameNumber!
         : 0,
-    opponentName: cleanText(match.opponentName, 72),
+    opponentName,
+    opponentAbbreviation: normalizeTeamAbbreviation(match.opponentAbbreviation, opponentName)
+      || generateTeamAbbreviation(opponentName),
     date: cleanText(match.date, 20),
     time: cleanText(match.time, 12),
     location: cleanText(match.location, 120),

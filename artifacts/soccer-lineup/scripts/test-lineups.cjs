@@ -54,7 +54,12 @@ const {
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
 const { formatIsoDate, parseDisplayDate, normalizeDateFormat } = loadTypeScript('data/dateFormat.ts');
-const { normalizeOrganizationData, isValidDateValue } = loadTypeScript('data/organizations.ts');
+const {
+  normalizeOrganizationData, isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
+} = loadTypeScript('data/organizations.ts');
+const {
+  getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
+} = loadTypeScript('data/scoreboardDisplay.ts');
 const {
   getPlayerSeasonStats,
   getSeasonPlayerIdentityOptions,
@@ -73,6 +78,38 @@ const {
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
+
+assert.equal(generateTeamAbbreviation('North United Soccer'), 'NUS');
+assert.equal(generateTeamAbbreviation('14U Simon'), '14US');
+assert.equal(normalizeTeamAbbreviation('nusc'), 'NUSC');
+assert.equal(normalizeTeamAbbreviation('NU', 'North United Soccer'), 'NUS');
+assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
+assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
+assert.equal(normalizeOurScoreSide('left'), 'left');
+assert.equal(normalizeOurScoreSide('unknown'), 'right');
+const scoreboardInput = {
+  ourAbbreviation: 'NUSC', opponentAbbreviation: 'CMFC', ourScore: 3, opponentScore: 2,
+};
+const scoreboardSignature = (labelMode, ourSide) =>
+  getScoreboardSides({ ...scoreboardInput, labelMode, ourSide })
+    .map(({ side, label, score }) => `${side}:${label}:${score}`)
+    .join('|');
+assert.equal(scoreboardSignature('home-away', 'right'), 'us:HOME:3|them:AWAY:2');
+assert.equal(scoreboardSignature('us-them', 'right'), 'them:THEM:2|us:US:3');
+assert.equal(scoreboardSignature('us-them', 'left'), 'us:US:3|them:THEM:2');
+assert.equal(scoreboardSignature('abbreviation', 'right'), 'them:CMFC:2|us:NUSC:3');
+assert.equal(scoreboardSignature('abbreviation', 'left'), 'us:NUSC:3|them:CMFC:2');
+const legacyTeamCode = normalizeOrganizationData({
+  clubs: [{ id: 'club', name: 'Club' }],
+  teams: [{ id: 'team', clubId: 'club', name: 'North United Soccer' }],
+}, []);
+assert.equal(legacyTeamCode.teams[0].abbreviation, 'NUS');
+const legacyMatchCode = normalizeGameDayMatches([{
+  ...createGameDayMatch(),
+  opponentName: 'North United Soccer',
+  opponentAbbreviation: '',
+}])[0];
+assert.equal(legacyMatchCode.opponentAbbreviation, 'NUS');
 const pickerPlayers = [
   { id: 'starter', score: 99 },
   { id: 'bench-low', score: 55 },

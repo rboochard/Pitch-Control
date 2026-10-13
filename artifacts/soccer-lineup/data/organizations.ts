@@ -30,6 +30,19 @@ export interface SeasonRosterInput {
   rosterLabel: string;
 }
 
+export function generateTeamAbbreviation(name: string): string {
+  const compact = name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!compact) return '';
+  const words = name.toUpperCase().match(/[A-Z0-9]+/g) ?? [];
+  const initials = words.map((word) => word[0]).join('');
+  return (initials.length >= 3 ? initials : compact).slice(0, 4);
+}
+
+export function normalizeTeamAbbreviation(value: unknown, fallbackName = ''): string {
+  const compact = typeof value === 'string' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+  return compact.length >= 3 ? compact.slice(0, 4) : generateTeamAbbreviation(fallbackName);
+}
+
 export interface SeasonRosterReference {
   id: string;
   name: string;
@@ -104,7 +117,7 @@ function normalizeTeams(value: unknown): TeamRecord[] {
       id,
       clubId,
       name,
-      abbreviation: cleanText(raw.abbreviation, 12),
+      abbreviation: normalizeTeamAbbreviation(raw.abbreviation, name),
       includeRatings: typeof raw.includeRatings === 'boolean' ? raw.includeRatings : true,
     }];
   });

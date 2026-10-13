@@ -13,7 +13,8 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { formatSeasonRosterPath } from '@/data/organizations';
+import { formatSeasonRosterPath, generateTeamAbbreviation } from '@/data/organizations';
+import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
   getAvailableMatchPlayers,
@@ -111,6 +112,8 @@ export default function GameDayScreen() {
     matches,
     activeMatchId,
     dateFormat,
+    scoreboardLabelMode,
+    ourScoreSide,
     clubRestartRules,
     createMatch,
     selectMatch,
@@ -174,6 +177,7 @@ export default function GameDayScreen() {
   const [, setClockTick] = useState(0);
 
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
   const activeTeamName = activeRoster
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
@@ -280,6 +284,14 @@ export default function GameDayScreen() {
   const currentMinute = Math.floor(matchSeconds / 60);
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
+  const scoreboardSides = getScoreboardSides({
+    labelMode: scoreboardLabelMode,
+    ourSide: ourScoreSide,
+    ourAbbreviation: activeSquad?.abbreviation || generateTeamAbbreviation(activeSquad?.name ?? ''),
+    opponentAbbreviation: activeMatch?.opponentAbbreviation ?? '',
+    ourScore: homeScore,
+    opponentScore: awayScore,
+  });
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
   const periodAction = activeMatch ? nextPeriodAction(activeMatch) : null;
   const clockStateLabel = activeMatch?.clockPauseReason
@@ -489,7 +501,7 @@ export default function GameDayScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
   };
 
@@ -626,16 +638,16 @@ export default function GameDayScreen() {
               </View>
               <View style={styles.scoreboardScore}>
                 <View style={styles.scoreTeam}>
-                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>HOME</Text>
-                  <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{homeScore}</Text>
+                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[0].label}</Text>
+                  <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{scoreboardSides[0].score}</Text>
                 </View>
                 <View style={styles.scorePeriod}>
                   <Text style={[styles.scorePeriodText, { color: colors.primary }]}>{getMatchPeriodLabel(activeMatch)}</Text>
                   <Text style={[styles.scoreDivider, { color: colors.mutedForeground }]}>·</Text>
                 </View>
                 <View style={styles.scoreTeam}>
-                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>AWAY</Text>
-                  <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{awayScore}</Text>
+                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[1].label}</Text>
+                  <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{scoreboardSides[1].score}</Text>
                 </View>
               </View>
             </View>
@@ -676,13 +688,11 @@ export default function GameDayScreen() {
 
             <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
-              {[
-                { side: 'us' as const, label: activeTeamName },
-                { side: 'them' as const, label: activeMatch.opponentName.trim() || 'Opponent' },
-              ].map(({ side, label }) => (
-                <View key={side} style={styles.eventTeamGroup}>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
-                  <View style={styles.eventQuickGrid}>
+              <View style={styles.eventTeamsRow}>
+                {scoreboardSides.map(({ side, label }) => (
+                  <View key={side} style={styles.eventTeamGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
+                    <View style={styles.eventQuickGrid}>
                     {([
                       ['shot', 'Shot', 'target'],
                       ['good-save', 'Save', 'shield'],
@@ -712,9 +722,10 @@ export default function GameDayScreen() {
                         <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
                       </Pressable>
                     ))}
+                    </View>
                   </View>
-                </View>
-              ))}
+                ))}
+              </View>
               <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Other events</Text>
               {([
                 ['good-pass', 'foul', 'interception'],
@@ -780,13 +791,41 @@ export default function GameDayScreen() {
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent team</Text>
                   <TextInput
                     value={activeMatch.opponentName}
-                    onChangeText={(opponentName) => updateCurrentMatch({ opponentName })}
+                    onChangeText={(opponentName) => {
+                      const oldGeneratedCode = generateTeamAbbreviation(activeMatch.opponentName);
+                      const shouldRegenerateCode = !activeMatch.opponentAbbreviation ||
+                        activeMatch.opponentAbbreviation === oldGeneratedCode;
+                      updateCurrentMatch({
+                        opponentName,
+                        ...(shouldRegenerateCode
+                          ? { opponentAbbreviation: generateTeamAbbreviation(opponentName) }
+                          : {}),
+                      });
+                    }}
                     placeholder="Team name"
                     placeholderTextColor={colors.mutedForeground}
                     maxLength={72}
                     style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                     testID="gameday-opponent-name"
                   />
+                  {scoreboardLabelMode === 'abbreviation' ? (
+                    <>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent code · 3–4</Text>
+                      <TextInput
+                        value={activeMatch.opponentAbbreviation}
+                        onChangeText={(value) => updateCurrentMatch({
+                          opponentAbbreviation: value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4),
+                        })}
+                        placeholder="Generated from opponent name"
+                        placeholderTextColor={colors.mutedForeground}
+                        maxLength={4}
+                        autoCapitalize="characters"
+                        autoCorrect={false}
+                        style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                        testID="gameday-opponent-code"
+                      />
+                    </>
+                  ) : null}
                   <View style={styles.periodSetting}>
                     <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Periods</Text>
                     <View style={styles.periodOptions}>
@@ -1773,9 +1812,10 @@ const styles = StyleSheet.create({
   foulOption: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
-  eventTeamGroup: { gap: 5, marginTop: 2 },
-  eventQuickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  quickEventButton: { width: '31%', minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  eventTeamGroup: { flex: 1, minWidth: 0, gap: 5, marginTop: 2 },
+  eventQuickGrid: { gap: 5 },
+  quickEventButton: { width: '100%', minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   opponentActionScroll: { maxHeight: 690, marginTop: 6 },

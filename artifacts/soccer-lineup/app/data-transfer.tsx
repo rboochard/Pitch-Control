@@ -141,6 +141,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     textSize,
     buttonSpacing,
     dateFormat,
+    scoreboardLabelMode,
+    ourScoreSide,
     clubRestartRules,
     addPlayers,
     replaceRoster,
@@ -360,6 +362,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     textSize,
     buttonSpacing,
     dateFormat,
+    scoreboardLabelMode,
+    ourScoreSide,
     clubRestartRules,
   });
 

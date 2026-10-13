@@ -63,6 +63,12 @@ Import player stats through complete match records, not as independent totals. I
 
 **How to apply:** Use match JSON for stats import and a season-roster archive when the destination is missing the source players or their identity links.
 
+Scoreboard labels are a global preference: Home/Away, Us/Them, or team codes. For Us/Them and team-code modes, the coach can choose which side shows their team; the quick event buttons follow the same side. Each team has a generated, editable 3–4 character code, and each opponent code is stored with its match.
+
+**Why:** The coach wants their score and event controls consistently aligned on a chosen side, while retaining familiar Home/Away and compact abbreviation options.
+
+**How to apply:** Keep label mode and team-side choice in app settings and backups. Generate team codes from names but allow edits in team setup; generate opponent codes from match opponent names and allow edits in match details.
+
 Keep team and season management on a permanent Teams tab; keep Roster focused on the selected season’s players. Reach lineup and player suggestions from their corresponding sections rather than a permanent Suggestions tab.
 
 **Why:** The user chose a permanent Teams tab and asked to integrate lineup and player suggestions into the relevant sections.

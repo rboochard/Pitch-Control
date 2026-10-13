@@ -68,6 +68,7 @@ import {
   isValidDateValue,
   makeOrganizationId,
   normalizeOrganizationData,
+  normalizeTeamAbbreviation,
   type ClubRecord,
   type SeasonRecord,
   type SeasonRosterInput,
@@ -83,6 +84,12 @@ import {
 } from '@/constants/uiPreferences';
 import { normalizeDateFormat, type AppDateFormat } from '@/data/dateFormat';
 import { normalizeClubRestartRules, type ClubRestartRules, type RestartRuleMap } from '@/data/restartRules';
+import {
+  normalizeOurScoreSide,
+  normalizeScoreboardLabelMode,
+  type OurScoreSide,
+  type ScoreboardLabelMode,
+} from '@/data/scoreboardDisplay';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -123,6 +130,8 @@ interface SquadData extends SquadSnapshot {
   textSize: AppTextSize;
   buttonSpacing: AppButtonSpacing;
   dateFormat: AppDateFormat;
+  scoreboardLabelMode: ScoreboardLabelMode;
+  ourScoreSide: OurScoreSide;
   clubRestartRules: ClubRestartRules;
 }
 interface SquadContextValue extends SquadData {
@@ -148,6 +157,8 @@ interface SquadContextValue extends SquadData {
   setTextSize: (textSize: AppTextSize) => void;
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
   setDateFormat: (format: AppDateFormat) => void;
+  setScoreboardLabelMode: (mode: ScoreboardLabelMode) => void;
+  setOurScoreSide: (side: OurScoreSide) => void;
   saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
@@ -171,7 +182,7 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
   startMatch: (matchId: string) => string | null;
@@ -225,6 +236,8 @@ const INITIAL_DATA: SquadData = {
   textSize: DEFAULT_APP_TEXT_SIZE,
   buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
   dateFormat: 'MDY',
+  scoreboardLabelMode: 'home-away',
+  ourScoreSide: 'right',
   clubRestartRules: {},
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
@@ -462,6 +475,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           textSize: normalizeAppTextSize(saved.textSize),
           buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
           dateFormat: normalizeDateFormat(saved.dateFormat),
+          scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
+          ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
           clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
         });
       })
@@ -663,6 +678,20 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     beginEdit();
     setData((previous) => ({ ...previous, dateFormat: normalizeDateFormat(dateFormat) }));
   };
+  const setScoreboardLabelMode = (scoreboardLabelMode: ScoreboardLabelMode) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      scoreboardLabelMode: normalizeScoreboardLabelMode(scoreboardLabelMode),
+    }));
+  };
+  const setOurScoreSide = (ourScoreSide: OurScoreSide) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      ourScoreSide: normalizeOurScoreSide(ourScoreSide),
+    }));
+  };
   const saveClubRestartRules = (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => {
     if (!clubId || !ageGroups.length) return;
     beginEdit();
@@ -740,6 +769,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const clubName = input.clubName.trim();
     const teamName = input.teamName.trim();
     const seasonName = input.seasonName.trim();
+    const teamAbbreviation = input.teamAbbreviation.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const rosterLabel = input.rosterLabel.trim() || `${teamName} · ${seasonName}`;
     if (!clubName || !teamName || !seasonName) {
       return 'Enter a club, team, and season name.';
@@ -762,6 +792,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       (team) => team.clubId === clubId && team.name.toLowerCase() === teamName.toLowerCase(),
     );
     const teamId = teamByName?.id ?? makeOrganizationId('team');
+    const teamCodeToSave = rosterId ? teamAbbreviation : teamByName?.abbreviation ?? teamAbbreviation;
+    if (teamCodeToSave.length < 3 || teamCodeToSave.length > 4) {
+      return 'Enter a team code with 3 or 4 letters or numbers.';
+    }
     const seasonByName = data.seasons.find((season) => season.name.toLowerCase() === seasonName.toLowerCase());
     const editingSeason = editingRoster
       ? data.seasons.find((season) => season.id === editingRoster.seasonId)
@@ -798,7 +832,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         id: teamId,
         clubId,
         name: teamName,
-        abbreviation: input.teamAbbreviation.trim().slice(0, 12),
+        abbreviation: normalizeTeamAbbreviation(teamCodeToSave, teamName),
         includeRatings: currentTeam?.includeRatings ?? true,
       };
       const teams = currentTeam
@@ -1170,6 +1204,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       textSize: normalizeAppTextSize(saved.textSize),
       buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
       dateFormat: normalizeDateFormat(saved.dateFormat),
+      scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
+      ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
       clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
     });
     if (Platform.OS !== 'web') {
@@ -1286,7 +1322,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1294,6 +1330,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? {
             ...match,
             ...patch,
+            opponentAbbreviation: patch.opponentAbbreviation !== undefined
+              ? patch.opponentAbbreviation.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4)
+              : patch.opponentName !== undefined &&
+                  (!match.opponentAbbreviation ||
+                    match.opponentAbbreviation === normalizeTeamAbbreviation('', match.opponentName))
+                ? normalizeTeamAbbreviation('', patch.opponentName)
+                : match.opponentAbbreviation,
             periodFormat: match.status === 'scheduled' && patch.periodFormat
               ? patch.periodFormat
               : match.periodFormat,
@@ -1674,6 +1717,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setTextSize,
       setButtonSpacing,
       setDateFormat,
+      setScoreboardLabelMode,
+      setOurScoreSide,
       saveClubRestartRules,
       setAgeGroup,
       setModelProfile,
