@@ -369,13 +369,16 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   let hookIndex = 0;
   const hookValues = [];
   let display = { ...DEFAULT_LINEUP_DISPLAY };
+  let menuPhases = { attack: 'balanced', defense: 'mid-block' };
+  let menuTactics = { invertedFullbacks: false, highPressing: false };
+  let componentRequire;
   const react = require('react');
   vm.runInNewContext(ts.transpileModule(
     fs.readFileSync(path.resolve(__dirname, '../components/LineupDisplayControls.tsx'), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } },
   ).outputText, {
     module: displayModule, exports: displayModule.exports,
-    require: (name) => {
+    require: componentRequire = (name) => {
       if (name === 'react') return { ...react, useState: (initial) => {
         const index = hookIndex++;
         if (!(index in hookValues)) hookValues[index] = initial;
@@ -387,7 +390,11 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
       if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
       if (name === '@/store/SquadContext') return { useSquad: () => ({
         lineupDisplay: display, setLineupDisplay: (next) => { display = next; }, kit: { outfield: '#963b3b' },
+        formation: FORMATIONS[0], phases: menuPhases, tactics: menuTactics,
+        setPhases: (next) => { menuPhases = next; menuTactics = { ...menuTactics, highPressing: next.defense === 'high-press' }; },
+        setTactics: (next) => { menuTactics = next; },
       }) };
+      if (name === '@/components/FormationSelector') return { FormationSelector: 'FormationSelector' };
       if (name === './KitColors') return { PlayerMarker: 'Marker' };
       if (name.startsWith('@/')) return loadTypeScript(`${name.slice(2)}.ts`);
       return require(name);
@@ -395,7 +402,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   });
   const render = () => {
     hookIndex = 0;
-    return displayModule.exports.LineupDisplayControls({ initiallyOpen: true });
+    return displayModule.exports.LineupDisplayControls({ initiallyOpen: true, embedded: true });
   };
   const find = (node, id) => {
     if (!node || typeof node !== 'object') return null;
@@ -414,14 +421,15 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
     return node.type === type ? node : findType(node.props?.children, type);
   };
   assert.equal(find(render(), 'lineup-display-number'), null, 'options start collapsed');
+  assert.equal(find(render(), 'lineup-display-toggle'), null, 'toolbar panels do not add another top-level collapse');
   find(render(), 'lineup-display-section-labels').props.onPress();
   assert.equal(find(render(), 'lineup-display-number').props.accessibilityState.selected, false);
   find(render(), 'lineup-display-number').props.onPress();
   assert.equal(display.number, true, 'label button updates saved display state');
   assert.equal(find(render(), 'lineup-display-number').props.style[1].backgroundColor, 'primary');
   const labelStyle = find(render(), 'lineup-display-number').props.style[0];
-  const labelChildren = find(render(), 'lineup-display-number').props.children.map((child) => child.type).join('|');
-  assert.equal(labelChildren, 'Text|Icon', 'options use only text and a shared selection checkmark');
+  const labelChildren = find(render(), 'lineup-display-number').props.children.type;
+  assert.equal(labelChildren, 'Text', 'options match formation text-only choice chips');
   assert.equal(findType(render(), 'Modal').props.visible, false, 'help starts hidden');
   find(render(), 'lineup-display-help-labels').props.onPress();
   assert.equal(findType(render(), 'Modal').props.visible, true, 'info opens help');
@@ -429,17 +437,17 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   find(render(), 'lineup-display-help-close').props.onPress();
   assert.equal(findType(render(), 'Modal').props.visible, false, 'help can close without changing settings');
   find(render(), 'lineup-display-section-field').props.onPress();
-  assert.equal(find(render(), 'lineup-display-number'), null, 'opening a section collapses the previous one');
+  assert.notEqual(find(render(), 'lineup-display-number'), null, 'sections expand independently, like formation and variation');
   find(render(), 'lineup-field-theme').props.onPress();
   assert.equal(find(render(), 'lineup-field-theme').props.style[0], labelStyle, 'field and label buttons share geometry');
-  assert.equal(find(render(), 'lineup-field-theme').props.children.map((child) => child.type).join('|'), labelChildren,
+  assert.equal(find(render(), 'lineup-field-theme').props.children.type, labelChildren,
     'field options use the same contents as label options, without color swatches');
   assert.equal(display.fieldAppearance, 'theme');
   assert.equal(display.number, true, 'field changes preserve label settings');
   find(render(), 'lineup-display-section-shape').props.onPress();
   find(render(), 'lineup-marker-circle').props.onPress();
   assert.equal(find(render(), 'lineup-marker-circle').props.style[0], labelStyle, 'shape and label buttons share geometry');
-  assert.equal(find(render(), 'lineup-marker-circle').props.children.map((child) => child.type).join('|'), labelChildren,
+  assert.equal(find(render(), 'lineup-marker-circle').props.children.type, labelChildren,
     'shape options use the same contents as label options, without jersey previews');
   assert.equal(display.markerShape, 'circle');
   assert.equal(display.fieldAppearance, 'theme');
@@ -448,6 +456,44 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(findType(render(), 'Modal').props.visible, false, 'tapping outside dismisses help');
   find(render(), 'lineup-display-section-shape').props.onPress();
   assert.equal(find(render(), 'lineup-marker-circle'), null, 'sections can close again');
+  const displayRowStyle = find(render(), 'lineup-display-section-labels').props.style;
+  hookValues.length = 0;
+  const tacticalModule = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(
+    fs.readFileSync(path.resolve(__dirname, '../components/TacticalControls.tsx'), 'utf8'),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } },
+  ).outputText, { module: tacticalModule, exports: tacticalModule.exports, require: componentRequire });
+  let editedPhase = null;
+  const renderTactics = () => {
+    hookIndex = 0;
+    return tacticalModule.exports.TacticalControls({ embedded: true, showFormation: false, onEdit: (phase) => { editedPhase = phase; } });
+  };
+  assert.equal(find(renderTactics(), 'tactical-controls-toggle'), null, 'adjust opens directly to formation-style rows');
+  assert.equal(find(renderTactics(), 'tactic-attack-wide'), null, 'offense choices start collapsed');
+  find(renderTactics(), 'lineup-adjust-section-attack').props.onPress();
+  find(renderTactics(), 'tactic-attack-wide').props.onPress();
+  assert.equal(menuPhases.attack, 'wide', 'offense updates the actual pitch setting');
+  assert.equal(editedPhase, 'attack', 'offense selection previews the attacking shape');
+  assert.equal(JSON.stringify(find(renderTactics(), 'tactic-attack-wide').props.style[0]), JSON.stringify(labelStyle),
+    'adjust and display choices share formation chip geometry');
+  assert.equal(JSON.stringify(find(renderTactics(), 'lineup-adjust-section-attack').props.style), JSON.stringify(displayRowStyle),
+    'adjust and display use matching disclosure layouts');
+  find(renderTactics(), 'lineup-adjust-section-defense').props.onPress();
+  find(renderTactics(), 'tactic-defense-high-press').props.onPress();
+  assert.equal(menuPhases.defense, 'high-press');
+  assert.equal(menuTactics.highPressing, true, 'defense still synchronizes tactical scoring');
+  assert.equal(menuPhases.attack, 'wide', 'changing defense preserves offense');
+  assert.equal(editedPhase, 'defense');
+  find(renderTactics(), 'lineup-adjust-section-backs').props.onPress();
+  find(renderTactics(), 'tactic-invertedFullbacks').props.onPress();
+  assert.equal(menuTactics.invertedFullbacks, true);
+  find(renderTactics(), 'tactic-standardFullbacks').props.onPress();
+  assert.equal(menuTactics.invertedFullbacks, false, 'standard reverses inverted fullbacks');
+  assert.equal(menuTactics.highPressing, true, 'fullback choices preserve pressing');
+  find(renderTactics(), 'lineup-adjust-help-defense').props.onPress();
+  assert.equal(findType(renderTactics(), 'Modal').props.visible, true);
+  find(renderTactics(), 'lineup-adjust-help-close').props.onPress();
+  assert.equal(findType(renderTactics(), 'Modal').props.visible, false);
   console.log('PASS: compact lineup display accordions, themed toggle buttons, and independent saved choices.');
 }
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));

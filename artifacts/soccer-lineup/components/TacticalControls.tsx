@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { FormationSelector } from '@/components/FormationSelector';
@@ -10,9 +10,10 @@ import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 
-export function TacticalControls({ showFormation = true, initiallyOpen = false, model, onModelChange, onEdit }: {
+export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
   showFormation?: boolean;
   initiallyOpen?: boolean;
+  embedded?: boolean;
   model?: { formationId: string; tactics: TacticalSettings; phases?: PhaseSettings };
   onModelChange?: (model: { formationId: string; tactics: TacticalSettings; phases: PhaseSettings }) => void;
   onEdit?: (phase?: 'attack' | 'defense') => void;
@@ -23,6 +24,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   const tactics = model?.tactics ?? squad.tactics;
   const phases = model?.phases ?? squad.phases;
   const [open, setOpen] = useState(initiallyOpen);
+  const [sections, setSections] = useState({ attack: false, defense: false, backs: false });
+  const [help, setHelp] = useState<'attack' | 'defense' | 'backs' | null>(null);
   const setFormation = (formationId: string) => {
     if (model && onModelChange) onModelChange({ ...model, formationId, phases });
     else squad.setFormation(formationId);
@@ -41,6 +44,80 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
   const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
   const active = `${attackLabel} attack · ${defenseLabel}${tactics.invertedFullbacks ? ' · Inverted backs' : ''}`;
+  if (embedded) {
+    const groups = [
+      { id: 'attack', title: 'Offense', summary: attackLabel,
+        help: 'Choose the attacking shape. This changes player placement and attacking guidance.',
+        choices: ATTACK_STYLES.map((style) => ({
+          id: `tactic-attack-${style.id}`, label: style.label, selected: phases.attack === style.id,
+          select: () => setPhases({ ...phases, attack: style.id }, 'attack'),
+        })) },
+      { id: 'defense', title: 'Defense', summary: defenseLabel,
+        help: 'Choose the defensive shape. High press also increases work-rate and teamwork weights in player fit.',
+        choices: DEFENSE_STYLES.map((style) => ({
+          id: `tactic-defense-${style.id}`, label: style.label, selected: phases.defense === style.id,
+          select: () => setPhases({ ...phases, defense: style.id }, 'defense'),
+        })) },
+      { id: 'backs', title: 'Fullbacks', summary: tactics.invertedFullbacks ? 'Inverted' : 'Standard',
+        help: 'Inverted fullbacks move inside during attack and change role weights. Standard keeps the normal wide roles.',
+        choices: [
+          { id: 'tactic-standardFullbacks', label: 'Standard', selected: !tactics.invertedFullbacks,
+            select: () => setTactics({ ...tactics, invertedFullbacks: false }) },
+          { id: 'tactic-invertedFullbacks', label: 'Inverted', selected: tactics.invertedFullbacks,
+            select: () => setTactics({ ...tactics, invertedFullbacks: true }) },
+        ] },
+    ] as const;
+    const activeHelp = groups.find((group) => group.id === help);
+    return <View style={[styles.card, styles.embeddedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text style={[styles.title, { color: colors.foreground }]}>Adjust</Text>
+      <View style={styles.menuSections}>
+        {groups.map((group) => <React.Fragment key={group.id}>
+          <View style={[styles.disclosureRow, { borderColor: colors.border }]}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: sections[group.id] }}
+              aria-expanded={sections[group.id]} testID={`lineup-adjust-section-${group.id}`}
+              onPress={() => setSections({ ...sections, [group.id]: !sections[group.id] })}
+              style={styles.disclosure}>
+              <Text style={[styles.disclosureLabel, { color: colors.foreground }]}>{group.title}</Text>
+              <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>{group.summary}</Text>
+              <Text style={[styles.expandSymbol, { color: colors.mutedForeground }]}>{sections[group.id] ? '−' : '+'}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Help with ${group.title.toLowerCase()}`}
+              testID={`lineup-adjust-help-${group.id}`} onPress={() => setHelp(group.id)}
+              hitSlop={6} style={styles.helpButton}>
+              <Feather name="info" size={17} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+          {sections[group.id] && <View style={styles.menuChoices}>{group.choices.map((choice) =>
+            <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
+              aria-pressed={choice.selected} testID={choice.id} onPress={choice.select}
+              style={[styles.menuChip, {
+                backgroundColor: choice.selected ? colors.primary : colors.secondary,
+                borderColor: choice.selected ? colors.primary : colors.border,
+              }]}>
+              <Text style={[styles.menuChipText, { color: choice.selected ? colors.primaryForeground : colors.foreground }]}>{choice.label}</Text>
+            </Pressable>,
+          )}</View>}
+        </React.Fragment>)}
+      </View>
+      <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
+        <View style={styles.helpOverlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help" onPress={() => setHelp(null)}
+            testID="lineup-adjust-help-backdrop"
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.8 }]} />
+          <View accessibilityViewIsModal style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.helpHeader}>
+              <Text style={[styles.title, { color: colors.foreground }]}>{activeHelp?.title}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close help" testID="lineup-adjust-help-close"
+                onPress={() => setHelp(null)} hitSlop={8} style={styles.helpButton}>
+                <Feather name="x" size={20} color={colors.foreground} />
+              </Pressable>
+            </View>
+            <Text style={[styles.helpText, { color: colors.foreground }]}>{activeHelp?.help}</Text>
+          </View>
+        </View>
+      </Modal>
+    </View>;
+  }
   return <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} testID="tactical-controls-toggle" style={styles.row}>
       <View style={{ flex: 1 }}>
@@ -98,6 +175,21 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   </View>;
 }
 const styles = StyleSheet.create({
+  embeddedCard: { marginBottom: 0 },
+  menuSections: { marginTop: 9, gap: 6 },
+  disclosureRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
+  disclosure: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  expandSymbol: { minWidth: 20, textAlign: 'center', fontSize: 18, fontWeight: TEXT_WEIGHT.bold },
+  menuChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
+  menuChip: { minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 11 },
+  menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  helpButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
+  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  helpCard: { width: '100%', maxWidth: 340, padding: 16, borderWidth: 1, borderRadius: 12 },
+  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22, marginTop: 8 },
   card: { padding: 12, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },

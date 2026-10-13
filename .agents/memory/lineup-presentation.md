@@ -37,8 +37,8 @@ Offer field appearance inside Lineup Display, including a translucent theme tint
 
 **How to apply:** Keep edit, offensive, defensive, and full-screen pitch appearance consistent. Update label and marking contrast with the selected field surface without making player markers translucent.
 
-Keep Lineup Display concise: short labels, selectable theme-colored buttons instead of switches, and collapsible groups showing their current choices. Keep all three groups visually consistent and place explanations behind tappable info icons.
+Use Formation as the reference workflow for the lineup's Formation, Adjust, and Display menus: short toolbar labels, bordered plus/minus disclosure rows, independently expandable sections, and compact text-only choice chips. Keep explanations behind tappable info icons.
 
-**Why:** The user found the explanatory text excessive and the switches inconsistent with the rest of the app. They requested consistency within these three groups first, with other menus left unchanged until they approve this approach.
+**Why:** The user repeatedly said matching buttons alone still left different workflows. They explicitly prefer the Formation subtab and asked for the other two menus to work like it, with less text in Adjust.
 
-**How to apply:** Avoid instruction paragraphs for simple choices. Keep labels, player shape, and field options grouped; preserve display preferences when collapsing sections. Use identical text-and-checkmark option buttons rather than mixing label icons, jersey previews, and color swatches; the user reported the three groups still looked different. Do not extend the new control pattern to other menus without their approval.
+**How to apply:** Opening a toolbar menu should directly show its settings, not another collapsible parent. Avoid instruction paragraphs and toolbar subtitles. Preserve settings when sections collapse; label visibility remains multi-select while formation, shape, field, and tactical styles are single-choice. Do not extend the new control pattern to other pages without their approval.

@@ -231,16 +231,16 @@ export default function LineupScreen() {
 
         <View style={styles.controlToolbar}>
           {([
-            { id: 'formation', label: 'Formation', summary: formation.shape, icon: 'git-commit' },
-            { id: 'tactics', label: 'Adjust', summary: 'Attack · defense', icon: 'sliders' },
-            { id: 'display', label: 'Display', summary: 'Labels & shape', icon: 'eye' },
+            { id: 'formation', label: 'Formation', icon: 'git-commit' },
+            { id: 'tactics', label: 'Adjust', icon: 'sliders' },
+            { id: 'display', label: 'Display', icon: 'eye' },
           ] as const).map((control) => {
             const expanded = activeControl === control.id;
             return (
               <Pressable
                 key={control.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${control.label}: ${control.summary}`}
+                accessibilityLabel={control.label}
                 accessibilityState={{ expanded }}
                 aria-expanded={expanded}
                 onPress={() => setActiveControl((current) => current === control.id ? null : control.id)}
@@ -258,14 +258,9 @@ export default function LineupScreen() {
                   size={14}
                   color={expanded ? colors.primary : colors.mutedForeground}
                 />
-                <View style={styles.controlButtonCopy}>
-                  <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
-                    {control.label}
-                  </Text>
-                  <Text numberOfLines={1} style={[styles.controlToolSummary, { color: colors.mutedForeground }]}>
-                    {control.summary}
-                  </Text>
-                </View>
+                <Text numberOfLines={1} style={[styles.controlToolText, { flex: 1, color: colors.foreground }]}>
+                  {control.label}
+                </Text>
                 <Feather
                   name={expanded ? 'chevron-up' : 'chevron-down'}
                   size={13}
@@ -309,6 +304,7 @@ export default function LineupScreen() {
         ) : null}
         {activeControl === 'tactics' ? (
           <TacticalControls
+            embedded
             showFormation={false}
             initiallyOpen
             onEdit={(phase) => {
@@ -317,7 +313,7 @@ export default function LineupScreen() {
             }}
           />
         ) : null}
-        {activeControl === 'display' ? <LineupDisplayControls initiallyOpen /> : null}
+        {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
@@ -715,9 +711,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
-  controlButtonCopy: { flex: 1, minWidth: 0 },
   controlToolText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
-  controlToolSummary: { fontSize: 9, fontWeight: TEXT_WEIGHT.semibold, marginTop: 1 },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationHeading: {
     flexDirection: 'row',
