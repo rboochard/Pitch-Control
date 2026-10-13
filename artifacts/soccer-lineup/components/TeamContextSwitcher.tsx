@@ -7,11 +7,12 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher() {
   const colors = useColors();
   const router = useRouter();
+  const buttonSpacing = useSquadButtonSpacing();
   const {
     players,
     savedTeams,
@@ -71,6 +72,7 @@ export function TeamContextSwitcher() {
         onPress={openSwitcher}
         style={({ pressed }) => [
           styles.contextButton,
+          buttonSpacing === 'compact' && styles.contextButtonCompact,
           {
             backgroundColor: colors.card,
             borderColor: colors.border,
@@ -183,6 +185,7 @@ const styles = StyleSheet.create({
     gap: 7,
     alignSelf: 'flex-start',
   },
+  contextButtonCompact: { paddingLeft: 14 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   sheet: {
