@@ -275,6 +275,12 @@ export default function GameDayScreen() {
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
     : players;
+  const goalMatchOnField = activeMatch
+    ? getMatchOnField(activeMatch).filter((starter) => eligiblePlayers.some((player) => player.id === starter.playerId))
+    : [];
+  const goalMatchFormationId = activeMatch
+    ? getMatchLineupHistory(activeMatch).at(-1)?.formationId ?? null
+    : null;
   useEffect(() => {
     if (!activeMatch?.clockStartedAt) return;
     const timer = setInterval(() => setClockTick((tick) => tick + 1), 1000);
@@ -1440,6 +1446,8 @@ export default function GameDayScreen() {
           key={activeMatch.id}
           visible={goalModalVisible}
           players={eligiblePlayers}
+          onFieldPlayers={goalMatchOnField}
+          matchFormationId={goalMatchFormationId}
           initialScorerId={goalScorerDefaultId}
           onClose={() => { setGoalModalVisible(false); setGoalRecordedAt(null); }}
           onSave={(scorerId, assisterId, type, notes) => {
