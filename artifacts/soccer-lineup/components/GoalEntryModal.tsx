@@ -200,6 +200,34 @@ export function GoalEntryModal({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
+            <View style={styles.goalTypeSection}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 6 }]}>Goal type</Text>
+              <View style={styles.goalTypes}>
+                {GOAL_TYPE_OPTIONS.map((option) => {
+                  const selected = goalType === option.id;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setGoalType(option.id)}
+                      style={[
+                        styles.goalType,
+                        {
+                          backgroundColor: selected ? colors.secondary : colors.card,
+                          borderColor: selected ? colors.primary : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.goalTypeText, { color: selected ? colors.primary : colors.foreground }]}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
             <View style={styles.stageSwitch}>
               {([
                 ['scorer', 'Scorer'],
@@ -247,6 +275,45 @@ export function GoalEntryModal({
 
             {players.length ? (
               <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: viewOptionsExpanded }}
+                  accessibilityLabel={`Player view: ${playerView}. Change view`}
+                  onPress={() => setViewOptionsExpanded((expanded) => !expanded)}
+                  style={[styles.viewToggle, { borderColor: colors.border, backgroundColor: colors.card }]}
+                  testID="goal-player-view-toggle"
+                >
+                  <Text style={[styles.viewToggleText, { color: colors.mutedForeground }]}>
+                    Player view · {playerView === 'list' ? 'List' : 'Formation'}
+                  </Text>
+                  <Feather name={viewOptionsExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                </Pressable>
+                {viewOptionsExpanded ? (
+                  <View style={styles.pickerToolbar}>
+                    {(['list', 'formation'] as const).map((view) => {
+                      const selected = playerView === view;
+                      return (
+                        <Pressable
+                          key={view}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => { setPlayerView(view); setViewOptionsExpanded(false); }}
+                          style={[
+                            styles.pickerMode,
+                            {
+                              backgroundColor: selected ? colors.primary : colors.card,
+                              borderColor: selected ? colors.primary : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text style={[styles.pickerModeText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            {view === 'list' ? 'List' : 'Formation'}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
                 {selectionStage === 'assist' ? (
                   <Pressable
                     accessibilityRole="button"
@@ -356,45 +423,6 @@ export function GoalEntryModal({
                     ) : null}
                   </>
                 )}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: viewOptionsExpanded }}
-                  accessibilityLabel={`Player view: ${playerView}. Change view`}
-                  onPress={() => setViewOptionsExpanded((expanded) => !expanded)}
-                  style={[styles.viewToggle, { borderColor: colors.border, backgroundColor: colors.card }]}
-                  testID="goal-player-view-toggle"
-                >
-                  <Text style={[styles.viewToggleText, { color: colors.mutedForeground }]}>
-                    View · {playerView === 'list' ? 'List' : 'Formation'}
-                  </Text>
-                  <Feather name={viewOptionsExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-                </Pressable>
-                {viewOptionsExpanded ? (
-                  <View style={styles.pickerToolbar}>
-                    {(['list', 'formation'] as const).map((view) => {
-                      const selected = playerView === view;
-                      return (
-                        <Pressable
-                          key={view}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => { setPlayerView(view); setViewOptionsExpanded(false); }}
-                          style={[
-                            styles.pickerMode,
-                            {
-                              backgroundColor: selected ? colors.primary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text style={[styles.pickerModeText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                            {view === 'list' ? 'List' : 'Formation'}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
               </>
             ) : (
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
@@ -402,31 +430,6 @@ export function GoalEntryModal({
               </Text>
             )}
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Type of goal</Text>
-            <View style={styles.goalTypes}>
-              {GOAL_TYPE_OPTIONS.map((option) => {
-                const selected = goalType === option.id;
-                return (
-                  <Pressable
-                    key={option.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => setGoalType(option.id)}
-                    style={[
-                      styles.goalType,
-                      {
-                        backgroundColor: selected ? colors.secondary : colors.card,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.goalTypeText, { color: selected ? colors.primary : colors.foreground }]}>
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
             <View style={styles.notesSection}>
               <Pressable
                 accessibilityRole="button"
@@ -488,6 +491,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   content: { paddingTop: 10, paddingBottom: 8 },
+  goalTypeSection: { marginBottom: 10 },
   stageSwitch: { flexDirection: 'row', gap: 8 },
   stageOption: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   stageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -496,7 +500,7 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   summaryName: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   noAssistOption: { alignSelf: 'flex-start', minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, marginBottom: 8 },
-  viewToggle: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, marginTop: 7 },
+  viewToggle: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, marginBottom: 7 },
   viewToggleText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   pickerToolbar: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   pickerMode: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -529,10 +533,10 @@ const styles = StyleSheet.create({
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   notesSection: { marginTop: 10, marginBottom: 2 },
   notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
-  goalTypes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  goalTypes: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   goalType: {
-    minWidth: '30%',
-    minHeight: 34,
+    width: '31.5%',
+    minHeight: 32,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 12,
