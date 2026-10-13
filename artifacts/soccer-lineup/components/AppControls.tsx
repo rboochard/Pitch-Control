@@ -12,21 +12,29 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { adjustButtonPadding, BUTTON_SPACING_OPTIONS, expandCompactHitSlop, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
-import { useSquadButtonSpacing, useSquadTextSize } from '@/store/SquadContext';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  adjustButtonPadding,
+  BUTTON_SPACING_OPTIONS,
+  expandCompactHitSlop,
+  getInterfaceScaleFactor,
+  scaleUiLayoutMetrics,
+  UI_TEXT_SIZE_OPTIONS,
+} from '@/constants/uiPreferences';
+import { useSquadButtonSpacing, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
 
-function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, scale: number): TextStyle {
+function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, textScale: number): TextStyle {
   const flattened = StyleSheet.flatten(style);
   const scaledStyle: TextStyle = flattened ? { ...flattened } : {};
 
   if (typeof scaledStyle.fontSize === 'number') {
-    scaledStyle.fontSize = Math.max(8, Math.round(scaledStyle.fontSize * scale));
+    scaledStyle.fontSize = Math.max(8, Math.round(scaledStyle.fontSize * textScale));
   }
   if (typeof scaledStyle.lineHeight === 'number') {
-    scaledStyle.lineHeight = Math.max(10, Math.round(scaledStyle.lineHeight * scale));
+    scaledStyle.lineHeight = Math.max(10, Math.round(scaledStyle.lineHeight * textScale));
   }
   if (typeof scaledStyle.letterSpacing === 'number') {
-    scaledStyle.letterSpacing *= scale;
+    scaledStyle.letterSpacing *= textScale;
   }
   return scaledStyle;
 }
@@ -34,8 +42,9 @@ function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, scale: numb
 export const AppText = forwardRef<React.ElementRef<typeof NativeText>, TextProps>(
   ({ style, ...props }, ref) => {
     const size = useSquadTextSize();
-    const scale = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1;
-    return <NativeText {...props} ref={ref} style={getScaledTextStyle(style, scale)} />;
+    const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+    const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1) * interfaceScale;
+    return <NativeText {...props} ref={ref} style={getScaledTextStyle(style, textScale)} />;
   },
 );
 AppText.displayName = 'AppText';
@@ -45,26 +54,35 @@ export const AppTextInput = forwardRef<
   TextInputProps
 >(({ style, ...props }, ref) => {
   const size = useSquadTextSize();
-  const scale = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1;
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+  const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1) * interfaceScale;
   const spacing = useSquadButtonSpacing();
   const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
   const flattened = StyleSheet.flatten(style);
+  const layoutStyle = flattened ? scaleUiLayoutMetrics(flattened, interfaceScale) : style;
   const numeric = (...values: unknown[]) => {
     const value = values.find((candidate) => typeof candidate === 'number');
     return typeof value === 'number' ? value : 0;
   };
   const horizontal = option?.extraHorizontal ?? 0;
   const vertical = option?.extraVertical ?? 0;
-  const inputStyle = option && (horizontal !== 0 || vertical !== 0) &&
+  const canAdjustSpacing = option && (horizontal !== 0 || vertical !== 0) &&
     flattened?.position !== 'absolute' && !(typeof flattened?.height === 'number' && flattened.height >= 80)
+    ? true
+    : false;
+  const inputStyle = canAdjustSpacing && flattened
     ? [
-        style,
+        layoutStyle,
         adjustButtonPadding(
           {
-            minHeight: typeof flattened?.minHeight === 'number' ? flattened.minHeight : undefined,
-            minWidth: typeof flattened?.minWidth === 'number' ? flattened.minWidth : undefined,
-            height: typeof flattened?.height === 'number' ? flattened.height : undefined,
-            width: typeof flattened?.width === 'number' ? flattened.width : undefined,
+            minHeight: typeof layoutStyle === 'object' && layoutStyle && 'minHeight' in layoutStyle && typeof layoutStyle.minHeight === 'number'
+              ? layoutStyle.minHeight : undefined,
+            minWidth: typeof layoutStyle === 'object' && layoutStyle && 'minWidth' in layoutStyle && typeof layoutStyle.minWidth === 'number'
+              ? layoutStyle.minWidth : undefined,
+            height: typeof layoutStyle === 'object' && layoutStyle && 'height' in layoutStyle && typeof layoutStyle.height === 'number'
+              ? layoutStyle.height : undefined,
+            width: typeof layoutStyle === 'object' && layoutStyle && 'width' in layoutStyle && typeof layoutStyle.width === 'number'
+              ? layoutStyle.width : undefined,
             paddingTop: numeric(flattened?.paddingTop, flattened?.paddingVertical, flattened?.padding),
             paddingBottom: numeric(flattened?.paddingBottom, flattened?.paddingVertical, flattened?.padding),
             paddingLeft: numeric(flattened?.paddingLeft, flattened?.paddingHorizontal, flattened?.padding),
@@ -74,8 +92,8 @@ export const AppTextInput = forwardRef<
           horizontal,
         ),
       ]
-    : style;
-  return <NativeTextInput {...props} ref={ref} style={getScaledTextStyle(inputStyle, scale)} />;
+    : layoutStyle;
+  return <NativeTextInput {...props} ref={ref} style={getScaledTextStyle(inputStyle, textScale)} />;
 });
 AppTextInput.displayName = 'AppTextInput';
 
@@ -85,6 +103,37 @@ function hasTextChild(node: React.ReactNode): boolean {
   if (!React.isValidElement<{ children?: React.ReactNode }>(node)) return false;
   if (node.type === AppText) return true;
   return hasTextChild(node.props.children);
+}
+
+const SCALABLE_ICON_TYPES = new Set<unknown>([Feather, Ionicons, MaterialCommunityIcons]);
+
+function scaleIconChildren(children: React.ReactNode, scale: number): React.ReactNode {
+  if (scale === 1) return children;
+  return React.Children.map(children, (child) => {
+    if (!React.isValidElement(child)) return child;
+    const childProps = child.props as { size?: unknown; children?: React.ReactNode };
+    if (SCALABLE_ICON_TYPES.has(child.type) && typeof childProps.size === 'number') {
+      return React.cloneElement(child as React.ReactElement<{ size?: number }>, {
+        size: Math.max(8, Math.round(childProps.size * scale)),
+      });
+    }
+    if (childProps.children === undefined) return child;
+    return React.cloneElement(
+      child as React.ReactElement<{ children?: React.ReactNode }>,
+      { children: scaleIconChildren(childProps.children, scale) },
+    );
+  });
+}
+
+function scalePressableStyle(
+  style: PressableProps['style'],
+  state: PressableStateCallbackType,
+  scale: number,
+): StyleProp<ViewStyle> {
+  const original = typeof style === 'function' ? style(state) : style;
+  if (scale === 1 || !original) return original;
+  const flattened = StyleSheet.flatten(original);
+  return flattened ? scaleUiLayoutMetrics(flattened, scale) : original;
 }
 
 function getButtonSpacingStyle(
@@ -129,26 +178,27 @@ function getButtonSpacingStyle(
 export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
   ({ children, style, ...props }, ref) => {
     const spacing = useSquadButtonSpacing();
+    const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
     const canExpand = !!option && typeof children !== 'function' && hasTextChild(children);
+    const adjustedStyle = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
+      const scaledStyle = scalePressableStyle(style, state, interfaceScale);
+      return canExpand
+        ? getButtonSpacingStyle(scaledStyle, state, option.extraVertical, option.extraHorizontal)
+        : scaledStyle;
+    };
+    const scaledChildren: PressableProps['children'] = typeof children === 'function'
+      ? (state) => scaleIconChildren(children(state), interfaceScale)
+      : scaleIconChildren(children, interfaceScale);
 
-    const adjustedStyle = canExpand
-      ? (state: PressableStateCallbackType): StyleProp<ViewStyle> =>
-          getButtonSpacingStyle(
-            style,
-            state,
-            option.extraVertical,
-            option.extraHorizontal,
-          )
-      : style;
-    const compactHitSlop = expandCompactHitSlop(
+    const scaleHitSlop = expandCompactHitSlop(
       props.hitSlop,
-      canExpand && option.extraVertical <= -6,
+      interfaceScale < 1 || spacing === 'compact',
     );
 
     return (
-      <NativePressable {...props} ref={ref} hitSlop={compactHitSlop} style={adjustedStyle}>
-        {children}
+      <NativePressable {...props} ref={ref} hitSlop={scaleHitSlop} style={adjustedStyle}>
+        {scaledChildren}
       </NativePressable>
     );
   },

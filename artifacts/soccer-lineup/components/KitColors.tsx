@@ -2,16 +2,19 @@ import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { KIT_PALETTE } from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
+import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
 
 export function Jersey({ color, number = '', size = 38 }: { color: string; number?: string; size?: number }) {
-  return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <Ionicons name="shirt" size={size} color={color} />
-    {!!number && <View style={{ position: 'absolute', top: size * 0.33 }}>
-      <OutlinedText style={{ fontSize: size * 0.3, fontWeight: '800', lineHeight: size * 0.4 }}>{number}</OutlinedText>
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+  const scaledSize = size * interfaceScale;
+  return <View style={{ width: scaledSize, height: scaledSize, alignItems: 'center', justifyContent: 'center' }}>
+    <Ionicons name="shirt" size={scaledSize} color={color} />
+    {!!number && <View style={{ position: 'absolute', top: scaledSize * 0.33 }}>
+      <OutlinedText style={{ fontSize: scaledSize * 0.3, fontWeight: '800', lineHeight: scaledSize * 0.4 }}>{number}</OutlinedText>
     </View>}
   </View>;
 }
@@ -22,18 +25,20 @@ export function PlayerMarker({ color, number = '', size = 38, shape }: {
   shape: 'jersey' | 'circle';
 }) {
   const colors = useColors();
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+  const scaledSize = size * interfaceScale;
   if (shape === 'circle') {
     return <View style={{
-      width: size,
-      height: size,
-      borderRadius: size / 2,
+      width: scaledSize,
+      height: scaledSize,
+      borderRadius: scaledSize / 2,
       backgroundColor: color,
       borderColor: colors.pitchText,
-      borderWidth: 1.5,
+      borderWidth: Math.max(1, 1.5 * interfaceScale),
       alignItems: 'center',
       justifyContent: 'center',
     }}>
-      {!!number && <OutlinedText style={{ fontSize: size * 0.38, fontWeight: '800', lineHeight: size * 0.42 }}>{number}</OutlinedText>}
+      {!!number && <OutlinedText style={{ fontSize: scaledSize * 0.38, fontWeight: '800', lineHeight: scaledSize * 0.42 }}>{number}</OutlinedText>}
     </View>;
   }
   return <Jersey color={color} number={number} size={size} />;

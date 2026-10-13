@@ -4,14 +4,16 @@ import { Platform } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
-import { useSquadTextSize } from '@/store/SquadContext';
+import { getInterfaceScaleFactor, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
 
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const textSize = useSquadTextSize();
-  const textScale = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1;
+  const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1)
+    * getInterfaceScaleFactor(useSquadInterfaceScale());
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const isWeb = Platform.OS === 'web';
   return (
     <Tabs
@@ -25,14 +27,16 @@ export default function TabLayout() {
           fontSize: Math.round(12 * textScale),
           lineHeight: Math.round(18 * textScale),
           fontWeight: '700',
-          marginTop: 3,
+          marginTop: Math.round(3 * interfaceScale),
         },
-        tabBarItemStyle: isWeb ? { paddingTop: 8, paddingBottom: 10 } : undefined,
+        tabBarItemStyle: isWeb
+          ? { paddingTop: Math.round(8 * interfaceScale), paddingBottom: Math.round(10 * interfaceScale) }
+          : undefined,
         tabBarStyle: {
           position: 'absolute',
-          height: isWeb ? 84 : 62 + insets.bottom,
-          paddingBottom: isWeb ? 0 : Math.max(insets.bottom, 8),
-          paddingTop: isWeb ? 0 : 7,
+          height: isWeb ? Math.round(84 * interfaceScale) : Math.round(62 * interfaceScale) + insets.bottom,
+          paddingBottom: isWeb ? 0 : Math.max(insets.bottom, Math.round(8 * interfaceScale)),
+          paddingTop: isWeb ? 0 : Math.round(7 * interfaceScale),
           backgroundColor: colors.card,
           borderTopWidth: 1,
           borderTopColor: colors.border,
@@ -45,7 +49,7 @@ export default function TabLayout() {
         options={{
           title: 'Stats',
           tabBarIcon: ({ color }) => (
-            <Feather name="bar-chart-2" size={20} color={color} />
+            <Feather name="bar-chart-2" size={Math.round(20 * interfaceScale)} color={color} />
           ),
         }}
       />
@@ -54,7 +58,7 @@ export default function TabLayout() {
         options={{
           title: 'Teams',
           tabBarIcon: ({ color }) => (
-            <Feather name="folder" size={20} color={color} />
+            <Feather name="folder" size={Math.round(20 * interfaceScale)} color={color} />
           ),
         }}
       />

@@ -14,7 +14,11 @@ import { formatSeasonRosterPath } from '@/data/organizations';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
-import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import {
+  BUTTON_SPACING_OPTIONS,
+  INTERFACE_SCALE_OPTIONS,
+  UI_TEXT_SIZE_OPTIONS,
+} from '@/constants/uiPreferences';
 import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreboardDisplay';
 import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
@@ -67,6 +71,8 @@ export default function SettingsScreen() {
     setTextSize,
     buttonSpacing,
     setButtonSpacing,
+    interfaceScale,
+    setInterfaceScale,
     dateFormat,
     setDateFormat,
     scoreboardLabelMode,
@@ -108,6 +114,7 @@ export default function SettingsScreen() {
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
   const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
+  const interfaceScaleLabel = INTERFACE_SCALE_OPTIONS.find((option) => option.id === interfaceScale)?.label ?? '100%';
   const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
     ? 'Home / Away'
     : `${scoreboardLabelMode === 'us-them' ? 'Us / Them' : 'Team codes'} · Us ${ourScoreSide}`;
@@ -339,8 +346,16 @@ export default function SettingsScreen() {
           testID="text-size"
         />
         <PreferenceOptions
+          title="Interface scale"
+          description="Scale controls, icons, player displays, and text throughout the app. Text size remains a separate setting."
+          selected={interfaceScale}
+          options={INTERFACE_SCALE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setInterfaceScale}
+          testID="interface-scale"
+        />
+        <PreferenceOptions
           title="Button size"
-          description="Adjust spacing in buttons, fields, and content cards without changing text size."
+          description="Adjust spacing around buttons, fields, and content cards independently of interface scale."
           selected={buttonSpacing}
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}
@@ -356,7 +371,7 @@ export default function SettingsScreen() {
         />
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
-            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing
+            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale
           </Text>
           <Pressable
             accessibilityRole="button"
