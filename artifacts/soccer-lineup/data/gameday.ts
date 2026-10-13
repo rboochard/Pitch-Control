@@ -220,6 +220,24 @@ export function getMatchPeriodLabel(match: Pick<GameDayMatch, 'status' | 'period
   return labels[match.status] ?? '2 HALVES';
 }
 
+export function getMatchPeriodNumber(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): number {
+  if (match.status === 'scheduled') return 1;
+  if (match.status === 'ended') return match.periodFormat === 'quarters' ? 4 : 2;
+  if (match.periodFormat === 'halves') return match.status === 'second-half' ? 2 : 1;
+  switch (match.status) {
+    case 'second-quarter':
+    case 'halftime':
+      return 2;
+    case 'third-quarter':
+    case 'three-quarter-break':
+      return 3;
+    case 'fourth-quarter':
+      return 4;
+    default:
+      return 1;
+  }
+}
+
 export type ClockPauseReason = 'goal' | 'injury' | 'substitution' | 'other';
 export const CLOCK_PAUSE_REASONS: { id: ClockPauseReason; label: string }[] = [
   { id: 'goal', label: 'Goal' },

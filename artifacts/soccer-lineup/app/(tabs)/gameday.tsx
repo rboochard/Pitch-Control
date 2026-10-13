@@ -21,8 +21,8 @@ import {
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
   getMatchOnField,
+  getMatchPeriodNumber,
   getMatchPlayerMinutes,
-  getMatchPeriodLabel,
   isMatchClockPeriod,
   isMatchInProgress,
   CLOCK_PAUSE_REASONS,
@@ -308,7 +308,7 @@ export default function GameDayScreen() {
     ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
     : activeMatch?.status === 'scheduled' ? 'NOT STARTED'
       : activeMatch?.status === 'ended' ? 'FINAL'
-        : activeMatch && isMatchClockPeriod(activeMatch.status) ? 'LIVE' : 'INTERVAL';
+        : activeMatch && isMatchClockPeriod(activeMatch.status) && activeMatch.clockStartedAt ? 'LIVE' : 'CLOCK STOPPED';
   const dueLineupPlans = (activeMatch?.lineupPlans ?? []).filter((plan) => !plan.appliedAt &&
     activeMatch && isMatchInProgress(activeMatch.status) &&
     (plan.timing === 'minute' ? matchSeconds >= plan.minute * 60
@@ -657,8 +657,10 @@ export default function GameDayScreen() {
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{scoreboardSides[0].score}</Text>
                 </View>
                 <View style={styles.scorePeriod}>
-                  <Text style={[styles.scorePeriodText, { color: colors.primary }]}>{getMatchPeriodLabel(activeMatch)}</Text>
-                  <Text style={[styles.scoreDivider, { color: colors.mutedForeground }]}>·</Text>
+                  <Text style={[styles.scorePeriodText, { color: colors.mutedForeground }]}>
+                    {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
+                  </Text>
+                  <Text style={[styles.scorePeriodNumber, { color: colors.primary }]}>{getMatchPeriodNumber(activeMatch)}</Text>
                 </View>
                 <View style={styles.scoreTeam}>
                   <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[1].label}</Text>
@@ -666,6 +668,73 @@ export default function GameDayScreen() {
                 </View>
               </View>
             </View>
+
+            <View style={styles.clockControlRow}>
+              {activeMatch.status === 'scheduled' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setLineupIssue(startMatch(activeMatch.id))}
+                  style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  testID="gameday-start-game"
+                >
+                  <Feather name="play" size={15} color={colors.primaryForeground} />
+                  <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start match</Text>
+                </Pressable>
+              ) : null}
+              {isMatchClockPeriod(activeMatch.status) ? (
+                activeMatch.clockStartedAt ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Stop clock"
+                    onPress={() => {
+                      stopMatchClock(activeMatch.id, 'other');
+                      setClockPauseModalVisible(true);
+                    }}
+                    style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                    testID="gameday-stop-clock"
+                  >
+                    <Feather name="pause" size={15} color={colors.foreground} />
+                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Stop clock</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Start clock"
+                    onPress={() => resumeMatchClock(activeMatch.id)}
+                    style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                    testID="gameday-resume-clock"
+                  >
+                    <Feather name="play" size={15} color={colors.primaryForeground} />
+                    <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start clock</Text>
+                  </Pressable>
+                )
+              ) : null}
+              {periodAction ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
+                  style={[
+                    styles.actionButton,
+                    {
+                      backgroundColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.secondary,
+                      borderColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID="gameday-next-period"
+                >
+                  <Feather
+                    name={periodAction.status === 'ended' ? 'check' : isMatchClockPeriod(periodAction.status) ? 'play' : 'pause'}
+                    size={15}
+                    color={isMatchClockPeriod(periodAction.status) || periodAction.status === 'ended' ? colors.primaryForeground : colors.foreground}
+                  />
+                  <Text style={[
+                    styles.actionButtonText,
+                    { color: isMatchClockPeriod(periodAction.status) || periodAction.status === 'ended' ? colors.primaryForeground : colors.foreground },
+                  ]}>{periodAction.label}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
 
             <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
@@ -1821,8 +1890,8 @@ const styles = StyleSheet.create({
   scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
-  scorePeriodText: { fontSize: 11, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.3, textAlign: 'center' },
-  scoreDivider: { fontSize: 15, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold },
+  scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   foulCategoryList: { gap: 8 },
   foulCategorySection: { gap: 6 },
@@ -1890,7 +1959,7 @@ const styles = StyleSheet.create({
   primaryButton: { minHeight: 44, borderRadius: 13, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   actionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actionButton: { flexGrow: 1, minWidth: '30%', minHeight: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  clockControlRow: { flexDirection: 'row' },
+  clockControlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   shotAnswerRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   shotAnswerButton: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },

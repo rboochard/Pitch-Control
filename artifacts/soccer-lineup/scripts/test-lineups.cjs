@@ -40,6 +40,7 @@ const {
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
   getMatchOnField,
+  getMatchPeriodNumber,
   getMatchPlayerMinutes,
   getMatchPeriodLabel,
   getMatchStartingLineup,
@@ -788,6 +789,7 @@ const firstHalfStart = startMatchClock(
   clockStart,
 );
 assert.equal(firstHalfStart.status, 'first-half');
+assert.equal(getMatchPeriodNumber(firstHalfStart), 1);
 assert.equal(firstHalfStart.elapsedSeconds, 0);
 assert.equal(firstHalfStart.clockStartedAt, clockStart.toISOString());
 assert.equal(getMatchElapsedSeconds(firstHalfStart, new Date('2026-10-10T12:44:30.000Z').getTime()), 2670,
@@ -808,6 +810,7 @@ assert.equal(goalPause.elapsedSeconds, 900);
 assert.equal(goalPause.clockPauseReason, 'goal', 'goal events can stop the clock with a goal reason');
 const halfTime = transitionMatchStatus(firstHalfStart, 'halftime', new Date('2026-10-10T12:45:00.000Z'));
 assert.equal(halfTime.status, 'halftime');
+assert.equal(getMatchPeriodNumber(halfTime), 1);
 assert.equal(resumeMatchClock(halfTime), halfTime, 'resuming is limited to a paused active half');
 assert.equal(halfTime.elapsedSeconds, 2700);
 assert.equal(halfTime.clockStartedAt, null);
@@ -832,9 +835,11 @@ assert.equal(halftimeMinutes.get('halftime-sub'), 5,
 assert.equal(halftimeMinutes.get('starter-b'), 45);
 const secondHalfStart = transitionMatchStatus(halfTime, 'second-half', new Date('2026-10-10T13:00:00.000Z'));
 assert.equal(secondHalfStart.status, 'second-half');
+assert.equal(getMatchPeriodNumber(secondHalfStart), 2);
 assert.equal(secondHalfStart.elapsedSeconds, 2700);
 const fullTime = transitionMatchStatus(secondHalfStart, 'ended', new Date('2026-10-10T13:45:00.000Z'));
 assert.equal(fullTime.status, 'ended');
+assert.equal(getMatchPeriodNumber(fullTime), 2);
 assert.equal(fullTime.elapsedSeconds, 5400);
 assert.equal(fullTime.clockStartedAt, null);
 assert.equal(getMatchElapsedSeconds(fullTime, new Date('2026-10-10T14:00:00.000Z').getTime()), 5400,
@@ -845,9 +850,11 @@ assert.equal(transitionMatchStatus(fullTime, 'second-half', new Date('2026-10-10
 const quarterMatch = { ...createGameDayMatch(new Date('2026-10-10T12:00:00.000Z')), id: 'quarters', periodFormat: 'quarters' };
 assert.equal(createGameDayMatch(new Date('2026-10-10T12:00:00.000Z')).periodFormat, 'halves', 'new matches default to halves');
 assert.equal(getMatchPeriodLabel(quarterMatch), '4 QUARTERS');
+assert.equal(getMatchPeriodNumber(quarterMatch), 1);
 const firstQuarter = startMatchClock(quarterMatch, [], new Date('2026-10-10T12:00:00.000Z'));
 assert.equal(firstQuarter.status, 'first-quarter');
 assert.equal(getMatchPeriodLabel(firstQuarter), '1ST QTR');
+assert.equal(getMatchPeriodNumber(firstQuarter), 1);
 assert.equal(isMatchClockPeriod(firstQuarter.status), true);
 assert.equal(isMatchInProgress(firstQuarter.status), true);
 const firstQuarterBreak = transitionMatchStatus(firstQuarter, 'quarter-break', new Date('2026-10-10T12:15:00.000Z'));
@@ -859,10 +866,13 @@ const secondQuarter = transitionMatchStatus(firstQuarterBreak, 'second-quarter',
 const quarterHalfTime = transitionMatchStatus(secondQuarter, 'halftime', new Date('2026-10-10T12:33:00.000Z'));
 assert.equal(quarterHalfTime.elapsedSeconds, 1800);
 assert.equal(getMatchPeriodLabel(quarterHalfTime), 'HALF TIME');
+assert.equal(getMatchPeriodNumber(quarterHalfTime), 2, 'quarter-format halftime stays associated with the second quarter');
 const thirdQuarter = transitionMatchStatus(quarterHalfTime, 'third-quarter', new Date('2026-10-10T12:45:00.000Z'));
 const thirdQuarterBreak = transitionMatchStatus(thirdQuarter, 'three-quarter-break', new Date('2026-10-10T13:00:00.000Z'));
+assert.equal(getMatchPeriodNumber(thirdQuarterBreak), 3);
 const fourthQuarter = transitionMatchStatus(thirdQuarterBreak, 'fourth-quarter', new Date('2026-10-10T13:05:00.000Z'));
 const quarterFinal = transitionMatchStatus(fourthQuarter, 'ended', new Date('2026-10-10T13:20:00.000Z'));
+assert.equal(getMatchPeriodNumber(quarterFinal), 4);
 assert.equal(quarterFinal.status, 'ended');
 assert.equal(quarterFinal.elapsedSeconds, 3600);
 assert.equal(quarterFinal.clockStartedAt, null);
