@@ -12,7 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { adjustButtonPadding, BUTTON_SPACING_OPTIONS, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
 import { useSquadButtonSpacing, useSquadTextSize } from '@/store/SquadContext';
 
 function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, scale: number): TextStyle {
@@ -46,7 +46,35 @@ export const AppTextInput = forwardRef<
 >(({ style, ...props }, ref) => {
   const size = useSquadTextSize();
   const scale = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1;
-  return <NativeTextInput {...props} ref={ref} style={getScaledTextStyle(style, scale)} />;
+  const spacing = useSquadButtonSpacing();
+  const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
+  const flattened = StyleSheet.flatten(style);
+  const numeric = (...values: unknown[]) => {
+    const value = values.find((candidate) => typeof candidate === 'number');
+    return typeof value === 'number' ? value : 0;
+  };
+  const horizontal = option?.extraHorizontal ?? 0;
+  const vertical = option?.extraVertical ?? 0;
+  const inputStyle = option && (horizontal !== 0 || vertical !== 0) &&
+    flattened?.position !== 'absolute' && !(typeof flattened?.height === 'number' && flattened.height >= 80)
+    ? [
+        style,
+        adjustButtonPadding(
+          {
+            minHeight: typeof flattened?.minHeight === 'number' ? flattened.minHeight : undefined,
+            height: typeof flattened?.height === 'number' ? flattened.height : undefined,
+            width: typeof flattened?.width === 'number' ? flattened.width : undefined,
+            paddingTop: numeric(flattened?.paddingTop, flattened?.paddingVertical, flattened?.padding),
+            paddingBottom: numeric(flattened?.paddingBottom, flattened?.paddingVertical, flattened?.padding),
+            paddingLeft: numeric(flattened?.paddingLeft, flattened?.paddingHorizontal, flattened?.padding),
+            paddingRight: numeric(flattened?.paddingRight, flattened?.paddingHorizontal, flattened?.padding),
+          },
+          vertical,
+          horizontal,
+        ),
+      ]
+    : style;
+  return <NativeTextInput {...props} ref={ref} style={getScaledTextStyle(inputStyle, scale)} />;
 });
 AppTextInput.displayName = 'AppTextInput';
 
@@ -69,35 +97,30 @@ function getButtonSpacingStyle(
 
   const flattened = StyleSheet.flatten(original);
   if (
-    flattened?.height !== undefined ||
+    (typeof flattened?.height === 'number' && flattened.height >= 80) ||
     flattened?.position === 'absolute' ||
     (typeof flattened?.minHeight === 'number' && flattened.minHeight >= 80)
   ) {
     return original;
   }
-
-  const base = flattened ?? {};
   const numeric = (value: unknown) => typeof value === 'number' ? value : 0;
-  const basePadding = numeric(base.padding);
-  const baseVertical = numeric(base.paddingVertical ?? basePadding);
-  const baseHorizontal = numeric(base.paddingHorizontal ?? basePadding);
-  const fixedWidth = base.width !== undefined;
+  const basePadding = numeric(flattened?.padding);
 
   return [
     original,
-    {
-      ...(typeof base.minHeight === 'number'
-        ? { minHeight: base.minHeight + vertical * 2 }
-        : {}),
-      paddingTop: numeric(base.paddingTop ?? baseVertical) + vertical,
-      paddingBottom: numeric(base.paddingBottom ?? baseVertical) + vertical,
-      ...(fixedWidth
-        ? {}
-        : {
-            paddingLeft: numeric(base.paddingLeft ?? baseHorizontal) + horizontal,
-            paddingRight: numeric(base.paddingRight ?? baseHorizontal) + horizontal,
-          }),
-    },
+    adjustButtonPadding(
+      {
+        ...(typeof flattened?.minHeight === 'number' ? { minHeight: flattened.minHeight } : {}),
+        ...(typeof flattened?.height === 'number' ? { height: flattened.height } : {}),
+        ...(typeof flattened?.width === 'number' ? { width: flattened.width } : {}),
+        paddingTop: numeric(flattened?.paddingTop ?? flattened?.paddingVertical ?? basePadding),
+        paddingBottom: numeric(flattened?.paddingBottom ?? flattened?.paddingVertical ?? basePadding),
+        paddingLeft: numeric(flattened?.paddingLeft ?? flattened?.paddingHorizontal ?? basePadding),
+        paddingRight: numeric(flattened?.paddingRight ?? flattened?.paddingHorizontal ?? basePadding),
+      },
+      vertical,
+      horizontal,
+    ),
   ];
 }
 

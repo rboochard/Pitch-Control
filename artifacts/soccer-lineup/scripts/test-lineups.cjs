@@ -981,6 +981,37 @@ assert.equal(parseDisplayDate('10/09/2026', 'MDY'), '2026-10-09');
 assert.equal(parseDisplayDate('09/10/2026', 'DMY'), '2026-10-09');
 assert.equal(parseDisplayDate('02/30/2026', 'MDY'), null, 'date input rejects impossible calendar dates');
 console.log('PASS: legacy roster organization migration and strict season date validation.');
+const {
+  BUTTON_SPACING_OPTIONS,
+  adjustButtonPadding,
+  normalizeAppButtonSpacing,
+} = loadTypeScript('constants/uiPreferences.ts');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(BUTTON_SPACING_OPTIONS.map(({ id, extraVertical, extraHorizontal }) => [id, extraVertical, extraHorizontal]))),
+  [['compact', -2, -3], ['standard', 0, 0], ['spacious', 7, 5]],
+  'compact actually removes padding, standard uses base spacing, spacious adds padding',
+);
+assert.equal(normalizeAppButtonSpacing('compact'), 'compact');
+assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({
+  minHeight: 48, paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
+}, -2, -3))), {
+  minHeight: 44, paddingTop: 6, paddingBottom: 6, paddingLeft: 9, paddingRight: 9,
+});
+assert.equal(adjustButtonPadding({ minHeight: 40 }, -2, -3).minHeight, 40,
+  'tight spacing does not shrink buttons below the 40px touch target');
+assert.equal(adjustButtonPadding({ height: 54 }, -2, -3).height, 50,
+  'fixed-height buttons can get shorter too');
+assert.equal(adjustButtonPadding({ height: 38 }, -2, -3).height, 38,
+  'already-compact controls retain their existing touch height');
+assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({ paddingTop: 1, paddingBottom: 1 }, -2, -3))), {
+  paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0,
+}, 'negative spacing never creates negative padding');
+assert.equal(adjustButtonPadding({ width: 80 }, -2, -3).width, 74, 'fixed-width boxes become narrower');
+assert.equal(adjustButtonPadding({ width: 48 }, -2, -3).width, 48, 'compact spacing retains a usable fixed tap width');
+assert.equal(adjustButtonPadding({ width: 80 }, 7, 5).width, 80, 'spacious mode does not alter fixed button widths');
+assert.equal(adjustButtonPadding({ height: 54, paddingTop: 4 }, 7, 5).height, 68,
+  'spacious mode retains the larger touch-area option');
+console.log('PASS: compact button spacing removes padding without scaling text or undersizing tap targets.');
 const ratedForAutoFill = { ...createPlayer('rated-auto-fill'), ratings: { ...EMPTY_RATINGS, pace: 99 } };
 const coachChoiceForAutoFill = { ...createPlayer('coach-auto-fill'), coachPositions: ['ST'] };
 assert.equal(getAutoFitScore(ratedForAutoFill, 'ST', {}, false), 0, 'ratings-off auto-fill ignores attribute scores');

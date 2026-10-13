@@ -327,7 +327,7 @@ export default function SettingsScreen() {
         />
         <PreferenceOptions
           title="Button size"
-          description="Choose how much space surrounds button labels throughout the app."
+          description="Reduce or add space around button labels and input fields without changing text."
           selected={buttonSpacing}
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}
@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
   preferenceOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
   preferencePreviewText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  preferencePreviewButton: { minHeight: 38, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 10 },
+  preferencePreviewButton: { minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   settingCopy: { flex: 1, gap: 4 },
