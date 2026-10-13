@@ -626,7 +626,7 @@ export default function GameDayScreen() {
               </View>
               <View style={styles.scoreboardScore}>
                 <View style={styles.scoreTeam}>
-                  <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>HOME · {activeTeamName}</Text>
+                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>HOME</Text>
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{homeScore}</Text>
                 </View>
                 <View style={styles.scorePeriod}>
@@ -634,7 +634,7 @@ export default function GameDayScreen() {
                   <Text style={[styles.scoreDivider, { color: colors.mutedForeground }]}>·</Text>
                 </View>
                 <View style={styles.scoreTeam}>
-                  <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>AWAY · {activeMatch.opponentName.trim() || 'Opponent'}</Text>
+                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>AWAY</Text>
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{awayScore}</Text>
                 </View>
               </View>
