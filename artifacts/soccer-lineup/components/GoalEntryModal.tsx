@@ -17,7 +17,7 @@ import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
 
-type GoalSelectionStage = 'scorer' | 'assist';
+type GoalSelectionStage = 'scorer' | 'assist' | 'details';
 
 interface GoalEntryModalProps {
   visible: boolean;
@@ -67,7 +67,6 @@ export function GoalEntryModal({
   const [scorerId, setScorerId] = useState<string | null>(null);
   const [assisterId, setAssisterId] = useState<string | null>(null);
   const [selectionStage, setSelectionStage] = useState<GoalSelectionStage>('scorer');
-  const [formationExpanded, setFormationExpanded] = useState(true);
   const [benchExpanded, setBenchExpanded] = useState(onFieldPlayers.length === 0);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [assistType, setAssistType] = useState<AssistType | null>(null);
@@ -102,7 +101,6 @@ export function GoalEntryModal({
       setScorerId(validInitialScorerId);
       setAssisterId(null);
       setSelectionStage(validInitialScorerId ? 'assist' : 'scorer');
-      setFormationExpanded(true);
       setBenchExpanded(onFieldPlayers.length === 0);
       setGoalType('open-play');
       setAssistType(null);
@@ -119,11 +117,13 @@ export function GoalEntryModal({
       if (assisterId === playerId) {
         setAssisterId(null);
         setAssistType(null);
+        setSelectionStage('assist');
+      } else {
+        setSelectionStage(assisterId ? 'details' : 'assist');
       }
-      setSelectionStage('assist');
     } else if (playerId !== scorerId) {
       setAssisterId(playerId);
-      setFormationExpanded(false);
+      setSelectionStage('details');
     }
     setIssue(null);
   };
@@ -185,6 +185,8 @@ export function GoalEntryModal({
     onClose();
   };
 
+  const currentStep = selectionStage === 'scorer' ? 1 : selectionStage === 'assist' ? 2 : 3;
+
   return (
     <Modal
       visible={visible}
@@ -201,10 +203,6 @@ export function GoalEntryModal({
               <Text style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
             </View>
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Add goal" testID="goal-add"
-                onPress={save} style={[styles.headerSave, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}>
-                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Add</Text>
-              </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close goal form" testID="goal-modal-close"
                 onPress={onClose} style={styles.iconButton}>
                 <Feather name="x" size={22} color={colors.foreground} />
@@ -212,130 +210,168 @@ export function GoalEntryModal({
             </View>
           </View>
           <KeyboardAwareScrollViewCompat
+            style={styles.scroll}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            {players.length > 0 ? (
-              <>
-                <View style={styles.stageSwitch}>
-                  {([
-                    ['scorer', 'Scorer'],
-                    ['assist', 'Assist'],
-                  ] as const).map(([stage, label]) => {
-                    const selected = selectionStage === stage;
-                    const disabled = stage === 'assist' && !scorerId;
-                    return (
-                      <Pressable
-                        key={stage}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected, disabled }}
-                        disabled={disabled}
-                        onPress={() => { setSelectionStage(stage); setFormationExpanded(true); }}
-                        style={[
-                          styles.stageOption,
-                          {
-                            backgroundColor: selected ? colors.primary : colors.card,
-                            borderColor: selected ? colors.primary : colors.border,
-                            opacity: disabled ? 0.55 : 1,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.stageOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                          {label}
+            <View style={styles.progressRow} accessibilityLabel={`Goal entry step ${currentStep} of 3`}>
+              {[
+                { label: 'Scorer', index: 1 },
+                { label: 'Assist', index: 2 },
+                { label: 'Details', index: 3 },
+              ].map(({ label, index }) => {
+                const completed = index < currentStep;
+                const active = index === currentStep;
+                return (
+                  <View key={label} style={styles.progressItem}>
+                    <View style={[
+                      styles.progressNumber,
+                      {
+                        backgroundColor: completed || active ? colors.primary : colors.card,
+                        borderColor: completed || active ? colors.primary : colors.border,
+                      },
+                    ]}>
+                      {completed ? (
+                        <Feather name="check" size={11} color={colors.primaryForeground} />
+                      ) : (
+                        <Text style={[styles.progressNumberText, { color: active ? colors.primaryForeground : colors.mutedForeground }]}>
+                          {index}
                         </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <Text style={[styles.selectionHint, { color: colors.mutedForeground }]}>
-                  {selectionStage === 'scorer'
-                    ? 'Choose the goal scorer.'
-                    : 'Choose an assist, or leave it unassigned.'}
-                </Text>
-              </>
-            ) : null}
-
-            {players.length ? (
-              <View style={styles.playerPickerSection}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: formationExpanded }}
-                  accessibilityLabel={`${formationExpanded ? 'Collapse' : 'Expand'} formation`}
-                  onPress={() => setFormationExpanded((expanded) => !expanded)}
-                  style={[styles.playerPickerHeader, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="goal-picker-formation-toggle"
-                >
-                  <View style={styles.playerPickerHeaderCopy}>
-                    <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>Formation</Text>
-                    {!formationExpanded ? (
-                      <Text numberOfLines={1} style={[styles.playerPickerSummary, { color: colors.mutedForeground }]}>
-                        {selectedScorer ? playerLabel(selectedScorer) : 'Choose scorer'}
-                        {scorerId ? ` · Assist: ${selectedAssister ? playerLabel(selectedAssister) : 'None'}` : ''}
-                      </Text>
-                    ) : null}
+                      )}
+                    </View>
+                    <Text style={[
+                      styles.progressLabel,
+                      { color: active ? colors.foreground : colors.mutedForeground },
+                    ]}>
+                      {label}
+                    </Text>
+                    {index < 3 ? <View style={[styles.progressConnector, { backgroundColor: completed ? colors.primary : colors.border }]} /> : null}
                   </View>
-                  <Feather name={formationExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-                </Pressable>
-                {selectionStage === 'assist' ? (
+                );
+              })}
+            </View>
+
+            <View style={[styles.selectedPlayersCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectionStage === 'scorer' }}
+                accessibilityLabel={`${selectedScorer ? 'Change' : 'Choose'} goal scorer`}
+                onPress={() => { setSelectionStage('scorer'); setIssue(null); }}
+                style={styles.selectedPlayerRow}
+                testID="goal-change-scorer"
+              >
+                <View style={[styles.selectionIndex, { backgroundColor: scorerId ? colors.primary : colors.card, borderColor: scorerId ? colors.primary : colors.border }]}>
+                  {scorerId ? <Feather name="check" size={12} color={colors.primaryForeground} /> : <Text style={[styles.selectionIndexText, { color: colors.mutedForeground }]}>1</Text>}
+                </View>
+                <View style={styles.selectedPlayerCopy}>
+                  <Text style={[styles.selectedPlayerLabel, { color: colors.mutedForeground }]}>SCORER</Text>
+                  <Text numberOfLines={1} style={[styles.selectedPlayerName, { color: colors.foreground }]}>
+                    {selectedScorer ? playerLabel(selectedScorer) : 'Choose player'}
+                  </Text>
+                </View>
+                <Text style={[styles.changeText, { color: colors.primary }]}>{selectedScorer ? 'Change' : 'Select'}</Text>
+              </Pressable>
+              <View style={[styles.selectedPlayerDivider, { backgroundColor: colors.border }]} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectionStage === 'assist', disabled: !scorerId }}
+                accessibilityLabel={`${selectedAssister ? 'Change' : 'Choose'} assist`}
+                disabled={!scorerId}
+                onPress={() => { setSelectionStage('assist'); setIssue(null); }}
+                style={[styles.selectedPlayerRow, !scorerId ? styles.disabledRow : null]}
+                testID="goal-change-assist"
+              >
+                <View style={[styles.selectionIndex, { backgroundColor: assisterId ? colors.primary : colors.card, borderColor: assisterId ? colors.primary : colors.border }]}>
+                  {assisterId ? <Feather name="check" size={12} color={colors.primaryForeground} /> : <Text style={[styles.selectionIndexText, { color: colors.mutedForeground }]}>2</Text>}
+                </View>
+                <View style={styles.selectedPlayerCopy}>
+                  <Text style={[styles.selectedPlayerLabel, { color: colors.mutedForeground }]}>ASSIST · OPTIONAL</Text>
+                  <Text numberOfLines={1} style={[styles.selectedPlayerName, { color: colors.foreground }]}>
+                    {selectedAssister
+                      ? playerLabel(selectedAssister)
+                      : selectionStage === 'details' ? 'No assist' : 'Choose a player or skip'}
+                  </Text>
+                </View>
+                {scorerId ? <Text style={[styles.changeText, { color: colors.primary }]}>{selectionStage === 'details' ? 'Change' : 'Select'}</Text> : null}
+              </Pressable>
+            </View>
+
+            {players.length > 0 && selectionStage !== 'details' ? (
+              <View style={styles.playerPickerSection}>
+                <View style={styles.pickerHeading}>
+                  <Text style={[styles.playerPickerTitle, { color: colors.foreground }]}>
+                    {selectionStage === 'scorer' ? 'Choose the scorer' : 'Choose an assist'}
+                  </Text>
+                  <Text style={[styles.selectionHint, { color: colors.mutedForeground }]}>
+                    {selectionStage === 'scorer'
+                      ? 'Tap the player who scored.'
+                      : 'Tap an assister, or choose No assist.'}
+                  </Text>
+                </View>
+                {players.length > 0 ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ selected: assisterId === null }}
+                    accessibilityState={{
+                      selected: selectionStage === 'assist' && assisterId === null,
+                      disabled: selectionStage !== 'assist',
+                    }}
+                    disabled={selectionStage !== 'assist'}
                     onPress={() => {
                       setAssisterId(null);
                       setAssistType(null);
-                      setFormationExpanded(false);
+                      setSelectionStage('details');
                       setIssue(null);
                     }}
                     style={[
                       styles.noAssistOption,
                       {
-                        backgroundColor: assisterId === null ? colors.secondary : colors.card,
-                        borderColor: assisterId === null ? colors.primary : colors.border,
+                        backgroundColor: selectionStage === 'assist' && assisterId === null ? colors.secondary : colors.card,
+                        borderColor: selectionStage === 'assist' && assisterId === null ? colors.primary : colors.border,
+                        opacity: selectionStage === 'assist' ? 1 : 0.6,
                       },
                     ]}
+                    testID="goal-no-assist"
                   >
-                    <Text style={[styles.playerOptionText, { color: assisterId === null ? colors.primary : colors.foreground }]}>
+                    <Text style={[styles.playerOptionText, { color: selectionStage === 'assist' && assisterId === null ? colors.primary : colors.foreground }]}>
                       No assist
                     </Text>
                   </Pressable>
                 ) : null}
-                {formationExpanded ? (
-                  <View style={[
-                      styles.formationPitch,
-                      { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
-                    ]}>
-                      {visibleFormationRows.map((row) => {
-                        const groupPlayers = row.slots.flatMap((slot) => {
-                          const starter = startersBySlot.get(slot.id);
-                          const player = starter && players.find((candidate) => candidate.id === starter.playerId);
-                          return starter && player ? [{ starter, player }] : [];
-                        });
-                        if (!groupPlayers.length) return null;
-                        return (
-                          <View key={row.label} style={styles.formationLine}>
-                            <View style={styles.formationLinePlayers}>
-                              {groupPlayers.map(({ player, starter }) => renderPlayer(player, starter.positionCode))}
-                            </View>
-                          </View>
-                        );
-                      })}
-                      {unmatchedOnField.length ? (
-                        <View style={styles.formationLine}>
-                          <View style={styles.formationLinePlayers}>
-                            {unmatchedOnField.map((starter) => {
-                              const player = players.find((candidate) => candidate.id === starter.playerId);
-                              return player ? renderPlayer(player, starter.positionCode) : null;
-                            })}
-                          </View>
+                <View style={[
+                  styles.formationPitch,
+                  { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
+                ]}>
+                  {visibleFormationRows.map((row) => {
+                    const groupPlayers = row.slots.flatMap((slot) => {
+                      const starter = startersBySlot.get(slot.id);
+                      const player = starter && players.find((candidate) => candidate.id === starter.playerId);
+                      return starter && player ? [{ starter, player }] : [];
+                    });
+                    if (!groupPlayers.length) return null;
+                    return (
+                      <View key={row.label} style={styles.formationLine}>
+                        <View style={styles.formationLinePlayers}>
+                          {groupPlayers.map(({ player, starter }) => renderPlayer(player, starter.positionCode))}
                         </View>
-                      ) : null}
-                      {!onFieldPlayers.length ? (
-                        <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>
-                          No match lineup is set. Choose a player from the expanded roster below.
-                        </Text>
-                      ) : null}
+                      </View>
+                    );
+                  })}
+                  {unmatchedOnField.length ? (
+                    <View style={styles.formationLine}>
+                      <View style={styles.formationLinePlayers}>
+                        {unmatchedOnField.map((starter) => {
+                          const player = players.find((candidate) => candidate.id === starter.playerId);
+                          return player ? renderPlayer(player, starter.positionCode) : null;
+                        })}
+                      </View>
                     </View>
-                ) : null}
+                  ) : null}
+                  {!onFieldPlayers.length ? (
+                    <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>
+                      No match lineup is set. Choose a player from the roster below.
+                    </Text>
+                  ) : null}
+                </View>
                 {benchPlayers.length ? (
                   <View style={[styles.benchGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
                     <Pressable
@@ -361,13 +397,14 @@ export function GoalEntryModal({
                   </View>
                 ) : null}
               </View>
-            ) : (
+            ) : players.length === 0 ? (
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                 Add players to this team’s roster before recording who scored.
               </Text>
-            )}
+            ) : null}
 
-            <View style={styles.eventDetails}>
+            {selectionStage === 'details' ? (
+              <View style={styles.eventDetails}>
               {scorerId ? (
                 <View style={styles.goalTypeSection}>
                   <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 6 }]}>Goal type</Text>
@@ -428,70 +465,76 @@ export function GoalEntryModal({
                 </View>
               ) : null}
 
-              {scorerId ? (
-                <View style={[styles.goalEntrySummary, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                  <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: colors.primary }]}>GOAL</Text>
-                    <Text numberOfLines={1} style={[styles.summaryName, { color: colors.foreground }]}>
-                      {selectedScorer ? playerLabel(selectedScorer) : 'Selected scorer'}
-                    </Text>
-                    <Text numberOfLines={1} style={[styles.summaryType, { color: colors.mutedForeground }]}>
-                      {GOAL_TYPE_OPTIONS.find((option) => option.id === goalType)?.label ?? 'Open play'}
-                    </Text>
-                  </View>
-                  <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
-                  <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: colors.primary }]}>ASSIST</Text>
-                    <Text numberOfLines={1} style={[styles.summaryName, { color: colors.foreground }]}>
-                      {assisterId
-                        ? selectedAssister ? playerLabel(selectedAssister) : 'Selected player'
-                        : 'None'}
-                    </Text>
-                    {assisterId && assistType ? (
-                      <Text numberOfLines={1} style={[styles.summaryType, { color: colors.mutedForeground }]}>
-                        {ASSIST_TYPE_OPTIONS.find((option) => option.id === assistType)?.label}
-                      </Text>
-                    ) : assisterId ? (
-                      <Text numberOfLines={1} style={[styles.summaryType, { color: colors.mutedForeground }]}>
-                        Type not set
-                      </Text>
-                    ) : null}
-                  </View>
+                <View style={styles.notesSection}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: notesExpanded }}
+                    onPress={() => setNotesExpanded((expanded) => !expanded)}
+                    style={styles.notesToggle}
+                    testID="goal-notes-toggle"
+                  >
+                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Notes (optional)</Text>
+                    <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                  </Pressable>
+                  {notesExpanded ? (
+                    <TextInput
+                      value={notes}
+                      onChangeText={setNotes}
+                      placeholder="Add a detail about the goal"
+                      placeholderTextColor={colors.mutedForeground}
+                      maxLength={240}
+                      multiline
+                      numberOfLines={3}
+                      textAlignVertical="top"
+                      style={[
+                        styles.notesInput,
+                        { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border },
+                      ]}
+                      testID="goal-notes"
+                    />
+                  ) : null}
                 </View>
-              ) : null}
-            </View>
-
-            <View style={styles.notesSection}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: notesExpanded }}
-                onPress={() => setNotesExpanded((expanded) => !expanded)}
-                style={styles.notesToggle}
-                testID="goal-notes-toggle"
-              >
-                <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Notes (optional)</Text>
-                <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-              </Pressable>
-              {notesExpanded ? (
-                <TextInput
-                  value={notes}
-                  onChangeText={setNotes}
-                  placeholder="Add a detail about the goal"
-                  placeholderTextColor={colors.mutedForeground}
-                  maxLength={240}
-                  multiline
-                  numberOfLines={3}
-                  textAlignVertical="top"
-                  style={[
-                    styles.notesInput,
-                    { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border },
-                  ]}
-                  testID="goal-notes"
-                />
-              ) : null}
-            </View>
+              </View>
+            ) : null}
             {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
           </KeyboardAwareScrollViewCompat>
+          <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+            <View style={styles.footerSummary}>
+              <View style={styles.footerSummaryRow}>
+                <Text style={[styles.footerSummaryLabel, { color: colors.primary }]}>GOAL</Text>
+                <Text numberOfLines={1} style={[styles.footerSummaryName, { color: colors.foreground }]}>
+                  {selectedScorer ? playerLabel(selectedScorer) : 'Choose scorer'}
+                </Text>
+                {scorerId ? (
+                  <Text numberOfLines={1} style={[styles.footerSummaryType, { color: colors.mutedForeground }]}>
+                    {GOAL_TYPE_OPTIONS.find((option) => option.id === goalType)?.label ?? 'Open play'}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={styles.footerSummaryRow}>
+                <Text style={[styles.footerSummaryLabel, { color: colors.primary }]}>ASSIST</Text>
+                <Text numberOfLines={1} style={[styles.footerSummaryName, { color: colors.foreground }]}>
+                  {selectedAssister
+                    ? playerLabel(selectedAssister)
+                    : selectionStage === 'details' ? 'None' : 'Optional'}
+                </Text>
+                {selectedAssister && assistType ? (
+                  <Text numberOfLines={1} style={[styles.footerSummaryType, { color: colors.mutedForeground }]}>
+                    {ASSIST_TYPE_OPTIONS.find((option) => option.id === assistType)?.label}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add goal"
+              testID="goal-add"
+              onPress={save}
+              style={[styles.footerAdd, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}
+            >
+              <Text style={[styles.footerAddText, { color: colors.primaryForeground }]}>Add</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -505,6 +548,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.58)',
   },
   sheet: {
+    flex: 1,
     maxHeight: '94%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -515,31 +559,35 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  headerSave: { minHeight: 38, minWidth: 54, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
   title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flex: 1 },
   content: { paddingTop: 10, paddingBottom: 8 },
   goalTypeSection: { marginBottom: 10 },
-  eventDetails: { marginTop: 4 },
-  playerPickerSection: { marginBottom: 6 },
-  playerPickerHeader: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, marginBottom: 5 },
-  playerPickerHeaderCopy: { flex: 1, minWidth: 0, gap: 1 },
+  eventDetails: { marginTop: 8 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  progressItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  progressNumber: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  progressNumberText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  progressLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  progressConnector: { flex: 1, height: StyleSheet.hairlineWidth, marginHorizontal: 2 },
+  selectedPlayersCard: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, marginBottom: 8 },
+  selectedPlayerRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  selectionIndex: { width: 23, height: 23, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  selectionIndexText: { fontSize: 11, fontWeight: TEXT_WEIGHT.bold },
+  selectedPlayerCopy: { flex: 1, minWidth: 0, gap: 1 },
+  selectedPlayerLabel: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
+  selectedPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  changeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  disabledRow: { opacity: 0.5 },
+  selectedPlayerDivider: { height: StyleSheet.hairlineWidth, marginLeft: 31 },
+  playerPickerSection: { marginTop: 2, marginBottom: 6 },
+  pickerHeading: { marginBottom: 5 },
   playerPickerTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  playerPickerSummary: { fontSize: TEXT_SIZE.caption },
-  stageSwitch: { flexDirection: 'row', gap: 8 },
-  stageOption: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  stageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  selectionHint: { fontSize: TEXT_SIZE.small, marginTop: 5, marginBottom: 8 },
-  goalEntrySummary: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, gap: 6, marginBottom: 4 },
-  summaryRow: { minHeight: 24, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  summaryLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
-  summaryName: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  summaryType: { flexShrink: 0, maxWidth: '32%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'right' },
-  summaryDivider: { height: StyleSheet.hairlineWidth },
-  noAssistOption: { alignSelf: 'flex-start', minHeight: 34, justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, marginBottom: 8 },
+  selectionHint: { fontSize: TEXT_SIZE.small, marginTop: 2 },
+  noAssistOption: { alignSelf: 'stretch', minHeight: 34, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, marginBottom: 7 },
   formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
   formationLine: { minHeight: 52, justifyContent: 'center' },
   formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
@@ -569,6 +617,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   goalTypeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 7, paddingBottom: 2 },
+  footerSummary: { flex: 1, minWidth: 0, gap: 4 },
+  footerSummaryRow: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  footerSummaryLabel: { width: 43, fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
+  footerSummaryName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  footerSummaryType: { flexShrink: 0, maxWidth: '32%', fontSize: 9, textAlign: 'right' },
+  footerAdd: { minWidth: 58, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
+  footerAddText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });
