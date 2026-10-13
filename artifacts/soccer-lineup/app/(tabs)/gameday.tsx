@@ -646,6 +646,11 @@ export default function GameDayScreen() {
         {activeMatch ? (
           <>
             <View style={[compactCardStyle(styles.scoreboard), { backgroundColor: colors.card, borderColor: colors.border }]} testID="gameday-scoreboard">
+              <View style={styles.scoreboardClock}>
+                <Text accessibilityLabel={`Match time ${matchClock}, ${clockStateLabel}`}
+                  style={[styles.matchClock, { color: colors.foreground }]}>{matchClock}</Text>
+                <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>{clockStateLabel}</Text>
+              </View>
               <View style={styles.scoreboardScore}>
                 <View style={styles.scoreTeam}>
                   <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[0].label}</Text>
