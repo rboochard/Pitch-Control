@@ -27,6 +27,7 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
   const [assisterId, setAssisterId] = useState<string | null>(null);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [notes, setNotes] = useState('');
+  const [notesExpanded, setNotesExpanded] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
   const validInitialScorerId = initialScorerId && players.some((player) => player.id === initialScorerId)
     ? initialScorerId
@@ -38,6 +39,7 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
       setAssisterId(null);
       setGoalType('open-play');
       setNotes('');
+      setNotesExpanded(false);
       setIssue(null);
     }
   }, [visible, validInitialScorerId]);
@@ -71,9 +73,9 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
               <Text style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
             </View>
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Add goal" testID="goal-save"
+              <Pressable accessibilityRole="button" accessibilityLabel="Add goal" testID="goal-add"
                 onPress={save} style={[styles.headerSave, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}>
-                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Log goal</Text>
+                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Add</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close goal form" testID="goal-modal-close"
                 onPress={onClose} style={styles.iconButton}>
@@ -188,22 +190,35 @@ export function GoalEntryModal({ visible, players, initialScorerId, onClose, onS
                 );
               })}
             </View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Notes (optional)</Text>
-            <TextInput
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Add a detail about the goal"
-              placeholderTextColor={colors.mutedForeground}
-              maxLength={240}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
-              style={[
-                styles.notesInput,
-                { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-              testID="goal-notes"
-            />
+            <View style={styles.notesSection}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: notesExpanded }}
+                onPress={() => setNotesExpanded((expanded) => !expanded)}
+                style={styles.notesToggle}
+                testID="goal-notes-toggle"
+              >
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Notes (optional)</Text>
+                <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+              </Pressable>
+              {notesExpanded ? (
+                <TextInput
+                  value={notes}
+                  onChangeText={setNotes}
+                  placeholder="Add a detail about the goal"
+                  placeholderTextColor={colors.mutedForeground}
+                  maxLength={240}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                  style={[
+                    styles.notesInput,
+                    { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                  testID="goal-notes"
+                />
+              ) : null}
+            </View>
             {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
           </KeyboardAwareScrollViewCompat>
         </View>
@@ -229,7 +244,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  headerSave: { minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  headerSave: { minHeight: 38, minWidth: 54, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
@@ -248,6 +263,8 @@ const styles = StyleSheet.create({
   },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
+  notesSection: { marginTop: 10, marginBottom: 2 },
+  notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
   goalTypes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   goalType: {
     minWidth: '30%',

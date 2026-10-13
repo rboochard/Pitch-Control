@@ -1507,7 +1507,7 @@ export default function GameDayScreen() {
                     (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
                   ) ? 0.5 : 1 }]}
                 >
-                  <Text style={[styles.trackingButtonText, { color: colors.primaryForeground }]}>Add</Text>
+                  <Text style={[styles.headerAddText, { color: colors.primaryForeground }]}>Add</Text>
                 </Pressable>
                 <Pressable accessibilityLabel="Close opponent event" onPress={() => { setOpponentActionVisible(false); setPendingSharedAction(null); }} hitSlop={8}>
                   <Feather name="x" size={20} color={colors.mutedForeground} />
@@ -1733,8 +1733,9 @@ export default function GameDayScreen() {
                   const selected = opponentActionPlayer === name;
                   return (
                     <Pressable
-                      key={name ?? `unknown-${index}`}
+                      key={name ?? `unassigned-${index}`}
                       accessibilityRole="button"
+                      accessibilityLabel={name ?? 'Leave opponent player unassigned'}
                       accessibilityState={{ selected }}
                       onPress={() => setOpponentActionPlayer(name)}
                       style={[styles.trackingButton, {
@@ -1743,7 +1744,7 @@ export default function GameDayScreen() {
                       }]}
                     >
                       <Text style={[styles.trackingButtonText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                        {name ?? 'Unknown'}
+                        {name ?? 'Unassigned'}
                       </Text>
                     </Pressable>
                   );
@@ -1822,7 +1823,8 @@ const styles = StyleSheet.create({
   matchSheet: { maxHeight: '94%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
   sheetHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   opponentHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerLogButton: { minHeight: 36, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  headerLogButton: { minHeight: 38, minWidth: 54, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  headerAddText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchOptions: { flexGrow: 0, maxHeight: 420, marginTop: 12 },
   matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 22, gap: 10 },

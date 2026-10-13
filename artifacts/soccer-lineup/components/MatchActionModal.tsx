@@ -92,6 +92,8 @@ export function MatchActionModal({
   const [spectacular, setSpectacular] = useState(false);
   const [diving, setDiving] = useState(false);
   const [notes, setNotes] = useState('');
+  const [notesExpanded, setNotesExpanded] = useState(false);
+  const [benchExpanded, setBenchExpanded] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
   const [playerView, setPlayerView] = useState<PlayerView>(eventPlayerView);
@@ -114,6 +116,8 @@ export function MatchActionModal({
       setSpectacular(false);
       setDiving(false);
       setNotes('');
+      setNotesExpanded(false);
+      setBenchExpanded(false);
       setIssue(null);
     }
   }, [visible, actionType, initialPlayerId, eventPlayerView]);
@@ -156,7 +160,9 @@ export function MatchActionModal({
     selectedId: string | null,
     onSelect: (id: string) => void,
     excludeId: string | null = null,
-  ) => (
+  ) => {
+    const benchPlayers = sortedPlayers.filter((player) => !onFieldIds.has(player.id) && player.id !== excludeId);
+    return (
     <View>
       <View style={styles.pickerToolbar}>
         {(['list', 'formation'] as const).map((view) => {
@@ -270,19 +276,31 @@ export function MatchActionModal({
             <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>Set a starting lineup for this match to see player positions here.</Text>
           ) : null}
           </View>
-          {sortedPlayers.some((player) => !onFieldIds.has(player.id) && player.id !== excludeId) ? (
+          {benchPlayers.length ? (
             <View style={[styles.formationGroup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-              <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>Bench</Text>
-              <View style={styles.formationLinePlayers}>
-                {sortedPlayers.filter((player) => !onFieldIds.has(player.id) && player.id !== excludeId)
-                  .map((player) => renderFormationPlayer(player, null, selectedId, onSelect))}
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: benchExpanded }}
+                accessibilityLabel={`Bench, ${benchPlayers.length} players`}
+                onPress={() => setBenchExpanded((expanded) => !expanded)}
+                style={styles.formationGroupHeader}
+                testID="event-picker-bench-toggle"
+              >
+                <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>Bench · {benchPlayers.length}</Text>
+                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+              </Pressable>
+              {benchExpanded ? (
+                <View style={styles.formationLinePlayers}>
+                  {benchPlayers.map((player) => renderFormationPlayer(player, null, selectedId, onSelect))}
+                </View>
+              ) : null}
             </View>
           ) : null}
         </>
       )}
     </View>
   );
+  };
 
   function renderFormationPlayer(player: Player, positionCode: string | null, selectedId: string | null, onSelect: (id: string) => void) {
     const selected = selectedId === player.id;
@@ -372,21 +390,32 @@ export function MatchActionModal({
   };
 
   const notesSection = !(actionType === 'foul' && infractionType === 'other') ? (
-    <>
-      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Notes (optional)</Text>
-      <TextInput
-        value={notes}
-        onChangeText={setNotes}
-        placeholder="Add a detail about the play"
-        placeholderTextColor={colors.mutedForeground}
-        maxLength={240}
-        multiline
-        numberOfLines={3}
-        textAlignVertical="top"
-        style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-        testID="match-action-notes"
-      />
-    </>
+    <View style={styles.notesSection}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: notesExpanded }}
+        onPress={() => setNotesExpanded((expanded) => !expanded)}
+        style={styles.notesToggle}
+        testID="match-action-notes-toggle"
+      >
+        <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Notes (optional)</Text>
+        <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {notesExpanded ? (
+        <TextInput
+          value={notes}
+          onChangeText={setNotes}
+          placeholder="Add a detail about the play"
+          placeholderTextColor={colors.mutedForeground}
+          maxLength={240}
+          multiline
+          numberOfLines={3}
+          textAlignVertical="top"
+          style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+          testID="match-action-notes"
+        />
+      ) : null}
+    </View>
   ) : null;
 
   return (
@@ -721,12 +750,15 @@ const styles = StyleSheet.create({
   markerWrap: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   formationPlayerName: { maxWidth: '100%', fontSize: 9, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
   formationGroup: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 3, marginBottom: 3, gap: 2 },
+  formationGroupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 3 },
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
   playerOption: { width: '31.5%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5, borderRadius: 10, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
+  notesSection: { marginTop: 10, marginBottom: 2 },
+  notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });
