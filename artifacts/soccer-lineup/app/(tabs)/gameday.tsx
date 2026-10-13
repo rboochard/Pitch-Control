@@ -606,7 +606,7 @@ export default function GameDayScreen() {
                 style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
                 testID="gameday-new-match"
               >
-                <Feather name="plus" size={17} color={colors.primaryForeground} />
+                <Feather name="plus" size={19} color={colors.primaryForeground} />
                 <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add match</Text>
               </Pressable>
               <SettingsShortcut />
@@ -1799,9 +1799,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, gap: 14 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
-  newMatchButton: { minHeight: 40, borderRadius: 13, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   matchPicker: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
