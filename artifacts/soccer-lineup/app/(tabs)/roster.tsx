@@ -451,6 +451,7 @@ export default function RosterScreen() {
                   player={player}
                   display={rosterDisplay}
                   includeRatings={includeRatings}
+                  compact={buttonSpacing === 'compact'}
                   onPress={() => {
                     setEditingPlayer(player);
                     setEditorOpen(true);
@@ -572,6 +573,7 @@ function PlayerCard({
   player,
   display,
   includeRatings = true,
+  compact = false,
   onPress,
   onTransfer,
   onShowStats,
@@ -579,6 +581,7 @@ function PlayerCard({
   player: Player;
   display: RosterDisplay;
   includeRatings?: boolean;
+  compact?: boolean;
   onPress: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
@@ -610,6 +613,7 @@ function PlayerCard({
     <View
       style={[
         compactCardStyle(styles.playerCard),
+        compact ? styles.compactPlayerCard : null,
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
       testID={`player-card-container-${player.id}`}
@@ -890,6 +894,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
+  compactPlayerCard: { paddingHorizontal: 11 },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
