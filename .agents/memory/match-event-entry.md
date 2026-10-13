@@ -9,7 +9,7 @@ Event entry sheets keep the Add action in the top-right header and place event-s
 
 Collapse optional event notes and the Formation picker’s bench group by default. Opponent player attribution starts as Unassigned; do not implicitly attach a player when the opponent roster or formation is missing.
 
-Goal entry follows the same saved List/Formation preference. Choose the scorer first, keep them visibly marked while choosing an optional assist, and prefill the shooter when a shot is changed to a goal.
+Goal entry follows the same saved List/Formation preference. Keep its view switch compact and below the player choices. Choose the scorer first, keep them visibly marked while choosing an optional assist, and prefill the shooter when a shot is changed to a goal.
 
 **Why:** The user found the nested event flow easy to forget and wants unused form areas minimized to save space. Goal scorer and assist selection need to be clear enough to use directly on the formation. Common events should be quickly logged through separate team buttons, with only our player selection required. Event details should be reachable before player selection, and the top-right Add action should remain easy to access. The user wants goals to be separately tracked rather than requiring the shot-to-goal follow-up. The user clarified that Northland/NUSC and CMFC are chartered by GVSA, while AYSO is not, so club-level overrides must not assume one shared league affiliation.
 

@@ -62,7 +62,12 @@ import {
   type MatchSubstitution,
   type OpponentMatchEvent,
 } from '@/data/gameday';
-import { snapshotSavedLineup, validateMatchLineup, type MatchLineupPlan } from '@/data/matchLineups';
+import {
+  snapshotSavedLineup,
+  validateMatchLineup,
+  type MatchLineupChange,
+  type MatchLineupPlan,
+} from '@/data/matchLineups';
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
   isValidDateValue,
@@ -195,6 +200,8 @@ interface SquadContextValue extends SquadData {
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
   resumeMatchClock: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
+  recordSubstitutions: (matchId: string, changes: { playerOffId: string; playerOnId: string }[]) => string | null;
+  applySavedLineupToMatch: (matchId: string, lineupId: string) => string | null;
   recordOpponentEvent: (
     matchId: string,
     type: OpponentMatchEvent['type'],
@@ -1398,6 +1405,31 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         lineupPlans: item.lineupPlans.map((entry) => entry.id === planId ? { ...entry, appliedAt: change.recordedAt } : entry) } : item) }));
     return null;
   };
+  const applySavedLineupToMatch = (matchId: string, lineupId: string): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    const lineup = data.savedLineups.find((item) => item.id === lineupId);
+    if (!match) return 'Could not find this match.';
+    if (!lineup) return 'Choose a saved lineup for this team.';
+    if (!isMatchInProgress(match.status)) return 'Start the match before applying a lineup.';
+    const snapshot = snapshotSavedLineup(lineup, data.players);
+    const validationError = validateMatchLineup(snapshot, match, data.players);
+    if (validationError) return validationError;
+    const now = new Date();
+    const change: MatchLineupChange = {
+      ...snapshot,
+      id: `change_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+      planId: '',
+      elapsedSeconds: getMatchElapsedSeconds(match, now.getTime()),
+      recordedAt: now.toISOString(),
+    };
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? { ...item, lineupChanges: [...(item.lineupChanges ?? []), change] }
+        : item),
+    }));
+    return null;
+  };
   const startMatch = (matchId: string): string | null => {
     const selectedMatch = data.matches.find((item) => item.id === matchId);
     if (!selectedMatch || selectedMatch.status !== 'scheduled') return 'This match has already started.';
@@ -1451,38 +1483,56 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         match.id === matchId ? resumeGameClock(match, now) : match),
     }));
   };
-  const recordSubstitution = (matchId: string, playerOffId: string, playerOnId: string): string | null => {
+  const recordSubstitutions = (
+    matchId: string,
+    changes: { playerOffId: string; playerOnId: string }[],
+  ): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
-    const off = data.players.find((item) => item.id === playerOffId);
-    const on = data.players.find((item) => item.id === playerOnId);
-    if (!match || !off || !on) return 'Choose players from this roster.';
+    if (!match) return 'Could not find this match.';
     if (!isMatchInProgress(match.status)) {
       return 'Substitutions can only be recorded during a match.';
     }
-    if (playerOffId === playerOnId) return 'Choose two different players.';
-    if (match.absentPlayerIds.includes(playerOnId)) return 'Unavailable players cannot enter the game.';
-    const currentSlot = getMatchOnField(match).find((entry) => entry.playerId === playerOffId)?.slotId;
-    if (!currentSlot) return 'The outgoing player is not on the field.';
-    if (getMatchOnField(match).some((entry) => entry.playerId === playerOnId)) {
-      return 'The incoming player is already on the field.';
-    }
+    if (!changes.length) return 'Add at least one substitution before saving.';
+    let currentLineup = getMatchOnField(match).map((entry) => ({ ...entry }));
     const now = new Date();
-    const seconds = getMatchElapsedSeconds(match, now.getTime());
-    const substitution: MatchSubstitution = {
-      id: `sub_${Date.now().toString(36)}`,
-      playerOffId, playerOffName: off.nickname || off.firstName || off.lastName,
-      playerOnId, playerOnName: on.nickname || on.firstName || on.lastName,
-      slotId: currentSlot, minute: Math.floor(seconds / 60), recordedAt: now.toISOString(),
-      elapsedSeconds: seconds,
-    };
+    const elapsedSeconds = getMatchElapsedSeconds(match, now.getTime());
+    const substitutions: MatchSubstitution[] = [];
+    for (const { playerOffId, playerOnId } of changes) {
+      const off = data.players.find((item) => item.id === playerOffId);
+      const on = data.players.find((item) => item.id === playerOnId);
+      if (!off || !on) return 'Choose players from this roster.';
+      if (playerOffId === playerOnId) return 'Choose two different players.';
+      if (match.absentPlayerIds.includes(playerOnId)) return 'Unavailable players cannot enter the game.';
+      const outgoing = currentLineup.find((entry) => entry.playerId === playerOffId);
+      if (!outgoing) return `${off.nickname || off.firstName || off.lastName} is not on the field.`;
+      if (currentLineup.some((entry) => entry.playerId === playerOnId)) {
+        return `${on.nickname || on.firstName || on.lastName} is already on the field.`;
+      }
+      substitutions.push({
+        id: `sub_${now.getTime().toString(36)}_${substitutions.length}_${Math.random().toString(36).slice(2, 7)}`,
+        playerOffId,
+        playerOffName: off.nickname || off.firstName || off.lastName,
+        playerOnId,
+        playerOnName: on.nickname || on.firstName || on.lastName,
+        slotId: outgoing.slotId,
+        minute: Math.floor(elapsedSeconds / 60),
+        recordedAt: now.toISOString(),
+        elapsedSeconds,
+      });
+      currentLineup = currentLineup.map((entry) => entry.playerId === playerOffId
+        ? { ...entry, playerId: playerOnId, playerName: on.nickname || on.firstName || on.lastName }
+        : entry);
+    }
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((item) => item.id === matchId
-        ? { ...item, substitutions: [...item.substitutions, substitution] }
+        ? { ...item, substitutions: [...item.substitutions, ...substitutions] }
         : item),
     }));
     return null;
   };
+  const recordSubstitution = (matchId: string, playerOffId: string, playerOnId: string): string | null =>
+    recordSubstitutions(matchId, [{ playerOffId, playerOnId }]);
   const recordOpponentEvent = (
     matchId: string,
     type: OpponentMatchEvent['type'],
@@ -1759,6 +1809,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       stopMatchClock,
       resumeMatchClock,
       recordSubstitution,
+      recordSubstitutions,
+      applySavedLineupToMatch,
       recordOpponentEvent,
       updateOpponentShotTarget,
       deleteOpponentEvent,

@@ -8,6 +8,7 @@ import { GoalEntryModal } from '@/components/GoalEntryModal';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { MatchActionModal } from '@/components/MatchActionModal';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
+import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -103,6 +104,7 @@ export default function GameDayScreen() {
   const insets = useSafeAreaInsets();
   const {
     players,
+    savedLineups,
     ready,
     savedTeams,
     activeTeamId,
@@ -122,7 +124,8 @@ export default function GameDayScreen() {
     startMatch,
     stopMatchClock,
     resumeMatchClock,
-    recordSubstitution,
+    recordSubstitutions,
+    applySavedLineupToMatch,
     recordOpponentEvent,
     updateOpponentShotTarget,
     deleteOpponentEvent,
@@ -172,8 +175,7 @@ export default function GameDayScreen() {
   const [dateInputIssue, setDateInputIssue] = useState(false);
   const [lineupIssue, setLineupIssue] = useState<string | null>(null);
   const [planOpenRequest, setPlanOpenRequest] = useState(0);
-  const [subOutId, setSubOutId] = useState<string | null>(null);
-  const [subInId, setSubInId] = useState<string | null>(null);
+  const [substitutionModalVisible, setSubstitutionModalVisible] = useState(false);
   const [, setClockTick] = useState(0);
 
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
@@ -1210,36 +1212,16 @@ export default function GameDayScreen() {
                       ))}
                       {activeMatch.status !== 'ended' ? (
                         <>
-                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Substitute</Text>
-                          <View style={styles.rosterChips}>
-                            {onField.map((entry) => (
-                              <Pressable key={`off-${entry.playerId}`} onPress={() => setSubOutId(entry.playerId)} style={[styles.rosterChip, { backgroundColor: subOutId === entry.playerId ? colors.primary : colors.background, borderColor: colors.border }]}>
-                                <Text style={[styles.rosterChipText, { color: subOutId === entry.playerId ? colors.primaryForeground : colors.foreground }]}>− {entry.playerName}</Text>
-                              </Pressable>
-                            ))}
-                          </View>
-                          <View style={styles.rosterChips}>
-                            {players.filter((player) => !onField.some((entry) => entry.playerId === player.id) && !activeMatch.absentPlayerIds.includes(player.id)).map((player) => (
-                              <Pressable key={`in-${player.id}`} onPress={() => setSubInId(player.id)} style={[styles.rosterChip, { backgroundColor: subInId === player.id ? colors.primary : colors.background, borderColor: colors.border }]}>
-                                <Text style={[styles.rosterChipText, { color: subInId === player.id ? colors.primaryForeground : colors.foreground }]}>+ {player.nickname || player.firstName || player.lastName}</Text>
-                              </Pressable>
-                            ))}
-                          </View>
-                          {subOutId && subInId ? (
-                            <Pressable
-                              onPress={() => {
-                                const error = recordSubstitution(activeMatch.id, subOutId, subInId);
-                                setLineupIssue(error);
-                                if (!error) {
-                                  setSubOutId(null);
-                                  setSubInId(null);
-                                }
-                              }}
-                              style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 8 }]}
-                            >
-                              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Record substitution at {currentMinute}′</Text>
-                            </Pressable>
-                          ) : null}
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Make substitutions"
+                            onPress={() => setSubstitutionModalVisible(true)}
+                            style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
+                            testID="gameday-open-substitutions"
+                          >
+                            <Feather name="repeat" size={16} color={colors.primary} />
+                            <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
+                          </Pressable>
                         </>
                       ) : null}
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
@@ -1455,6 +1437,19 @@ export default function GameDayScreen() {
             if (!error) setLastShotPlayerId(null);
             return error;
           }}
+        />
+      ) : null}
+      {activeMatch ? (
+        <MatchSubstitutionModal
+          key={`substitution-${activeMatch.id}`}
+          visible={substitutionModalVisible}
+          match={activeMatch}
+          players={players}
+          savedLineups={savedLineups}
+          seconds={matchSeconds}
+          onClose={() => setSubstitutionModalVisible(false)}
+          onRecordSubstitutions={(changes) => recordSubstitutions(activeMatch.id, changes)}
+          onApplySavedLineup={(lineupId) => applySavedLineupToMatch(activeMatch.id, lineupId)}
         />
       ) : null}
       <Modal

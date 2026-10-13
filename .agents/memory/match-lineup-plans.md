@@ -14,3 +14,9 @@ Keep match plans and historical lineups as match-owned snapshots independent of 
 **Why:** The user wants to schedule lineups and see the lineups resulting from substitutions; retaining snapshots avoids later saved-lineup edits rewriting a match’s plan or history.
 
 **How to apply:** Preserve positions and formation alongside player names. Reject applying plans with unavailable players, retain backward compatibility for older match records, and include the snapshots in match backups.
+
+Live match substitutions can be staged as several field-to-bench swaps before one save. Applying a reusable saved lineup creates a match-only lineup change and must not overwrite the saved lineup.
+
+**Why:** The user wants to select players from the formation, prepare multiple substitutions together, or apply a saved lineup without changing its reusable team version.
+
+**How to apply:** Validate the whole batch against the evolving on-field group, record each swap at the same match time in order, and preserve the current match’s independent lineup history and minutes.

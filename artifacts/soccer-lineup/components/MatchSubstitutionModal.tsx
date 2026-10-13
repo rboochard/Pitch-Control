@@ -1,0 +1,475 @@
+import { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Modal, StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { PlayerMarker } from '@/components/KitColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { getMatchOnField, type GameDayMatch, type MatchStarter } from '@/data/gameday';
+import { formationDisplayName, FORMATIONS, type Player } from '@/data/squad';
+import { getMatchLineupHistory, snapshotSavedLineup } from '@/data/matchLineups';
+import type { SavedLineup } from '@/data/lineups';
+import { useColors } from '@/hooks/useColors';
+import { useSquad } from '@/store/SquadContext';
+
+type SubstitutionMode = 'current' | 'saved';
+type SubstitutionPair = { playerOffId: string; playerOnId: string };
+interface StagedSubstitution extends SubstitutionPair {
+  playerOffName: string;
+  playerOnName: string;
+  positionCode: string;
+  previousField: MatchStarter[];
+}
+
+interface MatchSubstitutionModalProps {
+  visible: boolean;
+  match: GameDayMatch;
+  players: Player[];
+  savedLineups: SavedLineup[];
+  seconds: number;
+  onClose: () => void;
+  onRecordSubstitutions: (changes: SubstitutionPair[]) => string | null;
+  onApplySavedLineup: (lineupId: string) => string | null;
+}
+
+function playerDisplayName(player: Player): string {
+  return player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player';
+}
+
+function darkenHex(color: string, factor = 0.9): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const channels = color.slice(1).match(/.{2}/g);
+  if (!channels) return color;
+  return `#${channels.map((channel) =>
+    Math.round(Number.parseInt(channel, 16) * factor).toString(16).padStart(2, '0'),
+  ).join('')}`;
+}
+
+export function MatchSubstitutionModal({
+  visible,
+  match,
+  players,
+  savedLineups,
+  seconds,
+  onClose,
+  onRecordSubstitutions,
+  onApplySavedLineup,
+}: MatchSubstitutionModalProps) {
+  const colors = useColors();
+  const { kit, lineupDisplay, keeperAtTop, formation: teamFormation, darkMode } = useSquad();
+  const displayKit = {
+    outfield: darkenHex(kit.outfield),
+    keeper: darkenHex(kit.keeper),
+  };
+  const baseField = getMatchOnField(match).filter((entry) => players.some((player) => player.id === entry.playerId));
+  const [mode, setMode] = useState<SubstitutionMode>('current');
+  const [draftField, setDraftField] = useState<MatchStarter[]>(baseField);
+  const [selectedOutgoingId, setSelectedOutgoingId] = useState<string | null>(null);
+  const [staged, setStaged] = useState<StagedSubstitution[]>([]);
+  const [selectedLineupId, setSelectedLineupId] = useState<string | null>(null);
+  const [issue, setIssue] = useState<string | null>(null);
+  const currentFormationId = getMatchLineupHistory(match).at(-1)?.formationId ?? match.startingFormationId;
+  const currentFormation = FORMATIONS.find((item) => item.id === currentFormationId) ?? teamFormation;
+  const formationRows = keeperAtTop ? currentFormation.rows : [...currentFormation.rows].reverse();
+  const visibleRows = formationRows.map((row) => ({
+    ...row,
+    slots: keeperAtTop ? [...row.slots].reverse() : [...row.slots],
+  }));
+  const displayedSlotIds = new Set(visibleRows.flatMap((row) => row.slots.map((slot) => slot.id)));
+  const unmatched = draftField.filter((entry) => !displayedSlotIds.has(entry.slotId));
+  const absentIds = new Set(match.absentPlayerIds);
+  const availablePlayers = players.filter((player) => !absentIds.has(player.id));
+  const onFieldIds = new Set(draftField.map((entry) => entry.playerId));
+  const benchPlayers = availablePlayers.filter((player) => !onFieldIds.has(player.id));
+  const selectedLineup = savedLineups.find((lineup) => lineup.id === selectedLineupId) ?? null;
+  const selectedSnapshot = selectedLineup ? snapshotSavedLineup(selectedLineup, players) : null;
+  const unavailableFromSaved = selectedSnapshot?.players.filter((entry) => absentIds.has(entry.playerId)) ?? [];
+  const matchesCurrent = !!selectedSnapshot &&
+    selectedSnapshot.formationId === currentFormationId &&
+    selectedSnapshot.players.length === baseField.length &&
+    selectedSnapshot.players.every((entry) => baseField.some((current) =>
+      current.slotId === entry.slotId && current.playerId === entry.playerId));
+  const minuteLabel = `${Math.floor(seconds / 60)}′`;
+
+  useEffect(() => {
+    if (visible) {
+      setMode('current');
+      setDraftField(getMatchOnField(match).filter((entry) => players.some((player) => player.id === entry.playerId)));
+      setSelectedOutgoingId(null);
+      setStaged([]);
+      setSelectedLineupId(null);
+      setIssue(null);
+    }
+  }, [visible, match.id]);
+
+  const addSubstitute = (incoming: Player) => {
+    if (!selectedOutgoingId) {
+      setIssue('Tap a player on the field first.');
+      return;
+    }
+    const outgoing = draftField.find((entry) => entry.playerId === selectedOutgoingId);
+    if (!outgoing) {
+      setIssue('That player is no longer on the field.');
+      setSelectedOutgoingId(null);
+      return;
+    }
+    const previousField = draftField.map((entry) => ({ ...entry }));
+    setStaged((current) => [...current, {
+      playerOffId: outgoing.playerId,
+      playerOnId: incoming.id,
+      playerOffName: outgoing.playerName,
+      playerOnName: playerDisplayName(incoming),
+      positionCode: outgoing.positionCode,
+      previousField,
+    }]);
+    setDraftField((current) => current.map((entry) => entry.playerId === outgoing.playerId
+      ? { ...entry, playerId: incoming.id, playerName: playerDisplayName(incoming) }
+      : entry));
+    setSelectedOutgoingId(null);
+    setIssue(null);
+  };
+
+  const undoLast = () => {
+    const last = staged[staged.length - 1];
+    if (!last) return;
+    setDraftField(last.previousField);
+    setStaged((current) => current.slice(0, -1));
+    setSelectedOutgoingId(null);
+    setIssue(null);
+  };
+
+  const save = () => {
+    if (mode === 'saved') {
+      if (!selectedLineup) {
+        setIssue('Choose a saved lineup first.');
+        return;
+      }
+      if (unavailableFromSaved.length) {
+        setIssue(`Unavailable in this match: ${unavailableFromSaved.map((entry) => entry.playerName).join(', ')}.`);
+        return;
+      }
+      if (matchesCurrent) {
+        setIssue('This saved lineup is already on the field.');
+        return;
+      }
+      const error = onApplySavedLineup(selectedLineup.id);
+      if (error) {
+        setIssue(error);
+        return;
+      }
+    } else {
+      if (!staged.length) {
+        setIssue('Choose at least one player to substitute.');
+        return;
+      }
+      const error = onRecordSubstitutions(staged.map(({ playerOffId, playerOnId }) => ({ playerOffId, playerOnId })));
+      if (error) {
+        setIssue(error);
+        return;
+      }
+    }
+    onClose();
+  };
+
+  function renderFieldPlayer(entry: MatchStarter) {
+    const player = players.find((candidate) => candidate.id === entry.playerId);
+    if (!player) return null;
+    const selected = selectedOutgoingId === player.id;
+    const name = playerDisplayName(player);
+    return (
+      <Pressable
+        key={entry.slotId}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${entry.positionCode}${selected ? ', selected to come off' : ''}`}
+        accessibilityState={{ selected }}
+        onPress={() => {
+          setSelectedOutgoingId(selected ? null : player.id);
+          setIssue(null);
+        }}
+        style={({ pressed }) => [styles.player, { opacity: pressed ? 0.72 : 1 }]}
+        testID={`sub-out-${player.id}`}
+      >
+        <View style={[
+          styles.markerWrap,
+          selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
+        ]}>
+          <PlayerMarker
+            shape={lineupDisplay.markerShape}
+            color={entry.positionCode === 'GK' ? displayKit.keeper : displayKit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''}
+            size={38}
+          />
+          {selected ? (
+            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>OUT</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text numberOfLines={1} style={[styles.playerName, { color: colors.pitchText }]}>{name} · {entry.positionCode}</Text>
+      </Pressable>
+    );
+  }
+
+  function renderBenchPlayer(player: Player) {
+    return (
+      <Pressable
+        key={player.id}
+        accessibilityRole="button"
+        accessibilityLabel={`Sub in ${playerDisplayName(player)}`}
+        accessibilityState={{ disabled: !selectedOutgoingId }}
+        disabled={!selectedOutgoingId}
+        onPress={() => addSubstitute(player)}
+        style={[
+          styles.benchPlayer,
+          {
+            backgroundColor: colors.card,
+            borderColor: selectedOutgoingId ? colors.primary : colors.border,
+            opacity: selectedOutgoingId ? 1 : 0.6,
+          },
+        ]}
+        testID={`sub-in-${player.id}`}
+      >
+        <Feather name="plus" size={14} color={selectedOutgoingId ? colors.primary : colors.mutedForeground} />
+        <Text numberOfLines={2} style={[styles.benchPlayerText, { color: colors.foreground }]}>
+          {player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}{playerDisplayName(player)}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.overlay}>
+        <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={styles.header}>
+            <View style={styles.headerCopy}>
+              <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH LINEUP</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>Substitution</Text>
+            </View>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={mode === 'saved' ? 'Apply saved lineup' : `Save ${staged.length} substitutions`}
+                disabled={mode === 'saved'
+                  ? !selectedLineup || !!unavailableFromSaved.length || matchesCurrent
+                  : !staged.length}
+                onPress={save}
+                style={[
+                  styles.saveButton,
+                  {
+                    backgroundColor: colors.primary,
+                    opacity: mode === 'saved'
+                      ? selectedLineup && !unavailableFromSaved.length && !matchesCurrent ? 1 : 0.55
+                      : staged.length ? 1 : 0.55,
+                  },
+                ]}
+                testID="match-substitution-save"
+              >
+                <Text style={[styles.saveButtonText, { color: colors.primaryForeground }]}>
+                  {mode === 'saved' ? 'Apply' : 'Save'}
+                </Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close substitution form" onPress={onClose} style={styles.closeButton}>
+                <Feather name="x" size={22} color={colors.foreground} />
+              </Pressable>
+            </View>
+          </View>
+          <KeyboardAwareScrollViewCompat keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            <View style={styles.modeSwitch}>
+              {([
+                ['current', 'Sub players'],
+                ['saved', 'Saved lineup'],
+              ] as const).map(([nextMode, label]) => {
+                const selected = mode === nextMode;
+                return (
+                  <Pressable
+                    key={nextMode}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    disabled={nextMode === 'saved' && !savedLineups.length}
+                    onPress={() => { setMode(nextMode); setIssue(null); }}
+                    style={[
+                      styles.modeOption,
+                      {
+                        backgroundColor: selected ? colors.primary : colors.card,
+                        borderColor: selected ? colors.primary : colors.border,
+                        opacity: nextMode === 'saved' && !savedLineups.length ? 0.5 : 1,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.modeOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {mode === 'current' ? (
+              <>
+                <Text style={[styles.instructions, { color: colors.mutedForeground }]}>
+                  Tap a field player to take them off, then tap a bench player to bring them on. Repeat before saving.
+                </Text>
+                <View style={[
+                  styles.pitch,
+                  {
+                    backgroundColor: darkMode ? darkenHex(colors.pitch) : colors.pitch,
+                    borderColor: colors.pitchLine,
+                  },
+                ]}>
+                  {visibleRows.map((row) => {
+                    const entries = row.slots.flatMap((slot) => {
+                      const entry = draftField.find((candidate) => candidate.slotId === slot.id);
+                      return entry ? [entry] : [];
+                    });
+                    if (!entries.length) return null;
+                    return (
+                      <View key={row.label} style={styles.pitchRow}>
+                        <View style={styles.pitchPlayers}>{entries.map(renderFieldPlayer)}</View>
+                      </View>
+                    );
+                  })}
+                  {unmatched.length ? (
+                    <View style={styles.pitchRow}>
+                      <View style={styles.pitchPlayers}>{unmatched.map(renderFieldPlayer)}</View>
+                    </View>
+                  ) : null}
+                  {!draftField.length ? (
+                    <Text style={[styles.hint, { color: colors.pitchText, padding: 12 }]}>No match lineup is on the field yet.</Text>
+                  ) : null}
+                </View>
+
+                {selectedOutgoingId ? (
+                  <Text style={[styles.instructions, { color: colors.primary }]}>
+                    Select the player coming on for {draftField.find((entry) => entry.playerId === selectedOutgoingId)?.playerName}.
+                  </Text>
+                ) : null}
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Bench · {benchPlayers.length}</Text>
+                {benchPlayers.length ? (
+                  <View style={styles.benchPlayers}>{benchPlayers.map(renderBenchPlayer)}</View>
+                ) : (
+                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>No available players on the bench.</Text>
+                )}
+
+                {staged.length ? (
+                  <View style={[styles.stagedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <View style={styles.stagedHeading}>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Pending · {staged.length}</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Undo last substitution" onPress={undoLast} style={styles.undoButton}>
+                        <Feather name="rotate-ccw" size={14} color={colors.primary} />
+                        <Text style={[styles.undoText, { color: colors.primary }]}>Undo last</Text>
+                      </Pressable>
+                    </View>
+                    {staged.map((substitution, index) => (
+                      <View key={`${substitution.playerOffId}-${substitution.playerOnId}-${index}`} style={[styles.stagedRow, { borderTopColor: colors.border }]}>
+                        <Text numberOfLines={1} style={[styles.stagedNames, { color: colors.foreground }]}>
+                          {substitution.playerOffName}  →  {substitution.playerOnName}
+                        </Text>
+                        <Text style={[styles.positionLabel, { color: colors.primary }]}>{substitution.positionCode}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Text style={[styles.instructions, { color: colors.mutedForeground }]}>
+                  Choose a saved lineup to apply it to this match at {minuteLabel}. The team’s saved lineup will not be changed.
+                </Text>
+                {savedLineups.length ? (
+                  <View style={styles.savedLineups}>
+                    {savedLineups.map((lineup) => {
+                      const selected = selectedLineupId === lineup.id;
+                      return (
+                        <Pressable
+                          key={lineup.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => { setSelectedLineupId(lineup.id); setIssue(null); }}
+                          style={[
+                            styles.savedLineupOption,
+                            {
+                              backgroundColor: selected ? colors.secondary : colors.card,
+                              borderColor: selected ? colors.primary : colors.border,
+                            },
+                          ]}
+                          testID={`substitution-saved-lineup-${lineup.id}`}
+                        >
+                          <Text numberOfLines={2} style={[styles.savedLineupName, { color: colors.foreground }]}>{lineup.name}</Text>
+                          <Text style={[styles.savedLineupMeta, { color: colors.mutedForeground }]}>
+                            {formationDisplayName(lineup.formationId)} · {Object.values(lineup.assignments).filter(Boolean).length} players
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>Save a lineup on the Lineup page first.</Text>
+                )}
+                {selectedLineup ? (
+                  <View style={[styles.previewSummary, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Feather name={matchesCurrent ? 'check-circle' : 'users'} size={16} color={matchesCurrent ? colors.primary : colors.mutedForeground} />
+                    <Text style={[styles.previewText, { color: colors.foreground }]}>
+                      {matchesCurrent
+                        ? 'This lineup is already on the field.'
+                        : `${formationDisplayName(selectedSnapshot?.formationId ?? selectedLineup.formationId)} · ${selectedSnapshot?.players.length ?? 0} players`}
+                    </Text>
+                  </View>
+                ) : null}
+                {unavailableFromSaved.length ? (
+                  <Text style={[styles.hint, { color: colors.destructive }]}>
+                    Unavailable in this match: {unavailableFromSaved.map((entry) => entry.playerName).join(', ')}.
+                  </Text>
+                ) : null}
+              </>
+            )}
+            {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
+          </KeyboardAwareScrollViewCompat>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
+  sheet: { maxHeight: '94%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  headerCopy: { gap: 3 },
+  eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
+  title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  saveButton: { minHeight: 38, minWidth: 60, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  saveButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  closeButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingTop: 10, paddingBottom: 8, gap: 8 },
+  modeSwitch: { flexDirection: 'row', gap: 8 },
+  modeOption: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  modeOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  instructions: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  pitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3 },
+  pitchRow: { minHeight: 52, justifyContent: 'center' },
+  pitchPlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
+  player: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  markerWrap: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -3, right: -8, borderRadius: 7, minWidth: 22, height: 14, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 7, fontWeight: TEXT_WEIGHT.bold, lineHeight: 9 },
+  playerName: { maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  benchPlayers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
+  benchPlayer: { width: '31.5%', minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  benchPlayerText: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  stagedCard: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, gap: 5 },
+  stagedHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  undoButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 },
+  undoText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  stagedRow: { borderTopWidth: 1, paddingTop: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  stagedNames: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  positionLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  savedLineups: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  savedLineupOption: { width: '48.5%', minHeight: 62, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7, justifyContent: 'center', gap: 3 },
+  savedLineupName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  savedLineupMeta: { fontSize: TEXT_SIZE.caption },
+  previewSummary: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  previewText: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  issue: { marginTop: 4, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+});
