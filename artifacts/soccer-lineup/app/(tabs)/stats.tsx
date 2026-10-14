@@ -88,6 +88,9 @@ function collectExtraStats(rosters: PlayerStatsRoster[], season: { startDate: st
   for (const roster of rosters) {
     for (const match of roster.matches) {
       if (season && (match.date < season.startDate || match.date > season.endDate)) continue;
+      for (const goal of match.goals) {
+        add(roster, goal.scorerPlayerId, 'shots');
+      }
       for (const action of match.actions) {
         if (action.type === 'shot') add(roster, action.playerId, 'shots');
         if (action.type === 'foul') add(roster, action.playerId, 'fouls');
@@ -241,7 +244,10 @@ export default function PlayerStatsScreen() {
     };
     if (!selectedMatch) return values;
     for (const goal of selectedMatch.goals) {
-      if (goal.scorerPlayerId) ensure(goal.scorerPlayerId).goals += 1;
+      if (goal.scorerPlayerId) {
+        ensure(goal.scorerPlayerId).goals += 1;
+        ensure(goal.scorerPlayerId).shots += 1;
+      }
       if (goal.assisterPlayerId) ensure(goal.assisterPlayerId).assists += 1;
     }
     for (const action of selectedMatch.actions) {

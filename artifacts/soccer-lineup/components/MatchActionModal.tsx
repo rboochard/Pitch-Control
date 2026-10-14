@@ -14,7 +14,6 @@ import {
   RESTART_OPTIONS,
   type CardType,
   type FoulInfractionType,
-  type FoulCategoryType,
   type MatchActionType,
   type NewMatchAction,
   type RestartType,
@@ -23,8 +22,10 @@ import type { Player } from '@/data/squad';
 import { FORMATIONS } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { PlayerMarker } from '@/components/KitColors';
+import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
-import { useColors } from '@/hooks/useColors';
+import { usePitchColors } from '@/hooks/usePitchColors';
 
 type PlayerSort = 'name-asc' | 'name-desc' | 'number' | 'position';
 type PlayerView = 'list' | 'formation';
@@ -72,7 +73,7 @@ export function MatchActionModal({
   onClose,
   onSave,
 }: MatchActionModalProps) {
-  const colors = useColors();
+  const colors = usePitchColors();
   const { kit, lineupDisplay, keeperAtTop, formation, darkMode, eventPlayerView } = useSquad();
   const displayKit = {
     outfield: darkenHex(kit.outfield),
@@ -83,7 +84,7 @@ export function MatchActionModal({
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
-  const [expandedFoulCategory, setExpandedFoulCategory] = useState<FoulCategoryType | null>(null);
+  const [expandedFoulCategory, setExpandedFoulCategory] = useState<string | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
@@ -98,10 +99,38 @@ export function MatchActionModal({
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
   const [playerView, setPlayerView] = useState<PlayerView>(eventPlayerView);
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Event';
+  const toggleChoiceMenu = (id: string) =>
+    setExpandedFoulCategory((current) => current === id ? null : id);
+  const renderChoiceMenu = (
+    id: string,
+    label: string,
+    value: string | null,
+    options: readonly EventChoiceOption[],
+    onSelect: (optionId: string) => void,
+    optional = false,
+    placeholder = 'Choose',
+  ) => (
+    <EventChoiceMenu
+      id={id}
+      label={label}
+      value={value}
+      options={options}
+      expanded={expandedFoulCategory === id}
+      onToggle={toggleChoiceMenu}
+      onSelect={(optionId) => {
+        onSelect(optionId);
+        setExpandedFoulCategory(null);
+        setIssue(null);
+      }}
+      optional={optional}
+      placeholder={placeholder}
+    />
+  );
 
   useEffect(() => {
     if (visible) {
       setPlayerView(eventPlayerView);
+      setExpandedFoulCategory(null);
       setFromPlayerId(null);
       setToPlayerId(null);
       setPlayerId(initialPlayerId);
@@ -167,15 +196,16 @@ export function MatchActionModal({
       <View style={styles.pickerToolbar}>
         {(['list', 'formation'] as const).map((view) => {
           const selected = playerView === view;
+          const palette = submenuChoicePalette(colors, selected);
           return (
             <Pressable
               key={view}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => setPlayerView(view)}
-              style={[styles.pickerMode, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}
+              style={[styles.pickerMode, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
             >
-              <Text style={[styles.pickerModeText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+              <Text style={[styles.pickerModeText, { color: palette.textColor }]}>
                 {view === 'list' ? 'List' : 'Formation'}
               </Text>
             </Pressable>
@@ -192,6 +222,7 @@ export function MatchActionModal({
               ['position', 'Position'],
             ] as [PlayerSort, string][]).map(([sort, label]) => {
               const selected = playerSort === sort;
+              const palette = submenuChoicePalette(colors, selected);
               return (
                 <Pressable
                   key={sort}
@@ -199,9 +230,9 @@ export function MatchActionModal({
                   accessibilityLabel={sort === 'number' ? 'Sort by jersey number' : `Sort ${label}`}
                   accessibilityState={{ selected }}
                   onPress={() => setPlayerSort(sort)}
-                  style={[styles.sortOption, { backgroundColor: selected ? colors.secondary : 'transparent', borderColor: selected ? colors.primary : colors.border }]}
+                  style={[styles.sortOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                 >
-                  <Text style={[styles.sortOptionText, { color: selected ? colors.primary : colors.foreground }]}>{label}</Text>
+                  <Text style={[styles.sortOptionText, { color: palette.textColor }]}>{label}</Text>
                 </Pressable>
               );
             })}
@@ -209,6 +240,7 @@ export function MatchActionModal({
           <View style={styles.playerOptions}>
             {sortedPlayers.filter((player) => player.id !== excludeId).map((player) => {
               const selected = selectedId === player.id;
+              const palette = submenuChoicePalette(colors, selected);
               return (
                 <Pressable
                   key={player.id}
@@ -222,12 +254,12 @@ export function MatchActionModal({
                   style={[
                     styles.playerOption,
                     {
-                      backgroundColor: selected ? colors.primary : colors.card,
-                      borderColor: selected ? colors.primary : colors.border,
+                      backgroundColor: palette.backgroundColor,
+                      borderColor: palette.borderColor,
                     },
                   ]}
                 >
-                  <Text numberOfLines={2} style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                  <Text numberOfLines={2} style={[styles.playerOptionText, { color: palette.textColor }]}>
                     {playerLabel(player)}
                   </Text>
                 </Pressable>
@@ -465,44 +497,20 @@ export function MatchActionModal({
                     <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
                     <View style={styles.foulCategoryList}>
                       {FOUL_CATEGORY_OPTIONS.map((category) => {
-                        const expanded = expandedFoulCategory === category.id;
                         const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
-                        return (
-                          <View key={category.id} style={styles.foulCategorySection}>
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityState={{ expanded }}
-                              onPress={() => setExpandedFoulCategory(expanded ? null : category.id)}
-                              style={[styles.foulCategoryHeader, { backgroundColor: expanded ? colors.primary : colors.card, borderColor: expanded ? colors.primary : colors.border }]}
-                            >
-                              <View style={styles.foulCategoryCopy}>
-                                <Text style={[styles.foulCategoryTitle, { color: expanded ? colors.primaryForeground : colors.foreground }]}>{category.label}</Text>
-                                <Text style={[styles.foulCategoryDescription, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}>{category.description} · {options.length}</Text>
-                              </View>
-                              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? colors.primaryForeground : colors.mutedForeground} />
-                            </Pressable>
-                            {expanded ? (
-                              <View style={styles.foulOptionList}>
-                                {options.map((option) => (
-                                  <Pressable
-                                    key={option.id}
-                                    accessibilityRole="button"
-                                    accessibilityHint={option.description}
-                                    accessibilityState={{ selected: infractionType === option.id }}
-                                    onPress={() => {
-                                      if (infractionType !== option.id) setCard(null);
-                                      setInfractionType(option.id);
-                                      setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, option.id));
-                                      setIssue(null);
-                                    }}
-                                    style={[styles.foulOption, { backgroundColor: infractionType === option.id ? colors.primary : colors.card, borderColor: infractionType === option.id ? colors.primary : colors.border }]}
-                                  >
-                                    <Text style={[styles.infractionTitle, { color: infractionType === option.id ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
-                                  </Pressable>
-                                ))}
-                              </View>
-                            ) : null}
-                          </View>
+                        const selectedInfraction = options.find((option) => option.id === infractionType);
+                        return renderChoiceMenu(
+                          category.id,
+                          category.label,
+                          selectedInfraction?.id ?? null,
+                          options.map((option) => ({ id: option.id, label: option.label, hint: option.description })),
+                          (optionId) => {
+                            if (infractionType !== optionId) setCard(null);
+                            setInfractionType(optionId as FoulInfractionType);
+                            setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, optionId as FoulInfractionType));
+                          },
+                          false,
+                          selectedInfraction?.label ?? `${options.length} choices`,
                         );
                       })}
                       <Pressable
@@ -514,13 +522,15 @@ export function MatchActionModal({
                           setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, 'other'));
                           setIssue(null);
                         }}
-                        style={[styles.foulCategoryHeader, { backgroundColor: infractionType === 'other' ? colors.primary : colors.card, borderColor: infractionType === 'other' ? colors.primary : colors.border }]}
+                        style={[styles.foulCategoryHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
                       >
                         <View style={styles.foulCategoryCopy}>
-                          <Text style={[styles.foulCategoryTitle, { color: infractionType === 'other' ? colors.primaryForeground : colors.foreground }]}>Other</Text>
-                          <Text style={[styles.foulCategoryDescription, { color: infractionType === 'other' ? colors.primaryForeground : colors.mutedForeground }]}>Describe an unlisted foul or infraction</Text>
+                          <Text style={[styles.foulCategoryTitle, { color: colors.foreground }]}>Other</Text>
+                          <Text style={[styles.foulCategoryDescription, { color: colors.mutedForeground }]}>Describe an unlisted foul or infraction</Text>
                         </View>
-                        <Feather name="edit-3" size={17} color={infractionType === 'other' ? colors.primaryForeground : colors.mutedForeground} />
+                        {infractionType === 'other'
+                          ? <Feather name="check" size={16} color={colors.primary} />
+                          : <Feather name="edit-3" size={17} color={colors.mutedForeground} />}
                       </Pressable>
                     </View>
                     {infractionType === 'other' ? (
@@ -540,71 +550,42 @@ export function MatchActionModal({
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Card (optional)</Text>
-                    <View style={styles.playerOptions}>
-                      {[{ value: null, label: 'No card' }, { value: 'yellow', label: 'Yellow' }, { value: 'red', label: 'Red' }].map(({ value, label }) => {
-                        const selected = card === value;
-                        return (
-                          <Pressable
-                            key={label}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            onPress={() => { setCard(value as CardType | null); setIssue(null); }}
-                            style={[styles.playerOption, {
-                              backgroundColor: selected ? colors.primary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            }]}
-                          >
-                            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who was fouled?</Text>
+                    {renderChoiceMenu(
+                      'foul-card',
+                      'Card',
+                      card ?? 'none',
+                      [
+                        { id: 'none', label: 'No card' },
+                        { id: 'yellow', label: 'Yellow' },
+                        { id: 'red', label: 'Red' },
+                      ],
+                      (value) => setCard(value === 'none' ? null : value as CardType),
+                      true,
+                    )}
                     {opponentPlayers.length ? (
-                      <View style={styles.playerOptions}>
-                        {opponentPlayers.map((name) => (
-                          <Pressable
-                            key={`fouled-${name}`}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: fouledPlayerName === name }}
-                            onPress={() => setFouledPlayerName(name)}
-                            style={[styles.playerOption, { backgroundColor: fouledPlayerName === name ? colors.primary : colors.card, borderColor: fouledPlayerName === name ? colors.primary : colors.border }]}
-                          >
-                            <Text style={[styles.playerOptionText, { color: fouledPlayerName === name ? colors.primaryForeground : colors.foreground }]}>{name}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
+                      renderChoiceMenu(
+                        'fouled-player',
+                        'Who was fouled?',
+                        fouledPlayerName,
+                        opponentPlayers.map((name) => ({ id: name, label: name })),
+                        setFouledPlayerName,
+                      )
                     ) : <Text style={[styles.hint, { color: colors.mutedForeground }]}>Opponent roster not entered.</Text>}
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Restart awarded</Text>
-                    <View style={styles.playerOptions}>
-                      {RESTART_OPTIONS.map((option) => (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: restartType === option.id }}
-                          onPress={() => setRestartType(option.id)}
-                          style={[styles.playerOption, { backgroundColor: restartType === option.id ? colors.primary : colors.card, borderColor: restartType === option.id ? colors.primary : colors.border }]}
-                        >
-                          <Text style={[styles.playerOptionText, { color: restartType === option.id ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who will take it?</Text>
+                    {renderChoiceMenu(
+                      'restart-awarded',
+                      'Restart awarded',
+                      restartType,
+                      RESTART_OPTIONS,
+                      (value) => setRestartType(value as RestartType),
+                    )}
                     {opponentPlayers.length ? (
-                      <View style={styles.playerOptions}>
-                        {opponentPlayers.map((name) => (
-                          <Pressable
-                            key={`restart-${name}`}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: restartTakerName === name }}
-                            onPress={() => { setRestartTakerName(name); setRestartTakerNumber(''); }}
-                            style={[styles.playerOption, { backgroundColor: restartTakerName === name ? colors.primary : colors.card, borderColor: restartTakerName === name ? colors.primary : colors.border }]}
-                          >
-                            <Text style={[styles.playerOptionText, { color: restartTakerName === name ? colors.primaryForeground : colors.foreground }]}>{name}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
+                      renderChoiceMenu(
+                        'restart-taker',
+                        'Who will take it?',
+                        restartTakerName,
+                        opponentPlayers.map((name) => ({ id: name, label: name })),
+                        (name) => { setRestartTakerName(name); setRestartTakerNumber(''); },
+                      )
                     ) : (
                       <TextInput
                         value={restartTakerNumber}
@@ -618,68 +599,54 @@ export function MatchActionModal({
                   </>
                 ) : null}
                 {actionType === 'shot' ? (
-                  <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Was it on goal?</Text>
-                    <View style={styles.playerOptions}>
-                      {[{ value: true, label: 'On goal' }, { value: false, label: 'Off target' }].map(({ value, label }) => {
-                        const selected = shotOnTarget === value;
-                        return (
-                          <Pressable
-                            key={label}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            onPress={() => { setShotOnTarget(value); setIssue(null); }}
-                            style={[styles.playerOption, {
-                              backgroundColor: selected ? colors.primary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            }]}
-                          >
-                            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                              {label}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </>
+                  renderChoiceMenu(
+                    'shot-target',
+                    'Was it on goal?',
+                    shotOnTarget === null ? null : shotOnTarget ? 'on' : 'off',
+                    [
+                      { id: 'on', label: 'On goal' },
+                      { id: 'off', label: 'Off target' },
+                    ],
+                    (value) => setShotOnTarget(value === 'on'),
+                    true,
+                  )
                 ) : null}
                 {actionType === 'good-save' ? (
                   <View style={styles.saveTags}>
                     {[
                       { value: spectacular, set: setSpectacular, label: 'Spectacular' },
                       { value: diving, set: setDiving, label: 'Diving' },
-                    ].map((tag) => (
-                      <Pressable
-                        key={tag.label}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: tag.value }}
-                        onPress={() => tag.set(!tag.value)}
-                        style={[styles.playerOption, {
-                          backgroundColor: tag.value ? colors.primary : colors.card,
-                          borderColor: tag.value ? colors.primary : colors.border,
-                        }]}
-                      >
-                        <Text style={[styles.playerOptionText, { color: tag.value ? colors.primaryForeground : colors.foreground }]}>{tag.label}</Text>
-                      </Pressable>
-                    ))}
+                    ].map((tag) => {
+                      const palette = submenuChoicePalette(colors, tag.value);
+                      return (
+                        <Pressable
+                          key={tag.label}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: tag.value }}
+                          onPress={() => tag.set(!tag.value)}
+                          style={[styles.playerOption, {
+                            backgroundColor: palette.backgroundColor,
+                            borderColor: palette.borderColor,
+                          }]}
+                        >
+                          <Text style={[styles.playerOptionText, { color: palette.textColor }]}>{tag.label}</Text>
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 ) : null}
                 {actionType === 'card' ? (
-                  <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 16 }]}>Card (optional)</Text>
-                    <View style={styles.playerOptions}>
-                      {[{ value: 'yellow', label: 'Yellow' }, { value: 'red', label: 'Red' }].map(({ value, label }) => {
-                        const selected = card === value;
-                        return (
-                          <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }}
-                            onPress={() => setCard(selected ? null : value as CardType)}
-                            style={[styles.playerOption, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-                            <Text style={[styles.playerOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </>
+                  renderChoiceMenu(
+                    'card-color',
+                    'Card color',
+                    card,
+                    [
+                      { id: 'yellow', label: 'Yellow' },
+                      { id: 'red', label: 'Red' },
+                    ],
+                    (value) => setCard(value as CardType),
+                    true,
+                  )
                 ) : null}
                 {notesSection}
                 {actionType === 'foul' && infractionType ? (
@@ -729,14 +696,10 @@ const styles = StyleSheet.create({
   content: { paddingTop: 10, paddingBottom: 8 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
   foulCategoryList: { gap: 8 },
-  foulCategorySection: { gap: 6 },
-  foulCategoryHeader: { minHeight: 58, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  foulCategoryHeader: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   foulCategoryCopy: { flex: 1, gap: 2 },
   foulCategoryTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   foulCategoryDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
-  foulOptionList: { paddingLeft: 12, gap: 6 },
-  foulOption: { minHeight: 46, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
-  infractionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   pickerToolbar: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   pickerMode: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   pickerModeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

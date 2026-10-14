@@ -13,7 +13,7 @@ import { FORMATIONS, type Player } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from '@/components/KitColors';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { EventChoiceMenu } from '@/components/EventChoiceMenu';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -196,77 +196,28 @@ export function GoalEntryModal({
     optional = false,
   ) => {
     const expanded = openTypeSelector === kind;
-    const selectedLabel = options.find((option) => option.id === value)?.label ?? 'Choose a type';
     const testIdPrefix = kind === 'goal' ? 'goal-type' : 'assist-type';
     const selectorOptions = kind === 'assist'
-      ? [{ id: '', label: 'No type' }, ...options]
+      ? [{ id: 'none', label: 'No type' }, ...options]
       : options;
-
     return (
-      <View style={styles.typeSelectorSection}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${expanded ? 'Close' : 'Change'} ${label.toLowerCase()}`}
-          accessibilityState={{ expanded }}
-          aria-expanded={expanded}
-          onPress={() => {
-            setOpenTypeSelector((current) => current === kind ? null : kind);
-            setIssue(null);
-          }}
-          style={[
-            styles.typeSelectorRow,
-            { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
-          ]}
-          testID={`${testIdPrefix}-toggle`}
-        >
-          <Text style={[styles.typeSelectorLabel, { color: colors.foreground }]} numberOfLines={1}>
-            {label}{optional ? <Text style={{ color: colors.mutedForeground }}> · optional</Text> : null}
-          </Text>
-          <View style={styles.typeSelectorSummary}>
-            <Text
-              numberOfLines={1}
-              style={[styles.typeSelectorValue, { color: colors.mutedForeground }]}
-            >
-              {selectedLabel}
-            </Text>
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-          </View>
-        </Pressable>
-        {expanded ? (
-          <View style={styles.typeSelectorOptions}>
-            {selectorOptions.map((option) => {
-              const selected = option.id === '' ? value === null : value === option.id;
-              const palette = submenuChoicePalette(colors, selected);
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  aria-pressed={selected}
-                  accessibilityLabel={option.label}
-                  onPress={() => {
-                    if (kind === 'goal') setGoalType(option.id as GoalType);
-                    else if (option.id === '') setAssistType(null);
-                    else setAssistType(option.id as AssistType);
-                    setOpenTypeSelector(null);
-                    setIssue(null);
-                  }}
-                  style={[
-                    styles.typeSelectorOption,
-                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                  ]}
-                  testID={`${testIdPrefix}-option-${option.id || 'none'}`}
-                >
-                  <Text style={[styles.typeSelectorOptionText, { color: palette.textColor }]}>
-                    {option.label}
-                  </Text>
-                  {selected ? <Feather name="check" size={15} color={palette.textColor} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-      </View>
+      <EventChoiceMenu
+        id={kind}
+        label={label}
+        value={kind === 'assist' && value === null ? 'none' : value}
+        options={selectorOptions}
+        expanded={expanded}
+        optional={optional}
+        onToggle={() => setOpenTypeSelector((current) => current === kind ? null : kind)}
+        onSelect={(optionId) => {
+          if (kind === 'goal') setGoalType(optionId as GoalType);
+          else if (optionId === 'none') setAssistType(null);
+          else setAssistType(optionId as AssistType);
+          setOpenTypeSelector(null);
+          setIssue(null);
+        }}
+        testIDPrefix={testIdPrefix}
+      />
     );
   };
 
@@ -286,6 +237,9 @@ export function GoalEntryModal({
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
               <Text style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
+              <Text style={[styles.shotStatNote, { color: colors.mutedForeground }]}>
+                Goals count as a shot. Use Shot for attempts that do not score.
+              </Text>
             </View>
             <View style={styles.headerActions}>
               <Pressable
@@ -562,6 +516,7 @@ const styles = StyleSheet.create({
   headerSave: { minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   headerCopy: { gap: 3 },
+  shotStatNote: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: 1 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
   title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
@@ -606,40 +561,6 @@ const styles = StyleSheet.create({
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   notesSection: { marginTop: 10, marginBottom: 2 },
   notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
-  typeSelectorSection: { marginBottom: 6 },
-  typeSelectorRow: {
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  typeSelectorLabel: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  typeSelectorSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  typeSelectorValue: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'right' },
-  typeSelectorOptions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 2,
-  },
-  typeSelectorOption: {
-    minHeight: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderRadius: 9,
-  },
-  typeSelectorOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });
