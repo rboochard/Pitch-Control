@@ -40,6 +40,7 @@ import {
   RESTART_OPTIONS,
   SAVE_STANCE_OPTIONS,
   SAVE_TYPE_OPTIONS,
+  TACKLE_TYPE_OPTIONS,
   type ClockPauseReason,
   type CardRecipientType,
   type CardType,
@@ -51,6 +52,7 @@ import {
   type RestartType,
   type SaveType,
   type SaveStance,
+  type TackleType,
 } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -173,6 +175,7 @@ export default function GameDayScreen() {
   const [opponentCardRecipientType, setOpponentCardRecipientType] = useState<CardRecipientType | null>(null);
   const [opponentSaveType, setOpponentSaveType] = useState<SaveType | null>(null);
   const [opponentSaveStances, setOpponentSaveStances] = useState<SaveStance[]>([]);
+  const [opponentTackleType, setOpponentTackleType] = useState<TackleType | null>(null);
   const [opponentActionNotes, setOpponentActionNotes] = useState('');
   const [opponentNotesExpanded, setOpponentNotesExpanded] = useState(false);
   const [opponentShotTarget, setOpponentShotTarget] = useState<boolean | null>(null);
@@ -238,6 +241,10 @@ export default function GameDayScreen() {
               ? 'restart-taker'
               : id === 'card-color'
                 ? 'card-recipient'
+                  : id === 'save-type'
+                    ? 'save-stance'
+                    : id === 'save-stance' || id === 'tackle-type'
+                      ? 'opponent-player'
                 : id === 'foul-card'
                   ? optionId === 'none' ? null : 'foul-card-recipient'
                   : id === 'card-recipient' || id === 'foul-card-recipient'
@@ -270,15 +277,17 @@ export default function GameDayScreen() {
     setPendingSharedAction({ type, ...captureEventMoment() });
     setOpponentActionPlayer(null);
     setOpponentCard(null);
-    setOpponentCardRecipientType(null);
+    setOpponentCardRecipientType(type === 'card' ? 'player' : null);
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
+    setOpponentTackleType(null);
     setOpponentShotTarget(null);
     setOpponentActionNotes('');
     setOpponentNotesExpanded(false);
     setOpenOpponentMenu(type === 'shot' ? 'shot-target'
       : type === 'card' ? 'card-color'
-        : type === 'good-save' ? 'save-type' : 'opponent-player');
+        : type === 'good-save' ? 'save-type'
+          : type === 'good-tackle' ? 'tackle-type' : 'opponent-player');
     setOpponentActionVisible(true);
   };
   const beginOurQuickAction = (type: 'shot' | 'good-save' | 'good-tackle' | 'card') => {
@@ -312,6 +321,7 @@ export default function GameDayScreen() {
     setOpponentCardRecipientType(null);
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
+    setOpponentTackleType(null);
     setOpponentShotTarget(null);
     setOpponentActionNotes('');
     setOpponentNotesExpanded(false);
@@ -331,6 +341,7 @@ export default function GameDayScreen() {
       onTarget: pendingSharedAction.type === 'shot' ? opponentShotTarget : null,
       saveType: pendingSharedAction.type === 'good-save' ? opponentSaveType : null,
       saveStances: pendingSharedAction.type === 'good-save' ? opponentSaveStances : [],
+      tackleType: pendingSharedAction.type === 'good-tackle' ? opponentTackleType : null,
       infractionType: pendingSharedAction.type === 'foul' ? opponentInfraction : null,
       notes: [
         pendingSharedAction.type === 'foul' && opponentInfraction === 'other' ? opponentInfractionNotes.trim() : '',
@@ -381,6 +392,8 @@ export default function GameDayScreen() {
         ? ['Card', 'Recipient', ...(opponentCardRecipientType === 'player' ? ['Player'] : [])]
         : pendingSharedAction?.type === 'good-save'
           ? ['Save details', 'Keeper']
+          : pendingSharedAction?.type === 'good-tackle'
+            ? ['Tackle type', 'Player']
         : ['Player'];
   const opponentProgressIndex = pendingSharedAction?.type === 'foul'
     ? !opponentInfraction ? 0
@@ -391,6 +404,8 @@ export default function GameDayScreen() {
         ? opponentCard === null ? 0 : !opponentCardRecipientType ? 1 : opponentCardRecipientType === 'player' ? 2 : 1
         : pendingSharedAction?.type === 'good-save'
           ? opponentActionPlayer ? 1 : 0
+          : pendingSharedAction?.type === 'good-tackle'
+            ? opponentTackleType ? 1 : 0
           : 0;
   const opponentActionY = (id: string, y: number) => { opponentSectionYs.current[id] = y; };
   const changeOpponentSelection = (anchorId: string, menuId: string | null = anchorId) => {
@@ -410,10 +425,8 @@ export default function GameDayScreen() {
   const summaryRestartLabel = RESTART_OPTIONS.find(({ id }) => id === foulRestartType)?.label;
   const summarySaveTypeLabel = SAVE_TYPE_OPTIONS.find(({ id }) => id === opponentSaveType)?.label;
   const summaryCardRecipientLabel = CARD_RECIPIENT_OPTIONS.find(({ id }) => id === opponentCardRecipientType)?.label;
-  const summarySaveStancesLabel = opponentSaveStances
-    .map((stance) => SAVE_STANCE_OPTIONS.find(({ id }) => id === stance)?.label)
-    .filter(Boolean)
-    .join(' · ');
+  const summarySaveStancesLabel = SAVE_STANCE_OPTIONS.find(({ id }) => id === opponentSaveStances[0])?.label;
+  const summaryTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === opponentTackleType)?.label;
   const opponentEventSummary: EventSelectionSummaryRow[] = pendingSharedAction?.type === 'foul'
     ? [
         { id: 'infraction', label: 'Foul / infraction', value: summaryInfractionLabel ?? 'Choose infraction', complete: !!opponentInfraction, onChange: () => opponentInfraction === 'other'
@@ -435,7 +448,7 @@ export default function GameDayScreen() {
       ]
     : [
         ...(pendingSharedAction?.type === 'shot' ? [
-          { id: 'shot-target', label: 'Shot target', value: opponentShotTarget === null ? 'None selected' : opponentShotTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: () => changeOpponentSelection('shot-target') },
+          { id: 'shot-target', label: 'Shot target', value: opponentShotTarget === null ? 'Optional' : opponentShotTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: () => changeOpponentSelection('shot-target') },
         ] : []),
         ...(pendingSharedAction?.type === 'card' ? [
           { id: 'card', label: 'Card', value: opponentCard ? opponentCard === 'yellow' ? 'Yellow card' : 'Red card' : 'Choose card', complete: !!opponentCard, onChange: () => changeOpponentSelection('card-color') },
@@ -445,8 +458,11 @@ export default function GameDayScreen() {
           ] : []),
         ] : []),
         ...(pendingSharedAction?.type === 'good-save' ? [
-          { id: 'save-type', label: 'Save technique', value: summarySaveTypeLabel ?? 'None selected', complete: true, optional: true, onChange: () => changeOpponentSelection('save-type') },
-          { id: 'save-stance', label: 'Stance / movement', value: summarySaveStancesLabel || 'None selected', complete: true, optional: true, onChange: () => changeOpponentSelection('save-stance') },
+          { id: 'save-type', label: 'Save technique', value: summarySaveTypeLabel ?? 'Optional', complete: true, optional: true, onChange: () => changeOpponentSelection('save-type') },
+          { id: 'save-stance', label: 'Stance / movement', value: summarySaveStancesLabel ?? 'Optional', complete: true, optional: true, onChange: () => changeOpponentSelection('save-stance') },
+        ] : []),
+        ...(pendingSharedAction?.type === 'good-tackle' ? [
+          { id: 'tackle-type', label: 'Tackle type', value: summaryTackleTypeLabel ?? 'Optional', complete: true, optional: true, onChange: () => changeOpponentSelection('tackle-type') },
         ] : []),
         ...(pendingSharedAction?.type === 'card' && (opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach') ? [] : [
           { id: 'player', label: pendingSharedAction?.type === 'good-save' ? 'Goalkeeper' : 'Opponent player', value: opponentActionPlayer || 'Unassigned', complete: true, optional: true, onChange: () => changeOpponentSelection('opponent-player') },
@@ -586,6 +602,7 @@ export default function GameDayScreen() {
             : event.type === 'card' && event.cardRecipientType === 'player' && !event.playerName
               ? 'Player (unassigned)'
               : '',
+          event.type === 'good-tackle' ? TACKLE_TYPE_OPTIONS.find(({ id }) => id === event.tackleType)?.label ?? '' : '',
           event.type === 'good-save' ? SAVE_TYPE_OPTIONS.find(({ id }) => id === event.saveType)?.label ?? '' : '',
           event.type === 'good-save'
             ? event.saveStances.map((stance) => SAVE_STANCE_OPTIONS.find(({ id }) => id === stance)?.label ?? '').filter(Boolean).join(' · ')
@@ -627,6 +644,7 @@ export default function GameDayScreen() {
           action.type === 'foul'
             ? action.restartTakerName ?? (action.restartTakerNumber ? `#${action.restartTakerNumber}` : '')
             : '',
+          action.type === 'good-tackle' ? TACKLE_TYPE_OPTIONS.find(({ id }) => id === action.tackleType)?.label ?? '' : '',
           action.card
             ? `${action.card === 'yellow' ? 'Yellow' : 'Red'} card${action.type === 'foul' && action.cardRecipientType && action.cardRecipientType !== 'player'
               ? ` · ${cardRecipientText(action.cardRecipientType)}`
@@ -1823,14 +1841,14 @@ export default function GameDayScreen() {
                   {renderOpponentChoiceMenu(
                     'shot-target',
                     'Shot target',
-                    opponentShotTarget === null ? 'none' : opponentShotTarget ? 'on' : 'off',
+                    opponentShotTarget === null ? null : opponentShotTarget ? 'on' : 'off',
                     [
-                      { id: 'none', label: 'None selected' },
                       { id: 'on', label: 'On target' },
                       { id: 'off', label: 'Off target' },
                     ],
-                    (value) => setOpponentShotTarget(value === 'none' ? null : value === 'on'),
+                    (value) => setOpponentShotTarget((current) => current === (value === 'on') ? null : value === 'on'),
                     true,
+                    'Optional',
                   )}
                 </View>
               ) : null}
@@ -1840,42 +1858,39 @@ export default function GameDayScreen() {
                   {renderOpponentChoiceMenu(
                     'save-type',
                     'Save technique',
-                    opponentSaveType ?? 'none',
-                    [{ id: 'none', label: 'None selected' }, ...SAVE_TYPE_OPTIONS],
-                    (value) => setOpponentSaveType(value === 'none' ? null : value as SaveType),
+                    opponentSaveType,
+                    SAVE_TYPE_OPTIONS,
+                    (value) => setOpponentSaveType((current) => current === value ? null : value as SaveType),
                     true,
+                    'Optional',
                   )}
                 </View>
                 <View onLayout={(event) => opponentActionY('save-stance', event.nativeEvent.layout.y)}>
-                  <Text style={[styles.optionalNotesLabel, { color: colors.mutedForeground }]}>Stance / movement · optional</Text>
-                  <View style={styles.opponentSaveStances}>
-                    {[
-                      { id: 'none', label: 'None selected' },
-                      ...SAVE_STANCE_OPTIONS,
-                    ].map((stance) => {
-                      const selected = stance.id === 'none'
-                        ? opponentSaveStances.length === 0
-                        : opponentSaveStances.includes(stance.id as SaveStance);
-                      const palette = submenuChoicePalette(colors, selected);
-                      return (
-                        <Pressable
-                          key={stance.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => setOpponentSaveStances((current) => stance.id === 'none'
-                            ? []
-                            : current.includes(stance.id as SaveStance)
-                              ? current.filter((value) => value !== stance.id)
-                              : [...current, stance.id as SaveStance])}
-                          style={[styles.opponentStanceChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                        >
-                          <Text style={[styles.opponentStanceText, { color: palette.textColor }]}>{stance.label}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  {renderOpponentChoiceMenu(
+                    'save-stance',
+                    'Stance / movement',
+                    opponentSaveStances[0] ?? null,
+                    SAVE_STANCE_OPTIONS,
+                    (value) => setOpponentSaveStances((current) =>
+                      current[0] === value ? [] : [value as SaveStance]),
+                    true,
+                    'Optional',
+                  )}
                 </View>
                 </>
+              ) : null}
+              {pendingSharedAction?.type === 'good-tackle' ? (
+                <View onLayout={(event) => opponentActionY('tackle-type', event.nativeEvent.layout.y)}>
+                  {renderOpponentChoiceMenu(
+                    'tackle-type',
+                    'Tackle type',
+                    opponentTackleType,
+                    TACKLE_TYPE_OPTIONS,
+                    (value) => setOpponentTackleType((current) => current === value ? null : value as TackleType),
+                    true,
+                    'Optional',
+                  )}
+                </View>
               ) : null}
               {pendingSharedAction?.type === 'card' ? (
                 <>
@@ -1974,7 +1989,7 @@ export default function GameDayScreen() {
                       (value) => {
                         const nextCard = value === 'none' ? null : value as CardType;
                         setOpponentCard(nextCard);
-                        if (!nextCard) setOpponentCardRecipientType(null);
+                        setOpponentCardRecipientType((current) => nextCard ? current ?? 'player' : null);
                       },
                       true,
                     )}
@@ -2234,9 +2249,6 @@ const styles = StyleSheet.create({
   breakdown: { marginTop: 16 },
   breakdownRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   breakdownCount: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  opponentSaveStances: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  opponentStanceChoice: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  opponentStanceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   typeCard: { width: '31%', minHeight: 60, borderWidth: 1, borderRadius: 12, padding: 9, alignItems: 'center', justifyContent: 'center', gap: 3 },
 });

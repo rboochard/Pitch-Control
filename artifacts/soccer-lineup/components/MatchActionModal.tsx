@@ -15,6 +15,7 @@ import {
   RESTART_OPTIONS,
   SAVE_STANCE_OPTIONS,
   SAVE_TYPE_OPTIONS,
+  TACKLE_TYPE_OPTIONS,
   type CardRecipientType,
   type CardType,
   type FoulInfractionType,
@@ -23,6 +24,7 @@ import {
   type RestartType,
   type SaveType,
   type SaveStance,
+  type TackleType,
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { FORMATIONS } from '@/data/squad';
@@ -100,6 +102,7 @@ export function MatchActionModal({
   const [restartTakerNumber, setRestartTakerNumber] = useState('');
   const [saveType, setSaveType] = useState<SaveType | null>(null);
   const [saveStances, setSaveStances] = useState<SaveStance[]>([]);
+  const [tackleType, setTackleType] = useState<TackleType | null>(null);
   const [notes, setNotes] = useState('');
   const [otherDescription, setOtherDescription] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
@@ -112,7 +115,8 @@ export function MatchActionModal({
   const defaultChoiceMenuId = actionType === 'shot' ? 'shot-target'
     : actionType === 'card' ? 'card-color'
       : actionType === 'foul' ? 'physical'
-        : actionType === 'good-save' ? 'save-type' : null;
+        : actionType === 'good-save' ? 'save-type'
+          : actionType === 'good-tackle' ? 'tackle-type' : null;
   const toggleChoiceMenu = (id: string) =>
     setExpandedFoulCategory((current) => current === id ? null : id);
   const rememberSection = (id: string, y: number) => { sectionYs.current[id] = y; };
@@ -149,6 +153,10 @@ export function MatchActionModal({
               ? 'restart-taker'
               : id === 'restart-taker'
                 ? 'foul-card'
+                : id === 'save-type'
+                  ? 'save-stance'
+                  : id === 'save-stance' || id === 'tackle-type'
+                    ? 'player'
           : id === 'card-color'
             ? 'card-recipient'
             : id === 'foul-card'
@@ -173,13 +181,14 @@ export function MatchActionModal({
       setShotOnTarget(null);
       setInfractionType(null);
       setCard(null);
-      setCardRecipientType(null);
+      setCardRecipientType(actionType === 'card' ? 'player' : null);
       setFouledPlayerName(null);
       setRestartType(null);
       setRestartTakerName(null);
       setRestartTakerNumber('');
       setSaveType(null);
       setSaveStances([]);
+      setTackleType(null);
       setNotes('');
       setOtherDescription('');
       setNotesExpanded(false);
@@ -427,7 +436,7 @@ export function MatchActionModal({
         return;
       }
     } else {
-      if (!playerId) {
+      if (!playerId && (actionType !== 'card' || cardRecipientType === 'player')) {
         setIssue(`Select the player for this ${actionLabel.toLowerCase()}.`);
         return;
       }
@@ -444,7 +453,7 @@ export function MatchActionModal({
         return;
       }
       const error = actionType === 'shot'
-        ? onSave({ type: 'shot', playerId, onTarget: shotOnTarget, notes })
+        ? onSave({ type: 'shot', playerId: playerId!, onTarget: shotOnTarget, notes })
         : actionType === 'card'
           ? onSave({
             type: 'card',
@@ -454,8 +463,10 @@ export function MatchActionModal({
             notes,
           })
           : actionType === 'good-save'
-          ? onSave({ type: 'good-save', playerId, saveType, saveStances, notes })
-          : onSave({ type: actionType, playerId, notes });
+          ? onSave({ type: 'good-save', playerId: playerId!, saveType, saveStances, notes })
+          : actionType === 'good-tackle'
+            ? onSave({ type: 'good-tackle', playerId: playerId!, tackleType, notes })
+            : onSave({ type: 'interception', playerId: playerId!, notes });
       if (error) {
         setIssue(error);
         return;
@@ -502,6 +513,8 @@ export function MatchActionModal({
           ? ['Card', 'Recipient', ...(cardRecipientType === 'player' ? ['Player'] : [])]
           : actionType === 'good-save'
             ? ['Save details', 'Keeper']
+            : actionType === 'good-tackle'
+              ? ['Tackle type', 'Player']
           : ['Player'];
   const progressIndex = actionType === 'good-pass'
     ? fromPlayerId ? 1 : 0
@@ -515,6 +528,8 @@ export function MatchActionModal({
           ? card === null ? 0 : !cardRecipientType ? 1 : cardRecipientType === 'player' ? 2 : 1
           : actionType === 'good-save'
             ? playerId ? 1 : 0
+            : actionType === 'good-tackle'
+              ? tackleType ? 1 : 0
           : 0;
   const playerDisplayName = (id: string | null) =>
     id ? players.find((player) => player.id === id)?.nickname.trim() ||
@@ -524,10 +539,8 @@ export function MatchActionModal({
   const selectedRestartLabel = RESTART_OPTIONS.find(({ id }) => id === restartType)?.label;
   const selectedSaveTypeLabel = SAVE_TYPE_OPTIONS.find(({ id }) => id === saveType)?.label;
   const selectedCardRecipientLabel = CARD_RECIPIENT_OPTIONS.find(({ id }) => id === cardRecipientType)?.label;
-  const selectedSaveStancesLabel = saveStances
-    .map((stance) => SAVE_STANCE_OPTIONS.find(({ id }) => id === stance)?.label)
-    .filter(Boolean)
-    .join(' · ');
+  const selectedSaveStanceLabel = SAVE_STANCE_OPTIONS.find(({ id }) => id === saveStances[0])?.label;
+  const selectedTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === tackleType)?.label;
   const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
   const summaryRows: EventSelectionSummaryRow[] = actionType === 'good-pass'
     ? [
@@ -553,7 +566,7 @@ export function MatchActionModal({
         ]
       : [
           ...(actionType === 'shot' ? [
-            { id: 'shot-target', label: 'Shot target', value: shotOnTarget === null ? 'None selected' : shotOnTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: change('shot-target', 'shot-target'), testID: 'event-change-shot-target' },
+            { id: 'shot-target', label: 'Shot target', value: shotOnTarget === null ? 'Optional' : shotOnTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: change('shot-target', 'shot-target'), testID: 'event-change-shot-target' },
           ] : []),
           ...(actionType === 'card' ? [
             { id: 'card-color', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'Choose card', complete: !!card, onChange: change('card-color', 'card-color'), testID: 'event-change-card-color' },
@@ -563,8 +576,11 @@ export function MatchActionModal({
             ] : []),
           ] : []),
           ...(actionType === 'good-save' ? [
-            { id: 'save-type', label: 'Save technique', value: selectedSaveTypeLabel ?? 'None selected', complete: true, optional: true, onChange: change('save-type', 'save-type'), testID: 'event-change-save-type' },
-            { id: 'save-stance', label: 'Stance / movement', value: selectedSaveStancesLabel || 'None selected', complete: true, optional: true, onChange: change('save-stance'), testID: 'event-change-save-stance' },
+            { id: 'save-type', label: 'Save technique', value: selectedSaveTypeLabel ?? 'Optional', complete: true, optional: true, onChange: change('save-type', 'save-type'), testID: 'event-change-save-type' },
+            { id: 'save-stance', label: 'Stance / movement', value: selectedSaveStanceLabel ?? 'Optional', complete: true, optional: true, onChange: change('save-stance', 'save-stance'), testID: 'event-change-save-stance' },
+          ] : []),
+          ...(actionType === 'good-tackle' ? [
+            { id: 'tackle-type', label: 'Tackle type', value: selectedTackleTypeLabel ?? 'Optional', complete: true, optional: true, onChange: change('tackle-type', 'tackle-type'), testID: 'event-change-tackle-type' },
           ] : []),
           ...(actionType !== 'card' ? [
             { id: 'player', label: actionType === 'good-save' ? 'Goalkeeper' : actionType === 'shot' ? 'Shooter' : actionType === 'interception' ? 'Interceptor' : 'Tackler', value: playerDisplayName(playerId) || (actionType === 'good-save' ? 'Choose goalkeeper' : 'Choose player'), complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
@@ -702,7 +718,7 @@ export function MatchActionModal({
                         (value) => {
                           const nextCard = value === 'none' ? null : value as CardType;
                           setCard(nextCard);
-                          if (!nextCard) setCardRecipientType(null);
+                          setCardRecipientType((current) => nextCard ? current ?? 'player' : null);
                         },
                         true,
                       )}
@@ -767,14 +783,14 @@ export function MatchActionModal({
                     {renderChoiceMenu(
                       'shot-target',
                       'Was it on goal?',
-                      shotOnTarget === null ? 'none' : shotOnTarget ? 'on' : 'off',
+                      shotOnTarget === null ? null : shotOnTarget ? 'on' : 'off',
                       [
-                        { id: 'none', label: 'None selected' },
                         { id: 'on', label: 'On goal' },
                         { id: 'off', label: 'Off target' },
                       ],
-                      (value) => setShotOnTarget(value === 'none' ? null : value === 'on'),
+                      (value) => setShotOnTarget((current) => current === (value === 'on') ? null : value === 'on'),
                       true,
+                      'Optional',
                     )}
                   </View>
                 ) : null}
@@ -784,45 +800,39 @@ export function MatchActionModal({
                       {renderChoiceMenu(
                         'save-type',
                         'Save technique',
-                        saveType ?? 'none',
-                        [{ id: 'none', label: 'None selected' }, ...SAVE_TYPE_OPTIONS],
-                        (value) => setSaveType(value === 'none' ? null : value as SaveType),
+                        saveType,
+                        SAVE_TYPE_OPTIONS,
+                        (value) => setSaveType((current) => current === value ? null : value as SaveType),
                         true,
+                        'Optional',
                       )}
                     </View>
                     <View onLayout={(event) => rememberSection('save-tags', event.nativeEvent.layout.y)}>
-                      <Text style={[styles.notesLabel, { color: colors.mutedForeground, marginTop: 10 }]}>Stance / movement · optional</Text>
-                      <View style={styles.saveTags}>
-                        {[
-                          { id: 'none', label: 'None selected' },
-                          ...SAVE_STANCE_OPTIONS,
-                        ].map((stance) => {
-                          const selected = stance.id === 'none'
-                            ? saveStances.length === 0
-                            : saveStances.includes(stance.id as SaveStance);
-                          const palette = submenuChoicePalette(colors, selected);
-                          return (
-                            <Pressable
-                              key={stance.id}
-                              accessibilityRole="button"
-                              accessibilityState={{ selected }}
-                              onPress={() => setSaveStances((current) => stance.id === 'none'
-                                ? []
-                                : current.includes(stance.id as SaveStance)
-                                  ? current.filter((value) => value !== stance.id)
-                                  : [...current, stance.id as SaveStance])}
-                              style={[styles.playerOption, {
-                                backgroundColor: palette.backgroundColor,
-                                borderColor: palette.borderColor,
-                              }]}
-                            >
-                              <Text style={[styles.playerOptionText, { color: palette.textColor }]}>{stance.label}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
+                      {renderChoiceMenu(
+                        'save-stance',
+                        'Stance / movement',
+                        saveStances[0] ?? null,
+                        SAVE_STANCE_OPTIONS,
+                        (value) => setSaveStances((current) =>
+                          current[0] === value ? [] : [value as SaveStance]),
+                        true,
+                        'Optional',
+                      )}
                     </View>
                   </>
+                ) : null}
+                {actionType === 'good-tackle' ? (
+                  <View onLayout={(event) => rememberSection('tackle-type', event.nativeEvent.layout.y)}>
+                    {renderChoiceMenu(
+                      'tackle-type',
+                      'Tackle type',
+                      tackleType,
+                      TACKLE_TYPE_OPTIONS,
+                      (value) => setTackleType((current) => current === value ? null : value as TackleType),
+                      true,
+                      'Optional',
+                    )}
+                  </View>
                 ) : null}
                 {actionType === 'card' ? (
                   <View onLayout={(event) => rememberSection('card-color', event.nativeEvent.layout.y)}>
@@ -923,7 +933,6 @@ const styles = StyleSheet.create({
   formationGroupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 3 },
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
-  saveTags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginTop: 6 },
   playerOption: { width: '31.5%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5, borderRadius: 10, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },

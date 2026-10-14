@@ -55,6 +55,15 @@ export const SAVE_STANCE_OPTIONS = [
 ] as const;
 export type SaveStance = (typeof SAVE_STANCE_OPTIONS)[number]['id'];
 
+export const TACKLE_TYPE_OPTIONS = [
+  { id: 'standing', label: 'Standing tackle' },
+  { id: 'sliding', label: 'Sliding tackle' },
+  { id: 'block', label: 'Block tackle' },
+  { id: 'poke', label: 'Poke tackle' },
+  { id: 'other', label: 'Other' },
+] as const;
+export type TackleType = (typeof TACKLE_TYPE_OPTIONS)[number]['id'];
+
 export const CARD_RECIPIENT_OPTIONS = [
   { id: 'player', label: 'Player' },
   { id: 'coach', label: 'Coach' },
@@ -151,6 +160,7 @@ export interface OpponentMatchEvent {
   cardRecipientType: CardRecipientType | null;
   saveType: SaveType | null;
   saveStances: SaveStance[];
+  tackleType: TackleType | null;
   fouledPlayerName: string | null;
   restartType: RestartType | null;
   restartTakerName: string | null;
@@ -185,6 +195,7 @@ export interface MatchAction {
   cardRecipientType: CardRecipientType | null;
   saveType: SaveType | null;
   saveStances: SaveStance[];
+  tackleType: TackleType | null;
   fouledPlayerName: string | null;
   restartType: RestartType | null;
   restartTakerName: string | null;
@@ -199,7 +210,8 @@ export type NewMatchAction =
   | { type: 'good-pass'; fromPlayerId: string; toPlayerId: string; notes?: string }
   | { type: 'shot'; playerId: string; onTarget?: boolean | null; notes?: string }
   | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; cardRecipientType?: CardRecipientType | null; fouledPlayerName?: string | null; restartType?: RestartType | null; restartTakerName?: string | null; restartTakerNumber?: string; notes?: string }
-  | { type: 'good-tackle' | 'interception'; playerId: string; notes?: string }
+  | { type: 'good-tackle'; playerId: string; tackleType?: TackleType | null; notes?: string }
+  | { type: 'interception'; playerId: string; notes?: string }
   | { type: 'good-save'; playerId: string; saveType?: SaveType | null; saveStances?: SaveStance[]; notes?: string }
   | { type: 'card'; playerId: string | null; card: CardType; cardRecipientType: CardRecipientType; notes?: string };
 
@@ -297,6 +309,7 @@ const validActionTypes = new Set<string>([...MATCH_ACTION_OPTIONS.map(({ id }) =
 const validInfractionTypes = new Set<string>(FOUL_INFRACTION_OPTIONS.map(({ id }) => id));
 const validSaveTypes = new Set<string>(SAVE_TYPE_OPTIONS.map(({ id }) => id));
 const validSaveStances = new Set<string>(SAVE_STANCE_OPTIONS.map(({ id }) => id));
+const validTackleTypes = new Set<string>(TACKLE_TYPE_OPTIONS.map(({ id }) => id));
 const validCardRecipientTypes = new Set<string>(CARD_RECIPIENT_OPTIONS.map(({ id }) => id));
 const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
 
@@ -550,6 +563,9 @@ function normalizeAction(value: unknown): MatchAction | null {
       ? action.saveStances.filter((stance): stance is SaveStance =>
           typeof stance === 'string' && validSaveStances.has(stance))
       : action.diving === true ? ['diving'] : [],
+    tackleType: type === 'good-tackle' && typeof action.tackleType === 'string' && validTackleTypes.has(action.tackleType)
+      ? action.tackleType as TackleType
+      : null,
     fouledPlayerName: cleanText(action.fouledPlayerName, 72) || null,
     restartType: RESTART_OPTIONS.some(({ id }) => id === action.restartType) ? action.restartType as RestartType : null,
     restartTakerName: cleanText(action.restartTakerName, 72) || null,
@@ -654,6 +670,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
           ? event.saveStances.filter((stance): stance is SaveStance =>
               typeof stance === 'string' && validSaveStances.has(stance))
           : [],
+        tackleType: event.type === 'good-tackle' && typeof event.tackleType === 'string' && validTackleTypes.has(event.tackleType)
+          ? event.tackleType as TackleType
+          : null,
         fouledPlayerName: cleanText(event.fouledPlayerName, 72) || null,
         restartType: RESTART_OPTIONS.some(({ id }) => id === event.restartType) ? event.restartType : null,
         restartTakerName: cleanText(event.restartTakerName, 72) || null,
