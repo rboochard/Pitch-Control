@@ -1952,7 +1952,7 @@ export default function GameDayScreen() {
                     'card-recipient',
                     'Card recipient',
                     opponentCardRecipientType === 'player' ? 'player' :
-                      opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' ? 'coach' : null,
+                      opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' || expandedOpponentCardRecipient === 'coach' ? 'coach' : null,
                     CARD_RECIPIENT_MENU_OPTIONS,
                     chooseOpponentCardRecipientOption,
                     false,
@@ -2048,7 +2048,7 @@ export default function GameDayScreen() {
                         'foul-card-recipient',
                         'Card recipient',
                         opponentCardRecipientType === 'player' ? 'player' :
-                          opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' ? 'coach' : null,
+                          opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' || expandedOpponentCardRecipient === 'coach' ? 'coach' : null,
                         CARD_RECIPIENT_MENU_OPTIONS,
                         chooseOpponentCardRecipientOption,
                         false,

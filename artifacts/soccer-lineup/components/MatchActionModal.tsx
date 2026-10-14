@@ -792,7 +792,7 @@ export function MatchActionModal({
                           'foul-card-recipient',
                           'Card recipient',
                           cardRecipientType === 'player' ? 'player' :
-                            cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach' ? 'coach' : null,
+                            cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach' || expandedCardRecipient === 'coach' ? 'coach' : null,
                           CARD_RECIPIENT_MENU_OPTIONS,
                           chooseCardRecipientOption,
                           false,
@@ -921,7 +921,7 @@ export function MatchActionModal({
                       'card-recipient',
                       'Card recipient',
                       cardRecipientType === 'player' ? 'player' :
-                        cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach' ? 'coach' : null,
+                        cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach' || expandedCardRecipient === 'coach' ? 'coach' : null,
                       CARD_RECIPIENT_MENU_OPTIONS,
                       chooseCardRecipientOption,
                       false,

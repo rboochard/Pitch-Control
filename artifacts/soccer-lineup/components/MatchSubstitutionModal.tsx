@@ -254,25 +254,36 @@ export function MatchSubstitutionModal({
   }
 
   function renderBenchPlayer(player: Player) {
+    const selected = selectedPlayerId === player.id;
+    const name = playerDisplayName(player);
     return (
       <Pressable
         key={player.id}
         accessibilityRole="button"
-        accessibilityLabel={`${playerDisplayName(player)}${selectedPlayerId === player.id ? ', selected' : ''}`}
-        accessibilityState={{ selected: selectedPlayerId === player.id }}
+        accessibilityLabel={`${name}${selected ? ', selected' : ''}`}
+        accessibilityState={{ selected }}
         onPress={() => handlePlayerTap(player.id)}
-        style={[
-          styles.benchPlayer,
-          {
-            backgroundColor: selectedPlayerId === player.id ? colors.secondary : colors.card,
-            borderColor: selectedPlayerId === player.id ? colors.primary : colors.border,
-          },
-        ]}
+        style={({ pressed }) => [styles.player, { opacity: pressed ? 0.72 : 1 }]}
         testID={`sub-in-${player.id}`}
       >
-          <Feather name={selectedPlayerId === player.id ? 'check' : 'plus'} size={14} color={selectedPlayerId === player.id ? colors.primary : colors.mutedForeground} />
-        <Text numberOfLines={2} style={[styles.benchPlayerText, { color: colors.foreground }]}>
-          {player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}{playerDisplayName(player)}
+        <View style={[
+          styles.markerWrap,
+          selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
+        ]}>
+          <PlayerMarker
+            shape={lineupDisplay.markerShape}
+            color={displayKit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''}
+            size={38}
+          />
+          {selected ? (
+            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>SEL</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text numberOfLines={1} style={[styles.playerName, { color: colors.foreground }]}>
+          {name}
         </Text>
       </Pressable>
     );
@@ -385,7 +396,7 @@ export function MatchSubstitutionModal({
                 ) : null}
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Bench · {benchPlayers.length}</Text>
                 {benchPlayers.length ? (
-                  <View style={styles.benchPlayers}>{benchPlayers.map(renderBenchPlayer)}</View>
+                  <View style={styles.pitchPlayers}>{benchPlayers.map(renderBenchPlayer)}</View>
                 ) : (
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>No available players on the bench.</Text>
                 )}
@@ -499,9 +510,6 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 7, fontWeight: TEXT_WEIGHT.bold, lineHeight: 9 },
   playerName: { maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
-  benchPlayers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
-  benchPlayer: { width: '31.5%', minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  benchPlayerText: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   stagedCard: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, gap: 5 },
   stagedHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   undoButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 },
