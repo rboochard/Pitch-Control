@@ -30,14 +30,17 @@ import type { Player } from '@/data/squad';
 import { FORMATIONS } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { PlayerMarker } from '@/components/KitColors';
+import { OutlinedText } from '@/components/OutlinedText';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
+import { BenchStaffChoices } from '@/components/BenchStaffChoices';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { usePitchColors } from '@/hooks/usePitchColors';
 
 type PlayerSort = 'name-asc' | 'name-desc' | 'number' | 'position';
+const PLAYER_RECIPIENT_OPTION: EventChoiceOption[] = [{ id: 'player', label: 'Player' }];
 
 interface MatchActionModalProps {
   visible: boolean;
@@ -544,6 +547,19 @@ export function MatchActionModal({
   const selectedSaveStanceLabel = SAVE_STANCE_OPTIONS.find(({ id }) => id === saveStances[0])?.label;
   const selectedTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === tackleType)?.label;
   const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
+  const showStaffBenchChoices =
+    (actionType === 'card' && (expandedFoulCategory === 'card-recipient' || cardRecipientType !== 'player')) ||
+    (actionType === 'foul' && !!card &&
+      (expandedFoulCategory === 'foul-card-recipient' || cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach'));
+  const chooseStaffRecipient = (recipientType: 'coach' | 'assistant-coach') => {
+    setCardRecipientType(recipientType);
+    if (actionType === 'card') setPlayerId(null);
+    setExpandedFoulCategory(null);
+    setIssue(null);
+  };
+  const staffBenchChoices = showStaffBenchChoices ? (
+    <BenchStaffChoices selected={cardRecipientType} onSelect={chooseStaffRecipient} />
+  ) : null;
   const openPassPicker = (side: 'from' | 'to') => {
     setExpandedPassPicker(side);
     changeSelection(side === 'from' ? 'pass-from' : 'pass-to');
@@ -748,10 +764,13 @@ export function MatchActionModal({
                         {renderChoiceMenu(
                           'foul-card-recipient',
                           'Card recipient',
-                          cardRecipientType,
-                          CARD_RECIPIENT_OPTIONS,
-                          (value) => setCardRecipientType(value as CardRecipientType),
+                          cardRecipientType === 'player' ? 'player' : null,
+                          PLAYER_RECIPIENT_OPTION,
+                          () => setCardRecipientType('player'),
+                          false,
+                          selectedCardRecipientLabel ?? 'Choose recipient',
                         )}
+                        {staffBenchChoices}
                       </View>
                     ) : null}
                     {opponentPlayers.length ? (
@@ -873,14 +892,15 @@ export function MatchActionModal({
                     {renderChoiceMenu(
                       'card-recipient',
                       'Card recipient',
-                      cardRecipientType,
-                      CARD_RECIPIENT_OPTIONS,
+                      cardRecipientType === 'player' ? 'player' : null,
+                      PLAYER_RECIPIENT_OPTION,
                       (value) => {
-                        const recipientType = value as CardRecipientType;
-                        setCardRecipientType(recipientType);
-                        if (recipientType !== 'player') setPlayerId(null);
+                        setCardRecipientType(value as CardRecipientType);
                       },
+                      false,
+                      selectedCardRecipientLabel ?? 'Choose recipient',
                     )}
+                    {staffBenchChoices}
                   </View>
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
