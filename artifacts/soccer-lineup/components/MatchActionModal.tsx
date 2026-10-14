@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -12,11 +12,13 @@ import {
   FOUL_CATEGORY_OPTIONS,
   MATCH_ACTION_OPTIONS,
   RESTART_OPTIONS,
+  SAVE_TYPE_OPTIONS,
   type CardType,
   type FoulInfractionType,
   type MatchActionType,
   type NewMatchAction,
   type RestartType,
+  type SaveType,
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { FORMATIONS } from '@/data/squad';
@@ -24,6 +26,7 @@ import type { MatchStarter } from '@/data/gameday';
 import { PlayerMarker } from '@/components/KitColors';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
+import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -92,17 +95,30 @@ export function MatchActionModal({
   const [restartTakerNumber, setRestartTakerNumber] = useState('');
   const [spectacular, setSpectacular] = useState(false);
   const [diving, setDiving] = useState(false);
+  const [saveType, setSaveType] = useState<SaveType | null>(null);
   const [notes, setNotes] = useState('');
+  const [otherDescription, setOtherDescription] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [benchExpanded, setBenchExpanded] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
+  const scrollRef = useRef<ScrollView>(null);
+  const sectionYs = useRef<Record<string, number>>({});
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Event';
   const defaultChoiceMenuId = actionType === 'shot' ? 'shot-target'
     : actionType === 'card' ? 'card-color'
-      : actionType === 'foul' ? 'physical' : null;
+      : actionType === 'foul' ? 'physical'
+        : actionType === 'good-save' ? 'save-type' : null;
   const toggleChoiceMenu = (id: string) =>
     setExpandedFoulCategory((current) => current === id ? null : id);
+  const rememberSection = (id: string, y: number) => { sectionYs.current[id] = y; };
+  const changeSelection = (id: string, menuId?: string) => {
+    if (menuId) setExpandedFoulCategory(menuId);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({
+      y: Math.max(0, sectionYs.current[id] ?? 0),
+      animated: true,
+    }));
+  };
   const renderChoiceMenu = (
     id: string,
     label: string,
@@ -153,7 +169,9 @@ export function MatchActionModal({
       setRestartTakerNumber('');
       setSpectacular(false);
       setDiving(false);
+      setSaveType(null);
       setNotes('');
+      setOtherDescription('');
       setNotesExpanded(false);
       setBenchExpanded(false);
       setIssue(null);
@@ -371,7 +389,7 @@ export function MatchActionModal({
         setIssue('Choose the foul or infraction.');
         return;
       }
-      if (infractionType === 'other' && !notes.trim()) {
+      if (infractionType === 'other' && !otherDescription.trim()) {
         setIssue('Describe the other foul or infraction.');
         return;
       }
@@ -385,7 +403,8 @@ export function MatchActionModal({
       }
       const error = onSave({
         type: 'foul', playerId, infractionType, card, fouledPlayerName,
-        restartType, restartTakerName, restartTakerNumber, notes,
+        restartType, restartTakerName, restartTakerNumber,
+        notes: [infractionType === 'other' ? otherDescription.trim() : '', notes.trim()].filter(Boolean).join(' · '),
       });
       if (error) {
         setIssue(error);
@@ -396,12 +415,16 @@ export function MatchActionModal({
         setIssue(`Select the player for this ${actionLabel.toLowerCase()}.`);
         return;
       }
+      if (actionType === 'card' && !card) {
+        setIssue('Choose yellow or red.');
+        return;
+      }
       const error = actionType === 'shot'
         ? onSave({ type: 'shot', playerId, onTarget: shotOnTarget, notes })
         : actionType === 'card'
           ? onSave({ type: 'card', playerId, card, notes })
           : actionType === 'good-save'
-          ? onSave({ type: 'good-save', playerId, spectacular, diving, notes })
+          ? onSave({ type: 'good-save', playerId, saveType, spectacular, diving, notes })
           : onSave({ type: actionType, playerId, notes });
       if (error) {
         setIssue(error);
@@ -411,7 +434,7 @@ export function MatchActionModal({
     onClose();
   };
 
-  const notesSection = !(actionType === 'foul' && infractionType === 'other') ? (
+  const notesSection = (
     <View style={styles.notesSection}>
       <Pressable
         accessibilityRole="button"
@@ -420,7 +443,7 @@ export function MatchActionModal({
         style={styles.notesToggle}
         testID="match-action-notes-toggle"
       >
-        <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Notes (optional)</Text>
+        <Text style={[styles.notesLabel, { color: colors.mutedForeground }]}>Add a note · optional</Text>
         <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
       </Pressable>
       {notesExpanded ? (
@@ -438,7 +461,7 @@ export function MatchActionModal({
         />
       ) : null}
     </View>
-  ) : null;
+  );
   const progressSteps = actionType === 'good-pass'
     ? ['From', 'To']
     : actionType === 'foul'
@@ -447,6 +470,8 @@ export function MatchActionModal({
         ? ['Outcome', 'Player']
         : actionType === 'card'
           ? ['Card', 'Player']
+          : actionType === 'good-save'
+            ? ['Technique', 'Keeper']
           : ['Player'];
   const progressIndex = actionType === 'good-pass'
     ? fromPlayerId ? 1 : 0
@@ -458,7 +483,56 @@ export function MatchActionModal({
         ? shotOnTarget === null ? 0 : 1
         : actionType === 'card'
           ? card === null ? 0 : 1
+          : actionType === 'good-save'
+            ? saveType === null ? 0 : 1
           : 0;
+  const playerDisplayName = (id: string | null) =>
+    id ? players.find((player) => player.id === id)?.nickname.trim() ||
+      players.find((player) => player.id === id)?.firstName.trim() ||
+      players.find((player) => player.id === id)?.lastName.trim() || 'Player' : '';
+  const selectedInfractionLabel = FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.label;
+  const selectedRestartLabel = RESTART_OPTIONS.find(({ id }) => id === restartType)?.label;
+  const selectedSaveTypeLabel = SAVE_TYPE_OPTIONS.find(({ id }) => id === saveType)?.label;
+  const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
+  const summaryRows: EventSelectionSummaryRow[] = actionType === 'good-pass'
+    ? [
+        { id: 'from', label: 'From', value: playerDisplayName(fromPlayerId) || 'Choose passer', complete: !!fromPlayerId, onChange: change('pass-from'), testID: 'event-change-from' },
+        { id: 'to', label: 'To', value: playerDisplayName(toPlayerId) || 'Choose receiver', complete: !!toPlayerId, onChange: change('pass-to'), testID: 'event-change-to' },
+      ]
+    : actionType === 'foul'
+      ? [
+          { id: 'infraction', label: 'Foul / infraction', value: selectedInfractionLabel ?? 'Choose infraction', complete: !!infractionType, onChange: change('infraction', infractionType && infractionType !== 'other' ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? undefined : undefined), testID: 'event-change-infraction' },
+          ...(infractionType === 'other' ? [{ id: 'description', label: 'Description', value: otherDescription.trim() || 'Describe what happened', complete: !!otherDescription.trim(), onChange: change('other-description'), testID: 'event-change-description' }] : []),
+          { id: 'restart', label: 'Restart awarded', value: selectedRestartLabel ?? 'Choose restart', complete: !!restartType, onChange: change('restart-awarded', 'restart-awarded'), testID: 'event-change-restart' },
+          { id: 'card', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: change('foul-card', 'foul-card'), testID: 'event-change-foul-card' },
+          ...(opponentPlayers.length ? [
+            { id: 'fouled', label: 'Opponent fouled', value: fouledPlayerName ?? 'Choose player', complete: !!fouledPlayerName, onChange: change('fouled-player', 'fouled-player'), testID: 'event-change-fouled' },
+            { id: 'restart-taker', label: 'Restart taker', value: restartTakerName ?? 'Choose player', complete: !!restartTakerName, onChange: change('restart-taker', 'restart-taker'), testID: 'event-change-restart-taker' },
+          ] : [
+            { id: 'restart-taker-number', label: 'Restart taker #', value: restartTakerNumber.trim() || 'Not entered', complete: !!restartTakerNumber.trim(), optional: true, onChange: change('restart-taker-number'), testID: 'event-change-restart-number' },
+          ]),
+          { id: 'player', label: 'Player who committed it', value: playerDisplayName(playerId) || 'Choose player', complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
+        ]
+      : [
+          ...(actionType === 'shot' ? [
+            { id: 'shot-target', label: 'Shot target', value: shotOnTarget === null ? 'Not recorded' : shotOnTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: change('shot-target', 'shot-target'), testID: 'event-change-shot-target' },
+          ] : []),
+          ...(actionType === 'card' ? [
+            { id: 'card-color', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'Choose card', complete: !!card, onChange: change('card-color', 'card-color'), testID: 'event-change-card-color' },
+          ] : []),
+          ...(actionType === 'good-save' ? [
+            { id: 'save-type', label: 'Save type', value: selectedSaveTypeLabel ?? 'Not specified', complete: true, optional: true, onChange: change('save-type', 'save-type'), testID: 'event-change-save-type' },
+            { id: 'save-tags', label: 'Save qualities', value: [diving ? 'Diving' : '', spectacular ? 'Spectacular' : ''].filter(Boolean).join(' · ') || 'None selected', complete: true, optional: true, onChange: change('save-tags'), testID: 'event-change-save-tags' },
+          ] : []),
+          { id: 'player', label: actionType === 'good-save' ? 'Goalkeeper' : actionType === 'shot' ? 'Shooter' : actionType === 'card' ? 'Player carded' : actionType === 'interception' ? 'Interceptor' : 'Tackler', value: playerDisplayName(playerId) || (actionType === 'good-save' ? 'Choose goalkeeper' : 'Choose player'), complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
+        ];
+  const formComplete = actionType === 'good-pass'
+    ? !!fromPlayerId && !!toPlayerId
+    : actionType === 'foul'
+      ? !!infractionType && (infractionType !== 'other' || !!otherDescription.trim()) &&
+        !!restartType && !!playerId &&
+        (!opponentPlayers.length || (!!fouledPlayerName && !!restartTakerName))
+      : actionType === 'card' ? !!card && !!playerId : !!playerId;
 
   return (
     <Modal
@@ -488,25 +562,30 @@ export function MatchActionModal({
           </View>
           <EventProgress title={actionLabel} steps={progressSteps} activeIndex={progressIndex} />
           <KeyboardAwareScrollViewCompat
+            ref={scrollRef}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
+            <EventSelectionSummary rows={summaryRows} />
             {actionType === 'good-pass' ? (
               <>
-                {notesSection}
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
-                {players.length ? choices(fromPlayerId, setFromPlayerId, toPlayerId) : (
-                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                )}
-                <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>To player</Text>
-                {players.length ? choices(toPlayerId, setToPlayerId, fromPlayerId) : null}
+                <View onLayout={(event) => rememberSection('pass-from', event.nativeEvent.layout.y)}>
+                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
+                  {players.length ? choices(fromPlayerId, setFromPlayerId, toPlayerId) : (
+                    <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                  )}
+                </View>
+                <View onLayout={(event) => rememberSection('pass-to', event.nativeEvent.layout.y)}>
+                  <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>To player</Text>
+                  {players.length ? choices(toPlayerId, setToPlayerId, fromPlayerId) : null}
+                </View>
               </>
             ) : (
               <>
                 {actionType === 'foul' ? (
                   <>
                     <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
-                    <View style={styles.foulCategoryList}>
+                    <View style={styles.foulCategoryList} onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
                       {FOUL_CATEGORY_OPTIONS.map((category) => {
                         const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
                         const selectedInfraction = options.find((option) => option.id === infractionType);
@@ -546,143 +625,176 @@ export function MatchActionModal({
                     </View>
                     {infractionType === 'other' ? (
                       <>
-                        <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Description (required)</Text>
-                        <TextInput
-                          value={notes}
-                          onChangeText={setNotes}
-                          placeholder="What happened?"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={240}
-                          style={[styles.notesInput, { minHeight: 56, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                        />
+                        <View onLayout={(event) => rememberSection('other-description', event.nativeEvent.layout.y)}>
+                          <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Description (required)</Text>
+                          <TextInput
+                            value={otherDescription}
+                            onChangeText={setOtherDescription}
+                            placeholder="What happened?"
+                            placeholderTextColor={colors.mutedForeground}
+                            maxLength={240}
+                            style={[styles.notesInput, { minHeight: 56, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                          />
+                        </View>
                       </>
                     ) : null}
                   </>
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
                   <>
-                    {renderChoiceMenu(
-                      'foul-card',
-                      'Card',
-                      card ?? 'none',
-                      [
-                        { id: 'none', label: 'No card' },
-                        { id: 'yellow', label: 'Yellow' },
-                        { id: 'red', label: 'Red' },
-                      ],
-                      (value) => setCard(value === 'none' ? null : value as CardType),
-                      true,
-                    )}
+                    <View onLayout={(event) => rememberSection('foul-card', event.nativeEvent.layout.y)}>
+                      {renderChoiceMenu(
+                        'foul-card',
+                        'Card',
+                        card ?? 'none',
+                        [
+                          { id: 'none', label: 'No card' },
+                          { id: 'yellow', label: 'Yellow' },
+                          { id: 'red', label: 'Red' },
+                        ],
+                        (value) => setCard(value === 'none' ? null : value as CardType),
+                        true,
+                      )}
+                    </View>
                     {opponentPlayers.length ? (
-                      renderChoiceMenu(
-                        'fouled-player',
-                        'Who was fouled?',
-                        fouledPlayerName,
-                        opponentPlayers.map((name) => ({ id: name, label: name })),
-                        setFouledPlayerName,
-                      )
+                      <View onLayout={(event) => rememberSection('fouled-player', event.nativeEvent.layout.y)}>
+                        {renderChoiceMenu(
+                          'fouled-player',
+                          'Who was fouled?',
+                          fouledPlayerName,
+                          opponentPlayers.map((name) => ({ id: name, label: name })),
+                          setFouledPlayerName,
+                        )}
+                      </View>
                     ) : <Text style={[styles.hint, { color: colors.mutedForeground }]}>Opponent roster not entered.</Text>}
-                    {renderChoiceMenu(
-                      'restart-awarded',
-                      'Restart awarded',
-                      restartType,
-                      RESTART_OPTIONS,
-                      (value) => setRestartType(value as RestartType),
-                    )}
+                    <View onLayout={(event) => rememberSection('restart-awarded', event.nativeEvent.layout.y)}>
+                      {renderChoiceMenu(
+                        'restart-awarded',
+                        'Restart awarded',
+                        restartType,
+                        RESTART_OPTIONS,
+                        (value) => setRestartType(value as RestartType),
+                      )}
+                    </View>
                     {opponentPlayers.length ? (
-                      renderChoiceMenu(
-                        'restart-taker',
-                        'Who will take it?',
-                        restartTakerName,
-                        opponentPlayers.map((name) => ({ id: name, label: name })),
-                        (name) => { setRestartTakerName(name); setRestartTakerNumber(''); },
-                      )
+                      <View onLayout={(event) => rememberSection('restart-taker', event.nativeEvent.layout.y)}>
+                        {renderChoiceMenu(
+                          'restart-taker',
+                          'Who will take it?',
+                          restartTakerName,
+                          opponentPlayers.map((name) => ({ id: name, label: name })),
+                          (name) => { setRestartTakerName(name); setRestartTakerNumber(''); },
+                        )}
+                      </View>
                     ) : (
-                      <TextInput
-                        value={restartTakerNumber}
-                        onChangeText={setRestartTakerNumber}
-                        keyboardType="number-pad"
-                        placeholder="Player number (optional)"
-                        placeholderTextColor={colors.mutedForeground}
-                        style={[styles.notesInput, { minHeight: 44, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                      />
+                      <View onLayout={(event) => rememberSection('restart-taker-number', event.nativeEvent.layout.y)}>
+                        <TextInput
+                          value={restartTakerNumber}
+                          onChangeText={setRestartTakerNumber}
+                          keyboardType="number-pad"
+                          placeholder="Player number (optional)"
+                          placeholderTextColor={colors.mutedForeground}
+                          style={[styles.notesInput, { minHeight: 44, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                        />
+                      </View>
                     )}
                   </>
                 ) : null}
                 {actionType === 'shot' ? (
-                  renderChoiceMenu(
-                    'shot-target',
-                    'Was it on goal?',
-                    shotOnTarget === null ? null : shotOnTarget ? 'on' : 'off',
-                    [
-                      { id: 'on', label: 'On goal' },
-                      { id: 'off', label: 'Off target' },
-                    ],
-                    (value) => setShotOnTarget(value === 'on'),
-                    true,
-                  )
-                ) : null}
-                {actionType === 'good-save' ? (
-                  <View style={styles.saveTags}>
-                    {[
-                      { value: spectacular, set: setSpectacular, label: 'Spectacular' },
-                      { value: diving, set: setDiving, label: 'Diving' },
-                    ].map((tag) => {
-                      const palette = submenuChoicePalette(colors, tag.value);
-                      return (
-                        <Pressable
-                          key={tag.label}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: tag.value }}
-                          onPress={() => tag.set(!tag.value)}
-                          style={[styles.playerOption, {
-                            backgroundColor: palette.backgroundColor,
-                            borderColor: palette.borderColor,
-                          }]}
-                        >
-                          <Text style={[styles.playerOptionText, { color: palette.textColor }]}>{tag.label}</Text>
-                        </Pressable>
-                      );
-                    })}
+                  <View onLayout={(event) => rememberSection('shot-target', event.nativeEvent.layout.y)}>
+                    {renderChoiceMenu(
+                      'shot-target',
+                      'Was it on goal?',
+                      shotOnTarget === null ? null : shotOnTarget ? 'on' : 'off',
+                      [
+                        { id: 'on', label: 'On goal' },
+                        { id: 'off', label: 'Off target' },
+                      ],
+                      (value) => setShotOnTarget(value === 'on'),
+                      true,
+                    )}
                   </View>
                 ) : null}
-                {actionType === 'card' ? (
-                  renderChoiceMenu(
-                    'card-color',
-                    'Card color',
-                    card,
-                    [
-                      { id: 'yellow', label: 'Yellow' },
-                      { id: 'red', label: 'Red' },
-                    ],
-                    (value) => setCard(value as CardType),
-                    true,
-                  )
+                {actionType === 'good-save' ? (
+                  <>
+                    <View onLayout={(event) => rememberSection('save-type', event.nativeEvent.layout.y)}>
+                      {renderChoiceMenu(
+                        'save-type',
+                        'Save technique',
+                        saveType ?? 'none',
+                        [{ id: 'none', label: 'Not specified' }, ...SAVE_TYPE_OPTIONS],
+                        (value) => setSaveType(value === 'none' ? null : value as SaveType),
+                        true,
+                      )}
+                    </View>
+                    <View onLayout={(event) => rememberSection('save-tags', event.nativeEvent.layout.y)}>
+                      <View style={styles.saveTags}>
+                        {[
+                          { value: spectacular, set: setSpectacular, label: 'Spectacular' },
+                          { value: diving, set: setDiving, label: 'Diving' },
+                        ].map((tag) => {
+                          const palette = submenuChoicePalette(colors, tag.value);
+                          return (
+                            <Pressable
+                              key={tag.label}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: tag.value }}
+                              onPress={() => tag.set(!tag.value)}
+                              style={[styles.playerOption, {
+                                backgroundColor: palette.backgroundColor,
+                                borderColor: palette.borderColor,
+                              }]}
+                            >
+                              <Text style={[styles.playerOptionText, { color: palette.textColor }]}>{tag.label}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  </>
                 ) : null}
-                {notesSection}
+                {actionType === 'card' ? (
+                  <View onLayout={(event) => rememberSection('card-color', event.nativeEvent.layout.y)}>
+                    {renderChoiceMenu(
+                      'card-color',
+                      'Card color',
+                      card,
+                      [
+                        { id: 'yellow', label: 'Yellow' },
+                        { id: 'red', label: 'Red' },
+                      ],
+                      (value) => setCard(value as CardType),
+                    )}
+                  </View>
+                ) : null}
                 {actionType === 'foul' && infractionType ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who committed it?</Text>
-                    {players.length ? choices(playerId, setPlayerId) : (
-                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                    )}
+                    <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who committed it?</Text>
+                      {players.length ? choices(playerId, setPlayerId) : (
+                        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                      )}
+                    </View>
                   </>
                 ) : null}
                 {actionType !== 'foul' ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-                      {actionType === 'good-save' ? 'Who made the save?' :
-                        actionType === 'shot' ? 'Who took the shot?' :
-                        actionType === 'card' ? 'Who received the card?' :
-                        actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
-                    </Text>
-                    {players.length ? choices(playerId, setPlayerId) : (
-                      <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                    )}
+                    <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
+                        {actionType === 'good-save' ? 'Who made the save?' :
+                          actionType === 'shot' ? 'Who took the shot?' :
+                          actionType === 'card' ? 'Who received the card?' :
+                          actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
+                      </Text>
+                      {players.length ? choices(playerId, setPlayerId) : (
+                        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                      )}
+                    </View>
                   </>
                 ) : null}
               </>
             )}
+            {formComplete ? notesSection : null}
             {issue ? (
               <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text>
             ) : null}
@@ -706,6 +818,7 @@ const styles = StyleSheet.create({
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   content: { paddingTop: 10, paddingBottom: 8 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
+  notesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   foulCategoryList: { gap: 8 },
   foulCategoryHeader: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   foulCategoryCopy: { flex: 1, gap: 2 },
@@ -728,8 +841,8 @@ const styles = StyleSheet.create({
   playerOption: { width: '31.5%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5, borderRadius: 10, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
-  notesSection: { marginTop: 10, marginBottom: 2 },
-  notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
+  notesSection: { marginTop: 8, marginBottom: 2 },
+  notesToggle: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2, paddingHorizontal: 2 },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

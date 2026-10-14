@@ -15,6 +15,7 @@ import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from '@/components/KitColors';
 import { EventChoiceMenu } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
+import { EventSelectionSummary } from '@/components/EventSelectionSummary';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -292,50 +293,28 @@ export function GoalEntryModal({
           >
             <EventProgress title="Goal entry" steps={['Scorer', 'Assist', 'Details']} activeIndex={currentStep} />
 
-            <View style={[styles.selectedPlayersCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectionStage === 'scorer' }}
-                accessibilityLabel={`${selectedScorer ? 'Change' : 'Choose'} goal scorer`}
-                onPress={() => { setSelectionStage('scorer'); setIssue(null); }}
-                style={styles.selectedPlayerRow}
-                testID="goal-change-scorer"
-              >
-                <View style={[styles.selectionIndex, { backgroundColor: scorerId ? colors.primary : colors.card, borderColor: scorerId ? colors.primary : colors.border }]}>
-                  {scorerId ? <Feather name="check" size={12} color={colors.primaryForeground} /> : <Text style={[styles.selectionIndexText, { color: colors.mutedForeground }]}>1</Text>}
-                </View>
-                <View style={styles.selectedPlayerCopy}>
-                  <Text style={[styles.selectedPlayerLabel, { color: colors.mutedForeground }]}>SCORER</Text>
-                  <Text numberOfLines={1} style={[styles.selectedPlayerName, { color: colors.foreground }]}>
-                    {selectedScorer ? playerLabel(selectedScorer) : 'Choose player'}
-                  </Text>
-                </View>
-                <Text style={[styles.changeText, { color: colors.primary }]}>{selectedScorer ? 'Change' : 'Select'}</Text>
-              </Pressable>
-              <View style={[styles.selectedPlayerDivider, { backgroundColor: colors.border }]} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectionStage === 'assist', disabled: !scorerId }}
-                accessibilityLabel={`${selectedAssister ? 'Change' : 'Choose'} assist`}
-                disabled={!scorerId}
-                onPress={() => { setSelectionStage('assist'); setIssue(null); }}
-                style={[styles.selectedPlayerRow, !scorerId ? styles.disabledRow : null]}
-                testID="goal-change-assist"
-              >
-                <View style={[styles.selectionIndex, { backgroundColor: assisterId ? colors.primary : colors.card, borderColor: assisterId ? colors.primary : colors.border }]}>
-                  {assisterId ? <Feather name="check" size={12} color={colors.primaryForeground} /> : <Text style={[styles.selectionIndexText, { color: colors.mutedForeground }]}>2</Text>}
-                </View>
-                <View style={styles.selectedPlayerCopy}>
-                  <Text style={[styles.selectedPlayerLabel, { color: colors.mutedForeground }]}>ASSIST · OPTIONAL</Text>
-                  <Text numberOfLines={1} style={[styles.selectedPlayerName, { color: colors.foreground }]}>
-                    {selectedAssister
-                      ? playerLabel(selectedAssister)
-                      : selectionStage === 'details' ? 'No assist' : 'Choose a player or skip'}
-                  </Text>
-                </View>
-                {scorerId ? <Text style={[styles.changeText, { color: colors.primary }]}>{selectionStage === 'details' ? 'Change' : 'Select'}</Text> : null}
-              </Pressable>
-            </View>
+            <EventSelectionSummary rows={[
+              {
+                id: 'scorer',
+                label: 'Scorer',
+                value: selectedScorer ? playerLabel(selectedScorer) : 'Choose player',
+                complete: !!selectedScorer,
+                onChange: () => { setSelectionStage('scorer'); setIssue(null); },
+                testID: 'goal-change-scorer',
+              },
+              {
+                id: 'assist',
+                label: 'Assist',
+                value: selectedAssister
+                  ? playerLabel(selectedAssister)
+                  : selectionStage === 'details' ? 'No assist' : 'Choose a player or skip',
+                complete: selectionStage === 'details',
+                optional: true,
+                disabled: !scorerId,
+                onChange: scorerId ? () => { setSelectionStage('assist'); setIssue(null); } : undefined,
+                testID: 'goal-change-assist',
+              },
+            ]} />
 
             {players.length > 0 && selectionStage !== 'details' ? (
               <View style={styles.playerPickerSection}>
@@ -458,7 +437,7 @@ export function GoalEntryModal({
                     style={styles.notesToggle}
                     testID="goal-notes-toggle"
                   >
-                    <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Notes (optional)</Text>
+                    <Text style={[styles.notesLabel, { color: colors.mutedForeground }]}>Add a note · optional</Text>
                     <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                   </Pressable>
                   {notesExpanded ? (
@@ -519,16 +498,6 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingTop: 10, paddingBottom: 8 },
   eventDetails: { marginTop: 8 },
-  selectedPlayersCard: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, marginBottom: 8 },
-  selectedPlayerRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  selectionIndex: { width: 23, height: 23, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  selectionIndexText: { fontSize: 11, fontWeight: TEXT_WEIGHT.bold },
-  selectedPlayerCopy: { flex: 1, minWidth: 0, gap: 1 },
-  selectedPlayerLabel: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
-  selectedPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  changeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  disabledRow: { opacity: 0.5 },
-  selectedPlayerDivider: { height: StyleSheet.hairlineWidth, marginLeft: 31 },
   playerPickerSection: { marginTop: 2, marginBottom: 6 },
   pickerHeading: { marginBottom: 5 },
   playerPickerTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -549,8 +518,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
-  notesSection: { marginTop: 10, marginBottom: 2 },
-  notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
+  notesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  notesSection: { marginTop: 8, marginBottom: 2 },
+  notesToggle: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2, paddingHorizontal: 2 },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

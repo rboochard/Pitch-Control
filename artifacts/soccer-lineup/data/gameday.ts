@@ -35,6 +35,15 @@ export const MATCH_ACTION_OPTIONS = [
   { id: 'card', label: 'Card' },
 ] as const;
 
+export const SAVE_TYPE_OPTIONS = [
+  { id: 'block', label: 'Block' },
+  { id: 'catch', label: 'Catch' },
+  { id: 'parry', label: 'Parry' },
+  { id: 'punch', label: 'Punch' },
+  { id: 'smother', label: 'Smother' },
+] as const;
+export type SaveType = (typeof SAVE_TYPE_OPTIONS)[number]['id'];
+
 export const FOUL_INFRACTION_OPTIONS = [
   { id: 'kick', label: 'Kick / attempted kick', group: 'Foul', description: 'Kicking or swinging a foot at an opponent.', category: 'physical' },
   { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.', category: 'physical' },
@@ -121,6 +130,7 @@ export interface OpponentMatchEvent {
   playerName: string | null;
   infractionType: FoulInfractionType | null;
   card: CardType | null;
+  saveType: SaveType | null;
   fouledPlayerName: string | null;
   restartType: RestartType | null;
   restartTakerName: string | null;
@@ -152,6 +162,7 @@ export interface MatchAction {
   onTarget: boolean | null;
   infractionType: FoulInfractionType | null;
   card: CardType | null;
+  saveType: SaveType | null;
   fouledPlayerName: string | null;
   restartType: RestartType | null;
   restartTakerName: string | null;
@@ -167,7 +178,7 @@ export type NewMatchAction =
   | { type: 'shot'; playerId: string; onTarget?: boolean | null; notes?: string }
   | { type: 'foul'; playerId: string; infractionType: FoulInfractionType; card: CardType | null; fouledPlayerName?: string | null; restartType?: RestartType | null; restartTakerName?: string | null; restartTakerNumber?: string; notes?: string }
   | { type: 'good-tackle' | 'interception'; playerId: string; notes?: string }
-  | { type: 'good-save'; playerId: string; spectacular: boolean; diving: boolean; notes?: string }
+  | { type: 'good-save'; playerId: string; saveType?: SaveType | null; spectacular: boolean; diving: boolean; notes?: string }
   | { type: 'card'; playerId: string; card: CardType | null; notes?: string };
 
 export interface GameDayMatch {
@@ -262,6 +273,7 @@ const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
 const validAssistTypes = new Set<string>(ASSIST_TYPE_OPTIONS.map(({ id }) => id));
 const validActionTypes = new Set<string>([...MATCH_ACTION_OPTIONS.map(({ id }) => id), 'yellow-card', 'red-card']);
 const validInfractionTypes = new Set<string>(FOUL_INFRACTION_OPTIONS.map(({ id }) => id));
+const validSaveTypes = new Set<string>(SAVE_TYPE_OPTIONS.map(({ id }) => id));
 const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
 
 function cleanText(value: unknown, limit: number): string {
@@ -499,6 +511,9 @@ function normalizeAction(value: unknown): MatchAction | null {
     card: legacyCard
       ? rawType === 'yellow-card' ? 'yellow' : 'red'
       : action.card === 'yellow' || action.card === 'red' ? action.card : null,
+    saveType: typeof action.saveType === 'string' && validSaveTypes.has(action.saveType)
+      ? action.saveType as SaveType
+      : null,
     fouledPlayerName: cleanText(action.fouledPlayerName, 72) || null,
     restartType: RESTART_OPTIONS.some(({ id }) => id === action.restartType) ? action.restartType as RestartType : null,
     restartTakerName: cleanText(action.restartTakerName, 72) || null,
@@ -593,6 +608,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
           ? event.infractionType
           : null,
         card: event.card === 'yellow' || event.card === 'red' ? event.card : null,
+        saveType: typeof event.saveType === 'string' && validSaveTypes.has(event.saveType)
+          ? event.saveType as SaveType
+          : null,
         fouledPlayerName: cleanText(event.fouledPlayerName, 72) || null,
         restartType: RESTART_OPTIONS.some(({ id }) => id === event.restartType) ? event.restartType : null,
         restartTakerName: cleanText(event.restartTakerName, 72) || null,
