@@ -1,0 +1,249 @@
+.goal-entry-types {
+  --pitch-bg: #111b15;
+  --pitch-fg: #f0f4ed;
+  --pitch-card: #1b2a20;
+  --pitch-secondary: #26372b;
+  --pitch-primary: #81c997;
+  --pitch-primary-fg: #102117;
+  --pitch-muted: #a2b1a5;
+  --pitch-border: #394b3d;
+  color: var(--pitch-fg);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.goal-entry-types * {
+  box-sizing: border-box;
+}
+
+.goal-entry-types .current-screen {
+  min-height: 100vh;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #090f0b;
+}
+
+.goal-entry-types .current-sheet {
+  width: 100%;
+  min-height: 730px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--pitch-border);
+  border-radius: 23px;
+  background: var(--pitch-bg);
+}
+
+.goal-entry-types button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.goal-entry-types .current-header,
+.goal-entry-types .header-actions,
+.goal-entry-types .stepper,
+.goal-entry-types .step,
+.goal-entry-types .selected-row,
+.goal-entry-types .notes-row {
+  display: flex;
+  align-items: center;
+}
+
+.goal-entry-types .current-header {
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.goal-entry-types .eyebrow {
+  color: var(--pitch-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.25px;
+}
+
+.goal-entry-types h1 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 750;
+}
+
+.goal-entry-types .header-actions {
+  gap: 4px;
+}
+
+.goal-entry-types .add-button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--pitch-primary);
+  color: var(--pitch-primary-fg);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.goal-entry-types .icon-button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--pitch-fg);
+}
+
+.goal-entry-types .stepper {
+  margin: 16px 0 12px;
+  gap: 5px;
+}
+
+.goal-entry-types .step {
+  gap: 4px;
+  color: var(--pitch-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.goal-entry-types .step b {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--pitch-border);
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+.goal-entry-types .step.done b,
+.goal-entry-types .step.active b {
+  border-color: var(--pitch-primary);
+  background: var(--pitch-primary);
+  color: var(--pitch-primary-fg);
+}
+
+.goal-entry-types .step.active {
+  color: var(--pitch-fg);
+}
+
+.goal-entry-types .stepper i {
+  flex: 1;
+  height: 1px;
+  background: var(--pitch-border);
+}
+
+.goal-entry-types .selected-card {
+  margin-bottom: 12px;
+  padding: 0 9px;
+  border: 1px solid var(--pitch-border);
+  border-radius: 12px;
+  background: var(--pitch-secondary);
+}
+
+.goal-entry-types .selected-row {
+  min-height: 46px;
+  gap: 8px;
+}
+
+.goal-entry-types .selected-index {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pitch-primary);
+  color: var(--pitch-primary-fg);
+}
+
+.goal-entry-types .selected-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.goal-entry-types .selected-copy small {
+  color: var(--pitch-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+.goal-entry-types .selected-copy strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.goal-entry-types .text-action {
+  border: 0;
+  background: transparent;
+  color: var(--pitch-primary);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.goal-entry-types .row-divider {
+  height: 1px;
+  margin-left: 31px;
+  background: var(--pitch-border);
+}
+
+.goal-entry-types .type-section {
+  margin: 0 0 12px;
+}
+
+.goal-entry-types .type-section h2 {
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.goal-entry-types .type-section h2 span {
+  color: var(--pitch-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.goal-entry-types .type-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.goal-entry-types .type-chip {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--pitch-border);
+  border-radius: 12px;
+  background: var(--pitch-card);
+  color: var(--pitch-fg);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.goal-entry-types .type-chip.chosen {
+  border-color: var(--pitch-primary);
+  background: var(--pitch-secondary);
+  color: var(--pitch-primary);
+}
+
+.goal-entry-types .notes-row {
+  width: 100%;
+  min-height: 38px;
+  justify-content: space-between;
+  padding: 0 2px;
+  border: 0;
+  border-top: 1px solid var(--pitch-border);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.goal-entry-types .helper {
+  margin: 5px 0 0;
+  color: var(--pitch-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
