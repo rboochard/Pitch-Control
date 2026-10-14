@@ -103,6 +103,7 @@ export function MatchActionModal({
   const [card, setCard] = useState<CardType | null>(null);
   const [cardRecipientType, setCardRecipientType] = useState<CardRecipientType | null>(null);
   const [expandedCardRecipient, setExpandedCardRecipient] = useState<'coach' | null>(null);
+  const [expandedCardMenus, setExpandedCardMenus] = useState<Set<string>>(new Set());
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
   const [restartTakerName, setRestartTakerName] = useState<string | null>(null);
@@ -125,8 +126,18 @@ export function MatchActionModal({
       : actionType === 'foul' ? 'physical'
         : actionType === 'good-save' ? 'save-type'
           : actionType === 'good-tackle' ? 'tackle-type' : null;
-  const toggleChoiceMenu = (id: string) =>
+  const toggleChoiceMenu = (id: string) => {
+    if (actionType === 'card' && (id === 'card-color' || id === 'card-recipient')) {
+      setExpandedCardMenus((current) => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      return;
+    }
     setExpandedFoulCategory((current) => current === id ? null : id);
+  };
   const rememberSection = (id: string, y: number) => { sectionYs.current[id] = y; };
   const changeSelection = (id: string, menuId?: string) => {
     if (menuId) setExpandedFoulCategory(menuId);
@@ -149,7 +160,7 @@ export function MatchActionModal({
       label={label}
       value={value}
       options={options}
-      expanded={expandedFoulCategory === id}
+      expanded={expandedFoulCategory === id || expandedCardMenus.has(id)}
       onToggle={toggleChoiceMenu}
       onSelect={(optionId) => {
         onSelect(optionId);
@@ -191,6 +202,7 @@ export function MatchActionModal({
       setCard(null);
       setCardRecipientType(actionType === 'card' ? 'player' : null);
       setExpandedCardRecipient(null);
+      setExpandedCardMenus(actionType === 'card' ? new Set(['card-color', 'card-recipient']) : new Set());
       setFouledPlayerName(null);
       setRestartType(null);
       setRestartTakerName(null);

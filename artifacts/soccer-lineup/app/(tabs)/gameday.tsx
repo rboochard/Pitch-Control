@@ -179,6 +179,7 @@ export default function GameDayScreen() {
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [opponentCardRecipientType, setOpponentCardRecipientType] = useState<CardRecipientType | null>(null);
   const [expandedOpponentCardRecipient, setExpandedOpponentCardRecipient] = useState<'coach' | null>(null);
+  const [expandedOpponentCardMenus, setExpandedOpponentCardMenus] = useState<Set<string>>(new Set());
   const [opponentSaveType, setOpponentSaveType] = useState<SaveType | null>(null);
   const [opponentSaveStances, setOpponentSaveStances] = useState<SaveStance[]>([]);
   const [opponentTackleType, setOpponentTackleType] = useState<TackleType | null>(null);
@@ -219,8 +220,18 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
-  const toggleOpponentMenu = (id: string) =>
+  const toggleOpponentMenu = (id: string) => {
+    if (pendingSharedAction?.type === 'card' && (id === 'card-color' || id === 'card-recipient')) {
+      setExpandedOpponentCardMenus((current) => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      return;
+    }
     setOpenOpponentMenu((current) => current === id ? null : id);
+  };
   const renderOpponentChoiceMenu = (
     id: string,
     label: string,
@@ -235,7 +246,7 @@ export default function GameDayScreen() {
       label={label}
       value={value}
       options={options}
-      expanded={openOpponentMenu === id}
+      expanded={openOpponentMenu === id || expandedOpponentCardMenus.has(id)}
       onToggle={toggleOpponentMenu}
       onSelect={(optionId) => {
         onSelect(optionId);
@@ -285,6 +296,7 @@ export default function GameDayScreen() {
     setOpponentCard(null);
     setOpponentCardRecipientType(type === 'card' ? 'player' : null);
     setExpandedOpponentCardRecipient(null);
+    setExpandedOpponentCardMenus(type === 'card' ? new Set(['card-color', 'card-recipient']) : new Set());
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
@@ -327,6 +339,7 @@ export default function GameDayScreen() {
     setOpponentCard(null);
     setOpponentCardRecipientType(null);
     setExpandedOpponentCardRecipient(null);
+    setExpandedOpponentCardMenus(pendingSharedAction.type === 'card' ? new Set(['card-color', 'card-recipient']) : new Set());
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
