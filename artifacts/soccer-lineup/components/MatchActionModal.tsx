@@ -107,6 +107,7 @@ export function MatchActionModal({
   const [otherDescription, setOtherDescription] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [benchExpanded, setBenchExpanded] = useState(false);
+  const [expandedPassPicker, setExpandedPassPicker] = useState<'from' | 'to' | null>(null);
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
   const scrollRef = useRef<ScrollView>(null);
@@ -193,6 +194,7 @@ export function MatchActionModal({
       setOtherDescription('');
       setNotesExpanded(false);
       setBenchExpanded(false);
+      setExpandedPassPicker(actionType === 'good-pass' ? 'from' : null);
       setIssue(null);
     }
   }, [visible, actionType, initialPlayerId]);
@@ -542,10 +544,14 @@ export function MatchActionModal({
   const selectedSaveStanceLabel = SAVE_STANCE_OPTIONS.find(({ id }) => id === saveStances[0])?.label;
   const selectedTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === tackleType)?.label;
   const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
+  const openPassPicker = (side: 'from' | 'to') => {
+    setExpandedPassPicker(side);
+    changeSelection(side === 'from' ? 'pass-from' : 'pass-to');
+  };
   const summaryRows: EventSelectionSummaryRow[] = actionType === 'good-pass'
     ? [
-        { id: 'from', label: 'From', value: playerDisplayName(fromPlayerId) || 'Choose passer', complete: !!fromPlayerId, onChange: change('pass-from'), testID: 'event-change-from' },
-        { id: 'to', label: 'To', value: playerDisplayName(toPlayerId) || 'Choose receiver', complete: !!toPlayerId, onChange: change('pass-to'), testID: 'event-change-to' },
+        { id: 'from', label: 'From', value: playerDisplayName(fromPlayerId) || 'Choose passer', complete: !!fromPlayerId, onChange: () => openPassPicker('from'), testID: 'event-change-from' },
+        { id: 'to', label: 'To', value: playerDisplayName(toPlayerId) || 'Choose receiver', complete: !!toPlayerId, onChange: () => openPassPicker('to'), testID: 'event-change-to' },
       ]
     : actionType === 'foul'
       ? [
@@ -633,14 +639,28 @@ export function MatchActionModal({
             {actionType === 'good-pass' ? (
               <>
                 <View onLayout={(event) => rememberSection('pass-from', event.nativeEvent.layout.y)}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
-                  {players.length ? choices(fromPlayerId, setFromPlayerId, toPlayerId) : (
-                    <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                  )}
+                  {expandedPassPicker === 'from' ? (
+                    <>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
+                      {players.length ? choices(fromPlayerId, (id) => {
+                        setFromPlayerId(id);
+                        setExpandedPassPicker('to');
+                      }, toPlayerId) : (
+                        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+                      )}
+                    </>
+                  ) : null}
                 </View>
                 <View onLayout={(event) => rememberSection('pass-to', event.nativeEvent.layout.y)}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>To player</Text>
-                  {players.length ? choices(toPlayerId, setToPlayerId, fromPlayerId) : null}
+                  {expandedPassPicker === 'to' ? (
+                    <>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>To player</Text>
+                      {players.length ? choices(toPlayerId, (id) => {
+                        setToPlayerId(id);
+                        setExpandedPassPicker(null);
+                      }, fromPlayerId) : null}
+                    </>
+                  ) : null}
                 </View>
               </>
             ) : (
