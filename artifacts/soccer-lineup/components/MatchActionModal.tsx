@@ -34,13 +34,16 @@ import { OutlinedText } from '@/components/OutlinedText';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
-import { BenchStaffChoices } from '@/components/BenchStaffChoices';
+import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { usePitchColors } from '@/hooks/usePitchColors';
 
 type PlayerSort = 'name-asc' | 'name-desc' | 'number' | 'position';
-const PLAYER_RECIPIENT_OPTION: EventChoiceOption[] = [{ id: 'player', label: 'Player' }];
+const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
+  { id: 'player', label: 'Player' },
+  { id: 'coach', label: 'Coach' },
+];
 
 interface MatchActionModalProps {
   visible: boolean;
@@ -99,6 +102,7 @@ export function MatchActionModal({
   const [expandedFoulCategory, setExpandedFoulCategory] = useState<string | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
   const [cardRecipientType, setCardRecipientType] = useState<CardRecipientType | null>(null);
+  const [expandedCardRecipient, setExpandedCardRecipient] = useState<'coach' | null>(null);
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
   const [restartTakerName, setRestartTakerName] = useState<string | null>(null);
@@ -186,6 +190,7 @@ export function MatchActionModal({
       setInfractionType(null);
       setCard(null);
       setCardRecipientType(actionType === 'card' ? 'player' : null);
+      setExpandedCardRecipient(null);
       setFouledPlayerName(null);
       setRestartType(null);
       setRestartTakerName(null);
@@ -547,18 +552,28 @@ export function MatchActionModal({
   const selectedSaveStanceLabel = SAVE_STANCE_OPTIONS.find(({ id }) => id === saveStances[0])?.label;
   const selectedTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === tackleType)?.label;
   const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
-  const showStaffBenchChoices =
-    (actionType === 'card' && (expandedFoulCategory === 'card-recipient' || cardRecipientType !== 'player')) ||
+  const showCoachRecipientChoices =
+    (actionType === 'card' && (expandedCardRecipient === 'coach' || cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach')) ||
     (actionType === 'foul' && !!card &&
-      (expandedFoulCategory === 'foul-card-recipient' || cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach'));
+      (expandedCardRecipient === 'coach' || cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach'));
+  const chooseCardRecipientOption = (value: string) => {
+    if (value === 'player') {
+      setCardRecipientType('player');
+      setExpandedCardRecipient(null);
+      return;
+    }
+    setCardRecipientType((current) => current === 'player' ? null : current);
+    setExpandedCardRecipient('coach');
+  };
   const chooseStaffRecipient = (recipientType: 'coach' | 'assistant-coach') => {
     setCardRecipientType(recipientType);
+    setExpandedCardRecipient('coach');
     if (actionType === 'card') setPlayerId(null);
     setExpandedFoulCategory(null);
     setIssue(null);
   };
-  const staffBenchChoices = showStaffBenchChoices ? (
-    <BenchStaffChoices selected={cardRecipientType} onSelect={chooseStaffRecipient} />
+  const coachRecipientChoices = showCoachRecipientChoices ? (
+    <CoachRecipientChoices selected={cardRecipientType} onSelect={chooseStaffRecipient} />
   ) : null;
   const openPassPicker = (side: 'from' | 'to') => {
     setExpandedPassPicker(side);
@@ -764,13 +779,14 @@ export function MatchActionModal({
                         {renderChoiceMenu(
                           'foul-card-recipient',
                           'Card recipient',
-                          cardRecipientType === 'player' ? 'player' : null,
-                          PLAYER_RECIPIENT_OPTION,
-                          () => setCardRecipientType('player'),
+                          cardRecipientType === 'player' ? 'player' :
+                            cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach' ? 'coach' : null,
+                          CARD_RECIPIENT_MENU_OPTIONS,
+                          chooseCardRecipientOption,
                           false,
-                          selectedCardRecipientLabel ?? 'Choose recipient',
+                          selectedCardRecipientLabel ?? (expandedCardRecipient === 'coach' ? 'Choose a coach' : 'Choose recipient'),
                         )}
-                        {staffBenchChoices}
+                        {coachRecipientChoices}
                       </View>
                     ) : null}
                     {opponentPlayers.length ? (
@@ -892,15 +908,14 @@ export function MatchActionModal({
                     {renderChoiceMenu(
                       'card-recipient',
                       'Card recipient',
-                      cardRecipientType === 'player' ? 'player' : null,
-                      PLAYER_RECIPIENT_OPTION,
-                      (value) => {
-                        setCardRecipientType(value as CardRecipientType);
-                      },
+                      cardRecipientType === 'player' ? 'player' :
+                        cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach' ? 'coach' : null,
+                      CARD_RECIPIENT_MENU_OPTIONS,
+                      chooseCardRecipientOption,
                       false,
-                      selectedCardRecipientLabel ?? 'Choose recipient',
+                      selectedCardRecipientLabel ?? (expandedCardRecipient === 'coach' ? 'Choose a coach' : 'Choose recipient'),
                     )}
-                    {staffBenchChoices}
+                    {coachRecipientChoices}
                   </View>
                 ) : null}
                 {actionType === 'foul' && infractionType ? (

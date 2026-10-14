@@ -7,7 +7,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { GoalEntryModal } from '@/components/GoalEntryModal';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { MatchActionModal } from '@/components/MatchActionModal';
-import { BenchStaffChoices } from '@/components/BenchStaffChoices';
+import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
@@ -61,7 +61,10 @@ import { getRestartRule } from '@/data/restartRules';
 import { useSquad } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 
-const PLAYER_RECIPIENT_OPTION: EventChoiceOption[] = [{ id: 'player', label: 'Player' }];
+const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
+  { id: 'player', label: 'Player' },
+  { id: 'coach', label: 'Coach' },
+];
 
 function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
   const opponent = match.opponentName.trim() || 'Opponent TBD';
@@ -175,6 +178,7 @@ export default function GameDayScreen() {
   const [opponentInfractionNotes, setOpponentInfractionNotes] = useState('');
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [opponentCardRecipientType, setOpponentCardRecipientType] = useState<CardRecipientType | null>(null);
+  const [expandedOpponentCardRecipient, setExpandedOpponentCardRecipient] = useState<'coach' | null>(null);
   const [opponentSaveType, setOpponentSaveType] = useState<SaveType | null>(null);
   const [opponentSaveStances, setOpponentSaveStances] = useState<SaveStance[]>([]);
   const [opponentTackleType, setOpponentTackleType] = useState<TackleType | null>(null);
@@ -280,6 +284,7 @@ export default function GameDayScreen() {
     setOpponentActionPlayer(null);
     setOpponentCard(null);
     setOpponentCardRecipientType(type === 'card' ? 'player' : null);
+    setExpandedOpponentCardRecipient(null);
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
@@ -321,6 +326,7 @@ export default function GameDayScreen() {
     setOpponentInfractionNotes('');
     setOpponentCard(null);
     setOpponentCardRecipientType(null);
+    setExpandedOpponentCardRecipient(null);
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
@@ -427,13 +433,23 @@ export default function GameDayScreen() {
   const summaryRestartLabel = RESTART_OPTIONS.find(({ id }) => id === foulRestartType)?.label;
   const summarySaveTypeLabel = SAVE_TYPE_OPTIONS.find(({ id }) => id === opponentSaveType)?.label;
   const summaryCardRecipientLabel = CARD_RECIPIENT_OPTIONS.find(({ id }) => id === opponentCardRecipientType)?.label;
-  const showOpponentStaffBenchChoices =
+  const showOpponentCoachChoices =
     (pendingSharedAction?.type === 'card' &&
-      (openOpponentMenu === 'card-recipient' || opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach')) ||
+      (expandedOpponentCardRecipient === 'coach' || opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach')) ||
     (pendingSharedAction?.type === 'foul' && !!opponentCard &&
-      (openOpponentMenu === 'foul-card-recipient' || opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach'));
+      (expandedOpponentCardRecipient === 'coach' || opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach'));
+  const chooseOpponentCardRecipientOption = (value: string) => {
+    if (value === 'player') {
+      setOpponentCardRecipientType('player');
+      setExpandedOpponentCardRecipient(null);
+      return;
+    }
+    setOpponentCardRecipientType((current) => current === 'player' ? null : current);
+    setExpandedOpponentCardRecipient('coach');
+  };
   const chooseOpponentStaffRecipient = (role: 'coach' | 'assistant-coach') => {
     setOpponentCardRecipientType(role);
+    setExpandedOpponentCardRecipient('coach');
     if (pendingSharedAction?.type === 'card') setOpponentActionPlayer(null);
     setOpenOpponentMenu(null);
   };
@@ -1922,17 +1938,18 @@ export default function GameDayScreen() {
                   {renderOpponentChoiceMenu(
                     'card-recipient',
                     'Card recipient',
-                    opponentCardRecipientType === 'player' ? 'player' : null,
-                    PLAYER_RECIPIENT_OPTION,
-                    () => setOpponentCardRecipientType('player'),
+                    opponentCardRecipientType === 'player' ? 'player' :
+                      opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' ? 'coach' : null,
+                    CARD_RECIPIENT_MENU_OPTIONS,
+                    chooseOpponentCardRecipientOption,
                     false,
-                    summaryCardRecipientLabel ?? 'Choose recipient',
+                    summaryCardRecipientLabel ?? (expandedOpponentCardRecipient === 'coach' ? 'Choose a coach' : 'Choose recipient'),
                   )}
-                  {showOpponentStaffBenchChoices ? (
-                    <BenchStaffChoices
+                  {showOpponentCoachChoices ? (
+                    <CoachRecipientChoices
                       selected={opponentCardRecipientType}
                       side="opponent"
-                      testIDPrefix="opponent-event-card-staff"
+                      testIDPrefix="opponent-event-card-coach"
                       onSelect={chooseOpponentStaffRecipient}
                     />
                   ) : null}
@@ -2017,17 +2034,18 @@ export default function GameDayScreen() {
                       {renderOpponentChoiceMenu(
                         'foul-card-recipient',
                         'Card recipient',
-                        opponentCardRecipientType === 'player' ? 'player' : null,
-                        PLAYER_RECIPIENT_OPTION,
-                        () => setOpponentCardRecipientType('player'),
+                        opponentCardRecipientType === 'player' ? 'player' :
+                          opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach' ? 'coach' : null,
+                        CARD_RECIPIENT_MENU_OPTIONS,
+                        chooseOpponentCardRecipientOption,
                         false,
-                        summaryCardRecipientLabel ?? 'Choose recipient',
+                        summaryCardRecipientLabel ?? (expandedOpponentCardRecipient === 'coach' ? 'Choose a coach' : 'Choose recipient'),
                       )}
-                      {showOpponentStaffBenchChoices ? (
-                        <BenchStaffChoices
+                      {showOpponentCoachChoices ? (
+                        <CoachRecipientChoices
                           selected={opponentCardRecipientType}
                           side="opponent"
-                          testIDPrefix="opponent-foul-card-staff"
+                          testIDPrefix="opponent-foul-card-coach"
                           onSelect={chooseOpponentStaffRecipient}
                         />
                       ) : null}

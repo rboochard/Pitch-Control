@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { AppPressable, AppText as Text } from '@/components/AppControls';
 import { OutlinedText } from '@/components/OutlinedText';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
@@ -9,7 +9,7 @@ import type { CardRecipientType } from '@/data/gameday';
 import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 
-interface BenchStaffChoicesProps {
+interface CoachRecipientChoicesProps {
   selected: CardRecipientType | null;
   onSelect: (role: 'coach' | 'assistant-coach') => void;
   testIDPrefix?: string;
@@ -25,12 +25,12 @@ function darkenHex(color: string, factor: number): string {
   ).join('')}`;
 }
 
-export function BenchStaffChoices({
+export function CoachRecipientChoices({
   selected,
   onSelect,
-  testIDPrefix = 'event-card-staff',
+  testIDPrefix = 'event-card-coach',
   side = 'team',
-}: BenchStaffChoicesProps) {
+}: CoachRecipientChoicesProps) {
   const colors = usePitchColors();
   const { kit, lineupDisplay } = useSquad();
   const scale = getInterfaceScaleFactor(useSquadInterfaceScale());
@@ -39,8 +39,8 @@ export function BenchStaffChoices({
     : darkenHex(colors.mutedForeground, 0.9);
 
   return (
-    <View style={[styles.group, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID={`${testIDPrefix}-bench`}>
-      <Text style={[styles.heading, { color: colors.mutedForeground }]}>Bench · staff</Text>
+    <View style={[styles.group, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID={`${testIDPrefix}-section`}>
+      <Text style={[styles.heading, { color: colors.mutedForeground }]}>Coaching staff</Text>
       <View style={styles.options}>
         {([
           { id: 'coach', label: 'Coach', short: 'HC' },
@@ -123,20 +123,27 @@ function CoachMarker({
     <View style={{ width: 46 * scale, height: 40 * scale, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={46 * scale} height={38 * scale} viewBox="0 0 52 40">
         <Path
-          d="M8 25C9 14 17 6 29 6c11 0 18 8 19 19-11-3-24-3-36 1l-5 3c-3 0-4-2-3-4 1-1 2-1 4 0Z"
+          d="M7 23C7 12 15.5 5 26 5s19 7 19 18c-5.4-1.9-12-2.9-19-2.9S12.4 21.1 7 23Z"
           fill={color}
           stroke={selected ? colors.primary : colors.border}
           strokeWidth={1.5}
         />
         <Path
-          d="M11 25c10-4 25-5 36-1M28 7c-2 5-2 11 0 16"
+          d="M7 23c5.6-1.7 12.2-2.6 19-2.6S39.4 21.3 45 23c-2.1 4.7-9.7 7.2-19 7.2S9.1 27.7 7 23Z"
+          fill={color}
+          stroke={selected ? colors.primary : colors.border}
+          strokeWidth={1.5}
+        />
+        <Path
+          d="M26 6v14"
           fill="none"
           stroke={colors.foreground}
-          strokeOpacity={0.32}
+          strokeOpacity={0.38}
           strokeWidth={1}
         />
+        <Circle cx={26} cy={5.5} r={1.4} fill={colors.foreground} fillOpacity={0.7} />
       </Svg>
-      <View style={{ position: 'absolute', top: 13 * scale }}>
+      <View style={{ position: 'absolute', top: 11 * scale }}>
         <OutlinedText style={lettersStyle}>{short}</OutlinedText>
       </View>
     </View>
