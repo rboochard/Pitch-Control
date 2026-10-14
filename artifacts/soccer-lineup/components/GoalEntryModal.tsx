@@ -70,6 +70,7 @@ export function GoalEntryModal({
   const [benchExpanded, setBenchExpanded] = useState(onFieldPlayers.length === 0);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [assistType, setAssistType] = useState<AssistType | null>(null);
+  const [openTypeSelector, setOpenTypeSelector] = useState<'goal' | 'assist' | null>(null);
   const [notes, setNotes] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
@@ -104,6 +105,7 @@ export function GoalEntryModal({
       setBenchExpanded(onFieldPlayers.length === 0);
       setGoalType('open-play');
       setAssistType(null);
+      setOpenTypeSelector(null);
       setNotes('');
       setNotesExpanded(false);
       setIssue(null);
@@ -183,6 +185,104 @@ export function GoalEntryModal({
       return;
     }
     onClose();
+  };
+
+  const renderTypeSelector = (
+    kind: 'goal' | 'assist',
+    label: string,
+    value: string | null,
+    options: readonly { id: string; label: string }[],
+    optional = false,
+  ) => {
+    const expanded = openTypeSelector === kind;
+    const selectedLabel = options.find((option) => option.id === value)?.label ?? 'Choose a type';
+    const testIdPrefix = kind === 'goal' ? 'goal-type' : 'assist-type';
+
+    return (
+      <View style={styles.typeSelectorSection}>
+        <Text style={[styles.typeSelectorTitle, { color: colors.foreground }]}>
+          {label}{optional ? <Text style={{ color: colors.mutedForeground }}> · optional</Text> : null}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${expanded ? 'Close' : 'Change'} ${label.toLowerCase()}`}
+          accessibilityState={{ expanded }}
+          onPress={() => {
+            setOpenTypeSelector((current) => current === kind ? null : kind);
+            setIssue(null);
+          }}
+          style={[
+            styles.typeSelectorRow,
+            {
+              backgroundColor: expanded ? colors.secondary : colors.card,
+              borderColor: expanded ? colors.primary : colors.border,
+              borderBottomLeftRadius: expanded ? 0 : 11,
+              borderBottomRightRadius: expanded ? 0 : 11,
+            },
+          ]}
+          testID={`${testIdPrefix}-toggle`}
+        >
+          <Text
+            numberOfLines={1}
+            style={[styles.typeSelectorValue, { color: value ? colors.primary : colors.mutedForeground }]}
+          >
+            {selectedLabel}
+          </Text>
+          <View style={styles.typeSelectorActions}>
+            <Text style={[styles.typeSelectorActionText, { color: colors.mutedForeground }]}>
+              {expanded ? 'Close' : value ? 'Change' : 'Choose'}
+            </Text>
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+          </View>
+        </Pressable>
+        {expanded ? (
+          <View style={[styles.typeSelectorOptions, { borderColor: colors.primary }]}>
+            {options.map((option) => {
+              const selected = value === option.id;
+              return (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={option.label}
+                  onPress={() => {
+                    if (kind === 'goal') setGoalType(option.id as GoalType);
+                    else setAssistType(option.id as AssistType);
+                    setOpenTypeSelector(null);
+                    setIssue(null);
+                  }}
+                  style={[
+                    styles.typeSelectorOption,
+                    { backgroundColor: selected ? colors.secondary : colors.background },
+                  ]}
+                  testID={`${testIdPrefix}-option-${option.id}`}
+                >
+                  <Text style={[styles.typeSelectorOptionText, { color: selected ? colors.primary : colors.foreground }]}>
+                    {option.label}
+                  </Text>
+                  {selected ? <Feather name="check" size={16} color={colors.primary} /> : null}
+                </Pressable>
+              );
+            })}
+            {kind === 'assist' && value ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear assist type"
+                onPress={() => {
+                  setAssistType(null);
+                  setOpenTypeSelector(null);
+                  setIssue(null);
+                }}
+                style={[styles.typeSelectorClear, { backgroundColor: colors.background }]}
+                testID="assist-type-clear"
+              >
+                <Text style={[styles.typeSelectorClearText, { color: colors.mutedForeground }]}>Clear assist type</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    );
   };
 
   const currentStep = selectionStage === 'scorer' ? 1 : selectionStage === 'assist' ? 2 : 3;
@@ -265,7 +365,7 @@ export function GoalEntryModal({
                 accessibilityRole="button"
                 accessibilityState={{ selected: selectionStage === 'scorer' }}
                 accessibilityLabel={`${selectedScorer ? 'Change' : 'Choose'} goal scorer`}
-                onPress={() => { setSelectionStage('scorer'); setIssue(null); }}
+                onPress={() => { setSelectionStage('scorer'); setOpenTypeSelector(null); setIssue(null); }}
                 style={styles.selectedPlayerRow}
                 testID="goal-change-scorer"
               >
@@ -286,7 +386,7 @@ export function GoalEntryModal({
                 accessibilityState={{ selected: selectionStage === 'assist', disabled: !scorerId }}
                 accessibilityLabel={`${selectedAssister ? 'Change' : 'Choose'} assist`}
                 disabled={!scorerId}
-                onPress={() => { setSelectionStage('assist'); setIssue(null); }}
+                onPress={() => { setSelectionStage('assist'); setOpenTypeSelector(null); setIssue(null); }}
                 style={[styles.selectedPlayerRow, !scorerId ? styles.disabledRow : null]}
                 testID="goal-change-assist"
               >
@@ -414,65 +514,8 @@ export function GoalEntryModal({
 
             {selectionStage === 'details' ? (
               <View style={styles.eventDetails}>
-              {scorerId ? (
-                <View style={styles.goalTypeSection}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 6 }]}>Goal type</Text>
-                  <View style={styles.goalTypes}>
-                    {GOAL_TYPE_OPTIONS.map((option) => {
-                      const selected = goalType === option.id;
-                      return (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => setGoalType(option.id)}
-                          style={[
-                            styles.goalType,
-                            {
-                              backgroundColor: selected ? colors.secondary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text style={[styles.goalTypeText, { color: selected ? colors.primary : colors.foreground }]}>
-                            {option.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-
-              {assisterId ? (
-                <View style={styles.goalTypeSection}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 6 }]}>Assist type · optional</Text>
-                  <View style={styles.goalTypes}>
-                    {ASSIST_TYPE_OPTIONS.map((option) => {
-                      const selected = assistType === option.id;
-                      return (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          onPress={() => setAssistType(option.id)}
-                          style={[
-                            styles.goalType,
-                            {
-                              backgroundColor: selected ? colors.secondary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
-                            },
-                          ]}
-                        >
-                          <Text style={[styles.goalTypeText, { color: selected ? colors.primary : colors.foreground }]}>
-                            {option.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
+                {scorerId ? renderTypeSelector('goal', 'Goal type', goalType, GOAL_TYPE_OPTIONS) : null}
+                {assisterId ? renderTypeSelector('assist', 'Assist type', assistType, ASSIST_TYPE_OPTIONS, true) : null}
 
                 <View style={styles.notesSection}>
                   <Pressable
@@ -539,7 +582,6 @@ const styles = StyleSheet.create({
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
   content: { paddingTop: 10, paddingBottom: 8 },
-  goalTypeSection: { marginBottom: 10 },
   eventDetails: { marginTop: 8 },
   progressRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   progressItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -579,18 +621,43 @@ const styles = StyleSheet.create({
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   notesSection: { marginTop: 10, marginBottom: 2 },
   notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
-  goalTypes: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  goalType: {
-    width: '31.5%',
-    minHeight: 32,
-    justifyContent: 'center',
+  typeSelectorSection: { marginBottom: 12 },
+  typeSelectorTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
+  typeSelectorRow: {
+    minHeight: 45,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 12,
     borderWidth: 1,
+    borderRadius: 11,
   },
-  goalTypeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  typeSelectorValue: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  typeSelectorActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  typeSelectorActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  typeSelectorOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 1,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderBottomLeftRadius: 11,
+    borderBottomRightRadius: 11,
+  },
+  typeSelectorOption: {
+    width: '49%',
+    minHeight: 39,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 7,
+    paddingHorizontal: 10,
+  },
+  typeSelectorOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  typeSelectorClear: { width: '100%', minHeight: 34, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 10 },
+  typeSelectorClearText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });
