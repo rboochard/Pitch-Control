@@ -259,7 +259,7 @@ const INITIAL_DATA: SquadData = {
   dateFormat: 'MDY',
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
-  eventPlayerView: 'list',
+  eventPlayerView: 'formation',
   clubRestartRules: {},
 };
 const SquadContext = createContext<SquadContextValue | null>(null);

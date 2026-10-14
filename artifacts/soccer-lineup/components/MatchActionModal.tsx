@@ -28,7 +28,6 @@ import { useSquad } from '@/store/SquadContext';
 import { usePitchColors } from '@/hooks/usePitchColors';
 
 type PlayerSort = 'name-asc' | 'name-desc' | 'number' | 'position';
-type PlayerView = 'list' | 'formation';
 
 interface MatchActionModalProps {
   visible: boolean;
@@ -97,7 +96,6 @@ export function MatchActionModal({
   const [benchExpanded, setBenchExpanded] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
-  const [playerView, setPlayerView] = useState<PlayerView>(eventPlayerView);
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Event';
   const toggleChoiceMenu = (id: string) =>
     setExpandedFoulCategory((current) => current === id ? null : id);
@@ -129,7 +127,6 @@ export function MatchActionModal({
 
   useEffect(() => {
     if (visible) {
-      setPlayerView(eventPlayerView);
       setExpandedFoulCategory(null);
       setFromPlayerId(null);
       setToPlayerId(null);
@@ -149,7 +146,7 @@ export function MatchActionModal({
       setBenchExpanded(false);
       setIssue(null);
     }
-  }, [visible, actionType, initialPlayerId, eventPlayerView]);
+  }, [visible, actionType, initialPlayerId]);
 
   const playerName = (player: Player) =>
     player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
@@ -193,26 +190,7 @@ export function MatchActionModal({
     const benchPlayers = sortedPlayers.filter((player) => !onFieldIds.has(player.id) && player.id !== excludeId);
     return (
     <View>
-      <View style={styles.pickerToolbar}>
-        {(['list', 'formation'] as const).map((view) => {
-          const selected = playerView === view;
-          const palette = submenuChoicePalette(colors, selected);
-          return (
-            <Pressable
-              key={view}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => setPlayerView(view)}
-              style={[styles.pickerMode, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-            >
-              <Text style={[styles.pickerModeText, { color: palette.textColor }]}>
-                {view === 'list' ? 'List' : 'Formation'}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {playerView === 'list' ? (
+      {eventPlayerView === 'list' ? (
         <>
           <View style={styles.pickerSortRow}>
             {([
@@ -700,9 +678,6 @@ const styles = StyleSheet.create({
   foulCategoryCopy: { flex: 1, gap: 2 },
   foulCategoryTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   foulCategoryDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
-  pickerToolbar: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  pickerMode: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  pickerModeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   pickerSortRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },

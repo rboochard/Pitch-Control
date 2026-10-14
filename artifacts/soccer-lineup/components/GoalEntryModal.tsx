@@ -72,6 +72,7 @@ export function GoalEntryModal({
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [assistType, setAssistType] = useState<AssistType | null>(null);
   const [openTypeSelector, setOpenTypeSelector] = useState<'goal' | 'assist' | null>(null);
+  const [shotNoteExpanded, setShotNoteExpanded] = useState(false);
   const [notes, setNotes] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
@@ -107,6 +108,7 @@ export function GoalEntryModal({
       setGoalType('open-play');
       setAssistType(null);
       setOpenTypeSelector(null);
+      setShotNoteExpanded(false);
       setNotes('');
       setNotesExpanded(false);
       setIssue(null);
@@ -236,10 +238,25 @@ export function GoalEntryModal({
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
-              <Text style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
-              <Text style={[styles.shotStatNote, { color: colors.mutedForeground }]}>
-                Goals count as a shot. Use Shot for attempts that do not score.
-              </Text>
+              <View style={styles.goalTitleRow}>
+                <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Goal shot-count guidance"
+                  accessibilityState={{ expanded: shotNoteExpanded }}
+                  aria-expanded={shotNoteExpanded}
+                  testID="goal-shot-stat-help"
+                  onPress={() => setShotNoteExpanded((expanded) => !expanded)}
+                  style={styles.shotInfoButton}
+                >
+                  <Feather name="info" size={16} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
+              {shotNoteExpanded ? (
+                <Text style={[styles.shotStatNote, { color: colors.mutedForeground, backgroundColor: colors.card, borderColor: colors.border }]}>
+                  Goals count as a shot. Use Shot for attempts that do not score.
+                </Text>
+              ) : null}
             </View>
             <View style={styles.headerActions}>
               <Pressable
@@ -511,14 +528,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   headerSave: { minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  headerCopy: { gap: 3 },
-  shotStatNote: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: 1 },
+  headerCopy: { flex: 1, minWidth: 0, gap: 3 },
+  goalTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 3, minWidth: 0 },
+  shotInfoButton: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  shotStatNote: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: 2, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderRadius: 8 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
-  title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
+  title: { flexShrink: 1, fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
   content: { paddingTop: 10, paddingBottom: 8 },

@@ -6,5 +6,5 @@ export const EVENT_PLAYER_VIEW_OPTIONS: { id: EventPlayerView; label: string }[]
 ];
 
 export function normalizeEventPlayerView(value: unknown): EventPlayerView {
-  return value === 'formation' ? 'formation' : 'list';
+  return value === 'list' ? 'list' : 'formation';
 }

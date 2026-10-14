@@ -103,7 +103,8 @@ assert.equal(normalizeOurScoreSide('left'), 'left');
 assert.equal(normalizeOurScoreSide('unknown'), 'right');
 assert.equal(normalizeEventPlayerView('formation'), 'formation');
 assert.equal(normalizeEventPlayerView('list'), 'list');
-assert.equal(normalizeEventPlayerView('unknown'), 'list');
+assert.equal(normalizeEventPlayerView(undefined), 'formation');
+assert.equal(normalizeEventPlayerView('unknown'), 'formation');
 const scoreboardInput = {
   ourAbbreviation: 'NUSC', opponentAbbreviation: 'CMFC', ourScore: 3, opponentScore: 2,
 };
