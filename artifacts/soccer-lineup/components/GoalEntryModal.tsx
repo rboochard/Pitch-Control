@@ -13,6 +13,7 @@ import { FORMATIONS, type Player } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from '@/components/KitColors';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -197,88 +198,72 @@ export function GoalEntryModal({
     const expanded = openTypeSelector === kind;
     const selectedLabel = options.find((option) => option.id === value)?.label ?? 'Choose a type';
     const testIdPrefix = kind === 'goal' ? 'goal-type' : 'assist-type';
+    const selectorOptions = kind === 'assist'
+      ? [{ id: '', label: 'No type' }, ...options]
+      : options;
 
     return (
       <View style={styles.typeSelectorSection}>
-        <Text style={[styles.typeSelectorTitle, { color: colors.foreground }]}>
-          {label}{optional ? <Text style={{ color: colors.mutedForeground }}> · optional</Text> : null}
-        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${expanded ? 'Close' : 'Change'} ${label.toLowerCase()}`}
           accessibilityState={{ expanded }}
+          aria-expanded={expanded}
           onPress={() => {
             setOpenTypeSelector((current) => current === kind ? null : kind);
             setIssue(null);
           }}
           style={[
             styles.typeSelectorRow,
-            {
-              backgroundColor: expanded ? colors.secondary : colors.card,
-              borderColor: expanded ? colors.primary : colors.border,
-              borderBottomLeftRadius: expanded ? 0 : 11,
-              borderBottomRightRadius: expanded ? 0 : 11,
-            },
+            { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
           ]}
           testID={`${testIdPrefix}-toggle`}
         >
-          <Text
-            numberOfLines={1}
-            style={[styles.typeSelectorValue, { color: value ? colors.primary : colors.mutedForeground }]}
-          >
-            {selectedLabel}
+          <Text style={[styles.typeSelectorLabel, { color: colors.foreground }]} numberOfLines={1}>
+            {label}{optional ? <Text style={{ color: colors.mutedForeground }}> · optional</Text> : null}
           </Text>
-          <View style={styles.typeSelectorActions}>
-            <Text style={[styles.typeSelectorActionText, { color: colors.mutedForeground }]}>
-              {expanded ? 'Close' : value ? 'Change' : 'Choose'}
+          <View style={styles.typeSelectorSummary}>
+            <Text
+              numberOfLines={1}
+              style={[styles.typeSelectorValue, { color: colors.mutedForeground }]}
+            >
+              {selectedLabel}
             </Text>
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
           </View>
         </Pressable>
         {expanded ? (
-          <View style={[styles.typeSelectorOptions, { borderColor: colors.primary }]}>
-            {options.map((option) => {
-              const selected = value === option.id;
+          <View style={styles.typeSelectorOptions}>
+            {selectorOptions.map((option) => {
+              const selected = option.id === '' ? value === null : value === option.id;
+              const palette = submenuChoicePalette(colors, selected);
               return (
                 <Pressable
                   key={option.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   accessibilityLabel={option.label}
                   onPress={() => {
                     if (kind === 'goal') setGoalType(option.id as GoalType);
+                    else if (option.id === '') setAssistType(null);
                     else setAssistType(option.id as AssistType);
                     setOpenTypeSelector(null);
                     setIssue(null);
                   }}
                   style={[
                     styles.typeSelectorOption,
-                    { backgroundColor: selected ? colors.secondary : colors.background },
+                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                   ]}
-                  testID={`${testIdPrefix}-option-${option.id}`}
+                  testID={`${testIdPrefix}-option-${option.id || 'none'}`}
                 >
-                  <Text style={[styles.typeSelectorOptionText, { color: selected ? colors.primary : colors.foreground }]}>
+                  <Text style={[styles.typeSelectorOptionText, { color: palette.textColor }]}>
                     {option.label}
                   </Text>
-                  {selected ? <Feather name="check" size={16} color={colors.primary} /> : null}
+                  {selected ? <Feather name="check" size={15} color={palette.textColor} /> : null}
                 </Pressable>
               );
             })}
-            {kind === 'assist' && value ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear assist type"
-                onPress={() => {
-                  setAssistType(null);
-                  setOpenTypeSelector(null);
-                  setIssue(null);
-                }}
-                style={[styles.typeSelectorClear, { backgroundColor: colors.background }]}
-                testID="assist-type-clear"
-              >
-                <Text style={[styles.typeSelectorClearText, { color: colors.mutedForeground }]}>Clear assist type</Text>
-              </Pressable>
-            ) : null}
           </View>
         ) : null}
       </View>
@@ -621,43 +606,40 @@ const styles = StyleSheet.create({
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },
   notesSection: { marginTop: 10, marginBottom: 2 },
   notesToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3 },
-  typeSelectorSection: { marginBottom: 12 },
-  typeSelectorTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
+  typeSelectorSection: { marginBottom: 6 },
   typeSelectorRow: {
-    minHeight: 45,
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 12,
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
     borderWidth: 1,
-    borderRadius: 11,
+    borderRadius: 10,
   },
-  typeSelectorValue: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  typeSelectorActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  typeSelectorActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  typeSelectorLabel: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  typeSelectorSummary: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  typeSelectorValue: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'right' },
   typeSelectorOptions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 1,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderTopWidth: 0,
-    borderBottomLeftRadius: 11,
-    borderBottomRightRadius: 11,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
   },
   typeSelectorOption: {
-    width: '49%',
-    minHeight: 39,
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 7,
-    paddingHorizontal: 10,
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderRadius: 9,
   },
   typeSelectorOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  typeSelectorClear: { width: '100%', minHeight: 34, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 10 },
-  typeSelectorClearText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

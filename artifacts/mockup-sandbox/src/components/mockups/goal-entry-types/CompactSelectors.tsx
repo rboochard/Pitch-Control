@@ -13,38 +13,45 @@ type TypeSelectorProps = {
   open: boolean;
   onToggle: () => void;
   onSelect: (value: string) => void;
+  onClear?: () => void;
 };
 
-function TypeSelector({ label, value, options, optional, open, onToggle, onSelect }: TypeSelectorProps) {
+function TypeSelector({ label, value, options, optional, open, onToggle, onSelect, onClear }: TypeSelectorProps) {
+  const choices = optional
+    ? [{ id: '', label: 'No type' }, ...options.map((option) => ({ id: option, label: option }))]
+    : options.map((option) => ({ id: option, label: option }));
+
   return (
     <section className="type-section compact-type-section">
-      <h2>{label}{optional && <span> · optional</span>}</h2>
       <button
         type="button"
         className={`compact-selector-row ${open ? 'is-open' : ''}`}
         onClick={onToggle}
         aria-expanded={open}
       >
-        <span className="compact-value">{value || 'Choose a type'}</span>
+        <span className="compact-label">{label}{optional && <small> · optional</small>}</span>
         <span className="compact-row-end">
-          <span className="compact-change">{open ? 'Close' : 'Change'}</span>
+          <span className="compact-value">{value || 'Choose a type'}</span>
           {open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
         </span>
       </button>
       {open && (
         <div className="compact-options" role="group" aria-label={`${label} options`}>
-          {options.map((option) => (
+          {choices.map((option) => {
+            const selected = option.id === '' ? !value : value === option.id;
+            return (
             <button
               type="button"
-              key={option}
-              className={`compact-option ${value === option ? 'chosen' : ''}`}
-              aria-pressed={value === option}
-              onClick={() => onSelect(option)}
+              key={option.id || 'none'}
+              className={`compact-option ${selected ? 'chosen' : ''}`}
+              aria-pressed={selected}
+              onClick={() => option.id === '' ? onClear?.() : onSelect(option.id)}
             >
-              <span>{option}</span>
-              {value === option && <Check size={16} />}
+              <span>{option.label}</span>
+              {selected && <Check size={15} />}
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
@@ -79,38 +86,38 @@ export function CompactSelectors() {
     <div className="goal-entry-types compact-selectors">
       <style>{`
         .compact-selectors .compact-sheet { min-height: 0; }
-        .compact-selectors .compact-type-section { margin: 0 0 12px; }
-        .compact-selectors .compact-type-section h2 { margin: 0 0 6px; }
+        .compact-selectors .compact-type-section { margin: 0 0 6px; }
         .compact-selectors .compact-selector-row {
-          width: 100%; min-height: 45px; display: flex; align-items: center;
-          justify-content: space-between; gap: 12px; padding: 0 12px;
-          border: 1px solid var(--pitch-border); border-radius: 11px;
-          background: var(--pitch-card); text-align: left; font-size: 13px;
-          font-weight: 700; transition: border-color 150ms ease, background 150ms ease;
+          width: 100%; min-height: 42px; display: flex; align-items: center;
+          justify-content: space-between; gap: 8px; padding: 4px 11px;
+          border: 1px solid var(--pitch-primary-soft); border-radius: 10px;
+          background: var(--pitch-secondary); text-align: left;
         }
-        .compact-selectors .compact-selector-row.is-open {
-          border-color: var(--pitch-primary); border-radius: 11px 11px 0 0;
-          background: var(--pitch-secondary);
+        .compact-selectors .compact-label {
+          min-width: 0; color: var(--pitch-fg); font-size: 12px; font-weight: 600;
         }
-        .compact-selectors .compact-value { color: var(--pitch-primary); }
+        .compact-selectors .compact-label small {
+          color: var(--pitch-muted); font-size: 11px; font-weight: 500;
+        }
         .compact-selectors .compact-row-end {
-          display: flex; align-items: center; gap: 7px; color: var(--pitch-muted);
+          display: flex; align-items: center; gap: 8px; color: var(--pitch-muted);
         }
-        .compact-selectors .compact-change {
-          color: var(--pitch-muted); font-size: 10px; font-weight: 700; letter-spacing: .02em;
+        .compact-selectors .compact-value {
+          max-width: 145px; overflow: hidden; color: var(--pitch-muted);
+          font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap;
         }
         .compact-selectors .compact-options {
-          display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 1px; overflow: hidden; border: 1px solid var(--pitch-primary);
-          border-top: 0; border-radius: 0 0 11px 11px; background: var(--pitch-border);
+          display: flex; flex-wrap: wrap; align-items: center;
+          gap: 6px; padding: 2px 0;
         }
         .compact-selectors .compact-option {
-          min-height: 39px; display: flex; align-items: center; justify-content: space-between;
-          gap: 7px; padding: 0 10px; border: 0; background: var(--pitch-bg);
-          color: var(--pitch-fg); text-align: left; font-size: 12px; font-weight: 600;
+          min-height: 38px; display: flex; align-items: center; justify-content: center;
+          gap: 6px; padding: 5px 11px; border: 1px solid var(--pitch-primary-soft);
+          border-radius: 9px; background: var(--pitch-bg); color: var(--pitch-fg);
+          text-align: center; font-size: 12px; font-weight: 600;
         }
         .compact-selectors .compact-option.chosen {
-          background: var(--pitch-secondary); color: var(--pitch-primary);
+          border-color: var(--pitch-primary); background: var(--pitch-primary); color: var(--pitch-primary-fg);
         }
         .compact-selectors .compact-notes {
           width: 100%; min-height: 70px; margin: 7px 0 2px; padding: 10px;
@@ -128,9 +135,6 @@ export function CompactSelectors() {
         .compact-selectors .compact-dismissed button {
           padding: 9px 13px; border: 0; border-radius: 9px;
           background: var(--pitch-primary); color: var(--pitch-primary-fg); font-weight: 700;
-        }
-        @media (max-width: 380px) {
-          .compact-selectors .compact-options { grid-template-columns: 1fr; }
         }
       `}</style>
       <div className="current-screen">
@@ -188,6 +192,7 @@ export function CompactSelectors() {
             open={openSelector === 'assist'}
             onToggle={() => setOpenSelector(openSelector === 'assist' ? null : 'assist')}
             onSelect={(value) => { setAssistType(value); setOpenSelector(null); }}
+            onClear={() => { setAssistType(''); setOpenSelector(null); }}
           />
 
           <button type="button" className="notes-row" onClick={() => setNotesOpen(!notesOpen)} aria-expanded={notesOpen}>

@@ -5,6 +5,7 @@
   --pitch-secondary: #26372b;
   --pitch-primary: #81c997;
   --pitch-primary-fg: #102117;
+  --pitch-primary-soft: #314f3a;
   --pitch-muted: #a2b1a5;
   --pitch-border: #394b3d;
   color: var(--pitch-fg);
