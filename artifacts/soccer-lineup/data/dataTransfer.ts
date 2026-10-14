@@ -121,12 +121,23 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
     const item = match as Record<string, unknown>;
     const normalized = matches[index];
     if (!normalized) return true;
-    const goals = Array.isArray(item.goals) ? item.goals.length : 0;
-    const actions = Array.isArray(item.actions) ? item.actions.length : 0;
-    return goals !== normalized.goals.length || actions !== normalized.actions.length;
+    const preservedCollections: [string, unknown[]][] = [
+      ['goals', normalized.goals],
+      ['actions', normalized.actions],
+      ['opponentEvents', normalized.opponentEvents],
+      ['startingLineup', normalized.startingLineup],
+      ['lineupPlans', normalized.lineupPlans ?? []],
+      ['lineupChanges', normalized.lineupChanges ?? []],
+      ['substitutions', normalized.substitutions],
+      ['absentPlayerIds', normalized.absentPlayerIds],
+    ];
+    return preservedCollections.some(([key, normalizedItems]) => {
+      const rawItems = Array.isArray(item[key]) ? item[key] as unknown[] : [];
+      return rawItems.length !== normalizedItems.length;
+    });
   });
   if (matches.length !== rawMatches.length || lostEvents) {
-    throw new Error('The file contains duplicate or invalid match events. No matches were imported.');
+    throw new Error('The file contains duplicate or invalid match data. No matches were imported.');
   }
   const roster = record.roster && typeof record.roster === 'object'
     ? record.roster as GamesTransferFile['roster']
@@ -178,6 +189,26 @@ export function mapImportedMatchPlayers(
   }
   const referencedIds = new Set<string>();
   for (const match of matches) {
+    for (const id of match.absentPlayerIds ?? []) {
+      if (id) referencedIds.add(id);
+    }
+    for (const player of match.startingLineup ?? []) {
+      if (player.playerId) referencedIds.add(player.playerId);
+    }
+    for (const plan of match.lineupPlans ?? []) {
+      for (const player of plan.players) {
+        if (player.playerId) referencedIds.add(player.playerId);
+      }
+    }
+    for (const change of match.lineupChanges ?? []) {
+      for (const player of change.players) {
+        if (player.playerId) referencedIds.add(player.playerId);
+      }
+    }
+    for (const substitution of match.substitutions ?? []) {
+      if (substitution.playerOffId) referencedIds.add(substitution.playerOffId);
+      if (substitution.playerOnId) referencedIds.add(substitution.playerOnId);
+    }
     for (const goal of match.goals) {
       if (goal.scorerPlayerId) referencedIds.add(goal.scorerPlayerId);
       if (goal.assisterPlayerId) referencedIds.add(goal.assisterPlayerId);
@@ -195,10 +226,33 @@ export function mapImportedMatchPlayers(
     (id) => !targetIds.has(id) && !sourceToTarget.has(id),
   );
   const mapId = (id: string | null) => (id ? sourceToTarget.get(id) ?? id : null);
+  const mapLineupSnapshot = <T extends { players: { playerId: string }[] }>(snapshot: T): T => ({
+    ...snapshot,
+    players: snapshot.players.map((player) => ({
+      ...player,
+      playerId: mapId(player.playerId) ?? player.playerId,
+    })),
+  });
   return {
     unmatchedPlayerIds,
     matches: matches.map((match) => ({
       ...match,
+      absentPlayerIds: (match.absentPlayerIds ?? []).map((id) => mapId(id) ?? id),
+      startingLineup: (match.startingLineup ?? []).map((player) => ({
+        ...player,
+        playerId: mapId(player.playerId) ?? player.playerId,
+      })),
+      ...(match.lineupPlans
+        ? { lineupPlans: match.lineupPlans.map(mapLineupSnapshot) }
+        : {}),
+      ...(match.lineupChanges
+        ? { lineupChanges: match.lineupChanges.map(mapLineupSnapshot) }
+        : {}),
+      substitutions: (match.substitutions ?? []).map((substitution) => ({
+        ...substitution,
+        playerOffId: mapId(substitution.playerOffId) ?? substitution.playerOffId,
+        playerOnId: mapId(substitution.playerOnId) ?? substitution.playerOnId,
+      })),
       goals: match.goals.map((goal) => ({
         ...goal,
         scorerPlayerId: mapId(goal.scorerPlayerId),

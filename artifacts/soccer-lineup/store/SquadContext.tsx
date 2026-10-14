@@ -553,8 +553,20 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     matches: source.matches.map((match) => ({
       ...match,
       opponentRoster: [...match.opponentRoster],
+      absentPlayerIds: [...match.absentPlayerIds],
+      startingLineup: match.startingLineup.map((player) => ({ ...player })),
+      lineupPlans: match.lineupPlans?.map((plan) => ({
+        ...plan,
+        players: plan.players.map((player) => ({ ...player })),
+      })),
+      lineupChanges: match.lineupChanges?.map((change) => ({
+        ...change,
+        players: change.players.map((player) => ({ ...player })),
+      })),
+      substitutions: match.substitutions.map((substitution) => ({ ...substitution })),
       goals: match.goals.map((goal) => ({ ...goal })),
-      actions: match.actions.map((action) => ({ ...action })),
+      actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
+      opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
     })),
     nextGameNumber: source.nextGameNumber,
     activeMatchId: source.activeMatchId,

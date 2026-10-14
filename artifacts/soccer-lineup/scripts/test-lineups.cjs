@@ -1030,10 +1030,33 @@ const eventRichMatch = normalizeGameDayMatches([{
   id: 'event-rich-match',
   status: 'ended',
   elapsedSeconds: 5400,
+  absentPlayerIds: ['player-d'],
   startingLineup: [
     { playerId: 'player-a', playerName: '  A  ', slotId: 'slot-a', positionCode: 'ST' },
     { playerId: 'player-b', playerName: 'B', slotId: 'slot-b', positionCode: 'CM' },
     { playerId: 'player-a', playerName: 'Duplicate player', slotId: 'slot-c', positionCode: 'LW' },
+  ],
+  lineupPlans: [
+    {
+      id: 'halftime-plan',
+      name: 'Halftime',
+      formationId: '4-3-3',
+      players: [{ playerId: 'player-c', playerName: 'C', slotId: slots[0], positionCode: 'ST' }],
+      timing: 'halftime',
+      minute: 45,
+      appliedAt: null,
+    },
+  ],
+  lineupChanges: [
+    {
+      id: 'applied-halftime-plan',
+      planId: 'halftime-plan',
+      name: 'Halftime',
+      formationId: '4-3-3',
+      players: [{ playerId: 'player-b', playerName: 'B', slotId: slots[1], positionCode: 'CM' }],
+      elapsedSeconds: 2700,
+      recordedAt: '2026-10-10T12:45:00.000Z',
+    },
   ],
   substitutions: [
     { id: 'persisted-sub', playerOffId: 'player-a', playerOffName: 'A', playerOnId: 'player-c', playerOnName: 'C', slotId: 'slot-a', minute: 30.8, recordedAt: '2026-10-10T12:30:00.000Z' },
@@ -1058,6 +1081,9 @@ const eventRichMatch = normalizeGameDayMatches([{
 }])[0];
 assert.equal(eventRichMatch.startingLineup.length, 2, 'normalization drops duplicate player lineup entries');
 assert.equal(eventRichMatch.startingLineup[0].playerName, 'A', 'player names are cleaned in the saved match lineup');
+assert.equal(eventRichMatch.absentPlayerIds[0], 'player-d');
+assert.equal(eventRichMatch.lineupPlans[0].players[0].playerId, 'player-c', 'timed lineup plans retain player references');
+assert.equal(eventRichMatch.lineupChanges[0].players[0].playerId, 'player-b', 'applied lineup plans retain player references');
 assert.equal(eventRichMatch.substitutions.length, 1, 'invalid and duplicate substitutions are removed');
 assert.equal(eventRichMatch.substitutions[0].minute, 30, 'substitution times are normalized to whole minutes');
 assert.equal(eventRichMatch.opponentEvents.length, 5, 'valid opponent events persist while duplicate or invalid records are dropped');
@@ -1329,19 +1355,77 @@ const mappedImportedMatch = mapImportedMatchPlayers(
 );
 assert.equal(mappedImportedMatch.matches[0].goals[0].scorerPlayerId, 'local-sam');
 assert.equal(mappedImportedMatch.unmatchedPlayerIds.length, 0);
+const eventGamesExport = parseGamesTransferFile(createGamesTransferFile(
+  {
+    id: 'roster-source',
+    name: 'Source roster',
+    season: 'Fall 2026',
+    players: [],
+  },
+  [eventRichMatch],
+  4,
+));
+const eventRoundTrip = normalizeGameDayMatches(JSON.parse(JSON.stringify(eventGamesExport.matches)))[0];
+assert.equal(eventRoundTrip.actions[0].cardRecipientType, 'coach', 'coach card assignments survive match export/import');
+assert.equal(eventRoundTrip.opponentEvents[2].cardRecipientType, 'assistant-coach', 'assistant-coach opponent cards survive match export/import');
+assert.equal(eventRoundTrip.substitutions[0].playerOnId, 'player-c', 'substitution history survives match export/import');
+assert.equal(eventRoundTrip.lineupPlans[0].players[0].playerId, 'player-c', 'timed plans survive match export/import');
+assert.equal(eventRoundTrip.lineupChanges[0].players[0].playerId, 'player-b', 'applied lineups survive match export/import');
+assert.throws(() => {
+  const invalidExport = JSON.parse(createGamesTransferFile(
+    { id: 'roster-source', name: 'Source roster', season: 'Fall 2026', players: [] },
+    [eventRichMatch],
+  ));
+  invalidExport.matches[0].opponentEvents.push({ id: 'invalid-event', type: 'not-an-event', minute: 10 });
+  parseGamesTransferFile(JSON.stringify(invalidExport));
+}, /invalid match data/, 'imports reject files that would silently discard invalid event or lineup history');
+const mappedEventMatch = mapImportedMatchPlayers(
+  [eventRichMatch],
+  ['player-a', 'player-b', 'player-c', 'player-d', 'keeper-a', 'keeper-b'].map((id) => ({
+    id,
+    identityId: `identity-${id}`,
+  })),
+  ['player-a', 'player-b', 'player-c', 'player-d', 'keeper-a', 'keeper-b'].map((id) => ({
+    id: `local-${id}`,
+    identityId: `identity-${id}`,
+  })),
+);
+const remappedMatch = mappedEventMatch.matches[0];
+assert.equal(remappedMatch.startingLineup[0].playerId, 'local-player-a', 'starting lineup IDs map to matching destination players');
+assert.equal(remappedMatch.absentPlayerIds[0], 'local-player-d', 'match absences map to matching destination players');
+assert.equal(remappedMatch.substitutions[0].playerOffId, 'local-player-a', 'substitution outgoing players map to destination IDs');
+assert.equal(remappedMatch.substitutions[0].playerOnId, 'local-player-c', 'substitution incoming players map to destination IDs');
+assert.equal(remappedMatch.lineupPlans[0].players[0].playerId, 'local-player-c', 'planned lineup player IDs map to destination players');
+assert.equal(remappedMatch.lineupChanges[0].players[0].playerId, 'local-player-b', 'applied lineup player IDs map to destination players');
+assert.equal(mappedEventMatch.unmatchedPlayerIds.length, 0, 'all player references in match history are included in identity mapping');
 const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
   clubs: [{ id: 'club-a' }],
   teams: [{ id: 'team-a' }],
   seasons: [season],
-  rosters: [statsRosterA],
+  rosters: [{ ...statsRosterA, matches: [eventRichMatch] }],
 }));
 assert.equal(seasonsExport.rosters.length, 1);
+const archivedRosterMatch = normalizeGameDayMatches(
+  JSON.parse(JSON.stringify(seasonsExport.rosters[0].matches)),
+)[0];
+assert.equal(archivedRosterMatch.actions[0].cardRecipientType, 'coach', 'season archive export/import preserves coach cards');
+assert.equal(archivedRosterMatch.substitutions[0].playerOnId, 'player-c', 'season archive export/import preserves substitutions');
 const backupExport = parseBackupTransferFile(createBackupTransferFile({
   savedTeams: [statsRosterA],
   nextGameNumber: 8,
 }));
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
+const completeBackup = parseBackupTransferFile(createBackupTransferFile({
+  savedTeams: [{ ...statsRosterA, matches: [eventRichMatch] }],
+  matches: [eventRichMatch],
+}));
+const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.matches)))[0];
+const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
+assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
+assert.equal(restoredBackupMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'full backup restore preserves assistant-coach cards');
+assert.equal(restoredBackupMatch.substitutions[0].playerOnId, 'player-c', 'full backup restore preserves substitutions');
+assert.equal(restoredSavedRosterMatch.lineupChanges[0].players[0].playerId, 'player-b', 'saved season rosters retain match lineup history in backups');
 const statsRosterRecordA = {
   ...statsRosterA,
   name: 'Fall roster',
