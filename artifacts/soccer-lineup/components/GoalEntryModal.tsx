@@ -14,6 +14,7 @@ import type { MatchStarter } from '@/data/gameday';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from '@/components/KitColors';
 import { EventChoiceMenu } from '@/components/EventChoiceMenu';
+import { EventProgress } from '@/components/EventProgress';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -71,7 +72,7 @@ export function GoalEntryModal({
   const [benchExpanded, setBenchExpanded] = useState(onFieldPlayers.length === 0);
   const [goalType, setGoalType] = useState<GoalType>('open-play');
   const [assistType, setAssistType] = useState<AssistType | null>(null);
-  const [openTypeSelector, setOpenTypeSelector] = useState<'goal' | 'assist' | null>(null);
+  const [openTypeSelectors, setOpenTypeSelectors] = useState<Set<'goal' | 'assist'>>(new Set());
   const [shotNoteExpanded, setShotNoteExpanded] = useState(false);
   const [notes, setNotes] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
@@ -107,7 +108,7 @@ export function GoalEntryModal({
       setBenchExpanded(onFieldPlayers.length === 0);
       setGoalType('open-play');
       setAssistType(null);
-      setOpenTypeSelector(null);
+      setOpenTypeSelectors(new Set());
       setShotNoteExpanded(false);
       setNotes('');
       setNotesExpanded(false);
@@ -124,11 +125,17 @@ export function GoalEntryModal({
         setAssistType(null);
         setSelectionStage('assist');
       } else {
-        setSelectionStage(assisterId ? 'details' : 'assist');
+        if (assisterId) {
+          setSelectionStage('details');
+          setOpenTypeSelectors(new Set(['goal', 'assist']));
+        } else {
+          setSelectionStage('assist');
+        }
       }
     } else if (playerId !== scorerId) {
       setAssisterId(playerId);
       setSelectionStage('details');
+      setOpenTypeSelectors(new Set(['goal', 'assist']));
     }
     setIssue(null);
   };
@@ -197,7 +204,7 @@ export function GoalEntryModal({
     options: readonly { id: string; label: string }[],
     optional = false,
   ) => {
-    const expanded = openTypeSelector === kind;
+    const expanded = openTypeSelectors.has(kind);
     const testIdPrefix = kind === 'goal' ? 'goal-type' : 'assist-type';
     const selectorOptions = kind === 'assist'
       ? [{ id: 'none', label: 'No type' }, ...options]
@@ -210,12 +217,16 @@ export function GoalEntryModal({
         options={selectorOptions}
         expanded={expanded}
         optional={optional}
-        onToggle={() => setOpenTypeSelector((current) => current === kind ? null : kind)}
+        onToggle={() => setOpenTypeSelectors((current) => {
+          const next = new Set(current);
+          if (next.has(kind)) next.delete(kind);
+          else next.add(kind);
+          return next;
+        })}
         onSelect={(optionId) => {
           if (kind === 'goal') setGoalType(optionId as GoalType);
           else if (optionId === 'none') setAssistType(null);
           else setAssistType(optionId as AssistType);
-          setOpenTypeSelector(null);
           setIssue(null);
         }}
         testIDPrefix={testIdPrefix}
@@ -223,7 +234,7 @@ export function GoalEntryModal({
     );
   };
 
-  const currentStep = selectionStage === 'scorer' ? 1 : selectionStage === 'assist' ? 2 : 3;
+  const currentStep = selectionStage === 'scorer' ? 0 : selectionStage === 'assist' ? 1 : 2;
 
   return (
     <Modal
@@ -279,49 +290,14 @@ export function GoalEntryModal({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            <View style={styles.progressRow} accessibilityLabel={`Goal entry step ${currentStep} of 3`}>
-              {[
-                { label: 'Scorer', index: 1 },
-                { label: 'Assist', index: 2 },
-                { label: 'Details', index: 3 },
-              ].map(({ label, index }) => {
-                const completed = index < currentStep;
-                const active = index === currentStep;
-                return (
-                  <View key={label} style={styles.progressItem}>
-                    <View style={[
-                      styles.progressNumber,
-                      {
-                        backgroundColor: completed || active ? colors.primary : colors.card,
-                        borderColor: completed || active ? colors.primary : colors.border,
-                      },
-                    ]}>
-                      {completed ? (
-                        <Feather name="check" size={11} color={colors.primaryForeground} />
-                      ) : (
-                        <Text style={[styles.progressNumberText, { color: active ? colors.primaryForeground : colors.mutedForeground }]}>
-                          {index}
-                        </Text>
-                      )}
-                    </View>
-                    <Text style={[
-                      styles.progressLabel,
-                      { color: active ? colors.foreground : colors.mutedForeground },
-                    ]}>
-                      {label}
-                    </Text>
-                    {index < 3 ? <View style={[styles.progressConnector, { backgroundColor: completed ? colors.primary : colors.border }]} /> : null}
-                  </View>
-                );
-              })}
-            </View>
+            <EventProgress title="Goal entry" steps={['Scorer', 'Assist', 'Details']} activeIndex={currentStep} />
 
             <View style={[styles.selectedPlayersCard, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: selectionStage === 'scorer' }}
                 accessibilityLabel={`${selectedScorer ? 'Change' : 'Choose'} goal scorer`}
-                onPress={() => { setSelectionStage('scorer'); setOpenTypeSelector(null); setIssue(null); }}
+                onPress={() => { setSelectionStage('scorer'); setIssue(null); }}
                 style={styles.selectedPlayerRow}
                 testID="goal-change-scorer"
               >
@@ -342,7 +318,7 @@ export function GoalEntryModal({
                 accessibilityState={{ selected: selectionStage === 'assist', disabled: !scorerId }}
                 accessibilityLabel={`${selectedAssister ? 'Change' : 'Choose'} assist`}
                 disabled={!scorerId}
-                onPress={() => { setSelectionStage('assist'); setOpenTypeSelector(null); setIssue(null); }}
+                onPress={() => { setSelectionStage('assist'); setIssue(null); }}
                 style={[styles.selectedPlayerRow, !scorerId ? styles.disabledRow : null]}
                 testID="goal-change-assist"
               >
@@ -385,6 +361,7 @@ export function GoalEntryModal({
                       setAssisterId(null);
                       setAssistType(null);
                       setSelectionStage('details');
+                      setOpenTypeSelectors(new Set(['goal']));
                       setIssue(null);
                     }}
                     style={[
@@ -542,12 +519,6 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingTop: 10, paddingBottom: 8 },
   eventDetails: { marginTop: 8 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  progressItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  progressNumber: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  progressNumberText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
-  progressLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  progressConnector: { flex: 1, height: StyleSheet.hairlineWidth, marginHorizontal: 2 },
   selectedPlayersCard: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, marginBottom: 8 },
   selectedPlayerRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   selectionIndex: { width: 23, height: 23, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

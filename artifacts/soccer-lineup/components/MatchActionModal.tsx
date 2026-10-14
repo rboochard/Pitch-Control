@@ -23,6 +23,7 @@ import { FORMATIONS } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { PlayerMarker } from '@/components/KitColors';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
+import { EventProgress } from '@/components/EventProgress';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -97,6 +98,9 @@ export function MatchActionModal({
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
   const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Event';
+  const defaultChoiceMenuId = actionType === 'shot' ? 'shot-target'
+    : actionType === 'card' ? 'card-color'
+      : actionType === 'foul' ? 'physical' : null;
   const toggleChoiceMenu = (id: string) =>
     setExpandedFoulCategory((current) => current === id ? null : id);
   const renderChoiceMenu = (
@@ -117,7 +121,16 @@ export function MatchActionModal({
       onToggle={toggleChoiceMenu}
       onSelect={(optionId) => {
         onSelect(optionId);
-        setExpandedFoulCategory(null);
+        const nextId = id === 'physical' || id === 'technical' || id === 'keeper'
+          ? 'restart-awarded'
+          : id === 'restart-awarded'
+            ? opponentPlayers.length ? 'fouled-player' : 'foul-card'
+            : id === 'fouled-player'
+              ? 'restart-taker'
+              : id === 'restart-taker'
+                ? 'foul-card'
+                : id;
+        setExpandedFoulCategory(nextId);
         setIssue(null);
       }}
       optional={optional}
@@ -127,13 +140,12 @@ export function MatchActionModal({
 
   useEffect(() => {
     if (visible) {
-      setExpandedFoulCategory(null);
+      setExpandedFoulCategory(defaultChoiceMenuId);
       setFromPlayerId(null);
       setToPlayerId(null);
       setPlayerId(initialPlayerId);
       setShotOnTarget(null);
       setInfractionType(null);
-      setExpandedFoulCategory(null);
       setCard(null);
       setFouledPlayerName(null);
       setRestartType(null);
@@ -427,6 +439,26 @@ export function MatchActionModal({
       ) : null}
     </View>
   ) : null;
+  const progressSteps = actionType === 'good-pass'
+    ? ['From', 'To']
+    : actionType === 'foul'
+      ? ['Infraction', 'Restart', 'Player']
+      : actionType === 'shot'
+        ? ['Outcome', 'Player']
+        : actionType === 'card'
+          ? ['Card', 'Player']
+          : ['Player'];
+  const progressIndex = actionType === 'good-pass'
+    ? fromPlayerId ? 1 : 0
+    : actionType === 'foul'
+      ? !infractionType ? 0
+        : expandedFoulCategory === 'restart-awarded' ? 1
+          : opponentPlayers.length > 0 && (!fouledPlayerName || !restartTakerName) ? 1 : 2
+      : actionType === 'shot'
+        ? shotOnTarget === null ? 0 : 1
+        : actionType === 'card'
+          ? card === null ? 0 : 1
+          : 0;
 
   return (
     <Modal
@@ -454,6 +486,7 @@ export function MatchActionModal({
               </Pressable>
             </View>
           </View>
+          <EventProgress title={actionLabel} steps={progressSteps} activeIndex={progressIndex} />
           <KeyboardAwareScrollViewCompat
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}

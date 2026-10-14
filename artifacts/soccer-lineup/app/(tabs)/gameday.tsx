@@ -10,6 +10,7 @@ import { MatchActionModal } from '@/components/MatchActionModal';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
+import { EventProgress } from '@/components/EventProgress';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -208,7 +209,16 @@ export default function GameDayScreen() {
       onToggle={toggleOpponentMenu}
       onSelect={(optionId) => {
         onSelect(optionId);
-        setOpenOpponentMenu(null);
+        const nextId = id === 'physical' || id === 'technical' || id === 'keeper'
+          ? 'restart-awarded'
+          : id === 'restart-awarded'
+            ? 'fouled-player'
+            : id === 'fouled-player'
+              ? 'restart-taker'
+              : id === 'restart-taker' || id === 'shot-target' || id === 'card-color'
+                ? 'opponent-player'
+                : id;
+        setOpenOpponentMenu(nextId);
       }}
       optional={optional}
       placeholder={placeholder}
@@ -234,7 +244,8 @@ export default function GameDayScreen() {
     setOpponentActionPlayer(null);
     setOpponentCard(null);
     setOpponentShotTarget(null);
-    setOpenOpponentMenu(null);
+    setOpenOpponentMenu(type === 'shot' ? 'shot-target'
+      : type === 'card' ? 'card-color' : 'opponent-player');
     setOpponentActionVisible(true);
   };
   const beginOurQuickAction = (type: 'shot' | 'good-save' | 'good-tackle' | 'card') => {
@@ -260,9 +271,12 @@ export default function GameDayScreen() {
     }
     setOpponentActionPlayer(null);
     setOpponentInfraction(null);
-    setOpenOpponentMenu(null);
+    setOpenOpponentMenu(pendingSharedAction.type === 'shot' ? 'shot-target'
+      : pendingSharedAction.type === 'card' ? 'card-color'
+        : pendingSharedAction.type === 'foul' ? 'physical' : 'opponent-player');
     setOpponentInfractionNotes('');
     setOpponentCard(null);
+    setOpponentShotTarget(null);
     setFoulVictimPlayerId(null);
     setFoulRestartType(null);
     setFoulRestartTakerId(null);
@@ -309,6 +323,21 @@ export default function GameDayScreen() {
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
     : players;
+  const opponentProgressSteps = pendingSharedAction?.type === 'foul'
+    ? ['Infraction', 'Restart', 'Player']
+    : pendingSharedAction?.type === 'shot'
+      ? ['Outcome', 'Player']
+      : pendingSharedAction?.type === 'card'
+        ? ['Card', 'Player']
+        : ['Player'];
+  const opponentProgressIndex = pendingSharedAction?.type === 'foul'
+    ? !opponentInfraction ? 0
+      : openOpponentMenu === 'restart-awarded' ? 1 : 2
+    : pendingSharedAction?.type === 'shot'
+      ? opponentShotTarget === null ? 0 : 1
+      : pendingSharedAction?.type === 'card'
+        ? opponentCard === null ? 0 : 1
+        : 0;
   const goalMatchOnField = activeMatch
     ? getMatchOnField(activeMatch).filter((starter) => eligiblePlayers.some((player) => player.id === starter.playerId))
     : [];
@@ -1640,6 +1669,11 @@ export default function GameDayScreen() {
                 </Pressable>
               </View>
             </View>
+            <EventProgress
+              title={`Opponent ${pendingSharedAction?.type ?? 'event'}`}
+              steps={opponentProgressSteps}
+              activeIndex={opponentProgressIndex}
+            />
             <ScrollView style={styles.opponentActionScroll} contentContainerStyle={styles.opponentActionContent}>
               {pendingSharedAction?.type === 'shot' ? (
                 renderOpponentChoiceMenu(

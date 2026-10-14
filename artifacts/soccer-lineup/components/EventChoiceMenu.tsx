@@ -47,14 +47,14 @@ export function EventChoiceMenu({
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={() => onToggle(id)}
-        style={[styles.summaryRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+        style={[styles.disclosureRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
         testID={`${testIDPrefix}-toggle`}
       >
-        <Text style={[styles.summaryLabel, { color: colors.foreground }]} numberOfLines={1}>
+        <Text style={[styles.disclosureLabel, { color: colors.foreground }]} numberOfLines={1}>
           {label}{optional ? <Text style={{ color: colors.mutedForeground }}> · optional</Text> : null}
         </Text>
-        <View style={styles.summaryValue}>
-          <Text numberOfLines={1} style={[styles.valueText, { color: colors.mutedForeground }]}>
+        <View style={styles.disclosureValue}>
+          <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>
             {selectedLabel}
           </Text>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
@@ -90,7 +90,7 @@ export function EventChoiceMenu({
 
 const styles = StyleSheet.create({
   section: { marginBottom: 6 },
-  summaryRow: {
+  disclosureRow: {
     minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
@@ -101,10 +101,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
   },
-  summaryLabel: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  summaryValue: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  valueText: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'right' },
-  options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
+  disclosureLabel: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  disclosureValue: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  disclosureSummary: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'right' },
+  options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 2 },
   option: {
     minHeight: 38,
     flexDirection: 'row',
