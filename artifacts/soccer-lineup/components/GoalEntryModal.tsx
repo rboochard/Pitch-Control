@@ -203,6 +203,15 @@ export function GoalEntryModal({
               <Text style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
             </View>
             <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add goal"
+                testID="goal-add"
+                onPress={save}
+                style={[styles.headerSave, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}
+              >
+                <Text style={[styles.headerSaveText, { color: colors.primaryForeground }]}>Add Goal</Text>
+              </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close goal form" testID="goal-modal-close"
                 onPress={onClose} style={styles.iconButton}>
                 <Feather name="x" size={22} color={colors.foreground} />
@@ -498,43 +507,6 @@ export function GoalEntryModal({
             ) : null}
             {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}
           </KeyboardAwareScrollViewCompat>
-          <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
-            <View style={styles.footerSummary}>
-              <View style={styles.footerSummaryRow}>
-                <Text style={[styles.footerSummaryLabel, { color: colors.primary }]}>GOAL</Text>
-                <Text numberOfLines={1} style={[styles.footerSummaryName, { color: colors.foreground }]}>
-                  {selectedScorer ? playerLabel(selectedScorer) : 'Choose scorer'}
-                </Text>
-                {scorerId ? (
-                  <Text numberOfLines={1} style={[styles.footerSummaryType, { color: colors.mutedForeground }]}>
-                    {GOAL_TYPE_OPTIONS.find((option) => option.id === goalType)?.label ?? 'Open play'}
-                  </Text>
-                ) : null}
-              </View>
-              <View style={styles.footerSummaryRow}>
-                <Text style={[styles.footerSummaryLabel, { color: colors.primary }]}>ASSIST</Text>
-                <Text numberOfLines={1} style={[styles.footerSummaryName, { color: colors.foreground }]}>
-                  {selectedAssister
-                    ? playerLabel(selectedAssister)
-                    : selectionStage === 'details' ? 'None' : 'Optional'}
-                </Text>
-                {selectedAssister && assistType ? (
-                  <Text numberOfLines={1} style={[styles.footerSummaryType, { color: colors.mutedForeground }]}>
-                    {ASSIST_TYPE_OPTIONS.find((option) => option.id === assistType)?.label}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add goal"
-              testID="goal-add"
-              onPress={save}
-              style={[styles.footerAdd, { backgroundColor: colors.primary, opacity: players.length ? 1 : 0.55 }]}
-            >
-              <Text style={[styles.footerAddText, { color: colors.primaryForeground }]}>Add</Text>
-            </Pressable>
-          </View>
         </View>
       </View>
     </Modal>
@@ -559,6 +531,8 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  headerSave: { minHeight: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  headerSaveText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
   title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
@@ -617,14 +591,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   goalTypeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 7, paddingBottom: 2 },
-  footerSummary: { flex: 1, minWidth: 0, gap: 4 },
-  footerSummaryRow: { minHeight: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  footerSummaryLabel: { width: 43, fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
-  footerSummaryName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  footerSummaryType: { flexShrink: 0, maxWidth: '32%', fontSize: 9, textAlign: 'right' },
-  footerAdd: { minWidth: 58, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 13 },
-  footerAddText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   issue: { marginTop: 12, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });
