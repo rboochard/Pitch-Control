@@ -39,6 +39,7 @@ const {
   createGameDayMatch,
   GOAL_TYPE_OPTIONS,
   ASSIST_TYPE_OPTIONS,
+  SAVE_STANCE_OPTIONS,
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
   getMatchOnField,
@@ -1041,22 +1042,37 @@ const eventRichMatch = normalizeGameDayMatches([{
   opponentEvents: [
     { id: 'opponent-shot', type: 'shot', minute: 12.9, recordedAt: '2026-10-10T12:12:00.000Z' },
     { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z' },
+    { id: 'opponent-coach-card', type: 'card', minute: 63, recordedAt: '2026-10-10T13:03:00.000Z', card: 'yellow', cardRecipientType: 'assistant-coach' },
+    { id: 'opponent-save', type: 'good-save', minute: 72, recordedAt: '2026-10-10T13:12:00.000Z', playerName: 'Keeper', saveType: 'parry', saveStances: ['kneeling', 'rolling', 'invalid'] },
     { id: 'opponent-goal', type: 'shot', minute: 50, recordedAt: '' },
     { id: 'bad-event', type: 'penalty', minute: 51 },
+  ],
+  actions: [
+    { id: 'coach-card', type: 'card', card: 'red', cardRecipientType: 'coach', recordedAt: '2026-10-10T13:20:00.000Z' },
+    { id: 'new-save', type: 'good-save', playerId: 'keeper-a', playerName: 'Keeper A', saveType: 'catch', saveStances: ['standing', 'jumping', 'invalid'], recordedAt: '2026-10-10T13:25:00.000Z' },
+    { id: 'legacy-save', type: 'good-save', playerId: 'keeper-b', playerName: 'Keeper B', diving: true, recordedAt: '2026-10-10T13:30:00.000Z' },
   ],
 }])[0];
 assert.equal(eventRichMatch.startingLineup.length, 2, 'normalization drops duplicate player lineup entries');
 assert.equal(eventRichMatch.startingLineup[0].playerName, 'A', 'player names are cleaned in the saved match lineup');
 assert.equal(eventRichMatch.substitutions.length, 1, 'invalid and duplicate substitutions are removed');
 assert.equal(eventRichMatch.substitutions[0].minute, 30, 'substitution times are normalized to whole minutes');
-assert.equal(eventRichMatch.opponentEvents.length, 2, 'valid opponent events persist while duplicate or invalid records are dropped');
-assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal');
+assert.equal(eventRichMatch.opponentEvents.length, 4, 'valid opponent events persist while duplicate or invalid records are dropped');
+assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal,card,good-save');
+assert.equal(eventRichMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'cards can target an unnamed assistant coach');
+assert.equal(eventRichMatch.opponentEvents[3].saveStances.join(','), 'kneeling,rolling', 'only valid save stances survive normalization');
+assert.equal(eventRichMatch.actions[0].cardRecipientType, 'coach', 'cards can target an unnamed coach');
+assert.equal(eventRichMatch.actions[1].saveStances.join(','), 'standing,jumping', 'new goalkeeper stances are persisted');
+assert.equal(eventRichMatch.actions[2].saveStances.join(','), 'diving', 'legacy diving tags migrate to save stances');
 const persistedMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify([eventRichMatch])))[0];
 assert.equal(persistedMatch.startingLineup.map((entry) => entry.playerId).join(','), 'player-a,player-b',
   'match lineups survive JSON persistence and normalization');
 assert.equal(persistedMatch.substitutions[0].playerOnName, 'C');
-assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event.minute}`).join(','), 'shot:12,goal:47',
-  'opponent event type and minute survive JSON persistence and normalization');
+assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event.minute}`).join(','), 'shot:12,goal:47,card:63,good-save:72',
+  'opponent event details survive JSON persistence and normalization');
+assert.equal(persistedMatch.opponentEvents[2].cardRecipientType, 'assistant-coach');
+assert.equal(persistedMatch.actions[0].cardRecipientType, 'coach');
+assert.equal(SAVE_STANCE_OPTIONS.some(({ id }) => id === 'rolling'), true, 'rolling is an available save stance');
 console.log('PASS: Game Day dates, per-match records, opponent roster cleanup, goal history, and active match recovery.');
 
 const migratedOrganization = normalizeOrganizationData({}, [

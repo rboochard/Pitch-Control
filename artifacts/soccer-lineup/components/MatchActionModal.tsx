@@ -11,14 +11,18 @@ import {
   FOUL_INFRACTION_OPTIONS,
   FOUL_CATEGORY_OPTIONS,
   MATCH_ACTION_OPTIONS,
+  CARD_RECIPIENT_OPTIONS,
   RESTART_OPTIONS,
+  SAVE_STANCE_OPTIONS,
   SAVE_TYPE_OPTIONS,
+  type CardRecipientType,
   type CardType,
   type FoulInfractionType,
   type MatchActionType,
   type NewMatchAction,
   type RestartType,
   type SaveType,
+  type SaveStance,
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { FORMATIONS } from '@/data/squad';
@@ -89,13 +93,13 @@ export function MatchActionModal({
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
   const [expandedFoulCategory, setExpandedFoulCategory] = useState<string | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
+  const [cardRecipientType, setCardRecipientType] = useState<CardRecipientType | null>(null);
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
   const [restartTakerName, setRestartTakerName] = useState<string | null>(null);
   const [restartTakerNumber, setRestartTakerNumber] = useState('');
-  const [spectacular, setSpectacular] = useState(false);
-  const [diving, setDiving] = useState(false);
   const [saveType, setSaveType] = useState<SaveType | null>(null);
+  const [saveStances, setSaveStances] = useState<SaveStance[]>([]);
   const [notes, setNotes] = useState('');
   const [otherDescription, setOtherDescription] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
@@ -145,6 +149,12 @@ export function MatchActionModal({
               ? 'restart-taker'
               : id === 'restart-taker'
                 ? 'foul-card'
+          : id === 'card-color'
+            ? 'card-recipient'
+            : id === 'foul-card'
+              ? optionId === 'none' ? 'player' : 'foul-card-recipient'
+              : id === 'card-recipient' || id === 'foul-card-recipient'
+                ? optionId === 'player' ? 'player' : null
                 : id;
         setExpandedFoulCategory(nextId);
         setIssue(null);
@@ -163,13 +173,13 @@ export function MatchActionModal({
       setShotOnTarget(null);
       setInfractionType(null);
       setCard(null);
+      setCardRecipientType(null);
       setFouledPlayerName(null);
       setRestartType(null);
       setRestartTakerName(null);
       setRestartTakerNumber('');
-      setSpectacular(false);
-      setDiving(false);
       setSaveType(null);
+      setSaveStances([]);
       setNotes('');
       setOtherDescription('');
       setNotesExpanded(false);
@@ -401,8 +411,14 @@ export function MatchActionModal({
         setIssue('Choose the awarded restart and its taker.');
         return;
       }
+      if (card && !cardRecipientType) {
+        setIssue('Choose who received the card.');
+        return;
+      }
       const error = onSave({
-        type: 'foul', playerId, infractionType, card, fouledPlayerName,
+        type: 'foul', playerId, infractionType, card,
+        cardRecipientType: card ? cardRecipientType : null,
+        fouledPlayerName,
         restartType, restartTakerName, restartTakerNumber,
         notes: [infractionType === 'other' ? otherDescription.trim() : '', notes.trim()].filter(Boolean).join(' · '),
       });
@@ -419,12 +435,26 @@ export function MatchActionModal({
         setIssue('Choose yellow or red.');
         return;
       }
+      if (actionType === 'card' && !cardRecipientType) {
+        setIssue('Choose whether the card was for a player, coach, or assistant coach.');
+        return;
+      }
+      if (actionType === 'card' && cardRecipientType === 'player' && !playerId) {
+        setIssue('Select the player who received the card.');
+        return;
+      }
       const error = actionType === 'shot'
         ? onSave({ type: 'shot', playerId, onTarget: shotOnTarget, notes })
         : actionType === 'card'
-          ? onSave({ type: 'card', playerId, card, notes })
+          ? onSave({
+            type: 'card',
+            playerId: cardRecipientType === 'player' ? playerId : null,
+            card: card as CardType,
+            cardRecipientType: cardRecipientType as CardRecipientType,
+            notes,
+          })
           : actionType === 'good-save'
-          ? onSave({ type: 'good-save', playerId, saveType, spectacular, diving, notes })
+          ? onSave({ type: 'good-save', playerId, saveType, saveStances, notes })
           : onSave({ type: actionType, playerId, notes });
       if (error) {
         setIssue(error);
@@ -469,9 +499,9 @@ export function MatchActionModal({
       : actionType === 'shot'
         ? ['Outcome', 'Player']
         : actionType === 'card'
-          ? ['Card', 'Player']
+          ? ['Card', 'Recipient', ...(cardRecipientType === 'player' ? ['Player'] : [])]
           : actionType === 'good-save'
-            ? ['Technique', 'Keeper']
+            ? ['Save details', 'Keeper']
           : ['Player'];
   const progressIndex = actionType === 'good-pass'
     ? fromPlayerId ? 1 : 0
@@ -482,9 +512,9 @@ export function MatchActionModal({
       : actionType === 'shot'
         ? shotOnTarget === null ? 0 : 1
         : actionType === 'card'
-          ? card === null ? 0 : 1
+          ? card === null ? 0 : !cardRecipientType ? 1 : cardRecipientType === 'player' ? 2 : 1
           : actionType === 'good-save'
-            ? saveType === null ? 0 : 1
+            ? playerId ? 1 : 0
           : 0;
   const playerDisplayName = (id: string | null) =>
     id ? players.find((player) => player.id === id)?.nickname.trim() ||
@@ -493,6 +523,11 @@ export function MatchActionModal({
   const selectedInfractionLabel = FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.label;
   const selectedRestartLabel = RESTART_OPTIONS.find(({ id }) => id === restartType)?.label;
   const selectedSaveTypeLabel = SAVE_TYPE_OPTIONS.find(({ id }) => id === saveType)?.label;
+  const selectedCardRecipientLabel = CARD_RECIPIENT_OPTIONS.find(({ id }) => id === cardRecipientType)?.label;
+  const selectedSaveStancesLabel = saveStances
+    .map((stance) => SAVE_STANCE_OPTIONS.find(({ id }) => id === stance)?.label)
+    .filter(Boolean)
+    .join(' · ');
   const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
   const summaryRows: EventSelectionSummaryRow[] = actionType === 'good-pass'
     ? [
@@ -505,6 +540,9 @@ export function MatchActionModal({
           ...(infractionType === 'other' ? [{ id: 'description', label: 'Description', value: otherDescription.trim() || 'Describe what happened', complete: !!otherDescription.trim(), onChange: change('other-description'), testID: 'event-change-description' }] : []),
           { id: 'restart', label: 'Restart awarded', value: selectedRestartLabel ?? 'Choose restart', complete: !!restartType, onChange: change('restart-awarded', 'restart-awarded'), testID: 'event-change-restart' },
           { id: 'card', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: change('foul-card', 'foul-card'), testID: 'event-change-foul-card' },
+          ...(card ? [
+            { id: 'foul-card-recipient', label: 'Card recipient', value: selectedCardRecipientLabel ?? 'Choose recipient', complete: !!cardRecipientType, onChange: change('foul-card-recipient', 'foul-card-recipient'), testID: 'event-change-foul-card-recipient' },
+          ] : []),
           ...(opponentPlayers.length ? [
             { id: 'fouled', label: 'Opponent fouled', value: fouledPlayerName ?? 'Choose player', complete: !!fouledPlayerName, onChange: change('fouled-player', 'fouled-player'), testID: 'event-change-fouled' },
             { id: 'restart-taker', label: 'Restart taker', value: restartTakerName ?? 'Choose player', complete: !!restartTakerName, onChange: change('restart-taker', 'restart-taker'), testID: 'event-change-restart-taker' },
@@ -515,24 +553,33 @@ export function MatchActionModal({
         ]
       : [
           ...(actionType === 'shot' ? [
-            { id: 'shot-target', label: 'Shot target', value: shotOnTarget === null ? 'Not recorded' : shotOnTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: change('shot-target', 'shot-target'), testID: 'event-change-shot-target' },
+            { id: 'shot-target', label: 'Shot target', value: shotOnTarget === null ? 'None selected' : shotOnTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: change('shot-target', 'shot-target'), testID: 'event-change-shot-target' },
           ] : []),
           ...(actionType === 'card' ? [
             { id: 'card-color', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'Choose card', complete: !!card, onChange: change('card-color', 'card-color'), testID: 'event-change-card-color' },
+            { id: 'card-recipient', label: 'Card recipient', value: selectedCardRecipientLabel ?? 'Choose recipient', complete: !!cardRecipientType, onChange: change('card-recipient', 'card-recipient'), testID: 'event-change-card-recipient' },
+            ...(cardRecipientType === 'player' ? [
+              { id: 'player', label: 'Player carded', value: playerDisplayName(playerId) || 'Choose player', complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
+            ] : []),
           ] : []),
           ...(actionType === 'good-save' ? [
-            { id: 'save-type', label: 'Save type', value: selectedSaveTypeLabel ?? 'Not specified', complete: true, optional: true, onChange: change('save-type', 'save-type'), testID: 'event-change-save-type' },
-            { id: 'save-tags', label: 'Save qualities', value: [diving ? 'Diving' : '', spectacular ? 'Spectacular' : ''].filter(Boolean).join(' · ') || 'None selected', complete: true, optional: true, onChange: change('save-tags'), testID: 'event-change-save-tags' },
+            { id: 'save-type', label: 'Save technique', value: selectedSaveTypeLabel ?? 'None selected', complete: true, optional: true, onChange: change('save-type', 'save-type'), testID: 'event-change-save-type' },
+            { id: 'save-stance', label: 'Stance / movement', value: selectedSaveStancesLabel || 'None selected', complete: true, optional: true, onChange: change('save-stance'), testID: 'event-change-save-stance' },
           ] : []),
-          { id: 'player', label: actionType === 'good-save' ? 'Goalkeeper' : actionType === 'shot' ? 'Shooter' : actionType === 'card' ? 'Player carded' : actionType === 'interception' ? 'Interceptor' : 'Tackler', value: playerDisplayName(playerId) || (actionType === 'good-save' ? 'Choose goalkeeper' : 'Choose player'), complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
+          ...(actionType !== 'card' ? [
+            { id: 'player', label: actionType === 'good-save' ? 'Goalkeeper' : actionType === 'shot' ? 'Shooter' : actionType === 'interception' ? 'Interceptor' : 'Tackler', value: playerDisplayName(playerId) || (actionType === 'good-save' ? 'Choose goalkeeper' : 'Choose player'), complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
+          ] : []),
         ];
   const formComplete = actionType === 'good-pass'
     ? !!fromPlayerId && !!toPlayerId
     : actionType === 'foul'
       ? !!infractionType && (infractionType !== 'other' || !!otherDescription.trim()) &&
         !!restartType && !!playerId &&
+        (!card || !!cardRecipientType) &&
         (!opponentPlayers.length || (!!fouledPlayerName && !!restartTakerName))
-      : actionType === 'card' ? !!card && !!playerId : !!playerId;
+      : actionType === 'card'
+        ? !!card && !!cardRecipientType && (cardRecipientType !== 'player' || !!playerId)
+        : !!playerId;
 
   return (
     <Modal
@@ -652,10 +699,25 @@ export function MatchActionModal({
                           { id: 'yellow', label: 'Yellow' },
                           { id: 'red', label: 'Red' },
                         ],
-                        (value) => setCard(value === 'none' ? null : value as CardType),
+                        (value) => {
+                          const nextCard = value === 'none' ? null : value as CardType;
+                          setCard(nextCard);
+                          if (!nextCard) setCardRecipientType(null);
+                        },
                         true,
                       )}
                     </View>
+                    {card ? (
+                      <View onLayout={(event) => rememberSection('foul-card-recipient', event.nativeEvent.layout.y)}>
+                        {renderChoiceMenu(
+                          'foul-card-recipient',
+                          'Card recipient',
+                          cardRecipientType,
+                          CARD_RECIPIENT_OPTIONS,
+                          (value) => setCardRecipientType(value as CardRecipientType),
+                        )}
+                      </View>
+                    ) : null}
                     {opponentPlayers.length ? (
                       <View onLayout={(event) => rememberSection('fouled-player', event.nativeEvent.layout.y)}>
                         {renderChoiceMenu(
@@ -705,12 +767,13 @@ export function MatchActionModal({
                     {renderChoiceMenu(
                       'shot-target',
                       'Was it on goal?',
-                      shotOnTarget === null ? null : shotOnTarget ? 'on' : 'off',
+                      shotOnTarget === null ? 'none' : shotOnTarget ? 'on' : 'off',
                       [
+                        { id: 'none', label: 'None selected' },
                         { id: 'on', label: 'On goal' },
                         { id: 'off', label: 'Off target' },
                       ],
-                      (value) => setShotOnTarget(value === 'on'),
+                      (value) => setShotOnTarget(value === 'none' ? null : value === 'on'),
                       true,
                     )}
                   </View>
@@ -722,30 +785,38 @@ export function MatchActionModal({
                         'save-type',
                         'Save technique',
                         saveType ?? 'none',
-                        [{ id: 'none', label: 'Not specified' }, ...SAVE_TYPE_OPTIONS],
+                        [{ id: 'none', label: 'None selected' }, ...SAVE_TYPE_OPTIONS],
                         (value) => setSaveType(value === 'none' ? null : value as SaveType),
                         true,
                       )}
                     </View>
                     <View onLayout={(event) => rememberSection('save-tags', event.nativeEvent.layout.y)}>
+                      <Text style={[styles.notesLabel, { color: colors.mutedForeground, marginTop: 10 }]}>Stance / movement · optional</Text>
                       <View style={styles.saveTags}>
                         {[
-                          { value: spectacular, set: setSpectacular, label: 'Spectacular' },
-                          { value: diving, set: setDiving, label: 'Diving' },
-                        ].map((tag) => {
-                          const palette = submenuChoicePalette(colors, tag.value);
+                          { id: 'none', label: 'None selected' },
+                          ...SAVE_STANCE_OPTIONS,
+                        ].map((stance) => {
+                          const selected = stance.id === 'none'
+                            ? saveStances.length === 0
+                            : saveStances.includes(stance.id as SaveStance);
+                          const palette = submenuChoicePalette(colors, selected);
                           return (
                             <Pressable
-                              key={tag.label}
+                              key={stance.id}
                               accessibilityRole="button"
-                              accessibilityState={{ selected: tag.value }}
-                              onPress={() => tag.set(!tag.value)}
+                              accessibilityState={{ selected }}
+                              onPress={() => setSaveStances((current) => stance.id === 'none'
+                                ? []
+                                : current.includes(stance.id as SaveStance)
+                                  ? current.filter((value) => value !== stance.id)
+                                  : [...current, stance.id as SaveStance])}
                               style={[styles.playerOption, {
                                 backgroundColor: palette.backgroundColor,
                                 borderColor: palette.borderColor,
                               }]}
                             >
-                              <Text style={[styles.playerOptionText, { color: palette.textColor }]}>{tag.label}</Text>
+                              <Text style={[styles.playerOptionText, { color: palette.textColor }]}>{stance.label}</Text>
                             </Pressable>
                           );
                         })}
@@ -767,6 +838,21 @@ export function MatchActionModal({
                     )}
                   </View>
                 ) : null}
+                {actionType === 'card' ? (
+                  <View onLayout={(event) => rememberSection('card-recipient', event.nativeEvent.layout.y)}>
+                    {renderChoiceMenu(
+                      'card-recipient',
+                      'Card recipient',
+                      cardRecipientType,
+                      CARD_RECIPIENT_OPTIONS,
+                      (value) => {
+                        const recipientType = value as CardRecipientType;
+                        setCardRecipientType(recipientType);
+                        if (recipientType !== 'player') setPlayerId(null);
+                      },
+                    )}
+                  </View>
+                ) : null}
                 {actionType === 'foul' && infractionType ? (
                   <>
                     <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
@@ -777,7 +863,7 @@ export function MatchActionModal({
                     </View>
                   </>
                 ) : null}
-                {actionType !== 'foul' ? (
+                {actionType !== 'foul' && (actionType !== 'card' || cardRecipientType === 'player') ? (
                   <>
                     <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
                       <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
@@ -837,7 +923,7 @@ const styles = StyleSheet.create({
   formationGroupHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 3 },
   formationGroupLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   playerOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
-  saveTags: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  saveTags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginTop: 6 },
   playerOption: { width: '31.5%', height: 48, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 5, borderRadius: 10, borderWidth: 1 },
   playerOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', lineHeight: 17 },
   notesInput: { minHeight: 58, borderWidth: 1, borderRadius: 12, padding: 9, fontSize: TEXT_SIZE.body },

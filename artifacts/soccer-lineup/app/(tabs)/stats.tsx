@@ -95,8 +95,10 @@ function collectExtraStats(rosters: PlayerStatsRoster[], season: { startDate: st
         if (action.type === 'shot') add(roster, action.playerId, 'shots');
         if (action.type === 'foul') add(roster, action.playerId, 'fouls');
         if (action.type === 'interception') add(roster, action.playerId, 'interceptions');
-        if (action.type === 'card' && action.card === 'yellow') add(roster, action.playerId, 'yellowCards');
-        if (action.type === 'card' && action.card === 'red') add(roster, action.playerId, 'redCards');
+        const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
+          (action.cardRecipientType == null && !!action.playerId && !!action.card);
+        if (cardAssignedToPlayer && action.card === 'yellow') add(roster, action.playerId, 'yellowCards');
+        if (cardAssignedToPlayer && action.card === 'red') add(roster, action.playerId, 'redCards');
       }
     }
   }
@@ -263,8 +265,10 @@ export default function PlayerStatsScreen() {
       if (action.type === 'interception') stats.interceptions += 1;
       if (action.type === 'good-tackle') stats.tackles += 1;
       if (action.type === 'good-save') stats.saves += 1;
-      if (action.type === 'card' && action.card === 'yellow') stats.yellowCards += 1;
-      if (action.type === 'card' && action.card === 'red') stats.redCards += 1;
+      const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
+        (action.cardRecipientType == null && !!action.card);
+      if (cardAssignedToPlayer && action.card === 'yellow') stats.yellowCards += 1;
+      if (cardAssignedToPlayer && action.card === 'red') stats.redCards += 1;
     }
     for (const [playerId, minutes] of matchPlayerMinutes) {
       ensure(playerId).minutesPlayed = minutes;

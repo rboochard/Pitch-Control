@@ -63,6 +63,8 @@ import {
   type MatchStarter,
   type MatchSubstitution,
   type OpponentMatchEvent,
+  type CardRecipientType,
+  type SaveStance,
 } from '@/data/gameday';
 import {
   getMatchLineupHistory,
@@ -217,7 +219,7 @@ interface SquadContextValue extends SquadData {
     type: OpponentMatchEvent['type'],
     recordedAt?: string,
     minute?: number,
-    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'saveType' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>>,
+    details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'cardRecipientType' | 'saveType' | 'saveStances' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>>,
   ) => string | null;
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
@@ -1636,7 +1638,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     type: OpponentMatchEvent['type'],
     recordedAt = new Date().toISOString(),
     minute?: number,
-    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'saveType' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
+    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'cardRecipientType' | 'saveType' | 'saveStances' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
   ) => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match || !isMatchInProgress(match.status)) return null;
@@ -1653,7 +1655,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       playerName: details.playerName ?? null,
       infractionType: details.infractionType ?? null,
       card: details.card ?? null,
+      cardRecipientType: details.cardRecipientType ?? null,
       saveType: details.saveType ?? null,
+      saveStances: details.saveStances ?? [],
       fouledPlayerName: details.fouledPlayerName ?? null,
       restartType: details.restartType ?? null,
       restartTakerName: details.restartTakerName ?? null,
@@ -1769,7 +1773,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       onTarget: null,
       infractionType: null,
       card: null,
+      cardRecipientType: null,
       saveType: null,
+      saveStances: [],
       fouledPlayerName: null,
       restartType: null,
       restartTakerName: null,
@@ -1794,6 +1800,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         toPlayerName: playerName(receiver),
       };
     } else if (input.type === 'foul') {
+      if (input.card && !input.cardRecipientType) return 'Choose who received the card.';
       const player = playerById(input.playerId);
       if (!player) return 'Choose a player from this team’s roster.';
       action = {
@@ -1803,6 +1810,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         playerName: playerName(player),
         infractionType: input.infractionType,
         card: input.card,
+        cardRecipientType: input.card ? input.cardRecipientType ?? null : null,
         fouledPlayerName: input.fouledPlayerName ?? null,
         restartType: input.restartType ?? null,
         restartTakerName: input.restartTakerName ?? null,
@@ -1817,18 +1825,21 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         playerId: player.id,
         playerName: playerName(player),
         saveType: input.saveType ?? null,
-        spectacular: input.spectacular,
-        diving: input.diving,
+        saveStances: input.saveStances ?? [],
       };
     } else if (input.type === 'card') {
-      const player = playerById(input.playerId);
-      if (!player) return 'Choose a player from this team’s roster.';
+      if (!input.card) return 'Choose yellow or red.';
+      const player = input.cardRecipientType === 'player'
+        ? playerById(input.playerId ?? '')
+        : undefined;
+      if (input.cardRecipientType === 'player' && !player) return 'Choose a player from this team’s roster.';
       action = {
         ...base,
         type: 'card',
-        playerId: player.id,
-        playerName: playerName(player),
+        playerId: player?.id ?? null,
+        playerName: player ? playerName(player) : null,
         card: input.card,
+        cardRecipientType: input.cardRecipientType,
       };
     } else {
       const player = playerById(input.playerId);
