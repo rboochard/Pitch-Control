@@ -21,7 +21,16 @@
         "foregroundImage": "./assets/images/soccer-tactics-icon-final.png",
         "backgroundColor": "#f3f5ed"
       },
-      "package": "com.pitchcontrol.app"
+      "package": "com.pitchcontrol.app",
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/images/soccer-tactics-icon-final.png",

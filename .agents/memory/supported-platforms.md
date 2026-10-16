@@ -3,11 +3,11 @@ name: Supported platforms
 description: Browser delivery now and future Android intent for Pitch Control.
 ---
 
-Pitch Control should run directly in Chrome without requiring Expo Go. Preserve the Expo/React Native implementation for a future Android app rather than replacing it with a browser-only implementation.
+Android is the priority platform, and Pitch Control’s core workflows must run locally without an internet connection. Keep Chrome support, too, and preserve the Expo/React Native implementation across both platforms.
 
-**Why:** The user approved adding browser support and said, “Id like to make it an android app eventually.”
+**Why:** The user said Android is the priority and wants the app to run locally without requiring internet.
 
-**How to apply:** Reuse the same app screens and state for web and native builds. Keep browser-specific capabilities behind platform checks, and do not remove Android compatibility while improving browser delivery.
+**How to apply:** Reuse the same app screens and on-device data model for web and Android. Do not add mandatory server or network dependencies. Any online convenience, such as loading a remote weight profile, must remain optional; file import should continue to work offline.
 
 Keep visible, legible text labels alongside the bottom navigation icons.
 
