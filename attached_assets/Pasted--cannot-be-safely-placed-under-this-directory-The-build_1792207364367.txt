@@ -1,0 +1,172 @@
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  CMake Warning in CMakeLists.txt:
+    The object file directory
+
+      C:/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/3n5o6p17/arm64-v8a/CMakeFiles/worklets.dir/./
+
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/AnimationFrameQueue/AnimationFrameBatchinator.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  CMake Warning in CMakeLists.txt:
+    The object file directory
+
+      C:/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/3n5o6p17/arm64-v8a/CMakeFiles/worklets.dir/./
+
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/AnimationFrameQueue/AnimationFrameBatchinator.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  ninja: error: manifest 'build.ninja' still dirty after 100 tries
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2m 10s
+385 actionable tasks: 315 executed, 70 up-to-date
+PS C:\PC\artifacts\soccer-lineup\android> cd C:\PC
+PS C:\PC> pnpm.cmd config get node-linker
+undefined
+PS C:\PC> notepad .\.npmrc
+PS C:\PC> notepad .\.npmrc
+PS C:\PC> pnpm.cmd config get node-linker
+undefined
+PS C:\PC> pnpm.cmd config get node-linker
+undefined
+PS C:\PC> pnpm.cmd install --force
+Scope: all 9 workspace projects
+. preinstall$ sh -c 'rm -f package-lock.json yarn.lock; case "$npm_config_user_agent" in pnpm/*) ;; *) echo "Use pnpm…
+└─ Done in 374ms
+✓ Lockfile passes supply-chain policies (verified 2h ago)
+Lockfile is up to date, resolution step is skipped
+Packages: +936
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 936, reused 935, downloaded 1, added 936, done
+Done in 30.8s using pnpm v12.14.0
+PS C:\PC> pnpm.cmd config get node-linker
+undefined
+PS C:\PC> cd C:\PC
+PS C:\PC> pnpm.cmd config set node-linker hoisted
+Error: ERR_PNPM_CONFIG_SET_UNSUPPORTED_YAML_CONFIG_KEY
+
+  × The key "node-linker" isn't supported by the global config.yaml file
+  help: Try setting them instead to the local pnpm-workspace.yaml file
+
+PS C:\PC> pnpm.cmd config get node-linker
+undefined
+PS C:\PC> pnpm.cmd install --force
+Scope: all 9 workspace projects
+. preinstall$ sh -c 'rm -f package-lock.json yarn.lock; case "$npm_config_user_agent" in pnpm/*) ;; *) echo "Use pnpm…
+└─ Done in 245ms
+✓ Lockfile passes supply-chain policies (verified 2h ago)
+Lockfile is up to date, resolution step is skipped
+Packages: +936
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 936, reused 936, downloaded 0, added 936, done
+Done in 25.2s using pnpm v12.14.0
+PS C:\PC> pnpm.cmd config get node-linker
+undefined
+PS C:\PC> Get-Location
+
+Path
+----
+C:\PC
+
+
+PS C:\PC> Get-Content .\.npmrc
+auto-install-peers=false
+strict-peer-dependencies=false
+node-linker=hoisted
+PS C:\PC> notepad C:\PC\pnpm-workspace.yaml
+PS C:\PC> cd C:\PC
+PS C:\PC> pnpm.cmd install --force
+Scope: all 9 workspace projects
+. preinstall$ sh -c 'rm -f package-lock.json yarn.lock; case "$npm_config_user_agent" in pnpm/*) ;; *) echo "Use pnpm…
+└─ Done in 237ms
+✓ Lockfile passes supply-chain policies (verified 2h ago)
+Lockfile is up to date, resolution step is skipped
+Packages: +949 -7
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+Progress: resolved 936, reused 935, downloaded 1, added 949, done
+Done in 41s using pnpm v12.14.0
+PS C:\PC> cd C:\PC
+PS C:\PC> Select-String -Path .\pnpm-workspace.yaml -Pattern 'nodeLinker'
+
+pnpm-workspace.yaml:70:nodeLinker: hoisted
+
+
+PS C:\PC> $jdk = 'C:\Users\rbooc\.gradle\jdks\eclipse_adoptium-17-amd64-windows.2'
+PS C:\PC> $env:JAVA_HOME = $jdk
+PS C:\PC> $env:Path = "$env:JAVA_HOME\bin;$env:Path"
+PS C:\PC>
+PS C:\PC> cd C:\PC\artifacts\soccer-lineup\android
+PS C:\PC\artifacts\soccer-lineup\android> .\gradlew.bat clean
+
+[Incubating] Problems report is available at: file:///C:/PC/artifacts/soccer-lineup/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Configuring project ':react-native-worklets' without an existing directory is not allowed. The configured projectDirectory 'C:\PC\node_modules\.pnpm\react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d\node_modules\react-native-worklets\android' does not exist, can't be written to or is not a directory.
+
+* Try:
+> Make sure the project directory exists and is writable.
+> For more information, see https://docs.gradle.org/9.3.1/userguide/multi_project_builds.html#include_existing_projects_only
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 9s
+12 actionable tasks: 12 executed
+PS C:\PC\artifacts\soccer-lineup\android> .\gradlew.bat assembleRelease
+
+[Incubating] Problems report is available at: file:///C:/PC/artifacts/soccer-lineup/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Configuring project ':react-native-worklets' without an existing directory is not allowed. The configured projectDirectory 'C:\PC\node_modules\.pnpm\react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d\node_modules\react-native-worklets\android' does not exist, can't be written to or is not a directory.
+
+* Try:
+> Make sure the project directory exists and is writable.
+> For more information, see https://docs.gradle.org/9.3.1/userguide/multi_project_builds.html#include_existing_projects_only
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2s
+12 actionable tasks: 12 up-to-date
+PS C:\PC\artifacts\soccer-lineup\android>
