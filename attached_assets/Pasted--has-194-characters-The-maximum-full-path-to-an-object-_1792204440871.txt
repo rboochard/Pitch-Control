@@ -1,0 +1,74 @@
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/NativeModules/JSIWorkletsModuleProxy.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  CMake Warning in CMakeLists.txt:
+    The object file directory
+
+      C:/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/3n5o6p17/arm64-v8a/CMakeFiles/worklets.dir/./
+
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/NativeModules/JSIWorkletsModuleProxy.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  CMake Warning in CMakeLists.txt:
+    The object file directory
+
+      C:/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/3n5o6p17/arm64-v8a/CMakeFiles/worklets.dir/./
+
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/NativeModules/JSIWorkletsModuleProxy.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  CMake Warning in CMakeLists.txt:
+    The object file directory
+
+      C:/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/3n5o6p17/arm64-v8a/CMakeFiles/worklets.dir/./
+
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/AnimationFrameQueue/AnimationFrameBatchinator.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  CMake Warning in CMakeLists.txt:
+    The object file directory
+
+      C:/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/3n5o6p17/arm64-v8a/CMakeFiles/worklets.dir/./
+
+    has 194 characters.  The maximum full path to an object file is 250
+    characters (see CMAKE_OBJECT_PATH_MAX).  Object file
+
+      C_/PC/node_modules/.pnpm/react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/Common/cpp/worklets/NativeModules/JSIWorkletsModuleProxy.cpp.o
+
+    cannot be safely placed under this directory.  The build may not work
+    correctly.
+
+
+  ninja: error: manifest 'build.ninja' still dirty after 100 tries
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
