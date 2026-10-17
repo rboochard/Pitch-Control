@@ -2,6 +2,7 @@ import { FORMATIONS } from './squad';
 import { generateTeamAbbreviation, normalizeTeamAbbreviation } from './organizations';
 import { getMatchLineupHistory, matchLineupMinutes, normalizeLineupChanges, normalizeLineupPlans,
   type MatchLineupPlan, type MatchLineupChange } from './matchLineups';
+import type { KitChoice } from './kit';
 
 export const GOAL_TYPE_OPTIONS = [
   { id: 'corner', label: 'Corner' },
@@ -224,6 +225,7 @@ export interface GameDayMatch {
   time: string;
   location: string;
   opponentFormationId: string | null;
+  kitChoice: KitChoice;
   periodFormat: MatchPeriodFormat;
   opponentRoster: string[];
   goals: MatchGoal[];
@@ -338,6 +340,7 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     time: '',
     location: '',
     opponentFormationId: '4-3-3',
+    kitChoice: 'home',
     periodFormat: 'halves',
     opponentRoster: [],
     goals: [],
@@ -429,7 +432,7 @@ export function startMatchClock(
     ...match,
     startingLineup: [...startingLineup],
     status: match.periodFormat === 'quarters' ? 'first-quarter' : 'first-half',
-    elapsedSeconds: 0,
+    elapsedSeconds: Math.max(0, Math.floor(match.elapsedSeconds || 0)),
     clockStartedAt: now.toISOString(),
     clockPauseReason: null,
   };
@@ -708,6 +711,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       typeof match.opponentFormationId === 'string' && validFormationIds.has(match.opponentFormationId)
         ? match.opponentFormationId
         : null,
+    kitChoice: match.kitChoice === 'away' || match.kitChoice === 'alternate' ? match.kitChoice : 'home',
     periodFormat: match.periodFormat === 'quarters' ? 'quarters' : 'halves',
     opponentRoster,
     goals: goals.filter((goal) => {

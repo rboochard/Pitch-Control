@@ -35,7 +35,7 @@ import {
   type TacticalAgeGroup,
 } from '@/data/weightProfiles';
 import { getAgeWeightProfile } from '@/data/ageWeightProfiles';
-import { DEFAULT_KIT, normalizeKit, type KitColors } from '@/data/kit';
+import { DEFAULT_KIT, getKitForChoice, normalizeKit, type KitChoice, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
@@ -156,6 +156,7 @@ interface SquadContextValue extends SquadData {
   ready: boolean;
   storageError: string | null;
   formation: Formation;
+  displayKit: Pick<KitColors, 'outfield' | 'keeper'>;
   addPlayer: (player: Player) => void;
   addPlayers: (players: Player[]) => void;
   updatePlayer: (player: Player) => void;
@@ -202,8 +203,9 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) => void;
+  setMatchElapsedSeconds: (matchId: string, elapsedSeconds: number) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
   startMatch: (matchId: string) => string | null;
   addMatchLineupPlan: (matchId: string, lineupId: string, timing: MatchLineupPlan['timing'], minute: number) => string | null;
@@ -1360,11 +1362,34 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   };
   const createMatch = (): string => {
     const match = createGameDayMatch();
+    const activeLineup = data.savedLineups.find((lineup) => lineup.id === data.activeLineupId)
+      ?? data.savedLineups[0];
+    const lineupToUse = activeLineup ?? {
+      id: '@draft',
+      name: 'Current lineup',
+      formationId: data.formationId,
+      assignments: data.assignments,
+      createdAt: new Date().toISOString(),
+    };
+    const lineupSnapshot = snapshotSavedLineup(lineupToUse, data.players);
+    const startingPlan = lineupSnapshot && !validateMatchLineup(lineupSnapshot, match, data.players)
+      ? {
+          ...lineupSnapshot,
+          id: `plan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+          timing: 'start' as const,
+          minute: 0,
+          appliedAt: null,
+        }
+      : null;
     updateSquad((previous) => {
       const gameNumber = getNextGameNumber(previous.matches, previous.nextGameNumber);
       return {
         ...previous,
-        matches: [{ ...match, gameNumber }, ...previous.matches],
+        matches: [{
+          ...match,
+          gameNumber,
+          lineupPlans: startingPlan ? [startingPlan] : [],
+        }, ...previous.matches],
         nextGameNumber: gameNumber + 1,
         activeMatchId: match.id,
       };
@@ -1377,7 +1402,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1508,6 +1533,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       matches: previous.matches.map((match) =>
         match.id === matchId ? pauseGameClock(match, reason, now) : match),
+    }));
+  };
+  const setMatchElapsedSeconds = (matchId: string, elapsedSeconds: number) => {
+    const safeElapsedSeconds = Number.isFinite(elapsedSeconds)
+      ? Math.max(0, Math.min(24 * 60 * 60, Math.floor(elapsedSeconds)))
+      : 0;
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => {
+        if (match.id !== matchId) return match;
+        const wasRunning = !!match.clockStartedAt;
+        return {
+          ...match,
+          elapsedSeconds: safeElapsedSeconds,
+          clockStartedAt: null,
+          clockPauseReason: wasRunning ? 'other' : match.clockPauseReason,
+        };
+      }),
     }));
   };
   const resumeMatchClock = (matchId: string) => {
@@ -1885,12 +1928,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
 
   const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
+  const selectedMatchForKit = data.matches.find((match) => match.id === data.activeMatchId);
+  const displayKit = getKitForChoice(data.kit, selectedMatchForKit?.kitChoice ?? 'home');
   const value = useMemo<SquadContextValue>(
     () => ({
       ...data,
       ready,
       storageError,
       formation,
+      displayKit,
       addPlayer,
       addPlayers,
       updatePlayer,
@@ -1934,6 +1980,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       updateMatch,
       setMatchStatus,
       startMatch,
+      setMatchElapsedSeconds,
       addMatchLineupPlan,
       removeMatchLineupPlan,
       applyMatchLineupPlan,

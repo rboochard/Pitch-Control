@@ -27,7 +27,7 @@ export function LineupPitch({
   pitchActions?: React.ReactNode;
 }) {
   const colors = usePitchColors();
-  const { formation, keeperAtTop, assignments, players, kit, lineupDisplay } = useSquad();
+  const { formation, keeperAtTop, assignments, players, displayKit, lineupDisplay } = useSquad();
   const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
 
   return (
@@ -68,7 +68,7 @@ export function LineupPitch({
                   {player ? (
                     <PlayerMarker
                       shape={lineupDisplay.markerShape}
-                      color={slot.code === 'GK' ? kit.keeper : kit.outfield}
+                      color={slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
                       number={lineupDisplay.number ? player.jerseyNumber : ''}
                       size={38}
                     />

@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -17,10 +17,12 @@ import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { openNativeDateTimePicker } from '@/components/DateTimePicker';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation } from '@/data/organizations';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
+import type { KitChoice } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
   getAvailableMatchPlayers,
@@ -65,6 +67,11 @@ const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
   { id: 'coach', label: 'Coach' },
 ];
+const MATCH_KIT_OPTIONS: { id: KitChoice; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'away', label: 'Away' },
+  { id: 'alternate', label: 'Alternate' },
+];
 
 function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
   const opponent = match.opponentName.trim() || 'Opponent TBD';
@@ -74,6 +81,29 @@ function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): strin
 function matchDateLabel(date: string, dateFormat: 'MDY' | 'DMY'): string {
   if (!date) return 'Date not set';
   return formatIsoDate(date, dateFormat) || 'Date not set';
+}
+
+function localDateToIso(value: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+function parseMatchTime(value: string): Date {
+  const parsed = value.trim().match(/^(\d{1,2}):(\d{2})\s*([ap])?\.?m?\.?$/i);
+  const date = new Date();
+  if (!parsed) return date;
+  let hours = Math.max(0, Math.min(23, Number(parsed[1])));
+  const minutes = Math.max(0, Math.min(59, Number(parsed[2])));
+  if (parsed[3]) {
+    const isPm = parsed[3].toLowerCase() === 'p';
+    hours = (hours % 12) + (isPm ? 12 : 0);
+  }
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+function formatPickerTime(value: Date): string {
+  return value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
 function nextPeriodAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
@@ -126,6 +156,7 @@ export default function GameDayScreen() {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const {
     players,
     savedLineups,
@@ -137,6 +168,7 @@ export default function GameDayScreen() {
     seasons,
     matches,
     activeMatchId,
+    kit,
     dateFormat,
     scoreboardLabelMode,
     ourScoreSide,
@@ -148,6 +180,7 @@ export default function GameDayScreen() {
     startMatch,
     stopMatchClock,
     resumeMatchClock,
+    setMatchElapsedSeconds,
     recordSubstitutions,
     recordMatchLineupEdits,
     applySavedLineupToMatch,
@@ -198,6 +231,9 @@ export default function GameDayScreen() {
   const [shotResolutionSide, setShotResolutionSide] = useState<'them' | 'us' | null>(null);
   const [shotPromptVisible, setShotPromptVisible] = useState(false);
   const [clockPauseModalVisible, setClockPauseModalVisible] = useState(false);
+  const [clockEditModalVisible, setClockEditModalVisible] = useState(false);
+  const [clockMinutesDraft, setClockMinutesDraft] = useState('0');
+  const [clockSecondsDraft, setClockSecondsDraft] = useState('00');
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
@@ -779,7 +815,7 @@ export default function GameDayScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
   };
 
@@ -913,10 +949,25 @@ export default function GameDayScreen() {
         {activeMatch ? (
           <>
             <View style={[compactCardStyle(styles.scoreboard), { backgroundColor: colors.card, borderColor: colors.border }]} testID="gameday-scoreboard">
-              <View style={styles.scoreboardClock}>
-                <Text accessibilityLabel={`Match time ${matchClock}, ${clockStateLabel}`}
-                  style={[styles.matchClock, { color: colors.foreground }]}>{matchClock}</Text>
-                <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>{clockStateLabel}</Text>
+              <View style={styles.scoreboardClockRow}>
+                <View style={styles.scoreboardClock}>
+                  <Text accessibilityLabel={`Match time ${matchClock}, ${clockStateLabel}`}
+                    style={[styles.matchClock, { color: colors.foreground }]}>{matchClock}</Text>
+                  <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>{clockStateLabel}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit match time"
+                  onPress={() => {
+                    setClockMinutesDraft(String(Math.floor(matchSeconds / 60)));
+                    setClockSecondsDraft(String(matchSeconds % 60).padStart(2, '0'));
+                    setClockEditModalVisible(true);
+                  }}
+                  style={[styles.scoreboardEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="gameday-edit-clock"
+                >
+                  <Feather name="edit-2" size={16} color={colors.foreground} />
+                </Pressable>
               </View>
               <View style={styles.scoreboardScore}>
                 <View style={styles.scoreTeam}>
@@ -1206,45 +1257,116 @@ export default function GameDayScreen() {
                   <View style={styles.fieldRow}>
                     <View style={styles.fieldColumn}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
-                      <TextInput
-                        value={dateDraft}
-                        onChangeText={(value) => {
-                          setDateDraft(value);
-                          setDateInputIssue(false);
-                          if (!value.trim()) updateCurrentMatch({ date: '' });
-                          else {
-                            const isoDate = parseDisplayDate(value, dateFormat);
-                            if (isoDate) updateCurrentMatch({ date: isoDate });
-                          }
-                        }}
-                        onEndEditing={() => {
-                          const parsed = parseDisplayDate(dateDraft, dateFormat);
-                          if (dateDraft.trim() && !parsed) {
-                            setDateInputIssue(true);
-                            setDateDraft(activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : '');
-                          } else if (parsed) setDateDraft(formatIsoDate(parsed, dateFormat));
-                        }}
-                        placeholder={dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}
-                        placeholderTextColor={colors.mutedForeground}
-                        maxLength={10}
-                        autoCapitalize="none"
-                        keyboardType="numbers-and-punctuation"
-                        style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                        testID="gameday-date"
-                      />
+                      <View style={styles.pickerInputRow}>
+                        <TextInput
+                          value={dateDraft}
+                          onChangeText={(value) => {
+                            setDateDraft(value);
+                            setDateInputIssue(false);
+                            if (!value.trim()) updateCurrentMatch({ date: '' });
+                            else {
+                              const isoDate = parseDisplayDate(value, dateFormat);
+                              if (isoDate) updateCurrentMatch({ date: isoDate });
+                            }
+                          }}
+                          onEndEditing={() => {
+                            const parsed = parseDisplayDate(dateDraft, dateFormat);
+                            if (dateDraft.trim() && !parsed) {
+                              setDateInputIssue(true);
+                              setDateDraft(activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : '');
+                            } else if (parsed) setDateDraft(formatIsoDate(parsed, dateFormat));
+                          }}
+                          placeholder={dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={10}
+                          autoCapitalize="none"
+                          keyboardType="numbers-and-punctuation"
+                          style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                          testID="gameday-date"
+                        />
+                        {Platform.OS === 'android' ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Choose match date"
+                            onPress={() => {
+                              const date = activeMatch.date ? new Date(`${activeMatch.date}T12:00:00`) : new Date();
+                              openNativeDateTimePicker({
+                                value: Number.isNaN(date.getTime()) ? new Date() : date,
+                                mode: 'date',
+                                onSelect: (selected) => {
+                                  const isoDate = localDateToIso(selected);
+                                  setDateDraft(formatIsoDate(isoDate, dateFormat));
+                                  setDateInputIssue(false);
+                                  updateCurrentMatch({ date: isoDate });
+                                },
+                              });
+                            }}
+                            style={[styles.pickerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                            testID="gameday-date-picker"
+                          >
+                            <Feather name="calendar" size={17} color={colors.foreground} />
+                          </Pressable>
+                        ) : null}
+                      </View>
                     </View>
                     <View style={styles.fieldColumn}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Time</Text>
-                      <TextInput
-                        value={activeMatch.time}
-                        onChangeText={(time) => updateCurrentMatch({ time })}
-                        placeholder="e.g. 5:30 PM"
-                        placeholderTextColor={colors.mutedForeground}
-                        maxLength={12}
-                        style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                        testID="gameday-time"
-                      />
+                      <View style={styles.pickerInputRow}>
+                        <TextInput
+                          value={activeMatch.time}
+                          onChangeText={(time) => updateCurrentMatch({ time })}
+                          placeholder="e.g. 5:30 PM"
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={12}
+                          style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                          testID="gameday-time"
+                        />
+                        {Platform.OS === 'android' ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Choose kickoff time"
+                            onPress={() => openNativeDateTimePicker({
+                              value: parseMatchTime(activeMatch.time),
+                              mode: 'time',
+                              onSelect: (selected) => updateCurrentMatch({ time: formatPickerTime(selected) }),
+                            })}
+                            style={[styles.pickerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                            testID="gameday-time-picker"
+                          >
+                            <Feather name="clock" size={17} color={colors.foreground} />
+                          </Pressable>
+                        ) : null}
+                      </View>
                     </View>
+                  <View style={styles.periodSetting}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Kit worn</Text>
+                    <View style={styles.kitChoiceOptions}>
+                      {MATCH_KIT_OPTIONS.map((option) => {
+                        const selected = activeMatch.kitChoice === option.id;
+                        return (
+                          <Pressable
+                            key={option.id}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => updateCurrentMatch({ kitChoice: option.id })}
+                            style={[
+                              styles.kitChoiceOption,
+                              {
+                                backgroundColor: selected ? colors.primary : colors.background,
+                                borderColor: selected ? colors.primary : colors.border,
+                              },
+                            ]}
+                            testID={`gameday-kit-${option.id}`}
+                          >
+                            <View style={[styles.kitColorDot, { backgroundColor: kit[option.id] }]} />
+                            <Text style={[styles.periodOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                   </View>
                   {dateInputIssue ? (
                     <Text style={[styles.body, { color: colors.destructive }]}>
@@ -1812,11 +1934,14 @@ export default function GameDayScreen() {
       <Modal
         visible={teamChoiceVisible}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={[styles.teamChoiceOverlay, {
+          paddingTop: Math.round(windowHeight * 0.3),
+          paddingBottom: Math.max(insets.bottom, 16),
+        }]}>
+          <View style={[styles.teamChoiceSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>
                 {pendingSharedAction?.type === 'shot' ? 'Which team took the shot?' : 'Which team made this play?'}
@@ -2182,6 +2307,88 @@ export default function GameDayScreen() {
             onSave={(input) => addMatchAction(activeMatch.id, input, actionRecordedAt ?? undefined)}
         />
       ) : null}
+      <Modal
+        visible={clockEditModalVisible && !!activeMatch}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setClockEditModalVisible(false)}
+      >
+        <View style={styles.clockEditOverlay}>
+          <View style={[styles.clockEditSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Set match time</Text>
+              <Pressable accessibilityLabel="Close time editor" onPress={() => setClockEditModalVisible(false)} hitSlop={8}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <View style={styles.clockEditInputs}>
+              <View style={styles.clockEditField}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Minutes</Text>
+                <TextInput
+                  value={clockMinutesDraft}
+                  onChangeText={(value) => setClockMinutesDraft(value.replace(/\D/g, '').slice(0, 4))}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  selectTextOnFocus
+                  style={[styles.clockInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                  testID="gameday-clock-minutes"
+                />
+              </View>
+              <Text style={[styles.clockSeparator, { color: colors.foreground }]}>:</Text>
+              <View style={styles.clockEditField}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Seconds</Text>
+                <TextInput
+                  value={clockSecondsDraft}
+                  onChangeText={(value) => setClockSecondsDraft(value.replace(/\D/g, '').slice(0, 2))}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  selectTextOnFocus
+                  style={[styles.clockInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                  testID="gameday-clock-seconds"
+                />
+              </View>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                if (activeMatch) setMatchElapsedSeconds(activeMatch.id, 0);
+                setClockMinutesDraft('0');
+                setClockSecondsDraft('00');
+                setClockEditModalVisible(false);
+              }}
+              style={[styles.clockResetButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="gameday-clock-reset"
+            >
+              <Feather name="rotate-ccw" size={15} color={colors.foreground} />
+              <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Reset to 0:00</Text>
+            </Pressable>
+            <View style={styles.clockEditActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setClockEditModalVisible(false)}
+                style={[styles.periodOption, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              >
+                <Text style={[styles.periodOptionText, { color: colors.foreground }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  if (activeMatch) {
+                    const minutes = Math.max(0, Math.min(1440, Number(clockMinutesDraft) || 0));
+                    const seconds = Math.max(0, Math.min(59, Number(clockSecondsDraft) || 0));
+                    setMatchElapsedSeconds(activeMatch.id, minutes * 60 + seconds);
+                  }
+                  setClockEditModalVisible(false);
+                }}
+                style={[styles.periodOption, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                testID="gameday-clock-save"
+              >
+                <Text style={[styles.periodOptionText, { color: colors.primaryForeground }]}>Save time</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -2200,7 +2407,9 @@ const styles = StyleSheet.create({
   matchChipTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchChipDate: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
   scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
+  scoreboardClockRow: { minHeight: 52, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClock: { alignItems: 'center', gap: 1 },
+  scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   matchStatus: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8 },
   scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
@@ -2236,6 +2445,16 @@ const styles = StyleSheet.create({
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   matchSheet: { maxHeight: '94%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
+  teamChoiceOverlay: { flex: 1, justifyContent: 'center', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
+  teamChoiceSheet: { width: '100%', maxWidth: 460, alignSelf: 'center', borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
+  clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
+  clockEditSheet: { width: '100%', maxWidth: 420, borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
+  clockEditInputs: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 },
+  clockEditField: { width: 100, gap: 6 },
+  clockInput: { minHeight: 54, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, textAlign: 'center', fontSize: 25, fontVariant: ['tabular-nums'], fontWeight: TEXT_WEIGHT.bold },
+  clockSeparator: { paddingBottom: 12, fontSize: 30, fontWeight: TEXT_WEIGHT.bold },
+  clockResetButton: { minHeight: 42, borderWidth: 1, borderRadius: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  clockEditActions: { flexDirection: 'row', gap: 8 },
   sheetHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   opponentHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerLogButton: { minHeight: 38, minWidth: 54, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
@@ -2255,8 +2474,14 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   fieldRow: { flexDirection: 'row', gap: 10 },
   fieldColumn: { flex: 1, gap: 7 },
+  pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pickerTextInput: { flex: 1, minWidth: 0 },
+  pickerButton: { width: 42, height: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   periodSetting: { gap: 6, marginTop: 2 },
   periodOptions: { flexDirection: 'row', gap: 8 },
+  kitChoiceOptions: { flexDirection: 'row', gap: 7 },
+  kitChoiceOption: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, gap: 5 },
+  kitColorDot: { width: 11, height: 11, borderRadius: 6 },
   periodOption: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   periodOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sectionToggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },

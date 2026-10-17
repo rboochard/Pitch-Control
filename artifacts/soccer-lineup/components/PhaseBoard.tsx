@@ -34,7 +34,7 @@ export function PhaseBoard({
 }) {
   const colors = usePitchColors();
   const insets = useSafeAreaInsets();
-  const { formation, phases, tactics, keeperAtTop, assignments, players, kit, lineupDisplay, ageGroup } = useSquad();
+  const { formation, phases, tactics, keeperAtTop, assignments, players, displayKit, lineupDisplay, ageGroup } = useSquad();
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop, ageGroup);
   const displayedDetail = detail
@@ -92,7 +92,7 @@ export function PhaseBoard({
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
           style={[styles.player, { left: `${item.x}%`, top: `${item.y}%` }]}>
-          <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? kit.keeper : kit.outfield}
+          <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
             number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
           {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
           {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.code}</Text>}
@@ -142,7 +142,7 @@ export function PhaseBoard({
               </Pressable>
             ))}
           </View>
-          <PlayerMarker shape={lineupDisplay.markerShape} color={displayedDetail.slot.code === 'GK' ? kit.keeper : kit.outfield}
+          <PlayerMarker shape={lineupDisplay.markerShape} color={displayedDetail.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
             number={players.find((player) => player.id === assignments[displayedDetail.slot.id])?.jerseyNumber || displayedDetail.slot.code} size={72} />
           <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(displayedDetail)}</Text>
           <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>

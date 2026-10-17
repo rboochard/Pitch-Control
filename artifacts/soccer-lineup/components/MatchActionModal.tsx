@@ -89,10 +89,10 @@ export function MatchActionModal({
   onSave,
 }: MatchActionModalProps) {
   const colors = usePitchColors();
-  const { kit, lineupDisplay, keeperAtTop, formation, darkMode, eventPlayerView } = useSquad();
+  const { displayKit: selectedKit, lineupDisplay, keeperAtTop, formation, darkMode, eventPlayerView } = useSquad();
   const displayKit = {
-    outfield: darkenHex(kit.outfield),
-    keeper: darkenHex(kit.keeper),
+    outfield: darkenHex(selectedKit.outfield),
+    keeper: darkenHex(selectedKit.keeper),
   };
   const [fromPlayerId, setFromPlayerId] = useState<string | null>(null);
   const [toPlayerId, setToPlayerId] = useState<string | null>(null);

@@ -62,10 +62,10 @@ export function GoalEntryModal({
   onSave,
 }: GoalEntryModalProps) {
   const colors = usePitchColors();
-  const { kit, lineupDisplay, keeperAtTop, formation: teamFormation } = useSquad();
+  const { displayKit: selectedKit, lineupDisplay, keeperAtTop, formation: teamFormation } = useSquad();
   const displayKit = {
-    outfield: darkenHex(kit.outfield),
-    keeper: darkenHex(kit.keeper),
+    outfield: darkenHex(selectedKit.outfield),
+    keeper: darkenHex(selectedKit.keeper),
   };
   const [scorerId, setScorerId] = useState<string | null>(null);
   const [assisterId, setAssisterId] = useState<string | null>(null);

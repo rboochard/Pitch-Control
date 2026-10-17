@@ -66,10 +66,10 @@ export function MatchSubstitutionModal({
   onApplySavedLineup,
 }: MatchSubstitutionModalProps) {
   const colors = useColors();
-  const { kit, lineupDisplay, keeperAtTop, formation: teamFormation, darkMode } = useSquad();
+  const { displayKit: selectedKit, lineupDisplay, keeperAtTop, formation: teamFormation, darkMode } = useSquad();
   const displayKit = {
-    outfield: darkenHex(kit.outfield),
-    keeper: darkenHex(kit.keeper),
+    outfield: darkenHex(selectedKit.outfield),
+    keeper: darkenHex(selectedKit.keeper),
   };
   const baseField = getMatchOnField(match).filter((entry) => players.some((player) => player.id === entry.playerId));
   const [mode, setMode] = useState<SubstitutionMode>('current');

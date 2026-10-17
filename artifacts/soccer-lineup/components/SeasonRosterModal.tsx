@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { openNativeDateTimePicker } from '@/components/DateTimePicker';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { generateTeamAbbreviation } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { useSquad } from '@/store/SquadContext';
+
+function localDateToIso(value: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+function pickerDate(value: string, dateFormat: 'MDY' | 'DMY'): Date {
+  const iso = parseDisplayDate(value, dateFormat);
+  const parsed = iso ? new Date(`${iso}T12:00:00`) : new Date();
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
 
 interface SeasonRosterModalProps {
   visible: boolean;
@@ -253,31 +265,65 @@ export function SeasonRosterModal({
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
               <Text style={[styles.label, { color: colors.foreground }]}>Starts ({dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'})</Text>
-                <TextInput
-                  value={startDateDraft}
-                  onChangeText={setStartDateDraft}
-                  placeholder={dateFormat === 'MDY' ? '08/01/2026' : '01/08/2026'}
-                  placeholderTextColor={colors.mutedForeground}
-                  maxLength={10}
-                  autoCapitalize="none"
-                  keyboardType="numbers-and-punctuation"
-                  style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                  testID="season-roster-start-date"
-                />
+                <View style={styles.pickerInputRow}>
+                  <TextInput
+                    value={startDateDraft}
+                    onChangeText={setStartDateDraft}
+                    placeholder={dateFormat === 'MDY' ? '08/01/2026' : '01/08/2026'}
+                    placeholderTextColor={colors.mutedForeground}
+                    maxLength={10}
+                    autoCapitalize="none"
+                    keyboardType="numbers-and-punctuation"
+                    style={[styles.input, styles.pickerTextInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                    testID="season-roster-start-date"
+                  />
+                  {Platform.OS === 'android' ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose season start date"
+                      onPress={() => openNativeDateTimePicker({
+                        value: pickerDate(startDateDraft, dateFormat),
+                        mode: 'date',
+                        onSelect: (selected) => setStartDateDraft(formatIsoDate(localDateToIso(selected), dateFormat)),
+                      })}
+                      style={[styles.pickerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+                      testID="season-roster-start-date-picker"
+                    >
+                      <Feather name="calendar" size={17} color={colors.foreground} />
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
               <View style={styles.fieldColumn}>
               <Text style={[styles.label, { color: colors.foreground }]}>Ends ({dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'})</Text>
-                <TextInput
-                  value={endDateDraft}
-                  onChangeText={setEndDateDraft}
-                  placeholder={dateFormat === 'MDY' ? '12/15/2026' : '15/12/2026'}
-                  placeholderTextColor={colors.mutedForeground}
-                  maxLength={10}
-                  autoCapitalize="none"
-                  keyboardType="numbers-and-punctuation"
-                  style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                  testID="season-roster-end-date"
-                />
+                <View style={styles.pickerInputRow}>
+                  <TextInput
+                    value={endDateDraft}
+                    onChangeText={setEndDateDraft}
+                    placeholder={dateFormat === 'MDY' ? '12/15/2026' : '15/12/2026'}
+                    placeholderTextColor={colors.mutedForeground}
+                    maxLength={10}
+                    autoCapitalize="none"
+                    keyboardType="numbers-and-punctuation"
+                    style={[styles.input, styles.pickerTextInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                    testID="season-roster-end-date"
+                  />
+                  {Platform.OS === 'android' ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose season end date"
+                      onPress={() => openNativeDateTimePicker({
+                        value: pickerDate(endDateDraft, dateFormat),
+                        mode: 'date',
+                        onSelect: (selected) => setEndDateDraft(formatIsoDate(localDateToIso(selected), dateFormat)),
+                      })}
+                      style={[styles.pickerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+                      testID="season-roster-end-date-picker"
+                    >
+                      <Feather name="calendar" size={17} color={colors.foreground} />
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
             <View style={styles.fieldColumn}>
@@ -351,6 +397,9 @@ const styles = StyleSheet.create({
   intro: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   fieldRow: { flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, gap: 5 },
+  pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pickerTextInput: { flex: 1, minWidth: 0 },
+  pickerButton: { width: 40, height: 42, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   abbreviationColumn: { flex: 0.66 },
   label: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },

@@ -48,16 +48,19 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
   const { kit, setKit, activeTeamId } = useSquad();
   const [open, setOpen] = useState(false);
   const showOptions = !collapsible || open;
-  const teamColorName = KIT_PALETTE.find((item) => item.color === kit.outfield)?.name ?? kit.outfield.toUpperCase();
+  const colorName = (color: string) => KIT_PALETTE.find((item) => item.color === color)?.name ?? color.toUpperCase();
+  const teamColorName = colorName(kit.home);
   const keeperColorName = KIT_PALETTE.find((item) => item.color === kit.keeper)?.name ?? kit.keeper.toUpperCase();
   const heading = (
     <>
-      <Jersey color={kit.outfield} number="7" size={30} />
+      <Jersey color={kit.home} number="H" size={27} />
+      <Jersey color={kit.away} number="A" size={27} />
+      <Jersey color={kit.alternate} number="3" size={27} />
       <Jersey color={kit.keeper} number="1" size={30} />
       <View style={styles.headingCopy}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Jersey colors</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
         <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
-          Team {teamColorName} · Keeper {keeperColorName}
+          Home {teamColorName} · Away {colorName(kit.away)} · Alt {colorName(kit.alternate)} · GK {keeperColorName}
         </Text>
       </View>
     </>
@@ -89,16 +92,20 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       </View>
     )}
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
-      {(['outfield', 'keeper'] as const).map((role) => <ColorChoice key={`${activeTeamId}-${role}`} role={role} value={kit[role]}
-        onChange={(color) => setKit({ ...kit, [role]: color })} />)}
+      {(['home', 'away', 'alternate', 'keeper'] as const).map((role) => <ColorChoice key={`${activeTeamId}-${role}`} role={role} value={kit[role]}
+        onChange={(color) => setKit({
+          ...kit,
+          [role]: color,
+          ...(role === 'home' ? { outfield: color } : {}),
+        })} />)}
     </View>}
   </View>;
 }
-function ColorChoice({ role, value, onChange }: { role: 'outfield' | 'keeper'; value: string; onChange: (color: string) => void }) {
+function ColorChoice({ role, value, onChange }: { role: 'home' | 'away' | 'alternate' | 'keeper'; value: string; onChange: (color: string) => void }) {
   const colors = useColors();
   const [custom, setCustom] = useState('');
   const [error, setError] = useState(false);
-  const label = role === 'keeper' ? 'Keeper jersey' : 'Team jersey';
+  const label = role === 'keeper' ? 'Keeper jersey' : `${role === 'alternate' ? 'Alternate' : role[0].toUpperCase() + role.slice(1)} jersey`;
   return <View>
     <Text style={[styles.title, { color: colors.foreground }]}>{label} · {KIT_PALETTE.find((item) => item.color === value)?.name ?? value}</Text>
     <View style={styles.palette}>{KIT_PALETTE.map((item) =>

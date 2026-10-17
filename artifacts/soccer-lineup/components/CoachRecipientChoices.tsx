@@ -32,10 +32,10 @@ export function CoachRecipientChoices({
   side = 'team',
 }: CoachRecipientChoicesProps) {
   const colors = usePitchColors();
-  const { kit, lineupDisplay } = useSquad();
+  const { displayKit, lineupDisplay } = useSquad();
   const scale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const markerColor = side === 'team'
-    ? darkenHex(kit.outfield, 0.9)
+    ? darkenHex(displayKit.outfield, 0.9)
     : darkenHex(colors.mutedForeground, 0.9);
 
   return (

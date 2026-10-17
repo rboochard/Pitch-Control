@@ -387,7 +387,7 @@ assert.throws(
 console.log('PASS: versioned weight-profile validation, roundtrip, and custom position/formation weights.');
 
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
-const { normalizeKit, DEFAULT_KIT } = loadTypeScript('data/kit.ts');
+const { normalizeKit, DEFAULT_KIT, getKitForChoice } = loadTypeScript('data/kit.ts');
 const { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, lineupPlayerName } = loadTypeScript('data/lineupDisplay.ts');
 const { COLOR_THEME_OPTIONS, normalizeColorTheme, getThemePalette } = loadTypeScript('constants/colors.ts');
 const { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, rosterPlayerName } = loadTypeScript('data/rosterDisplay.ts');
@@ -586,6 +586,13 @@ assert.equal(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true).keep
 assert.equal(normalizeKit({ outfield: '#123abc', keeper: '#f97316' }, true).outfield, '#123abc', 'custom colors stay exact');
 assert.equal(normalizeKit({ outfield: '#2563eb' }).outfield, '#2563eb', 'explicit custom colors remain exact after migration');
 assert.equal(normalizeKit(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true), true).outfield, '#2055ca');
+const legacyKitVariants = normalizeKit({ outfield: '#123abc', keeper: '#f97316' });
+assert.equal(legacyKitVariants.home, '#123abc');
+assert.equal(legacyKitVariants.away, '#123abc', 'old teams retain their existing jersey appearance until edited');
+assert.equal(legacyKitVariants.alternate, '#123abc', 'old teams retain their existing jersey appearance until edited');
+const kitVariants = normalizeKit({ home: '#112233', away: '#223344', alternate: '#334455', keeper: '#445566' });
+assert.deepEqual(JSON.parse(JSON.stringify(getKitForChoice(kitVariants, 'away'))), { outfield: '#223344', keeper: '#445566' });
+assert.deepEqual(JSON.parse(JSON.stringify(getKitForChoice(kitVariants, 'alternate'))), { outfield: '#334455', keeper: '#445566' });
 ratingScale.stops.forEach((stop, index) => assert.equal(getRatingColor(stop), ratingScale.colors[index]));
 assert.equal(ratingScale.badgeText, '#000000');
 assert.notEqual(getRatingBadgeColor(0), getRatingColor(0));
@@ -769,6 +776,7 @@ assert.match(createdMatch.id, /^match_/);
 assert.equal(createdMatch.gameNumber, 1);
 assert.equal(createdMatch.date, '2026-10-09', 'new matches use the local calendar date');
 assert.equal(createdMatch.opponentFormationId, '4-3-3');
+assert.equal(createdMatch.kitChoice, 'home', 'new matches default to the home kit');
 assert.equal(createdMatch.opponentRoster.length, 0);
 assert.equal(createdMatch.actions.length, 0);
 const availableRoster = [
@@ -1008,6 +1016,7 @@ assert.equal(normalizedMatches[0].actions[0].toPlayerName, 'Bailey Snapshot');
 assert.equal(normalizedMatches[0].actions[0].notes, 'Split the defenders');
 assert.equal(normalizedMatches[0].actions[1].type, 'good-tackle');
 const legacyMatchWithoutActions = normalizeGameDayMatches([{ id: 'legacy-match' }])[0];
+assert.equal(legacyMatchWithoutActions.kitChoice, 'home', 'legacy matches default to the home kit');
 assert.equal(legacyMatchWithoutActions.actions.length, 0, 'older local matches receive an empty action list');
 assert.equal(legacyMatchWithoutActions.gameNumber, 1, 'older local matches receive a stable game number');
 const migratedLegacyMatches = normalizeGameDayMatches([
@@ -1417,14 +1426,16 @@ const backupExport = parseBackupTransferFile(createBackupTransferFile({
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
 const completeBackup = parseBackupTransferFile(createBackupTransferFile({
-  savedTeams: [{ ...statsRosterA, matches: [eventRichMatch] }],
-  matches: [eventRichMatch],
+  savedTeams: [{ ...statsRosterA, kit: kitVariants, matches: [{ ...eventRichMatch, kitChoice: 'alternate' }] }],
+  matches: [{ ...eventRichMatch, kitChoice: 'alternate' }],
 }));
+assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).away, '#223344', 'backup export retains each team kit');
 const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.matches)))[0];
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
 assert.equal(restoredBackupMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'full backup restore preserves assistant-coach cards');
 assert.equal(restoredBackupMatch.substitutions[0].playerOnId, 'player-c', 'full backup restore preserves substitutions');
+assert.equal(restoredBackupMatch.kitChoice, 'alternate', 'full backup restore preserves the kit selected for a match');
 assert.equal(restoredSavedRosterMatch.lineupChanges[0].players[0].playerId, 'player-b', 'saved season rosters retain match lineup history in backups');
 const statsRosterRecordA = {
   ...statsRosterA,
