@@ -47,6 +47,12 @@ Jersey colors belong to the team, not to an individual named lineup.
 
 **How to apply:** Team switches restore that team's kit; lineup switches retain the current team's kit. New kit controls must not accidentally change other teams' colors.
 
+Use H for Home, A for Away, GK for the separate goalkeeper color, and 3 onward for additional numbered field kits. The per-team field-kit count includes only Home, Away, and numbered kits; the keeper color stays separate.
+
+**Why:** The user clarified that H, A, GK, and numbered entries label team kit colors rather than player jersey numbers, and chose not to count GK toward the field-kit limit.
+
+**How to apply:** Default to three field kits (H, A, 3), allow 2–10, and use the selected match kit for field players while applying the separate GK color automatically to goalkeepers. Preserve these settings and numbered match-kit selections in local persistence and full backups.
+
 Tactical position and formation scoring profiles, including the selected youth age range, belong to each team.
 
 **Why:** The user asked to choose an age range and apply its position/formation weights to a team.

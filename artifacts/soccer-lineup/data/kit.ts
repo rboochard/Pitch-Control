@@ -1,11 +1,24 @@
-export type KitChoice = 'home' | 'away' | 'alternate';
+export const MIN_FIELD_KIT_COUNT = 2;
+export const MAX_FIELD_KIT_COUNT = 10;
+export const DEFAULT_FIELD_KIT_COUNT = 3;
+
+export type KitChoice = 'home' | 'away' | 'alternate' | `numbered-${number}`;
 export interface KitColors {
   /** Legacy alias retained for older saved data and components. */
   outfield: string;
   keeper: string;
   home: string;
   away: string;
+  /** Legacy id for field kit 3. */
   alternate: string;
+  fieldKitCount?: number;
+  /** Colors for numbered field kits 4 and up, indexed from kit 4. */
+  numberedFieldKits?: string[];
+}
+export interface FieldKitOption {
+  id: KitChoice;
+  label: string;
+  color: string;
 }
 export const KIT_PALETTE = [
   { name: 'Lime', color: '#aec64e' }, { name: 'Green', color: '#1ca34d' },
@@ -21,7 +34,51 @@ export const DEFAULT_KIT: KitColors = {
   home: KIT_PALETTE[0].color,
   away: KIT_PALETTE[2].color,
   alternate: KIT_PALETTE[3].color,
+  fieldKitCount: DEFAULT_FIELD_KIT_COUNT,
+  numberedFieldKits: Array.from(
+    { length: MAX_FIELD_KIT_COUNT - 3 },
+    (_, index) => KIT_PALETTE[(index + 5) % KIT_PALETTE.length].color,
+  ),
 };
+
+function defaultNumberedColor(number: number): string {
+  return KIT_PALETTE[(number + 1) % KIT_PALETTE.length].color;
+}
+
+export function normalizeKitChoice(value: unknown): KitChoice {
+  if (value === 'home' || value === 'away' || value === 'alternate') return value;
+  if (typeof value === 'string' && /^numbered-\d+$/.test(value)) {
+    const number = Number(value.slice('numbered-'.length));
+    if (Number.isInteger(number) && number >= 4 && number <= MAX_FIELD_KIT_COUNT) {
+      return `numbered-${number}`;
+    }
+  }
+  return 'home';
+}
+
+export function getFieldKitColor(kit: KitColors, choice: KitChoice): string {
+  if (choice === 'home') return kit.home;
+  if (choice === 'away') return kit.away;
+  if (choice === 'alternate') return kit.alternate;
+  const number = Number(choice.slice('numbered-'.length));
+  return kit.numberedFieldKits?.[number - 4] ?? kit.home;
+}
+
+export function getFieldKitOptions(kit: KitColors): FieldKitOption[] {
+  const count = Number.isInteger(kit.fieldKitCount)
+    ? Math.min(MAX_FIELD_KIT_COUNT, Math.max(MIN_FIELD_KIT_COUNT, kit.fieldKitCount!))
+    : DEFAULT_FIELD_KIT_COUNT;
+  const options: FieldKitOption[] = [
+    { id: 'home', label: 'Home (H)', color: kit.home },
+    { id: 'away', label: 'Away (A)', color: kit.away },
+  ];
+  for (let number = 3; number <= count; number += 1) {
+    const id: KitChoice = number === 3 ? 'alternate' : `numbered-${number}`;
+    options.push({ id, label: String(number), color: getFieldKitColor(kit, id) });
+  }
+  return options;
+}
+
 export function normalizeKit(value: unknown, upgradePalette = false): KitColors {
   const record = (value && typeof value === 'object' ? value : {}) as Partial<KitColors>;
   const valid = (color: unknown, fallback: string) => {
@@ -32,20 +89,25 @@ export function normalizeKit(value: unknown, upgradePalette = false): KitColors 
   };
   const legacyOutfield = valid(record.outfield, DEFAULT_KIT.outfield);
   const home = valid(record.home, legacyOutfield);
+  const fieldKitCount = Number.isInteger(record.fieldKitCount)
+    ? Math.min(MAX_FIELD_KIT_COUNT, Math.max(MIN_FIELD_KIT_COUNT, record.fieldKitCount!))
+    : DEFAULT_FIELD_KIT_COUNT;
+  const numberedFieldKits = Array.from(
+    { length: MAX_FIELD_KIT_COUNT - 3 },
+    (_, index) => valid(record.numberedFieldKits?.[index], defaultNumberedColor(index + 4)),
+  );
   return {
     outfield: home,
     keeper: valid(record.keeper, DEFAULT_KIT.keeper),
     home,
     away: valid(record.away, legacyOutfield),
     alternate: valid(record.alternate, legacyOutfield),
+    fieldKitCount,
+    numberedFieldKits,
   };
 }
 
 export function getKitForChoice(kit: KitColors, choice: KitChoice | null | undefined): Pick<KitColors, 'outfield' | 'keeper'> {
-  const jersey = choice === 'away'
-    ? kit.away
-    : choice === 'alternate'
-      ? kit.alternate
-      : kit.home;
-  return { outfield: jersey, keeper: kit.keeper };
+  const normalized = normalizeKitChoice(choice);
+  return { outfield: getFieldKitColor(kit, normalized), keeper: kit.keeper };
 }

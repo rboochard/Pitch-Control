@@ -28,7 +28,7 @@ const TEAM_HELP = {
   },
   kit: {
     title: 'Team jersey colors',
-    text: 'Choose colors for field players and the keeper. The colors appear on pitch views and are saved with this team without changing other teams.',
+    text: 'Choose Home (H), Away (A), and numbered field kits; set how many field kits this team needs. Goalkeeper (GK) color stays separate and is applied automatically to keepers.',
   },
 } as const;
 

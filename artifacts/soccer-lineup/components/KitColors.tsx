@@ -4,7 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
-import { KIT_PALETTE } from '@/data/kit';
+import {
+  DEFAULT_FIELD_KIT_COUNT,
+  getFieldKitOptions,
+  KIT_PALETTE,
+  MAX_FIELD_KIT_COUNT,
+  MIN_FIELD_KIT_COUNT,
+  type KitChoice,
+} from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
 import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
 
@@ -49,18 +56,52 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
   const [open, setOpen] = useState(false);
   const showOptions = !collapsible || open;
   const colorName = (color: string) => KIT_PALETTE.find((item) => item.color === color)?.name ?? color.toUpperCase();
-  const teamColorName = colorName(kit.home);
-  const keeperColorName = KIT_PALETTE.find((item) => item.color === kit.keeper)?.name ?? kit.keeper.toUpperCase();
+  const fieldKitCount = kit.fieldKitCount ?? DEFAULT_FIELD_KIT_COUNT;
+  const numberedOptions = getFieldKitOptions(kit).slice(2);
+  const previewOptions = [
+    { id: 'home', number: 'H', color: kit.home },
+    { id: 'away', number: 'A', color: kit.away },
+    { id: 'keeper', number: 'GK', color: kit.keeper },
+    ...(numberedOptions.slice(0, 1).map((option) => ({ id: option.id, number: option.label, color: option.color }))),
+  ];
+  const updateKitColor = (id: KitChoice | 'keeper', color: string) => {
+    const next = { ...kit };
+    if (id === 'keeper') {
+      next.keeper = color;
+    } else if (id === 'home') {
+      next.home = color;
+      next.outfield = color;
+    } else if (id === 'away') {
+      next.away = color;
+    } else if (id === 'alternate') {
+      next.alternate = color;
+    } else {
+      const number = Number(id.slice('numbered-'.length));
+      const numberedFieldKits = [...(kit.numberedFieldKits ?? [])];
+      numberedFieldKits[number - 4] = color;
+      next.numberedFieldKits = numberedFieldKits;
+    }
+    setKit(next);
+  };
+  const colorChoices = [
+    { id: 'home' as const, label: 'Home (H)', value: kit.home },
+    { id: 'away' as const, label: 'Away (A)', value: kit.away },
+    { id: 'keeper' as const, label: 'Goalkeeper (GK)', value: kit.keeper },
+    ...numberedOptions.map((option) => ({
+      id: option.id,
+      label: option.label,
+      value: option.color,
+    })),
+  ];
   const heading = (
     <>
-      <Jersey color={kit.home} number="H" size={27} />
-      <Jersey color={kit.away} number="A" size={27} />
-      <Jersey color={kit.alternate} number="3" size={27} />
-      <Jersey color={kit.keeper} number="1" size={30} />
+      {previewOptions.map((option) => (
+        <Jersey key={`${option.id}-${activeTeamId}`} color={option.color} number={option.number} size={27} />
+      ))}
       <View style={styles.headingCopy}>
         <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
         <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
-          Home {teamColorName} · Away {colorName(kit.away)} · Alt {colorName(kit.alternate)} · GK {keeperColorName}
+          H {colorName(kit.home)} · A {colorName(kit.away)} · GK {colorName(kit.keeper)}{numberedOptions.slice(0, 2).map((option) => ` · ${option.label} ${colorName(option.color)}`).join('')}{numberedOptions.length > 2 ? ` · +${numberedOptions.length - 2}` : ''}
         </Text>
       </View>
     </>
@@ -92,34 +133,60 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       </View>
     )}
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
-      {(['home', 'away', 'alternate', 'keeper'] as const).map((role) => <ColorChoice key={`${activeTeamId}-${role}`} role={role} value={kit[role]}
-        onChange={(color) => setKit({
-          ...kit,
-          [role]: color,
-          ...(role === 'home' ? { outfield: color } : {}),
-        })} />)}
+      <View style={[styles.countRow, { backgroundColor: colors.background, borderColor: colors.border }]} testID="kit-field-count-control">
+        <View style={styles.countCopy}>
+          <Text style={[styles.title, { color: colors.foreground }]}>Field kits</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>Home, Away, then numbered · GK separate</Text>
+        </View>
+        <View style={styles.countControls}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fewer field kits" disabled={fieldKitCount <= MIN_FIELD_KIT_COUNT}
+            onPress={() => setKit({ ...kit, fieldKitCount: Math.max(MIN_FIELD_KIT_COUNT, fieldKitCount - 1) })}
+            style={[styles.countButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: fieldKitCount <= MIN_FIELD_KIT_COUNT ? 0.45 : 1 }]}
+            testID="kit-field-count-decrease">
+            <Feather name="minus" size={16} color={colors.foreground} />
+          </Pressable>
+          <Text style={[styles.countValue, { color: colors.primary }]} testID="kit-field-count-value">{fieldKitCount}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="More field kits" disabled={fieldKitCount >= MAX_FIELD_KIT_COUNT}
+            onPress={() => setKit({ ...kit, fieldKitCount: Math.min(MAX_FIELD_KIT_COUNT, fieldKitCount + 1) })}
+            style={[styles.countButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: fieldKitCount >= MAX_FIELD_KIT_COUNT ? 0.45 : 1 }]}
+            testID="kit-field-count-increase">
+            <Feather name="plus" size={16} color={colors.foreground} />
+          </Pressable>
+        </View>
+      </View>
+      {colorChoices.map((choice) => <ColorChoice
+        key={`${activeTeamId}-${choice.id}`}
+        id={choice.id}
+        label={choice.label}
+        value={choice.value}
+        onChange={(color) => updateKitColor(choice.id, color)}
+      />)}
     </View>}
   </View>;
 }
-function ColorChoice({ role, value, onChange }: { role: 'home' | 'away' | 'alternate' | 'keeper'; value: string; onChange: (color: string) => void }) {
+function ColorChoice({ id, label, value, onChange }: {
+  id: KitChoice | 'keeper';
+  label: string;
+  value: string;
+  onChange: (color: string) => void;
+}) {
   const colors = useColors();
   const [custom, setCustom] = useState('');
   const [error, setError] = useState(false);
-  const label = role === 'keeper' ? 'Keeper jersey' : `${role === 'alternate' ? 'Alternate' : role[0].toUpperCase() + role.slice(1)} jersey`;
   return <View>
     <Text style={[styles.title, { color: colors.foreground }]}>{label} · {KIT_PALETTE.find((item) => item.color === value)?.name ?? value}</Text>
     <View style={styles.palette}>{KIT_PALETTE.map((item) =>
       <Pressable key={item.name} accessibilityRole="button" aria-pressed={value === item.color}
         accessibilityLabel={`${label}: ${item.name}`} onPress={() => { onChange(item.color); setError(false); }}
-        testID={`kit-${role}-${item.name.toLowerCase()}`} style={[styles.swatchButton, { borderColor: value === item.color ? colors.primary : colors.border }]}>
+         testID={`kit-${id}-${item.name.toLowerCase()}`} style={[styles.swatchButton, { borderColor: value === item.color ? colors.primary : colors.border }]}>
         <View style={[styles.swatch, { backgroundColor: item.color }]} />
       </Pressable>)}</View>
     <View style={styles.heading}>
       <TextInput placeholder="#RRGGBB" accessibilityLabel={`Custom ${label.toLowerCase()} color`} value={custom}
         autoCapitalize="none" maxLength={7} onChangeText={(value) => { setCustom(value); setError(false); }}
-        placeholderTextColor={colors.mutedForeground} testID={`kit-custom-${role}`}
+         placeholderTextColor={colors.mutedForeground} testID={`kit-custom-${id}`}
         style={[styles.input, { borderColor: colors.border, color: colors.foreground }]} />
-      <Pressable accessibilityRole="button" testID={`kit-custom-apply-${role}`} onPress={() => {
+       <Pressable accessibilityRole="button" testID={`kit-custom-apply-${id}`} onPress={() => {
         const valid = /^#[0-9a-f]{6}$/i.test(custom.trim());
         setError(!valid);
         if (valid) onChange(custom.trim().toLowerCase());
@@ -136,6 +203,11 @@ const styles = StyleSheet.create({
   headingCopy: { flex: 1, minWidth: 0 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  countRow: { minHeight: 54, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  countCopy: { flex: 1, minWidth: 0 },
+  countControls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  countButton: { width: 34, height: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  countValue: { minWidth: 18, textAlign: 'center', fontSize: 15, fontWeight: '800' },
   title: { fontSize: 13, fontWeight: '800' },
   hint: { fontSize: 11, lineHeight: 16, marginTop: 3 },
   palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginVertical: 6 },

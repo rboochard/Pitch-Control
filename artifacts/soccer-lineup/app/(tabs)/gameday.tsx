@@ -22,7 +22,7 @@ import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader'
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation } from '@/data/organizations';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
-import type { KitChoice } from '@/data/kit';
+import { getFieldKitOptions } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
   getAvailableMatchPlayers,
@@ -68,12 +68,6 @@ const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
   { id: 'coach', label: 'Coach' },
 ];
-const MATCH_KIT_OPTIONS: { id: KitChoice; label: string }[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'away', label: 'Away' },
-  { id: 'alternate', label: 'Alternate' },
-];
-
 function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
   const opponent = match.opponentName.trim() || 'Opponent TBD';
   return `vs. ${opponent} · ${matchDateLabel(match.date, dateFormat)}`;
@@ -1509,8 +1503,8 @@ export default function GameDayScreen() {
                     </View>
                   <View style={styles.periodSetting}>
                     <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Kit worn</Text>
-                    <View style={styles.kitChoiceOptions}>
-                      {MATCH_KIT_OPTIONS.map((option) => {
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.kitChoiceOptions}>
+                      {getFieldKitOptions(kit).map((option) => {
                         const selected = activeMatch.kitChoice === option.id;
                         return (
                           <Pressable
@@ -1527,14 +1521,14 @@ export default function GameDayScreen() {
                             ]}
                             testID={`gameday-kit-${option.id}`}
                           >
-                            <View style={[styles.kitColorDot, { backgroundColor: kit[option.id] }]} />
+                            <View style={[styles.kitColorDot, { backgroundColor: option.color }]} />
                             <Text style={[styles.periodOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
                               {option.label}
                             </Text>
                           </Pressable>
                         );
                       })}
-                    </View>
+                    </ScrollView>
                   </View>
                   </View>
                   {dateInputIssue ? (
@@ -2832,8 +2826,8 @@ const styles = StyleSheet.create({
   pickerButton: { width: 42, height: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   periodSetting: { gap: 6, marginTop: 2 },
   periodOptions: { flexDirection: 'row', gap: 8 },
-  kitChoiceOptions: { flexDirection: 'row', gap: 7 },
-  kitChoiceOption: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, gap: 5 },
+  kitChoiceOptions: { flexDirection: 'row', gap: 7, paddingEnd: 4 },
+  kitChoiceOption: { minWidth: 86, minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, gap: 5 },
   kitColorDot: { width: 11, height: 11, borderRadius: 6 },
   periodOption: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   periodOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },

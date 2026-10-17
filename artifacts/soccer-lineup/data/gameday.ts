@@ -2,7 +2,7 @@ import { FORMATIONS } from './squad';
 import { generateTeamAbbreviation, normalizeTeamAbbreviation } from './organizations';
 import { getMatchLineupHistory, matchLineupMinutes, normalizeLineupChanges, normalizeLineupPlans,
   type MatchLineupPlan, type MatchLineupChange } from './matchLineups';
-import type { KitChoice } from './kit';
+import { normalizeKitChoice, type KitChoice } from './kit';
 
 export const GOAL_TYPE_OPTIONS = [
   { id: 'corner', label: 'Corner' },
@@ -738,7 +738,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       typeof match.opponentFormationId === 'string' && validFormationIds.has(match.opponentFormationId)
         ? match.opponentFormationId
         : null,
-    kitChoice: match.kitChoice === 'away' || match.kitChoice === 'alternate' ? match.kitChoice : 'home',
+    kitChoice: normalizeKitChoice(match.kitChoice),
     periodFormat: match.periodFormat === 'quarters' ? 'quarters' : 'halves',
     opponentRoster,
     goals: goals.filter((goal) => {
