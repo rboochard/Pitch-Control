@@ -229,8 +229,23 @@ export default function GameDayScreen() {
   const opponentActionScrollRef = useRef<ScrollView>(null);
   const opponentSectionYs = useRef<Record<string, number>>({});
   const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
-  const [pendingShot, setPendingShot] = useState<{ matchId: string; eventId: string; recordedAt: string; minute: number } | null>(null);
-  const [pendingTeamShot, setPendingTeamShot] = useState<{ playerId: string; notes: string; recordedAt: string } | null>(null);
+  const [actionRecordedMinute, setActionRecordedMinute] = useState<number | null>(null);
+  const [pendingShot, setPendingShot] = useState<{
+    matchId: string;
+    eventId: string;
+    recordedAt: string;
+    minute: number;
+    playerName: string | null;
+    notes: string;
+  } | null>(null);
+  const [pendingTeamShot, setPendingTeamShot] = useState<{
+    matchId: string;
+    playerId: string;
+    notes: string;
+    recordedAt: string;
+    minute: number;
+  } | null>(null);
+  const shotGoalSavedRef = useRef(false);
   const [shotResolutionSide, setShotResolutionSide] = useState<'them' | 'us' | null>(null);
   const [shotPromptVisible, setShotPromptVisible] = useState(false);
   const [clockPauseModalVisible, setClockPauseModalVisible] = useState(false);
@@ -335,9 +350,12 @@ export default function GameDayScreen() {
     setPendingSharedAction({ type, ...moment });
     setTeamChoiceVisible(true);
   };
-  const beginOpponentQuickAction = (type: 'shot' | 'good-save' | 'good-tackle' | 'card') => {
+  const beginOpponentQuickAction = (
+    type: 'shot' | 'good-save' | 'good-tackle' | 'card',
+    eventMoment?: { recordedAt: string; minute: number },
+  ) => {
     if (!activeMatch) return;
-    setPendingSharedAction({ type, ...captureEventMoment() });
+    setPendingSharedAction({ type, ...(eventMoment ?? captureEventMoment()) });
     setOpponentActionPlayer(null);
     setOpponentCard(null);
     setOpponentCardRecipientType(type === 'card' ? 'player' : null);
@@ -356,7 +374,9 @@ export default function GameDayScreen() {
     setOpponentActionVisible(true);
   };
   const beginOurQuickAction = (type: 'shot' | 'good-save' | 'good-tackle' | 'card') => {
-    setActionRecordedAt(captureEventMoment().recordedAt);
+    const moment = captureEventMoment();
+    setActionRecordedAt(moment.recordedAt);
+    setActionRecordedMinute(moment.minute);
     setActionType(type);
   };
   const beginOurGoal = () => {
@@ -366,6 +386,27 @@ export default function GameDayScreen() {
     setGoalRecordedAt(recordedAt);
     setGoalScorerDefaultId(null);
     setGoalModalVisible(true);
+  };
+  const savePendingShotOnly = () => {
+    if (pendingShot) {
+      recordOpponentEvent(
+        pendingShot.matchId,
+        'shot',
+        pendingShot.recordedAt,
+        pendingShot.minute,
+        { onTarget: true, playerName: pendingShot.playerName, notes: pendingShot.notes },
+      );
+    }
+    if (pendingTeamShot) {
+      addMatchAction(
+        pendingTeamShot.matchId,
+        { type: 'shot', playerId: pendingTeamShot.playerId, onTarget: true, notes: pendingTeamShot.notes },
+        pendingTeamShot.recordedAt,
+      );
+    }
+    setPendingShot(null);
+    setPendingTeamShot(null);
+    setShotResolutionSide(null);
   };
   const chooseSharedActionTeam = (side: 'us' | 'them') => {
     if (!activeMatch || !pendingSharedAction) return;
@@ -436,7 +477,19 @@ export default function GameDayScreen() {
       (!!opponentCard && !opponentCardRecipientType) ||
       (eligiblePlayers.length > 0 && (!foulVictimPlayerId || !foulRestartTakerId))
     )) return;
-    recordOpponentEvent(activeMatch.id, pendingSharedAction.type, pendingSharedAction.recordedAt, pendingSharedAction.minute, details);
+    if (pendingSharedAction.type === 'shot' && opponentShotTarget === true) {
+      setPendingShot({
+        matchId: activeMatch.id,
+        eventId: '',
+        recordedAt: pendingSharedAction.recordedAt,
+        minute: pendingSharedAction.minute,
+        playerName: opponentActionPlayer,
+        notes: details.notes ?? '',
+      });
+      setShotResolutionSide('them');
+    } else {
+      recordOpponentEvent(activeMatch.id, pendingSharedAction.type, pendingSharedAction.recordedAt, pendingSharedAction.minute, details);
+    }
     setOpponentActionVisible(false);
     setPendingSharedAction(null);
   };
@@ -614,6 +667,8 @@ export default function GameDayScreen() {
       : activeMatch?.status === 'ended' ? 'FINAL'
         : activeMatch && isMatchClockPeriod(activeMatch.status) && activeMatch.clockStartedAt ? 'LIVE' : 'CLOCK STOPPED';
   const clockIsRunning = !!activeMatch?.clockStartedAt;
+  const clockStateEmphasized = !!activeMatch?.clockPauseReason ||
+    !!(activeMatch && isMatchClockPeriod(activeMatch.status) && !activeMatch.clockStartedAt);
   const clockStateIcon = clockIsRunning ? 'radio'
     : activeMatch?.status === 'ended' ? 'check'
       : activeMatch?.status === 'scheduled' ? 'clock' : 'pause';
@@ -1009,14 +1064,14 @@ export default function GameDayScreen() {
                     style={[
                       styles.matchStatusBadge,
                       {
-                        backgroundColor: clockIsRunning ? colors.primarySoft : colors.secondary,
-                        borderColor: clockIsRunning ? colors.primary : colors.border,
+                        backgroundColor: clockStateEmphasized ? colors.primarySoft : colors.secondary,
+                        borderColor: clockStateEmphasized ? colors.primary : colors.border,
                       },
                     ]}
                     testID="gameday-clock-status"
                   >
-                    <Feather name={clockStateIcon} size={11} color={clockIsRunning ? colors.primary : colors.foreground} />
-                    <Text style={[styles.matchStatus, { color: clockIsRunning ? colors.primary : colors.foreground }]}>
+                    <Feather name={clockStateIcon} size={11} color={clockStateEmphasized ? colors.primary : colors.mutedForeground} />
+                    <Text style={[styles.matchStatus, { color: clockStateEmphasized ? colors.primary : colors.mutedForeground }]}>
                       {clockStateLabel}
                     </Text>
                   </View>
@@ -1960,7 +2015,7 @@ export default function GameDayScreen() {
         visible={shotResolutionSide !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => { setShotResolutionSide(null); setPendingShot(null); setPendingTeamShot(null); }}
+        onRequestClose={savePendingShotOnly}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
@@ -1976,31 +2031,70 @@ export default function GameDayScreen() {
                   key={value}
                   accessibilityRole="button"
                   onPress={() => {
-                    if (!activeMatch) return;
                     if (shotResolutionSide === 'them' && pendingShot) {
+                      const shotDetails = {
+                        onTarget: true,
+                        playerName: pendingShot.playerName,
+                        notes: pendingShot.notes,
+                      };
+                      recordOpponentEvent(
+                        pendingShot.matchId,
+                        'shot',
+                        pendingShot.recordedAt,
+                        pendingShot.minute,
+                        shotDetails,
+                      );
                       if (value === 'goal') {
-                        stopMatchClock(activeMatch.id, 'goal');
-                        recordOpponentEvent(activeMatch.id, 'goal', pendingShot.recordedAt, pendingShot.minute);
-                        setPendingShot(null);
+                        stopMatchClock(pendingShot.matchId, 'goal');
+                        recordOpponentEvent(pendingShot.matchId, 'goal', pendingShot.recordedAt, pendingShot.minute, {
+                          playerName: pendingShot.playerName,
+                        });
                         setLastShotPlayerId(null);
                       } else {
                         setActionRecordedAt(pendingShot.recordedAt);
-                        setActionType('good-save');
-                        setPendingShot(null);
+                        setActionRecordedMinute(pendingShot.minute);
+                        if (currentGoalkeeperId) {
+                          addMatchAction(pendingShot.matchId, {
+                            type: 'good-save',
+                            playerId: currentGoalkeeperId,
+                            saveType: null,
+                            saveStances: [],
+                            notes: '',
+                          }, pendingShot.recordedAt);
+                        } else {
+                          setActionType('good-save');
+                        }
                       }
+                      setPendingShot(null);
                     } else if (shotResolutionSide === 'us' && pendingTeamShot) {
                       setLastShotPlayerId(pendingTeamShot.playerId);
-                      addMatchAction(activeMatch.id, {
-                        type: 'shot',
-                        playerId: pendingTeamShot.playerId,
-                        onTarget: true,
-                        notes: [pendingTeamShot.notes, value === 'goal' ? 'Goal' : 'Saved by opponent'].filter(Boolean).join(' · '),
-                      }, pendingTeamShot.recordedAt);
                       if (value === 'goal') {
-                        stopMatchClock(activeMatch.id, 'goal');
+                        stopMatchClock(pendingTeamShot.matchId, 'goal');
                         setGoalRecordedAt(pendingTeamShot.recordedAt);
                         setGoalScorerDefaultId(pendingTeamShot.playerId);
                         setGoalModalVisible(true);
+                        setShotResolutionSide(null);
+                        return;
+                      } else {
+                        addMatchAction(pendingTeamShot.matchId, {
+                          type: 'shot',
+                          playerId: pendingTeamShot.playerId,
+                          onTarget: true,
+                          notes: pendingTeamShot.notes,
+                        }, pendingTeamShot.recordedAt);
+                        if (activeMatch?.id === pendingTeamShot.matchId && activeMatch.opponentRoster.length > 0) {
+                          beginOpponentQuickAction('good-save', {
+                            recordedAt: pendingTeamShot.recordedAt,
+                            minute: pendingTeamShot.minute,
+                          });
+                        } else {
+                          recordOpponentEvent(
+                            pendingTeamShot.matchId,
+                            'good-save',
+                            pendingTeamShot.recordedAt,
+                            pendingTeamShot.minute,
+                          );
+                        }
                       }
                       setPendingTeamShot(null);
                     }
@@ -2061,10 +2155,27 @@ export default function GameDayScreen() {
           onFieldPlayers={goalMatchOnField}
           matchFormationId={goalMatchFormationId}
           initialScorerId={goalScorerDefaultId}
-          onClose={() => { setGoalModalVisible(false); setGoalRecordedAt(null); }}
+          onClose={() => {
+            if (pendingTeamShot && !shotGoalSavedRef.current) {
+              addMatchAction(pendingTeamShot.matchId, {
+                type: 'shot',
+                playerId: pendingTeamShot.playerId,
+                onTarget: true,
+                notes: pendingTeamShot.notes,
+              }, pendingTeamShot.recordedAt);
+            }
+            shotGoalSavedRef.current = false;
+            setPendingTeamShot(null);
+            setGoalModalVisible(false);
+            setGoalRecordedAt(null);
+          }}
           onSave={(scorerId, assisterId, type, assistType, notes) => {
             const error = addGoal(activeMatch.id, scorerId, assisterId, type, notes, goalRecordedAt ?? undefined, assistType);
-            if (!error) setLastShotPlayerId(null);
+            if (!error) {
+              setLastShotPlayerId(null);
+              if (pendingTeamShot) shotGoalSavedRef.current = true;
+              setPendingTeamShot(null);
+            }
             return error;
           }}
         />
@@ -2454,8 +2565,23 @@ export default function GameDayScreen() {
           ageGroup={activeRoster?.ageGroup}
           clubRestartRules={clubRestartRules}
           initialPlayerId={actionType === 'good-save' ? currentGoalkeeperId : null}
-          onClose={() => { setActionType(null); setActionRecordedAt(null); }}
-            onSave={(input) => addMatchAction(activeMatch.id, input, actionRecordedAt ?? undefined)}
+          onClose={() => { setActionType(null); setActionRecordedAt(null); setActionRecordedMinute(null); }}
+          onSave={(input) => {
+            const recordedAt = actionRecordedAt ?? new Date().toISOString();
+            if (input.type === 'shot' && input.onTarget === true) {
+              shotGoalSavedRef.current = false;
+              setPendingTeamShot({
+                matchId: activeMatch.id,
+                playerId: input.playerId,
+                notes: input.notes ?? '',
+                recordedAt,
+                minute: actionRecordedMinute ?? currentMinute,
+              });
+              setShotResolutionSide('us');
+              return null;
+            }
+            return addMatchAction(activeMatch.id, input, recordedAt);
+          }}
         />
       ) : null}
       <Modal
