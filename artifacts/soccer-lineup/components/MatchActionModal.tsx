@@ -56,6 +56,7 @@ interface MatchActionModalProps {
   ageGroup?: TacticalAgeGroup | null;
   clubRestartRules?: ClubRestartRules;
   initialPlayerId?: string | null;
+  forceShotOnTarget?: boolean;
   onClose: () => void;
   onSave: (action: NewMatchAction) => string | null;
 }
@@ -85,6 +86,7 @@ export function MatchActionModal({
   ageGroup = null,
   clubRestartRules = {},
   initialPlayerId = null,
+  forceShotOnTarget = false,
   onClose,
   onSave,
 }: MatchActionModalProps) {
@@ -197,7 +199,7 @@ export function MatchActionModal({
       setFromPlayerId(null);
       setToPlayerId(null);
       setPlayerId(initialPlayerId);
-      setShotOnTarget(null);
+      setShotOnTarget(forceShotOnTarget ? true : null);
       setInfractionType(null);
       setCard(null);
       setCardRecipientType(actionType === 'card' ? 'player' : null);
@@ -217,7 +219,7 @@ export function MatchActionModal({
       setExpandedPassPicker(actionType === 'good-pass' ? 'from' : null);
       setIssue(null);
     }
-  }, [visible, actionType, initialPlayerId]);
+  }, [visible, actionType, initialPlayerId, forceShotOnTarget]);
 
   const playerName = (player: Player) =>
     player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
@@ -475,7 +477,7 @@ export function MatchActionModal({
         return;
       }
       const error = actionType === 'shot'
-        ? onSave({ type: 'shot', playerId: playerId!, onTarget: shotOnTarget, notes })
+        ? onSave({ type: 'shot', playerId: playerId!, onTarget: forceShotOnTarget ? true : shotOnTarget, notes })
         : actionType === 'card'
           ? onSave({
             type: 'card',
@@ -615,7 +617,15 @@ export function MatchActionModal({
         ]
       : [
           ...(actionType === 'shot' ? [
-            { id: 'shot-target', label: 'Shot target', value: shotOnTarget === null ? 'Optional' : shotOnTarget ? 'On goal' : 'Off target', complete: true, optional: true, onChange: change('shot-target', 'shot-target'), testID: 'event-change-shot-target' },
+            {
+              id: 'shot-target',
+              label: 'Shot target',
+              value: forceShotOnTarget ? 'On goal · paired save' : shotOnTarget === null ? 'Optional' : shotOnTarget ? 'On goal' : 'Off target',
+              complete: true,
+              optional: !forceShotOnTarget,
+              ...(forceShotOnTarget ? {} : { onChange: change('shot-target', 'shot-target') }),
+              testID: 'event-change-shot-target',
+            },
           ] : []),
           ...(actionType === 'card' ? [
             { id: 'card-color', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'Choose card', complete: !!card, onChange: change('card-color', 'card-color'), testID: 'event-change-card-color' },
@@ -845,7 +855,7 @@ export function MatchActionModal({
                     )}
                   </>
                 ) : null}
-                {actionType === 'shot' ? (
+                {actionType === 'shot' && !forceShotOnTarget ? (
                   <View onLayout={(event) => rememberSection('shot-target', event.nativeEvent.layout.y)}>
                     {renderChoiceMenu(
                       'shot-target',
