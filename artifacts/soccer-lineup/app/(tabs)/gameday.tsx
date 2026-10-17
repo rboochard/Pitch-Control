@@ -609,10 +609,14 @@ export default function GameDayScreen() {
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
   const periodAction = activeMatch ? nextPeriodAction(activeMatch) : null;
   const clockStateLabel = activeMatch?.clockPauseReason
-    ? `PAUSED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
+    ? `CLOCK STOPPED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
     : activeMatch?.status === 'scheduled' ? 'NOT STARTED'
       : activeMatch?.status === 'ended' ? 'FINAL'
         : activeMatch && isMatchClockPeriod(activeMatch.status) && activeMatch.clockStartedAt ? 'LIVE' : 'CLOCK STOPPED';
+  const clockIsRunning = !!activeMatch?.clockStartedAt;
+  const clockStateIcon = clockIsRunning ? 'radio'
+    : activeMatch?.status === 'ended' ? 'check'
+      : activeMatch?.status === 'scheduled' ? 'clock' : 'pause';
   const dueLineupPlans = (activeMatch?.lineupPlans ?? []).filter((plan) => !plan.appliedAt &&
     activeMatch && isMatchInProgress(activeMatch.status) &&
     (plan.timing === 'minute' ? matchSeconds >= plan.minute * 60
@@ -999,7 +1003,23 @@ export default function GameDayScreen() {
                 <View style={styles.scoreboardClock}>
                   <Text accessibilityLabel={`Match time ${matchClock}, ${clockStateLabel}`}
                     style={[styles.matchClock, { color: colors.foreground }]}>{matchClock}</Text>
-                  <Text style={[styles.matchStatus, { color: colors.mutedForeground }]}>{clockStateLabel}</Text>
+                  <View
+                    accessibilityLabel={clockStateLabel}
+                    accessibilityLiveRegion="polite"
+                    style={[
+                      styles.matchStatusBadge,
+                      {
+                        backgroundColor: clockIsRunning ? colors.primarySoft : colors.secondary,
+                        borderColor: clockIsRunning ? colors.primary : colors.border,
+                      },
+                    ]}
+                    testID="gameday-clock-status"
+                  >
+                    <Feather name={clockStateIcon} size={11} color={clockIsRunning ? colors.primary : colors.foreground} />
+                    <Text style={[styles.matchStatus, { color: clockIsRunning ? colors.primary : colors.foreground }]}>
+                      {clockStateLabel}
+                    </Text>
+                  </View>
                 </View>
                 <Pressable
                   accessibilityRole="button"
@@ -1124,6 +1144,7 @@ export default function GameDayScreen() {
                             else beginOurQuickAction(type);
                           } else if (type === 'goal') {
                             const moment = captureEventMoment();
+                            stopMatchClock(activeMatch.id, 'goal');
                             recordOpponentEvent(activeMatch.id, 'goal', moment.recordedAt, moment.minute);
                           } else {
                             beginOpponentQuickAction(type);
@@ -2537,11 +2558,12 @@ const styles = StyleSheet.create({
   matchChipTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchChipDate: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
   scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
-  scoreboardClockRow: { minHeight: 52, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  scoreboardClock: { alignItems: 'center', gap: 1 },
+  scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  scoreboardClock: { alignItems: 'center', gap: 2 },
   scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  matchStatus: { fontSize: 9, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.8 },
+  matchStatusBadge: { minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderRadius: 999 },
+  matchStatus: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.35 },
   scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
   scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },

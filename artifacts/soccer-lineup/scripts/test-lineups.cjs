@@ -1096,7 +1096,7 @@ const eventRichMatch = normalizeGameDayMatches([{
     { id: 'opponent-shot', type: 'shot', minute: 12.9, recordedAt: '2026-10-10T12:12:00.000Z' },
     { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z' },
     { id: 'opponent-coach-card', type: 'card', minute: 63, recordedAt: '2026-10-10T13:03:00.000Z', card: 'yellow', cardRecipientType: 'assistant-coach' },
-    { id: 'opponent-save', type: 'good-save', minute: 72, recordedAt: '2026-10-10T13:12:00.000Z', playerName: 'Keeper', saveType: 'parry', saveStances: ['kneeling', 'rolling', 'invalid'] },
+    { id: 'opponent-save', type: 'good-save', minute: 72, recordedAt: '2026-10-10T13:12:00.000Z', playerName: 'Keeper', saveType: 'kick-save', saveStances: ['kneeling', 'rolling', 'invalid'] },
     { id: 'opponent-tackle', type: 'good-tackle', minute: 78, recordedAt: '2026-10-10T13:18:00.000Z', playerName: 'Opponent', tackleType: 'sliding' },
     { id: 'opponent-goal', type: 'shot', minute: 50, recordedAt: '' },
     { id: 'bad-event', type: 'penalty', minute: 51 },
@@ -1117,6 +1117,7 @@ assert.equal(eventRichMatch.substitutions.length, 1, 'invalid and duplicate subs
 assert.equal(eventRichMatch.substitutions[0].minute, 30, 'substitution times are normalized to whole minutes');
 assert.equal(eventRichMatch.opponentEvents.length, 5, 'valid opponent events persist while duplicate or invalid records are dropped');
 assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal,card,good-save,good-tackle');
+assert.equal(eventRichMatch.opponentEvents[3].saveType, 'kick-save', 'kick-save detail survives event normalization');
 assert.equal(eventRichMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'cards can target an unnamed assistant coach');
 assert.equal(eventRichMatch.opponentEvents[3].saveStances.join(','), 'kneeling,rolling', 'only valid save stances survive normalization');
 assert.equal(eventRichMatch.actions[0].cardRecipientType, 'coach', 'cards can target an unnamed coach');

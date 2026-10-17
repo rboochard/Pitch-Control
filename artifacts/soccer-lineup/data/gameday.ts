@@ -39,6 +39,7 @@ export const MATCH_ACTION_OPTIONS = [
 export const SAVE_TYPE_OPTIONS = [
   { id: 'block', label: 'Block' },
   { id: 'catch', label: 'Catch' },
+  { id: 'kick-save', label: 'Kick save' },
   { id: 'parry', label: 'Parry' },
   { id: 'punch', label: 'Punch' },
   { id: 'smother', label: 'Smother' },
