@@ -40,6 +40,7 @@ import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phas
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
 import {
+  createMatchEventId,
   createGameDayMatch,
   getMatchElapsedSeconds,
   getMatchOnField,
@@ -1635,7 +1636,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         return `${on.nickname || on.firstName || on.lastName} is already on the field.`;
       }
       substitutions.push({
-        id: `sub_${now.getTime().toString(36)}_${substitutions.length}_${Math.random().toString(36).slice(2, 7)}`,
+        id: createMatchEventId('sub', now.getTime()),
         playerOffId,
         playerOffName: off.nickname || off.firstName || off.lastName,
         playerOnId,
@@ -1710,7 +1711,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         return `${on.nickname || on.firstName || on.lastName} is already on the field.`;
       }
       substitutions.push({
-        id: `sub_${now.getTime().toString(36)}_${index}_${Math.random().toString(36).slice(2, 7)}`,
+        id: createMatchEventId('sub', now.getTime()),
         playerOffId: edit.playerOffId,
         playerOffName: off.nickname || off.firstName || off.lastName,
         playerOnId: edit.playerOnId,
@@ -1749,7 +1750,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const now = new Date(recordedAt);
     if (!Number.isFinite(now.getTime())) return null;
     const seconds = getMatchElapsedSeconds(match, now.getTime());
-    const eventId = `opp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const eventId = createMatchEventId('opp', now.getTime());
     const event: OpponentMatchEvent = {
       id: eventId,
       type,

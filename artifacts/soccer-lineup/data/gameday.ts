@@ -317,6 +317,12 @@ const validSaveStances = new Set<string>(SAVE_STANCE_OPTIONS.map(({ id }) => id)
 const validTackleTypes = new Set<string>(TACKLE_TYPE_OPTIONS.map(({ id }) => id));
 const validCardRecipientTypes = new Set<string>(CARD_RECIPIENT_OPTIONS.map(({ id }) => id));
 const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
+let matchEventIdSequence = 0;
+
+export function createMatchEventId(prefix: 'sub' | 'opp', timestamp = Date.now()): string {
+  matchEventIdSequence += 1;
+  return `${prefix}_${timestamp.toString(36)}_${matchEventIdSequence.toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
 
 function cleanText(value: unknown, limit: number): string {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';

@@ -36,6 +36,7 @@ const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
 const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
+  createMatchEventId,
   createGameDayMatch,
   GOAL_TYPE_OPTIONS,
   ASSIST_TYPE_OPTIONS,
@@ -1133,6 +1134,38 @@ assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event
   'opponent event details survive JSON persistence and normalization');
 assert.equal(persistedMatch.opponentEvents[2].cardRecipientType, 'assistant-coach');
 assert.equal(persistedMatch.opponentEvents[4].tackleType, 'sliding');
+const sameInstant = Date.parse('2026-10-10T14:00:00.000Z');
+const sameInstantSubstitutions = [0, 1].map((index) => ({
+  id: createMatchEventId('sub', sameInstant),
+  playerOffId: `same-time-off-${index}`,
+  playerOffName: `Off ${index}`,
+  playerOnId: `same-time-on-${index}`,
+  playerOnName: `On ${index}`,
+  slotId: `same-time-slot-${index}`,
+  minute: 30,
+  recordedAt: new Date(sameInstant).toISOString(),
+}));
+const sameInstantOpponentEvents = ['shot', 'goal'].map((type) => ({
+  id: createMatchEventId('opp', sameInstant),
+  type,
+  minute: 30,
+  recordedAt: new Date(sameInstant).toISOString(),
+}));
+assert.equal(new Set(sameInstantSubstitutions.map(({ id }) => id)).size, 2,
+  'substitutions recorded in the same millisecond receive distinct IDs');
+assert.equal(new Set(sameInstantOpponentEvents.map(({ id }) => id)).size, 2,
+  'opponent events recorded in the same millisecond receive distinct IDs');
+const sameInstantMatch = normalizeGameDayMatches([{
+  ...createdMatch,
+  id: 'same-instant-events',
+  substitutions: sameInstantSubstitutions,
+  opponentEvents: sameInstantOpponentEvents,
+}])[0];
+const persistedSameInstantMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify([sameInstantMatch])))[0];
+assert.equal(persistedSameInstantMatch.substitutions.length, 2,
+  'both same-time substitutions survive normalization and JSON persistence');
+assert.equal(persistedSameInstantMatch.opponentEvents.length, 2,
+  'both same-time opponent events survive normalization and JSON persistence');
 assert.equal(persistedMatch.actions[0].cardRecipientType, 'coach');
 assert.equal(SAVE_STANCE_OPTIONS.some(({ id }) => id === 'rolling'), true, 'rolling is an available save stance');
 assert.equal(TACKLE_TYPE_OPTIONS.some(({ id }) => id === 'poke'), true, 'poke tackle is an available tackle type');
