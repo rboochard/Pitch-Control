@@ -9,7 +9,7 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from '@/data/playerStats';
+import { getMatchGoalsConcededByPlayer, getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from '@/data/playerStats';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, type GameDayMatch } from '@/data/gameday';
 import { getMatchLineupHistory } from '@/data/matchLineups';
@@ -27,6 +27,7 @@ type ExtraStats = Record<ExtraMetric, number>;
 const EXTRA_METRICS: ExtraMetric[] = ['shots', 'fouls', 'interceptions', 'yellowCards', 'redCards'];
 const METRICS: { key: StatMetric; label: string }[] = [
   { key: 'goals', label: 'Goals' },
+  { key: 'goalsConceded', label: 'Goals conceded' },
   { key: 'assists', label: 'Assists' },
   { key: 'shots', label: 'Shots' },
   { key: 'goodPassesMade', label: 'Good passes' },
@@ -62,6 +63,7 @@ function emptyExtraStats(): ExtraStats {
 function emptyReportValues(): PlayerStatValues & ExtraStats {
   return {
     goals: 0,
+    goalsConceded: 0,
     assists: 0,
     goodPassesMade: 0,
     goodPassesReceived: 0,
@@ -251,6 +253,9 @@ export default function PlayerStatsScreen() {
         ensure(goal.scorerPlayerId).shots += 1;
       }
       if (goal.assisterPlayerId) ensure(goal.assisterPlayerId).assists += 1;
+    }
+    for (const [goalkeeperId, count] of getMatchGoalsConcededByPlayer(selectedMatch)) {
+      ensure(goalkeeperId).goalsConceded += count;
     }
     for (const action of selectedMatch.actions) {
       if (action.type === 'good-pass') {

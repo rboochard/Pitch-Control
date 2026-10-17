@@ -25,6 +25,7 @@ export interface MatchLineupChange extends MatchLineupSnapshot {
 export interface MatchLineupHistoryEntry extends MatchLineupSnapshot {
   id: string;
   elapsedSeconds: number;
+  recordedAt?: string;
 }
 
 export function snapshotSavedLineup(lineup: SavedLineup, players: Player[]): MatchLineupSnapshot {
@@ -131,7 +132,7 @@ export function getMatchLineupHistory(match: GameDayMatch): MatchLineupHistoryEn
       current = current.map((entry) => entry.slotId === sub.slotId
         ? { ...entry, playerId: sub.playerOnId, playerName: sub.playerOnName } : entry);
       history.push({ id: sub.id, name: `${sub.playerOffName} off · ${sub.playerOnName} on`,
-        formationId, players: current, elapsedSeconds: event.seconds });
+        formationId, players: current, elapsedSeconds: event.seconds, recordedAt: event.at });
     }
   }
   return history;

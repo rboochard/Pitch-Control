@@ -77,6 +77,7 @@ const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
 } = loadTypeScript('data/scoreboardDisplay.ts');
 const {
+  getMatchGoalsConcededByPlayer,
   getPlayerSeasonStats,
   getSeasonPlayerIdentityOptions,
   getPlayerStatsSeasonId,
@@ -1258,6 +1259,9 @@ const statsRosterA = {
           toPlayerName: 'Sam',
         },
         { type: 'good-tackle', playerId: seasonPlayer.id, playerName: 'Sam' },
+        { type: 'shot', playerId: seasonPlayer.id, playerName: 'Sam' },
+        { type: 'foul', playerId: seasonPlayer.id, playerName: 'Sam' },
+        { type: 'interception', playerId: seasonPlayer.id, playerName: 'Sam' },
       ],
     },
     {
@@ -1303,6 +1307,53 @@ assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').r
 const alexStats = seasonStats.find((player) => player.identityId === 'identity-assistant');
 assert.equal(alexStats.totals.assists, 1);
 assert.equal(alexStats.totals.goodPassesMade, 1);
+const firstKeeper = { ...createPlayer('keeper-one'), nickname: 'Keeper One' };
+const secondKeeper = { ...createPlayer('keeper-two'), nickname: 'Keeper Two' };
+const goalsAgainstMatch = {
+  id: 'goals-against-match',
+  date: '2026-10-12',
+  goals: [],
+  actions: [],
+  opponentEvents: [
+    { id: 'against-before-sub', type: 'goal', minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'against-after-sub', type: 'goal', minute: 30, recordedAt: '2026-10-12T10:30:00.000Z' },
+  ],
+  startingLineup: [{
+    playerId: firstKeeper.id, playerName: firstKeeper.nickname, slotId: 'gk', positionCode: 'GK',
+  }],
+  startingFormationId: '4-3-3',
+  substitutions: [{
+    id: 'keeper-sub',
+    playerOffId: firstKeeper.id,
+    playerOffName: firstKeeper.nickname,
+    playerOnId: secondKeeper.id,
+    playerOnName: secondKeeper.nickname,
+    slotId: 'gk',
+    minute: 20,
+    recordedAt: '2026-10-12T10:20:00.000Z',
+    elapsedSeconds: 1200,
+  }],
+  lineupChanges: [],
+  elapsedSeconds: 2400,
+  clockStartedAt: null,
+  status: 'ended',
+};
+assert.equal(JSON.stringify([...getMatchGoalsConcededByPlayer(goalsAgainstMatch)]), JSON.stringify([
+  [firstKeeper.id, 1],
+  [secondKeeper.id, 1],
+]), 'each opponent goal is assigned to the goalkeeper on the field at its recorded time');
+const goalkeeperSeasonStats = getPlayerSeasonStats(season, [{
+  id: 'goalkeeper-roster',
+  clubName: 'Club',
+  clubAbbreviation: 'CLB',
+  teamName: 'U10 Blue',
+  teamAbbreviation: '10B',
+  rosterName: '10B · Fall 2026',
+  players: [firstKeeper, secondKeeper],
+  matches: [goalsAgainstMatch],
+}]);
+assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.goalsConceded, 1);
+assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === secondKeeper.id).totals.goalsConceded, 1);
 const minuteStatsPlayers = [
   { ...createPlayer('starter-a'), nickname: 'Starter A' },
   { ...createPlayer('starter-b'), nickname: 'Starter B' },
@@ -1482,7 +1533,7 @@ const statsCsv = createPlayerStatsCsv(
   ],
 );
 assert.match(statsCsv, /Season total/);
-assert.match(statsCsv, /,3,0,0,1,1,1$/m, 'CSV includes the calculated player season totals');
+assert.match(statsCsv, /,3,0,0,0,1,1,1$/m, 'CSV includes the calculated player season totals');
 console.log('PASS: versioned games, season, and backup transfer formats plus derived-stat CSV export.');
 
 // Match plans are snapshots, not automatic changes or extra reusable lineups.

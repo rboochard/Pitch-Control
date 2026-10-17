@@ -313,6 +313,7 @@ interface StatsRosterSource {
 
 const STAT_COLUMNS: (keyof PlayerStatValues)[] = [
   'goals',
+  'goalsConceded',
   'assists',
   'goodPassesMade',
   'goodPassesReceived',
@@ -343,6 +344,7 @@ export function createPlayerStatsCsv(
     'Player identity ID',
     'Jersey number',
     'Goals',
+    'Goals conceded',
     'Assists',
     'Good passes made',
     'Good passes received',

@@ -1,9 +1,11 @@
 import { getMatchPlayerMinutes, type GameDayMatch } from './gameday';
+import { getMatchLineupHistory } from './matchLineups';
 import type { Player } from './squad';
 import type { SeasonRecord } from './organizations';
 
 export interface PlayerStatValues {
   goals: number;
+  goalsConceded: number;
   assists: number;
   goodPassesMade: number;
   goodPassesReceived: number;
@@ -52,6 +54,7 @@ export interface PlayerSeasonMembership {
 function emptyStats(): PlayerStatValues {
   return {
     goals: 0,
+    goalsConceded: 0,
     assists: 0,
     goodPassesMade: 0,
     goodPassesReceived: 0,
@@ -69,6 +72,24 @@ export function seasonRosterLabel(roster: PlayerStatsRoster): string {
   const team = roster.teamAbbreviation || roster.teamName || 'Team';
   const club = roster.clubAbbreviation || roster.clubName;
   return club ? `${club} · ${team}` : team;
+}
+
+/** Attribute goals against to the goalkeeper on the field when the goal was recorded. */
+export function getMatchGoalsConcededByPlayer(match: GameDayMatch): Map<string, number> {
+  const history = getMatchLineupHistory(match);
+  const concededByPlayer = new Map<string, number>();
+  for (const goal of match.opponentEvents?.filter((event) => event.type === 'goal') ?? []) {
+    const goalTime = Date.parse(goal.recordedAt);
+    const timedHistory = history.filter((snapshot) =>
+      snapshot.recordedAt && Number.isFinite(goalTime) &&
+      Date.parse(snapshot.recordedAt) <= goalTime);
+    const snapshot = Number.isFinite(goalTime)
+      ? timedHistory.at(-1) ?? history[0]
+      : [...history].reverse().find((item) => item.elapsedSeconds <= goal.minute * 60) ?? history[0];
+    const goalkeeperId = snapshot?.players.find((entry) => entry.positionCode === 'GK')?.playerId;
+    if (goalkeeperId) concededByPlayer.set(goalkeeperId, (concededByPlayer.get(goalkeeperId) ?? 0) + 1);
+  }
+  return concededByPlayer;
 }
 
 export function getPlayerSeasonStats(
@@ -129,6 +150,10 @@ export function getPlayerSeasonStats(
           rosterStats.get(roster.id)!.get(assisterId)!.assists += 1;
         }
       }
+      for (const [goalkeeperId, count] of getMatchGoalsConcededByPlayer(match)) {
+        const goalkeeperIdentity = addEventPlayer(roster, goalkeeperId, 'Goalkeeper');
+        rosterStats.get(roster.id)!.get(goalkeeperIdentity)!.goalsConceded += count;
+      }
       for (const action of match.actions) {
         if (action.type === 'good-pass') {
           const passerId = addEventPlayer(roster, action.fromPlayerId, action.fromPlayerName ?? 'Unknown passer');
@@ -138,7 +163,7 @@ export function getPlayerSeasonStats(
         } else if (action.type === 'good-tackle') {
           const playerId = addEventPlayer(roster, action.playerId, action.playerName ?? 'Unknown player');
           rosterStats.get(roster.id)!.get(playerId)!.tackles += 1;
-        } else {
+        } else if (action.type === 'good-save') {
           const playerId = addEventPlayer(roster, action.playerId, action.playerName ?? 'Unknown player');
           rosterStats.get(roster.id)!.get(playerId)!.saves += 1;
         }
