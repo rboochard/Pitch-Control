@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -157,7 +157,6 @@ export default function GameDayScreen() {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
   const {
     players,
     assignments,
@@ -2019,11 +2018,11 @@ export default function GameDayScreen() {
       <Modal
         visible={shotPromptVisible}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setShotPromptVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={styles.quickChoiceOverlay}>
+          <View style={[styles.quickChoiceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>Was the shot on target?</Text>
               <Pressable
@@ -2062,14 +2061,19 @@ export default function GameDayScreen() {
       <Modal
         visible={shotResolutionSide !== null}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={savePendingShotOnly}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-              {shotResolutionSide === 'them' ? 'Opponent shot: outcome' : 'Our shot: outcome'}
-            </Text>
+        <View style={styles.quickChoiceOverlay}>
+          <View style={[styles.quickChoiceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                {shotResolutionSide === 'them' ? 'Opponent shot: outcome' : 'Our shot: outcome'}
+              </Text>
+              <Pressable accessibilityLabel="Close shot outcome" onPress={savePendingShotOnly} hitSlop={8}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
             <View style={styles.shotAnswerRow}>
               {[
                 { value: 'goal', label: 'Goal' },
@@ -2250,11 +2254,8 @@ export default function GameDayScreen() {
         animationType="fade"
         onRequestClose={() => { setTeamChoiceVisible(false); setPendingSharedAction(null); }}
       >
-        <View style={[styles.teamChoiceOverlay, {
-          paddingTop: Math.round(windowHeight * 0.3),
-          paddingBottom: Math.max(insets.bottom, 16),
-        }]}>
-          <View style={[styles.teamChoiceSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={styles.quickChoiceOverlay}>
+          <View style={[styles.quickChoiceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>
                 {pendingSharedAction?.type === 'shot' ? 'Which team took the shot?' : 'Which team made this play?'}
@@ -2797,8 +2798,8 @@ const styles = StyleSheet.create({
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
   matchSheet: { maxHeight: '94%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
-  teamChoiceOverlay: { flex: 1, justifyContent: 'center', paddingHorizontal: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
-  teamChoiceSheet: { width: '100%', maxWidth: 460, alignSelf: 'center', borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
+  quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
+  quickChoiceCard: { width: '100%', maxWidth: 460, borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
   clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
   clockEditSheet: { width: '100%', maxWidth: 420, borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
   clockEditInputs: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 },

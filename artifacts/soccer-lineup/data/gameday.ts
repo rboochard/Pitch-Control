@@ -32,7 +32,7 @@ export const MATCH_ACTION_OPTIONS = [
   { id: 'good-tackle', label: 'Good tackle' },
   { id: 'foul', label: 'Foul / infraction' },
   { id: 'interception', label: 'Interception' },
-  { id: 'good-save', label: 'Good save' },
+  { id: 'good-save', label: 'Save' },
   { id: 'card', label: 'Card' },
 ] as const;
 

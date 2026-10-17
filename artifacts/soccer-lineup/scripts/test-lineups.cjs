@@ -38,6 +38,7 @@ const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
   createMatchEventId,
   createGameDayMatch,
+  MATCH_ACTION_OPTIONS,
   GOAL_TYPE_OPTIONS,
   ASSIST_TYPE_OPTIONS,
   SAVE_STANCE_OPTIONS,
@@ -59,6 +60,11 @@ const {
   startMatchClock,
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
+const matchActionIds = MATCH_ACTION_OPTIONS.map(({ id }) => id);
+assert.equal(new Set(matchActionIds).size, matchActionIds.length, 'match action types stay unique');
+assert.equal(MATCH_ACTION_OPTIONS.filter(({ id }) => id === 'good-save').length, 1);
+assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-save').label, 'Save',
+  'the Save button and event log use one display label');
 assert.equal(
   GOAL_TYPE_OPTIONS.map(({ label }) => label).join('|'),
   [...GOAL_TYPE_OPTIONS].map(({ label }) => label).sort((a, b) => a.localeCompare(b)).join('|'),
