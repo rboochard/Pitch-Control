@@ -22,7 +22,10 @@ import { useSquad } from '@/store/SquadContext';
 type ExtraMetric = 'shots' | 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = keyof PlayerStatValues | ExtraMetric;
 type ReportScope = 'club' | 'team' | 'player' | 'match';
+type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match';
 type ExtraStats = Record<ExtraMetric, number>;
+type ReportStats = PlayerStatValues & ExtraStats;
+type StatRow = { id: string; label: string; detail: string; value: number; sortKey?: string };
 
 const EXTRA_METRICS: ExtraMetric[] = ['shots', 'fouls', 'interceptions', 'yellowCards', 'redCards'];
 const METRICS: { key: StatMetric; label: string }[] = [
@@ -48,6 +51,29 @@ const SCOPES: { id: ReportScope; label: string }[] = [
   { id: 'match', label: 'Match' },
 ];
 
+const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
+  match: [
+    { id: 'total', label: 'Total' },
+    { id: 'player', label: 'Player' },
+  ],
+  player: [
+    { id: 'total', label: 'Total' },
+    { id: 'club', label: 'Club' },
+    { id: 'team', label: 'Team' },
+    { id: 'match', label: 'Match' },
+  ],
+  team: [
+    { id: 'total', label: 'Total' },
+    { id: 'player', label: 'Player' },
+  ],
+  club: [
+    { id: 'total', label: 'Total' },
+    { id: 'team', label: 'Team' },
+    { id: 'player', label: 'Player' },
+    { id: 'match', label: 'Match' },
+  ],
+};
+
 const POSITION_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'GK', label: 'GK' },
@@ -72,6 +98,51 @@ function emptyReportValues(): PlayerStatValues & ExtraStats {
     minutesPlayed: 0,
     ...emptyExtraStats(),
   };
+}
+
+function getMatchReportStats(
+  match: GameDayMatch,
+  players: Player[],
+  minutes = getMatchPlayerMinutes(match),
+): Map<string, ReportStats> {
+  const values = new Map<string, ReportStats>();
+  const ensure = (id: string) => {
+    if (!values.has(id)) values.set(id, emptyReportValues());
+    return values.get(id)!;
+  };
+  players.forEach((player) => ensure(player.id));
+  for (const goal of match.goals) {
+    if (goal.scorerPlayerId) {
+      ensure(goal.scorerPlayerId).goals += 1;
+      ensure(goal.scorerPlayerId).shots += 1;
+    }
+    if (goal.assisterPlayerId) ensure(goal.assisterPlayerId).assists += 1;
+  }
+  for (const [goalkeeperId, count] of getMatchGoalsConcededByPlayer(match)) {
+    ensure(goalkeeperId).goalsConceded += count;
+  }
+  for (const action of match.actions) {
+    if (action.type === 'good-pass') {
+      if (action.fromPlayerId) ensure(action.fromPlayerId).goodPassesMade += 1;
+      if (action.toPlayerId) ensure(action.toPlayerId).goodPassesReceived += 1;
+      continue;
+    }
+    if (!action.playerId) continue;
+    const stats = ensure(action.playerId);
+    if (action.type === 'shot') stats.shots += 1;
+    if (action.type === 'foul') stats.fouls += 1;
+    if (action.type === 'interception') stats.interceptions += 1;
+    if (action.type === 'good-tackle') stats.tackles += 1;
+    if (action.type === 'good-save') stats.saves += 1;
+    const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
+      (action.cardRecipientType == null && !!action.card);
+    if (cardAssignedToPlayer && action.card === 'yellow') stats.yellowCards += 1;
+    if (cardAssignedToPlayer && action.card === 'red') stats.redCards += 1;
+  }
+  for (const [playerId, playerMinutes] of minutes) {
+    ensure(playerId).minutesPlayed = playerMinutes;
+  }
+  return values;
 }
 
 function collectExtraStats(rosters: PlayerStatsRoster[], season: { startDate: string; endDate: string } | null) {
@@ -140,6 +211,12 @@ export default function PlayerStatsScreen() {
     linkPlayerIdentities,
   } = useSquad();
   const [scope, setScope] = useState<ReportScope>('player');
+  const [subviews, setSubviews] = useState<Record<ReportScope, ReportSubview>>({
+    club: 'total',
+    team: 'total',
+    player: 'total',
+    match: 'total',
+  });
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
@@ -211,6 +288,7 @@ export default function PlayerStatsScreen() {
   const visiblePlayers = scopedPlayerStats.filter((player) =>
     selectedPositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(selectedPositionGroup));
   const selectedPlayer = visiblePlayers.find((player) => player.identityId === selectedIdentityId) ?? visiblePlayers[0] ?? null;
+  const subview = subviews[scope];
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ??
     matches.find((match) => match.id === activeMatchId) ??
     matches[0] ??
@@ -241,44 +319,8 @@ export default function PlayerStatsScreen() {
     opponentScore: matchScore[1],
   }) : [];
   const matchPlayerStats = useMemo(() => {
-    const values = new Map<string, PlayerStatValues & ExtraStats>();
-    const ensure = (id: string) => {
-      if (!values.has(id)) values.set(id, emptyReportValues());
-      return values.get(id)!;
-    };
-    if (!selectedMatch) return values;
-    for (const goal of selectedMatch.goals) {
-      if (goal.scorerPlayerId) {
-        ensure(goal.scorerPlayerId).goals += 1;
-        ensure(goal.scorerPlayerId).shots += 1;
-      }
-      if (goal.assisterPlayerId) ensure(goal.assisterPlayerId).assists += 1;
-    }
-    for (const [goalkeeperId, count] of getMatchGoalsConcededByPlayer(selectedMatch)) {
-      ensure(goalkeeperId).goalsConceded += count;
-    }
-    for (const action of selectedMatch.actions) {
-      if (action.type === 'good-pass') {
-        if (action.fromPlayerId) ensure(action.fromPlayerId).goodPassesMade += 1;
-        if (action.toPlayerId) ensure(action.toPlayerId).goodPassesReceived += 1;
-        continue;
-      }
-      if (!action.playerId) continue;
-      const stats = ensure(action.playerId);
-      if (action.type === 'shot') stats.shots += 1;
-      if (action.type === 'foul') stats.fouls += 1;
-      if (action.type === 'interception') stats.interceptions += 1;
-      if (action.type === 'good-tackle') stats.tackles += 1;
-      if (action.type === 'good-save') stats.saves += 1;
-      const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
-        (action.cardRecipientType == null && !!action.card);
-      if (cardAssignedToPlayer && action.card === 'yellow') stats.yellowCards += 1;
-      if (cardAssignedToPlayer && action.card === 'red') stats.redCards += 1;
-    }
-    for (const [playerId, minutes] of matchPlayerMinutes) {
-      ensure(playerId).minutesPlayed = minutes;
-    }
-    return values;
+    if (!selectedMatch) return new Map<string, ReportStats>();
+    return getMatchReportStats(selectedMatch, players, matchPlayerMinutes);
   }, [selectedMatch, matchPlayerMinutes]);
   const matchLineupHistory = selectedMatch ? getMatchLineupHistory(selectedMatch) : [];
   const matchPlayerNames = new Map(players.map((player) => [
@@ -309,13 +351,14 @@ export default function PlayerStatsScreen() {
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
   const selectedClub = clubs.find((club) => club.id === selectedClubId) ?? null;
+  const activeSubviewLabel = `By ${(SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Total').toLowerCase()}`;
   const reportScopeDetail = scope === 'club'
     ? `${selectedClub?.name ?? 'Select a club'} · ${season?.name ?? 'Choose a season'}`
     : scope === 'team'
       ? `${activeTeam?.name ?? 'Select a team above'} · ${season?.name ?? 'Choose a season'}`
       : scope === 'player'
         ? season
-          ? `${selectedPlayer?.playerName ?? (visiblePlayers.length ? 'Select a player' : 'No players in this season')} · ${season.name} · all rosters`
+          ? `${selectedPlayer?.playerName ?? (visiblePlayers.length ? 'Select a player' : 'No players in this season')} · ${season.name} · ${activeSubviewLabel.toLowerCase()}`
           : 'Choose a season'
         : `${activeTeam?.name ?? activeRoster?.name ?? 'Select a team above'} · ${
           selectedMatch
@@ -355,6 +398,107 @@ export default function PlayerStatsScreen() {
     if (rosterId) return player.rosters.find((roster) => roster.rosterId === rosterId)?.stats[key as keyof PlayerStatValues] ?? 0;
     return player.totals[key as keyof PlayerStatValues] ?? 0;
   };
+  const totalSummaryStats = useMemo(() => {
+    const totals = emptyReportValues();
+    const summaryPlayers = scope === 'player'
+      ? selectedPlayer ? [selectedPlayer] : []
+      : scopedPlayerStats;
+    for (const player of summaryPlayers) {
+      for (const metric of METRICS) {
+        totals[metric.key] += getSeasonMetricValue(player, metric.key);
+      }
+    }
+    return totals;
+  }, [scope, selectedPlayer, scopedPlayerStats, extraStats]);
+  const matchTotalStats = useMemo(() => {
+    const totals = emptyReportValues();
+    matchPlayerStats.forEach((stats) => {
+      for (const metric of METRICS) totals[metric.key] += stats[metric.key];
+    });
+    return totals;
+  }, [matchPlayerStats]);
+  const playerGroupRows = useMemo<StatRow[]>(() => {
+    if (scope !== 'player' || !selectedPlayer || (subview !== 'club' && subview !== 'team')) return [];
+    const grouped = new Map<string, StatRow>();
+    for (const playerRoster of selectedPlayer.rosters) {
+      const roster = seasonRosters.find((item) => item.id === playerRoster.rosterId);
+      if (!roster) continue;
+      const key = subview === 'club' ? roster.clubId : roster.teamId;
+      const label = subview === 'club'
+        ? roster.clubAbbreviation || roster.clubName
+        : roster.teamAbbreviation || roster.teamName;
+      if (!key) continue;
+      const row = grouped.get(key) ?? { id: key, label, detail: '0', value: 0 };
+      row.value += getSeasonMetricValue(selectedPlayer, selectedMetric, roster.id);
+      row.detail = String(Number.parseInt(row.detail, 10) + 1);
+      grouped.set(key, row);
+    }
+    return [...grouped.values()]
+      .map((row) => {
+        const count = Number.parseInt(row.detail, 10);
+        return {
+          ...row,
+          detail: `${count} ${count === 1 ? 'roster' : 'rosters'}`,
+        };
+      })
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  }, [scope, subview, selectedPlayer, seasonRosters, selectedMetric, extraStats]);
+  const clubTeamRows = useMemo<StatRow[]>(() => {
+    if (scope !== 'club' || subview !== 'team') return [];
+    const grouped = new Map<string, StatRow>();
+    for (const roster of scopeRosters) {
+      const key = roster.teamId || roster.id;
+      const label = roster.teamAbbreviation || roster.teamName;
+      const row = grouped.get(key) ?? { id: key, label, detail: 'Team total', value: 0 };
+      for (const player of scopedPlayerStats) {
+        if (!player.rosters.some((item) => item.rosterId === roster.id)) continue;
+        row.value += getSeasonMetricValue(player, selectedMetric, roster.id);
+      }
+      grouped.set(key, row);
+    }
+    return [...grouped.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  }, [scope, subview, scopeRosters, scopedPlayerStats, selectedMetric, extraStats]);
+  const playerMatchRows = useMemo<StatRow[]>(() => {
+    if (scope !== 'player' || subview !== 'match' || !selectedPlayer) return [];
+    const rows: StatRow[] = [];
+    for (const roster of seasonRosters) {
+      const player = roster.players.find((item) => (item.identityId || item.id) === selectedPlayer.identityId);
+      if (!player) continue;
+      for (const match of roster.matches) {
+        if (!season || match.date < season.startDate || match.date > season.endDate) continue;
+        const stats = getMatchReportStats(match, roster.players).get(player.id);
+        if (!stats || !METRICS.some((metric) => stats[metric.key] > 0)) continue;
+        rows.push({
+          id: `${roster.id}:${match.id}`,
+          label: `vs. ${match.opponentName.trim() || `Match ${match.gameNumber}`}`,
+          detail: `${roster.teamAbbreviation || roster.teamName} · ${match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}`,
+          value: stats[selectedMetric],
+          sortKey: match.date,
+        });
+      }
+    }
+    return rows.sort((a, b) => (b.sortKey ?? '').localeCompare(a.sortKey ?? '') || a.label.localeCompare(b.label));
+  }, [scope, subview, selectedPlayer, seasonRosters, season, selectedMetric, dateFormat]);
+  const clubMatchRows = useMemo<StatRow[]>(() => {
+    if (scope !== 'club' || subview !== 'match') return [];
+    const rows: StatRow[] = [];
+    for (const roster of scopeRosters) {
+      for (const match of roster.matches) {
+        if (!season || match.date < season.startDate || match.date > season.endDate) continue;
+        const stats = getMatchReportStats(match, roster.players);
+        const value = [...stats.values()].reduce((sum, playerStats) => sum + playerStats[selectedMetric], 0);
+        const opponentScore = match.opponentEvents.filter((event) => event.type === 'goal').length;
+        rows.push({
+          id: `${roster.id}:${match.id}`,
+          label: `vs. ${match.opponentName.trim() || `Match ${match.gameNumber}`}`,
+          detail: `${roster.teamAbbreviation || roster.teamName} · ${match.date ? formatIsoDate(match.date, dateFormat) : 'No date'} · ${match.goals.length}–${opponentScore}`,
+          value,
+          sortKey: match.date,
+        });
+      }
+    }
+    return rows.sort((a, b) => (b.sortKey ?? '').localeCompare(a.sortKey ?? '') || a.label.localeCompare(b.label));
+  }, [scope, subview, scopeRosters, season, selectedMetric, dateFormat]);
 
   useEffect(() => {
     if (requestedSeasonId && validSeasons.some((item) => item.id === requestedSeasonId)) {
@@ -362,6 +506,71 @@ export default function PlayerStatsScreen() {
     }
     if (requestedIdentityId) setSelectedIdentityId(requestedIdentityId);
   }, [requestedSeasonId, requestedIdentityId, validSeasons]);
+
+  const metricPicker = (
+    <View style={styles.filterGroup} testID="stats-metric-picker">
+      <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {METRICS.map((metric) => {
+          const selected = selectedMetric === metric.key;
+          return (
+            <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }}
+              onPress={() => setSelectedMetric(metric.key)}
+              style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+              <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+  const positionPicker = (
+    <View style={styles.positionFilters} testID="stats-position-filter">
+      {POSITION_FILTERS.map((position) => {
+        const selected = selectedPositionGroup === position.id;
+        return (
+          <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }}
+            onPress={() => setSelectedPositionGroup(position.id)}
+            style={[styles.positionFilter, { backgroundColor: selected ? colors.primarySoft : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
+            <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const renderMetricGrid = (values: ReportStats, title: string, testID: string) => (
+    <View style={[compactCardStyle(styles.metricSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
+      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+      <View style={styles.metricGrid}>
+        {METRICS.map((metric) => (
+          <View key={metric.key} style={[styles.metricTile, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <Text style={[styles.metricValue, { color: colors.foreground }]}>{Math.round(values[metric.key])}</Text>
+            <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{metric.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+  const renderStatRows = (title: string, rows: StatRow[], emptyText: string, testID: string) => (
+    <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
+      <View style={styles.leaderboardHeader}>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
+      </View>
+      {rows.length ? rows.map((row, index) => (
+        <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
+          <Text style={[styles.rankNumber, { color: colors.mutedForeground }]}>{index + 1}</Text>
+          <View style={styles.rowCopy}>
+            <Text style={[styles.rankName, { color: colors.foreground }]} numberOfLines={1}>{row.label}</Text>
+            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]} numberOfLines={1}>{row.detail}</Text>
+          </View>
+          <Text style={[styles.rankValue, { color: colors.primary }]}>{Math.round(row.value)}</Text>
+        </View>
+      )) : (
+        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{emptyText}</Text>
+      )}
+    </View>
+  );
 
   if (!ready) {
     return (
@@ -399,14 +608,14 @@ export default function PlayerStatsScreen() {
             <InfoButton
               label="About stats"
               onPress={() => setHelp({
-                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} stats`,
+                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
                 text: scope === 'club'
-                  ? 'Choose a season, club, statistic, and position group to compare the club’s leading players.'
+                  ? 'Choose Total for all club stats, Team to compare team totals, Player to rank players, or Match to compare matches.'
                   : scope === 'team'
-                    ? 'Choose a season, statistic, and position group to compare leading players for the team selected above.'
+                    ? 'Choose Total for the team summary or Player to rank the team’s players.'
                     : scope === 'match'
-                      ? 'Match reports show the result, recorded player stats, minutes, and lineup history. Use Game Day for live controls and event entry.'
-                      : 'Player totals combine match events and lineup minutes within the selected season. By-roster totals keep each team separate.',
+                      ? 'Choose Total for the match summary or Player to rank players in the selected match. Use Game Day for live controls and event entry.'
+                      : 'Choose Total, Club, Team, or Match to view the selected player’s stats at each level.',
               })}
               testID="stats-help"
             />
@@ -443,10 +652,36 @@ export default function PlayerStatsScreen() {
             })}
           </View>
 
+          <View style={styles.subviewTabs} testID="stats-subviews">
+            {SUBVIEWS[scope].map((option) => {
+              const selected = subview === option.id;
+              return (
+                <Pressable
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setSubviews((previous) => ({ ...previous, [scope]: option.id }))}
+                  style={[
+                    styles.subviewTab,
+                    {
+                      backgroundColor: selected ? colors.primarySoft : colors.card,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`stats-subview-${scope}-${option.id}`}
+                >
+                  <Text style={[styles.subviewTabText, { color: selected ? colors.primary : colors.foreground }]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
           <View style={styles.reportScope} testID="stats-scope-summary">
             <View style={[styles.reportScopeBadge, { backgroundColor: colors.secondary }]}>
               <Text style={[styles.reportScopeBadgeText, { color: colors.primary }]}>
-                {SCOPES.find((option) => option.id === scope)?.label.toUpperCase()}
+                {SCOPES.find((option) => option.id === scope)?.label.toUpperCase()} · {activeSubviewLabel.toUpperCase()}
               </Text>
             </View>
             <Text style={[styles.reportScopeDetail, { color: colors.foreground }]} numberOfLines={2}>
@@ -506,49 +741,47 @@ export default function PlayerStatsScreen() {
           <>
             {season ? (
               <>
-                <View style={styles.filterGroup}>
-                  <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                    {METRICS.map((metric) => {
-                      const selected = selectedMetric === metric.key;
-                      return (
-                        <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedMetric(metric.key)}
-                          style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-                          <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-                <View style={styles.positionFilters}>
-                  {POSITION_FILTERS.map((position) => {
-                    const selected = selectedPositionGroup === position.id;
-                    return (
-                      <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedPositionGroup(position.id)}
-                        style={[styles.positionFilter, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-                        <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <View style={styles.leaderboardHeader}>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Top {METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()}</Text>
-                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{scope === 'club' ? selectedClub?.name ?? 'Club' : activeTeam?.name ?? 'Team'}</Text>
-                  </View>
-                  {topPlayers.filter((item) => item.value > 0).slice(0, 12).map((player, index) => (
-                    <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
-                      <Text style={[styles.rankNumber, { color: colors.mutedForeground }]}>{index + 1}</Text>
-                      <Text style={[styles.rankName, { color: colors.foreground }]}>{player.number ? `#${player.number} ` : ''}{player.name}</Text>
-                      <Text style={[styles.rankValue, { color: colors.primary }]}>{Math.round(player.value)}</Text>
-                    </View>
-                  ))}
-                  {!topPlayers.some((item) => item.value > 0) ? (
-                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                      No {METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this season and position yet.
+                {subview !== 'total' ? metricPicker : null}
+                {subview === 'player' ? positionPicker : null}
+                {scopeRosters.length ? (
+                  <>
+                    {subview === 'total' ? renderMetricGrid(
+                      totalSummaryStats,
+                      scope === 'club' ? 'Club totals' : 'Team totals',
+                      `${scope}-total-stats`,
+                    ) : null}
+                    {subview === 'player' ? renderStatRows(
+                      `Players · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                      topPlayers.filter((item) => item.value > 0).slice(0, 12).map((player) => ({
+                        id: player.id,
+                        label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
+                        detail: Array.from(positionGroupsByIdentity.get(player.id) ?? []).join(' · '),
+                        value: player.value,
+                      })),
+                      `No ${METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this season and position yet.`,
+                      `${scope}-players`,
+                    ) : null}
+                    {scope === 'club' && subview === 'team' ? renderStatRows(
+                      `Teams · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                      clubTeamRows,
+                      `No team totals for ${METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} yet.`,
+                      'club-teams',
+                    ) : null}
+                    {scope === 'club' && subview === 'match' ? renderStatRows(
+                      `Matches · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                      clubMatchRows,
+                      'No matches recorded in this club and season.',
+                      'club-matches',
+                    ) : null}
+                  </>
+                ) : (
+                  <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Feather name={scope === 'club' ? 'briefcase' : 'users'} size={24} color={colors.primary} />
+                    <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
+                      {scope === 'club' ? 'No rosters for this club in this season' : 'No roster for this team in this season'}
                     </Text>
-                  ) : null}
-                </View>
+                  </View>
+                )}
               </>
             ) : (
               <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -601,44 +834,23 @@ export default function PlayerStatsScreen() {
                         ))}
                       </View>
                     </View>
-                    <View style={styles.filterGroup}>
-                      <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                        {METRICS.map((metric) => {
-                          const selected = selectedMetric === metric.key;
-                          return (
-                            <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedMetric(metric.key)}
-                              style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-                              <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
-                            </Pressable>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-                    <View style={styles.positionFilters}>
-                      {POSITION_FILTERS.map((position) => {
-                        const selected = selectedPositionGroup === position.id;
-                        return (
-                          <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedPositionGroup(position.id)}
-                            style={[styles.positionFilter, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-                            <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                    <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Match leaders · {METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
-                      {matchLeaderboard.filter((item) => item.value > 0).slice(0, 12).map((player, index) => (
-                        <View key={player.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
-                          <Text style={[styles.rankNumber, { color: colors.mutedForeground }]}>{index + 1}</Text>
-                          <Text style={[styles.rankName, { color: colors.foreground }]}>{player.number ? `#${player.number} ` : ''}{player.name}</Text>
-                          <Text style={[styles.rankValue, { color: colors.primary }]}>{Math.round(player.value)}</Text>
-                        </View>
-                      ))}
-                      {!matchLeaderboard.some((item) => item.value > 0) ? (
-                        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No player stats recorded yet.</Text>
-                      ) : null}
-                    </View>
+                    {subview === 'player' ? (
+                      <>
+                        {metricPicker}
+                        {positionPicker}
+                        {renderStatRows(
+                          `Players · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                          matchLeaderboard.filter((item) => item.value > 0).slice(0, 12).map((player) => ({
+                            id: player.id,
+                            label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
+                            detail: 'Match total',
+                            value: player.value,
+                          })),
+                          'No player stats recorded yet.',
+                          'match-players',
+                        )}
+                      </>
+                    ) : renderMetricGrid(matchTotalStats, 'Our team totals', 'match-total-stats')}
                     <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                       <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
                         onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
@@ -748,17 +960,7 @@ export default function PlayerStatsScreen() {
 
             {seasonRosters.length ? (
               <>
-                <View style={styles.positionFilters}>
-                  {POSITION_FILTERS.map((position) => {
-                    const selected = selectedPositionGroup === position.id;
-                    return (
-                      <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedPositionGroup(position.id)}
-                        style={[styles.positionFilter, { backgroundColor: selected ? colors.secondary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-                        <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                {positionPicker}
                 <View style={styles.playerHeading}>
                   <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Player</Text>
                   <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
@@ -800,72 +1002,47 @@ export default function PlayerStatsScreen() {
 
                 {selectedPlayer ? (
                   <>
-                    <View style={[compactCardStyle(styles.playerCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                      <View style={styles.playerCardHeader}>
-                        <View style={styles.flex}>
-                          <Text style={[styles.playerName, { color: colors.foreground }]}>{selectedPlayer.playerName}</Text>
-                          {selectedPlayer.jerseyNumber ? (
-                            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-                              Jersey #{selectedPlayer.jerseyNumber}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <View style={[styles.totalBadge, { backgroundColor: colors.primarySoft }]}>
-                          <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>TOTAL</Text>
-                          <Text style={[styles.totalNumber, { color: colors.primary }]}>
-                            {selectedPlayer.rosters.length} {selectedPlayer.rosters.length === 1 ? 'roster' : 'rosters'}
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={styles.metricGrid}>
-                        {METRICS.map((metric) => (
-                          <View
-                            key={metric.key}
-                            style={[styles.metricTile, { backgroundColor: colors.background, borderColor: colors.border }]}
-                          >
-                            <Text style={[styles.metricValue, { color: colors.foreground }]}>
-                              {Math.round(getSeasonMetricValue(selectedPlayer, metric.key))}
-                            </Text>
-                            <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{metric.label}</Text>
+                    {subview !== 'total' ? metricPicker : null}
+                    {subview === 'total' ? (
+                      <View style={[compactCardStyle(styles.playerCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <View style={styles.playerCardHeader}>
+                          <View style={styles.flex}>
+                            <Text style={[styles.playerName, { color: colors.foreground }]}>{selectedPlayer.playerName}</Text>
+                            {selectedPlayer.jerseyNumber ? (
+                              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+                                Jersey #{selectedPlayer.jerseyNumber}
+                              </Text>
+                            ) : null}
                           </View>
-                        ))}
-                      </View>
-                    </View>
-
-                    <View style={styles.rosterHeading}>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>By roster</Text>
-                      <InfoButton
-                        label="How roster totals are calculated"
-                        onPress={() => setHelp({
-                          title: 'By roster',
-                          text: 'Each column includes match events and lineup minutes only for matches dated within the selected season. The same player stays separated by roster.',
-                        })}
-                        testID="stats-roster-help"
-                      />
-                    </View>
-                    {selectedPlayer.rosters.map((roster) => (
-                      <View
-                        key={roster.rosterId}
-                        style={[styles.rosterCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-                      >
-                        <View style={styles.rosterCardHeader}>
-                          <Text style={[styles.rosterTitle, { color: colors.foreground }]}>{roster.rosterLabel}</Text>
-                          <Text style={[styles.rosterSubtitle, { color: colors.mutedForeground }]}>
-                            {seasonRosters.find((item) => item.id === roster.rosterId)?.rosterName}
-                          </Text>
+                          <View style={[styles.totalBadge, { backgroundColor: colors.primarySoft }]}>
+                            <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>SEASON</Text>
+                            <Text style={[styles.totalNumber, { color: colors.primary }]}>TOTAL</Text>
+                          </View>
                         </View>
-                        <View style={styles.rosterMetricGrid}>
+                        <View style={styles.metricGrid}>
                           {METRICS.map((metric) => (
-                            <View key={metric.key} style={styles.rosterMetric}>
-                              <Text style={[styles.rosterMetricValue, { color: colors.primary }]}>
-                                {Math.round(getSeasonMetricValue(selectedPlayer, metric.key, roster.rosterId))}
+                            <View key={metric.key} style={[styles.metricTile, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                              <Text style={[styles.metricValue, { color: colors.foreground }]}>
+                                {Math.round(totalSummaryStats[metric.key])}
                               </Text>
                               <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{metric.label}</Text>
                             </View>
                           ))}
                         </View>
                       </View>
-                    ))}
+                    ) : null}
+                    {subview === 'club' || subview === 'team' ? renderStatRows(
+                      `${selectedPlayer.playerName} · ${subview === 'club' ? 'By club' : 'By team'}`,
+                      playerGroupRows,
+                      `No ${METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this player in the selected ${subview}.`,
+                      `player-${subview}-totals`,
+                    ) : null}
+                    {subview === 'match' ? renderStatRows(
+                      `${selectedPlayer.playerName} · By match`,
+                      playerMatchRows,
+                      'No match stats recorded for this player in this season.',
+                      'player-match-totals',
+                    ) : null}
                   </>
                 ) : (
                   <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -952,6 +1129,9 @@ const styles = StyleSheet.create({
   scopeTabs: { flexDirection: 'row', gap: 7 },
   scopeTab: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   scopeTabText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  subviewTabs: { flexDirection: 'row', gap: 6 },
+  subviewTab: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  subviewTabText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   reportScope: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
   reportScopeBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
   reportScopeBadgeText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.6 },
@@ -970,10 +1150,12 @@ const styles = StyleSheet.create({
   positionFilter: { flex: 1, minHeight: 32, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   positionFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
+  metricSummaryCard: { borderWidth: 1, borderRadius: 16, padding: 11 },
   leaderboardHeader: { gap: 2, marginBottom: 2 },
   rankRow: { minHeight: 40, borderTopWidth: 1, paddingTop: 5, flexDirection: 'row', alignItems: 'center', gap: 9 },
   rankNumber: { width: 23, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   rankName: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  rowCopy: { flex: 1, gap: 1 },
   rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   matchReport: { gap: 12 },
   matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
