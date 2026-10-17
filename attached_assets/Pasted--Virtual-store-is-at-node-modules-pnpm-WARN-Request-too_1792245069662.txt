@@ -1,0 +1,49 @@
+  Virtual store is at:             node_modules/.pnpm
+[WARN] Request took 18414ms: https://registry.npmjs.org/@radix-ui%2Freact-accordion
+[WARN] Request took 17525ms: https://registry.npmjs.org/@types%2Fcookie-parser
+[WARN] Request took 17525ms: https://registry.npmjs.org/@types%2Fcors
+[WARN] Request took 17953ms: https://registry.npmjs.org/@react-native%2Fgradle-plugin
+[WARN] Request took 17525ms: https://registry.npmjs.org/@types%2Fd3-array
+[WARN] 32 other warnings
+Lockfile is up to date, resolution step is skipped
+Packages: +938
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 938, reused 936, downloaded 2, added 938, done
+
+dependencies:
++ @replit/connectors-sdk 0.4.3
+
+devDependencies:
++ prettier 3.9.6
++ typescript 5.9.3
+Error: ERR_PNPM_IGNORED_BUILDS
+
+  × installing dependencies
+  ╰─▶ Ignored build scripts: esbuild@0.28.2
+  help: Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.
+
+
+rbooc@LEGION-OF-BOO UCRT64 /c/PC2 (main)
+$ pnpm.cmd approve-builds
+Choose which packages to build (<space> to select, <enter> to confirm): esbuild
+The next packages will now be built: esbuild.
+The next packages will now be built: esbuild.
+Do you approve? yes
+✓ Lockfile passes supply-chain policies (verified 1m ago)
+Already up to date
+node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild: Running postinstall script, done in 10.4s
+
+rbooc@LEGION-OF-BOO UCRT64 /c/PC2 (main)
+$ pnpm.cmd install --force
+Scope: all 9 workspace projects
+. preinstall$ sh -c 'rm -f package-lock.json yarn.lock; case "$npm_config_user_agent" in pnpm/*) …
+└─ Done in 111ms
+✓ Lockfile passes supply-chain policies (verified 1m ago)
+Lockfile is up to date, resolution step is skipped
+Packages: +938
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 938, reused 938, downloaded 0, added 938, done
+Done in 27.3s using pnpm v12.14.0
+
+rbooc@LEGION-OF-BOO UCRT64 /c/PC2 (main)
+$
