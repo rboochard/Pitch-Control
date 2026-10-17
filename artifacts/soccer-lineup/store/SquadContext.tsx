@@ -203,7 +203,7 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
   ) => void;
   setMatchElapsedSeconds: (matchId: string, elapsedSeconds: number) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
@@ -1361,7 +1361,6 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     });
   };
   const createMatch = (): string => {
-    const match = createGameDayMatch();
     const activeLineup = data.savedLineups.find((lineup) => lineup.id === data.activeLineupId)
       ?? data.savedLineups[0];
     const lineupToUse = activeLineup ?? {
@@ -1371,6 +1370,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assignments: data.assignments,
       createdAt: new Date().toISOString(),
     };
+    const match = createGameDayMatch(
+      new Date(),
+      lineupToUse.formationId,
+      Object.fromEntries(
+        Object.entries(lineupToUse.assignments).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+      ),
+    );
     const lineupSnapshot = snapshotSavedLineup(lineupToUse, data.players);
     const startingPlan = lineupSnapshot && !validateMatchLineup(lineupSnapshot, match, data.players)
       ? {
@@ -1402,7 +1408,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1422,6 +1428,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               : match.periodFormat,
             opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
             absentPlayerIds: patch.absentPlayerIds ? [...patch.absentPlayerIds] : match.absentPlayerIds,
+            starterAssignments: patch.starterAssignments ? { ...patch.starterAssignments } : match.starterAssignments,
+            lineupPlans: patch.starterAssignments
+              ? (match.lineupPlans ?? []).filter((plan) => plan.timing !== 'start' || !!plan.appliedAt)
+              : match.lineupPlans,
           }
         : match),
     }));
@@ -1440,7 +1450,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const plan: MatchLineupPlan = { ...snapshot, id: `plan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       timing, minute: timing === 'minute' ? minute : 0, appliedAt: null };
     updateSquad((previous) => ({ ...previous, matches: previous.matches.map((item) => item.id === matchId
-      ? { ...item, lineupPlans: [...(item.lineupPlans ?? []).filter((entry) => timing !== 'start' || entry.timing !== 'start'), plan] } : item) }));
+      ? {
+          ...item,
+          lineupPlans: [...(item.lineupPlans ?? []).filter((entry) => timing !== 'start' || entry.timing !== 'start'), plan],
+          ...(timing === 'start' ? {
+            lineupFormationId: snapshot.formationId,
+            starterAssignments: Object.fromEntries(
+              snapshot.players.map((entry) => [entry.slotId, entry.playerId]),
+            ),
+          } : {}),
+        } : item) }));
     return null;
   };
   const removeMatchLineupPlan = (matchId: string, planId: string) => {
@@ -1494,10 +1513,28 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const selectedMatch = data.matches.find((item) => item.id === matchId);
     if (!selectedMatch || selectedMatch.status !== 'scheduled') return 'This match has already started.';
     const selectedStart = selectedMatch.lineupPlans?.find((entry) => entry.timing === 'start');
-    if (selectedStart) {
+    if (selectedStart && selectedMatch.starterAssignments === null) {
       const error = validateMatchLineup(selectedStart, selectedMatch, data.players);
       if (error) return error;
     }
+    const selectedFormation = FORMATIONS.find((item) =>
+      item.id === (selectedMatch.lineupFormationId ?? selectedStart?.formationId ?? data.formationId),
+    ) ?? FORMATIONS[0];
+    const selectedSlots = selectedFormation.rows.flatMap((row) => row.slots);
+    const selectedLineup = selectedMatch.starterAssignments !== null
+      ? getMatchStartingLineup(
+          selectedSlots,
+          selectedMatch.starterAssignments,
+          data.players,
+          selectedMatch.absentPlayerIds,
+        )
+      : selectedStart?.players ?? getMatchStartingLineup(
+          selectedSlots,
+          data.assignments,
+          data.players,
+          selectedMatch.absentPlayerIds,
+        );
+    if (!selectedLineup.length) return 'Assign at least one available player before starting the match.';
     const now = new Date();
     const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
     const slots = formation.rows.flatMap((row) => row.slots);
@@ -1506,13 +1543,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       matches: previous.matches.map((match) => {
         if (match.id !== matchId || match.status !== 'scheduled') return match;
         const startPlan = match.lineupPlans?.find((entry) => entry.timing === 'start');
-        const startingLineup = startPlan?.players ?? getMatchStartingLineup(
-          slots,
-          previous.assignments,
-          previous.players,
-          match.absentPlayerIds,
-        );
-        return startMatchClock({ ...match, startingFormationId: startPlan?.formationId ?? formation.id,
+        const matchFormation = FORMATIONS.find((item) =>
+          item.id === (match.lineupFormationId ?? startPlan?.formationId ?? previous.formationId),
+        ) ?? formation;
+        const matchSlots = matchFormation.rows.flatMap((row) => row.slots);
+        const startingLineup = match.starterAssignments !== null
+          ? getMatchStartingLineup(
+              matchSlots,
+              match.starterAssignments,
+              previous.players,
+              match.absentPlayerIds,
+            )
+          : startPlan?.players ?? getMatchStartingLineup(
+              slots,
+              previous.assignments,
+              previous.players,
+              match.absentPlayerIds,
+            );
+        return startMatchClock({ ...match, startingFormationId: match.lineupFormationId ?? startPlan?.formationId ?? formation.id,
           lineupPlans: (match.lineupPlans ?? []).map((plan) => plan.timing === 'start'
             ? { ...plan, appliedAt: now.toISOString() } : plan) }, startingLineup, now);
       }),

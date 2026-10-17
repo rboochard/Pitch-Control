@@ -231,6 +231,8 @@ export interface GameDayMatch {
   goals: MatchGoal[];
   actions: MatchAction[];
   absentPlayerIds: string[];
+  lineupFormationId: string | null;
+  starterAssignments: Record<string, string> | null;
   status: MatchStatus;
   elapsedSeconds: number;
   clockStartedAt: string | null;
@@ -330,7 +332,11 @@ function localDateValue(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function createGameDayMatch(now = new Date()): GameDayMatch {
+export function createGameDayMatch(
+  now = new Date(),
+  lineupFormationId: string | null = '4-3-3',
+  starterAssignments: Record<string, string> = {},
+): GameDayMatch {
   return {
     id: makeId('match'),
     gameNumber: 1,
@@ -346,6 +352,8 @@ export function createGameDayMatch(now = new Date()): GameDayMatch {
     goals: [],
     actions: [],
     absentPlayerIds: [],
+    lineupFormationId,
+    starterAssignments: { ...starterAssignments },
     status: 'scheduled',
     elapsedSeconds: 0,
     clockStartedAt: null,
@@ -375,10 +383,12 @@ export function getMatchStartingLineup(
 ): MatchStarter[] {
   const available = new Set(getAvailableMatchPlayers(players, absentPlayerIds).map((player) => player.id));
   const playersById = new Map(players.map((player) => [player.id, player]));
+  const usedPlayers = new Set<string>();
   return slots.flatMap((slot) => {
     const playerId = assignments[slot.id];
     const player = playerId ? playersById.get(playerId) : undefined;
-    if (!player || !available.has(player.id)) return [];
+    if (!player || !available.has(player.id) || usedPlayers.has(player.id)) return [];
+    usedPlayers.add(player.id);
     const playerName = [player.nickname, player.firstName, player.lastName]
       .find((name) => typeof name === 'string' && name.trim())?.trim() || 'Player';
     return [{ playerId: player.id, playerName, slotId: slot.id, positionCode: slot.code }];
@@ -603,6 +613,16 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const absentPlayerIds = Array.isArray(match.absentPlayerIds)
     ? [...new Set(match.absentPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
     : [];
+  const lineupFormationId = typeof match.lineupFormationId === 'string' && validFormationIds.has(match.lineupFormationId)
+    ? match.lineupFormationId
+    : null;
+  const starterAssignments = match.starterAssignments && typeof match.starterAssignments === 'object' &&
+    !Array.isArray(match.starterAssignments)
+    ? Object.fromEntries(
+        Object.entries(match.starterAssignments).filter(([slotId, playerId]) =>
+          !!slotId && typeof playerId === 'string' && !!playerId),
+      )
+    : null;
   const validStatuses = new Set<MatchStatus>([
     'scheduled', 'first-half', 'halftime', 'second-half',
     'first-quarter', 'quarter-break', 'second-quarter', 'third-quarter', 'three-quarter-break', 'fourth-quarter', 'ended',
@@ -725,6 +745,8 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       return true;
     }),
     absentPlayerIds,
+    lineupFormationId,
+    starterAssignments,
     status,
     elapsedSeconds: Number.isFinite(match.elapsedSeconds) ? Math.max(0, Math.floor(match.elapsedSeconds!)) : 0,
     clockStartedAt: isMatchClockPeriod(status) ? clockStartedAt : null,

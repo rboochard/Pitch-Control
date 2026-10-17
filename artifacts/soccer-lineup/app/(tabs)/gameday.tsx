@@ -30,6 +30,7 @@ import {
   getMatchOnField,
   getMatchPeriodNumber,
   getMatchPlayerMinutes,
+  getMatchStartingLineup,
   isMatchClockPeriod,
   isMatchInProgress,
   CLOCK_PAUSE_REASONS,
@@ -159,6 +160,8 @@ export default function GameDayScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const {
     players,
+    assignments,
+    formation,
     savedLineups,
     ready,
     savedTeams,
@@ -237,6 +240,7 @@ export default function GameDayScreen() {
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
+  const [starterSlotEditing, setStarterSlotEditing] = useState<string | null>(null);
   const [matchPickerVisible, setMatchPickerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
@@ -256,6 +260,12 @@ export default function GameDayScreen() {
     ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
+  const matchLineupFormation = activeMatch
+    ? FORMATIONS.find((item) => item.id === activeMatch.lineupFormationId)
+      ?? FORMATIONS.find((item) => item.id === activeMatch.startingFormationId)
+      ?? formation
+    : formation;
+  const matchLineupSlots = matchLineupFormation.rows.flatMap((row) => row.slots);
   const toggleOpponentMenu = (id: string) => {
     if (pendingSharedAction?.type === 'card' && (id === 'card-color' || id === 'card-recipient')) {
       setExpandedOpponentCardMenus((current) => {
@@ -437,10 +447,22 @@ export default function GameDayScreen() {
     setLineupIssue(null);
     setPlanOpenRequest(0);
     setEventLogExpanded(false);
+    setStarterSlotEditing(null);
   }, [activeMatch?.id, dateFormat]);
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
     : players;
+  const savedStartingPlan = activeMatch?.lineupPlans?.find((plan) => plan.timing === 'start');
+  const matchStarterAssignments = activeMatch?.starterAssignments ?? Object.fromEntries(
+    matchLineupSlots.flatMap((slot) => {
+      const plannedPlayer = savedStartingPlan?.players.find((entry) => entry.slotId === slot.id)?.playerId;
+      const playerId = plannedPlayer ?? assignments[slot.id];
+      return playerId ? [[slot.id, playerId]] : [];
+    }),
+  );
+  const startingLineupPreview = activeMatch
+    ? getMatchStartingLineup(matchLineupSlots, matchStarterAssignments, players, activeMatch.absentPlayerIds)
+    : [];
   const opponentProgressSteps = pendingSharedAction?.type === 'foul'
     ? ['Infraction', 'Restart', 'Player']
     : pendingSharedAction?.type === 'shot'
@@ -815,8 +837,32 @@ export default function GameDayScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
+  };
+
+  const assignMatchStarter = (slotId: string, playerId: string) => {
+    if (!activeMatch) return;
+    const nextAssignments = { ...matchStarterAssignments };
+    for (const [assignedSlotId, assignedPlayerId] of Object.entries(nextAssignments)) {
+      if (assignedPlayerId === playerId) delete nextAssignments[assignedSlotId];
+    }
+    nextAssignments[slotId] = playerId;
+    updateCurrentMatch({
+      lineupFormationId: matchLineupFormation.id,
+      starterAssignments: nextAssignments,
+    });
+    setStarterSlotEditing(null);
+  };
+
+  const clearMatchStarter = (slotId: string) => {
+    if (!activeMatch) return;
+    const nextAssignments = { ...matchStarterAssignments };
+    delete nextAssignments[slotId];
+    updateCurrentMatch({
+      lineupFormationId: matchLineupFormation.id,
+      starterAssignments: nextAssignments,
+    });
   };
 
   const openLineupForMatch = () => {
@@ -1579,7 +1625,7 @@ export default function GameDayScreen() {
                   </>) : null}
               </View>
               ) : null) : null}
-              {activeMatch ? (periodAction ? (false ? (
+              {activeMatch ? (
               <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
@@ -1629,6 +1675,79 @@ export default function GameDayScreen() {
                           );
                         })}
                       </View>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting lineup</Text>
+                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                        Choose any available roster player for each game position. These changes stay with this match and won’t change the saved team lineup.
+                      </Text>
+                      <View style={styles.rosterChips}>
+                        {matchLineupSlots.map((slot) => {
+                          const playerId = matchStarterAssignments[slot.id];
+                          const player = players.find((candidate) => candidate.id === playerId);
+                          const selected = starterSlotEditing === slot.id;
+                          const name = player
+                            ? player.nickname || player.firstName || player.lastName || 'Player'
+                            : 'Choose player';
+                          return (
+                            <View key={slot.id} style={styles.starterSlotWrap}>
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                accessibilityLabel={`${slot.code} position, ${name}`}
+                                onPress={() => setStarterSlotEditing(selected ? null : slot.id)}
+                                style={[styles.rosterChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: colors.border }]}
+                                testID={`gameday-starter-slot-${slot.id}`}
+                              >
+                                <Text style={[styles.rosterChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                                  {slot.code} · {name}
+                                </Text>
+                              </Pressable>
+                              {player ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`Clear ${slot.code} starter`}
+                                  onPress={() => clearMatchStarter(slot.id)}
+                                  style={styles.clearStarterButton}
+                                  testID={`gameday-clear-starter-${slot.id}`}
+                                >
+                                  <Feather name="x" size={15} color={colors.mutedForeground} />
+                                </Pressable>
+                              ) : null}
+                            </View>
+                          );
+                        })}
+                      </View>
+                      {starterSlotEditing && matchLineupSlots.some((slot) => slot.id === starterSlotEditing) ? (
+                        <>
+                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
+                            Choose a player for {matchLineupSlots.find((slot) => slot.id === starterSlotEditing)?.code}
+                          </Text>
+                          <View style={styles.rosterChips}>
+                            {eligiblePlayers.map((player) => {
+                              const selected = matchStarterAssignments[starterSlotEditing] === player.id;
+                              const name = player.nickname || player.firstName || player.lastName || 'Player';
+                              return (
+                                <Pressable
+                                  key={player.id}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected }}
+                                  onPress={() => assignMatchStarter(starterSlotEditing, player.id)}
+                                  style={[styles.rosterChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: colors.border }]}
+                                  testID={`gameday-starter-player-${player.id}`}
+                                >
+                                  <Text style={[styles.rosterChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                                    {selected ? '✓ ' : ''}{name}
+                                  </Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </>
+                      ) : null}
+                      {startingLineupPreview.length === 0 ? (
+                        <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                          Assign at least one available player before starting the match.
+                        </Text>
+                      ) : null}
                       <Pressable
                         accessibilityRole="button"
                         onPress={openLineupForMatch}
@@ -1640,8 +1759,9 @@ export default function GameDayScreen() {
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
+                        disabled={startingLineupPreview.length === 0}
                         onPress={() => setLineupIssue(startMatch(activeMatch!.id))}
-                        style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
+                        style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12, opacity: startingLineupPreview.length === 0 ? 0.5 : 1 }]}
                         testID="gameday-start-game"
                       >
                         <Feather name="play" size={16} color={colors.primaryForeground} />
@@ -1673,6 +1793,16 @@ export default function GameDayScreen() {
                           </Pressable>
                         ) : null}
                       </View>
+                      {activeMatch!.status === 'ended' ? (
+                        <>
+                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting lineup</Text>
+                          {activeMatch!.startingLineup.map((entry) => (
+                            <Text key={`starter-${entry.slotId}`} style={[styles.body, { color: colors.foreground }]}>
+                              {entry.playerName} · {entry.positionCode}
+                            </Text>
+                          ))}
+                        </>
+                      ) : null}
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the field</Text>
                       {onField.map((entry) => (
                         <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
@@ -1689,7 +1819,7 @@ export default function GameDayScreen() {
                   )
                 ) : null}
               </View>
-              ) : null) : null) : null}
+              ) : null}
           </>
         ) : null}
       </KeyboardAwareScrollViewCompat>
@@ -2496,6 +2626,8 @@ const styles = StyleSheet.create({
   addButton: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   rosterChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 30, paddingVertical: 6, paddingHorizontal: 10 },
+  starterSlotWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  clearStarterButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center' },
   rosterChipText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
   emptyRoster: { fontSize: TEXT_SIZE.caption, marginTop: 2 },
   deleteMatchButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 },

@@ -792,10 +792,30 @@ const filteredStartingLineup = getMatchStartingLineup(
   { 'slot-a': 'available-a', 'slot-b': 'unavailable', 'slot-c': 'available-b' },
   availableRoster,
   ['unavailable'],
-  ['available-a', 'unavailable', 'available-b'],
 );
 assert.equal(filteredStartingLineup.map((entry) => entry.playerId).join(','), 'available-a,available-b',
   'unavailable players cannot be included in the starting lineup, even when selected');
+const benchPlayerStartingLineup = getMatchStartingLineup(
+  [{ id: 'match-striker', code: 'ST' }],
+  { 'match-striker': 'available-b' },
+  availableRoster,
+  [],
+);
+assert.equal(benchPlayerStartingLineup[0].playerId, 'available-b',
+  'a roster player who is not in the original lineup can be assigned as a match starter');
+assert.equal(benchPlayerStartingLineup[0].slotId, 'match-striker');
+const persistedGameLineup = normalizeGameDayMatches([{
+  ...createdMatch,
+  lineupFormationId: '4-4-2',
+  starterAssignments: { 'match-striker': 'available-b' },
+  startingLineup: benchPlayerStartingLineup,
+}])[0];
+assert.equal(persistedGameLineup.lineupFormationId, '4-4-2',
+  'the match formation is retained independently from the current team formation');
+assert.equal(persistedGameLineup.starterAssignments['match-striker'], 'available-b',
+  'pre-game match assignments survive normalization');
+assert.equal(persistedGameLineup.startingLineup[0].positionCode, 'ST',
+  'the chosen match position remains available for post-game review');
 assert.equal(getMatchOnField({
   ...createdMatch,
   startingLineup: filteredStartingLineup,
