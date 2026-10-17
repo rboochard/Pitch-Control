@@ -1210,11 +1210,11 @@ export default function GameDayScreen() {
                   <Feather
                     name={periodAction.status === 'ended' ? 'check' : isMatchClockPeriod(periodAction.status) ? 'play' : 'pause'}
                     size={15}
-                    color={isMatchClockPeriod(periodAction.status) || periodAction.status === 'ended' ? colors.primaryForeground : colors.foreground}
+                    color={isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground}
                   />
                   <Text style={[
                     styles.actionButtonText,
-                    { color: isMatchClockPeriod(periodAction.status) || periodAction.status === 'ended' ? colors.primaryForeground : colors.foreground },
+                    { color: isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground },
                   ]}>{periodAction.label}</Text>
                 </Pressable>
               ) : null}
