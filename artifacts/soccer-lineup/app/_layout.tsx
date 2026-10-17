@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationBar } from 'expo-navigation-bar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import {
   Inter_400Regular,
@@ -63,6 +65,7 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <KeyboardProvider>
               <SquadProvider>
+                {Platform.OS === 'android' ? <NavigationBar hidden /> : null}
                 <RootLayoutNav />
               </SquadProvider>
             </KeyboardProvider>
