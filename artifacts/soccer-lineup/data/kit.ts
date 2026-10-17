@@ -1,4 +1,4 @@
-export const MIN_FIELD_KIT_COUNT = 2;
+export const MIN_FIELD_KIT_COUNT = 1;
 export const MAX_FIELD_KIT_COUNT = 10;
 export const DEFAULT_FIELD_KIT_COUNT = 3;
 
@@ -70,8 +70,8 @@ export function getFieldKitOptions(kit: KitColors): FieldKitOption[] {
     : DEFAULT_FIELD_KIT_COUNT;
   const options: FieldKitOption[] = [
     { id: 'home', label: 'Home (H)', color: kit.home },
-    { id: 'away', label: 'Away (A)', color: kit.away },
   ];
+  if (count >= 2) options.push({ id: 'away', label: 'Away (A)', color: kit.away });
   for (let number = 3; number <= count; number += 1) {
     const id: KitChoice = number === 3 ? 'alternate' : `numbered-${number}`;
     options.push({ id, label: String(number), color: getFieldKitColor(kit, id) });

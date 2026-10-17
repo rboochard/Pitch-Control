@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { openNativeDateTimePicker } from '@/components/DateTimePicker';
+import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { generateTeamAbbreviation } from '@/data/organizations';
@@ -277,21 +277,13 @@ export function SeasonRosterModal({
                     style={[styles.input, styles.pickerTextInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                     testID="season-roster-start-date"
                   />
-                  {Platform.OS === 'android' ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Choose season start date"
-                      onPress={() => openNativeDateTimePicker({
-                        value: pickerDate(startDateDraft, dateFormat),
-                        mode: 'date',
-                        onSelect: (selected) => setStartDateDraft(formatIsoDate(localDateToIso(selected), dateFormat)),
-                      })}
-                      style={[styles.pickerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-                      testID="season-roster-start-date-picker"
-                    >
-                      <Feather name="calendar" size={17} color={colors.foreground} />
-                    </Pressable>
-                  ) : null}
+                  <DateTimePickerButton
+                    value={pickerDate(startDateDraft, dateFormat)}
+                    mode="date"
+                    label="Choose season start date"
+                    onSelect={(selected) => setStartDateDraft(formatIsoDate(localDateToIso(selected), dateFormat))}
+                    testID="season-roster-start-date-picker"
+                  />
                 </View>
               </View>
               <View style={styles.fieldColumn}>
@@ -308,21 +300,13 @@ export function SeasonRosterModal({
                     style={[styles.input, styles.pickerTextInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                     testID="season-roster-end-date"
                   />
-                  {Platform.OS === 'android' ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Choose season end date"
-                      onPress={() => openNativeDateTimePicker({
-                        value: pickerDate(endDateDraft, dateFormat),
-                        mode: 'date',
-                        onSelect: (selected) => setEndDateDraft(formatIsoDate(localDateToIso(selected), dateFormat)),
-                      })}
-                      style={[styles.pickerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-                      testID="season-roster-end-date-picker"
-                    >
-                      <Feather name="calendar" size={17} color={colors.foreground} />
-                    </Pressable>
-                  ) : null}
+                  <DateTimePickerButton
+                    value={pickerDate(endDateDraft, dateFormat)}
+                    mode="date"
+                    label="Choose season end date"
+                    onSelect={(selected) => setEndDateDraft(formatIsoDate(localDateToIso(selected), dateFormat))}
+                    testID="season-roster-end-date-picker"
+                  />
                 </View>
               </View>
             </View>
@@ -399,7 +383,6 @@ const styles = StyleSheet.create({
   fieldColumn: { flex: 1, gap: 5 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
-  pickerButton: { width: 40, height: 42, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   abbreviationColumn: { flex: 0.66 },
   label: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },

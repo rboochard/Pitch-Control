@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { Feather } from '@expo/vector-icons';
+import { Modal, StyleSheet, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { useColors } from '@/hooks/useColors';
+import type { NativePickerMode } from '@/components/DateTimePicker';
+
+export function DateTimePickerButton({
+  value,
+  mode,
+  label,
+  onSelect,
+  testID,
+}: {
+  value: Date;
+  mode: NativePickerMode;
+  label: string;
+  onSelect: (value: Date) => void;
+  testID: string;
+}) {
+  const colors = useColors();
+  const [visible, setVisible] = useState(false);
+  const [draft, setDraft] = useState(value);
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => {
+          setDraft(value);
+          setVisible(true);
+        }}
+        style={[styles.button, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        testID={testID}
+      >
+        <Feather name={mode === 'date' ? 'calendar' : 'clock'} size={17} color={colors.foreground} />
+      </Pressable>
+      <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setVisible(false)}>
+        <View style={styles.overlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close date and time picker"
+            onPress={() => setVisible(false)} style={StyleSheet.absoluteFill} />
+          <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.sheetHeader}>
+              <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={styles.action}>
+                <Text style={[styles.actionText, { color: colors.mutedForeground }]}>Cancel</Text>
+              </Pressable>
+              <Text style={[styles.title, { color: colors.foreground }]}>{label}</Text>
+              <Pressable accessibilityRole="button" onPress={() => {
+                onSelect(draft);
+                setVisible(false);
+              }} style={styles.action}>
+                <Text style={[styles.actionText, { color: colors.primary }]}>Done</Text>
+              </Pressable>
+            </View>
+            <DateTimePicker
+              value={draft}
+              mode={mode}
+              display="spinner"
+              onChange={(_, selected) => {
+                if (selected) setDraft(selected);
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { width: 42, height: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
+  sheet: { borderTopWidth: 1, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  action: { minWidth: 56, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontSize: 14, fontWeight: '700' },
+  title: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700' },
+});

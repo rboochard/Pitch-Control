@@ -10,6 +10,7 @@ import { MatchActionModal } from '@/components/MatchActionModal';
 import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
+import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
@@ -17,7 +18,6 @@ import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { openNativeDateTimePicker } from '@/components/DateTimePicker';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation } from '@/data/organizations';
@@ -1447,29 +1447,18 @@ export default function GameDayScreen() {
                           style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                           testID="gameday-date"
                         />
-                        {Platform.OS === 'android' ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Choose match date"
-                            onPress={() => {
-                              const date = activeMatch.date ? new Date(`${activeMatch.date}T12:00:00`) : new Date();
-                              openNativeDateTimePicker({
-                                value: Number.isNaN(date.getTime()) ? new Date() : date,
-                                mode: 'date',
-                                onSelect: (selected) => {
-                                  const isoDate = localDateToIso(selected);
-                                  setDateDraft(formatIsoDate(isoDate, dateFormat));
-                                  setDateInputIssue(false);
-                                  updateCurrentMatch({ date: isoDate });
-                                },
-                              });
-                            }}
-                            style={[styles.pickerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                            testID="gameday-date-picker"
-                          >
-                            <Feather name="calendar" size={17} color={colors.foreground} />
-                          </Pressable>
-                        ) : null}
+                        <DateTimePickerButton
+                          value={activeMatch.date ? new Date(`${activeMatch.date}T12:00:00`) : new Date()}
+                          mode="date"
+                          label="Choose match date"
+                          onSelect={(selected) => {
+                            const isoDate = localDateToIso(selected);
+                            setDateDraft(formatIsoDate(isoDate, dateFormat));
+                            setDateInputIssue(false);
+                            updateCurrentMatch({ date: isoDate });
+                          }}
+                          testID="gameday-date-picker"
+                        />
                       </View>
                     </View>
                     <View style={styles.fieldColumn}>
@@ -1484,21 +1473,13 @@ export default function GameDayScreen() {
                           style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                           testID="gameday-time"
                         />
-                        {Platform.OS === 'android' ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Choose kickoff time"
-                            onPress={() => openNativeDateTimePicker({
-                              value: parseMatchTime(activeMatch.time),
-                              mode: 'time',
-                              onSelect: (selected) => updateCurrentMatch({ time: formatPickerTime(selected) }),
-                            })}
-                            style={[styles.pickerButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                            testID="gameday-time-picker"
-                          >
-                            <Feather name="clock" size={17} color={colors.foreground} />
-                          </Pressable>
-                        ) : null}
+                        <DateTimePickerButton
+                          value={parseMatchTime(activeMatch.time)}
+                          mode="time"
+                          label="Choose kickoff time"
+                          onSelect={(selected) => updateCurrentMatch({ time: formatPickerTime(selected) })}
+                          testID="gameday-time-picker"
+                        />
                       </View>
                     </View>
                   <View style={styles.periodSetting}>
@@ -2823,7 +2804,6 @@ const styles = StyleSheet.create({
   fieldColumn: { flex: 1, gap: 7 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
-  pickerButton: { width: 42, height: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   periodSetting: { gap: 6, marginTop: 2 },
   periodOptions: { flexDirection: 'row', gap: 8 },
   kitChoiceOptions: { flexDirection: 'row', gap: 7, paddingEnd: 4 },

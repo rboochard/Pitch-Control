@@ -57,10 +57,14 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
   const showOptions = !collapsible || open;
   const colorName = (color: string) => KIT_PALETTE.find((item) => item.color === color)?.name ?? color.toUpperCase();
   const fieldKitCount = kit.fieldKitCount ?? DEFAULT_FIELD_KIT_COUNT;
-  const numberedOptions = getFieldKitOptions(kit).slice(2);
+  const fieldOptions = getFieldKitOptions(kit);
+  const numberedOptions = fieldOptions.slice(2);
   const previewOptions = [
-    { id: 'home', number: 'H', color: kit.home },
-    { id: 'away', number: 'A', color: kit.away },
+    ...fieldOptions.slice(0, 2).map((option) => ({
+      id: option.id,
+      number: option.id === 'home' ? 'H' : 'A',
+      color: option.color,
+    })),
     { id: 'keeper', number: 'GK', color: kit.keeper },
     ...(numberedOptions.slice(0, 1).map((option) => ({ id: option.id, number: option.label, color: option.color }))),
   ];
@@ -84,8 +88,11 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
     setKit(next);
   };
   const colorChoices = [
-    { id: 'home' as const, label: 'Home (H)', value: kit.home },
-    { id: 'away' as const, label: 'Away (A)', value: kit.away },
+    ...fieldOptions.slice(0, 2).map((option) => ({
+      id: option.id,
+      label: option.label,
+      value: option.color,
+    })),
     { id: 'keeper' as const, label: 'Goalkeeper (GK)', value: kit.keeper },
     ...numberedOptions.map((option) => ({
       id: option.id,
@@ -93,6 +100,8 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       value: option.color,
     })),
   ];
+  const canDecrease = fieldKitCount > MIN_FIELD_KIT_COUNT;
+  const canIncrease = fieldKitCount < MAX_FIELD_KIT_COUNT;
   const heading = (
     <>
       {previewOptions.map((option) => (
@@ -101,7 +110,7 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       <View style={styles.headingCopy}>
         <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
         <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
-          H {colorName(kit.home)} · A {colorName(kit.away)} · GK {colorName(kit.keeper)}{numberedOptions.slice(0, 2).map((option) => ` · ${option.label} ${colorName(option.color)}`).join('')}{numberedOptions.length > 2 ? ` · +${numberedOptions.length - 2}` : ''}
+          {fieldOptions.slice(0, 2).map((option) => `${option.id === 'home' ? 'H' : 'A'} ${colorName(option.color)}`).join(' · ')} · GK {colorName(kit.keeper)}{numberedOptions.slice(0, 2).map((option) => ` · ${option.label} ${colorName(option.color)}`).join('')}{numberedOptions.length > 2 ? ` · +${numberedOptions.length - 2}` : ''}
         </Text>
       </View>
     </>
@@ -136,21 +145,21 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       <View style={[styles.countRow, { backgroundColor: colors.background, borderColor: colors.border }]} testID="kit-field-count-control">
         <View style={styles.countCopy}>
           <Text style={[styles.title, { color: colors.foreground }]}>Field kits</Text>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>Home, Away, then numbered · GK separate</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>Home, Away, then numbered · 1 GK kit separate</Text>
         </View>
         <View style={styles.countControls}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Fewer field kits" disabled={fieldKitCount <= MIN_FIELD_KIT_COUNT}
+          <Pressable accessibilityRole="button" accessibilityLabel="Fewer field kits" accessibilityState={{ disabled: !canDecrease }} disabled={!canDecrease}
             onPress={() => setKit({ ...kit, fieldKitCount: Math.max(MIN_FIELD_KIT_COUNT, fieldKitCount - 1) })}
-            style={[styles.countButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: fieldKitCount <= MIN_FIELD_KIT_COUNT ? 0.45 : 1 }]}
+            style={[styles.countButton, { backgroundColor: canDecrease ? colors.secondary : colors.background, borderColor: colors.border, opacity: canDecrease ? 1 : 0.5 }]}
             testID="kit-field-count-decrease">
-            <Feather name="minus" size={16} color={colors.foreground} />
+            <Feather name="minus" size={16} color={canDecrease ? colors.foreground : colors.mutedForeground} />
           </Pressable>
           <Text style={[styles.countValue, { color: colors.primary }]} testID="kit-field-count-value">{fieldKitCount}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="More field kits" disabled={fieldKitCount >= MAX_FIELD_KIT_COUNT}
+          <Pressable accessibilityRole="button" accessibilityLabel="More field kits" accessibilityState={{ disabled: !canIncrease }} disabled={!canIncrease}
             onPress={() => setKit({ ...kit, fieldKitCount: Math.min(MAX_FIELD_KIT_COUNT, fieldKitCount + 1) })}
-            style={[styles.countButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: fieldKitCount >= MAX_FIELD_KIT_COUNT ? 0.45 : 1 }]}
+            style={[styles.countButton, { backgroundColor: canIncrease ? colors.secondary : colors.background, borderColor: colors.border, opacity: canIncrease ? 1 : 0.5 }]}
             testID="kit-field-count-increase">
-            <Feather name="plus" size={16} color={colors.foreground} />
+            <Feather name="plus" size={16} color={canIncrease ? colors.foreground : colors.mutedForeground} />
           </Pressable>
         </View>
       </View>
