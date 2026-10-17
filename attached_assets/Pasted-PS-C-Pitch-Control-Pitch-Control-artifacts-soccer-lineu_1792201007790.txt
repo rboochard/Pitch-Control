@@ -1,0 +1,260 @@
+PS C:\Pitch-Control\Pitch-Control\artifacts\soccer-lineup\android> Select-String -Path .\pitch-control-build.txt -Pattern 'What went wrong|Execution failed for task|Caused by:|error:' -Context 0,8
+
+> pitch-control-build.txt:1655:C/C++: ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:1656:
+  pitch-control-build.txt:1657:> Task :react-native-screens:buildCMakeRelWithDebInfo[arm64-v8a] FAILED
+  pitch-control-build.txt:1658:
+  pitch-control-build.txt:1659:> Task :react-native-worklets:buildCMakeRelWithDebInfo[arm64-v8a][worklets]
+  pitch-control-build.txt:1660:C/C++: CMake Warning in CMakeLists.txt:
+  pitch-control-build.txt:1661:C/C++:   The object file directory
+  pitch-control-build.txt:1662:C/C++:     C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-worklets@0.10.
+_8bd6d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDebInfo/n722f2z5/arm64-v8a/CMa
+keFiles/worklets.dir/./
+  pitch-control-build.txt:1663:C/C++:   has 219 characters.  The maximum full path to an object file is 250
+> pitch-control-build.txt:2212:C/C++: ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:2213:
+  pitch-control-build.txt:2214:> Task :react-native-worklets:buildCMakeRelWithDebInfo[arm64-v8a][worklets] FAILED
+  pitch-control-build.txt:2215:
+  pitch-control-build.txt:2216:[Incubating] Problems report is available at:
+file:///C:/Pitch-Control/Pitch-Control/artifacts/soccer-lineup/android/build/reports/problems/problems-report.html
+  pitch-control-build.txt:2217:
+  pitch-control-build.txt:2218:FAILURE: Build completed with 2 failures.
+  pitch-control-build.txt:2219:
+  pitch-control-build.txt:2220:1: Task failed with an exception.
+> pitch-control-build.txt:2222:* What went wrong:
+> pitch-control-build.txt:2223:Execution failed for task ':react-native-screens:buildCMakeRelWithDebInfo[arm64-v8a]'.
+  pitch-control-build.txt:2224:> com.android.ide.common.process.ProcessException: ninja: Entering directory
+`C:\Pitch-Control\Pitch-Control\node_modul
+  pitch-control-build.txt:2225:es\.pnpm\react-native-screens@4.26.2_f3a5ed966df7d2ba4dbbe0fb118c5c55\node_modules\react
+-native-screens\android\.cxx\Re
+  pitch-control-build.txt:2226:lWithDebInfo\hf9115s2\arm64-v8a'
+  pitch-control-build.txt:2227:  [0/1] Re-running CMake...
+  pitch-control-build.txt:2228:  -- Configuring done
+  pitch-control-build.txt:2229:  -- Generating done
+  pitch-control-build.txt:2230:  -- Build files have been written to:
+C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-screens@4.26.2_f3
+  pitch-control-build.txt:2231:a5ed966df7d2ba4dbbe0fb118c5c55/node_modules/react-native-screens/android/.cxx/RelWithDeb
+Info/hf9115s2/arm64-v8a
+> pitch-control-build.txt:4337:  ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:4338:
+  pitch-control-build.txt:4339:
+  pitch-control-build.txt:4340:* Try:
+  pitch-control-build.txt:4341:> Run with --info or --debug option to get more log output.
+  pitch-control-build.txt:4342:> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  pitch-control-build.txt:4343:> Get more help at https://help.gradle.org.
+  pitch-control-build.txt:4344:
+  pitch-control-build.txt:4345:* Exception is:
+> pitch-control-build.txt:4346:org.gradle.api.tasks.TaskExecutionException: Execution failed for task
+  pitch-control-build.txt:4347:':react-native-screens:buildCMakeRelWithDebInfo[arm64-v8a]'.
+  pitch-control-build.txt:4348: at
+org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecut
+  pitch-control-build.txt:4349:er.java:135)
+  pitch-control-build.txt:4350: at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+  pitch-control-build.txt:4351: at
+  pitch-control-build.txt:4352:org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(Execut
+eActionsTaskExecuter.java:133)
+  pitch-control-build.txt:4353: at
+org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+  pitch-control-build.txt:4354: at
+org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskEx
+> pitch-control-build.txt:4394:Caused by: org.gradle.internal.UncheckedException:
+com.android.ide.common.process.ProcessException: ninja: Entering
+  pitch-control-build.txt:4395:directory
+`C:\Pitch-Control\Pitch-Control\node_modules\.pnpm\react-native-screens@4.26.2_f3a5ed966df7d2ba4dbbe0fb118c5c
+  pitch-control-build.txt:4396:55\node_modules\react-native-screens\android\.cxx\RelWithDebInfo\hf9115s2\arm64-v8a'
+  pitch-control-build.txt:4397:[0/1] Re-running CMake...
+  pitch-control-build.txt:4398:-- Configuring done
+  pitch-control-build.txt:4399:-- Generating done
+  pitch-control-build.txt:4400:-- Build files have been written to:
+C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-screens@4.26.2_f3a5
+  pitch-control-build.txt:4401:ed966df7d2ba4dbbe0fb118c5c55/node_modules/react-native-screens/android/.cxx/RelWithDebIn
+fo/hf9115s2/arm64-v8a
+  pitch-control-build.txt:4402:[0/1] Re-running CMake...
+> pitch-control-build.txt:6507:ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:6508:
+  pitch-control-build.txt:6509:
+  pitch-control-build.txt:6510: at
+org.gradle.internal.UncheckedException.throwAsUncheckedException(UncheckedException.java:69)
+  pitch-control-build.txt:6511: at
+org.gradle.internal.UncheckedException.throwAsUncheckedException(UncheckedException.java:42)
+  pitch-control-build.txt:6512: at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:129)
+  pitch-control-build.txt:6513: at
+org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+  pitch-control-build.txt:6514: at
+org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+  pitch-control-build.txt:6515: at
+org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+> pitch-control-build.txt:6624:Caused by: com.android.ide.common.process.ProcessException: ninja: Entering directory
+`C:\Pitch-Control\Pitch-Control\n
+  pitch-control-build.txt:6625:ode_modules\.pnpm\react-native-screens@4.26.2_f3a5ed966df7d2ba4dbbe0fb118c5c55\node_modu
+les\react-native-screens\androi
+  pitch-control-build.txt:6626:d\.cxx\RelWithDebInfo\hf9115s2\arm64-v8a'
+  pitch-control-build.txt:6627:[0/1] Re-running CMake...
+  pitch-control-build.txt:6628:-- Configuring done
+  pitch-control-build.txt:6629:-- Generating done
+  pitch-control-build.txt:6630:-- Build files have been written to:
+C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-screens@4.26.2_f3a5
+  pitch-control-build.txt:6631:ed966df7d2ba4dbbe0fb118c5c55/node_modules/react-native-screens/android/.cxx/RelWithDebIn
+fo/hf9115s2/arm64-v8a
+  pitch-control-build.txt:6632:[0/1] Re-running CMake...
+> pitch-control-build.txt:8737:ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:8738:
+  pitch-control-build.txt:8739:
+  pitch-control-build.txt:8740: at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.execute(ExecuteProcess.kt:288)
+  pitch-control-build.txt:8741: at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt$executeProcess$1.invoke(ExecuteProcess.kt:108)
+  pitch-control-build.txt:8742: at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt$executeProcess$1.invoke(ExecuteProcess.kt:106)
+  pitch-control-build.txt:8743: at
+com.android.build.gradle.internal.cxx.timing.TimingEnvironmentKt.time(TimingEnvironment.kt:32)
+  pitch-control-build.txt:8744: at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.executeProcess(ExecuteProcess.kt:106)
+  pitch-control-build.txt:8745: at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.executeProcess$default(ExecuteProcess.kt:85)
+> pitch-control-build.txt:8755:Caused by: com.android.ide.common.process.ProcessException: Error while executing
+process
+  pitch-control-build.txt:8756:C:\Users\rbooc\AppData\Local\Android\Sdk\cmake\3.22.1\bin\ninja.exe with arguments {-C
+C:\Pitch-Control\Pitch-Control\n
+  pitch-control-build.txt:8757:ode_modules\.pnpm\react-native-screens@4.26.2_f3a5ed966df7d2ba4dbbe0fb118c5c55\node_modu
+les\react-native-screens\androi
+  pitch-control-build.txt:8758:d\.cxx\RelWithDebInfo\hf9115s2\arm64-v8a rnscreens}
+  pitch-control-build.txt:8759: at
+com.android.build.gradle.internal.process.GradleProcessResult.buildProcessException(GradleProcessResult.java:73)
+  pitch-control-build.txt:8760: at
+com.android.build.gradle.internal.process.GradleProcessResult.assertNormalExitValue(GradleProcessResult.java:48)
+  pitch-control-build.txt:8761: at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.execute(ExecuteProcess.kt:277)
+  pitch-control-build.txt:8762: ... 134 more
+> pitch-control-build.txt:8763:Caused by: org.gradle.process.ProcessExecutionException: Process 'command
+  pitch-control-build.txt:8764:'C:\Users\rbooc\AppData\Local\Android\Sdk\cmake\3.22.1\bin\ninja.exe'' finished with
+non-zero exit value 1
+  pitch-control-build.txt:8765: at
+org.gradle.process.internal.DefaultExecHandle$ExecResultImpl.assertNormalExitValue(DefaultExecHandle.java:454)
+  pitch-control-build.txt:8766: at
+com.android.build.gradle.internal.process.GradleProcessResult.assertNormalExitValue(GradleProcessResult.java:46)
+  pitch-control-build.txt:8767: ... 135 more
+  pitch-control-build.txt:8768:
+  pitch-control-build.txt:8769:==============================================================================
+  pitch-control-build.txt:8770:
+  pitch-control-build.txt:8771:2: Task failed with an exception.
+> pitch-control-build.txt:8773:* What went wrong:
+> pitch-control-build.txt:8774:Execution failed for task
+':react-native-worklets:buildCMakeRelWithDebInfo[arm64-v8a][worklets]'.
+  pitch-control-build.txt:8775:> com.android.ide.common.process.ProcessException: ninja: Entering directory
+`C:\Pitch-Control\Pitch-Control\node_modul
+  pitch-control-build.txt:8776:es\.pnpm\react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d\node_modules\react
+-native-worklets\android\.cxx\R
+  pitch-control-build.txt:8777:elWithDebInfo\n722f2z5\arm64-v8a'
+  pitch-control-build.txt:8778:  [0/2] Re-checking globbed directories...
+  pitch-control-build.txt:8779:  [1/2] Re-running CMake...
+  pitch-control-build.txt:8780:  -- Configuring done
+  pitch-control-build.txt:8781:  -- Generating done
+  pitch-control-build.txt:8782:  -- Build files have been written to:
+C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-worklets@0.10._8b
+> pitch-control-build.txt:10987:  ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:10988:
+  pitch-control-build.txt:10989:
+  pitch-control-build.txt:10990:* Try:
+  pitch-control-build.txt:10991:> Run with --info or --debug option to get more log output.
+  pitch-control-build.txt:10992:> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+  pitch-control-build.txt:10993:> Get more help at https://help.gradle.org.
+  pitch-control-build.txt:10994:
+  pitch-control-build.txt:10995:* Exception is:
+> pitch-control-build.txt:10996:org.gradle.api.tasks.TaskExecutionException: Execution failed for task
+  pitch-control-build.txt:10997:':react-native-worklets:buildCMakeRelWithDebInfo[arm64-v8a][worklets]'.
+  pitch-control-build.txt:10998:        at
+org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecut
+  pitch-control-build.txt:10999:er.java:135)
+  pitch-control-build.txt:11000:        at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+  pitch-control-build.txt:11001:        at
+  pitch-control-build.txt:11002:org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(Execu
+teActionsTaskExecuter.java:133)
+  pitch-control-build.txt:11003:        at
+org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+  pitch-control-build.txt:11004:        at
+org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskEx
+> pitch-control-build.txt:11047:Caused by: org.gradle.internal.UncheckedException:
+com.android.ide.common.process.ProcessException: ninja: Entering
+  pitch-control-build.txt:11048:directory
+`C:\Pitch-Control\Pitch-Control\node_modules\.pnpm\react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd
+  pitch-control-build.txt:11049:8d\node_modules\react-native-worklets\android\.cxx\RelWithDebInfo\n722f2z5\arm64-v8a'
+  pitch-control-build.txt:11050:[0/2] Re-checking globbed directories...
+  pitch-control-build.txt:11051:[1/2] Re-running CMake...
+  pitch-control-build.txt:11052:-- Configuring done
+  pitch-control-build.txt:11053:-- Generating done
+  pitch-control-build.txt:11054:-- Build files have been written to:
+C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-worklets@0.10._8bd6
+  pitch-control-build.txt:11055:d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDeb
+Info/n722f2z5/arm64-v8a
+> pitch-control-build.txt:13259:ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:13260:
+  pitch-control-build.txt:13261:
+  pitch-control-build.txt:13262:        at
+org.gradle.internal.UncheckedException.throwAsUncheckedException(UncheckedException.java:69)
+  pitch-control-build.txt:13263:        at
+org.gradle.internal.UncheckedException.throwAsUncheckedException(UncheckedException.java:42)
+  pitch-control-build.txt:13264:        at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:129)
+  pitch-control-build.txt:13265:        at
+org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+  pitch-control-build.txt:13266:        at
+org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+  pitch-control-build.txt:13267:        at
+org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+> pitch-control-build.txt:13378:Caused by: com.android.ide.common.process.ProcessException: ninja: Entering directory
+`C:\Pitch-Control\Pitch-Control\n
+  pitch-control-build.txt:13379:ode_modules\.pnpm\react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d\node_mod
+ules\react-native-worklets\andro
+  pitch-control-build.txt:13380:id\.cxx\RelWithDebInfo\n722f2z5\arm64-v8a'
+  pitch-control-build.txt:13381:[0/2] Re-checking globbed directories...
+  pitch-control-build.txt:13382:[1/2] Re-running CMake...
+  pitch-control-build.txt:13383:-- Configuring done
+  pitch-control-build.txt:13384:-- Generating done
+  pitch-control-build.txt:13385:-- Build files have been written to:
+C:/Pitch-Control/Pitch-Control/node_modules/.pnpm/react-native-worklets@0.10._8bd6
+  pitch-control-build.txt:13386:d28777ca01706445787a5672bd8d/node_modules/react-native-worklets/android/.cxx/RelWithDeb
+Info/n722f2z5/arm64-v8a
+> pitch-control-build.txt:15597:ninja: error: manifest 'build.ninja' still dirty after 100 tries
+  pitch-control-build.txt:15598:
+  pitch-control-build.txt:15599:
+  pitch-control-build.txt:15600:        at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.execute(ExecuteProcess.kt:288)
+  pitch-control-build.txt:15601:        at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt$executeProcess$1.invoke(ExecuteProcess.kt:108)
+  pitch-control-build.txt:15602:        at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt$executeProcess$1.invoke(ExecuteProcess.kt:106)
+  pitch-control-build.txt:15603:        at
+com.android.build.gradle.internal.cxx.timing.TimingEnvironmentKt.time(TimingEnvironment.kt:32)
+  pitch-control-build.txt:15604:        at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.executeProcess(ExecuteProcess.kt:106)
+  pitch-control-build.txt:15605:        at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.executeProcess$default(ExecuteProcess.kt:85)
+> pitch-control-build.txt:15619:Caused by: com.android.ide.common.process.ProcessException: Error while executing
+process
+  pitch-control-build.txt:15620:C:\Users\rbooc\AppData\Local\Android\Sdk\cmake\3.22.1\bin\ninja.exe with arguments {-C
+C:\Pitch-Control\Pitch-Control\n
+  pitch-control-build.txt:15621:ode_modules\.pnpm\react-native-worklets@0.10._8bd6d28777ca01706445787a5672bd8d\node_mod
+ules\react-native-worklets\andro
+  pitch-control-build.txt:15622:id\.cxx\RelWithDebInfo\n722f2z5\arm64-v8a worklets}
+  pitch-control-build.txt:15623:        at
+com.android.build.gradle.internal.process.GradleProcessResult.buildProcessException(GradleProcessResult.java:73)
+  pitch-control-build.txt:15624:        at
+com.android.build.gradle.internal.process.GradleProcessResult.assertNormalExitValue(GradleProcessResult.java:48)
+  pitch-control-build.txt:15625:        at
+com.android.build.gradle.internal.cxx.process.ExecuteProcessKt.execute(ExecuteProcess.kt:277)
+  pitch-control-build.txt:15626:        ... 143 more
+> pitch-control-build.txt:15627:Caused by: org.gradle.process.ProcessExecutionException: Process 'command
+  pitch-control-build.txt:15628:'C:\Users\rbooc\AppData\Local\Android\Sdk\cmake\3.22.1\bin\ninja.exe'' finished with
+non-zero exit value 1
+  pitch-control-build.txt:15629:        at
+org.gradle.process.internal.DefaultExecHandle$ExecResultImpl.assertNormalExitValue(DefaultExecHandle.java:454)
+  pitch-control-build.txt:15630:        at
+com.android.build.gradle.internal.process.GradleProcessResult.assertNormalExitValue(GradleProcessResult.java:46)
+  pitch-control-build.txt:15631:        ... 144 more
+  pitch-control-build.txt:15632:
+  pitch-control-build.txt:15633:==============================================================================
+  pitch-control-build.txt:15634:
+  pitch-control-build.txt:15635:BUILD FAILED in 49s
+
+
+PS C:\Pitch-Control\Pitch-Control\artifacts\soccer-lineup\android>
