@@ -25,6 +25,7 @@ import { useSquadButtonSpacing, useSquadInterfaceScale, useSquadTextSize } from 
 import {
   applyTypographyPreviewStyle,
   getTypographySignature,
+  getTypographyTextKey,
   useTypographyPreview,
 } from '@/components/TypographyPreviewContext';
 
@@ -53,10 +54,26 @@ export const AppText = forwardRef<React.ElementRef<typeof NativeText>, TextProps
     const flattened = StyleSheet.flatten(style);
     const scaled = getScaledTextStyle(style, textScale);
     const signature = getTypographySignature(flattened?.fontSize, flattened?.fontWeight, flattened?.fontFamily);
+    const previewTextKey = signature && getTypographyTextKey(signature, props.children);
+    const scopedTextKey = previewTextKey && typographyPreview?.screen
+      ? `${typographyPreview.screen}::${previewTextKey}`
+      : undefined;
+    const sharedTextKey = previewTextKey ? `Shared UI::${previewTextKey}` : undefined;
+    const previewField = previewTextKey
+      ? (scopedTextKey ? typographyPreview?.fieldsByTextAndSignature[scopedTextKey] : undefined) ??
+        (sharedTextKey ? typographyPreview?.fieldsByTextAndSignature[sharedTextKey] : undefined) ??
+        typographyPreview?.fieldsByTextAndSignature[previewTextKey] ??
+        (signature ? typographyPreview?.uniqueFieldBySignature[signature] : undefined)
+      : signature ? typographyPreview?.uniqueFieldBySignature[signature] : undefined;
     const previewStyle = signature && typographyPreview?.stylesBySignature[signature]
       ? applyTypographyPreviewStyle(scaled, flattened, typographyPreview, props.children)
       : scaled;
-    return <NativeText {...props} ref={ref} style={previewStyle} />;
+    const onPress = typographyPreview
+      ? previewField && typographyPreview.onSelectElement
+        ? () => typographyPreview.onSelectElement(previewField)
+        : undefined
+      : props.onPress;
+    return <NativeText {...props} ref={ref} onPress={onPress} style={previewStyle} />;
   },
 );
 AppText.displayName = 'AppText';

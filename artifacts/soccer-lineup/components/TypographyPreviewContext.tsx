@@ -13,6 +13,10 @@ export type TypographyPreviewContextValue = {
   stylesBySignature: Record<string, TypographyPreviewStyle>;
   stylesByTypeId: Record<string, TypographyPreviewStyle>;
   typeIdsByTextAndSignature: Record<string, string>;
+  fieldsByTextAndSignature: Record<string, string>;
+  uniqueFieldBySignature: Record<string, string>;
+  onSelectElement: (field: string) => void;
+  screen?: string;
 };
 
 const TypographyPreviewContext = createContext<TypographyPreviewContextValue | null>(null);
@@ -66,7 +70,11 @@ export function applyTypographyPreviewStyle(
   if (!signature) return style;
 
   const elementKey = getTypographyTextKey(signature, text);
-  const elementTypeId = elementKey ? preview.typeIdsByTextAndSignature[elementKey] : undefined;
+  const scopedElementKey = elementKey && preview.screen ? `${preview.screen}::${elementKey}` : undefined;
+  const sharedElementKey = elementKey ? `Shared UI::${elementKey}` : undefined;
+  const elementTypeId = (scopedElementKey ? preview.typeIdsByTextAndSignature[scopedElementKey] : undefined) ??
+    (sharedElementKey ? preview.typeIdsByTextAndSignature[sharedElementKey] : undefined) ??
+    (elementKey ? preview.typeIdsByTextAndSignature[elementKey] : undefined);
   const override =
     (elementTypeId ? preview.stylesByTypeId[elementTypeId] : undefined) ??
     preview.stylesBySignature[signature];

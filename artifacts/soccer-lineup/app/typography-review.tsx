@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   ScrollView,
@@ -163,13 +163,18 @@ export default function TypographyReviewScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const pageViewportRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollOffset = useRef(0);
+  const elementRefs = useRef<Record<string, View | null>>({});
   const [reviewState, setReviewState] = useState<ReviewState>(loadReviewState);
   const [previewSize, setPreviewSize] = useState<TypographyPreviewSize>('standard');
-  const [editorOpen, setEditorOpen] = useState(false);
   const [elementSearch, setElementSearch] = useState('');
   const [linkingElement, setLinkingElement] = useState<string | null>(null);
   const [expandedElements, setExpandedElements] = useState<Record<string, boolean>>({});
   const [collapsedElementGroups, setCollapsedElementGroups] = useState<Record<string, boolean>>({});
+  const [pendingElementField, setPendingElementField] = useState<string | null>(null);
+  const [focusedElementField, setFocusedElementField] = useState<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -180,54 +185,87 @@ export default function TypographyReviewScreen() {
     }
   }, [reviewState]);
 
+  const focusElement = useCallback((field: string) => {
+    const screen = getElementScreen(field);
+    setCollapsedElementGroups((current) => ({ ...current, [screen]: false }));
+    setExpandedElements((current) => ({ ...current, [field]: true }));
+    setElementSearch('');
+    setPendingElementField(field);
+    setFocusedElementField(field);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingElementField) return;
+    const field = pendingElementField;
+    const frame = requestAnimationFrame(() => {
+      const element = elementRefs.current[field];
+      const scroll = scrollRef.current;
+      const viewport = pageViewportRef.current;
+      if (element && scroll && viewport) {
+        element.measureInWindow((_x, elementY) => {
+          viewport.measureInWindow((_viewportX, viewportY) => {
+            const target = Math.max(0, scrollOffset.current + elementY - viewportY - 70);
+            scroll.scrollTo({ y: target, animated: true });
+          });
+        });
+      }
+      setPendingElementField(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pendingElementField]);
+
+  useEffect(() => {
+    if (!focusedElementField) return;
+    const timeout = setTimeout(() => setFocusedElementField(null), 1600);
+    return () => clearTimeout(timeout);
+  }, [focusedElementField]);
+
   const previewValue = useMemo<TypographyPreviewContextValue>(() => {
     const stylesBySignature: TypographyPreviewContextValue['stylesBySignature'] = {};
     const typeIdsByTextAndSignature: TypographyPreviewContextValue['typeIdsByTextAndSignature'] = {};
+    const fieldsByTextAndSignature: TypographyPreviewContextValue['fieldsByTextAndSignature'] = {};
+    const fieldsBySignature: Record<string, Set<string>> = {};
+    const assignedIdsBySignature: Record<string, string[]> = {};
     for (const group of TYPE_GROUPS) {
-      const typeId = reviewState.assignments[group.signature] ?? group.defaultId;
-      const style = reviewState.types[typeId];
-      if (style) stylesBySignature[group.signature] = style;
+      fieldsBySignature[group.signature] = new Set();
+      assignedIdsBySignature[group.signature] = [];
     }
     for (const element of typographyElements) {
       const signature = getElementSignature(element);
-      const textKey = signature && getTypographyTextKey(signature, element.sample);
-      if (!signature || !textKey) continue;
+      if (!signature) continue;
       const typeId =
         reviewState.elementAssignments[element.field] ??
         reviewState.assignments[signature];
-      if (typeId) typeIdsByTextAndSignature[textKey] = typeId;
+      fieldsBySignature[signature] ??= new Set();
+      fieldsBySignature[signature].add(element.field);
+      if (typeId) assignedIdsBySignature[signature]?.push(typeId);
+      const textKey = getTypographyTextKey(signature, element.sample);
+      if (textKey && typeId) {
+        const screenKey = `${getElementScreen(element.field)}::${textKey}`;
+        typeIdsByTextAndSignature[screenKey] = typeId;
+        fieldsByTextAndSignature[screenKey] = element.field;
+      }
+    }
+    const uniqueFieldBySignature: TypographyPreviewContextValue['uniqueFieldBySignature'] = {};
+    for (const [signature, fields] of Object.entries(fieldsBySignature)) {
+      const fieldList = [...fields];
+      const ids = assignedIdsBySignature[signature] ?? [];
+      const groupFallback = reviewState.assignments[signature] ?? TYPE_GROUPS.find((group) => group.signature === signature)?.defaultId;
+      const typeId = ids.length > 0 && ids.every((id) => id === ids[0]) ? ids[0] : groupFallback;
+      const style = typeId ? reviewState.types[typeId] : undefined;
+      if (style) stylesBySignature[signature] = style;
+      if (fieldList.length === 1) uniqueFieldBySignature[signature] = fieldList[0];
     }
     return {
       size: previewSize,
       stylesBySignature,
       stylesByTypeId: reviewState.types,
       typeIdsByTextAndSignature,
+      fieldsByTextAndSignature,
+      uniqueFieldBySignature,
+      onSelectElement: focusElement,
     };
-  }, [previewSize, reviewState]);
-
-  const updateTypeId = (signature: string, nextTypeId: string) => {
-    const id = nextTypeId.trim();
-    setReviewState((current) => {
-      const previousId = current.assignments[signature];
-      const types = { ...current.types };
-      if (id && !types[id] && types[previousId]) types[id] = { ...types[previousId] };
-      const elementAssignments = { ...current.elementAssignments };
-      if (id) {
-        for (const element of typographyElements) {
-          if (getElementSignature(element) !== signature) continue;
-          if (!elementAssignments[element.field] || elementAssignments[element.field] === previousId) {
-            elementAssignments[element.field] = id;
-          }
-        }
-      }
-      return {
-        ...current,
-        assignments: { ...current.assignments, [signature]: id },
-        elementAssignments,
-        types,
-      };
-    });
-  };
+  }, [previewSize, reviewState, focusElement]);
 
   const updateElementId = (element: TypographyElement, nextTypeId: string) => {
     const id = nextTypeId.trim();
@@ -309,7 +347,6 @@ export default function TypographyReviewScreen() {
   const cardWidth = columns === 1
     ? Math.max(0, width - 32)
     : Math.floor((width - 32 - 12 * (columns - 1)) / columns);
-  const totalPreviewTypes = new Set(Object.values(reviewState.assignments).filter(Boolean)).size;
   const availableTypeIds = [...new Set([
     ...Object.values(reviewState.assignments),
     ...Object.values(reviewState.elementAssignments),
@@ -350,10 +387,22 @@ export default function TypographyReviewScreen() {
               const signature = getElementSignature(element);
               const elementId = reviewState.elementAssignments[element.field] ??
                 (signature ? reviewState.assignments[signature] : '');
+              const elementStyle = reviewState.types[elementId] ??
+                (signature ? reviewState.types[reviewState.assignments[signature]] : undefined);
               const expanded = Boolean(expandedElements[element.field]);
               const isLinking = linkingElement === element.field;
               return (
-                <View key={element.field} style={[styles.elementRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <View
+                  key={element.field}
+                  ref={(node) => { elementRefs.current[element.field] = node; }}
+                  style={[
+                    styles.elementRow,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: focusedElementField === element.field ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
@@ -430,6 +479,35 @@ export default function TypographyReviewScreen() {
                           })}
                         </ScrollView>
                       ) : null}
+                      <View style={styles.elementSizeHeader}>
+                        <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>
+                          Font Sizes · Shared By ID {elementId}
+                        </Text>
+                      </View>
+                      <View style={styles.sizeFields}>
+                        {(['small', 'standard', 'large'] as const).map((size) => (
+                          <View key={size} style={styles.sizeField}>
+                            <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>{size}</Text>
+                            <TextInput
+                              accessibilityLabel={`${element.label} ${size} font size`}
+                              keyboardType="number-pad"
+                              value={String(elementStyle?.sizes[size] ?? element.base ?? 12)}
+                              onChangeText={(value) => updateTypeStyle(elementId, size, value)}
+                              style={[styles.sizeInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+                            />
+                          </View>
+                        ))}
+                        <View style={styles.sampleBox}>
+                          <Text style={{
+                            color: colors.foreground,
+                            fontSize: elementStyle?.sizes[previewSize] ?? element.base ?? 12,
+                            fontWeight: String(elementStyle?.weight ?? element.weight) as '400',
+                            fontFamily: elementStyle?.family === 'Inter' ? 'Inter_700Bold' : undefined,
+                          }}>
+                            Aa
+                          </Text>
+                        </View>
+                      </View>
                     </View>
                   ) : null}
                 </View>
@@ -445,8 +523,17 @@ export default function TypographyReviewScreen() {
   };
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, Platform.OS === 'web' ? 12 : 0) }]}>
-      <ScrollView contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
+    <View
+      ref={pageViewportRef}
+      style={[styles.page, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, Platform.OS === 'web' ? 12 : 0) }]}
+    >
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.pageContent}
+        keyboardShouldPersistTaps="handled"
+        onScroll={(event) => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={16}
+      >
         <View style={styles.topRow}>
           <View style={styles.titleBlock}>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>PITCH CONTROL</Text>
@@ -495,84 +582,19 @@ export default function TypographyReviewScreen() {
               );
             })}
           </View>
-          <Pressable
-            onPress={() => setEditorOpen((value) => !value)}
-            style={[styles.editorToggle, { borderTopColor: colors.border }]}
-          >
-            <View style={styles.editorToggleText}>
-              <Text style={[styles.editorToggleTitle, { color: colors.foreground }]}>
-                Typography Controls · {totalPreviewTypes} shared types
-              </Text>
-              <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
-                Edit shared sizes or assign IDs to individual elements.
-              </Text>
-            </View>
-            <Feather name={editorOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-          </Pressable>
-          {editorOpen ? (
-            <View style={styles.typeList}>
-              <View style={styles.editorActions}>
-                <Pressable onPress={exportCsv} style={[styles.smallAction, { borderColor: colors.border, backgroundColor: colors.background }]}>
-                  <Feather name="download" size={14} color={colors.foreground} />
-                  <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: '700' }}>Export CSV</Text>
-                </Pressable>
-                <Pressable onPress={reset} style={[styles.smallAction, { borderColor: colors.border, backgroundColor: colors.background }]}>
-                  <Feather name="rotate-ccw" size={14} color={colors.foreground} />
-                  <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: '700' }}>Reset</Text>
-                </Pressable>
-              </View>
-              {TYPE_GROUPS.map((group) => {
-                const typeId = reviewState.assignments[group.signature] ?? group.defaultId;
-                const typeStyle = reviewState.types[typeId] ?? reviewState.types[group.defaultId];
-                return (
-                  <View key={group.signature} style={[styles.typeCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                    <View style={styles.typeHeading}>
-                      <View style={styles.typeText}>
-                        <Text style={[styles.typeTitle, { color: colors.foreground }]}>{group.label}</Text>
-                        <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>
-                          {group.count} elements · {group.uses}
-                        </Text>
-                      </View>
-                      <View style={styles.typeIdField}>
-                        <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>Shared Type ID</Text>
-                        <TextInput
-                          accessibilityLabel={`${group.label} shared Type ID`}
-                          keyboardType="number-pad"
-                          value={typeId}
-                          onChangeText={(value) => updateTypeId(group.signature, value)}
-                          style={[styles.typeIdInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
-                        />
-                      </View>
-                    </View>
-                    <View style={styles.sizeFields}>
-                      {(['small', 'standard', 'large'] as const).map((size) => (
-                        <View key={size} style={styles.sizeField}>
-                          <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>{size}</Text>
-                          <TextInput
-                            accessibilityLabel={`${group.label} ${size} font size`}
-                            keyboardType="number-pad"
-                            value={String(typeStyle?.sizes[size] ?? group.base)}
-                            onChangeText={(value) => updateTypeStyle(typeId, size, value)}
-                            style={[styles.sizeInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
-                          />
-                        </View>
-                      ))}
-                      <View style={styles.sampleBox}>
-                        <Text style={{
-                          color: colors.foreground,
-                          fontSize: typeStyle?.sizes[previewSize] ?? group.base,
-                          fontWeight: String(typeStyle?.weight ?? group.weight) as '400',
-                          fontFamily: typeStyle?.family === 'Inter' ? 'Inter_700Bold' : undefined,
-                        }}>
-                          Aa {group.base}px
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
+          <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
+            Tap text in a page preview to jump to its Element ID and font sizes.
+          </Text>
+          <View style={styles.editorActions}>
+            <Pressable onPress={exportCsv} style={[styles.smallAction, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              <Feather name="download" size={14} color={colors.foreground} />
+              <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: '700' }}>Export CSV</Text>
+            </Pressable>
+            <Pressable onPress={reset} style={[styles.smallAction, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              <Feather name="rotate-ccw" size={14} color={colors.foreground} />
+              <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: '700' }}>Reset</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.previewHeading}>
@@ -607,7 +629,7 @@ export default function TypographyReviewScreen() {
                 <Text style={[styles.previewCellTitle, { color: colors.foreground }]}>{label}</Text>
                 <Text style={[styles.previewCellTag, { color: colors.primary }]}>LIVE SCREEN</Text>
               </View>
-              <TypographyPreviewProvider value={previewValue}>
+              <TypographyPreviewProvider value={{ ...previewValue, screen: label }}>
                 <View style={styles.screenViewport}>
                   <Screen />
                 </View>
@@ -663,16 +685,9 @@ const styles = StyleSheet.create({
   editorToggle: { borderTopWidth: 1, paddingTop: 10, marginTop: 2, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   editorToggleText: { gap: 2, flex: 1 },
   editorToggleTitle: { fontSize: 14, fontWeight: '700' },
-  typeList: { gap: 8 },
   editorActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', paddingBottom: 2 },
   smallAction: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  typeCard: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 10 },
-  typeHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  typeText: { flex: 1, gap: 3 },
-  typeTitle: { fontSize: 14, fontWeight: '700' },
   typeMeta: { fontSize: 11, lineHeight: 15 },
-  typeIdField: { width: 72, gap: 3 },
-  typeIdInput: { height: 34, borderWidth: 1, borderRadius: 8, textAlign: 'center', paddingHorizontal: 4, fontSize: 14, fontWeight: '700' },
   sizeFields: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   sizeField: { flex: 1, gap: 3 },
   sizeInput: { height: 34, borderWidth: 1, borderRadius: 8, textAlign: 'center', paddingHorizontal: 4, fontSize: 14 },
@@ -691,6 +706,7 @@ const styles = StyleSheet.create({
   elementIdBadge: { overflow: 'hidden', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 4, fontSize: 10, fontWeight: '800' },
   elementDetails: { borderTopWidth: 1, padding: 8, gap: 8 },
   elementEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  elementSizeHeader: { marginTop: 2 },
   elementIdControl: { width: 102, gap: 3 },
   linkHint: { flex: 1 },
   elementIdRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
