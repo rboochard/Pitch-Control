@@ -6,7 +6,7 @@ import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
@@ -68,7 +68,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       aria-expanded={open} testID="lineup-display-toggle" style={styles.header}>
       <Feather name="eye" size={18} color={colors.primary} />
       <View style={{ flex: 1 }}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Lineup display</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Lineup display')}</Text>
         {!open && <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>{summary}</Text>}
       </View>
       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
@@ -111,7 +111,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.8 }]} />
         <View accessibilityViewIsModal style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.helpHeader}>
-            <Text style={[styles.title, { color: colors.foreground }]}>{help ? HELP[help].title : ''}</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{help ? titleCaseHeader(HELP[help].title) : ''}</Text>
             <Pressable onPress={() => setHelp(null)} accessibilityRole="button"
               accessibilityLabel="Close help" testID="lineup-display-help-close" hitSlop={8} style={styles.helpButton}>
               <Feather name="x" size={20} color={colors.foreground} />

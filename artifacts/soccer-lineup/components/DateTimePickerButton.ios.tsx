@@ -5,6 +5,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import type { NativePickerMode } from '@/components/DateTimePicker';
+import { titleCaseHeader } from '@/constants/typography';
 
 export function DateTimePickerButton({
   value,
@@ -46,7 +47,7 @@ export function DateTimePickerButton({
               <Pressable accessibilityRole="button" onPress={() => setVisible(false)} style={styles.action}>
                 <Text style={[styles.actionText, { color: colors.mutedForeground }]}>Cancel</Text>
               </Pressable>
-              <Text style={[styles.title, { color: colors.foreground }]}>{label}</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(label)}</Text>
               <Pressable accessibilityRole="button" onPress={() => {
                 onSelect(draft);
                 setVisible(false);

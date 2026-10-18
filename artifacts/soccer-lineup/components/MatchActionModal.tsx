@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { getRestartRule, type ClubRestartRules } from '@/data/restartRules';
 import type { TacticalAgeGroup } from '@/data/weightProfiles';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -669,7 +669,7 @@ export function MatchActionModal({
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
-              <Text style={[styles.title, { color: colors.foreground }]}>{actionLabel}</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(actionLabel)}</Text>
             </View>
             <View style={styles.headerActions}>
               <Pressable accessibilityRole="button" accessibilityLabel={`Add ${actionLabel.toLowerCase()}`}
@@ -694,7 +694,7 @@ export function MatchActionModal({
                 <View onLayout={(event) => rememberSection('pass-from', event.nativeEvent.layout.y)}>
                   {expandedPassPicker === 'from' ? (
                     <>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>From player</Text>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('From player')}</Text>
                       {players.length ? choices(fromPlayerId, (id) => {
                         setFromPlayerId(id);
                         setExpandedPassPicker('to');
@@ -707,7 +707,7 @@ export function MatchActionModal({
                 <View onLayout={(event) => rememberSection('pass-to', event.nativeEvent.layout.y)}>
                   {expandedPassPicker === 'to' ? (
                     <>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>To player</Text>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>{titleCaseHeader('To player')}</Text>
                       {players.length ? choices(toPlayerId, (id) => {
                         setToPlayerId(id);
                         setExpandedPassPicker(null);
@@ -720,7 +720,7 @@ export function MatchActionModal({
               <>
                 {actionType === 'foul' ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Foul or infraction</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Foul or infraction')}</Text>
                     <View style={styles.foulCategoryList} onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
                       {FOUL_CATEGORY_OPTIONS.map((category) => {
                         const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
@@ -762,7 +762,7 @@ export function MatchActionModal({
                     {infractionType === 'other' ? (
                       <>
                         <View onLayout={(event) => rememberSection('other-description', event.nativeEvent.layout.y)}>
-                          <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>Description (required)</Text>
+                          <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>{titleCaseHeader('Description (required)')}</Text>
                           <TextInput
                             value={otherDescription}
                             onChangeText={setOtherDescription}
@@ -943,7 +943,7 @@ export function MatchActionModal({
                 {actionType === 'foul' && infractionType ? (
                   <>
                     <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Who committed it?</Text>
+                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>{titleCaseHeader('Who committed it?')}</Text>
                       {players.length ? choices(playerId, setPlayerId) : (
                         <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
                       )}
@@ -954,10 +954,10 @@ export function MatchActionModal({
                   <>
                     <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
                       <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-                        {actionType === 'good-save' ? 'Who made the save?' :
+                        {titleCaseHeader(actionType === 'good-save' ? 'Who made the save?' :
                           actionType === 'shot' ? 'Who took the shot?' :
                           actionType === 'card' ? 'Who received the card?' :
-                          actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?'}
+                          actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?')}
                       </Text>
                       {players.length ? choices(playerId, setPlayerId) : (
                         <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>

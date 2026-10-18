@@ -1491,6 +1491,7 @@ export default function GameDayScreen() {
                           <Pressable
                             key={option.id}
                             accessibilityRole="button"
+                            accessibilityLabel={`Kit ${option.label}, ${option.abbreviation}`}
                             accessibilityState={{ selected }}
                             onPress={() => updateCurrentMatch({ kitChoice: option.id })}
                             style={[
@@ -1504,7 +1505,7 @@ export default function GameDayScreen() {
                           >
                             <View style={[styles.kitColorDot, { backgroundColor: option.color }]} />
                             <Text style={[styles.periodOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                              {option.label}
+                              {option.abbreviation}
                             </Text>
                           </Pressable>
                         );

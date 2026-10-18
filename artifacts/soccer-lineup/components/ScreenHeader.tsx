@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
 type ScreenHeaderProps = {
@@ -28,7 +28,7 @@ export function ScreenHeader({
       {leftAction ? <View style={styles.leftAction}>{leftAction}</View> : null}
       <View style={styles.copy}>
         <Text style={[styles.brand, { color: colors.primary }]}>PITCH CONTROL</Text>
-        <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
         {subtitle ? <View style={styles.subtitle}>{subtitle}</View> : null}
       </View>
       {rightAction ? <View style={styles.rightAction}>{rightAction}</View> : null}

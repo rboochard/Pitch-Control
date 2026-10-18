@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
+import { titleCaseHeader } from '@/constants/typography';
 
 export function EditorSectionHeader({ title, summary, expanded, onPress, testID }: {
   title: string; summary: string; expanded: boolean; onPress: () => void; testID: string;
@@ -12,7 +13,7 @@ export function EditorSectionHeader({ title, summary, expanded, onPress, testID 
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${title}`}
       accessibilityState={{ expanded }} aria-expanded={expanded} testID={testID} style={styles.row}>
       <View style={styles.copy}>
-        <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
         <Text style={[styles.summary, { color: colors.mutedForeground }]}>{summary}</Text>
       </View>
       <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />

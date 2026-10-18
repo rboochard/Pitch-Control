@@ -15,6 +15,7 @@ import {
 } from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
 import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
+import { titleCaseHeader } from '@/constants/typography';
 
 const COMMON_COLOR_NAMES = ['White', 'Black', 'Blue', 'Red'];
 const COMMON_COLORS = COMMON_COLOR_NAMES
@@ -114,7 +115,7 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
   const previewOptions = [
     ...fieldOptions.map((option) => ({
       id: option.id,
-      number: option.id === 'home' ? 'H' : option.id === 'away' ? 'A' : option.label,
+      number: option.abbreviation,
       color: option.color,
     })),
     { id: 'keeper', number: 'GK', color: kit.keeper },
@@ -158,12 +159,12 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${open ? 'Hide' : 'Edit'} team kits`}
           testID="kit-colors-toggle" style={styles.sectionToggle}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Team Kits</Text>
           <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
         </Pressable>
       ) : (
         <View style={styles.sectionToggle}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Team Kits</Text>
         </View>
       )}
       <View style={styles.previewRow}>
@@ -183,7 +184,7 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
       <View style={[styles.countRow, { backgroundColor: colors.background, borderColor: colors.border }]} testID="kit-field-count-control">
         <View style={styles.countCopy}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Field kits</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Field Kits</Text>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>Goalkeeper kit is separate</Text>
         </View>
         <View style={styles.countControls}>
@@ -261,7 +262,7 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
   const validDraft = /^#[0-9a-f]{6}$/i.test(custom) ? custom : value;
   return <View>
     <View style={styles.choiceHeader}>
-      <Text style={[styles.title, { color: colors.foreground }]}>{label}</Text>
+      <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(label)}</Text>
       <View style={[styles.currentSwatch, { backgroundColor: value, borderColor: colors.border }]} />
       <Text style={[styles.hint, styles.currentColor, { color: colors.mutedForeground }]}>{colorName}</Text>
     </View>
@@ -304,7 +305,7 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
           ))}
         </ScrollView>
         <View style={styles.customHeader}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Custom color</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Custom Color</Text>
           <View style={styles.customModes}>
             {([
               { id: 'hex', label: 'Hex' },

@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 
@@ -54,7 +54,7 @@ export function EventChoiceMenu({
           testID={`${testIDPrefix}-toggle`}
         >
           <Text style={[styles.sectionTitle, { color: colors.foreground }]} numberOfLines={1}>
-            {label}{optional ? <Text style={{ color: colors.mutedForeground }}> · optional</Text> : null}
+            {titleCaseHeader(label)}{optional ? <Text style={{ color: colors.mutedForeground }}> · Optional</Text> : null}
           </Text>
           <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{selectedLabel}</Text>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />

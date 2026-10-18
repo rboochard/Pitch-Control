@@ -7,6 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { CATEGORY_LABELS, FORMATIONS, RATING_ATTRIBUTES, type AttributeKey, type Player, type PositionCode, type RatingCategory } from '@/data/squad';
 import { getPositionFit, positionLabel } from '@/data/recommendations';
 import { getDynamicWeights, type TacticalContext } from '@/data/tactics';
+import { titleCaseHeader } from '@/constants/typography';
 
 export function SuitabilityDetails({ player, code, context, onClose }: {
   player: Player; code: PositionCode; context: TacticalContext; onClose: () => void;
@@ -28,7 +29,7 @@ export function SuitabilityDetails({ player, code, context, onClose }: {
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }]}>
       <View style={[styles.header, { borderColor: colors.border }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, text]}>{code} · {positionLabel(code)}</Text>
+          <Text style={[styles.title, text]}>{titleCaseHeader(`${code} · ${positionLabel(code)}`)}</Text>
           <Text style={[styles.copy, muted]}>{formation?.name ?? 'Balanced position model'}</Text>
         </View>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close suitability details" testID="suitability-close" style={styles.close}>
@@ -40,20 +41,20 @@ export function SuitabilityDetails({ player, code, context, onClose }: {
         <Text style={[styles.score, { color: colors.primary }]}>{fit ? `${fit.score}/100` : 'More ratings needed'}</Text>
         <Text style={[styles.copy, muted]}>{fit ? `${fit.known}/${fit.total} relevant skills rated · ${Math.round(fit.coverage * 100)}% weighted coverage${fit.coverage < 0.65 ? ' · Provisional' : ''}` : 'At least 3 relevant ratings and 35% weighted coverage are needed; unknown ratings are never assumed average.'}</Text>
         {fit && <Text style={[styles.copy, muted]}>Preferred-foot factor: {fit.footExplanation}</Text>}
-        <Text style={[styles.heading, text]}>Tactical requirements</Text>
+        <Text style={[styles.heading, text]}>{titleCaseHeader('Tactical requirements')}</Text>
         {formation && !formation.rows.some((row) => row.slots.some((slot) => slot.code === code)) &&
           <Text style={[styles.copy, muted]}>This formation has no fixed {code} slot. This is a role-adaptation comparison, not an available starting position.</Text>}
         {profile.requirements.map((reason) => <Text key={reason} style={[styles.copy, muted]}>• {reason}</Text>)}
-        <Text style={[styles.heading, text]}>Why this player fits—or struggles</Text>
+        <Text style={[styles.heading, text]}>{titleCaseHeader('Why this player fits—or struggles')}</Text>
         <Text style={[styles.copy, muted]}>{fit?.strengths.length ? `Supports the role: ${fit.strengths.join(' · ')}.` : fit ? 'No rated key skill currently reaches the strong-fit threshold of 75.' : 'Not enough evidence yet to identify reliable role strengths.'}</Text>
         <Text style={[styles.copy, muted]}>{fit?.weaknesses.length ? `Limits the role: ${fit.weaknesses.join(' · ')}. These highly weighted skills are below 60.` : fit ? 'No rated key skill is below 60. Mid-range ratings can still limit the overall score.' : 'Suitability is withheld until there is enough evidence.'}</Text>
         {fit?.missing.length ? <Text style={[styles.copy, muted]}>Unknown: {fit.missing.join(', ')}. These reduce confidence, not the known-rating average.</Text> : null}
-        <Text style={[styles.heading, text]}>Category emphasis</Text>
+        <Text style={[styles.heading, text]}>{titleCaseHeader('Category emphasis')}</Text>
         {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => {
           const weight = breakdown.filter((item) => item.category === category).reduce((sum, item) => sum + item.weight, 0);
           return weight ? <Text key={category} style={[styles.copy, muted]}>{CATEGORY_LABELS[category]} · {(weight * 100).toFixed(1)}%</Text> : null;
         })}
-        <Text style={[styles.heading, text]}>Attribute weights</Text>
+        <Text style={[styles.heading, text]}>{titleCaseHeader('Attribute weights')}</Text>
         {breakdown.map((item) => <View key={item.key} style={[styles.weightRow, { borderColor: colors.border }]}>
           <View style={{ flex: 1 }}><Text style={[styles.copy, text]}>{item.label}</Text><Text style={[styles.small, muted]}>{CATEGORY_LABELS[item.category]} · {(item.weight * 100).toFixed(1)}% weight</Text></View>
           <Text style={[styles.value, text]}>{item.value ?? 'Unknown'}</Text>

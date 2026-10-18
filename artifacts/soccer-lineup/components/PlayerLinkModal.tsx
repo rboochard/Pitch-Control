@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import type { PlayerIdentityOption } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
 
@@ -87,7 +87,7 @@ export function PlayerLinkModal({ visible, candidates, onClose, onLink }: Player
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>PLAYER IDENTITY</Text>
-              <Text style={[styles.title, { color: colors.foreground }]}>Link player records</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Link player records')}</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -102,9 +102,9 @@ export function PlayerLinkModal({ visible, candidates, onClose, onLink }: Player
             Link two roster entries for the same person. Their season stats will combine; their roster details stay separate.
           </Text>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Keep this player identity</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Keep this player identity')}</Text>
             {optionList(keepIdentityId, setKeepIdentityId, mergeIdentityId)}
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 18 }]}>Also link this entry</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 18 }]}>{titleCaseHeader('Also link this entry')}</Text>
             {optionList(mergeIdentityId, setMergeIdentityId, keepIdentityId)}
           </ScrollView>
           {issue ? <Text accessibilityRole="alert" style={[styles.issue, { color: colors.destructive }]}>{issue}</Text> : null}

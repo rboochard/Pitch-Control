@@ -16,7 +16,7 @@ import { PlayerMarker } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { formationDisplayName } from '@/data/squad';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, PitchMarkings, type PitchSize } from './PitchMarkings';
 
 export function PhaseBoard({
@@ -106,7 +106,7 @@ export function PhaseBoard({
     {displayedDetail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>
         <View style={styles.modalHeader}>
-          <Text style={[styles.heading, { flex: 1, color: colors.foreground }]}>Player positioning</Text>
+          <Text style={[styles.heading, { flex: 1, color: colors.foreground }]}>{titleCaseHeader('Player positioning')}</Text>
           <Pressable onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Close positioning guide" testID="phase-detail-close" style={{ padding: 12 }}>
             <Feather name="x" size={24} color={colors.foreground} />
           </Pressable>

@@ -18,7 +18,7 @@ import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 const formationReasons: Record<string, string> = {
@@ -141,7 +141,7 @@ export default function SuggestionsScreen() {
 
       {includeRatings && activeSection === 'formations' ? (
         <>
-          <Text style={[styles.heading, text]}>Formation fit</Text>
+          <Text style={[styles.heading, text]}>{titleCaseHeader('Formation fit')}</Text>
           <Text style={[styles.copy, muted]}>Each player is matched only once. Empty slots lower the score; limited rating coverage lowers confidence.</Text>
           {formations.length === 0 ? (
             <View style={[compactCardStyle(styles.card), card]}>
@@ -184,7 +184,7 @@ export default function SuggestionsScreen() {
 
       {includeRatings && activeSection === 'players' ? (
         <>
-          <Text style={[styles.heading, text]}>Player position fit</Text>
+          <Text style={[styles.heading, text]}>{titleCaseHeader('Player position fit')}</Text>
           <Text style={[styles.small, muted]}>Model: {formationDisplayName(context.formationId)}</Text>
           <Text style={[styles.copy, muted]}>Top three role types used in this formation. Preferred foot adjusts left/right fit; no selection stays neutral. Tap a score for the full breakdown.</Text>
           {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}

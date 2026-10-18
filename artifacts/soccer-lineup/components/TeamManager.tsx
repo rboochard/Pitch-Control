@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
@@ -19,7 +19,7 @@ const TEAM_HELP = {
     text: 'Each season roster keeps its own players, lineups, tactics, and match history. Changes save automatically.',
   },
   age: {
-    title: 'Age group scoring',
+    title: 'Age Group',
     text: 'Choose the age profile used for position fit and formation suggestions. It applies only to this season roster.',
   },
   ratings: {
@@ -131,7 +131,7 @@ export function TeamManager({
             style={styles.managerToggle} testID="team-manager-toggle">
             <Feather name="folder" size={18} color={colors.primary} />
             <View style={styles.copy}>
-              <Text style={[styles.title, { color: colors.foreground }]}>Your teams</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Your teams')}</Text>
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                 {activeRoster
                   ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Saves automatically`
@@ -200,13 +200,13 @@ export function TeamManager({
         ) : null}
       </View>
       {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
-        <Text style={[styles.title, { color: colors.foreground }]}>Team settings</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Team settings')}</Text>
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Age group scoring</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
             <Text style={[styles.selectedSummary, { color: colors.primary }]}>
               {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.label ?? 'Default'}
             </Text>
@@ -263,7 +263,7 @@ export function TeamManager({
         {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
-              <Text style={[styles.title, { color: colors.foreground }]}>Include player ratings</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Include player ratings')}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="About player ratings"
                 onPress={() => setHelp('ratings')} hitSlop={6} style={styles.helpButton}
                 testID="team-ratings-help">
@@ -290,7 +290,7 @@ export function TeamManager({
           <View accessibilityViewIsModal
             style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.helpHeader}>
-              <Text style={[styles.title, { color: colors.foreground }]}>{helpContent?.title}</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{helpContent ? titleCaseHeader(helpContent.title) : ''}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close help"
                 onPress={() => setHelp(null)} hitSlop={8} style={styles.helpClose}
                 testID="team-help-close">

@@ -4,7 +4,7 @@ import { AppPressable, AppText as Text } from '@/components/AppControls';
 import { OutlinedText } from '@/components/OutlinedText';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import type { CardRecipientType } from '@/data/gameday';
 import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
@@ -40,7 +40,7 @@ export function CoachRecipientChoices({
 
   return (
     <View style={[styles.group, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID={`${testIDPrefix}-section`}>
-      <Text style={[styles.heading, { color: colors.mutedForeground }]}>Coaching staff</Text>
+      <Text style={[styles.heading, { color: colors.mutedForeground }]}>{titleCaseHeader('Coaching staff')}</Text>
       <View style={styles.options}>
         {([
           { id: 'coach', label: 'Coach', short: 'HC' },

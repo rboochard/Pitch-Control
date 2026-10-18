@@ -2,7 +2,7 @@ import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { ROSTER_RATING_GROUPS, type RosterDisplay } from '@/data/rosterDisplay';
 import { CATEGORY_LABELS, type RatingCategory } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
@@ -100,7 +100,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
         testID={`roster-display-section-${section}`}
       >
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
         <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
       </Pressable>

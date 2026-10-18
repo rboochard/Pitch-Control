@@ -31,7 +31,7 @@ import { LineupPitch } from '@/components/LineupPitch';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -207,7 +207,7 @@ export default function LineupScreen() {
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
             <View style={styles.matchSetupCopy}>
               <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                Set lineup for {matchSetup.opponentName.trim() || 'this match'}
+                {titleCaseHeader(`Set lineup for ${matchSetup.opponentName.trim() || 'this match'}`)}
               </Text>
               <Text style={[styles.sectionHint, { color: colors.mutedForeground }]}>
                 Edit the pitch or load a saved lineup. Return to match saves this match’s starting lineup.

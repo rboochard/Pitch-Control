@@ -76,6 +76,9 @@ assert.equal(
   'assist types are alphabetized',
 );
 const { formatIsoDate, parseDisplayDate, normalizeDateFormat } = loadTypeScript('data/dateFormat.ts');
+const { titleCaseHeader } = loadTypeScript('constants/typography.ts');
+assert.equal(titleCaseHeader('Age group'), 'Age Group');
+assert.equal(titleCaseHeader('Team’s formation—defense'), 'Team’s Formation—Defense');
 const { normalizeEventPlayerView } = loadTypeScript('data/eventPlayerView.ts');
 const {
   normalizeOrganizationData, isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
@@ -617,13 +620,16 @@ const kitVariants = normalizeKit({ home: '#112233', away: '#223344', alternate: 
 assert.deepEqual(JSON.parse(JSON.stringify(getKitForChoice(kitVariants, 'away'))), { outfield: '#223344', keeper: '#445566' });
 assert.deepEqual(JSON.parse(JSON.stringify(getKitForChoice(kitVariants, 'alternate'))), { outfield: '#334455', keeper: '#445566' });
 assert.equal(kitVariants.fieldKitCount, 3, 'existing teams start with Home, Away, and kit 3');
-assert.deepEqual(JSON.parse(JSON.stringify(getFieldKitOptions(kitVariants).map(({ label }) => label))), ['Home (H)', 'Away (A)', '3']);
+assert.deepEqual(JSON.parse(JSON.stringify(getFieldKitOptions(kitVariants).map(({ label }) => label))), ['Home (H)', 'Away (A)', 'Alternate 1']);
+assert.equal(getFieldKitOptions(kitVariants)[2].abbreviation, 'A1');
 const expandedKit = normalizeKit({
   ...kitVariants,
   fieldKitCount: 5,
   numberedFieldKits: ['#556677', '#667788'],
 });
-assert.deepEqual(JSON.parse(JSON.stringify(getFieldKitOptions(expandedKit).map(({ label }) => label))), ['Home (H)', 'Away (A)', '3', '4', '5']);
+assert.deepEqual(JSON.parse(JSON.stringify(getFieldKitOptions(expandedKit).map(({ label }) => label))), ['Home (H)', 'Away (A)', 'Alternate 1', 'Alternate 2', 'Alternate 3']);
+assert.deepEqual(JSON.parse(JSON.stringify(getFieldKitOptions({ ...expandedKit, fieldKitCount: 8 }).slice(2).map(({ label, abbreviation }) => [label, abbreviation]))),
+  [['Alternate 1', 'A1'], ['Alternate 2', 'A2'], ['Alternate 3', 'A3'], ['Alternate 4', 'A4'], ['Alternate 5', 'A5'], ['Alternate 6', 'A6']]);
 assert.deepEqual(JSON.parse(JSON.stringify(getKitForChoice(expandedKit, 'numbered-4'))), { outfield: '#556677', keeper: '#445566' });
 assert.equal(normalizeKitChoice('numbered-5'), 'numbered-5');
 assert.equal(normalizeKitChoice('numbered-11'), 'home', 'kit choices stay within the supported range');

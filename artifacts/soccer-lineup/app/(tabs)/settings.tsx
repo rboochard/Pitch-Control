@@ -8,7 +8,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
@@ -659,7 +659,7 @@ export default function SettingsScreen() {
         <View accessibilityViewIsModal
           style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.helpHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{help?.title}</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{help ? titleCaseHeader(help.title) : ''}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Close help"
               onPress={() => setHelp(null)} hitSlop={8} style={styles.helpClose}
               testID="settings-help-close">
@@ -767,7 +767,7 @@ function SettingsSection({
         testID={`${testID}-toggle`}
       >
         <View style={styles.sectionHeaderCopy}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
           <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
         </View>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />

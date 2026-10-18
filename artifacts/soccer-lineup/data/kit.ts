@@ -9,7 +9,7 @@ export interface KitColors {
   keeper: string;
   home: string;
   away: string;
-  /** Legacy id for field kit 3. */
+  /** Legacy id for Alternate 1. */
   alternate: string;
   fieldKitCount?: number;
   /** Colors for numbered field kits 4 and up, indexed from kit 4. */
@@ -20,6 +20,7 @@ export interface KitColors {
 export interface FieldKitOption {
   id: KitChoice;
   label: string;
+  abbreviation: string;
   color: string;
 }
 export const KIT_PALETTE = [
@@ -72,12 +73,18 @@ export function getFieldKitOptions(kit: KitColors): FieldKitOption[] {
     ? Math.min(MAX_FIELD_KIT_COUNT, Math.max(MIN_FIELD_KIT_COUNT, kit.fieldKitCount!))
     : DEFAULT_FIELD_KIT_COUNT;
   const options: FieldKitOption[] = [
-    { id: 'home', label: 'Home (H)', color: kit.home },
+    { id: 'home', label: 'Home (H)', abbreviation: 'H', color: kit.home },
   ];
-  if (count >= 2) options.push({ id: 'away', label: 'Away (A)', color: kit.away });
+  if (count >= 2) options.push({ id: 'away', label: 'Away (A)', abbreviation: 'A', color: kit.away });
   for (let number = 3; number <= count; number += 1) {
     const id: KitChoice = number === 3 ? 'alternate' : `numbered-${number}`;
-    options.push({ id, label: String(number), color: getFieldKitColor(kit, id) });
+    const alternateNumber = number - 2;
+    options.push({
+      id,
+      label: `Alternate ${alternateNumber}`,
+      abbreviation: `A${alternateNumber}`,
+      color: getFieldKitColor(kit, id),
+    });
   }
   return options;
 }

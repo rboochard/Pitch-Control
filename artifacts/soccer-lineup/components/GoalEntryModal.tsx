@@ -17,7 +17,7 @@ import { EventChoiceMenu } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary } from '@/components/EventSelectionSummary';
 import { useSquad } from '@/store/SquadContext';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
 
 type GoalSelectionStage = 'scorer' | 'assist' | 'details';
@@ -251,7 +251,7 @@ export function GoalEntryModal({
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH STATS</Text>
               <View style={styles.goalTitleRow}>
-                <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Log a goal</Text>
+                <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Log a goal')}</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Goal shot-count guidance"

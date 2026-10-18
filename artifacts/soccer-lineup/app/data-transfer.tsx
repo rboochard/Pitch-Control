@@ -14,7 +14,7 @@ import {
 import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
@@ -101,7 +101,7 @@ function TransferSection({
           <Feather name={icon} size={17} color={colors.primary} />
         </View>
         <View style={styles.sectionCopy}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
           <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
         </View>
       </View>

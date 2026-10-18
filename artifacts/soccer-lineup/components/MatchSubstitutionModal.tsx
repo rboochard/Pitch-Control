@@ -4,7 +4,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { PlayerMarker } from '@/components/KitColors';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { getMatchOnField, type GameDayMatch, type MatchStarter } from '@/data/gameday';
 import { formationDisplayName, FORMATIONS, type Player } from '@/data/squad';
 import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
@@ -296,7 +296,7 @@ export function MatchSubstitutionModal({
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>MATCH LINEUP</Text>
-              <Text style={[styles.title, { color: colors.foreground }]}>Substitution</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Substitution')}</Text>
             </View>
             <View style={styles.headerActions}>
               <Pressable
@@ -394,7 +394,7 @@ export function MatchSubstitutionModal({
                     Player selected · tap another player to swap.
                   </Text>
                 ) : null}
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Bench · {benchPlayers.length}</Text>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(`Bench · ${benchPlayers.length}`)}</Text>
                 {benchPlayers.length ? (
                   <View style={styles.pitchPlayers}>{benchPlayers.map(renderBenchPlayer)}</View>
                 ) : (
@@ -404,7 +404,7 @@ export function MatchSubstitutionModal({
                 {staged.length ? (
                   <View style={[styles.stagedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <View style={styles.stagedHeading}>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>Pending · {staged.length}</Text>
+                <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>{titleCaseHeader(`Pending · ${staged.length}`)}</Text>
                       <Pressable accessibilityRole="button" accessibilityLabel="Undo last lineup change" onPress={undoLast} style={styles.undoButton}>
                         <Feather name="rotate-ccw" size={14} color={colors.primary} />
                         <Text style={[styles.undoText, { color: colors.primary }]}>Undo last</Text>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
 import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
 import type { GameDayMatch } from '@/data/gameday';
@@ -50,7 +50,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
         style={styles.heading} testID="match-lineup-plans-toggle">
         <Feather name="calendar" size={17} color={colors.primary} />
-        <Text style={[styles.title, { color: colors.foreground }]}>Lineup plans · {plans.length}</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(`Lineup plans · ${plans.length}`)}</Text>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
       </Pressable>
       {expanded ? <View style={styles.details}>
@@ -114,7 +114,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyExpanded }}
           onPress={() => setHistoryExpanded(!historyExpanded)} style={styles.heading} testID="match-lineup-history-toggle">
           <Feather name="clock" size={17} color={colors.primary} />
-          <Text style={[styles.title, { color: colors.foreground }]}>Lineup history · {history.length}</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(`Lineup history · ${history.length}`)}</Text>
           <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
         </Pressable>
         {historyExpanded ? [...history].reverse().map((snapshot) => <View key={snapshot.id} style={[styles.plan, { borderColor: colors.border }]}>

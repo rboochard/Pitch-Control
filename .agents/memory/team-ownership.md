@@ -47,11 +47,11 @@ Jersey colors belong to the team, not to an individual named lineup.
 
 **How to apply:** Team switches restore that team's kit; lineup switches retain the current team's kit. Keep reusable custom color swatches attached to that team's kit and include them with the team in full backups; editing one team's colors must not change another team's palette.
 
-Use H for Home, A for Away, GK for the separate goalkeeper color, and 3 onward for additional numbered field kits. The per-team field-kit count includes only Home, Away, and numbered kits; the keeper color stays separate.
+Use H for Home, A for Away, A1–A6 for Alternate 1–Alternate 6, and GK for the separate goalkeeper color. The per-team field-kit count includes only Home, Away, and alternate kits; the keeper color stays separate.
 
 **Why:** The user clarified that H, A, GK, and numbered entries label team kit colors rather than player jersey numbers, and chose not to count GK toward the field-kit limit.
 
-**How to apply:** Default to three field kits (H, A, 3), allow 1–8, and use the selected match kit for field players while applying the separate GK color automatically to goalkeepers. Preserve these settings and numbered match-kit selections in local persistence and full backups.
+**How to apply:** Default to three field kits (Home, Away, Alternate 1), allow 1–8 total field kits, and use the selected match kit for field players while applying the separate GK color automatically to goalkeepers. Keep existing saved match kit selections stable when display labels change.
 
 Tactical position and formation scoring profiles, including the selected youth age range, belong to each team.
 

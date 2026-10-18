@@ -15,3 +15,8 @@ export const TEXT_WEIGHT = {
   bold: '700',
   heavy: '800',
 } as const;
+
+export function titleCaseHeader(value: string): string {
+  return value.replace(/(^|[\s/&·–—([{.-])([a-z])/g, (_, separator: string, letter: string) =>
+    `${separator}${letter.toUpperCase()}`);
+}

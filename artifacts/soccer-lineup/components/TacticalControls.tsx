@@ -9,7 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
 export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
@@ -111,7 +111,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
             style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.8 }]} />
           <View accessibilityViewIsModal style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.helpHeader}>
-              <Text style={[styles.title, { color: colors.foreground }]}>{activeHelp?.title}</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{activeHelp ? titleCaseHeader(activeHelp.title) : ''}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close help" testID="lineup-adjust-help-close"
                 onPress={() => setHelp(null)} hitSlop={8} style={styles.helpButton}>
                 <Feather name="x" size={20} color={colors.foreground} />
@@ -126,7 +126,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} testID="tactical-controls-toggle" style={styles.row}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Tactical mode</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Tactical mode')}</Text>
         <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.shape} · {active}</Text>
       </View>
       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
