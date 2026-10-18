@@ -26,6 +26,8 @@ type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match';
 type ExtraStats = Record<ExtraMetric, number>;
 type ReportStats = PlayerStatValues & ExtraStats;
 type StatRow = { id: string; label: string; detail: string; value: number; sortKey?: string };
+type StatsMenu = 'scope' | 'view' | 'filters';
+type StatsFilter = 'season' | 'club' | 'position' | 'player' | 'stat' | 'match';
 
 const EXTRA_METRICS: ExtraMetric[] = ['shots', 'fouls', 'interceptions', 'yellowCards', 'redCards'];
 const METRICS: { key: StatMetric; label: string }[] = [
@@ -226,12 +228,14 @@ export default function PlayerStatsScreen() {
     match: 'total',
   });
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
-  const [seasonExpanded, setSeasonExpanded] = useState(false);
+  const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
+  const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
   const [selectedPositionGroup, setSelectedPositionGroup] = useState('all');
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [expandedStatGroups, setExpandedStatGroups] = useState<Record<string, boolean>>({ Scoring: true });
   const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
   const [expandedLineupId, setExpandedLineupId] = useState<string | null>(null);
   const [linkModalVisible, setLinkModalVisible] = useState(false);
@@ -376,6 +380,55 @@ export default function PlayerStatsScreen() {
             }`
             : 'Choose a match'
         }`;
+  const filterOptions: {
+    id: StatsFilter;
+    label: string;
+    value: string;
+    icon: React.ComponentProps<typeof Feather>['name'];
+  }[] = [];
+  if (scope !== 'match' && validSeasons.length > 1) {
+    filterOptions.push({ id: 'season', label: 'Season', value: season?.name ?? 'Choose', icon: 'calendar' });
+  }
+  if (scope === 'club' && clubs.length > 1) {
+    filterOptions.push({ id: 'club', label: 'Club', value: selectedClub?.abbreviation || selectedClub?.name || 'Choose', icon: 'briefcase' });
+  }
+  const usesPositionFilter = scope === 'player'
+    ? identityOptions.length > 1
+    : scope === 'match'
+      ? subview === 'player' && players.length > 1
+      : subview === 'player' && scopedPlayerStats.length > 1;
+  if (usesPositionFilter) {
+    filterOptions.push({
+      id: 'position',
+      label: 'Position',
+      value: POSITION_FILTERS.find((item) => item.id === selectedPositionGroup)?.label ?? 'All',
+      icon: 'map-pin',
+    });
+  }
+  if (scope === 'player' && identityOptions.length > 1) {
+    filterOptions.push({
+      id: 'player',
+      label: 'Player',
+      value: selectedPlayer?.playerName ?? 'Choose',
+      icon: 'user',
+    });
+  }
+  if (subview !== 'total') {
+    filterOptions.push({
+      id: 'stat',
+      label: 'Stat',
+      value: METRICS.find((item) => item.key === selectedMetric)?.label ?? 'Goals',
+      icon: 'bar-chart-2',
+    });
+  }
+  if (scope === 'match' && matches.length > 1) {
+    filterOptions.push({
+      id: 'match',
+      label: 'Match',
+      value: selectedMatch?.opponentName.trim() || 'Choose',
+      icon: 'calendar',
+    });
+  }
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
   useEffect(() => {
@@ -518,13 +571,15 @@ export default function PlayerStatsScreen() {
 
   const metricPicker = (
     <View style={styles.filterGroup} testID="stats-metric-picker">
-      <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Stat</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {METRICS.map((metric) => {
           const selected = selectedMetric === metric.key;
           return (
             <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }}
-              onPress={() => setSelectedMetric(metric.key)}
+              onPress={() => {
+                setSelectedMetric(metric.key);
+                setExpandedFilter(null);
+              }}
               style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
               <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
             </Pressable>
@@ -539,7 +594,10 @@ export default function PlayerStatsScreen() {
         const selected = selectedPositionGroup === position.id;
         return (
           <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }}
-            onPress={() => setSelectedPositionGroup(position.id)}
+            onPress={() => {
+              setSelectedPositionGroup(position.id);
+              setExpandedFilter(null);
+            }}
             style={[styles.positionFilter, { backgroundColor: selected ? colors.primarySoft : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
             <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
           </Pressable>
@@ -550,21 +608,44 @@ export default function PlayerStatsScreen() {
   const renderMetricList = (values: ReportStats, title: string, testID: string) => (
     <View style={[compactCardStyle(styles.metricListCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-      {STAT_GROUPS.map((group) => (
-        <View key={group.label} style={styles.statGroup}>
-          <Text style={[styles.statGroupTitle, { color: colors.mutedForeground }]}>{titleCaseHeader(group.label)}</Text>
-          {group.keys.map((key) => {
-            const metric = METRICS.find((item) => item.key === key);
-            if (!metric) return null;
-            return (
-              <View key={metric.key} style={[styles.statListRow, { borderTopColor: colors.border }]}>
-                <Text style={[styles.statListLabel, { color: colors.foreground }]}>{titleCaseHeader(metric.label)}</Text>
-                <Text style={[styles.statListValue, { color: colors.primary }]}>{Math.round(values[metric.key])}</Text>
+      {STAT_GROUPS.map((group) => {
+        const expanded = expandedStatGroups[group.label] === true;
+        return (
+          <View
+            key={group.label}
+            style={[styles.statSubsection, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              onPress={() => setExpandedStatGroups((previous) => ({
+                ...previous,
+                [group.label]: !expanded,
+              }))}
+              style={styles.statGroupToggle}
+              testID={`${testID}-group-toggle-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
+            >
+              <Text style={[styles.statGroupTitle, { color: colors.foreground }]}>{titleCaseHeader(group.label)}</Text>
+              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+            </Pressable>
+            {expanded ? (
+              <View style={styles.statGroupRows}>
+                {group.keys.map((key) => {
+                  const metric = METRICS.find((item) => item.key === key);
+                  if (!metric) return null;
+                  return (
+                    <View key={metric.key} style={[styles.statListRow, { borderTopColor: colors.border }]}>
+                      <Text style={[styles.statListLabel, { color: colors.foreground }]}>{titleCaseHeader(metric.label)}</Text>
+                      <Text style={[styles.statListValue, { color: colors.primary }]}>{Math.round(values[metric.key])}</Text>
+                    </View>
+                  );
+                })}
               </View>
-            );
-          })}
-        </View>
-      ))}
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
   const renderStatRows = (title: string, rows: StatRow[], emptyText: string, testID: string) => (
@@ -587,60 +668,133 @@ export default function PlayerStatsScreen() {
       )}
     </View>
   );
-  const renderSeasonPicker = () => (
-    <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-season-selector">
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: seasonExpanded, disabled: validSeasons.length < 2 }}
-        disabled={validSeasons.length < 2}
-        onPress={() => setSeasonExpanded((expanded) => !expanded)} style={styles.seasonToggle}
-        testID="stats-season-toggle">
-        <View style={styles.seasonLabelCopy}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Season</Text>
-          <Text style={[styles.dateRange, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {season
-              ? `${season.name} · ${formatIsoDate(season.startDate, dateFormat)} – ${formatIsoDate(season.endDate, dateFormat)}`
-              : 'No season selected'}
-          </Text>
-        </View>
-        {validSeasons.length > 1
-          ? <Feather name={seasonExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
-          : null}
-      </Pressable>
-      {seasonExpanded && validSeasons.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {validSeasons.map((item) => {
-            const selected = item.id === season?.id;
-            return (
-              <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected }}
-                onPress={() => {
-                  clearRouteSelection();
-                  setSelectedSeasonId(item.id);
-                  setSeasonExpanded(false);
-                }}
-                style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}>
-                <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{item.name}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      ) : null}
-      {scope === 'club' ? (
-        <View style={styles.filterSubsection}>
-          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>Club</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {clubs.map((club) => {
-              const selected = selectedClubId === club.id;
-              return (
-                <Pressable key={club.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedClubId(club.id)}
-                  style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border }]}>
-                  <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{club.name}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      ) : null}
-    </View>
-  );
+  const renderFilterChoices = () => {
+    if (!expandedFilter || !filterOptions.some((option) => option.id === expandedFilter)) return null;
+    switch (expandedFilter) {
+      case 'season':
+        return (
+          <View style={styles.filterChoicePanel} testID="stats-season-selector">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {validSeasons.map((item) => {
+                const selected = item.id === season?.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      clearRouteSelection();
+                      setSelectedSeasonId(item.id);
+                      setExpandedFilter(null);
+                    }}
+                    style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                    testID={`stats-season-option-${item.id}`}
+                  >
+                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                      {item.name} · {formatIsoDate(item.startDate, dateFormat)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        );
+      case 'club':
+        return (
+          <View style={styles.filterChoicePanel}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {clubs.map((club) => {
+                const selected = selectedClubId === club.id;
+                return (
+                  <Pressable
+                    key={club.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setSelectedClubId(club.id);
+                      setExpandedFilter(null);
+                    }}
+                    style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                  >
+                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{club.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        );
+      case 'position':
+        return <View style={styles.filterChoicePanel}>{positionPicker}</View>;
+      case 'stat':
+        return <View style={styles.filterChoicePanel}>{metricPicker}</View>;
+      case 'player':
+        return (
+          <View style={styles.filterChoicePanel} testID="stats-player-picker">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {visiblePlayers.map((player) => {
+                const selected = selectedPlayer?.identityId === player.identityId;
+                return (
+                  <Pressable
+                    key={player.identityId}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      clearRouteSelection();
+                      setSelectedIdentityId(player.identityId);
+                      setExpandedFilter(null);
+                    }}
+                    style={[
+                      styles.playerChip,
+                      {
+                        backgroundColor: selected ? colors.primary : colors.card,
+                        borderColor: selected ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    {player.jerseyNumber ? (
+                      <Text style={[styles.playerJersey, { color: selected ? colors.primaryForeground : colors.primary }]}>
+                        #{player.jerseyNumber}
+                      </Text>
+                    ) : null}
+                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                      {player.playerName}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        );
+      case 'match':
+        return (
+          <View style={styles.filterChoicePanel} testID="stats-match-picker">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {matches.map((match) => {
+                const selected = selectedMatch?.id === match.id;
+                return (
+                  <Pressable
+                    key={match.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setSelectedMatchId(match.id);
+                      setLineupDetailsExpanded(false);
+                      setExpandedLineupId(null);
+                      setExpandedFilter(null);
+                    }}
+                    style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                  >
+                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]} numberOfLines={1}>
+                      {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        );
+    }
+  };
 
   if (!ready) {
     return (
@@ -695,59 +849,149 @@ export default function PlayerStatsScreen() {
         />
 
         <View style={styles.scopeBlock}>
-          <View style={styles.scopeTabs}>
-            {SCOPES.map((option) => {
-              const selected = scope === option.id;
+          <View style={styles.statsToolbar} testID="stats-controls">
+            {([
+              { id: 'scope', label: 'Scope', icon: 'layers' },
+              { id: 'view', label: 'View', icon: 'sliders' },
+              { id: 'filters', label: 'Filters', icon: 'filter' },
+            ] as const).map((menu) => {
+              const expanded = expandedMenu === menu.id;
+              const disabled = menu.id === 'filters' && filterOptions.length === 0;
               return (
                 <Pressable
-                  key={option.id}
+                  key={menu.id}
                   accessibilityRole="button"
-                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${menu.label}${menu.id === 'scope'
+                    ? `, ${SCOPES.find((item) => item.id === scope)?.label}`
+                    : menu.id === 'view'
+                      ? `, ${activeSubviewLabel}`
+                      : `, ${filterOptions.length} available`}`}
+                  accessibilityState={{ expanded, disabled }}
+                  aria-expanded={expanded}
+                  disabled={disabled}
                   onPress={() => {
-                    setScope(option.id);
-                    setSeasonExpanded(false);
-                    if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
+                    setExpandedMenu((current) => current === menu.id ? null : menu.id);
+                    setExpandedFilter(null);
                   }}
                   style={[
-                    styles.scopeTab,
+                    styles.statsMenuButton,
                     {
-                      backgroundColor: selected ? colors.primary : colors.secondary,
-                      borderColor: selected ? colors.primary : colors.border,
+                      backgroundColor: expanded ? colors.secondary : colors.card,
+                      borderColor: expanded ? colors.primary : colors.border,
+                      opacity: disabled ? 0.5 : 1,
                     },
                   ]}
-                  testID={`stats-scope-${option.id}`}
+                  testID={`stats-menu-${menu.id}`}
                 >
-                  <Text style={[styles.scopeTabText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                  <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.foreground }]}>{menu.label}</Text>
+                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
                 </Pressable>
               );
             })}
           </View>
 
-          <View style={styles.subviewTabs} testID="stats-subviews">
-            {SUBVIEWS[scope].map((option) => {
-              const selected = subview === option.id;
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => setSubviews((previous) => ({ ...previous, [scope]: option.id }))}
-                  style={[
-                    styles.subviewTab,
-                    {
-                      backgroundColor: selected ? colors.primarySoft : colors.card,
-                      borderColor: selected ? colors.primary : colors.border,
-                    },
-                  ]}
-                  testID={`stats-subview-${scope}-${option.id}`}
-                >
-                  <Text style={[styles.subviewTabText, { color: selected ? colors.primary : colors.foreground }]}>
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          {expandedMenu === 'scope' ? (
+            <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-scope-options">
+              <View style={styles.statsChoiceGrid}>
+                {SCOPES.map((option) => {
+                  const selected = scope === option.id;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        setScope(option.id);
+                        setExpandedMenu(null);
+                        setExpandedFilter(null);
+                        if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
+                      }}
+                      style={[
+                        styles.statsChoiceButton,
+                        {
+                          backgroundColor: selected ? colors.primary : colors.secondary,
+                          borderColor: selected ? colors.primary : colors.border,
+                        },
+                      ]}
+                      testID={`stats-scope-${option.id}`}
+                    >
+                      <Text style={[styles.statsChoiceText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {expandedMenu === 'view' ? (
+            <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-subviews">
+              <View style={styles.statsChoiceGrid}>
+                {SUBVIEWS[scope].map((option) => {
+                  const selected = subview === option.id;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        setSubviews((previous) => ({ ...previous, [scope]: option.id }));
+                        setExpandedMenu(null);
+                        setExpandedFilter(null);
+                      }}
+                      style={[
+                        styles.statsChoiceButton,
+                        {
+                          backgroundColor: selected ? colors.primary : colors.secondary,
+                          borderColor: selected ? colors.primary : colors.border,
+                        },
+                      ]}
+                      testID={`stats-subview-${scope}-${option.id}`}
+                    >
+                      <Text style={[styles.statsChoiceText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {expandedMenu === 'filters' ? (
+            <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-filter-options">
+              <View style={styles.filterButtonGrid}>
+                {filterOptions.map((option) => {
+                  const expanded = expandedFilter === option.id;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${option.label}: ${option.value}`}
+                      accessibilityState={{ expanded }}
+                      aria-expanded={expanded}
+                      onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
+                      style={[
+                        styles.statsFilterButton,
+                        {
+                          backgroundColor: expanded ? colors.secondary : colors.background,
+                          borderColor: expanded ? colors.primary : colors.border,
+                        },
+                      ]}
+                      testID={`stats-filter-${option.id}`}
+                    >
+                      <View style={styles.statsFilterCopy}>
+                        <Text style={[styles.statsFilterLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{option.label}</Text>
+                        <Text style={[styles.statsFilterValue, { color: colors.foreground }]} numberOfLines={1}>{option.value}</Text>
+                      </View>
+                      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {renderFilterChoices()}
+            </View>
+          ) : null}
 
           <View style={styles.reportScope} testID="stats-scope-summary">
             <View style={[styles.reportScopeBadge, { backgroundColor: colors.secondary }]}>
@@ -761,14 +1005,10 @@ export default function PlayerStatsScreen() {
           </View>
         </View>
 
-        {scope === 'club' || scope === 'team' ? renderSeasonPicker() : null}
-
         {scope === 'club' || scope === 'team' ? (
           <>
             {season ? (
               <>
-                {subview !== 'total' ? metricPicker : null}
-                {subview === 'player' ? positionPicker : null}
                 {scopeRosters.length ? (
                   <>
                     {subview === 'total' ? renderMetricList(
@@ -826,27 +1066,6 @@ export default function PlayerStatsScreen() {
           <View style={styles.matchReport}>
             {matches.length ? (
               <>
-                <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Match')}</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                    {matches.map((match) => {
-                      const selected = selectedMatch?.id === match.id;
-                      return (
-                        <Pressable key={match.id} accessibilityRole="button" accessibilityState={{ selected }}
-                          onPress={() => {
-                            setSelectedMatchId(match.id);
-                            setLineupDetailsExpanded(false);
-                            setExpandedLineupId(null);
-                          }}
-                          style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}>
-                          <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]} numberOfLines={1}>
-                            {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
                 {selectedMatch ? (
                   <>
                     <View style={[compactCardStyle(styles.matchScoreboard), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -862,8 +1081,6 @@ export default function PlayerStatsScreen() {
                     </View>
                     {subview === 'player' ? (
                       <>
-                        {metricPicker}
-                        {positionPicker}
                         {renderStatRows(
                           `Players · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
                           matchLeaderboard.filter((item) => item.value > 0).slice(0, 12).map((player) => ({
@@ -946,53 +1163,10 @@ export default function PlayerStatsScreen() {
 
         {scope === 'player' && validSeasons.length ? (
           <>
-            {renderSeasonPicker()}
-
             {seasonRosters.length ? (
               <>
-                {positionPicker}
-                <View style={styles.playerHeading}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Player')}</Text>
-                  <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                    {visiblePlayers.length} players
-                  </Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  {visiblePlayers.map((player) => {
-                    const selected = selectedPlayer?.identityId === player.identityId;
-                    return (
-                      <Pressable
-                        key={player.identityId}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                         onPress={() => {
-                           clearRouteSelection();
-                           setSelectedIdentityId(player.identityId);
-                         }}
-                        style={[
-                          styles.playerChip,
-                          {
-                            backgroundColor: selected ? colors.primary : colors.card,
-                            borderColor: selected ? colors.primary : colors.border,
-                          },
-                        ]}
-                      >
-                        {player.jerseyNumber ? (
-                          <Text style={[styles.playerJersey, { color: selected ? colors.primaryForeground : colors.primary }]}>
-                            #{player.jerseyNumber}
-                          </Text>
-                        ) : null}
-                        <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-                          {player.playerName}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-
                 {selectedPlayer ? (
                   <>
-                    {subview !== 'total' ? metricPicker : null}
                     {subview === 'total' ? renderMetricList(
                       totalSummaryStats,
                       `${selectedPlayer.playerName} · Season Total`,
@@ -1092,13 +1266,20 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  scopeBlock: { gap: 5 },
-  scopeTabs: { flexDirection: 'row', gap: 7 },
-  scopeTab: { flex: 1, minHeight: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  scopeTabText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  subviewTabs: { flexDirection: 'row', gap: 6 },
-  subviewTab: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  subviewTabText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  scopeBlock: { gap: 8 },
+  statsToolbar: { flexDirection: 'row', gap: 7 },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statsMenuLabel: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statsOptionsPanel: { borderWidth: 1, borderRadius: 14, padding: 9, gap: 9 },
+  statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  statsChoiceButton: { flexBasis: '47%', flexGrow: 1, minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  statsChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  filterButtonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  statsFilterButton: { flexBasis: '47%', flexGrow: 1, minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statsFilterCopy: { flex: 1, minWidth: 0, gap: 1 },
+  statsFilterLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  statsFilterValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  filterChoicePanel: { paddingTop: 2 },
   reportScope: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
   reportScopeBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
   reportScopeBadgeText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.6 },
@@ -1107,11 +1288,7 @@ const styles = StyleSheet.create({
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   seasonCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
-  seasonToggle: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  seasonLabelCopy: { flex: 1, minWidth: 0, gap: 1 },
-  filterSubsection: { gap: 5, paddingTop: 7, marginTop: 3 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
-  dateRange: { fontSize: TEXT_SIZE.caption, textAlign: 'right' },
   filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   filterGroup: { gap: 4 },
   metricChip: { minHeight: 34, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, justifyContent: 'center' },
@@ -1119,9 +1296,11 @@ const styles = StyleSheet.create({
   positionFilter: { flex: 1, minHeight: 32, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   positionFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
-  metricListCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 6 },
-  statGroup: { gap: 0 },
-  statGroupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, marginTop: 5, marginBottom: 1 },
+  metricListCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
+  statSubsection: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 2 },
+  statGroupToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  statGroupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statGroupRows: { paddingBottom: 2 },
   statListRow: { minHeight: 31, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   statListLabel: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
   statListValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
@@ -1147,7 +1326,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, paddingRight: 4 },
   seasonChip: { minHeight: 38, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  playerHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mutedCaption: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
   playerChip: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
   playerJersey: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
