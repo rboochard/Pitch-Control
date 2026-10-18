@@ -20,8 +20,8 @@ repository (not just the `android` directory) so Gradle can find the Expo app,
 workspace packages, and installed Node dependencies.
 
 1. On a computer, install Android Studio, its Android SDK, and Node.js with pnpm.
-   Install the JDK version required by the generated Android Gradle project; the
-   Android Studio bundled JDK is suitable.
+   Use JDK 17 or 21 for this project; JDK 25 can fail in Android native build
+   steps. The Android Studio bundled JDK is suitable when it is version 17 or 21.
 2. Download or clone the full project and run `pnpm install` from the repository
    root.
 3. In Android Studio, choose **Open** and select

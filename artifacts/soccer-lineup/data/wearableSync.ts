@@ -12,6 +12,7 @@ export interface WearableEvent {
   actorPlayerId: string | null;
   keeperPlayerId: string | null;
   assisterPlayerId: string | null;
+  assistType: 'corner' | 'free-kick' | 'open-play' | 'other' | 'penalty' | 'throw-in' | null;
   opponentPlayerName: string | null;
   outcome: WearableShotOutcome | null;
   card: 'yellow' | 'red' | null;
@@ -28,6 +29,9 @@ const validKinds = new Set<WearableEventKind>(['goal', 'shot', 'save', 'tackle',
 const validSides = new Set<WearableSide>(['us', 'them']);
 const validGoalTypes = new Set<WearableEvent['goalType']>([
   'corner', 'free-kick', 'header', 'open-play', 'other', 'penalty',
+]);
+const validAssistTypes = new Set<WearableEvent['assistType']>([
+  'corner', 'free-kick', 'open-play', 'other', 'penalty', 'throw-in',
 ]);
 const validSaveTypes = new Set<WearableEvent['saveType']>([
   'block', 'catch', 'kick-save', 'parry', 'punch', 'smother',
@@ -88,6 +92,9 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
   const goalType = validGoalTypes.has(candidate.goalType as WearableEvent['goalType'])
     ? candidate.goalType as WearableEvent['goalType']
     : null;
+  const assistType = validAssistTypes.has(candidate.assistType as WearableEvent['assistType'])
+    ? candidate.assistType as WearableEvent['assistType']
+    : null;
   const saveType = validSaveTypes.has(candidate.saveType as WearableEvent['saveType'])
     ? candidate.saveType as WearableEvent['saveType']
     : null;
@@ -116,6 +123,7 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     actorPlayerId: optionalString(candidate.actorPlayerId, 100),
     keeperPlayerId: optionalString(candidate.keeperPlayerId, 100),
     assisterPlayerId: optionalString(candidate.assisterPlayerId, 100),
+    assistType,
     opponentPlayerName: optionalString(candidate.opponentPlayerName, 72),
     outcome,
     card,

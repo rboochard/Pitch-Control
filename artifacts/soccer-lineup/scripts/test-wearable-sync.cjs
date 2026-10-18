@@ -27,12 +27,16 @@ const shot = parseWearableEvent({
   recordedAt: "2026-10-18T12:00:00.000Z",
   minute: 17,
   actorPlayerId: "player-1",
+  assisterPlayerId: "player-2",
+  assistType: "corner",
   outcome: "saved",
   saveType: "kick-save",
   saveStances: ["diving"],
 });
 assert.equal(shot.kind, "shot");
 assert.equal(shot.minute, 17);
+assert.equal(shot.assistType, "corner");
+assert.equal(shot.assisterPlayerId, "player-2");
 assert.equal(shot.saveType, "kick-save");
 assert.deepEqual(shot.saveStances, ["diving"]);
 

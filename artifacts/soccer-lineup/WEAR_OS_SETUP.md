@@ -60,7 +60,8 @@ building updates. These APKs are for personal sideloading, not public release.
   are omitted.
 - Shots ask whether they were off target or on target. On-target shots then ask
   whether the result was a goal or save.
-- Goals include a scorer, optional assister, and goal type. Cards include
+- Goals include a scorer, optional assister, goal type, and optional assist
+  type. Cards include
   yellow/red and allow player, coach, or assistant coach for your team.
 - Save entries include the save type (including kick save) and optional
   movement/stance tags.
@@ -73,7 +74,10 @@ The phone app imports the events into its regular match log. A saved shot and
 the opposing goalkeeper's save are paired; a goal also counts as a shot. If an
 event is waiting, the watch shows how many events are queued locally. They sync
 when the watch and phone reconnect. Open Pitch Control on the phone to apply
-queued events to the match log.
+queued events to the match log. Once imported, events are part of the match and
+are included in Pitch Control's normal full backup. The watch's not-yet-synced
+queue is not part of that phone backup, so wait for its queued count to reach
+zero before uninstalling or resetting the watch.
 
 ## Moving or updating the apps
 

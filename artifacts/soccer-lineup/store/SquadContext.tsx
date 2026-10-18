@@ -2108,7 +2108,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         event.goalType ?? 'open-play',
         '',
         recordedAt,
-        null,
+        event.assistType,
         baseId,
       );
       const keeperId = event.keeperPlayerId ?? getMatchOnField(match)

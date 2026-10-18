@@ -137,6 +137,7 @@ class WatchEventQueue(context: Context) {
     actorPlayerId: String? = null,
     keeperPlayerId: String? = null,
     assisterPlayerId: String? = null,
+    assistType: String? = null,
     opponentPlayerName: String? = null,
     outcome: String? = null,
     card: String? = null,
@@ -159,6 +160,7 @@ class WatchEventQueue(context: Context) {
     actorPlayerId?.let { event.put("actorPlayerId", it) }
     keeperPlayerId?.let { event.put("keeperPlayerId", it) }
     assisterPlayerId?.let { event.put("assisterPlayerId", it) }
+    assistType?.let { event.put("assistType", it) }
     opponentPlayerName?.let { event.put("opponentPlayerName", it) }
     outcome?.let { event.put("outcome", it) }
     card?.let { event.put("card", it) }

@@ -229,13 +229,14 @@ class WatchActivity : Activity() {
     }
     chooseOwnPlayer("Goal scorer") { scorer ->
       chooseGoalType { goalType ->
-        chooseAssist(scorer.id) { assister ->
+        chooseAssistDetails(scorer.id) { assister, assistType ->
           enqueue(
             kind = "goal",
             side = side,
             recordedAt = recordedAt,
             actorPlayerId = scorer.id,
             assisterPlayerId = assister?.id,
+            assistType = assistType,
             goalType = goalType,
           )
         }
@@ -280,13 +281,14 @@ class WatchActivity : Activity() {
             matchContext?.match?.id?.let { stopClockForGoal(it, recordedAt) }
             if (side == "us") {
               chooseGoalType { goalType ->
-                chooseAssist(actorId.orEmpty()) { assister ->
+                chooseAssistDetails(actorId.orEmpty()) { assister, assistType ->
                   enqueue(
                     kind = "shot",
                     side = side,
                     recordedAt = recordedAt,
                     actorPlayerId = actorId,
                     assisterPlayerId = assister?.id,
+                    assistType = assistType,
                     outcome = "goal",
                     goalType = goalType,
                   )
@@ -501,6 +503,26 @@ class WatchActivity : Activity() {
     }
   }
 
+  private fun chooseAssistDetails(
+    scorerId: String,
+    callback: (WatchPlayer?, String?) -> Unit,
+  ) {
+    chooseAssist(scorerId) { assister ->
+      if (assister == null) callback(null, null)
+      else chooseAssistType { type -> callback(assister, type) }
+    }
+  }
+
+  private fun chooseAssistType(callback: (String?) -> Unit) {
+    val labels = listOf(
+      "Unspecified", "Corner", "Free kick", "Open play", "Other", "Penalty", "Throw-in",
+    )
+    val values = listOf<String?>(
+      null, "corner", "free-kick", "open-play", "other", "penalty", "throw-in",
+    )
+    chooseItem("Assist type", labels) { index -> callback(values[index]) }
+  }
+
   private fun chooseOptionalOpponent(title: String, callback: (String?) -> Unit) {
     val names = matchContext?.match?.opponentRoster.orEmpty()
     chooseItem(title, listOf("Not assigned") + names) { index ->
@@ -510,10 +532,10 @@ class WatchActivity : Activity() {
 
   private fun chooseGoalType(callback: (String) -> Unit) {
     val options = listOf(
-      "Open play", "Corner", "Free kick", "Header", "Penalty", "Other",
+      "Corner", "Free kick", "Header", "Open play", "Other", "Penalty",
     )
     val values = listOf(
-      "open-play", "corner", "free-kick", "header", "penalty", "other",
+      "corner", "free-kick", "header", "open-play", "other", "penalty",
     )
     chooseItem("Goal type", options) { index -> callback(values[index]) }
   }
@@ -548,10 +570,10 @@ class WatchActivity : Activity() {
 
   private fun chooseTackleType(callback: (String?) -> Unit) {
     val labels = listOf(
-      "Unspecified", "Standing", "Sliding", "Block", "Poke", "Other",
+      "Unspecified", "Block", "Other", "Poke", "Sliding", "Standing",
     )
     val values = listOf<String?>(
-      null, "standing", "sliding", "block", "poke", "other",
+      null, "block", "other", "poke", "sliding", "standing",
     )
     chooseItem("Tackle type", labels) { index -> callback(values[index]) }
   }
@@ -581,6 +603,7 @@ class WatchActivity : Activity() {
     actorPlayerId: String? = null,
     keeperPlayerId: String? = null,
     assisterPlayerId: String? = null,
+    assistType: String? = null,
     opponentPlayerName: String? = null,
     outcome: String? = null,
     card: String? = null,
@@ -608,6 +631,7 @@ class WatchActivity : Activity() {
       actorPlayerId = actorPlayerId,
       keeperPlayerId = keeperPlayerId,
       assisterPlayerId = assisterPlayerId,
+      assistType = assistType,
       opponentPlayerName = opponentPlayerName,
       outcome = outcome,
       card = card,
