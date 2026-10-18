@@ -300,6 +300,7 @@ export default function SettingsScreen() {
               )}
               style={[
                 styles.categoryButton,
+                buttonSpacing === 'compact' && styles.compactCategoryButton,
                 {
                   backgroundColor: expanded ? colors.secondary : colors.card,
                   borderColor: expanded ? colors.primary : colors.border,
@@ -866,6 +867,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
+  compactCategoryButton: { paddingLeft: 14 },
   categoryButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 15, paddingVertical: 8 },
