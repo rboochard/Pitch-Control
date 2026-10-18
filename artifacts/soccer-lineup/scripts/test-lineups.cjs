@@ -88,6 +88,7 @@ const {
 } = loadTypeScript('data/scoreboardDisplay.ts');
 const {
   getMatchShotStatsByPlayer,
+  getMatchGoalkeepingStats,
   getMatchGoalsConcededByPlayer,
   getPlayerSeasonStats,
   getSeasonPlayerIdentityOptions,
@@ -1447,10 +1448,19 @@ const goalsAgainstMatch = {
   id: 'goals-against-match',
   date: '2026-10-12',
   goals: [],
-  actions: [],
+  actions: [{
+    id: 'keeper-save',
+    type: 'good-save',
+    playerId: firstKeeper.id,
+    recordedAt: '2026-10-12T10:15:00.000Z',
+  }],
   opponentEvents: [
+    { id: 'shot-before-sub', type: 'shot', onTarget: true, minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
     { id: 'against-before-sub', type: 'goal', minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'saved-shot-before-sub', type: 'shot', onTarget: true, minute: 15, recordedAt: '2026-10-12T10:15:00.000Z' },
+    { id: 'shot-after-sub', type: 'shot', onTarget: true, minute: 30, recordedAt: '2026-10-12T10:30:00.000Z' },
     { id: 'against-after-sub', type: 'goal', minute: 30, recordedAt: '2026-10-12T10:30:00.000Z' },
+    { id: 'off-target', type: 'shot', onTarget: false, minute: 35, recordedAt: '2026-10-12T10:35:00.000Z' },
   ],
   startingLineup: [{
     playerId: firstKeeper.id, playerName: firstKeeper.nickname, slotId: 'gk', positionCode: 'GK',
@@ -1476,6 +1486,30 @@ assert.equal(JSON.stringify([...getMatchGoalsConcededByPlayer(goalsAgainstMatch)
   [firstKeeper.id, 1],
   [secondKeeper.id, 1],
 ]), 'each opponent goal is assigned to the goalkeeper on the field at its recorded time');
+const goalkeeperMatchStats = getMatchGoalkeepingStats(goalsAgainstMatch);
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...goalkeeperMatchStats])),
+  [
+    [firstKeeper.id, { shotsFaced: 2, saves: 1, goalsConceded: 1 }],
+    [secondKeeper.id, { shotsFaced: 1, saves: 0, goalsConceded: 1 }],
+  ],
+  'goalie reports count on-target shots once and use the keeper from each event time',
+);
+const missingKeeperMatch = {
+  ...goalsAgainstMatch,
+  startingLineup: [],
+  substitutions: [],
+  opponentEvents: [
+    { id: 'unassigned-shot', type: 'shot', onTarget: true, minute: 1, recordedAt: '2026-10-12T10:01:00.000Z' },
+    { id: 'unassigned-goal', type: 'goal', minute: 1, recordedAt: '2026-10-12T10:01:00.000Z' },
+  ],
+  actions: [{ id: 'unassigned-save', type: 'good-save', playerId: null, recordedAt: '2026-10-12T10:02:00.000Z' }],
+};
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...getMatchGoalkeepingStats(missingKeeperMatch)])),
+  [[null, { shotsFaced: 1, saves: 1, goalsConceded: 1 }]],
+  'shot, save, and concession totals remain explicitly unassigned without a keeper lineup',
+);
 const goalkeeperSeasonStats = getPlayerSeasonStats(season, [{
   id: 'goalkeeper-roster',
   clubName: 'Club',
@@ -1488,6 +1522,15 @@ const goalkeeperSeasonStats = getPlayerSeasonStats(season, [{
 }]);
 assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.goalsConceded, 1);
 assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === secondKeeper.id).totals.goalsConceded, 1);
+assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.shotsFaced, 2);
+assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves, 1);
+assert.equal(
+  goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves /
+    (goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves +
+      goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.goalsConceded),
+  0.5,
+  'save percentage uses saves divided by saves plus goals conceded',
+);
 const minuteStatsPlayers = [
   { ...createPlayer('starter-a'), nickname: 'Starter A' },
   { ...createPlayer('starter-b'), nickname: 'Starter B' },
@@ -1685,7 +1728,8 @@ const statsCsv = createPlayerStatsCsv(
   ],
 );
 assert.match(statsCsv, /Season total/);
-assert.match(statsCsv, /,3,0,0,0,1,1,1$/m, 'CSV includes the calculated player season totals');
+assert.match(statsCsv, /,Sam,identity-sam,,3,0,0,0,0,1,1,1,100\.0$/m,
+  'CSV includes shots faced and the calculated goalkeeper season percentage');
 console.log('PASS: versioned games, season, and backup transfer formats plus derived-stat CSV export.');
 
 // Match plans are snapshots, not automatic changes or extra reusable lineups.

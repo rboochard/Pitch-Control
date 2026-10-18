@@ -315,6 +315,7 @@ const STAT_COLUMNS: (keyof PlayerStatValues)[] = [
   'goals',
   'goalsConceded',
   'assists',
+  'shotsFaced',
   'goodPassesMade',
   'goodPassesReceived',
   'tackles',
@@ -346,10 +347,12 @@ export function createPlayerStatsCsv(
     'Goals',
     'Goals conceded',
     'Assists',
+    'Shots faced',
     'Good passes made',
     'Good passes received',
     'Tackles',
     'Saves',
+    'Save percentage (saves / (saves + goals conceded))',
   ]];
 
   for (const season of seasons) {
@@ -389,6 +392,9 @@ export function createPlayerStatsCsv(
           player.identityId,
           player.jerseyNumber,
           ...STAT_COLUMNS.map((key) => rosterStats.stats[key]),
+          rosterStats.stats.saves + rosterStats.stats.goalsConceded
+            ? ((rosterStats.stats.saves / (rosterStats.stats.saves + rosterStats.stats.goalsConceded)) * 100).toFixed(1)
+            : '',
         ]);
       }
       rows.push([
@@ -403,6 +409,9 @@ export function createPlayerStatsCsv(
         player.identityId,
         player.jerseyNumber,
         ...STAT_COLUMNS.map((key) => player.totals[key]),
+        player.totals.saves + player.totals.goalsConceded
+          ? ((player.totals.saves / (player.totals.saves + player.totals.goalsConceded)) * 100).toFixed(1)
+          : '',
       ]);
     }
   }

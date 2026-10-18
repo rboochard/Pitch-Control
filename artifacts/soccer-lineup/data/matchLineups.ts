@@ -138,6 +138,43 @@ export function getMatchLineupHistory(match: GameDayMatch): MatchLineupHistoryEn
   return history;
 }
 
+export function getMatchLineupAtMoment(
+  match: GameDayMatch,
+  moment: { recordedAt?: string | null; minute?: number | null; elapsedSeconds?: number | null },
+): MatchLineupHistoryEntry | undefined {
+  const history = getMatchLineupHistory(match);
+  if (!history.length) return undefined;
+
+  const eventTime = moment.recordedAt ? Date.parse(moment.recordedAt) : Number.NaN;
+  if (Number.isFinite(eventTime)) {
+    let latest: MatchLineupHistoryEntry | undefined;
+    let latestTime = Number.NEGATIVE_INFINITY;
+    for (const snapshot of history) {
+      const snapshotTime = snapshot.recordedAt ? Date.parse(snapshot.recordedAt) : Number.NaN;
+      if (Number.isFinite(snapshotTime) && snapshotTime <= eventTime && snapshotTime >= latestTime) {
+        latest = snapshot;
+        latestTime = snapshotTime;
+      }
+    }
+    return latest ?? history.find((snapshot) => snapshot.elapsedSeconds === 0) ?? history[0];
+  }
+
+  const elapsedSeconds = Number.isFinite(moment.elapsedSeconds)
+    ? moment.elapsedSeconds!
+    : Number.isFinite(moment.minute) ? moment.minute! * 60 : null;
+  if (elapsedSeconds !== null) {
+    return [...history].reverse().find((snapshot) => snapshot.elapsedSeconds <= elapsedSeconds) ?? history[0];
+  }
+  return history[0];
+}
+
+export function getMatchGoalkeeperAtMoment(
+  match: GameDayMatch,
+  moment: { recordedAt?: string | null; minute?: number | null; elapsedSeconds?: number | null },
+): string | null {
+  return getMatchLineupAtMoment(match, moment)?.players.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
+}
+
 export function matchLineupMinutes(match: GameDayMatch, elapsedSeconds: number): Map<string, number> {
   const history = getMatchLineupHistory(match);
   const seconds = new Map<string, number>();

@@ -15,7 +15,7 @@ import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoic
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
-import { getMatchLineupHistory } from '@/data/matchLineups';
+import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -226,6 +226,7 @@ export default function GameDayScreen() {
   const opponentActionScrollRef = useRef<ScrollView>(null);
   const opponentSectionYs = useRef<Record<string, number>>({});
   const [actionRecordedAt, setActionRecordedAt] = useState<string | null>(null);
+  const [actionInitialPlayerId, setActionInitialPlayerId] = useState<string | null>(null);
   const [actionRecordedMinute, setActionRecordedMinute] = useState<number | null>(null);
   const [pendingShot, setPendingShot] = useState<{
     matchId: string;
@@ -376,11 +377,14 @@ export default function GameDayScreen() {
   const beginOurQuickAction = (
     type: 'shot' | 'good-save' | 'good-tackle' | 'card',
     eventMoment?: { recordedAt: string; minute: number },
-    pairing?: { saveAlreadyPaired?: boolean },
+    pairing?: { saveAlreadyPaired?: boolean; initialPlayerId?: string | null },
   ) => {
     const moment = eventMoment ?? captureEventMoment();
     setActionRecordedAt(moment.recordedAt);
     setActionRecordedMinute(moment.minute);
+    setActionInitialPlayerId(pairing && 'initialPlayerId' in pairing
+      ? pairing.initialPlayerId ?? null
+      : type === 'good-save' ? currentGoalkeeperId : null);
     setOurShotPairedToSave(false);
     setOurSavePairedToShot(!!pairing?.saveAlreadyPaired);
     setActionType(type);
@@ -2085,10 +2089,17 @@ export default function GameDayScreen() {
                       } else {
                         setActionRecordedAt(pendingShot.recordedAt);
                         setActionRecordedMinute(pendingShot.minute);
-                        if (currentGoalkeeperId) {
+                        const shotMatch = matches.find((match) => match.id === pendingShot.matchId);
+                        const shotGoalkeeperId = shotMatch
+                          ? getMatchGoalkeeperAtMoment(shotMatch, {
+                            recordedAt: pendingShot.recordedAt,
+                            minute: pendingShot.minute,
+                          })
+                          : null;
+                        if (shotGoalkeeperId) {
                           addMatchAction(pendingShot.matchId, {
                             type: 'good-save',
-                            playerId: currentGoalkeeperId,
+                            playerId: shotGoalkeeperId,
                             saveType: null,
                             saveStances: [],
                             notes: '',
@@ -2097,7 +2108,7 @@ export default function GameDayScreen() {
                           beginOurQuickAction('good-save', {
                             recordedAt: pendingShot.recordedAt,
                             minute: pendingShot.minute,
-                          }, { saveAlreadyPaired: true });
+                          }, { saveAlreadyPaired: true, initialPlayerId: shotGoalkeeperId });
                         }
                       }
                       setPendingShot(null);
@@ -2598,7 +2609,7 @@ export default function GameDayScreen() {
           clubId={activeRoster?.clubId}
           ageGroup={activeRoster?.ageGroup}
           clubRestartRules={clubRestartRules}
-          initialPlayerId={actionType === 'good-save' ? currentGoalkeeperId : null}
+          initialPlayerId={actionInitialPlayerId}
           forceShotOnTarget={ourShotPairedToSave}
           onClose={() => {
             setActionType(null);
