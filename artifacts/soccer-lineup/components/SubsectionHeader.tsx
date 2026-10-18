@@ -26,7 +26,7 @@ export function SubsectionHeader({ title, testID, expanded, onPress }: {
   );
   const rowStyle = [
     styles.row,
-    { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+    { backgroundColor: colors.secondary },
   ];
 
   if (onPress) {
@@ -56,7 +56,6 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderWidth: 1,
     borderRadius: 9,
   },
   title: {

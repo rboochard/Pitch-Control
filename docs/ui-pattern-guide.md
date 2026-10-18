@@ -28,7 +28,7 @@ You can also ask to compare two patterns:
 | **PC-08** | Content Card | A grouped content surface with a subtle border and compact padding. Use the app’s compact-card preference rather than inventing per-page padding changes. | Roster player cards, match panels, and Stats report cards |
 | **PC-09** | Stat List Row | Stat name aligned left and value aligned right, inside a collapsible category when grouping is useful. | Stats → Totals; list IDs are supplied by the report, with `-group-*` and `-group-toggle-*` suffixes |
 | **PC-10** | Bottom Navigation | Persistent primary destinations with consistent icon, label, selected color, and safe-area spacing. | Expo Router tab layout |
-| **PC-11** | Subsection Header | 18px bold Inter heading on a subtle theme-colored surface; may include a chevron when it expands a group. Use for content sections, not compact setting rows. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
+| **PC-11** | Subsection Header | Bold Inter heading on a subtle theme-colored surface; may include a chevron when it expands a group. Current 18px size is under review; wait for the shared type scale to be agreed before expanding this size across the app. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
 
 ## Shared Rules
 
