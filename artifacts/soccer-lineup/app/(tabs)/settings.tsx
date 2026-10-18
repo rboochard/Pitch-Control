@@ -39,6 +39,13 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'undefined';
 }
 
+const SETTINGS_CATEGORIES = [
+  { id: 'display', label: 'Display', icon: 'eye' },
+  { id: 'match', label: 'Match', icon: 'calendar' },
+  { id: 'advanced', label: 'Advanced', icon: 'sliders' },
+] as const;
+type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number]['id'];
+
 function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightProfile) {
   const changedPositions = Object.keys(current.positions).filter((position) =>
     stableJson(current.positions[position as keyof TacticalWeightProfile['positions']]) !==
@@ -104,6 +111,9 @@ export default function SettingsScreen() {
   const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>(
+    shouldExpandData ? 'advanced' : 'display',
+  );
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
     matchDisplay: false,
@@ -130,6 +140,7 @@ export default function SettingsScreen() {
   useEffect(() => {
     if (shouldExpandData) {
       dataSectionScrollStarted.current = false;
+      setActiveSettingsCategory('advanced');
       setExpandedSections((current) => current.data ? current : { ...current, data: true });
       requestAnimationFrame(() => {
         const offset = dataSectionY.current;
@@ -270,10 +281,51 @@ export default function SettingsScreen() {
         leftAction={<SettingsBackButton returnTo={returnTo} />}
         rightAction={<InfoButton label="About settings" onPress={() => showHelp(
           'Settings',
-          'Expand a section to edit it. The summary under each heading shows the current selection.',
+          'Choose a category, then expand a section to edit its settings.',
         )} testID="settings-help" />}
       />
 
+      <View style={styles.categoryToolbar} testID="settings-categories">
+        {SETTINGS_CATEGORIES.map((category) => {
+          const expanded = activeSettingsCategory === category.id;
+          return (
+            <Pressable
+              key={category.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${category.label} settings`}
+              accessibilityState={{ expanded }}
+              aria-expanded={expanded}
+              onPress={() => setActiveSettingsCategory((current) =>
+                current === category.id ? null : category.id,
+              )}
+              style={[
+                styles.categoryButton,
+                {
+                  backgroundColor: expanded ? colors.secondary : colors.card,
+                  borderColor: expanded ? colors.primary : colors.border,
+                },
+              ]}
+              testID={`settings-category-${category.id}`}
+            >
+              <Feather
+                name={category.icon}
+                size={15}
+                color={expanded ? colors.primary : colors.mutedForeground}
+              />
+              <Text numberOfLines={1} style={[styles.categoryButtonText, { color: colors.foreground }]}>
+                {category.label}
+              </Text>
+              <Feather
+                name={expanded ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={colors.mutedForeground}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {activeSettingsCategory === 'display' ? (
       <SettingsSection
         title="Appearance"
         summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel} · ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}`}
@@ -404,7 +456,10 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </SettingsSection>
+      ) : null}
 
+      {activeSettingsCategory === 'match' ? (
+      <>
       <SettingsSection
         title="Match display"
         summary={matchDisplaySummary}
@@ -493,7 +548,11 @@ export default function SettingsScreen() {
           'Choose a club and one or more age levels, then set the restart awarded for each foul or infraction. Defaults can differ between clubs and age groups.',
         )} />
       </SettingsSection>
+      </>
+      ) : null}
 
+      {activeSettingsCategory === 'advanced' ? (
+      <>
       <View
         onLayout={(event) => {
           const offset = event.nativeEvent.layout.y;
@@ -663,6 +722,8 @@ export default function SettingsScreen() {
           </View>
         ) : null}
       </SettingsSection>
+      </>
+      ) : null}
     </ScrollView>
     <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
       <View style={styles.helpOverlay}>
@@ -793,6 +854,19 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 112, gap: 18 },
+  categoryToolbar: { flexDirection: 'row', gap: 7 },
+  categoryButton: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+    borderWidth: 1,
+    borderRadius: 11,
+  },
+  categoryButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 15, paddingVertical: 8 },
   sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 3 },

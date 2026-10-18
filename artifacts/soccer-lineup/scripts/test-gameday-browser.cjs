@@ -454,6 +454,19 @@ async function runBrowserTest(origin) {
   assert.equal(savedMatch.substitution?.minute, 30, 'the halftime substitution is recorded at the 30-minute clock value');
   assert.equal(savedMatch.substitution?.elapsedSeconds, 1800);
   assert.ok(!savedMatch.onField.includes('unavailable'));
+
+  await clickTestId('open-settings');
+  await waitFor('the Settings category buttons', `!!document.querySelector('[data-testid="settings-categories"]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`),
+    'Settings opens in the Display category');
+  await clickTestId('settings-category-match');
+  await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,
+    'switching categories hides the previous settings group');
+  await clickTestId('settings-category-advanced');
+  await waitFor('the Advanced settings group', `!!document.querySelector('[data-testid="tactical-weight-settings"]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
+    'Advanced includes data and backup controls');
 }
 
 async function cleanup() {
@@ -484,7 +497,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: browser Game Day flow starts, pauses at halftime, records a substitution, resumes, ends, and displays correct minutes without unavailable players.');
+    console.log('PASS: browser Game Day flow and three-category Settings navigation.');
   } finally {
     await cleanup();
   }
