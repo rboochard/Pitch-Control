@@ -90,6 +90,7 @@ const {
   getMatchShotStatsByPlayer,
   getMatchGoalkeepingStats,
   getMatchGoalsConcededByPlayer,
+  getPlayerSeasonGroupStats,
   getPlayerSeasonStats,
   getSeasonPlayerIdentityOptions,
   getPlayerStatsSeasonId,
@@ -1343,6 +1344,8 @@ const season = {
 };
 const statsRosterA = {
   id: 'roster-a',
+  clubId: 'club-north',
+  teamId: 'team-girls',
   clubName: 'North United',
   clubAbbreviation: 'NUSC',
   teamName: 'U10 Girls',
@@ -1389,8 +1392,10 @@ const statsRosterA = {
 };
 const statsRosterB = {
   id: 'roster-b',
-  clubName: 'AYSO',
-  clubAbbreviation: 'AYSO',
+  clubId: 'club-north',
+  teamId: 'team-blue',
+  clubName: 'North United',
+  clubAbbreviation: 'NUSC',
   teamName: 'U10 Blue',
   teamAbbreviation: '10B',
   rosterName: '10B · Fall 2026',
@@ -1402,19 +1407,58 @@ const statsRosterB = {
     actions: [{ type: 'good-save', playerId: seasonPlayerCopy.id, playerName: 'Samuel' }],
   }],
 };
-const seasonStats = getPlayerSeasonStats(season, [statsRosterA, statsRosterB]);
+const statsRosterOtherClub = {
+  id: 'roster-other-club',
+  clubId: 'club-south',
+  teamId: 'team-south',
+  clubName: 'South United',
+  clubAbbreviation: 'SUSC',
+  teamName: 'U10 Red',
+  teamAbbreviation: '10R',
+  rosterName: '10R · Fall 2026',
+  players: [seasonPlayerCopy],
+  matches: [{
+    id: 'other-club-match',
+    date: '2026-10-18',
+    goals: [{ scorerPlayerId: seasonPlayerCopy.id, scorerName: 'Samuel' }],
+    actions: [],
+  }],
+};
+const statsRostersForSeason = [statsRosterA, statsRosterB, statsRosterOtherClub];
+const seasonStats = getPlayerSeasonStats(season, statsRostersForSeason);
 const samStats = seasonStats.find((player) => player.identityId === 'identity-sam');
 assert.ok(samStats);
-assert.equal(samStats.totals.goals, 3, 'date boundaries are inclusive and matching identity records aggregate across rosters');
-assert.equal(samStats.totals.shots, 4, 'season shots include goals and recorded shot actions');
-assert.equal(samStats.totals.shotsOnTarget, 3, 'goals count as shots on target');
+assert.equal(seasonStats.filter((player) => player.identityId === 'identity-sam').length, 1,
+  'linked roster records produce a single player total');
+assert.equal(samStats.totals.goals, 4, 'date boundaries are inclusive and matching identity records aggregate across rosters');
+assert.equal(samStats.totals.shots, 5, 'season shots include goals and recorded shot actions');
+assert.equal(samStats.totals.shotsOnTarget, 4, 'goals count as shots on target');
 assert.equal(samStats.totals.goodPassesReceived, 1);
 assert.equal(samStats.totals.tackles, 1);
 assert.equal(samStats.totals.saves, 1);
-assert.equal(samStats.rosters.length, 2);
+assert.equal(samStats.rosters.length, 3);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.goals, 2);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').stats.goals, 1);
-assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').rosterLabel, 'AYSO · 10B');
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-other-club').stats.goals, 1);
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').rosterLabel, 'NUSC · 10B');
+const teamBreakdown = getPlayerSeasonGroupStats(seasonStats, statsRostersForSeason, 'team');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(teamBreakdown.map(({ groupId, stats }) => [groupId, stats.goals]))),
+  [['team-girls', 2], ['team-blue', 1], ['team-south', 1]],
+  'team rows contain only matches recorded for that team',
+);
+const clubBreakdown = getPlayerSeasonGroupStats(seasonStats, statsRostersForSeason, 'club');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(clubBreakdown.map(({ groupId, stats }) => [groupId, stats.goals]))),
+  [['club-north', 3], ['club-south', 1]],
+  'club totals include only their teams and equal the sum of the team rows',
+);
+assert.equal(
+  teamBreakdown.filter((group) => ['team-girls', 'team-blue'].includes(group.groupId))
+    .reduce((sum, group) => sum + group.stats.goals, 0),
+  clubBreakdown.find((group) => group.groupId === 'club-north').stats.goals,
+  'the club total equals the sum of its teams for additive statistics',
+);
 const alexStats = seasonStats.find((player) => player.identityId === 'identity-assistant');
 assert.equal(alexStats.totals.assists, 1);
 assert.equal(alexStats.totals.goodPassesMade, 1);
@@ -1563,9 +1607,9 @@ assert.equal(minuteSeasonStats.find((player) => player.identityId === 'starter-a
   'season totals use the same intervals for a starter who returns to the field');
 assert.equal(minuteSeasonStats.find((player) => player.identityId === 'sub-c').totals.minutesPlayed, 50,
   'season totals include both intervals for a substitute who re-enters');
-const identityOptions = getSeasonPlayerIdentityOptions([statsRosterA, statsRosterB]);
+const identityOptions = getSeasonPlayerIdentityOptions(statsRostersForSeason);
 assert.equal(identityOptions.filter((option) => option.identityId === 'identity-sam').length, 1);
-assert.equal(identityOptions.find((option) => option.identityId === 'identity-sam').rosterLabels.length, 2);
+assert.equal(identityOptions.find((option) => option.identityId === 'identity-sam').rosterLabels.length, 3);
 const laterSeason = {
   id: 'spring-2027',
   name: 'Spring 2027',

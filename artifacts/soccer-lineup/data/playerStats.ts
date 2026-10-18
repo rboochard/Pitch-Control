@@ -19,6 +19,8 @@ export interface PlayerStatValues {
 
 export interface PlayerStatsRoster {
   id: string;
+  clubId?: string;
+  teamId?: string;
   clubName: string;
   clubAbbreviation: string;
   teamName: string;
@@ -40,6 +42,13 @@ export interface PlayerSeasonStats {
   jerseyNumber: string;
   rosters: PlayerSeasonRosterStats[];
   totals: PlayerStatValues;
+}
+
+export interface PlayerSeasonGroupStats {
+  groupId: string;
+  groupLabel: string;
+  rosterIds: string[];
+  stats: PlayerStatValues;
 }
 
 export interface PlayerIdentityOption {
@@ -282,6 +291,36 @@ export function getPlayerSeasonStats(
       };
     })
     .sort((first, second) => first.playerName.localeCompare(second.playerName));
+}
+
+/** Sum each roster's player lines once into its parent club or team. */
+export function getPlayerSeasonGroupStats(
+  players: PlayerSeasonStats[],
+  rosters: PlayerStatsRoster[],
+  groupBy: 'club' | 'team',
+): PlayerSeasonGroupStats[] {
+  const groups = new Map<string, PlayerSeasonGroupStats>();
+  for (const roster of rosters) {
+    const groupId = groupBy === 'club' ? roster.clubId : roster.teamId || roster.id;
+    if (!groupId) continue;
+    const groupLabel = groupBy === 'club'
+      ? roster.clubAbbreviation || roster.clubName
+      : roster.teamAbbreviation || roster.teamName;
+    let group = groups.get(groupId);
+    if (!group) {
+      group = { groupId, groupLabel, rosterIds: [], stats: emptyStats() };
+      groups.set(groupId, group);
+    }
+    group.rosterIds.push(roster.id);
+    for (const player of players) {
+      const rosterStats = player.rosters.find((item) => item.rosterId === roster.id)?.stats;
+      if (!rosterStats) continue;
+      for (const key of Object.keys(group.stats) as (keyof PlayerStatValues)[]) {
+        group.stats[key] += rosterStats[key];
+      }
+    }
+  }
+  return [...groups.values()];
 }
 
 export function getSeasonPlayerIdentityOptions(
