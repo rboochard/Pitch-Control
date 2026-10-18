@@ -15,3 +15,4 @@
 - [Match periods](match-periods.md) — each match selects halves or quarters; score display and manually confirmed period changes follow that format.
 - [Match lineup plans](match-lineup-plans.md) — planned changes require manual confirmation; match-only snapshots preserve substitution history without cluttering saved lineups.
 - [Expo web modal tests](expo-web-modal-tests.md) — React Native Web modal content may remain queryable when hidden; browser checks should verify visibility, not just element presence.
+- [Windows APK JDK selection](windows-apk-jdk.md) — use JDK 17 or 21 for native Android builds; JDK 25 can make Prefab/CMake tasks fail on a restricted-method warning.

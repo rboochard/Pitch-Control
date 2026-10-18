@@ -89,14 +89,14 @@ content_type = "text/html"
 id = "IjmohDNgRmZwQ30Y2Ij2o"
 uri = "file://docs/windows-pitch-control-apk-guide.html"
 type = "html"
-title = "Windows APK Guide (HTML)"
-description = "The standalone HTML reference version of the Windows setup and APK build guide."
+title = "Updated Windows APK Guide (HTML)"
+description = "Updated to include the JDK 25 Prefab/CMake failure and the recommended Java 17/21 builder behavior."
 logical_id = "1382c169-8f59-4d32-8418-c08592752383"
-content_hash = "sha256:c5e4ca84087a1d4275423c4974a969ccb96ae7bdc6ec7dee4802b6ffa2e2fa6a"
-size = 19582
-mtime_ms = 1792301271604
-storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/1382c169-8f59-4d32-8418-c08592752383/697a7c39-5426-4ef1-b9be-9f8f067d12bf"
-storage_version_token = "1792330414411187"
+content_hash = "sha256:80ab556ccfb4614ccc0ad70e52278baf8e513db14f18af1d8d303667e22ec3d1"
+size = 20460
+mtime_ms = 1792332164188
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/1382c169-8f59-4d32-8418-c08592752383/5e6253de-1ec7-4c8a-8a91-c5b9383dc2a8"
+storage_version_token = "1792332250495882"
 content_type = "text/html"
 
 [[outputs]]
@@ -117,14 +117,14 @@ content_type = "text/html"
 id = "uRoLZ5Hr59u_PpkrVpoDU"
 uri = "file://docs/windows-pitch-control-apk-guide.pdf"
 type = "pdf"
-title = "Windows APK Guide (PDF)"
-description = "Print-friendly PDF copy of the Windows setup and APK build guide."
+title = "Updated Windows APK Guide (PDF)"
+description = "Print-friendly guide updated with the confirmed JDK 25 native-build failure and Java 17/21 fix."
 logical_id = "93467421-3674-440d-8ca8-55d1b8cc6167"
-content_hash = "sha256:b356f45d7c758468e10fe1600d9d070b665b60f18992c9c2b2341e3c87179d49"
-size = 247181
-mtime_ms = 1792330393556
-storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/93467421-3674-440d-8ca8-55d1b8cc6167/bef57e24-550c-4780-bf45-360eff07a0d3"
-storage_version_token = "1792330414959834"
+content_hash = "sha256:d9c18b72552509be1cfbf450133c8d66d00c3e79a4689acdb94602f28f7da760"
+size = 255466
+mtime_ms = 1792332212437
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/93467421-3674-440d-8ca8-55d1b8cc6167/afccdf8d-57db-4602-aea3-8c3fc8a037ff"
+storage_version_token = "1792332251078378"
 content_type = "application/pdf"
 
 [[outputs]]

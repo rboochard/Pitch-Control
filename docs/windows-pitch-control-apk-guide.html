@@ -149,7 +149,7 @@ Set-Content "$projectRoot\artifacts\soccer-lineup\android\local.properties" `
   <p><code>local.properties</code> is machine-specific and ignored by Git. Do not copy another person’s SDK path into your project.</p>
 
   <h2>Step 5 — Set Java For The Terminal</h2>
-  <p>Android Studio’s Gradle JDK setting does not automatically set <code>JAVA_HOME</code> in a separate PowerShell window. Set it to the same installed JDK selected in Android Studio. Adjust the example path to your computer:</p>
+  <p>Android Studio’s Gradle JDK setting does not automatically set <code>JAVA_HOME</code> in a separate PowerShell window. Set it to the same installed JDK selected in Android Studio. Prefer JDK 21; JDK 17 also works for this project snapshot. Adjust the example path to your computer:</p>
   <pre><code>$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
 Test-Path "$env:JAVA_HOME\bin\java.exe"
@@ -157,6 +157,9 @@ java -version</code></pre>
   <p>The first command should return <code>True</code>. If you use the JDK downloaded under <code>%USERPROFILE%\.gradle\jdks</code>, use the complete JDK folder shown on your computer—not the example username or path.</p>
   <div class="callout">
     <strong>JDK 17 toolchain message:</strong> Gradle may use a JDK 17 toolchain for a task even while Android Studio runs Gradle with JDK 21. These are different settings. If Android Studio says no toolchain download repository is configured, install a JDK 17 locally through Android Studio and choose the compatible toolchain; do not treat that message as an APK failure unless Gradle ends with <code>BUILD FAILED</code>.
+  </div>
+  <div class="callout warning">
+    <strong>Avoid JDK 25 for this native build.</strong> A failed build can report <code>WARNING: A restricted method in java.lang.System has been called</code> as the cause of <code>react-native-worklets</code> and <code>react-native-screens</code> CMake/Prefab configuration failures. This matches a reported Android Gradle Prefab failure with JDK 25. Use JDK 21 (preferred) or JDK 17 for both Android Studio’s Gradle JDK and terminal <code>JAVA_HOME</code>. The builder now checks the version and looks for a cached JDK 21/17 before using Android Studio’s bundled runtime.
   </div>
 
   <h2>Step 6 — Build The Release APK</h2>
@@ -211,7 +214,8 @@ if ($LASTEXITCODE -eq 0) {
       <tr><td><code>JAVA_HOME is not set</code></td><td>Set <code>JAVA_HOME</code> in the same terminal and add its <code>bin</code> directory to <code>Path</code>.</td></tr>
       <tr><td><code>SDK location not found</code></td><td>Set <code>ANDROID_HOME</code>/<code>ANDROID_SDK_ROOT</code> and ensure <code>android/local.properties</code> points to the installed SDK.</td></tr>
       <tr><td>No <code>build</code> folder or APK yet</td><td>Build output is created only after <code>assembleRelease</code> succeeds. Check the final Gradle status and the log in <code>%TEMP%\pitch-control-build.txt</code>.</td></tr>
-      <tr><td><code>Deprecated Gradle features</code> or “restricted method in java.lang.System” warning</td><td>These are warnings by themselves. If the final line is <code>BUILD SUCCESSFUL</code>, the APK build succeeded. Diagnose the first real error only when Gradle ends with <code>BUILD FAILED</code>.</td></tr>
+      <tr><td><code>Deprecated Gradle features</code> warning</td><td>Nonfatal by itself. If the final line is <code>BUILD SUCCESSFUL</code>, the APK build succeeded.</td></tr>
+      <tr><td><code>restricted method in java.lang.System</code> reported under Worklets or Screens <code>configureCMakeRelWithDebInfo</code></td><td>Use JDK 21 or 17. With JDK 25, Android Gradle Prefab can treat this warning as a fatal configuration error. The final <code>BUILD FAILED</code> line confirms it is blocking the APK.</td></tr>
       <tr><td>Cannot save build log to the Desktop</td><td>Some Windows profiles do not have a regular Desktop folder. Use <code>$env:TEMP\pitch-control-build.txt</code>.</td></tr>
     </tbody>
   </table>

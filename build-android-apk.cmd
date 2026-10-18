@@ -82,11 +82,18 @@ if not exist "%ANDROID_HOME%\platform-tools\adb.exe" (
 )
 set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
 
+rem Prefer the previously used Gradle-managed JDK 21 or 17 over a newer Android Studio JBR.
+if not defined JAVA_HOME (
+  for /d %%J in ("%USERPROFILE%\.gradle\jdks\*21*") do if not defined JAVA_HOME if exist "%%~fJ\bin\javac.exe" set "JAVA_HOME=%%~fJ"
+)
+if not defined JAVA_HOME (
+  for /d %%J in ("%USERPROFILE%\.gradle\jdks\*17*") do if not defined JAVA_HOME if exist "%%~fJ\bin\javac.exe" set "JAVA_HOME=%%~fJ"
+)
 if not defined JAVA_HOME (
   if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" (
     set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
   ) else (
-    set /p "JAVA_HOME=Enter JAVA_HOME (the JDK folder, not its bin folder): "
+    set /p "JAVA_HOME=Enter JAVA_HOME (JDK 17 or 21 folder, not its bin folder): "
   )
 )
 if not exist "%JAVA_HOME%\bin\java.exe" (
@@ -100,6 +107,14 @@ if not exist "%JAVA_HOME%\bin\javac.exe" (
   goto :fail
 )
 set "PATH=%JAVA_HOME%\bin;%ANDROID_HOME%\platform-tools;%PATH%"
+for /f "tokens=3" %%V in ('java -version 2^>^&1 ^| findstr /I "version"') do set "JAVA_VERSION=%%~V"
+for /f "tokens=1 delims=." %%V in ("%JAVA_VERSION%") do set "JAVA_MAJOR=%%V"
+if not "%JAVA_MAJOR%"=="17" if not "%JAVA_MAJOR%"=="21" (
+  echo ERROR: Detected Java %JAVA_VERSION% under "%JAVA_HOME%".
+  echo The Android Prefab CMake tasks in this project fail under JDK 25 with a restricted-method error.
+  echo Use JDK 21, or JDK 17, and rerun this builder.
+  goto :fail
+)
 
 if not exist "%ANDROID_HOME%\platforms\%SDK_PLATFORM%\android.jar" (
   echo ERROR: Android SDK Platform %SDK_PLATFORM% is missing.
