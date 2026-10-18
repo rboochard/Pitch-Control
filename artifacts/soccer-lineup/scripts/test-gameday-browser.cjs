@@ -1,0 +1,379 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
+
+const appDir = path.resolve(__dirname, '..');
+const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-control-web-'));
+const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitch-control-chrome-'));
+const chromiumPath = process.env.CHROMIUM_PATH || '/repl/tools/bin/chromium';
+let server;
+let browser;
+let socket;
+let cdpId = 0;
+const pendingCommands = new Map();
+
+function player(id, nickname) {
+  return {
+    id,
+    identityId: id,
+    firstName: nickname,
+    lastName: '',
+    nickname,
+    jerseyNumber: '',
+    goalkeeper: false,
+    primaryPosition: null,
+    preferredPositions: [],
+    coachPositions: [],
+    ratings: {},
+  };
+}
+
+const testData = {
+  players: [
+    player('starter', 'Starter'),
+    player('bench', 'Bench'),
+    player('unavailable', 'Unavailable'),
+  ],
+  formationId: '4-3-3',
+  assignments: { st: 'starter', lw: 'unavailable' },
+  matches: [{
+    id: 'match-browser-test',
+    gameNumber: 1,
+    opponentName: 'Browser Test FC',
+    opponentAbbreviation: 'BTF',
+    date: '2026-10-17',
+    time: '',
+    location: '',
+    opponentFormationId: '4-3-3',
+    kitChoice: 'home',
+    periodFormat: 'halves',
+    opponentRoster: [],
+    goals: [],
+    actions: [],
+    absentPlayerIds: [],
+    lineupFormationId: '4-3-3',
+    starterAssignments: { st: 'starter', lw: 'unavailable' },
+    status: 'scheduled',
+    elapsedSeconds: 0,
+    clockStartedAt: null,
+    clockPauseReason: null,
+    startingLineup: [],
+    startingFormationId: null,
+    lineupPlans: [],
+    lineupChanges: [],
+    substitutions: [],
+    opponentEvents: [],
+  }],
+  activeMatchId: 'match-browser-test',
+  savedTeams: [],
+  activeTeamId: null,
+  darkMode: true,
+  appearanceVersion: 1,
+  kitPaletteVersion: 1,
+};
+
+function buildWebApp() {
+  const result = spawnSync('pnpm', [
+    'exec', 'expo', 'export', '--platform', 'web', '--output-dir', buildDir,
+  ], {
+    cwd: appDir,
+    env: { ...process.env, CI: '1' },
+    stdio: 'inherit',
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, 'Expo web export must succeed before running the browser test');
+}
+
+function startStaticServer() {
+  const mimeTypes = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+  };
+  server = http.createServer((request, response) => {
+    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const requested = path.resolve(buildDir, `.${pathname}`);
+    if (!requested.startsWith(`${buildDir}${path.sep}`) && requested !== buildDir) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
+    const file = fs.existsSync(requested) && fs.statSync(requested).isFile()
+      ? requested
+      : path.join(buildDir, 'index.html');
+    if (!fs.existsSync(file)) {
+      response.writeHead(404).end('Not Found');
+      return;
+    }
+    response.writeHead(200, {
+      'content-type': mimeTypes[path.extname(file)] || 'application/octet-stream',
+      'cache-control': 'no-store',
+    });
+    fs.createReadStream(file).pipe(response);
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
+    resolve(`http://127.0.0.1:${server.address().port}`);
+  }));
+}
+
+async function waitForDevToolsPort() {
+  const activePortFile = path.join(profileDir, 'DevToolsActivePort');
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(activePortFile)) {
+      const [port] = fs.readFileSync(activePortFile, 'utf8').trim().split('\n');
+      return Number(port);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('Chromium did not open its DevTools endpoint.');
+}
+
+function connectToPage(target) {
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  return new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+    socket.addEventListener('message', ({ data }) => {
+      const message = JSON.parse(data);
+      if (!message.id) return;
+      const pending = pendingCommands.get(message.id);
+      if (!pending) return;
+      pendingCommands.delete(message.id);
+      if (message.error) pending.reject(new Error(message.error.message));
+      else pending.resolve(message.result);
+    });
+  });
+}
+
+function cdp(method, params = {}) {
+  const id = ++cdpId;
+  socket.send(JSON.stringify({ id, method, params }));
+  return new Promise((resolve, reject) => pendingCommands.set(id, { resolve, reject }));
+}
+
+async function evaluate(expression) {
+  const result = await cdp('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+    userGesture: true,
+  });
+  if (result.exceptionDetails) {
+    throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  }
+  return result.result.value;
+}
+
+async function waitFor(description, expression, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastValue;
+  while (Date.now() < deadline) {
+    lastValue = await evaluate(expression);
+    if (lastValue) return lastValue;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`Timed out waiting for ${description}. Last result: ${JSON.stringify(lastValue)}`);
+}
+
+async function clickTestId(testId) {
+  const escaped = testId.replaceAll('"', '\\"');
+  const clicked = await evaluate(`(() => {
+    const matches = [...document.querySelectorAll('[data-testid="${escaped}"]')];
+    const target = matches.find((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+    });
+    if (!target) return false;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    target.click();
+    return true;
+  })()`);
+  assert.equal(clicked, true, `Expected visible test control "${testId}"`);
+}
+
+async function clickButtonText(text) {
+  const result = await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('[role="button"],button')];
+    const target = buttons
+      .find((element) => element.innerText.trim() === ${JSON.stringify(text)});
+    if (!target) return {
+      clicked: false,
+      buttons: buttons.map((element) => ({
+        tag: element.tagName,
+        role: element.getAttribute('role'),
+        text: element.innerText.trim().slice(0, 100),
+        testId: element.getAttribute('data-testid'),
+      })).filter((element) => element.text),
+    };
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    target.click();
+    return { clicked: true };
+  })()`);
+  assert.equal(result.clicked, true, `Expected a button labeled "${text}". Found: ${JSON.stringify(result.buttons)}`);
+}
+
+async function setInput(testId, value) {
+  const escaped = testId.replaceAll('"', '\\"');
+  const changed = await evaluate(`(() => {
+    const input = document.querySelector('[data-testid="${escaped}"]');
+    if (!input) return false;
+    input.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, ${JSON.stringify(value)});
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: ${JSON.stringify(value)} }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  assert.equal(changed, true, `Expected input "${testId}"`);
+}
+
+async function getPageText() {
+  return evaluate('document.body.innerText');
+}
+
+async function runBrowserTest(origin) {
+  const devToolsPort = await waitForDevToolsPort();
+  const deadline = Date.now() + 5000;
+  let targets = [];
+  while (Date.now() < deadline) {
+    targets = await fetch(`http://127.0.0.1:${devToolsPort}/json/list`).then((response) => response.json());
+    if (targets.some((target) => target.type === 'page')) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const page = targets.find((target) => target.type === 'page');
+  assert.ok(page, 'Chromium must provide a browser page target');
+  await connectToPage(page);
+  await cdp('Page.enable');
+  await cdp('Runtime.enable');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
+  });
+  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(testData))});`,
+  });
+  await cdp('Page.navigate', { url: `${origin}/gameday` });
+
+  await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
+  await waitFor('the match lineup control', `!!document.querySelector('[data-testid="gameday-lineup-toggle"]')`);
+
+  await clickButtonText('Unavailable');
+  await clickTestId('gameday-start-game');
+  await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
+
+  let pageText = await getPageText();
+  assert.match(pageText, /Starter · ST · \d+ min/, 'the visible on-field lineup includes the starter');
+  assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
+
+  await clickTestId('gameday-us-goal');
+  await waitFor('the goal player picker', `!!document.querySelector('[data-testid="goal-modal-close"]')`);
+  pageText = await getPageText();
+  assert.match(pageText, /Starter/, 'the event picker includes an available field player');
+  assert.match(pageText, /Bench/, 'the event picker includes an available substitute');
+  assert.doesNotMatch(pageText, /Unavailable/, 'unavailable players are excluded from the event picker');
+  await clickTestId('goal-modal-close');
+
+  await clickTestId('gameday-edit-clock');
+  await waitFor('the match clock editor', `!!document.querySelector('[data-testid="gameday-clock-minutes"]')`);
+  await setInput('gameday-clock-minutes', '30');
+  await setInput('gameday-clock-seconds', '00');
+  await clickTestId('gameday-clock-save');
+  await waitFor('the paused first-half clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
+  await clickTestId('gameday-next-period');
+  await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
+  assert.ok((await getPageText()).includes('Start second half'), 'the game-day screen offers the second-half restart at halftime');
+
+  await clickTestId('gameday-open-substitutions');
+  await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="sub-in-unavailable"]')`), false,
+    'unavailable players are excluded from the substitution bench');
+  await clickTestId('sub-out-starter');
+  await clickTestId('sub-in-bench');
+  await clickTestId('match-substitution-save');
+  await waitFor('the saved halftime substitution', `document.body.innerText.includes('Bench · 0 min')`);
+  pageText = await getPageText();
+  assert.match(pageText, /Starter · 30 min/, 'the outgoing starter has 30 first-half minutes');
+  assert.match(pageText, /Bench · 0 min/, 'the substitute has no minutes before play resumes');
+  assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player remains absent after substitution');
+
+  await clickTestId('gameday-next-period');
+  await waitFor('the running second half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
+  await clickTestId('gameday-edit-clock');
+  await waitFor('the second-half clock editor', `!!document.querySelector('[data-testid="gameday-clock-minutes"]')`);
+  await setInput('gameday-clock-minutes', '60');
+  await setInput('gameday-clock-seconds', '00');
+  await clickTestId('gameday-clock-save');
+  await waitFor('the stopped second-half clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
+  await clickTestId('gameday-next-period');
+  await waitFor('full time', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('FINAL')`);
+
+  pageText = await getPageText();
+  assert.match(pageText, /Starter · 30 min/, 'final displayed minutes include the starter’s first-half interval');
+  assert.match(pageText, /Bench · 30 min/, 'final displayed minutes include the substitute’s second-half interval');
+  assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player is absent from the final lineup');
+
+  const savedMatch = await evaluate(`(() => {
+    const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = saved.matches.find((item) => item.id === saved.activeMatchId);
+    return {
+      status: match?.status,
+      substitution: match?.substitutions[0] ?? null,
+      onField: match?.startingLineup.map((entry) => entry.playerId) ?? [],
+    };
+  })()`);
+  assert.equal(savedMatch.status, 'ended');
+  assert.equal(savedMatch.substitution?.playerOffId, 'starter');
+  assert.equal(savedMatch.substitution?.playerOnId, 'bench');
+  assert.equal(savedMatch.substitution?.minute, 30, 'the halftime substitution is recorded at the 30-minute clock value');
+  assert.equal(savedMatch.substitution?.elapsedSeconds, 1800);
+  assert.ok(!savedMatch.onField.includes('unavailable'));
+}
+
+async function cleanup() {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+  if (browser && browser.exitCode === null) {
+    browser.kill('SIGTERM');
+    await new Promise((resolve) => browser.once('exit', resolve));
+  }
+  if (server) await new Promise((resolve) => server.close(resolve));
+  fs.rmSync(buildDir, { recursive: true, force: true });
+  fs.rmSync(profileDir, { recursive: true, force: true });
+}
+
+async function main() {
+  try {
+    assert.ok(fs.existsSync(chromiumPath), `Chromium executable not found at ${chromiumPath}`);
+    buildWebApp();
+    const origin = await startStaticServer();
+    browser = spawn(chromiumPath, [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profileDir}`,
+      'about:blank',
+    ], { stdio: 'ignore' });
+    await runBrowserTest(origin);
+    console.log('PASS: browser Game Day flow starts, pauses at halftime, records a substitution, resumes, ends, and displays correct minutes without unavailable players.');
+  } finally {
+    await cleanup();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
