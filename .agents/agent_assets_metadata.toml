@@ -42,3 +42,17 @@ mtime_ms = 1792284156368
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/f9e7d270-dc63-475f-9f35-c51487d21fc4/f510bce6-ddcd-4336-9ee7-06ca10adfd66"
 storage_version_token = "1792284192313160"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "xQEloVRKeoZTw71MUaS7J"
+uri = "file://artifacts/soccer-lineup/test-data/download-demo-season.html"
+type = "html"
+title = "Download the demo season JSON"
+description = "Open this page and tap Download JSON. It saves pitch-control-demo-season.json to your device so it can be imported into Pitch Control."
+logical_id = "a150e67c-3839-4fcb-96ae-bbd6f14866d6"
+content_hash = "sha256:35a5c506f75cb2074090d6ea48ed9a97dc5a6f90f384329cf13a71eb65ed0509"
+size = 88771
+mtime_ms = 1792284609238
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/a150e67c-3839-4fcb-96ae-bbd6f14866d6/63e8f0c1-4368-4de8-8ffa-7adf137e1c40"
+storage_version_token = "1792284625118932"
+content_type = "text/html"

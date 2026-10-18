@@ -47,12 +47,8 @@
           "yearsExperience": 1,
           "goalkeeper": true,
           "primaryPosition": "GK",
-          "preferredPositions": [
-            "GK"
-          ],
-          "coachPositions": [
-            "GK"
-          ],
+          "preferredPositions": ["GK"],
+          "coachPositions": ["GK"],
           "ratings": {
             "pace": 48,
             "acceleration": 53,
@@ -107,12 +103,8 @@
           "yearsExperience": 2,
           "goalkeeper": false,
           "primaryPosition": "LB",
-          "preferredPositions": [
-            "LB"
-          ],
-          "coachPositions": [
-            "LB"
-          ],
+          "preferredPositions": ["LB"],
+          "coachPositions": ["LB"],
           "ratings": {
             "pace": 55,
             "acceleration": 60,
@@ -161,13 +153,8 @@
           "yearsExperience": 3,
           "goalkeeper": false,
           "primaryPosition": "CB",
-          "preferredPositions": [
-            "CB",
-            "LB"
-          ],
-          "coachPositions": [
-            "CB"
-          ],
+          "preferredPositions": ["CB", "LB"],
+          "coachPositions": ["CB"],
           "ratings": {
             "pace": 62,
             "acceleration": 67,
@@ -216,13 +203,8 @@
           "yearsExperience": 4,
           "goalkeeper": false,
           "primaryPosition": "CB",
-          "preferredPositions": [
-            "CB",
-            "LB"
-          ],
-          "coachPositions": [
-            "CB"
-          ],
+          "preferredPositions": ["CB", "LB"],
+          "coachPositions": ["CB"],
           "ratings": {
             "pace": 69,
             "acceleration": 74,
@@ -271,12 +253,8 @@
           "yearsExperience": 5,
           "goalkeeper": false,
           "primaryPosition": "RB",
-          "preferredPositions": [
-            "RB"
-          ],
-          "coachPositions": [
-            "RB"
-          ],
+          "preferredPositions": ["RB"],
+          "coachPositions": ["RB"],
           "ratings": {
             "pace": 76,
             "acceleration": 81,
@@ -325,13 +303,8 @@
           "yearsExperience": 1,
           "goalkeeper": false,
           "primaryPosition": "CM",
-          "preferredPositions": [
-            "CM",
-            "CDM"
-          ],
-          "coachPositions": [
-            "CM"
-          ],
+          "preferredPositions": ["CM", "CDM"],
+          "coachPositions": ["CM"],
           "ratings": {
             "pace": 83,
             "acceleration": 88,
@@ -380,13 +353,8 @@
           "yearsExperience": 2,
           "goalkeeper": false,
           "primaryPosition": "CM",
-          "preferredPositions": [
-            "CM",
-            "CDM"
-          ],
-          "coachPositions": [
-            "CM"
-          ],
+          "preferredPositions": ["CM", "CDM"],
+          "coachPositions": ["CM"],
           "ratings": {
             "pace": 90,
             "acceleration": 48,
@@ -435,13 +403,8 @@
           "yearsExperience": 3,
           "goalkeeper": false,
           "primaryPosition": "CM",
-          "preferredPositions": [
-            "CM",
-            "CDM"
-          ],
-          "coachPositions": [
-            "CM"
-          ],
+          "preferredPositions": ["CM", "CDM"],
+          "coachPositions": ["CM"],
           "ratings": {
             "pace": 50,
             "acceleration": 55,
@@ -490,12 +453,8 @@
           "yearsExperience": 4,
           "goalkeeper": false,
           "primaryPosition": "LW",
-          "preferredPositions": [
-            "LW"
-          ],
-          "coachPositions": [
-            "LW"
-          ],
+          "preferredPositions": ["LW"],
+          "coachPositions": ["LW"],
           "ratings": {
             "pace": 57,
             "acceleration": 62,
@@ -544,13 +503,8 @@
           "yearsExperience": 5,
           "goalkeeper": false,
           "primaryPosition": "ST",
-          "preferredPositions": [
-            "ST",
-            "CF"
-          ],
-          "coachPositions": [
-            "ST"
-          ],
+          "preferredPositions": ["ST", "CF"],
+          "coachPositions": ["ST"],
           "ratings": {
             "pace": 64,
             "acceleration": 69,
@@ -599,12 +553,8 @@
           "yearsExperience": 1,
           "goalkeeper": false,
           "primaryPosition": "RW",
-          "preferredPositions": [
-            "RW"
-          ],
-          "coachPositions": [
-            "RW"
-          ],
+          "preferredPositions": ["RW"],
+          "coachPositions": ["RW"],
           "ratings": {
             "pace": 71,
             "acceleration": 76,
@@ -653,13 +603,8 @@
           "yearsExperience": 2,
           "goalkeeper": false,
           "primaryPosition": "CM",
-          "preferredPositions": [
-            "CM",
-            "CDM"
-          ],
-          "coachPositions": [
-            "CM"
-          ],
+          "preferredPositions": ["CM", "CDM"],
+          "coachPositions": ["CM"],
           "ratings": {
             "pace": 78,
             "acceleration": 83,
@@ -708,12 +653,8 @@
           "yearsExperience": 3,
           "goalkeeper": false,
           "primaryPosition": "LW",
-          "preferredPositions": [
-            "LW"
-          ],
-          "coachPositions": [
-            "LW"
-          ],
+          "preferredPositions": ["LW"],
+          "coachPositions": ["LW"],
           "ratings": {
             "pace": 85,
             "acceleration": 90,
@@ -762,13 +703,8 @@
           "yearsExperience": 4,
           "goalkeeper": false,
           "primaryPosition": "CB",
-          "preferredPositions": [
-            "CB",
-            "LB"
-          ],
-          "coachPositions": [
-            "CB"
-          ],
+          "preferredPositions": ["CB", "LB"],
+          "coachPositions": ["CB"],
           "ratings": {
             "pace": 92,
             "acceleration": 50,
@@ -1728,11 +1664,7 @@
           "opponentFormationId": "4-2-3-1",
           "kitChoice": "home",
           "periodFormat": "halves",
-          "opponentRoster": [
-            "Opponent #9",
-            "Opponent #10",
-            "Opponent Keeper"
-          ],
+          "opponentRoster": ["Opponent #9", "Opponent #10", "Opponent Keeper"],
           "goals": [],
           "actions": [],
           "absentPlayerIds": [],
@@ -1772,11 +1704,7 @@
           "opponentFormationId": "4-4-2",
           "kitChoice": "home",
           "periodFormat": "halves",
-          "opponentRoster": [
-            "Opponent #9",
-            "Opponent #10",
-            "Opponent Keeper"
-          ],
+          "opponentRoster": ["Opponent #9", "Opponent #10", "Opponent Keeper"],
           "goals": [],
           "actions": [
             {
@@ -2017,11 +1945,7 @@
           "opponentFormationId": "4-2-3-1",
           "kitChoice": "home",
           "periodFormat": "halves",
-          "opponentRoster": [
-            "Opponent #9",
-            "Opponent #10",
-            "Opponent Keeper"
-          ],
+          "opponentRoster": ["Opponent #9", "Opponent #10", "Opponent Keeper"],
           "goals": [
             {
               "id": "pc-demo-goal-02a",
@@ -2125,9 +2049,7 @@
               "card": null,
               "cardRecipientType": null,
               "saveType": "catch",
-              "saveStances": [
-                "jumping"
-              ],
+              "saveStances": ["jumping"],
               "tackleType": null,
               "fouledPlayerName": null,
               "restartType": null,
@@ -2301,11 +2223,7 @@
           "opponentFormationId": "4-4-2",
           "kitChoice": "home",
           "periodFormat": "halves",
-          "opponentRoster": [
-            "Opponent #9",
-            "Opponent #10",
-            "Opponent Keeper"
-          ],
+          "opponentRoster": ["Opponent #9", "Opponent #10", "Opponent Keeper"],
           "goals": [
             {
               "id": "pc-demo-goal-01a",
@@ -2481,9 +2399,7 @@
               "card": null,
               "cardRecipientType": null,
               "saveType": null,
-              "saveStances": [
-                "diving"
-              ],
+              "saveStances": ["diving"],
               "tackleType": null,
               "fouledPlayerName": null,
               "restartType": null,
