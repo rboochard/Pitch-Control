@@ -89,26 +89,54 @@ content_type = "text/html"
 id = "IjmohDNgRmZwQ30Y2Ij2o"
 uri = "file://docs/windows-pitch-control-apk-guide.html"
 type = "html"
-title = "Windows Android APK Build Guide"
-description = "Step-by-step Windows setup and APK export instructions, including the previous pnpm, shell, Java, SDK, and Worklets path issues."
+title = "Windows APK Guide (HTML)"
+description = "The standalone HTML reference version of the Windows setup and APK build guide."
 logical_id = "1382c169-8f59-4d32-8418-c08592752383"
 content_hash = "sha256:c5e4ca84087a1d4275423c4974a969ccb96ae7bdc6ec7dee4802b6ffa2e2fa6a"
 size = 19582
 mtime_ms = 1792301271604
-storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/1382c169-8f59-4d32-8418-c08592752383/db660117-cfbe-456f-ae54-fd6341ee3c8b"
-storage_version_token = "1792301342451956"
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/1382c169-8f59-4d32-8418-c08592752383/697a7c39-5426-4ef1-b9be-9f8f067d12bf"
+storage_version_token = "1792330414411187"
 content_type = "text/html"
 
 [[outputs]]
 id = "dyeAY3Tzdg_bwqksc2MUA"
 uri = "file://docs/pitch-control-wear-os-companion-guide.html"
 type = "html"
-title = "Pitch Control Wear OS Companion Guide"
-description = "Separate Android watch guide for the recommended native Wear OS app, offline event queue, phone bridge, setup, and testing."
+title = "Wear OS Companion Guide (HTML)"
+description = "The standalone HTML reference version of the Wear OS companion setup guide."
 logical_id = "84ef28a9-ad7f-4985-9cb2-8aca3638e473"
 content_hash = "sha256:e0bb8713e509e5df4d1999b4c5b720482316f9a39537659d6ed04c64248a4418"
 size = 14754
 mtime_ms = 1792301297808
-storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/84ef28a9-ad7f-4985-9cb2-8aca3638e473/ec7ba496-7343-4645-85d7-5332441a5d77"
-storage_version_token = "1792301343050942"
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/84ef28a9-ad7f-4985-9cb2-8aca3638e473/df6db089-8810-4e5f-83f1-d433ec1bdc4d"
+storage_version_token = "1792330415522357"
 content_type = "text/html"
+
+[[outputs]]
+id = "uRoLZ5Hr59u_PpkrVpoDU"
+uri = "file://docs/windows-pitch-control-apk-guide.pdf"
+type = "pdf"
+title = "Windows APK Guide (PDF)"
+description = "Print-friendly PDF copy of the Windows setup and APK build guide."
+logical_id = "93467421-3674-440d-8ca8-55d1b8cc6167"
+content_hash = "sha256:b356f45d7c758468e10fe1600d9d070b665b60f18992c9c2b2341e3c87179d49"
+size = 247181
+mtime_ms = 1792330393556
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/93467421-3674-440d-8ca8-55d1b8cc6167/bef57e24-550c-4780-bf45-360eff07a0d3"
+storage_version_token = "1792330414959834"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "qPzo6E0ujAks5Cs9Q0Qyb"
+uri = "file://docs/pitch-control-wear-os-companion-guide.pdf"
+type = "pdf"
+title = "Wear OS Companion Guide (PDF)"
+description = "Print-friendly PDF copy of the Wear OS companion setup guide."
+logical_id = "c1445ef1-7dd4-44d3-8fa1-f9d42a889711"
+content_hash = "sha256:9ad82ad48348cb9a2fe2b7ed3760babaefe83841f88f3f084900bc034d8f52d0"
+size = 166751
+mtime_ms = 1792330396908
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/c1445ef1-7dd4-44d3-8fa1-f9d42a889711/169f3cf1-3101-4472-ae4f-6202195ff366"
+storage_version_token = "1792330416065922"
+content_type = "application/pdf"
