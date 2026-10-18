@@ -1,5 +1,5 @@
 export const MIN_FIELD_KIT_COUNT = 1;
-export const MAX_FIELD_KIT_COUNT = 10;
+export const MAX_FIELD_KIT_COUNT = 8;
 export const DEFAULT_FIELD_KIT_COUNT = 3;
 
 export type KitChoice = 'home' | 'away' | 'alternate' | `numbered-${number}`;

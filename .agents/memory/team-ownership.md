@@ -51,7 +51,7 @@ Use H for Home, A for Away, GK for the separate goalkeeper color, and 3 onward f
 
 **Why:** The user clarified that H, A, GK, and numbered entries label team kit colors rather than player jersey numbers, and chose not to count GK toward the field-kit limit.
 
-**How to apply:** Default to three field kits (H, A, 3), allow 2–10, and use the selected match kit for field players while applying the separate GK color automatically to goalkeepers. Preserve these settings and numbered match-kit selections in local persistence and full backups.
+**How to apply:** Default to three field kits (H, A, 3), allow 1–8, and use the selected match kit for field players while applying the separate GK color automatically to goalkeepers. Preserve these settings and numbered match-kit selections in local persistence and full backups.
 
 Tactical position and formation scoring profiles, including the selected youth age range, belong to each team.
 

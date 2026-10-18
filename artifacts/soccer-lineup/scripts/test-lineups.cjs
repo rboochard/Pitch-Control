@@ -628,7 +628,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(getKitForChoice(expandedKit, 'numbere
 assert.equal(normalizeKitChoice('numbered-5'), 'numbered-5');
 assert.equal(normalizeKitChoice('numbered-11'), 'home', 'kit choices stay within the supported range');
 assert.equal(normalizeKit({ ...expandedKit, fieldKitCount: 1 }).fieldKitCount, 1, 'a team may use one field kit plus the separate goalkeeper kit');
-assert.equal(normalizeKit({ ...expandedKit, fieldKitCount: 99 }).fieldKitCount, 10, 'team kit count has a safe upper bound');
+assert.equal(normalizeKit({ ...expandedKit, fieldKitCount: 99 }).fieldKitCount, 8, 'team kit count has an eight-kit upper bound, excluding the separate goalkeeper kit');
 assert.deepEqual(JSON.parse(JSON.stringify(getFieldKitOptions(normalizeKit({ ...expandedKit, fieldKitCount: 1 })).map(({ label }) => label))), ['Home (H)'], 'a one-kit team has only the Home field kit');
 ratingScale.stops.forEach((stop, index) => assert.equal(getRatingColor(stop), ratingScale.colors[index]));
 assert.equal(ratingScale.badgeText, '#000000');
