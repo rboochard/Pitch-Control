@@ -40,9 +40,9 @@ function stableJson(value: unknown): string {
 }
 
 const SETTINGS_CATEGORIES = [
-  { id: 'display', label: 'Display', icon: 'eye' },
+  { id: 'general', label: 'General', icon: 'settings' },
   { id: 'match', label: 'Match', icon: 'calendar' },
-  { id: 'advanced', label: 'Advanced', icon: 'sliders' },
+  { id: 'team', label: 'Team', icon: 'users' },
 ] as const;
 type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number]['id'];
 
@@ -111,9 +111,7 @@ export default function SettingsScreen() {
   const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
-  const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>(
-    shouldExpandData ? 'advanced' : 'display',
-  );
+  const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>('general');
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
     matchDisplay: false,
@@ -140,7 +138,7 @@ export default function SettingsScreen() {
   useEffect(() => {
     if (shouldExpandData) {
       dataSectionScrollStarted.current = false;
-      setActiveSettingsCategory('advanced');
+      setActiveSettingsCategory('general');
       setExpandedSections((current) => current.data ? current : { ...current, data: true });
       requestAnimationFrame(() => {
         const offset = dataSectionY.current;
@@ -281,7 +279,7 @@ export default function SettingsScreen() {
         leftAction={<SettingsBackButton returnTo={returnTo} />}
         rightAction={<InfoButton label="About settings" onPress={() => showHelp(
           'Settings',
-          'Choose a category, then expand a section to edit its settings.',
+          'Choose General, Match, or Team, then expand a section to edit its settings.',
         )} testID="settings-help" />}
       />
 
@@ -326,7 +324,8 @@ export default function SettingsScreen() {
         })}
       </View>
 
-      {activeSettingsCategory === 'display' ? (
+      {activeSettingsCategory === 'general' ? (
+      <>
       <SettingsSection
         title="Appearance"
         summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel} · ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}`}
@@ -457,6 +456,29 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </SettingsSection>
+      <View
+        onLayout={(event) => {
+          const offset = event.nativeEvent.layout.y;
+          dataSectionY.current = offset;
+          if (shouldExpandData && !dataSectionScrollStarted.current) {
+            dataSectionScrollStarted.current = true;
+            requestAnimationFrame(() => {
+              settingsScrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
+            });
+          }
+        }}
+      >
+        <SettingsSection
+          title="Data & backups"
+          summary="Rosters · matches · stats · seasons"
+          expanded={expandedSections.data}
+          onToggle={() => toggleSection('data')}
+          testID="data-transfer-settings"
+        >
+          <DataTransferScreen embedded />
+        </SettingsSection>
+      </View>
+      </>
       ) : null}
 
       {activeSettingsCategory === 'match' ? (
@@ -498,7 +520,11 @@ export default function SettingsScreen() {
           testID="event-player-view"
         />
       </SettingsSection>
+      </>
+      ) : null}
 
+      {activeSettingsCategory === 'team' ? (
+      <>
       <SettingsSection
         title="Lineup"
         summary={`Keeper at ${keeperAtTop ? 'top' : 'bottom'}`}
@@ -549,33 +575,6 @@ export default function SettingsScreen() {
           'Choose a club and one or more age levels, then set the restart awarded for each foul or infraction. Defaults can differ between clubs and age groups.',
         )} />
       </SettingsSection>
-      </>
-      ) : null}
-
-      {activeSettingsCategory === 'advanced' ? (
-      <>
-      <View
-        onLayout={(event) => {
-          const offset = event.nativeEvent.layout.y;
-          dataSectionY.current = offset;
-          if (shouldExpandData && !dataSectionScrollStarted.current) {
-            dataSectionScrollStarted.current = true;
-            requestAnimationFrame(() => {
-              settingsScrollRef.current?.scrollTo({ y: Math.max(0, offset - 12), animated: true });
-            });
-          }
-        }}
-      >
-        <SettingsSection
-          title="Data & backups"
-          summary="Rosters · matches · stats · seasons"
-          expanded={expandedSections.data}
-          onToggle={() => toggleSection('data')}
-          testID="data-transfer-settings"
-        >
-          <DataTransferScreen embedded />
-        </SettingsSection>
-      </View>
 
       <SettingsSection
         title="Position & formation weights"

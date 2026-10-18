@@ -6,7 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions } from '@/data/recommendations';
 import type { Player } from '@/data/squad';
 import { TacticalControls } from '@/components/TacticalControls';
@@ -37,6 +37,7 @@ export default function SuggestionsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { view, from } = useLocalSearchParams<{ view?: string; from?: string }>();
+  const buttonSpacing = useSquadButtonSpacing();
   const { players, activeTeamId, ready, formation, tactics, phases, modelProfile, savedTeams, teams } = useSquad();
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
@@ -111,6 +112,7 @@ export default function SuggestionsScreen() {
               onPress={() => setActiveSection((current) => current === section.id ? null : section.id)}
               style={[
                 styles.controlButton,
+                buttonSpacing === 'compact' && styles.compactControlButton,
                 {
                   backgroundColor: selected ? colors.primarySoft : colors.card,
                   borderColor: selected ? colors.primary : colors.border,
@@ -218,7 +220,8 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', gap: 10, marginTop: 12, padding: 14, borderWidth: 1, borderRadius: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   controlToolbar: { flexDirection: 'row', gap: 7, marginTop: 14, marginBottom: 12 },
-  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 5, borderWidth: 1, borderRadius: 11 },
+  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
+  compactControlButton: { paddingLeft: 14 },
   controlButtonText: { flexShrink: 1, fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginTop: 20, marginBottom: 7 },

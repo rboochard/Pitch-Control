@@ -458,15 +458,23 @@ async function runBrowserTest(origin) {
   await clickTestId('open-settings');
   await waitFor('the Settings category buttons', `!!document.querySelector('[data-testid="settings-categories"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`),
-    'Settings opens in the Display category');
+    'Settings opens in General');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
+    'General includes data and backup controls');
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,
     'switching categories hides the previous settings group');
-  await clickTestId('settings-category-advanced');
-  await waitFor('the Advanced settings group', `!!document.querySelector('[data-testid="tactical-weight-settings"]')`);
-  assert.ok(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
-    'Advanced includes data and backup controls');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="lineup-settings"]')`), false,
+    'Lineup settings are not grouped under Match');
+  await clickTestId('settings-category-team');
+  await waitFor('the Team settings group', `!!document.querySelector('[data-testid="lineup-settings"]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="restart-rule-settings"]')`),
+    'Team includes age-level restart rules');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="tactical-weight-settings"]')`),
+    'Team includes position and formation weights');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
+    'data and backups are not grouped under Team');
 }
 
 async function cleanup() {
