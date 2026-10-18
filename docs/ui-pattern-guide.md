@@ -29,6 +29,7 @@ You can also ask to compare two patterns:
 | **PC-09** | Stat List Row | Stat name aligned left and value aligned right, inside a collapsible category when grouping is useful. | Stats → Totals; list IDs are supplied by the report, with `-group-*` and `-group-toggle-*` suffixes |
 | **PC-10** | Bottom Navigation | Persistent primary destinations with consistent icon, label, selected color, and safe-area spacing. | Expo Router tab layout |
 | **PC-11** | Subsection Header | Bold Inter heading on a subtle theme-colored surface; may include a chevron when it expands a group. Current 18px size is under review; wait for the shared type scale to be agreed before expanding this size across the app. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
+| **PC-12** | Typography Review | Compare each labeled element at Small / Standard / Large before changing app-wide text styles. Matching numeric Type IDs share size, weight, and font family; export the reviewed CSV for implementation. | `docs/stats-typography-lab.html` |
 
 ## Shared Rules
 
@@ -36,6 +37,7 @@ You can also ask to compare two patterns:
 - Use `submenuChoicePalette()` for selected and unselected choices.
 - Use `TEXT_SIZE` and `TEXT_WEIGHT` for type; use the existing app text components.
 - Use the reusable `SubsectionHeader` for PC-11 rather than styling section titles separately.
+- Use the Stats Typography Lab for PC-12; do not infer a final type scale from the current styles.
 - Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
 - Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
 - Use **PC-11** for named content groups; reserve compact disclosure-row typography for settings controls.

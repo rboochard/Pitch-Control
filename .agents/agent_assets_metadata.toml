@@ -70,3 +70,17 @@ mtime_ms = 1792288982268
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/d07c2fca-c2da-4097-98d1-eb09532f4f6b/4b8cb830-7b36-46bf-b17c-71aa2b81d7dc"
 storage_version_token = "1792289006583682"
 content_type = "text/csv"
+
+[[outputs]]
+id = "R_jsY6LOgi0YKsrXpxxA1"
+uri = "file://docs/stats-typography-lab.html"
+type = "html"
+title = "Stats Typography Lab"
+description = "Interactive visual inventory of 40 Stats text elements. Compare Small, Standard, and Large side by side, assign shared Type IDs, edit each group's font settings, and export the selections as CSV."
+logical_id = "9f99a586-1ddc-4f17-bc65-972c5e7f522a"
+content_hash = "sha256:5048c46074afdfabdf71d0995e317e0200eeed67665f9feab5fd759cf0ca0034"
+size = 27194
+mtime_ms = 1792290647164
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/9f99a586-1ddc-4f17-bc65-972c5e7f522a/94e475af-da55-46ba-b729-3b2dbade45f9"
+storage_version_token = "1792290722625787"
+content_type = "text/html"
