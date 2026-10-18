@@ -5,7 +5,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import type { NativePickerMode } from '@/components/DateTimePicker';
-import { titleCaseHeader } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 export function DateTimePickerButton({
   value,
@@ -76,6 +76,6 @@ const styles = StyleSheet.create({
   sheet: { borderTopWidth: 1, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   action: { minWidth: 56, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  actionText: { fontSize: 14, fontWeight: '700' },
-  title: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700' },
+  actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  title: { flex: 1, textAlign: 'center', fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
 });

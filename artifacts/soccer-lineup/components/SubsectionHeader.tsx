@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: 'Inter_700Bold',
-    fontSize: TEXT_SIZE.subsection,
+    fontSize: TEXT_SIZE.section,
     fontWeight: TEXT_WEIGHT.bold,
     letterSpacing: 0.1,
   },

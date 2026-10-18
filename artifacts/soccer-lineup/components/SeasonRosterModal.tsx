@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.1 },
-  title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
+  title: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   content: { gap: 12, paddingTop: 12, paddingBottom: 20 },
   intro: { fontSize: TEXT_SIZE.small, lineHeight: 18 },

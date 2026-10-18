@@ -4,8 +4,9 @@ export const TEXT_SIZE = {
   small: 12,
   button: 13,
   body: 14,
-  section: 16,
-  subsection: 18,
+  subsection: 16,
+  section: 18,
+  dialog: 20,
   page: 26,
 } as const;
 

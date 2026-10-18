@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22, marginTop: 8 },
   card: { padding: 12, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
+  title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 3 },
   details: { gap: 12, marginTop: 12 },
   group: { borderTopWidth: 1, paddingTop: 12, gap: 9 },

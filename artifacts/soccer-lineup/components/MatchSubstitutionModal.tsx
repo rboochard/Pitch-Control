@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
-  title: { fontSize: 22, fontWeight: TEXT_WEIGHT.bold },
+  title: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   saveButton: { minHeight: 38, minWidth: 60, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   saveButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

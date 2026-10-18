@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { CATEGORY_LABELS, FORMATIONS, RATING_ATTRIBUTES, type AttributeKey, type Player, type PositionCode, type RatingCategory } from '@/data/squad';
 import { getPositionFit, positionLabel } from '@/data/recommendations';
 import { getDynamicWeights, type TacticalContext } from '@/data/tactics';
-import { titleCaseHeader } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 export function SuitabilityDetails({ player, code, context, onClose }: {
   player: Player; code: PositionCode; context: TacticalContext; onClose: () => void;
@@ -67,7 +67,7 @@ export function SuitabilityDetails({ player, code, context, onClose }: {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 18, borderBottomWidth: 1 },
-  title: { fontSize: 19, fontWeight: '800' },
+  title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: 13, lineHeight: 20, marginTop: 5 },
   score: { fontSize: 29, fontWeight: '800', marginVertical: 10 },
   heading: { fontSize: 16, fontWeight: '800', marginTop: 22, marginBottom: 5 },

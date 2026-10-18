@@ -38,7 +38,7 @@ const colors = {
 
     // Muted / subdued elements (dividers, timestamps, placeholders)
     muted: '#e9ece5',
-    mutedForeground: '#718074',
+    mutedForeground: '#616d63',
 
     // Accent highlights (badges, selected items, focus rings)
     accent: '#d9ef80',
@@ -118,7 +118,7 @@ const themeOverrides: Record<ColorThemeId, {
       secondaryForeground: '#29425e',
       primarySoft: '#cbdcf0',
       muted: '#e8edf3',
-      mutedForeground: '#67788d',
+      mutedForeground: '#5c6b7e',
       accent: '#d9e5f4',
       accentForeground: '#1e3550',
       border: '#d9e2ed',
@@ -158,7 +158,7 @@ const themeOverrides: Record<ColorThemeId, {
       secondaryForeground: '#433329',
       primarySoft: '#efdbc9',
       muted: '#ecebea',
-      mutedForeground: '#766e68',
+      mutedForeground: '#6e6761',
       accent: '#e6b775',
       accentForeground: '#382717',
       border: '#dcd9d4',
@@ -198,7 +198,7 @@ const themeOverrides: Record<ColorThemeId, {
       secondaryForeground: '#343a40',
       primarySoft: '#d1d7db',
       muted: '#e8eaec',
-      mutedForeground: '#686f75',
+      mutedForeground: '#60666c',
       accent: '#d9dfe3',
       accentForeground: '#293238',
       border: '#d3d7da',

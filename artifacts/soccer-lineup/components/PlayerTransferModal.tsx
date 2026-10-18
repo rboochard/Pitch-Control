@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { type Player } from '@/data/squad';
 import { formatSeasonRosterPath } from '@/data/organizations';
 
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 20, fontWeight: '800' },
+  title: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: 12, lineHeight: 18 },
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   team: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 },

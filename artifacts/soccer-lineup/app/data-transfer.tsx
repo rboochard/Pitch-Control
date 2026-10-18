@@ -755,11 +755,11 @@ const styles = StyleSheet.create({
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actionButton: { minHeight: 40, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, borderWidth: 1, borderRadius: 10 },
-  buttonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  buttonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderWidth: 1, borderRadius: 12 },
   noticeText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 19, fontWeight: TEXT_WEIGHT.semibold },
   modalScrim: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center' },
   importDialog: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 18, padding: 16, gap: 11 },
-  dialogTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  dialogTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   cancelButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
 });

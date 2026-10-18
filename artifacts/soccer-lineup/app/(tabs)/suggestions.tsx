@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 5, borderWidth: 1, borderRadius: 11 },
   controlButtonText: { flexShrink: 1, fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
-  heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy, marginTop: 20, marginBottom: 7 },
+  heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginTop: 20, marginBottom: 7 },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 12, gap: 7 },
   cardTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },

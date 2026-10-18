@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { titleCaseHeader } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 export function EditorSectionHeader({ title, summary, expanded, onPress, testID }: {
   title: string; summary: string; expanded: boolean; onPress: () => void; testID: string;
@@ -23,6 +23,6 @@ export function EditorSectionHeader({ title, summary, expanded, onPress, testID 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 },
   copy: { flex: 1, gap: 3 },
-  title: { fontSize: 17, fontWeight: '800' },
-  summary: { fontSize: 12, lineHeight: 17 },
+  title: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
+  summary: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
 });

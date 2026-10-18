@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.1 },
-  sheetTitle: { fontSize: 21, fontWeight: TEXT_WEIGHT.bold },
+  sheetTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   sheetHint: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 5, marginBottom: 11 },
   rosterList: { flexGrow: 0, maxHeight: 390 },
@@ -228,5 +228,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
   },
-  manageText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  manageText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
 });

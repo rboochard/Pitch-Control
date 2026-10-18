@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   card: { borderRadius: 19, borderWidth: 1, padding: 17 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 0.2 },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
   nameField: { flex: 1 },
   numberField: { flex: 0.56 },

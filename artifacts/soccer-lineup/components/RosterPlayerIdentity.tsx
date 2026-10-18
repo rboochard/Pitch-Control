@@ -5,6 +5,7 @@ import { PlayerBadges } from '@/components/PlayerBadges';
 import { rosterIdentityLayout, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
 import type { Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
 import { useSquadInterfaceScale } from '@/store/SquadContext';
 
@@ -63,7 +64,7 @@ const styles = StyleSheet.create({
   box: { minWidth: 48, minHeight: 32, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   boxText: { fontSize: 24, fontWeight: '800' },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: 19, fontWeight: '800' },
+  name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   details: { flexGrow: 0, flexShrink: 1, maxWidth: '70%', alignSelf: 'stretch' },
   detailsContent: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5 },
   number: { fontSize: 14, fontWeight: '800' },

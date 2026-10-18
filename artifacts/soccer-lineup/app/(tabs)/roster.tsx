@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 38 },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
-  numberAtRight: { fontSize: 17 },
+  numberAtRight: { fontSize: TEXT_SIZE.section },
   overallLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
   ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   ratingBadges: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'nowrap', gap: 2 },
@@ -985,7 +985,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginTop: 19,
   },
-  emptyActionText: { fontSize: 12, fontWeight: '700' },
+  emptyActionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   noResults: {
     minHeight: 120,
     borderRadius: 16,

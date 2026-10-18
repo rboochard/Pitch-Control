@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
   compactControlToolButton: { paddingLeft: 14 },
   controlToolText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
+  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
   storageWarning: {
     flexDirection: 'row',
@@ -803,7 +803,7 @@ const styles = StyleSheet.create({
   pickerHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
   pickerHeading: { flex: 1 },
   pickerEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
-  pickerTitle: { fontSize: 19, fontWeight: '800', marginTop: 2 },
+  pickerTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.heavy, marginTop: 2 },
   pickerSubtitle: { fontSize: 11, marginTop: 3 },
   closePicker: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   clearButton: {

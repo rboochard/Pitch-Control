@@ -28,13 +28,32 @@ You can also ask to compare two patterns:
 | **PC-08** | Content Card | A grouped content surface with a subtle border and compact padding. Use the app’s compact-card preference rather than inventing per-page padding changes. | Roster player cards, match panels, and Stats report cards |
 | **PC-09** | Stat List Row | Stat name aligned left and value aligned right, inside a collapsible category when grouping is useful. | Stats → Totals; list IDs are supplied by the report, with `-group-*` and `-group-toggle-*` suffixes |
 | **PC-10** | Bottom Navigation | Persistent primary destinations with consistent icon, label, selected color, and safe-area spacing. | Expo Router tab layout |
-| **PC-11** | Subsection Header | Bold Inter heading on a subtle theme-colored surface; may include a chevron when it expands a group. Current 18px size is under review; wait for the shared type scale to be agreed before expanding this size across the app. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
+| **PC-11** | Subsection Header | Bold Inter heading at the 18px section size on a subtle theme-colored surface; may include a chevron when it expands a group. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
+
+## Type And Color Roles
+
+Use the shared `TEXT_SIZE` roles rather than choosing a nearby one-off size:
+
+| Role | Size |
+|---|---:|
+| Page title | 26px |
+| Dialog or sheet title | 20px |
+| Section heading | 18px |
+| Nested section heading | 16px |
+| Body text | 14px |
+| Button label | 13px |
+| Supporting text | 12px |
+| Caption | 11px |
+
+Use the system font for ordinary app text. PC-11 deliberately uses bold Inter as its section-heading accent. Keep very small pitch/player labels and large score, clock, and rating values as purpose-specific exceptions.
+
+Use semantic colors from `useColors()`. On light themes, muted text must reach at least 4.5:1 contrast against the surfaces where it appears. Rating gradients and team kit colors are separate semantic colors and should not be replaced with the app accent.
 
 ## Shared Rules
 
 - Get colors from `useColors()`; do not hard-code a theme color into a control.
 - Use `submenuChoicePalette()` for selected and unselected choices.
-- Use `TEXT_SIZE` and `TEXT_WEIGHT` for type; use the existing app text components.
+- Use the type roles above with `TEXT_SIZE` and `TEXT_WEIGHT`; use the existing app text components.
 - Use the reusable `SubsectionHeader` for PC-11 rather than styling section titles separately.
 - Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
 - Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
