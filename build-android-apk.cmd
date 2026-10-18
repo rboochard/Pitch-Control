@@ -1,0 +1,216 @@
+@echo off
+setlocal EnableExtensions
+title Pitch Control Android APK Builder
+
+rem Project-specific Android SDK versions in this Pitch Control snapshot.
+rem Update these four values if a later project version changes its Gradle config.
+set "SDK_PLATFORM=android-36"
+set "BUILD_TOOLS_VERSION=36.0.0"
+set "NDK_VERSION=27.1.12297006"
+set "CMAKE_VERSION=3.22.1"
+
+echo.
+echo  Pitch Control - Windows Android APK Builder
+echo  --------------------------------------------
+echo.
+
+if "%~1"=="" (
+  set /p "PROJECT_DIR=Enter the project root folder (for example C:\PC2): "
+) else (
+  set "PROJECT_DIR=%~1"
+)
+
+if not defined PROJECT_DIR (
+  echo ERROR: No project folder was provided.
+  goto :fail
+)
+
+for %%I in ("%PROJECT_DIR%") do set "PROJECT_DIR=%%~fI"
+set "ANDROID_DIR=%PROJECT_DIR%\artifacts\soccer-lineup\android"
+set "APK_SOURCE=%ANDROID_DIR%\app\build\outputs\apk\release\app-release.apk"
+set "APK_COPY=%PROJECT_DIR%\PitchControl-release.apk"
+set "BUILD_LOG=%PROJECT_DIR%\pitch-control-build.log"
+
+if not exist "%PROJECT_DIR%\package.json" (
+  echo ERROR: package.json was not found in "%PROJECT_DIR%".
+  echo Choose the workspace root, not its parent or the Android subfolder.
+  goto :fail
+)
+if not exist "%PROJECT_DIR%\pnpm-workspace.yaml" (
+  echo ERROR: pnpm-workspace.yaml was not found in "%PROJECT_DIR%".
+  goto :fail
+)
+if not exist "%ANDROID_DIR%\gradlew.bat" (
+  echo ERROR: The Pitch Control Android Gradle wrapper was not found:
+  echo "%ANDROID_DIR%\gradlew.bat"
+  goto :fail
+)
+
+where node >nul 2>nul
+if errorlevel 1 (
+  echo ERROR: Node.js was not found on PATH. Install the project-compatible Node.js version and reopen this window.
+  goto :fail
+)
+where pnpm.cmd >nul 2>nul
+if errorlevel 1 (
+  echo ERROR: pnpm.cmd was not found on PATH.
+  echo Install it with: npm.cmd install --global pnpm@12.14.0
+  echo Then close and reopen Command Prompt and run this builder again.
+  goto :fail
+)
+if exist "%ProgramFiles%\Git\bin\bash.exe" (
+  set "GIT_BASH=%ProgramFiles%\Git\bin\bash.exe"
+) else if exist "%ProgramFiles%\Git\usr\bin\bash.exe" (
+  set "GIT_BASH=%ProgramFiles%\Git\usr\bin\bash.exe"
+) else if exist "%ProgramFiles(x86)%\Git\bin\bash.exe" (
+  set "GIT_BASH=%ProgramFiles(x86)%\Git\bin\bash.exe"
+) else (
+  echo ERROR: Git Bash was not found. Install Git for Windows, then run this builder again.
+  goto :fail
+)
+
+if not defined ANDROID_HOME set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
+if not exist "%ANDROID_HOME%\platform-tools\adb.exe" (
+  echo Android SDK not found at the default location:
+  echo "%ANDROID_HOME%"
+  set /p "ANDROID_HOME=Enter your Android SDK folder: "
+)
+if not exist "%ANDROID_HOME%\platform-tools\adb.exe" (
+  echo ERROR: Android SDK Platform-Tools were not found under ANDROID_HOME.
+  goto :fail
+)
+set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
+
+if not defined JAVA_HOME (
+  if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" (
+    set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
+  ) else (
+    set /p "JAVA_HOME=Enter JAVA_HOME (the JDK folder, not its bin folder): "
+  )
+)
+if not exist "%JAVA_HOME%\bin\java.exe" (
+  echo ERROR: Java was not found under "%JAVA_HOME%\bin".
+  echo Set JAVA_HOME to the same JDK selected in Android Studio, then rerun.
+  goto :fail
+)
+if not exist "%JAVA_HOME%\bin\javac.exe" (
+  echo ERROR: JAVA_HOME points to a Java runtime, not a full JDK.
+  echo Select an installed JDK in Android Studio and set JAVA_HOME to that folder.
+  goto :fail
+)
+set "PATH=%JAVA_HOME%\bin;%ANDROID_HOME%\platform-tools;%PATH%"
+
+if not exist "%ANDROID_HOME%\platforms\%SDK_PLATFORM%\android.jar" (
+  echo ERROR: Android SDK Platform %SDK_PLATFORM% is missing.
+  echo Install it from Android Studio ^> Tools ^> SDK Manager.
+  goto :fail
+)
+if not exist "%ANDROID_HOME%\build-tools\%BUILD_TOOLS_VERSION%\aapt.exe" (
+  echo ERROR: Android Build Tools %BUILD_TOOLS_VERSION% are missing.
+  echo Install them from Android Studio ^> Tools ^> SDK Manager.
+  goto :fail
+)
+if not exist "%ANDROID_HOME%\ndk\%NDK_VERSION%\source.properties" (
+  echo ERROR: Android NDK %NDK_VERSION% is missing.
+  echo Install it from Android Studio ^> Tools ^> SDK Manager ^> SDK Tools.
+  goto :fail
+)
+if not exist "%ANDROID_HOME%\cmake\%CMAKE_VERSION%\bin\cmake.exe" (
+  echo ERROR: CMake %CMAKE_VERSION% is missing.
+  echo Install it from Android Studio ^> Tools ^> SDK Manager ^> SDK Tools.
+  goto :fail
+)
+
+echo.
+echo Checking tools...
+node --version
+call pnpm.cmd --version
+java -version
+echo Android SDK: "%ANDROID_HOME%"
+echo Java home:   "%JAVA_HOME%"
+echo Project:     "%PROJECT_DIR%"
+echo.
+
+echo Setting the root pnpm workspace linker to hoisted for the Windows CMake path limit...
+node -e "const fs=require('fs');const p=process.argv[1];const lines=fs.readFileSync(p,'utf8').split(String.fromCharCode(10));const i=lines.findIndex(x=>x.trimStart().startsWith('nodeLinker:'));if(i<0)lines.unshift('nodeLinker: hoisted');else lines[i]='nodeLinker: hoisted';fs.writeFileSync(p,lines.join(String.fromCharCode(10)),'utf8')" "%PROJECT_DIR%\pnpm-workspace.yaml"
+if errorlevel 1 (
+  echo ERROR: Could not update pnpm-workspace.yaml.
+  goto :fail
+)
+
+echo Installing workspace dependencies through Git Bash...
+pushd "%PROJECT_DIR%"
+"%GIT_BASH%" -lc "pnpm.cmd install --force"
+set "INSTALL_RESULT=%ERRORLEVEL%"
+popd
+if not "%INSTALL_RESULT%"=="0" (
+  echo.
+  echo ERROR: Dependency installation failed.
+  echo If pnpm reports ERR_PNPM_IGNORED_BUILDS for esbuild, open Git Bash in the project root,
+  echo run "pnpm.cmd approve-builds", approve esbuild only, then rerun this builder.
+  goto :fail
+)
+
+if not exist "%PROJECT_DIR%\artifacts\soccer-lineup\node_modules\react-native-worklets\android" (
+  echo ERROR: react-native-worklets Android sources were not found under the app's node_modules.
+  echo Check the pnpm install output and verify the project ZIP is complete.
+  goto :fail
+)
+
+echo Writing this computer's Android SDK path to android\local.properties...
+node -e "const fs=require('fs');const p=process.argv[1];const sdk=(process.env.ANDROID_HOME||'').split(String.fromCharCode(92)).join('/');const lines=(fs.existsSync(p)?fs.readFileSync(p,'utf8'):'').split(String.fromCharCode(10));const i=lines.findIndex(x=>x.startsWith('sdk.dir='));if(i<0)lines.unshift('sdk.dir='+sdk);else lines[i]='sdk.dir='+sdk;fs.writeFileSync(p,lines.join(String.fromCharCode(10)),'utf8')" "%ANDROID_DIR%\local.properties"
+if errorlevel 1 (
+  echo ERROR: Could not write Android SDK location to local.properties.
+  goto :fail
+)
+
+echo.
+echo Building the release APK. The first build can take several minutes.
+echo Gradle output will be saved to:
+echo "%BUILD_LOG%"
+echo To watch the log from another PowerShell window, run:
+echo Get-Content -Wait "%BUILD_LOG%"
+pushd "%ANDROID_DIR%"
+call gradlew.bat assembleRelease --stacktrace --console=plain > "%BUILD_LOG%" 2>&1
+set "BUILD_RESULT=%ERRORLEVEL%"
+popd
+
+if not "%BUILD_RESULT%"=="0" (
+  echo.
+  echo BUILD FAILED. Last 100 lines of the Gradle log:
+  powershell.exe -NoProfile -Command "Get-Content -LiteralPath '%BUILD_LOG%' -Tail 100"
+  echo.
+  echo Full log: "%BUILD_LOG%"
+  goto :fail
+)
+
+if not exist "%APK_SOURCE%" (
+  echo ERROR: Gradle returned success but the expected APK was not found:
+  echo "%APK_SOURCE%"
+  echo Check the full log: "%BUILD_LOG%"
+  goto :fail
+)
+
+copy /y "%APK_SOURCE%" "%APK_COPY%" >nul
+if errorlevel 1 (
+  echo ERROR: The APK built, but could not be copied to the project root.
+  echo Original APK: "%APK_SOURCE%"
+  goto :fail
+)
+
+echo.
+echo BUILD SUCCESSFUL
+echo APK ready: "%APK_COPY%"
+echo Full Gradle log: "%BUILD_LOG%"
+echo.
+echo This project uses its debug signing configuration for private sideloading.
+echo Keep the same signing key for updates; export an in-app backup before uninstalling.
+goto :done
+
+:fail
+echo.
+echo Builder stopped. Fix the message above and run this same command again.
+:done
+echo.
+pause
+endlocal
