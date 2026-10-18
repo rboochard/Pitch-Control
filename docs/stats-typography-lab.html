@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pitch Control · Stats Typography Lab</title>
+  <title>Pitch Control · All Tabs Typography Lab</title>
   <style>
     :root {
       color-scheme: dark;
@@ -59,11 +59,26 @@
     .control label { color: var(--muted); font-size: 11px; font-weight: 700; }
     .group-input, .size-input, .type-select { width: 100%; }
     .group-caption { align-self: center; color: var(--muted); font-size: 11px; line-height: 1.4; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 10px; }
+    .screen-nav { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 8px; }
+    .screen-nav a {
+      display: inline-flex; align-items: center; min-height: 32px; padding: 5px 10px;
+      border: 1px solid var(--line); border-radius: 9px; background: var(--panel-raised);
+      color: var(--text); font-size: 11px; font-weight: 700; text-decoration: none;
+    }
+    .screen-nav a:hover { border-color: var(--focus); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 10px; }
     .search { flex: 1 1 240px; min-width: 180px; }
-    .select { min-width: 150px; }
+    .select { min-width: 135px; }
     .count { margin-left: auto; color: var(--muted); font-size: 11px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 10px; }
+    .screen-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); gap: 12px; align-items: start; }
+    .screen-panel {
+      min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: #112219; scroll-margin-top: 12px;
+    }
+    .screen-panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+    .screen-panel-heading h2 { font-size: 18px; font-weight: 800; }
+    .screen-panel-heading span { color: var(--muted); font-size: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 8px; }
     .specimen {
       min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius);
       background: var(--panel);
@@ -113,8 +128,8 @@
     <header class="topbar">
       <div>
         <div class="eyebrow">PITCH CONTROL · TYPE SYSTEM</div>
-        <h1>Stats Typography Lab</h1>
-        <p class="intro">Compare every Stats text element at Small, Standard, and Large sizes. Give elements the same Type ID to link their font size, weight, and family.</p>
+        <h1>All Tabs Typography Lab</h1>
+        <p class="intro">Review the main Pitch Control screens together. Every section stays visible on this page, and Type IDs can link matching text styles across different screens.</p>
       </div>
       <div class="actions">
         <button class="button" id="reset">Reset</button>
@@ -123,7 +138,7 @@
     </header>
 
     <div class="note">
-      <strong>How Type IDs work:</strong> each element starts linked to other elements with the same current type style. Change the number on an element to join another group; all matching IDs share that group's settings below. You can also create a new ID. Changes save in this browser; export the CSV to send your choices back.
+      <strong>How Type IDs work:</strong> each element starts linked to other elements with the same current type style, including matching styles on other screens. Change the number on an element to join another group; all matching IDs share that group's settings below. Changes save in this browser; export the CSV to send your choices back.
       <br><strong>Size basis:</strong> current previews use the app's text-size multipliers (Small 90%, Standard 100%, Large 115%) at 100% interface scale. The app's separate interface-scale setting is not included here.
     </div>
 
@@ -135,8 +150,12 @@
       <div class="group-editor" id="group-editor"></div>
     </section>
 
+    <nav class="screen-nav" id="screen-nav" aria-label="Jump to a screen"></nav>
     <div class="toolbar">
       <input class="search" id="search" type="search" placeholder="Find an element or sample text" aria-label="Search elements">
+      <select class="select" id="screen-filter" aria-label="Filter by main screen">
+        <option value="">All main screens</option>
+      </select>
       <select class="select" id="type-filter" aria-label="Filter by text type">
         <option value="">All text types</option>
       </select>
@@ -146,12 +165,13 @@
       <span class="count" id="count"></span>
     </div>
 
-    <section class="grid" id="specimens" aria-label="Stats text element previews"></section>
-    <p class="footer">The consistency label describes current reuse in the app, not a final design recommendation. Numbers in the desired-size columns stay blank until you change a type group's settings. Matching Type IDs are exported so linked elements remain easy to identify.</p>
+    <section class="screen-board" id="specimens" aria-label="Typography previews for all main screens"></section>
+    <p class="footer">All screen panels appear together by default; use the jump links to move around without switching views. The consistency label describes current reuse in the app, not a final design recommendation. Type IDs and the screen name are included in the exported CSV.</p>
   </main>
 
   <script>
-    const STORAGE_KEY = "pitch-control-stats-type-lab-v1";
+    const STORAGE_KEY = "pitch-control-all-tabs-type-lab-v2";
+    const LEGACY_STORAGE_KEY = "pitch-control-stats-type-lab-v1";
     const SCALE = { small: 0.9, standard: 1, large: 1.15 };
     const DATA = [
       ["screen_brand","Pitch Control brand label","Overline","PITCH CONTROL",11,800,"System","Consistent — shared caption token","Heavy weight; letter spacing 1.5"],
@@ -193,8 +213,76 @@
       ["stats_setup_button","Open Roster Setup action","Button","Open Roster Setup",13,700,"System","Consistent — shared button token","Same size as Add Team"],
       ["help_dialog_title","About Stats dialog title","Header 1","Player · By Total",16,700,"System","Consistent — shared section token",""],
       ["help_dialog_body","About Stats explanation","Tooltip","Choose total, team, club, or match views for this player.",14,400,"System","Consistent — shared body token",""],
-      ["loading_message","Stats loading message","Body","Loading player stats…",null,400,"System","Review — platform default","No explicit font size; does not follow app text-size setting"]
+      ["loading_message","Stats loading message","Body","Loading player stats…",null,400,"System","Review — platform default","No explicit font size; does not follow app text-size setting"],
+      ["teams_screen_title","Teams page title","Title","Teams",26,800,"System","Consistent — shared page token",""],
+      ["teams_count","Team count / storage status","Caption","4 teams · stored on this device",12,400,"System","Consistent — shared small token",""],
+      ["teams_add_action","Add Team action","Button","Add Team",13,700,"System","Consistent — shared button token",""],
+      ["teams_card_title","Team name","Subject","AYSO 14U Simon",14,700,"System","Consistent — shared body token",""],
+      ["teams_section_title","Team settings section","Header 1","Team Kits",16,700,"System","Consistent — shared section token",""],
+      ["teams_setting_title","Team setting label","Subject","Club",14,600,"System","Consistent — shared body token",""],
+      ["teams_setting_value","Team setting choice","Button","AYSO",12,700,"System","Consistent — shared small token",""],
+      ["teams_help_text","Team setup guidance","Tooltip","Choose the colors and age range for this team.",14,400,"System","Consistent — shared body token",""],
+      ["roster_screen_title","Roster page title","Title","Roster",26,800,"System","Consistent — shared page token",""],
+      ["roster_count","Roster count / storage status","Caption","12 players · stored on this device",12,400,"System","Consistent — shared small token",""],
+      ["roster_toolbar_label","Roster Search / Sort / Display controls","Control Label","Sort",11,700,"System","Consistent — shared caption token",""],
+      ["roster_player_name","Player name in roster row","Subject","Jordan",19,800,"System","Review — prominent roster identity",""],
+      ["roster_main_label","Main Label jersey number / position","Badge","#10",24,800,"System","Review — prominent roster identifier",""],
+      ["roster_group_badge","Attribute group label","Badge","PHY",10,700,"System","Consistent — compact roster rating label",""],
+      ["roster_rating","Overall or group rating","Metric","82",14,700,"System","Consistent — shared body token",""],
+      ["roster_add_action","Add Player action","Button","Add Player",13,700,"System","Consistent — shared button token",""],
+      ["lineup_screen_title","Lineup page title","Title","Lineup",26,800,"System","Consistent — shared page token",""],
+      ["lineup_toolbar_label","Formation / Adjust / Display controls","Control Label","Formation",11,700,"System","Consistent — shared caption token",""],
+      ["lineup_formation_value","Selected formation","Subject","4-3-3 · Holding",12,600,"System","Consistent — shared small token",""],
+      ["lineup_section_title","Lineup section title","Header 1","Your lineup",16,800,"System","Consistent — shared section token",""],
+      ["lineup_player_name","Player name on the pitch","Label","Jordan",10,600,"System","Review — pitch-specific compact label",""],
+      ["lineup_player_position","Player position on the pitch","Caption","CM",10,600,"System","Review — pitch-specific compact label",""],
+      ["lineup_tactic_header","Tactical shape subheading","Header 2","In possession · attacking shape",18,700,"Inter","Review — PC-11 subsection style",""],
+      ["lineup_edit_action","Pitch Edit action","Button","Edit",12,700,"System","Consistent — shared small token",""],
+      ["matches_screen_title","Matches page title","Title","Matches",26,800,"System","Consistent — shared page token",""],
+      ["matches_selected_match","Selected match label","Subject","Northland · Oct 24",12,700,"System","Consistent — shared small token",""],
+      ["matches_clock","Scoreboard clock","Metric","32:18",30,700,"System","Review — scoreboard emphasis",""],
+      ["matches_score","Scoreboard score","Metric","2",30,700,"System","Consistent — match score token",""],
+      ["matches_side_label","Scoreboard side label","Label","US",11,700,"System","Consistent — shared caption token",""],
+      ["matches_period","Half / quarter label","Label","Half",11,600,"System","Consistent — shared caption token",""],
+      ["matches_event_button","Event tracking button","Button","Shot",11,700,"System","Review — compact event action",""],
+      ["matches_event_player","Player in event log","Subject","Jordan Smith",14,700,"System","Consistent — shared body token",""],
+      ["matches_event_detail","Event time and detail","Caption","32′ · Left foot · On target",11,400,"System","Consistent — shared caption token",""],
+      ["suggestions_screen_title","Suggestions page title","Title","Suggestions",26,800,"System","Consistent — shared page token",""],
+      ["suggestions_toolbar_label","Analysis / Lineup / Players controls","Control Label","Analysis",11,700,"System","Consistent — shared caption token",""],
+      ["suggestions_section_title","Suggestion section title","Header 1","Player position fit",16,800,"System","Consistent — shared section token",""],
+      ["suggestions_model_detail","Formation and tactic summary","Body","Model: 4-2-3-1 · Narrow",12,400,"System","Consistent — shared small token",""],
+      ["suggestions_player_name","Player name in a suggestion","Subject","Jordan Smith",14,700,"System","Consistent — shared body token",""],
+      ["suggestions_role","Suggested position","Button","LB/RB · Full back",13,700,"System","Consistent — shared button token",""],
+      ["suggestions_rating","Position suitability score","Metric","73/100",16,700,"System","Review — score emphasis",""],
+      ["suggestions_explanation","Support / limitation detail","Body","Supports: Short passing 80 · Stamina 85",14,400,"System","Consistent — shared body token",""],
+      ["settings_screen_title","Settings page title","Title","Settings",26,800,"System","Consistent — shared page token",""],
+      ["settings_section_title","Settings group heading","Header 1","Appearance",16,700,"System","Consistent — shared section token",""],
+      ["settings_preference_title","Setting name","Subject","Text size",14,600,"System","Consistent — shared body token",""],
+      ["settings_preference_value","Selected setting option","Button","Standard",12,700,"System","Consistent — shared small token",""],
+      ["settings_description","Setting description","Caption","Choose the text size used throughout the app.",12,400,"System","Consistent — shared small token",""],
+      ["settings_help_text","Settings help dialog","Tooltip","This changes text size without changing button spacing.",14,400,"System","Consistent — shared body token",""],
+      ["settings_data_action","Data and backup action","Button","Export Full Backup",13,700,"System","Consistent — shared button token",""],
+      ["shared_tab_label","Bottom navigation label","Label","Roster",12,700,"System","Shared tab-bar text style","Bottom tab label uses 12px bold at Standard scale"]
     ];
+
+    const SCREEN_ORDER = ["Stats","Teams","Roster","Lineup","Matches","Suggestions","Settings","Shared UI"];
+    const SCREEN_BY_FIELD = Object.fromEntries([
+      ...["screen_brand","team_context_label","team_context_eyebrow","team_context_sheet_title","team_context_sheet_hint",
+        "team_context_roster_name","team_context_roster_summary","team_context_manage_button","shared_tab_label"]
+        .map((field) => [field,"Shared UI"]),
+      ...["teams_screen_title","teams_count","teams_add_action","teams_card_title","teams_section_title","teams_setting_title",
+        "teams_setting_value","teams_help_text"].map((field) => [field,"Teams"]),
+      ...["roster_screen_title","roster_count","roster_toolbar_label","roster_player_name","roster_main_label",
+        "roster_group_badge","roster_rating","roster_add_action"].map((field) => [field,"Roster"]),
+      ...["lineup_screen_title","lineup_toolbar_label","lineup_formation_value","lineup_section_title","lineup_player_name",
+        "lineup_player_position","lineup_tactic_header","lineup_edit_action"].map((field) => [field,"Lineup"]),
+      ...["matches_screen_title","matches_selected_match","matches_clock","matches_score","matches_side_label","matches_period",
+        "matches_event_button","matches_event_player","matches_event_detail"].map((field) => [field,"Matches"]),
+      ...["suggestions_screen_title","suggestions_toolbar_label","suggestions_section_title","suggestions_model_detail",
+        "suggestions_player_name","suggestions_role","suggestions_rating","suggestions_explanation"].map((field) => [field,"Suggestions"]),
+      ...["settings_screen_title","settings_section_title","settings_preference_title","settings_preference_value",
+        "settings_description","settings_help_text","settings_data_action"].map((field) => [field,"Settings"])
+    ]);
 
     const round = (value) => Math.round(value);
     const sizesFor = (base) => base === null
@@ -202,6 +290,7 @@
       : Object.fromEntries(Object.entries(SCALE).map(([name, factor]) => [name, round(base * factor)]));
     const initialElements = DATA.map(([field, label, textType, sample, base, weight, family, consistency, note]) => ({
       field, label, textType, sample, base, weight, family, consistency, note,
+      screen: SCREEN_BY_FIELD[field] || "Stats",
       groupId: null, scaled: base !== null
     }));
     let nextGroupId = 1;
@@ -228,11 +317,28 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
         if (saved && Array.isArray(saved.elements) && saved.groups) return saved;
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "null");
+        if (legacy && Array.isArray(legacy.elements) && legacy.groups) {
+          const upgraded = JSON.parse(JSON.stringify(initialState));
+          const legacyIds = Object.keys(legacy.groups);
+          const currentMax = Math.max(0, ...Object.keys(upgraded.groups).map(Number));
+          const remap = Object.fromEntries(legacyIds.map((id) => [id, String(currentMax + Number(id))]));
+          for (const id of legacyIds) upgraded.groups[remap[id]] = legacy.groups[id];
+          const legacyByField = new Map(legacy.elements.map((item) => [item.field, item]));
+          for (const item of upgraded.elements) {
+            const previous = legacyByField.get(item.field);
+            if (!previous) continue;
+            item.groupId = previous.groupId == null ? null : remap[previous.groupId] ?? null;
+          }
+          upgraded.selectedGroup = remap[legacy.selectedGroup] || upgraded.selectedGroup;
+          return upgraded;
+        }
       } catch (_) {}
       return JSON.parse(JSON.stringify(initialState));
     }
     let state = loadState();
     let query = "";
+    let screenFilter = "";
     let typeFilter = "";
     let groupFilter = "";
 
@@ -292,6 +398,7 @@
       const filtered = state.elements.filter((item) => {
         const text = `${item.field} ${item.label} ${item.textType} ${item.sample} ${item.consistency}`.toLowerCase();
         return (!query || text.includes(query)) &&
+          (!screenFilter || item.screen === screenFilter) &&
           (!typeFilter || item.textType === typeFilter) &&
           (!groupFilter || item.groupId === groupFilter);
       });
@@ -300,7 +407,11 @@
         root.innerHTML = '<div class="empty">No text elements match those filters.</div>';
         return;
       }
-      root.innerHTML = filtered.map((item) => {
+      const screens = SCREEN_ORDER.filter((screen) => filtered.some((item) => item.screen === screen));
+      root.innerHTML = screens.map((screen) => {
+        const screenItems = filtered.filter((item) => item.screen === screen);
+        const sectionId = `screen-${screen.toLowerCase().replace(/\s+/g, "-")}`;
+        const cards = screenItems.map((item) => {
         const style = effectiveStyle(item);
         const sizes = style.sizes;
         const sampleClasses = item.textType === "Metric" ? "metric" :
@@ -318,16 +429,30 @@
           <div class="specimen-head">
             <div><h3 class="element-label">${escapeHtml(item.label)}</h3><span class="field-name">${escapeHtml(item.field)}</span></div>
             <label class="group-entry">Type ID
-              <input type="number" min="1" max="99" step="1" value="${escapeHtml(groupValue)}" placeholder="—" data-group-field="${escapeHtml(item.field)}" aria-label="Type ID for ${escapeHtml(item.label)}">
+              <input type="number" min="1" max="9999" step="1" value="${escapeHtml(groupValue)}" placeholder="—" data-group-field="${escapeHtml(item.field)}" aria-label="Type ID for ${escapeHtml(item.label)}">
             </label>
           </div>
           <div class="meta-line"><span class="type-pill">${escapeHtml(item.textType)}</span><span class="consistency">${escapeHtml(item.consistency)}</span></div>
           <div class="samples">${previews}</div>
           ${item.note ? `<p class="extra">${escapeHtml(item.note)}</p>` : ""}
         </article>`;
+        }).join("");
+        return `<section class="screen-panel" id="${sectionId}" aria-labelledby="${sectionId}-title">
+          <header class="screen-panel-heading">
+            <h2 id="${sectionId}-title">${escapeHtml(screen)}</h2>
+            <span>${screenItems.length} element${screenItems.length === 1 ? "" : "s"}</span>
+          </header>
+          <div class="grid">${cards}</div>
+        </section>`;
       }).join("");
     }
     function renderFilters() {
+      const screenSelect = document.getElementById("screen-filter");
+      const previousScreen = screenFilter;
+      screenSelect.innerHTML = '<option value="">All main screens</option>' + SCREEN_ORDER.map((screen) =>
+        `<option value="${escapeHtml(screen)}" ${screen === previousScreen ? "selected" : ""}>${escapeHtml(screen)}</option>`).join("");
+      document.getElementById("screen-nav").innerHTML = SCREEN_ORDER.map((screen) =>
+        `<a href="#screen-${screen.toLowerCase().replace(/\s+/g, "-")}">${escapeHtml(screen)}</a>`).join("");
       const typeSelect = document.getElementById("type-filter");
       const previousType = typeFilter;
       const types = [...new Set(state.elements.map((item) => item.textType))].sort();
@@ -387,6 +512,10 @@
       query = event.target.value.trim().toLowerCase();
       renderCards();
     });
+    document.getElementById("screen-filter").addEventListener("change", (event) => {
+      screenFilter = event.target.value;
+      renderCards();
+    });
     document.getElementById("type-filter").addEventListener("change", (event) => {
       typeFilter = event.target.value;
       renderCards();
@@ -401,7 +530,7 @@
     }
     document.getElementById("export").addEventListener("click", () => {
       const headers = [
-        "Field Name","Element Type","Text Type","Current Font Size for Small","Current Font Size for Standard","Current Font Size for Large",
+        "Main Screen","Field Name","Element Type","Text Type","Current Font Size for Small","Current Font Size for Standard","Current Font Size for Large",
         "Desired Font Size for Small","Desired Font Size for Standard","Desired Font Size for Large","Type Group","Desired Font Weight","Desired Font Family","Consistency Status","Notes"
       ];
       const rows = state.elements.map((item) => {
@@ -409,7 +538,7 @@
         const group = item.groupId ? state.groups[item.groupId] : null;
         const edited = group?.changed;
         return [
-          item.field,item.label,item.textType,
+          item.screen,item.field,item.label,item.textType,
           current.small ?? "",current.standard ?? "",current.large ?? "",
           edited ? group.sizes.small ?? "" : "",
           edited ? group.sizes.standard ?? "" : "",
@@ -424,16 +553,18 @@
       const link = document.createElement("a");
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       link.href = url;
-      link.download = "stats-typography-selections.csv";
+      link.download = "pitch-control-typography-selections.csv";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     document.getElementById("reset").addEventListener("click", () => {
-      if (!confirm("Reset all group numbers and type settings to the current Stats styles?")) return;
+      if (!confirm("Reset all group numbers and type settings to the current styles across every screen?")) return;
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
       state = JSON.parse(JSON.stringify(initialState));
-      query = ""; typeFilter = ""; groupFilter = "";
+      query = ""; screenFilter = ""; typeFilter = ""; groupFilter = "";
       document.getElementById("search").value = "";
+      document.getElementById("screen-filter").value = "";
       render();
     });
     render();
