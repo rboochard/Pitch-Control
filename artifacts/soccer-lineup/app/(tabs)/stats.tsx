@@ -7,6 +7,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { getMatchGoalsConcededByPlayer, getPlayerSeasonStats, getSeasonPlayerIdentityOptions, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from '@/data/playerStats';
@@ -17,7 +18,7 @@ import { formationDisplayName, getPrimaryPositionGroup, type Player } from '@/da
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 type ExtraMetric = 'shots' | 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = keyof PlayerStatValues | ExtraMetric;
@@ -200,6 +201,7 @@ function getPositionGroups(player: Player): Set<string> {
 export default function PlayerStatsScreen() {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
+  const buttonSpacing = useSquadButtonSpacing();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ seasonId?: string; identityId?: string }>();
@@ -574,14 +576,17 @@ export default function PlayerStatsScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {METRICS.map((metric) => {
           const selected = selectedMetric === metric.key;
+          const palette = submenuChoicePalette(colors, selected);
           return (
             <Pressable key={metric.key} accessibilityRole="button" accessibilityState={{ selected }}
+              aria-pressed={selected}
               onPress={() => {
                 setSelectedMetric(metric.key);
                 setExpandedFilter(null);
               }}
-              style={[styles.metricChip, { backgroundColor: selected ? colors.primary : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-              <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{metric.label}</Text>
+              style={[styles.metricChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+              testID={`stats-metric-option-${metric.key}`}>
+              <Text style={[styles.chipText, { color: palette.textColor }]}>{metric.label}</Text>
             </Pressable>
           );
         })}
@@ -592,14 +597,17 @@ export default function PlayerStatsScreen() {
     <View style={styles.positionFilters} testID="stats-position-filter">
       {POSITION_FILTERS.map((position) => {
         const selected = selectedPositionGroup === position.id;
+        const palette = submenuChoicePalette(colors, selected);
         return (
           <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }}
+            aria-pressed={selected}
             onPress={() => {
               setSelectedPositionGroup(position.id);
               setExpandedFilter(null);
             }}
-            style={[styles.positionFilter, { backgroundColor: selected ? colors.primarySoft : colors.card, borderColor: selected ? colors.primary : colors.border }]}>
-            <Text style={[styles.positionFilterText, { color: selected ? colors.primary : colors.foreground }]}>{position.label}</Text>
+            style={[styles.positionFilter, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+            testID={`stats-position-option-${position.id}`}>
+            <Text style={[styles.positionFilterText, { color: palette.textColor }]}>{position.label}</Text>
           </Pressable>
         );
       })}
@@ -677,20 +685,22 @@ export default function PlayerStatsScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {validSeasons.map((item) => {
                 const selected = item.id === season?.id;
+                const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={item.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    aria-pressed={selected}
                     onPress={() => {
                       clearRouteSelection();
                       setSelectedSeasonId(item.id);
                       setExpandedFilter(null);
                     }}
-                    style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                    style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                     testID={`stats-season-option-${item.id}`}
                   >
-                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                    <Text style={[styles.chipText, { color: palette.textColor }]}>
                       {item.name} · {formatIsoDate(item.startDate, dateFormat)}
                     </Text>
                   </Pressable>
@@ -705,18 +715,21 @@ export default function PlayerStatsScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {clubs.map((club) => {
                 const selected = selectedClubId === club.id;
+                const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={club.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    aria-pressed={selected}
                     onPress={() => {
                       setSelectedClubId(club.id);
                       setExpandedFilter(null);
                     }}
-                    style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                    style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                    testID={`stats-club-option-${club.id}`}
                   >
-                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{club.name}</Text>
+                    <Text style={[styles.chipText, { color: palette.textColor }]}>{club.name}</Text>
                   </Pressable>
                 );
               })}
@@ -733,30 +746,33 @@ export default function PlayerStatsScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {visiblePlayers.map((player) => {
                 const selected = selectedPlayer?.identityId === player.identityId;
+                const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={player.identityId}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    aria-pressed={selected}
                     onPress={() => {
                       clearRouteSelection();
                       setSelectedIdentityId(player.identityId);
                       setExpandedFilter(null);
                     }}
-                    style={[
-                      styles.playerChip,
-                      {
-                        backgroundColor: selected ? colors.primary : colors.card,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
-                    ]}
+                      style={[
+                        styles.playerChip,
+                        {
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
+                        },
+                      ]}
+                      testID={`stats-player-option-${player.identityId}`}
                   >
                     {player.jerseyNumber ? (
                       <Text style={[styles.playerJersey, { color: selected ? colors.primaryForeground : colors.primary }]}>
                         #{player.jerseyNumber}
                       </Text>
                     ) : null}
-                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                    <Text style={[styles.chipText, { color: palette.textColor }]}>
                       {player.playerName}
                     </Text>
                   </Pressable>
@@ -771,20 +787,23 @@ export default function PlayerStatsScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {matches.map((match) => {
                 const selected = selectedMatch?.id === match.id;
+                const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={match.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
+                    aria-pressed={selected}
                     onPress={() => {
                       setSelectedMatchId(match.id);
                       setLineupDetailsExpanded(false);
                       setExpandedLineupId(null);
                       setExpandedFilter(null);
                     }}
-                    style={[styles.seasonChip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}
+                    style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                    testID={`stats-match-option-${match.id}`}
                   >
-                    <Text style={[styles.chipText, { color: selected ? colors.primaryForeground : colors.foreground }]} numberOfLines={1}>
+                    <Text style={[styles.chipText, { color: palette.textColor }]} numberOfLines={1}>
                       {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}
                     </Text>
                   </Pressable>
@@ -875,6 +894,7 @@ export default function PlayerStatsScreen() {
                   }}
                   style={[
                     styles.statsMenuButton,
+                    buttonSpacing === 'compact' && styles.compactStatsMenuButton,
                     {
                       backgroundColor: expanded ? colors.secondary : colors.card,
                       borderColor: expanded ? colors.primary : colors.border,
@@ -896,11 +916,13 @@ export default function PlayerStatsScreen() {
               <View style={styles.statsChoiceGrid}>
                 {SCOPES.map((option) => {
                   const selected = scope === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
                   return (
                     <Pressable
                       key={option.id}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
+                      aria-pressed={selected}
                       onPress={() => {
                         setScope(option.id);
                         setExpandedMenu(null);
@@ -910,13 +932,13 @@ export default function PlayerStatsScreen() {
                       style={[
                         styles.statsChoiceButton,
                         {
-                          backgroundColor: selected ? colors.primary : colors.secondary,
-                          borderColor: selected ? colors.primary : colors.border,
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
                         },
                       ]}
                       testID={`stats-scope-${option.id}`}
                     >
-                      <Text style={[styles.statsChoiceText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                      <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -929,11 +951,13 @@ export default function PlayerStatsScreen() {
               <View style={styles.statsChoiceGrid}>
                 {SUBVIEWS[scope].map((option) => {
                   const selected = subview === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
                   return (
                     <Pressable
                       key={option.id}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
+                      aria-pressed={selected}
                       onPress={() => {
                         setSubviews((previous) => ({ ...previous, [scope]: option.id }));
                         setExpandedMenu(null);
@@ -942,13 +966,13 @@ export default function PlayerStatsScreen() {
                       style={[
                         styles.statsChoiceButton,
                         {
-                          backgroundColor: selected ? colors.primary : colors.secondary,
-                          borderColor: selected ? colors.primary : colors.border,
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
                         },
                       ]}
                       testID={`stats-subview-${scope}-${option.id}`}
                     >
-                      <Text style={[styles.statsChoiceText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                      <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
                         {option.label}
                       </Text>
                     </Pressable>
@@ -960,36 +984,32 @@ export default function PlayerStatsScreen() {
 
           {expandedMenu === 'filters' ? (
             <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-filter-options">
-              <View style={styles.filterButtonGrid}>
+              <View style={styles.statsFilterList}>
                 {filterOptions.map((option) => {
                   const expanded = expandedFilter === option.id;
                   return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${option.label}: ${option.value}`}
-                      accessibilityState={{ expanded }}
-                      aria-expanded={expanded}
-                      onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
-                      style={[
-                        styles.statsFilterButton,
-                        {
-                          backgroundColor: expanded ? colors.secondary : colors.background,
-                          borderColor: expanded ? colors.primary : colors.border,
-                        },
-                      ]}
-                      testID={`stats-filter-${option.id}`}
-                    >
-                      <View style={styles.statsFilterCopy}>
-                        <Text style={[styles.statsFilterLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{option.label}</Text>
-                        <Text style={[styles.statsFilterValue, { color: colors.foreground }]} numberOfLines={1}>{option.value}</Text>
-                      </View>
-                      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
-                    </Pressable>
+                    <View key={option.id} style={styles.statsFilterGroup}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${option.label}: ${option.value}`}
+                        accessibilityState={{ expanded }}
+                        aria-expanded={expanded}
+                        onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
+                        style={[
+                          styles.statsFilterRow,
+                          { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+                        ]}
+                        testID={`stats-filter-${option.id}`}
+                      >
+                        <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
+                        <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
+                        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                      </Pressable>
+                      {expanded ? renderFilterChoices() : null}
+                    </View>
                   );
                 })}
               </View>
-              {renderFilterChoices()}
             </View>
           ) : null}
 
@@ -1268,17 +1288,18 @@ const styles = StyleSheet.create({
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 8 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  compactStatsMenuButton: { paddingLeft: 14 },
   statsMenuLabel: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  statsOptionsPanel: { borderWidth: 1, borderRadius: 14, padding: 9, gap: 9 },
-  statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  statsChoiceButton: { flexBasis: '47%', flexGrow: 1, minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
-  statsChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  filterButtonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  statsFilterButton: { flexBasis: '47%', flexGrow: 1, minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  statsFilterCopy: { flex: 1, minWidth: 0, gap: 1 },
-  statsFilterLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
-  statsFilterValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 12, gap: 9 },
+  statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  statsChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  statsFilterList: { gap: 6 },
+  statsFilterGroup: { gap: 6 },
+  statsFilterRow: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statsFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
   reportScope: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
   reportScopeBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
@@ -1291,9 +1312,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   filterGroup: { gap: 4 },
-  metricChip: { minHeight: 34, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, justifyContent: 'center' },
-  positionFilters: { flexDirection: 'row', gap: 6 },
-  positionFilter: { flex: 1, minHeight: 32, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  metricChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, justifyContent: 'center' },
+  positionFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  positionFilter: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   positionFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
   metricListCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
@@ -1323,11 +1344,11 @@ const styles = StyleSheet.create({
   lineupHistoryPlayers: { gap: 3, paddingBottom: 4 },
   lineupHistoryPlayer: { minHeight: 30, flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineupHistoryPosition: { width: 42, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  chips: { flexDirection: 'row', gap: 8, paddingRight: 4 },
-  seasonChip: { minHeight: 38, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center' },
-  chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  chips: { flexDirection: 'row', gap: 6, paddingRight: 4 },
+  seasonChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, justifyContent: 'center' },
+  chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   mutedCaption: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
-  playerChip: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  playerChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
   playerJersey: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   flex: { flex: 1 },
   rosterHeading: { marginTop: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

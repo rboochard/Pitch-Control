@@ -1,0 +1,44 @@
+# Pitch Control UI Pattern Guide
+
+Use these names when asking to reuse or adjust a screen pattern. The pattern ID is a stable shorthand; the component and `testID` references identify the current implementation.
+
+## How To Request A Pattern
+
+Use this format:
+
+> Apply **PC-03 Disclosure Row** from **Lineup → Formation** to **Stats → Filters**. Keep the current behavior and use the Stats test IDs.
+
+You can also ask to compare two patterns:
+
+> Make **Stats → Scope** match **PC-02 Page Toolbar** from **Roster → Search / Sort / Display**.
+
+`testID` values are code and accessibility anchors, not text shown in the app. When adding a new interactive element, give it a stable, descriptive `testID` using the page and purpose, such as `stats-filter-season`.
+
+## Pattern Catalog
+
+| ID | Pattern | What It Looks Like / Does | Current Reference |
+|---|---|---|---|
+| **PC-01** | Screen Header | Small app name, large page title, optional context subtitle, and a right-side action. Keep the title and settings placement consistent across pages. | `components/ScreenHeader.tsx`; used by Roster, Stats, Teams, and Lineup |
+| **PC-02** | Page Toolbar | One horizontal row of equally sized compact controls. Each has a left icon, short label, and right chevron. Expanded controls use the theme’s selected surface and border. | Roster → Search / Sort / Display (`roster-search-toggle`, `roster-sort-toggle`, `roster-display-toggle`); Stats → Scope / View / Filters (`stats-controls`, `stats-menu-scope`, `stats-menu-view`, `stats-menu-filters`) |
+| **PC-03** | Disclosure Row | A bordered row with the setting name on the left, current value on the right, and a small up/down chevron. Tapping opens only that setting’s choices below it. | Lineup → Formation (`formation-base-toggle`, `formation-variation-toggle`); Roster → Display (`roster-display-section-*`); Stats → Filters (`stats-filter-*`) |
+| **PC-04** | Choice Chip | Compact, content-sized selection button. Selected choices use the theme primary color; unselected choices use a visible outlined surface. | Shared `submenuChoicePalette()`; examples include `formation-family-*`, `tactic-attack-*`, `roster-rating-visibility-*`, and `stats-scope-*` |
+| **PC-05** | Control Panel | Bordered card surface around the choices opened by a toolbar or disclosure row. Use the same theme card and border colors; avoid adding a second title when the parent control already names the section. | Roster → Sort / Display; Stats → Scope / View / Filters |
+| **PC-06** | Context Selector | Compact team, season, or match selector that shows the current choice and expands only when changed. Keep the selected context visible near the page title or relevant report. | `components/TeamContextSwitcher.tsx`; match selector on Game Day |
+| **PC-07** | Header Action | The primary Add action belongs in the page header, beside Settings when both are present. Use the same button sizing, text style, and spacing across Add Team, Add Player, and Add Match. | `components/ScreenHeader.tsx` consumers |
+| **PC-08** | Content Card | A grouped content surface with a subtle border and compact padding. Use the app’s compact-card preference rather than inventing per-page padding changes. | Roster player cards, match panels, and Stats report cards |
+| **PC-09** | Stat List Row | Stat name aligned left and value aligned right, inside a collapsible category when grouping is useful. | Stats → Totals; list IDs are supplied by the report, with `-group-*` and `-group-toggle-*` suffixes |
+| **PC-10** | Bottom Navigation | Persistent primary destinations with consistent icon, label, selected color, and safe-area spacing. | Expo Router tab layout |
+
+## Shared Rules
+
+- Get colors from `useColors()`; do not hard-code a theme color into a control.
+- Use `submenuChoicePalette()` for selected and unselected choices.
+- Use `TEXT_SIZE` and `TEXT_WEIGHT` for type; use the existing app text components.
+- Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
+- Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
+- Preserve each page’s behavior and data. Reuse the pattern’s appearance and interaction, not its unrelated business logic.
+- Prefer a single disclosure level. Avoid placing a second expandable menu inside an already expanded menu unless the content requires it.
+
+## When Adding A New Pattern
+
+Add a new `PC-##` entry only when the interface needs a genuinely different reusable setup. Include its name, purpose, component reference, and at least one stable `testID`. Update this guide instead of creating a page-specific duplicate style.

@@ -44,3 +44,4 @@ An offline-first Android app for building youth soccer rosters and match lineups
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Use `docs/ui-pattern-guide.md` for the named UI patterns, stable references, and rules for keeping new screens consistent
