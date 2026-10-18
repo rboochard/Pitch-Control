@@ -10,7 +10,7 @@ import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
-export function TeamContextSwitcher() {
+export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsShortcut?: boolean }) {
   const colors = useColors();
   const router = useRouter();
   const buttonSpacing = useSquadButtonSpacing();
@@ -63,35 +63,74 @@ export function TeamContextSwitcher() {
     select();
   };
 
+  const openTeamStats = () => {
+    if (!activeRoster) return;
+    router.push({
+      pathname: '/stats',
+      params: {
+        scope: 'team',
+        subview: 'total',
+        seasonId: activeRoster.seasonId || undefined,
+      },
+    });
+  };
+
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={activeRoster ? `Switch season roster. Current: ${title}` : title}
-        accessibilityState={{ expanded: visible }}
-        aria-expanded={visible}
-        onPress={openSwitcher}
-        style={({ pressed }) => [
-          styles.contextButton,
-          buttonSpacing === 'compact' && styles.contextButtonCompact,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            opacity: pressed ? 0.84 : 1,
-          },
+      <View
+        style={[
+          styles.contextRow,
+          showStatsShortcut && activeRoster ? styles.contextRowWithShortcut : styles.contextRowStandalone,
         ]}
-        testID="team-context-switcher"
       >
-        <Feather name="folder" size={15} color={colors.primary} />
-        <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
-          {title}
-        </Text>
-        {savedTeams.length ? (
-          <Feather name="chevron-down" size={15} color={colors.mutedForeground} />
-        ) : (
-          <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
-        )}
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={activeRoster ? `Switch season roster. Current: ${title}` : title}
+          accessibilityState={{ expanded: visible }}
+          aria-expanded={visible}
+          onPress={openSwitcher}
+          style={({ pressed }) => [
+            styles.contextButton,
+            showStatsShortcut && activeRoster ? styles.contextButtonWithShortcut : styles.contextButtonStandalone,
+            buttonSpacing === 'compact' && styles.contextButtonCompact,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              opacity: pressed ? 0.84 : 1,
+            },
+          ]}
+          testID="team-context-switcher"
+        >
+          <Feather name="folder" size={15} color={colors.primary} />
+          <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
+            {title}
+          </Text>
+          {savedTeams.length ? (
+            <Feather name="chevron-down" size={15} color={colors.mutedForeground} />
+          ) : (
+            <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
+          )}
+        </Pressable>
+        {showStatsShortcut && activeRoster ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`View stats for ${title}`}
+            onPress={openTeamStats}
+            hitSlop={5}
+            style={({ pressed }) => [
+              styles.statsShortcut,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                opacity: pressed ? 0.68 : 1,
+              },
+            ]}
+            testID="team-context-stats"
+          >
+            <Feather name="bar-chart-2" size={16} color={colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
 
       <Modal
         visible={visible}
@@ -173,6 +212,13 @@ export function TeamContextSwitcher() {
 }
 
 const styles = StyleSheet.create({
+  contextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  contextRowWithShortcut: { width: '100%' },
+  contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
   contextButton: {
     minHeight: 34,
     maxWidth: '100%',
@@ -182,10 +228,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    alignSelf: 'flex-start',
   },
+  contextButtonWithShortcut: { flex: 1, minWidth: 0 },
+  contextButtonStandalone: { alignSelf: 'flex-start' },
   contextButtonCompact: { paddingLeft: 14 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  statsShortcut: {
+    width: 36,
+    height: 34,
+    borderWidth: 1,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   overlay: {
     flex: 1,
     justifyContent: 'center',

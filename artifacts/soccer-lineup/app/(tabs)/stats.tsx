@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -273,9 +273,22 @@ export default function PlayerStatsScreen() {
   const buttonSpacing = useSquadButtonSpacing();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const params = useLocalSearchParams<{ seasonId?: string; identityId?: string }>();
+  const params = useLocalSearchParams<{
+    seasonId?: string;
+    identityId?: string;
+    scope?: string;
+    subview?: string;
+    rosterId?: string;
+  }>();
   const requestedSeasonId = typeof params.seasonId === 'string' ? params.seasonId : undefined;
   const requestedIdentityId = typeof params.identityId === 'string' ? params.identityId : undefined;
+  const requestedRosterId = typeof params.rosterId === 'string' ? params.rosterId : undefined;
+  const requestedScope = SCOPES.some((option) => option.id === params.scope)
+    ? params.scope as ReportScope
+    : undefined;
+  const requestedSubview = requestedScope && SUBVIEWS[requestedScope].some((option) => option.id === params.subview)
+    ? params.subview as ReportSubview
+    : undefined;
   const {
     ready,
     dateFormat,
@@ -291,7 +304,7 @@ export default function PlayerStatsScreen() {
     ourScoreSide,
     linkPlayerIdentities,
   } = useSquad();
-  const [scope, setScope] = useState<ReportScope>('player');
+  const [scope, setScope] = useState<ReportScope>('team');
   const [subviews, setSubviews] = useState<Record<ReportScope, ReportSubview>>({
     club: 'total',
     team: 'total',
@@ -299,6 +312,7 @@ export default function PlayerStatsScreen() {
     match: 'total',
   });
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
+  const [statsRosterId, setStatsRosterId] = useState<string | null>(null);
   const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
@@ -311,13 +325,19 @@ export default function PlayerStatsScreen() {
   const [expandedLineupId, setExpandedLineupId] = useState<string | null>(null);
   const [linkModalVisible, setLinkModalVisible] = useState(false);
   const [help, setHelp] = useState<{ title: string; text: string } | null>(null);
+  const activeRosterInitialized = useRef(false);
+  const previousActiveTeamId = useRef<string | null>(activeTeamId);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const validSeasons = useMemo(
     () => seasons.filter((season) => season.startDate && season.endDate).sort((a, b) => b.startDate.localeCompare(a.startDate)),
     [seasons],
   );
-  const season = validSeasons.find((item) => item.id === selectedSeasonId) ?? validSeasons[0] ?? null;
+  const season = validSeasons.find((item) => item.id === selectedSeasonId)
+    ?? validSeasons.find((item) => item.id === activeRoster?.seasonId)
+    ?? validSeasons[0]
+    ?? null;
+  const statsRoster = savedTeams.find((roster) => roster.id === statsRosterId) ?? null;
   const seasonRosters = useMemo(
     () => season
       ? savedTeams.filter((roster) => roster.seasonId === season.id).map((roster) => {
@@ -463,7 +483,9 @@ export default function PlayerStatsScreen() {
       ? `${activeTeam?.name ?? 'Select a team above'} · ${season?.name ?? 'Choose a season'}`
       : scope === 'player'
         ? season
-          ? `${selectedPlayer?.playerName ?? (visiblePlayers.length ? 'Select a player' : 'No players in this season')} · ${season.name} · ${activeSubviewLabel.toLowerCase()}`
+          ? `${selectedPlayer?.playerName ?? (visiblePlayers.length ? 'Select a player' : 'No players in this season')}${
+              statsRoster ? ` · ${teams.find((team) => team.id === statsRoster.teamId)?.name ?? statsRoster.name}` : ''
+            } · ${season.name} · ${activeSubviewLabel.toLowerCase()}`
           : 'Choose a season'
         : `${activeTeam?.name ?? activeRoster?.name ?? 'Select a team above'} · ${
           selectedMatch
@@ -538,9 +560,14 @@ export default function PlayerStatsScreen() {
   }, [matches, activeMatchId, selectedMatchId]);
 
   const clearRouteSelection = () => {
-    if (requestedSeasonId || requestedIdentityId) {
-      router.setParams({ seasonId: undefined, identityId: undefined });
-    }
+    setStatsRosterId(null);
+    router.setParams({
+      seasonId: undefined,
+      identityId: undefined,
+      scope: undefined,
+      subview: undefined,
+      rosterId: undefined,
+    });
   };
   const getSeasonMetricValue = (player: PlayerSeasonStats, key: StatMetric, rosterId?: string): number => {
     if (key === 'shootingAccuracy') {
@@ -572,7 +599,11 @@ export default function PlayerStatsScreen() {
     for (const player of summaryPlayers) {
       for (const metric of METRICS) {
         if (!isCalculatedMetric(metric.key)) {
-          totals[metric.key] += getSeasonMetricValue(player, metric.key);
+          totals[metric.key] += getSeasonMetricValue(
+            player,
+            metric.key,
+            scope === 'player' ? statsRosterId ?? undefined : undefined,
+          );
         }
       }
     }
@@ -583,7 +614,7 @@ export default function PlayerStatsScreen() {
       totals.goalsConceded += unassigned.goalsConceded;
     }
     return totals;
-  }, [scope, selectedPlayer, scopedPlayerStats, extraStats, scopeRosters, season]);
+  }, [scope, selectedPlayer, scopedPlayerStats, extraStats, scopeRosters, season, statsRosterId]);
   const matchTotalStats = useMemo(() => {
     const totals = emptyReportValues();
     matchPlayerStats.forEach((stats) => {
@@ -733,11 +764,53 @@ export default function PlayerStatsScreen() {
   }, [scope, subview, scopeRosters, season, selectedMetric, dateFormat]);
 
   useEffect(() => {
+    if (!ready) return;
+    if (!activeRosterInitialized.current) {
+      activeRosterInitialized.current = true;
+      previousActiveTeamId.current = activeTeamId;
+      return;
+    }
+    if (previousActiveTeamId.current === activeTeamId) return;
+    previousActiveTeamId.current = activeTeamId;
+    setSelectedSeasonId(null);
+    setStatsRosterId(null);
+    setSelectedIdentityId(null);
+    setScope('team');
+  }, [ready, activeTeamId]);
+
+  useEffect(() => {
     if (requestedSeasonId && validSeasons.some((item) => item.id === requestedSeasonId)) {
       setSelectedSeasonId(requestedSeasonId);
     }
     if (requestedIdentityId) setSelectedIdentityId(requestedIdentityId);
-  }, [requestedSeasonId, requestedIdentityId, validSeasons]);
+    if (requestedScope) {
+      setScope(requestedScope);
+      if (requestedSubview) {
+        setSubviews((previous) => ({ ...previous, [requestedScope]: requestedSubview }));
+      }
+    }
+    if (requestedRosterId && savedTeams.some((roster) => roster.id === requestedRosterId)) {
+      setStatsRosterId(requestedRosterId);
+    }
+    if (requestedSeasonId || requestedIdentityId || requestedScope || requestedRosterId) {
+      router.setParams({
+        seasonId: undefined,
+        identityId: undefined,
+        scope: undefined,
+        subview: undefined,
+        rosterId: undefined,
+      });
+    }
+  }, [
+    requestedSeasonId,
+    requestedIdentityId,
+    requestedScope,
+    requestedSubview,
+    requestedRosterId,
+    validSeasons,
+    savedTeams,
+    router,
+  ]);
 
   const metricPicker = (
     <View style={styles.filterGroup} testID="stats-metric-picker">
@@ -1033,7 +1106,7 @@ export default function PlayerStatsScreen() {
       >
         <ScreenHeader
           title="Stats"
-          subtitle={<TeamContextSwitcher />}
+          subtitle={<TeamContextSwitcher showStatsShortcut={false} />}
           rightAction={
             <View style={styles.headerActions}>
             {scope === 'player' && identityOptions.length > 1 ? (
@@ -1123,6 +1196,7 @@ export default function PlayerStatsScreen() {
                       accessibilityState={{ selected }}
                       aria-pressed={selected}
                       onPress={() => {
+                        clearRouteSelection();
                         setScope(option.id);
                         setExpandedMenu(null);
                         setExpandedFilter(null);

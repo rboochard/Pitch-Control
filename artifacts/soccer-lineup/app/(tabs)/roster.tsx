@@ -464,6 +464,9 @@ export default function RosterScreen() {
                         params: {
                           seasonId,
                           identityId: player.identityId || player.id,
+                          scope: 'player',
+                          subview: 'total',
+                          rosterId: activeTeamId,
                         },
                       })
                     : undefined}
