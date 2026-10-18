@@ -2418,6 +2418,7 @@ export default function GameDayScreen() {
                         setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, 'other'));
                       }}
                       style={[styles.foulCategoryHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+                      testID="opponent-other-infraction-option"
                     >
                       <View style={styles.foulCategoryCopy}>
                         <Text style={[styles.foulCategoryTitle, { color: colors.foreground }]}>Other</Text>
@@ -2439,6 +2440,7 @@ export default function GameDayScreen() {
                           placeholderTextColor={colors.mutedForeground}
                           maxLength={240}
                           style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                          testID="opponent-other-description"
                         />
                       </View>
                     </>

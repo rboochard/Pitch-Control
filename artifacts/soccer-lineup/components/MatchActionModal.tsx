@@ -309,6 +309,7 @@ export function MatchActionModal({
                       borderColor: palette.borderColor,
                     },
                   ]}
+                  testID={`event-player-${player.id}`}
                 >
                   <Text numberOfLines={2} style={[styles.playerOptionText, { color: palette.textColor }]}>
                     {playerLabel(player)}
@@ -396,6 +397,7 @@ export function MatchActionModal({
         accessibilityState={{ selected }}
         onPress={() => { onSelect(player.id); setIssue(null); }}
         style={({ pressed }) => [styles.formationPlayer, { opacity: pressed ? 0.72 : 1 }]}
+        testID={`event-player-${player.id}`}
       >
         <View style={[styles.markerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
           <PlayerMarker
@@ -749,6 +751,7 @@ export function MatchActionModal({
                           setIssue(null);
                         }}
                         style={[styles.foulCategoryHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+                        testID="event-choice-other-option"
                       >
                         <View style={styles.foulCategoryCopy}>
                           <Text style={[styles.foulCategoryTitle, { color: colors.foreground }]}>Other</Text>
@@ -770,6 +773,7 @@ export function MatchActionModal({
                             placeholderTextColor={colors.mutedForeground}
                             maxLength={240}
                             style={[styles.notesInput, { minHeight: 56, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                            testID="event-other-description"
                           />
                         </View>
                       </>

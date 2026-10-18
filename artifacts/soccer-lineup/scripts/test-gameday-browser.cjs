@@ -50,7 +50,7 @@ const testData = {
     opponentFormationId: '4-3-3',
     kitChoice: 'home',
     periodFormat: 'halves',
-    opponentRoster: [],
+    opponentRoster: ['Opponent Striker', 'Opponent Keeper'],
     goals: [],
     actions: [],
     absentPlayerIds: [],
@@ -202,6 +202,39 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible test control "${testId}"`);
 }
 
+async function clickAccessibleLabel(label) {
+  const clicked = await evaluate(`(() => {
+    const target = [...document.querySelectorAll('[aria-label]')]
+      .find((element) => element.getAttribute('aria-label') === ${JSON.stringify(label)} &&
+        element.getBoundingClientRect().width > 0 &&
+        getComputedStyle(element).visibility !== 'hidden');
+    if (!target) return false;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    target.click();
+    return true;
+  })()`);
+  assert.equal(clicked, true, `Expected visible control with accessibility label "${label}"`);
+}
+
+async function clickChoiceOption(prefix, menuId, optionId) {
+  const optionTestId = `${prefix}${menuId}-option-${optionId}`;
+  const toggleTestId = `${prefix}${menuId}-toggle`;
+  const isVisible = (testId) => evaluate(`(() => {
+    const element = document.querySelector('[data-testid="${testId.replaceAll('"', '\\"')}"]');
+    if (!element) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+  })()`);
+  if (!(await isVisible(optionTestId))) await clickTestId(toggleTestId);
+  await waitFor(`the ${menuId} choice ${optionId}`, `(() => {
+    const element = document.querySelector('[data-testid="${optionTestId.replaceAll('"', '\\"')}"]');
+    if (!element) return false;
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+  })()`);
+  await clickTestId(optionTestId);
+}
+
 async function clickButtonText(text) {
   const result = await evaluate(`(() => {
     const buttons = [...document.querySelectorAll('[role="button"],button')];
@@ -270,6 +303,90 @@ async function runBrowserTest(origin) {
   await clickButtonText('Unavailable');
   await clickTestId('gameday-start-game');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
+
+  const recordFoul = async ({ side, category, infraction, description }) => {
+    const startedAt = Date.now();
+    await evaluate(`(() => {
+      window.__foulEntryTimestamps = [];
+      if (!window.__originalToISOString) {
+        window.__originalToISOString = Date.prototype.toISOString;
+        Date.prototype.toISOString = function() {
+          const value = window.__originalToISOString.call(this);
+          window.__foulEntryTimestamps.push(value);
+          return value;
+        };
+      }
+    })()`);
+    await clickTestId('gameday-add-foul');
+    await clickTestId(`gameday-action-team-${side}`);
+    if (side === 'us') {
+      if (infraction === 'other') {
+        await clickTestId('event-choice-other-option');
+        if (description) await setInput('event-other-description', description);
+      } else {
+        await clickChoiceOption('event-choice-', category, infraction);
+      }
+      await clickChoiceOption('event-choice-', 'restart-awarded', 'direct-free-kick');
+      await clickChoiceOption('event-choice-', 'fouled-player', 'Opponent Striker');
+      await clickChoiceOption('event-choice-', 'restart-taker', 'Opponent Keeper');
+      await clickChoiceOption('event-choice-', 'foul-card', 'none');
+      await clickTestId('event-player-starter');
+      await clickTestId('match-action-add');
+    } else {
+      if (infraction === 'other') {
+        await clickTestId('opponent-other-infraction-option');
+        if (description) await setInput('opponent-other-description', description);
+      } else {
+        await clickChoiceOption('opponent-', category, infraction);
+      }
+      await clickChoiceOption('opponent-', 'restart-awarded', 'direct-free-kick');
+      await clickChoiceOption('opponent-', 'fouled-player', 'starter');
+      await clickChoiceOption('opponent-', 'restart-taker', 'bench');
+      await clickChoiceOption('opponent-', 'foul-card', 'none');
+      await clickAccessibleLabel('Add opponent event');
+    }
+
+    const storedEvent = await waitFor('the foul details saved to the match', `(() => {
+      const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+      const match = saved.matches.find((item) => item.id === saved.activeMatchId);
+      const events = ${JSON.stringify(side)} === 'us'
+        ? match.actions.filter((event) => event.type === 'foul')
+        : match.opponentEvents.filter((event) => event.type === 'foul');
+      return events.length ? events[events.length - 1] : false;
+    })()`);
+    assert.equal(storedEvent.infractionType, infraction,
+      `${side} foul stores the exact ${infraction} infraction ID`);
+    assert.equal(storedEvent.restartType, 'direct-free-kick');
+    if (side === 'us') {
+      assert.equal(storedEvent.playerName, 'Starter');
+      assert.equal(storedEvent.fouledPlayerName, 'Opponent Striker');
+      assert.equal(storedEvent.restartTakerName, 'Opponent Keeper');
+    } else {
+      assert.equal(storedEvent.fouledPlayerName, 'Starter');
+      assert.equal(storedEvent.restartTakerName, 'Bench');
+      assert.equal(storedEvent.minute, 0, 'submenu selection keeps the original match-clock minute');
+    }
+    if (description) assert.ok(storedEvent.notes.includes(description), 'the custom Other description is stored as event detail');
+    const recordedAt = Date.parse(storedEvent.recordedAt);
+    assert.ok(recordedAt >= startedAt - 1000 && recordedAt <= Date.now() + 1000,
+      'the event timestamp stays within the initial foul-entry interaction');
+    const capturedAt = await evaluate('window.__foulEntryTimestamps[0] ?? null');
+    assert.ok(capturedAt, 'the initial foul tap captures a clock timestamp');
+    assert.equal(storedEvent.recordedAt, capturedAt,
+      'submenu selections preserve the timestamp captured when the foul was first tapped');
+    return storedEvent;
+  };
+
+  await recordFoul({ side: 'us', category: 'physical', infraction: 'trip' });
+  await recordFoul({ side: 'them', category: 'keeper', infraction: 'keeper-back-pass' });
+  await recordFoul({ side: 'us', category: 'other', infraction: 'other', description: 'Late shoulder check' });
+  await recordFoul({ side: 'them', category: 'other', infraction: 'other', description: 'Repeated dissent' });
+  await recordFoul({ side: 'us', category: 'technical', infraction: 'offside' });
+
+  await clickTestId('gameday-event-log-toggle');
+  const eventLogText = await getPageText();
+  assert.match(eventLogText, /Late shoulder check/, 'custom Other descriptions appear in the event log');
+  assert.match(eventLogText, /Repeated dissent/, 'opponent custom Other descriptions appear in the event log');
 
   let pageText = await getPageText();
   assert.match(pageText, /Starter · ST · \d+ min/, 'the visible on-field lineup includes the starter');

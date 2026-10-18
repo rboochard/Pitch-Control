@@ -1150,6 +1150,7 @@ const eventRichMatch = normalizeGameDayMatches([{
     { id: 'opponent-coach-card', type: 'card', minute: 63, recordedAt: '2026-10-10T13:03:00.000Z', card: 'yellow', cardRecipientType: 'assistant-coach' },
     { id: 'opponent-save', type: 'good-save', minute: 72, recordedAt: '2026-10-10T13:12:00.000Z', playerName: 'Keeper', saveType: 'kick-save', saveStances: ['kneeling', 'rolling', 'invalid'] },
     { id: 'opponent-tackle', type: 'good-tackle', minute: 78, recordedAt: '2026-10-10T13:18:00.000Z', playerName: 'Opponent', tackleType: 'sliding' },
+    { id: 'opponent-foul', type: 'foul', minute: 81, recordedAt: '2026-10-10T13:21:00.000Z', playerName: 'Opponent', infractionType: 'other', fouledPlayerName: 'A', restartType: 'direct-free-kick', restartTakerName: 'B', notes: 'Repeated dissent' },
     { id: 'opponent-goal', type: 'shot', minute: 50, recordedAt: '' },
     { id: 'bad-event', type: 'penalty', minute: 51 },
   ],
@@ -1158,6 +1159,7 @@ const eventRichMatch = normalizeGameDayMatches([{
     { id: 'new-save', type: 'good-save', playerId: 'keeper-a', playerName: 'Keeper A', saveType: 'catch', saveStances: ['standing', 'jumping', 'invalid'], recordedAt: '2026-10-10T13:25:00.000Z' },
     { id: 'legacy-save', type: 'good-save', playerId: 'keeper-b', playerName: 'Keeper B', diving: true, recordedAt: '2026-10-10T13:30:00.000Z' },
     { id: 'new-tackle', type: 'good-tackle', playerId: 'player-c', playerName: 'Player C', tackleType: 'standing', recordedAt: '2026-10-10T13:35:00.000Z' },
+    { id: 'our-foul', type: 'foul', playerId: 'player-a', playerName: 'A', infractionType: 'keeper-back-pass', fouledPlayerName: 'Opponent', restartType: 'indirect-free-kick', restartTakerName: 'B', notes: 'Keeper handled a back-pass', recordedAt: '2026-10-10T13:40:00.000Z' },
   ],
 }])[0];
 assert.equal(eventRichMatch.startingLineup.length, 2, 'normalization drops duplicate player lineup entries');
@@ -1167,8 +1169,8 @@ assert.equal(eventRichMatch.lineupPlans[0].players[0].playerId, 'player-c', 'tim
 assert.equal(eventRichMatch.lineupChanges[0].players[0].playerId, 'player-b', 'applied lineup plans retain player references');
 assert.equal(eventRichMatch.substitutions.length, 1, 'invalid and duplicate substitutions are removed');
 assert.equal(eventRichMatch.substitutions[0].minute, 30, 'substitution times are normalized to whole minutes');
-assert.equal(eventRichMatch.opponentEvents.length, 5, 'valid opponent events persist while duplicate or invalid records are dropped');
-assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal,card,good-save,good-tackle');
+assert.equal(eventRichMatch.opponentEvents.length, 6, 'valid opponent events persist while duplicate or invalid records are dropped');
+assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal,card,good-save,good-tackle,foul');
 assert.equal(eventRichMatch.opponentEvents[3].saveType, 'kick-save', 'kick-save detail survives event normalization');
 assert.equal(eventRichMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'cards can target an unnamed assistant coach');
 assert.equal(eventRichMatch.opponentEvents[3].saveStances.join(','), 'kneeling,rolling', 'only valid save stances survive normalization');
@@ -1176,11 +1178,21 @@ assert.equal(eventRichMatch.actions[0].cardRecipientType, 'coach', 'cards can ta
 assert.equal(eventRichMatch.actions[1].saveStances.join(','), 'standing,jumping', 'new goalkeeper stances are persisted');
 assert.equal(eventRichMatch.actions[2].saveStances.join(','), 'diving', 'legacy diving tags migrate to save stances');
 assert.equal(eventRichMatch.actions[3].tackleType, 'standing', 'optional tackle type survives normalization');
+assert.equal(eventRichMatch.actions[4].infractionType, 'keeper-back-pass', 'our foul infraction IDs survive event normalization');
+assert.equal(eventRichMatch.actions[4].restartType, 'indirect-free-kick');
+assert.equal(eventRichMatch.actions[4].restartTakerName, 'B');
+assert.equal(eventRichMatch.actions[4].recordedAt, '2026-10-10T13:40:00.000Z');
+assert.equal(eventRichMatch.opponentEvents[5].infractionType, 'other', 'opponent Other keeps its selected infraction ID');
+assert.equal(eventRichMatch.opponentEvents[5].fouledPlayerName, 'A');
+assert.equal(eventRichMatch.opponentEvents[5].restartType, 'direct-free-kick');
+assert.equal(eventRichMatch.opponentEvents[5].restartTakerName, 'B');
+assert.equal(eventRichMatch.opponentEvents[5].notes, 'Repeated dissent');
+assert.equal(eventRichMatch.opponentEvents[5].recordedAt, '2026-10-10T13:21:00.000Z');
 const persistedMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify([eventRichMatch])))[0];
 assert.equal(persistedMatch.startingLineup.map((entry) => entry.playerId).join(','), 'player-a,player-b',
   'match lineups survive JSON persistence and normalization');
 assert.equal(persistedMatch.substitutions[0].playerOnName, 'C');
-assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event.minute}`).join(','), 'shot:12,goal:47,card:63,good-save:72,good-tackle:78',
+assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event.minute}`).join(','), 'shot:12,goal:47,card:63,good-save:72,good-tackle:78,foul:81',
   'opponent event details survive JSON persistence and normalization');
 assert.equal(persistedMatch.opponentEvents[2].cardRecipientType, 'assistant-coach');
 assert.equal(persistedMatch.opponentEvents[4].tackleType, 'sliding');
@@ -1532,6 +1544,10 @@ const eventGamesExport = parseGamesTransferFile(createGamesTransferFile(
 const eventRoundTrip = normalizeGameDayMatches(JSON.parse(JSON.stringify(eventGamesExport.matches)))[0];
 assert.equal(eventRoundTrip.actions[0].cardRecipientType, 'coach', 'coach card assignments survive match export/import');
 assert.equal(eventRoundTrip.opponentEvents[2].cardRecipientType, 'assistant-coach', 'assistant-coach opponent cards survive match export/import');
+assert.equal(eventRoundTrip.actions[4].infractionType, 'keeper-back-pass', 'team foul details survive match export/import');
+assert.equal(eventRoundTrip.actions[4].notes, 'Keeper handled a back-pass');
+assert.equal(eventRoundTrip.opponentEvents[5].infractionType, 'other', 'opponent foul details survive match export/import');
+assert.equal(eventRoundTrip.opponentEvents[5].notes, 'Repeated dissent');
 assert.equal(eventRoundTrip.substitutions[0].playerOnId, 'player-c', 'substitution history survives match export/import');
 assert.equal(eventRoundTrip.lineupPlans[0].players[0].playerId, 'player-c', 'timed plans survive match export/import');
 assert.equal(eventRoundTrip.lineupChanges[0].players[0].playerId, 'player-b', 'applied lineups survive match export/import');
@@ -1592,6 +1608,17 @@ const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(co
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
 assert.equal(restoredBackupMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'full backup restore preserves assistant-coach cards');
+assert.equal(restoredBackupMatch.actions[4].infractionType, 'keeper-back-pass', 'full backup restore preserves the team foul choice');
+assert.equal(restoredBackupMatch.actions[4].fouledPlayerName, 'Opponent');
+assert.equal(restoredBackupMatch.actions[4].restartTakerName, 'B');
+assert.equal(restoredBackupMatch.actions[4].notes, 'Keeper handled a back-pass');
+assert.equal(restoredBackupMatch.actions[4].recordedAt, '2026-10-10T13:40:00.000Z');
+assert.equal(restoredBackupMatch.opponentEvents[5].infractionType, 'other', 'full backup restore preserves the opponent foul choice');
+assert.equal(restoredBackupMatch.opponentEvents[5].fouledPlayerName, 'A');
+assert.equal(restoredBackupMatch.opponentEvents[5].restartType, 'direct-free-kick');
+assert.equal(restoredBackupMatch.opponentEvents[5].restartTakerName, 'B');
+assert.equal(restoredBackupMatch.opponentEvents[5].notes, 'Repeated dissent');
+assert.equal(restoredBackupMatch.opponentEvents[5].recordedAt, '2026-10-10T13:21:00.000Z');
 assert.equal(restoredBackupMatch.substitutions[0].playerOnId, 'player-c', 'full backup restore preserves substitutions');
 assert.equal(restoredBackupMatch.kitChoice, 'numbered-4', 'full backup restore preserves the selected numbered kit');
 assert.equal(restoredSavedRosterMatch.lineupChanges[0].players[0].playerId, 'player-b', 'saved season rosters retain match lineup history in backups');
