@@ -8,6 +8,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { generateTeamAbbreviation } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { useSquad } from '@/store/SquadContext';
 
@@ -115,7 +116,7 @@ export function SeasonRosterModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <View style={styles.header}>
@@ -326,25 +327,23 @@ export function SeasonRosterModal({
               <View style={[styles.copyChoice, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
                 <Text style={[styles.label, { color: colors.foreground }]}>Starting roster</Text>
                 <View style={styles.choiceRow}>
-                  {[false, true].map((empty) => (
-                    <Pressable
-                      key={String(empty)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: emptyRoster === empty }}
-                      onPress={() => setEmptyRoster(empty)}
-                      style={[
-                        styles.choiceButton,
-                        {
-                          backgroundColor: emptyRoster === empty ? colors.primary : colors.card,
-                          borderColor: emptyRoster === empty ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.choiceText, { color: emptyRoster === empty ? colors.primaryForeground : colors.foreground }]}>
-                        {empty ? 'Start empty' : 'Copy current'}
-                      </Text>
-                    </Pressable>
-                  ))}
+                  {[false, true].map((empty) => {
+                    const selected = emptyRoster === empty;
+                    const palette = submenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={String(empty)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => setEmptyRoster(empty)}
+                        style={[styles.choiceButton, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                      >
+                        <Text style={[styles.choiceText, { color: palette.textColor }]}>
+                          {empty ? 'Start empty' : 'Copy current'}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
                 <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                   Match history starts empty for every new season roster.
@@ -370,8 +369,15 @@ export function SeasonRosterModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
-  sheet: { maxHeight: '94%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 22 },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+  },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 22 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.1 },

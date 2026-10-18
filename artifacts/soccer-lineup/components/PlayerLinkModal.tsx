@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import type { PlayerIdentityOption } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 
 interface PlayerLinkModalProps {
   visible: boolean;
@@ -29,41 +30,35 @@ export function PlayerLinkModal({ visible, candidates, onClose, onLink }: Player
 
   const optionList = (selectedId: string | null, onSelect: (id: string) => void, excludedId: string | null) => (
     <View style={styles.options}>
-      {candidates.filter((candidate) => candidate.identityId !== excludedId).map((candidate) => (
-        <Pressable
-          key={candidate.identityId}
-          accessibilityRole="button"
-          accessibilityState={{ selected: candidate.identityId === selectedId }}
-          onPress={() => {
-            onSelect(candidate.identityId);
-            setIssue(null);
-          }}
-          style={[
-            styles.option,
-            {
-              backgroundColor: candidate.identityId === selectedId ? colors.primary : colors.card,
-              borderColor: candidate.identityId === selectedId ? colors.primary : colors.border,
-            },
-          ]}
-        >
-          <Text
+      {candidates.filter((candidate) => candidate.identityId !== excludedId).map((candidate) => {
+        const selected = candidate.identityId === selectedId;
+        const palette = selectableCardPalette(colors, selected);
+        return (
+          <Pressable
+            key={candidate.identityId}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => {
+              onSelect(candidate.identityId);
+              setIssue(null);
+            }}
             style={[
-              styles.optionName,
-              { color: candidate.identityId === selectedId ? colors.primaryForeground : colors.foreground },
+              styles.option,
+              {
+                backgroundColor: palette.backgroundColor,
+                borderColor: palette.borderColor,
+              },
             ]}
           >
-            {candidate.name}
-          </Text>
-          <Text
-            style={[
-              styles.optionTeam,
-              { color: candidate.identityId === selectedId ? colors.primaryForeground : colors.mutedForeground },
-            ]}
-          >
-            {candidate.rosterLabels.join(' · ')}
-          </Text>
-        </Pressable>
-      ))}
+            <Text style={[styles.optionName, { color: palette.textColor }]}>
+              {candidate.name}
+            </Text>
+            <Text style={[styles.optionTeam, { color: colors.mutedForeground }]}>
+              {candidate.rosterLabels.join(' · ')}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 
@@ -81,7 +76,7 @@ export function PlayerLinkModal({ visible, candidates, onClose, onLink }: Player
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <View style={styles.header}>
@@ -123,8 +118,15 @@ export function PlayerLinkModal({ visible, candidates, onClose, onLink }: Player
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
-  sheet: { maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 24 },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+  },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 24 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },

@@ -157,7 +157,7 @@ export function GoalEntryModal({
       >
         <View style={[
           styles.markerWrap,
-          selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
+          selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null,
         ]}>
           <PlayerMarker
             shape={lineupDisplay.markerShape}
@@ -241,7 +241,7 @@ export function GoalEntryModal({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
       statusBarTranslucent
     >
@@ -471,14 +471,18 @@ export function GoalEntryModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
     backgroundColor: 'rgba(0, 0, 0, 0.58)',
   },
   sheet: {
     flex: 1,
-    maxHeight: '94%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '90%',
+    borderRadius: 24,
     borderWidth: 1,
     paddingTop: 12,
     paddingHorizontal: 16,

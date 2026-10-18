@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
+import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
@@ -164,12 +165,13 @@ export function TeamManager({
             <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
               {savedTeams.map((roster) => {
                 const selected = roster.id === activeTeamId;
+                const palette = selectableCardPalette(colors, selected);
                 return (
                   <View key={roster.id} style={[
                     compactCardStyle(styles.teamRow),
                     {
-                      backgroundColor: selected ? colors.primarySoft : colors.background,
-                      borderColor: selected ? colors.primary : colors.border,
+                      backgroundColor: palette.backgroundColor,
+                      borderColor: palette.borderColor,
                     },
                   ]}>
                     <Pressable accessibilityRole="button" style={styles.copy} testID={`load-team-${roster.id}`}
@@ -224,8 +226,8 @@ export function TeamManager({
               style={[
                 styles.ageOption,
                 {
-                  backgroundColor: ageGroup === null ? colors.primary : colors.secondary,
-                  borderColor: ageGroup === null ? colors.primary : colors.border,
+                  backgroundColor: submenuChoicePalette(colors, ageGroup === null).backgroundColor,
+                  borderColor: submenuChoicePalette(colors, ageGroup === null).borderColor,
                 },
               ]}
               testID="age-group-default"
@@ -236,6 +238,7 @@ export function TeamManager({
             </Pressable>
             {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
               const selected = ageGroup === option.id;
+              const palette = submenuChoicePalette(colors, selected);
               return (
                 <Pressable
                   key={option.id}
@@ -246,13 +249,13 @@ export function TeamManager({
                   style={[
                     styles.ageOption,
                     {
-                      backgroundColor: selected ? colors.primary : colors.secondary,
-                      borderColor: selected ? colors.primary : colors.border,
+                      backgroundColor: palette.backgroundColor,
+                      borderColor: palette.borderColor,
                     },
                   ]}
                   testID={`age-group-${option.id}`}
                 >
-                  <Text style={[styles.ageOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                  <Text style={[styles.ageOptionText, { color: palette.textColor }]}>
                     {option.label}
                   </Text>
                 </Pressable>

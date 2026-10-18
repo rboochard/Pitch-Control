@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { type Player } from '@/data/squad';
 import { formatSeasonRosterPath } from '@/data/organizations';
@@ -49,14 +50,19 @@ export function PlayerTransferModal({
             Choose a destination season roster. All player details and ratings are preserved.
           </Text>
           <ScrollView style={{ maxHeight: 260 }}>
-            {teams.map((team) => (
-              <Pressable key={team.id} accessibilityRole="button" onPress={() => { setTargetId(team.id); setIssue(null); }}
-                style={[styles.team, { borderColor: targetId === team.id ? colors.primary : colors.border }]}
-                testID={`transfer-destination-${team.id}`}>
-                <Feather name={targetId === team.id ? 'check-circle' : 'circle'} size={18} color={colors.primary} />
-                <Text style={[styles.teamName, { color: colors.foreground }]}>{formatSeasonRosterPath(team, clubs, squads, seasons)}</Text>
-              </Pressable>
-            ))}
+            {teams.map((team) => {
+              const selected = targetId === team.id;
+              const palette = selectableCardPalette(colors, selected);
+              return (
+                <Pressable key={team.id} accessibilityRole="button" accessibilityState={{ selected }}
+                  onPress={() => { setTargetId(team.id); setIssue(null); }}
+                  style={[styles.team, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                  testID={`transfer-destination-${team.id}`}>
+                  <Feather name={selected ? 'check-circle' : 'circle'} size={18} color={colors.primary} />
+                  <Text style={[styles.teamName, { color: palette.textColor }]}>{formatSeasonRosterPath(team, clubs, squads, seasons)}</Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
           {!teams.length ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>Create another season roster first.</Text> : null}
           {issue ? <Text style={[styles.hint, { color: colors.destructive }]}>{issue}</Text> : null}
@@ -80,8 +86,15 @@ export function PlayerTransferModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12 },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  sheet: { width: '100%', maxWidth: 460, maxHeight: '90%', borderRadius: 22, padding: 20, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: 12, lineHeight: 18 },

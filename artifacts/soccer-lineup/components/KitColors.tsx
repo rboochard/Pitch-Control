@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import {
   DEFAULT_FIELD_KIT_COUNT,
   getFieldKitOptions,
@@ -313,11 +314,12 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
               { id: 'wheel', label: 'Wheel' },
             ] as const).map((option) => {
               const selected = customMode === option.id;
+              const palette = submenuChoicePalette(colors, selected);
               return (
                 <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }} aria-pressed={selected}
                   onPress={() => setCustomMode(option.id)}
-                  style={[styles.modeButton, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}>
-                  <Text style={[styles.moreText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                  style={[styles.modeButton, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+                  <Text style={[styles.moreText, { color: palette.textColor }]}>{option.label}</Text>
                 </Pressable>
               );
             })}

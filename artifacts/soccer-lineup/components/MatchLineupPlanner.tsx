@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
 import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
@@ -31,7 +32,10 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
     if (started && timing === 'start') setTiming('minute');
   }, [started, timing]);
   const buttonStyle = { backgroundColor: colors.secondary, borderColor: colors.border };
-  const badge = (selected: boolean) => ({ backgroundColor: selected ? colors.primary : colors.secondary, borderColor: colors.border });
+  const badge = (selected: boolean) => {
+    const palette = submenuChoicePalette(colors, selected);
+    return { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor };
+  };
   const add = () => {
     const selectedTiming = started && timing === 'start' ? 'minute' : timing;
     if (selectedTiming === 'minute' && !/^\d+$/.test(minute.trim())) {

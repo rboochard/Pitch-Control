@@ -397,7 +397,7 @@ export function MatchActionModal({
         onPress={() => { onSelect(player.id); setIssue(null); }}
         style={({ pressed }) => [styles.formationPlayer, { opacity: pressed ? 0.72 : 1 }]}
       >
-        <View style={[styles.markerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null]}>
+        <View style={[styles.markerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
           <PlayerMarker
             shape={lineupDisplay.markerShape}
             color={positionCode === 'GK' ? displayKit.keeper : displayKit.outfield}
@@ -660,7 +660,7 @@ export function MatchActionModal({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
       statusBarTranslucent
     >
@@ -979,8 +979,15 @@ export function MatchActionModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.58)' },
-  sheet: { maxHeight: '94%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(0, 0, 0, 0.58)',
+  },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   headerSave: { minHeight: 38, minWidth: 54, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },

@@ -622,7 +622,7 @@ export default function PlayerStatsScreen() {
         return (
           <View
             key={group.label}
-            style={[styles.statSubsection, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[styles.statSubsection, { backgroundColor: colors.background, borderColor: colors.border }]}
             testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
           >
             <SubsectionHeader

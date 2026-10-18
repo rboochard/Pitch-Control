@@ -7,6 +7,7 @@ import { FOUL_INFRACTION_OPTIONS, RESTART_OPTIONS, type FoulInfractionType, type
 import { getRestartRule, type RestartRuleMap } from '@/data/restartRules';
 import type { TacticalAgeGroup } from '@/data/weightProfiles';
 import { useColors } from '@/hooks/useColors';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 
 export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
@@ -51,18 +52,24 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
         ) : null}
       </View>
       <View style={styles.options}>
-        {clubs.map((club) => (
-          <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }} style={[styles.chip, { backgroundColor: clubId === club.id ? colors.primary : colors.secondary, borderColor: clubId === club.id ? colors.primary : colors.border }]}>
-            <Text style={{ color: clubId === club.id ? colors.primaryForeground : colors.foreground }}>{club.name}</Text>
-          </Pressable>
-        ))}
+        {clubs.map((club) => {
+          const selected = clubId === club.id;
+          const palette = submenuChoicePalette(colors, selected);
+          return (
+            <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }}
+              style={[styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+              <Text style={{ color: palette.textColor }}>{club.name}</Text>
+            </Pressable>
+          );
+        })}
         {!clubs.length ? <Text style={[styles.note, { color: colors.mutedForeground }]}>Create a club from Teams before configuring club-specific rules.</Text> : null}
       </View>
       <Text style={[styles.label, { color: colors.foreground }]}>Age levels</Text>
       <View style={styles.options}>
         {AGE_WEIGHT_PROFILE_OPTIONS.map((item) => {
           const selected = ages.includes(item.id);
-          return <Pressable key={item.id} accessibilityState={{ selected }} onPress={() => changeAge(item.id)} style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}><Text style={{ color: selected ? colors.primaryForeground : colors.foreground }}>{item.label}</Text></Pressable>;
+          const palette = submenuChoicePalette(colors, selected);
+          return <Pressable key={item.id} accessibilityState={{ selected }} onPress={() => changeAge(item.id)} style={[styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}><Text style={{ color: palette.textColor }}>{item.label}</Text></Pressable>;
         })}
       </View>
       {FOUL_INFRACTION_OPTIONS.map((item) => {
@@ -76,7 +83,8 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
             </Pressable>
             {open ? <View style={styles.options}>{RESTART_OPTIONS.map((option) => {
               const selected = value === option.id;
-              return <Pressable key={option.id} accessibilityState={{ selected }} onPress={() => { setDraft((current) => ({ ...current, [item.id]: option.id as RestartType })); setSaved(false); }} style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}><Text style={{ color: selected ? colors.primaryForeground : colors.foreground }}>{option.label}</Text></Pressable>;
+              const palette = submenuChoicePalette(colors, selected);
+              return <Pressable key={option.id} accessibilityState={{ selected }} onPress={() => { setDraft((current) => ({ ...current, [item.id]: option.id as RestartType })); setSaved(false); }} style={[styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}><Text style={{ color: palette.textColor }}>{option.label}</Text></Pressable>;
             })}<Pressable onPress={() => { setDraft((current) => ({ ...current, [item.id]: null })); setSaved(false); }} style={[styles.chip, { backgroundColor: colors.secondary, borderColor: colors.border }]}><Text style={{ color: colors.foreground }}>No preset</Text></Pressable></View> : null}
           </View>
         );

@@ -14,7 +14,7 @@ import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -1314,7 +1314,7 @@ export default function GameDayScreen() {
             <Modal
               visible={manageMatchVisible}
               transparent
-              animationType="slide"
+              animationType="fade"
               onRequestClose={() => setManageMatchVisible(false)}
             >
               <View style={styles.modalOverlay}>
@@ -1393,6 +1393,7 @@ export default function GameDayScreen() {
                     <View style={styles.periodOptions}>
                       {MATCH_PERIOD_OPTIONS.map((option) => {
                         const selected = activeMatch.periodFormat === option.id;
+                        const palette = submenuChoicePalette(colors, selected);
                         return (
                           <Pressable
                             key={option.id}
@@ -1403,13 +1404,13 @@ export default function GameDayScreen() {
                             style={[
                               styles.periodOption,
                               {
-                                backgroundColor: selected ? colors.primary : colors.background,
-                                borderColor: selected ? colors.primary : colors.border,
+                                backgroundColor: palette.backgroundColor,
+                                borderColor: palette.borderColor,
                               },
                             ]}
                             testID={`gameday-period-format-${option.id}`}
                           >
-                            <Text style={[styles.periodOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
                               {option.label}
                             </Text>
                           </Pressable>
@@ -1487,6 +1488,7 @@ export default function GameDayScreen() {
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.kitChoiceOptions}>
                       {getFieldKitOptions(kit).map((option) => {
                         const selected = activeMatch.kitChoice === option.id;
+                        const palette = submenuChoicePalette(colors, selected);
                         return (
                           <Pressable
                             key={option.id}
@@ -1497,14 +1499,14 @@ export default function GameDayScreen() {
                             style={[
                               styles.kitChoiceOption,
                               {
-                                backgroundColor: selected ? colors.primary : colors.background,
-                                borderColor: selected ? colors.primary : colors.border,
+                                backgroundColor: palette.backgroundColor,
+                                borderColor: palette.borderColor,
                               },
                             ]}
                             testID={`gameday-kit-${option.id}`}
                           >
                             <View style={[styles.kitColorDot, { backgroundColor: option.color }]} />
-                            <Text style={[styles.periodOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
                               {option.abbreviation}
                             </Text>
                           </Pressable>
@@ -1557,6 +1559,7 @@ export default function GameDayScreen() {
                     <View style={styles.formationGrid}>
                       {formationOptions.map((formation) => {
                         const selected = formation.id === activeMatch.opponentFormationId;
+                        const palette = submenuChoicePalette(colors, selected);
                         return (
                           <Pressable
                             key={formation.id}
@@ -1569,13 +1572,13 @@ export default function GameDayScreen() {
                             style={[
                               styles.formationOption,
                               {
-                                backgroundColor: selected ? colors.primary : colors.background,
-                                borderColor: selected ? colors.primary : colors.border,
+                                backgroundColor: palette.backgroundColor,
+                                borderColor: palette.borderColor,
                               },
                             ]}
                             testID={`opponent-formation-${formation.id}`}
                           >
-                            <Text style={[styles.formationText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                            <Text style={[styles.formationText, { color: palette.textColor }]}>
                               {formation.name}
                             </Text>
                           </Pressable>
@@ -1793,10 +1796,10 @@ export default function GameDayScreen() {
                                 accessibilityState={{ selected }}
                                 accessibilityLabel={`${slot.code} position, ${name}`}
                                 onPress={() => setStarterSlotEditing(selected ? null : slot.id)}
-                                style={[styles.rosterChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: colors.border }]}
+                                style={[styles.rosterChip, { backgroundColor: selected ? colors.primarySoft : colors.background, borderColor: selected ? colors.primary : colors.border }]}
                                 testID={`gameday-starter-slot-${slot.id}`}
                               >
-                                <Text style={[styles.rosterChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                                <Text style={[styles.rosterChipText, { color: colors.foreground }]}>
                                   {slot.code} · {name}
                                 </Text>
                               </Pressable>
@@ -1830,10 +1833,10 @@ export default function GameDayScreen() {
                                   accessibilityRole="button"
                                   accessibilityState={{ selected }}
                                   onPress={() => assignMatchStarter(starterSlotEditing, player.id)}
-                                  style={[styles.rosterChip, { backgroundColor: selected ? colors.primary : colors.background, borderColor: colors.border }]}
+                                  style={[styles.rosterChip, { backgroundColor: selected ? colors.primarySoft : colors.background, borderColor: selected ? colors.primary : colors.border }]}
                                   testID={`gameday-starter-player-${player.id}`}
                                 >
-                                  <Text style={[styles.rosterChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                                  <Text style={[styles.rosterChipText, { color: colors.foreground }]}>
                                     {selected ? '✓ ' : ''}{name}
                                   </Text>
                                 </Pressable>
@@ -1923,7 +1926,7 @@ export default function GameDayScreen() {
         ) : null}
       </KeyboardAwareScrollViewCompat>
 
-      <Modal visible={matchPickerVisible} transparent animationType="slide" onRequestClose={() => setMatchPickerVisible(false)}>
+      <Modal visible={matchPickerVisible} transparent animationType="fade" onRequestClose={() => setMatchPickerVisible(false)}>
         <View style={styles.modalOverlay}>
           <Pressable accessibilityLabel="Close match selector" onPress={() => setMatchPickerVisible(false)} style={StyleSheet.absoluteFill} />
           <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
@@ -1936,6 +1939,7 @@ export default function GameDayScreen() {
             <ScrollView style={styles.matchOptions}>
               {matches.map((match) => {
                 const selected = match.id === activeMatchId;
+                const palette = selectableCardPalette(colors, selected);
                 return (
                   <Pressable
                     key={match.id}
@@ -1949,7 +1953,7 @@ export default function GameDayScreen() {
                       setManageMatchVisible(needsDetails);
                       scrollRef.current?.scrollTo({ y: 0, animated: false });
                     }}
-                    style={[styles.matchOption, { backgroundColor: selected ? colors.primarySoft : colors.card, borderColor: selected ? colors.primary : colors.border }]}
+                    style={[styles.matchOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                     testID={`gameday-match-${match.id}`}
                   >
                     <View style={styles.flex}>
@@ -2144,7 +2148,7 @@ export default function GameDayScreen() {
       <Modal
         visible={clockPauseModalVisible}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setClockPauseModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
@@ -2259,7 +2263,7 @@ export default function GameDayScreen() {
       <Modal
         visible={opponentActionVisible}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={closeOpponentAction}
       >
         <View style={styles.modalOverlay}>
@@ -2772,8 +2776,15 @@ const styles = StyleSheet.create({
   optionalNotesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   optionalNotesInput: { minHeight: 58, marginTop: 4 },
   trackingButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
-  matchSheet: { maxHeight: '94%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+  },
+  matchSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
   quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
   quickChoiceCard: { width: '100%', maxWidth: 460, borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
   clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },

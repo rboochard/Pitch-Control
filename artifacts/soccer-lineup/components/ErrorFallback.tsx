@@ -97,7 +97,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
       {__DEV__ ? (
         <Modal
           visible={isModalVisible}
-          animationType="slide"
+          animationType="fade"
           transparent={true}
           onRequestClose={() => setIsModalVisible(false)}
         >
@@ -225,14 +225,16 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 18,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
   },
   modalContainer: {
     width: '100%',
-    height: '90%',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    maxWidth: 520,
+    height: '88%',
+    borderRadius: 16,
   },
   modalHeader: {
     flexDirection: 'row',

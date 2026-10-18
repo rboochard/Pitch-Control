@@ -29,6 +29,7 @@ You can also ask to compare two patterns:
 | **PC-09** | Stat List Row | Stat name aligned left and value aligned right, inside a collapsible category when grouping is useful. | Stats → Totals; list IDs are supplied by the report, with `-group-*` and `-group-toggle-*` suffixes |
 | **PC-10** | Bottom Navigation | Persistent primary destinations with consistent icon, label, selected color, and safe-area spacing. | Expo Router tab layout |
 | **PC-11** | Subsection Header | Bold Inter heading at the 18px section size on a subtle theme-colored surface; may include a chevron when it expands a group. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
+| **PC-12** | Centered Popout | A dimmed overlay with a compact, rounded dialog centered vertically and horizontally. Use a fade transition; reserve bottom-up motion for genuine full-screen navigation or OS-native controls. | Team selector (`components/TeamContextSwitcher.tsx`); roster/player chooser (`app/(tabs)/index.tsx`) |
 
 ## Type And Color Roles
 
@@ -49,12 +50,15 @@ Use the system font for ordinary app text. PC-11 deliberately uses bold Inter as
 
 Use semantic colors from `useColors()`. On light themes, muted text must reach at least 4.5:1 contrast against the surfaces where it appears. Rating gradients and team kit colors are separate semantic colors and should not be replaced with the app accent.
 
+For nested surfaces, use `card` for the outer content card and `background` for inset stat rows or subgroups. For selection, use filled primary chips via `submenuChoicePalette()` and soft-filled, primary-outlined option cards via `selectableCardPalette()`. Avoid border-only selection for these controls.
+
 ## Shared Rules
 
 - Get colors from `useColors()`; do not hard-code a theme color into a control.
 - Use `submenuChoicePalette()` for selected and unselected choices.
 - Use the type roles above with `TEXT_SIZE` and `TEXT_WEIGHT`; use the existing app text components.
 - Use the reusable `SubsectionHeader` for PC-11 rather than styling section titles separately.
+- Use PC-12 for app popouts; center the dialog, round all corners, and avoid bottom-sheet handles.
 - Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
 - Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
 - Use **PC-11** for named content groups; reserve compact disclosure-row typography for settings controls.

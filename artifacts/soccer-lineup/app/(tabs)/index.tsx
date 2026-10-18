@@ -519,7 +519,7 @@ function PlayerPicker({
     <Modal
       visible={slot !== null}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
       statusBarTranslucent
     >
@@ -534,7 +534,6 @@ function PlayerPicker({
             },
           ]}
         >
-          <View style={[styles.sheetHandle, { backgroundColor: colors.border }]} />
           <View style={styles.pickerHeader}>
             <View style={styles.pickerHeading}>
               <Text style={[styles.pickerEyebrow, { color: colors.primary }]}>
@@ -782,23 +781,21 @@ const styles = StyleSheet.create({
   addPlayersText: { fontSize: 11, fontWeight: '700' },
   modalOverlay: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     backgroundColor: 'rgba(13, 26, 17, 0.42)',
   },
   pickerSheet: {
+    width: '100%',
+    maxWidth: 520,
     maxHeight: '78%',
     minHeight: 290,
-    borderTopLeftRadius: 25,
-    borderTopRightRadius: 25,
+    borderWidth: 1,
+    borderRadius: 25,
     paddingTop: 10,
     paddingHorizontal: 17,
-  },
-  sheetHandle: {
-    width: 37,
-    height: 4,
-    borderRadius: 4,
-    alignSelf: 'center',
-    marginBottom: 17,
   },
   pickerHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
   pickerHeading: { flex: 1 },

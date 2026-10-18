@@ -7,6 +7,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher() {
@@ -95,7 +96,7 @@ export function TeamContextSwitcher() {
       <Modal
         visible={visible}
         transparent
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setVisible(false)}
       >
         <View style={styles.overlay}>
@@ -126,6 +127,7 @@ export function TeamContextSwitcher() {
             <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
               {savedTeams.map((roster) => {
                 const selected = roster.id === activeTeamId;
+                const palette = selectableCardPalette(colors, selected);
                 return (
                   <Pressable
                     key={roster.id}
@@ -134,10 +136,7 @@ export function TeamContextSwitcher() {
                     onPress={() => selectRoster(roster.id)}
                     style={[
                       styles.rosterOption,
-                      {
-                        backgroundColor: selected ? colors.primarySoft : colors.card,
-                        borderColor: selected ? colors.primary : colors.border,
-                      },
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                     ]}
                     testID={`team-context-option-${roster.id}`}
                   >
@@ -187,12 +186,20 @@ const styles = StyleSheet.create({
   },
   contextButtonCompact: { paddingLeft: 14 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+  },
   sheet: {
+    width: '100%',
+    maxWidth: 480,
     maxHeight: '78%',
     borderWidth: 1,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderRadius: 22,
     paddingTop: 17,
     paddingHorizontal: 18,
     paddingBottom: 18,

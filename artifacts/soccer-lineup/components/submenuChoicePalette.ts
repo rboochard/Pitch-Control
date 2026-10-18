@@ -4,6 +4,7 @@ type SubmenuColors = {
   primary: string;
   primaryForeground: string;
   primarySoft: string;
+  border: string;
 };
 
 export function submenuChoicePalette(colors: SubmenuColors, selected: boolean) {
@@ -18,4 +19,12 @@ export function submenuChoicePalette(colors: SubmenuColors, selected: boolean) {
         borderColor: colors.primarySoft,
         textColor: colors.foreground,
       };
+}
+
+export function selectableCardPalette(colors: SubmenuColors, selected: boolean) {
+  return {
+    backgroundColor: selected ? colors.primarySoft : colors.background,
+    borderColor: selected ? colors.primary : colors.border,
+    textColor: colors.foreground,
+  };
 }

@@ -10,6 +10,7 @@ import { formationDisplayName, FORMATIONS, type Player } from '@/data/squad';
 import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
 import type { SavedLineup } from '@/data/lineups';
 import { useColors } from '@/hooks/useColors';
+import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 
 type SubstitutionMode = 'current' | 'saved';
@@ -234,7 +235,7 @@ export function MatchSubstitutionModal({
       >
         <View style={[
           styles.markerWrap,
-          selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
+          selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null,
         ]}>
           <PlayerMarker
             shape={lineupDisplay.markerShape}
@@ -268,7 +269,7 @@ export function MatchSubstitutionModal({
       >
         <View style={[
           styles.markerWrap,
-          selected ? { borderColor: colors.primary, backgroundColor: colors.secondary } : null,
+          selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null,
         ]}>
           <PlayerMarker
             shape={lineupDisplay.markerShape}
@@ -290,7 +291,7 @@ export function MatchSubstitutionModal({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <View style={styles.header}>
@@ -333,6 +334,7 @@ export function MatchSubstitutionModal({
                 ['saved', 'Saved lineup'],
               ] as const).map(([nextMode, label]) => {
                 const selected = mode === nextMode;
+                const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={nextMode}
@@ -343,13 +345,13 @@ export function MatchSubstitutionModal({
                     style={[
                       styles.modeOption,
                       {
-                        backgroundColor: selected ? colors.primary : colors.card,
-                        borderColor: selected ? colors.primary : colors.border,
+                        backgroundColor: palette.backgroundColor,
+                        borderColor: palette.borderColor,
                         opacity: nextMode === 'saved' && !savedLineups.length ? 0.5 : 1,
                       },
                     ]}
                   >
-                    <Text style={[styles.modeOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
+                    <Text style={[styles.modeOptionText, { color: palette.textColor }]}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -434,6 +436,7 @@ export function MatchSubstitutionModal({
                   <View style={styles.savedLineups}>
                     {savedLineups.map((lineup) => {
                       const selected = selectedLineupId === lineup.id;
+                      const palette = selectableCardPalette(colors, selected);
                       return (
                         <Pressable
                           key={lineup.id}
@@ -443,8 +446,8 @@ export function MatchSubstitutionModal({
                           style={[
                             styles.savedLineupOption,
                             {
-                              backgroundColor: selected ? colors.secondary : colors.card,
-                              borderColor: selected ? colors.primary : colors.border,
+                              backgroundColor: palette.backgroundColor,
+                              borderColor: palette.borderColor,
                             },
                           ]}
                           testID={`substitution-saved-lineup-${lineup.id}`}
@@ -486,8 +489,15 @@ export function MatchSubstitutionModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.58)' },
-  sheet: { maxHeight: '94%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+  },
+  sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   headerCopy: { gap: 3 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.3 },
