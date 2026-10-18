@@ -22,6 +22,11 @@ import {
   UI_TEXT_SIZE_OPTIONS,
 } from '@/constants/uiPreferences';
 import { useSquadButtonSpacing, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
+import {
+  applyTypographyPreviewStyle,
+  getTypographySignature,
+  useTypographyPreview,
+} from '@/components/TypographyPreviewContext';
 
 function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, textScale: number): TextStyle {
   const flattened = StyleSheet.flatten(style);
@@ -43,8 +48,15 @@ export const AppText = forwardRef<React.ElementRef<typeof NativeText>, TextProps
   ({ style, ...props }, ref) => {
     const size = useSquadTextSize();
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+    const typographyPreview = useTypographyPreview();
     const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1) * interfaceScale;
-    return <NativeText {...props} ref={ref} style={getScaledTextStyle(style, textScale)} />;
+    const flattened = StyleSheet.flatten(style);
+    const scaled = getScaledTextStyle(style, textScale);
+    const signature = getTypographySignature(flattened?.fontSize, flattened?.fontWeight, flattened?.fontFamily);
+    const previewStyle = signature && typographyPreview?.stylesBySignature[signature]
+      ? applyTypographyPreviewStyle(scaled, flattened, typographyPreview)
+      : scaled;
+    return <NativeText {...props} ref={ref} style={previewStyle} />;
   },
 );
 AppText.displayName = 'AppText';
@@ -55,6 +67,7 @@ export const AppTextInput = forwardRef<
 >(({ style, ...props }, ref) => {
   const size = useSquadTextSize();
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+  const typographyPreview = useTypographyPreview();
   const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1) * interfaceScale;
   const spacing = useSquadButtonSpacing();
   const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
@@ -90,7 +103,12 @@ export const AppTextInput = forwardRef<
         ),
       ]
     : layoutStyle;
-  return <NativeTextInput {...props} ref={ref} style={getScaledTextStyle(inputStyle, textScale)} />;
+  const scaled = getScaledTextStyle(inputStyle, textScale);
+  const signature = getTypographySignature(flattened?.fontSize, flattened?.fontWeight, flattened?.fontFamily);
+  const previewStyle = signature && typographyPreview?.stylesBySignature[signature]
+    ? applyTypographyPreviewStyle(scaled, flattened, typographyPreview)
+    : scaled;
+  return <NativeTextInput {...props} editable={typographyPreview ? false : props.editable} ref={ref} style={previewStyle} />;
 });
 AppTextInput.displayName = 'AppTextInput';
 
@@ -174,6 +192,7 @@ function getButtonSpacingStyle(
 
 export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
   ({ children, style, ...props }, ref) => {
+    const typographyPreview = useTypographyPreview();
     const spacing = useSquadButtonSpacing();
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
@@ -194,7 +213,13 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
     );
 
     return (
-      <NativePressable {...props} ref={ref} hitSlop={scaleHitSlop} style={adjustedStyle}>
+      <NativePressable
+        {...props}
+        disabled={typographyPreview ? true : props.disabled}
+        ref={ref}
+        hitSlop={scaleHitSlop}
+        style={adjustedStyle}
+      >
         {scaledChildren}
       </NativePressable>
     );
