@@ -30,6 +30,7 @@ import {
 } from '@/data/dataTransfer';
 import type { Player } from '@/data/squad';
 import type { GameDayMatch } from '@/data/gameday';
+import demoSeasonArchive from '../test-data/pitch-control-demo-season.json';
 
 type Notice = { kind: 'success' | 'error'; text: string };
 
@@ -326,6 +327,29 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     }
   };
 
+  const loadDemoSeason = async () => {
+    setBusy('demo-season');
+    setNotice(null);
+    try {
+      const confirmed = await confirmAction(
+        'Add demo season?',
+        'This adds a fictional U12 team, players, saved lineup, and sample matches. Your existing data will not be replaced.',
+      );
+      if (!confirmed) return;
+      const result = importSeasonArchive(demoSeasonArchive);
+      setNotice(result.error
+        ? { kind: 'error', text: result.error }
+        : {
+            kind: 'success',
+            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. Select Demo U12 Blue from the team selector.`,
+          });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not add the demo season.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const exportStats = () => runExport(
     'stats-export',
     `pitch-control-player-stats-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -552,6 +576,16 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             testID="import-seasons-json"
             onPress={importSeasons}
           />
+          {__DEV__ && (
+            <TransferButton
+              label="Load Demo Season"
+              icon="database"
+              busy={busy === 'demo-season'}
+              disabled={!!busy}
+              testID="load-demo-season"
+              onPress={loadDemoSeason}
+            />
+          )}
         </TransferSection>
 
         <TransferSection
