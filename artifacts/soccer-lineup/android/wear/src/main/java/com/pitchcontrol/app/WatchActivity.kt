@@ -1,0 +1,746 @@
+package com.pitchcontrol.app
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.time.Instant
+import java.util.Locale
+
+private const val BG = 0xFF111B15.toInt()
+private const val CARD = 0xFF1B2A20.toInt()
+private const val BUTTON = 0xFF26372B.toInt()
+private const val GREEN = 0xFF81C997.toInt()
+private const val TEXT = 0xFFF0F4ED.toInt()
+private const val MUTED = 0xFFA2B1A5.toInt()
+private const val WARNING = 0xFF49371F.toInt()
+
+class WatchActivity : Activity() {
+  private val queue by lazy { WatchEventQueue(this) }
+  private val handler = Handler(Looper.getMainLooper())
+  private lateinit var scroll: ScrollView
+  private lateinit var root: LinearLayout
+  private lateinit var teamNameView: TextView
+  private lateinit var opponentNameView: TextView
+  private lateinit var scoreView: TextView
+  private lateinit var clockView: TextView
+  private lateinit var periodView: TextView
+  private lateinit var clockStateView: TextView
+  private lateinit var pendingView: TextView
+  private lateinit var clockButton: TextView
+  private val eventButtons = mutableListOf<TextView>()
+  private var matchContext: WatchContext? = null
+
+  private val refreshRunnable = object : Runnable {
+    override fun run() {
+      refreshContext()
+      handler.postDelayed(this, 1000)
+    }
+  }
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    buildUi()
+    refreshContext()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    handler.removeCallbacks(refreshRunnable)
+    handler.post(refreshRunnable)
+  }
+
+  override fun onPause() {
+    handler.removeCallbacks(refreshRunnable)
+    super.onPause()
+  }
+
+  private fun buildUi() {
+    scroll = ScrollView(this).apply {
+      isFillViewport = true
+      clipToPadding = false
+      setPadding(dp(6), dp(6), dp(6), dp(12))
+      setBackgroundColor(BG)
+    }
+    root = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER_HORIZONTAL
+      setPadding(dp(14), dp(10), dp(14), dp(16))
+      setBackgroundColor(BG)
+    }
+    scroll.addView(root)
+    setContentView(scroll)
+
+    root.addView(label("PITCH CONTROL", 11, GREEN, true, Gravity.CENTER))
+    root.addView(space(5))
+    root.addView(label("MATCH", 17, TEXT, true, Gravity.CENTER))
+    root.addView(space(4))
+    teamNameView = label("Our Team", 12, MUTED, true, Gravity.CENTER)
+    root.addView(teamNameView)
+    scoreView = label("— : —", 31, TEXT, true, Gravity.CENTER)
+    root.addView(scoreView)
+    opponentNameView = label("Opponent", 12, MUTED, true, Gravity.CENTER)
+    root.addView(opponentNameView)
+    root.addView(space(4))
+    clockView = label("00:00", 25, GREEN, true, Gravity.CENTER)
+    root.addView(clockView)
+    periodView = label("Select a match on your phone", 11, MUTED, false, Gravity.CENTER)
+    root.addView(periodView)
+    root.addView(space(5))
+    clockStateView = label("", 11, TEXT, true, Gravity.CENTER).apply {
+      setPadding(dp(8), dp(6), dp(8), dp(6))
+    }
+    root.addView(clockStateView, matchParentWrap())
+    root.addView(space(6))
+    clockButton = actionButton("Pause Clock") {
+      val match = matchContext?.match ?: return@actionButton
+      val recordedAt = Instant.now().toString()
+      val isRunning = !match.clockStartedAt.isNullOrBlank()
+      val action = if (isRunning) "pause" else "resume"
+      queue.queueEvent(
+        matchId = match.id,
+        kind = "clock",
+        recordedAt = recordedAt,
+        clockAction = action,
+        clockReason = if (action == "pause") "other" else null,
+      )
+      queue.updateLocalClock(action == "resume", recordedAt)
+      refreshContext()
+      toast(if (action == "pause") "Clock stopped" else "Clock resumed")
+    }
+    root.addView(clockButton, matchParentWrap())
+    root.addView(space(8))
+    root.addView(label("QUICK EVENTS", 12, GREEN, true, Gravity.START))
+    root.addView(space(4))
+    addEventGroup("US", "us")
+    root.addView(space(7))
+    addEventGroup("THEM", "them")
+    root.addView(space(8))
+    pendingView = label("Watch events are saved locally", 10, MUTED, false, Gravity.CENTER)
+    root.addView(pendingView, matchParentWrap())
+  }
+
+  private fun addEventGroup(title: String, side: String) {
+    root.addView(label(title, 11, MUTED, true, Gravity.START))
+    root.addView(space(2))
+    addEventRow("Goal", "Shot", side)
+    addEventRow("Save", "Tackle", side)
+    val card = eventButton("Card") { beginCard(side) }
+    root.addView(card, matchParentWrap())
+  }
+
+  private fun addEventRow(first: String, second: String, side: String) {
+    val row = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+    }
+    val firstButton = eventButton(first) { beginEvent(side, first.lowercase(Locale.ROOT)) }
+    val secondButton = eventButton(second) { beginEvent(side, second.lowercase(Locale.ROOT)) }
+    row.addView(firstButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+      marginEnd = dp(3)
+    })
+    row.addView(secondButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+      marginStart = dp(3)
+    })
+    root.addView(row, matchParentWrap())
+  }
+
+  private fun refreshContext() {
+    matchContext = queue.readContext()
+    val context = matchContext
+    val match = context?.match
+    teamNameView.text = context?.teamName ?: "Pitch Control"
+    opponentNameView.text = match?.opponentName ?: "No active match"
+    scoreView.text = match?.let { "${it.ourScore}  :  ${it.theirScore}" } ?: "— : —"
+    periodView.text = match?.let { statusText(it.status, it.periodFormat) }
+      ?: "Select a match on your phone"
+    clockView.text = match?.let { formatElapsed(it.elapsedSeconds, it.clockStartedAt) } ?: "00:00"
+    val inProgress = match?.isInProgress == true
+    val isRunning = !match?.clockStartedAt.isNullOrBlank()
+    val canControlClock = inProgress && (isRunning || match?.clockPauseReason != null)
+    clockButton.text = if (isRunning) "Pause Clock" else "Resume Clock"
+    clockButton.visibility = if (canControlClock) View.VISIBLE else View.GONE
+    clockStateView.visibility = if (match != null) View.VISIBLE else View.GONE
+    clockStateView.text = when {
+      match?.clockPauseReason == "goal" -> "CLOCK STOPPED · GOAL"
+      match?.clockPauseReason != null -> "CLOCK STOPPED · ${match.clockPauseReason!!.uppercase(Locale.ROOT)}"
+      match?.status == "halftime" -> "HALF TIME"
+      match?.status == "quarter-break" || match?.status == "three-quarter-break" -> "QUARTER BREAK"
+      match?.status == "ended" -> "MATCH ENDED"
+      else -> "CLOCK RUNNING"
+    }
+    clockStateView.setBackgroundColor(
+      if (match?.clockPauseReason == "goal") WARNING else CARD,
+    )
+    val pending = queue.pendingCount()
+    pendingView.text = if (pending == 0) {
+      "Events sync through the paired phone"
+    } else {
+      "$pending event${if (pending == 1) "" else "s"} saved · syncs when connected"
+    }
+    eventButtons.forEach { button ->
+      button.isEnabled = inProgress
+      button.alpha = if (inProgress) 1f else 0.45f
+    }
+    clockButton.isEnabled = canControlClock
+    clockButton.alpha = if (canControlClock) 1f else 0.45f
+  }
+
+  private fun beginEvent(side: String, kind: String) {
+    val match = matchContext?.match
+    if (match == null || !match.isInProgress) {
+      toast("Start the match on your phone first")
+      return
+    }
+    val recordedAt = Instant.now().toString()
+    if (kind == "goal") stopClockForGoal(match.id, recordedAt)
+    when (kind) {
+      "goal" -> beginGoal(side, recordedAt)
+      "shot" -> beginShot(side, recordedAt)
+      "save" -> beginSave(side, recordedAt)
+      "tackle" -> beginTackle(side, recordedAt)
+    }
+  }
+
+  private fun beginGoal(side: String, recordedAt: String) {
+    if (side == "them") {
+      chooseOptionalOpponent("Who scored?") { name ->
+        chooseGoalType { goalType ->
+          enqueue(
+            kind = "goal",
+            side = side,
+            recordedAt = recordedAt,
+            opponentPlayerName = name,
+            goalType = goalType,
+          )
+        }
+      }
+      return
+    }
+    chooseOwnPlayer("Goal scorer") { scorer ->
+      chooseGoalType { goalType ->
+        chooseAssist(scorer.id) { assister ->
+          enqueue(
+            kind = "goal",
+            side = side,
+            recordedAt = recordedAt,
+            actorPlayerId = scorer.id,
+            assisterPlayerId = assister?.id,
+            goalType = goalType,
+          )
+        }
+      }
+    }
+  }
+
+  private fun beginShot(side: String, recordedAt: String) {
+    if (side == "us") {
+      chooseOwnPlayer("Shooter") { shooter ->
+        chooseShotTarget(side, recordedAt, shooter.id, null)
+      }
+    } else {
+      chooseOptionalOpponent("Shooter (optional)") { name ->
+        chooseShotTarget(side, recordedAt, null, name)
+      }
+    }
+  }
+
+  private fun chooseShotTarget(
+    side: String,
+    recordedAt: String,
+    actorId: String?,
+    opponentName: String?,
+  ) {
+    chooseItem(
+      "Shot result",
+      listOf("Off target", "On target"),
+    ) { targetIndex ->
+      if (targetIndex == 0) {
+        enqueue(
+          kind = "shot",
+          side = side,
+          recordedAt = recordedAt,
+          actorPlayerId = actorId,
+          opponentPlayerName = opponentName,
+          outcome = "off-target",
+        )
+      } else {
+        chooseItem("On target", listOf("Goal", "Saved")) { resultIndex ->
+          if (resultIndex == 0) {
+            matchContext?.match?.id?.let { stopClockForGoal(it, recordedAt) }
+            if (side == "us") {
+              chooseGoalType { goalType ->
+                chooseAssist(actorId.orEmpty()) { assister ->
+                  enqueue(
+                    kind = "shot",
+                    side = side,
+                    recordedAt = recordedAt,
+                    actorPlayerId = actorId,
+                    assisterPlayerId = assister?.id,
+                    outcome = "goal",
+                    goalType = goalType,
+                  )
+                }
+              }
+            } else {
+              chooseGoalType { goalType ->
+                enqueue(
+                  kind = "shot",
+                  side = side,
+                  recordedAt = recordedAt,
+                  opponentPlayerName = opponentName,
+                  outcome = "goal",
+                  goalType = goalType,
+                )
+              }
+            }
+          } else {
+            chooseSaveDetails { saveType, stances ->
+              if (side == "them") {
+                chooseKeeper { keeperId ->
+                  enqueue(
+                    kind = "shot",
+                    side = side,
+                    recordedAt = recordedAt,
+                    opponentPlayerName = opponentName,
+                    keeperPlayerId = keeperId,
+                    outcome = "saved",
+                    saveType = saveType,
+                    saveStances = stances,
+                  )
+                }
+              } else {
+                chooseOptionalOpponent("Goalkeeper (optional)") { keeperName ->
+                  enqueue(
+                    kind = "shot",
+                    side = side,
+                    recordedAt = recordedAt,
+                    actorPlayerId = actorId,
+                    opponentPlayerName = keeperName,
+                    outcome = "saved",
+                    saveType = saveType,
+                    saveStances = stances,
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private fun beginSave(side: String, recordedAt: String) {
+    if (side == "us") {
+      chooseKeeper { keeperId ->
+        chooseSaveDetails { saveType, stances ->
+          chooseOptionalOpponent("Shooter (optional)") { shooter ->
+            enqueue(
+              kind = "save",
+              side = side,
+              recordedAt = recordedAt,
+              keeperPlayerId = keeperId,
+              opponentPlayerName = shooter,
+              saveType = saveType,
+              saveStances = stances,
+            )
+          }
+        }
+      }
+    } else {
+      chooseOwnPlayer("Shooter") { shooter ->
+        chooseSaveDetails { saveType, stances ->
+          chooseOptionalOpponent("Goalkeeper (optional)") { keeper ->
+            enqueue(
+              kind = "save",
+              side = side,
+              recordedAt = recordedAt,
+              actorPlayerId = shooter.id,
+              opponentPlayerName = keeper,
+              saveType = saveType,
+              saveStances = stances,
+            )
+          }
+        }
+      }
+    }
+  }
+
+  private fun beginTackle(side: String, recordedAt: String) {
+    chooseTackleType { tackleType ->
+      if (side == "us") {
+        chooseOwnPlayer("Tackler") { player ->
+          enqueue(
+            kind = "tackle",
+            side = side,
+            recordedAt = recordedAt,
+            actorPlayerId = player.id,
+            tackleType = tackleType,
+          )
+        }
+      } else {
+        chooseOptionalOpponent("Tackler (optional)") { name ->
+          enqueue(
+            kind = "tackle",
+            side = side,
+            recordedAt = recordedAt,
+            opponentPlayerName = name,
+            tackleType = tackleType,
+          )
+        }
+      }
+    }
+  }
+
+  private fun beginCard(side: String) {
+    val match = matchContext?.match ?: return
+    if (!match.isInProgress) {
+      toast("Start the match on your phone first")
+      return
+    }
+    val recordedAt = Instant.now().toString()
+    if (side == "them") {
+      chooseOptionalOpponent("Card recipient (optional)") { name ->
+        chooseCardColor { card ->
+          enqueue(
+            kind = "card",
+            side = side,
+            recordedAt = recordedAt,
+            opponentPlayerName = name,
+            card = card,
+            cardRecipientType = if (name == null) null else "player",
+          )
+        }
+      }
+    } else {
+      chooseItem("Card recipient", listOf("Player", "Coach", "Assistant coach")) { index ->
+        val recipientType = when (index) {
+          1 -> "coach"
+          2 -> "assistant-coach"
+          else -> "player"
+        }
+        val chooseRecipient: (String?) -> Unit = { playerId ->
+          chooseCardColor { card ->
+            enqueue(
+              kind = "card",
+              side = side,
+              recordedAt = recordedAt,
+              actorPlayerId = playerId,
+              card = card,
+              cardRecipientType = recipientType,
+            )
+          }
+        }
+        if (recipientType == "player") {
+          chooseOwnPlayer("Player") { player -> chooseRecipient(player.id) }
+        } else {
+          chooseRecipient(null)
+        }
+      }
+    }
+  }
+
+  private fun chooseOwnPlayer(title: String, callback: (WatchPlayer) -> Unit) {
+    val players = matchContext?.players.orEmpty()
+      .sortedWith(compareByDescending<WatchPlayer> { it.isOnField }.thenBy { it.name.lowercase(Locale.ROOT) })
+    if (players.isEmpty()) {
+      toast("No available players on this match")
+      return
+    }
+    chooseItem(title, players.map { it.name }) { index -> callback(players[index]) }
+  }
+
+  private fun chooseKeeper(callback: (String) -> Unit) {
+    val context = matchContext
+    val knownKeeper = context?.match?.currentKeeperId
+      ?.let { id -> context.players.find { it.id == id } }
+    if (knownKeeper != null) {
+      chooseItem(
+        "Goalkeeper",
+        listOf("Use ${knownKeeper.name}", "Choose another"),
+      ) { index ->
+        if (index == 0) callback(knownKeeper.id)
+        else chooseKeeperFromRoster(callback)
+      }
+    } else {
+      chooseKeeperFromRoster(callback)
+    }
+  }
+
+  private fun chooseKeeperFromRoster(callback: (String) -> Unit) {
+    val players = matchContext?.players.orEmpty()
+    if (players.isEmpty()) {
+      toast("No available goalkeeper on this roster")
+      return
+    }
+    val ordered = players.sortedWith(
+      compareByDescending<WatchPlayer> { it.isGoalkeeper }
+        .thenByDescending { it.isOnField }
+        .thenBy { it.name.lowercase(Locale.ROOT) },
+    )
+    chooseItem("Choose goalkeeper", ordered.map { it.name }) { index ->
+      callback(ordered[index].id)
+    }
+  }
+
+  private fun chooseAssist(scorerId: String, callback: (WatchPlayer?) -> Unit) {
+    val players = matchContext?.players.orEmpty().filter { it.id != scorerId }
+    val options = listOf("No assist") + players.map { it.name }
+    chooseItem("Assist", options) { index ->
+      callback(if (index == 0) null else players[index - 1])
+    }
+  }
+
+  private fun chooseOptionalOpponent(title: String, callback: (String?) -> Unit) {
+    val names = matchContext?.match?.opponentRoster.orEmpty()
+    chooseItem(title, listOf("Not assigned") + names) { index ->
+      callback(if (index == 0) null else names[index - 1])
+    }
+  }
+
+  private fun chooseGoalType(callback: (String) -> Unit) {
+    val options = listOf(
+      "Open play", "Corner", "Free kick", "Header", "Penalty", "Other",
+    )
+    val values = listOf(
+      "open-play", "corner", "free-kick", "header", "penalty", "other",
+    )
+    chooseItem("Goal type", options) { index -> callback(values[index]) }
+  }
+
+  private fun chooseSaveDetails(callback: (String?, List<String>) -> Unit) {
+    val labels = listOf(
+      "Unspecified", "Block", "Catch", "Kick save", "Parry", "Punch", "Smother",
+    )
+    val values = listOf<String?>(
+      null, "block", "catch", "kick-save", "parry", "punch", "smother",
+    )
+    chooseItem("Save type", labels) { index ->
+      chooseSaveStances { stances -> callback(values[index], stances) }
+    }
+  }
+
+  private fun chooseSaveStances(callback: (List<String>) -> Unit) {
+    val labels = listOf("Standing", "Kneeling", "Jumping", "Diving", "Sliding", "Rolling", "Other")
+    val values = listOf("standing", "kneeling", "jumping", "diving", "sliding", "rolling", "other")
+    val checked = BooleanArray(labels.size)
+    AlertDialog.Builder(this)
+      .setTitle("Save movement")
+      .setMultiChoiceItems(labels.toTypedArray(), checked) { _, which, selected ->
+        checked[which] = selected
+      }
+      .setPositiveButton("Done") { _, _ ->
+        callback(values.filterIndexed { index, _ -> checked[index] })
+      }
+      .setNegativeButton("Skip") { _, _ -> callback(emptyList()) }
+      .show()
+  }
+
+  private fun chooseTackleType(callback: (String?) -> Unit) {
+    val labels = listOf(
+      "Unspecified", "Standing", "Sliding", "Block", "Poke", "Other",
+    )
+    val values = listOf<String?>(
+      null, "standing", "sliding", "block", "poke", "other",
+    )
+    chooseItem("Tackle type", labels) { index -> callback(values[index]) }
+  }
+
+  private fun chooseCardColor(callback: (String) -> Unit) {
+    chooseItem("Card", listOf("Yellow", "Red")) { index ->
+      callback(if (index == 0) "yellow" else "red")
+    }
+  }
+
+  private fun chooseItem(title: String, items: List<String>, callback: (Int) -> Unit) {
+    if (items.isEmpty()) {
+      toast("No choices available")
+      return
+    }
+    AlertDialog.Builder(this)
+      .setTitle(title)
+      .setItems(items.toTypedArray()) { _, which -> callback(which) }
+      .setNegativeButton("Cancel", null)
+      .show()
+  }
+
+  private fun enqueue(
+    kind: String,
+    side: String,
+    recordedAt: String,
+    actorPlayerId: String? = null,
+    keeperPlayerId: String? = null,
+    assisterPlayerId: String? = null,
+    opponentPlayerName: String? = null,
+    outcome: String? = null,
+    card: String? = null,
+    cardRecipientType: String? = null,
+    goalType: String? = null,
+    saveType: String? = null,
+    saveStances: List<String> = emptyList(),
+    tackleType: String? = null,
+  ) {
+    val match = matchContext?.match
+    if (kind == "clock") {
+      toast("Clock update queued")
+      return
+    }
+    if (match == null) {
+      toast("Select a match on your phone")
+      return
+    }
+    queue.queueEvent(
+      matchId = match.id,
+      kind = kind,
+      side = side,
+      recordedAt = recordedAt,
+      minute = minuteAt(match, recordedAt),
+      actorPlayerId = actorPlayerId,
+      keeperPlayerId = keeperPlayerId,
+      assisterPlayerId = assisterPlayerId,
+      opponentPlayerName = opponentPlayerName,
+      outcome = outcome,
+      card = card,
+      cardRecipientType = cardRecipientType,
+      goalType = goalType,
+      saveType = saveType,
+      saveStances = saveStances,
+      tackleType = tackleType,
+    )
+    if (kind == "goal" || (kind == "shot" && outcome == "goal")) {
+      queue.updateLocalClock(false, recordedAt, "goal")
+    }
+    refreshContext()
+    toast("$kind saved on watch")
+  }
+
+  private fun stopClockForGoal(matchId: String, recordedAt: String) {
+    queue.queueEvent(
+      matchId = matchId,
+      kind = "clock",
+      recordedAt = recordedAt,
+      clockAction = "pause",
+      clockReason = "goal",
+    )
+    queue.updateLocalClock(false, recordedAt, "goal")
+    refreshContext()
+    toast("Clock stopped · Goal")
+  }
+
+  private fun minuteAt(match: WatchMatch, recordedAt: String): Int {
+    val eventSeconds = try {
+      Instant.parse(recordedAt).epochSecond
+    } catch (_: Exception) {
+      Instant.now().epochSecond
+    }
+    val runningSeconds = match.clockStartedAt?.let {
+      try {
+        maxOf(0L, eventSeconds - Instant.parse(it).epochSecond).toInt()
+      } catch (_: Exception) {
+        0
+      }
+    } ?: 0
+    return maxOf(0, match.elapsedSeconds + runningSeconds) / 60
+  }
+
+  private fun eventButton(title: String, onClick: () -> Unit): TextView {
+    val view = actionButton(title, onClick)
+    eventButtons.add(view)
+    return view
+  }
+
+  private fun actionButton(title: String, onClick: () -> Unit): TextView =
+    TextView(this).apply {
+      text = title
+      textSize = 13f
+      setTextColor(TEXT)
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      minHeight = dp(42)
+      setPadding(dp(6), dp(4), dp(6), dp(4))
+      background = rounded(BUTTON)
+      isClickable = true
+      isFocusable = true
+      setOnClickListener { onClick() }
+      layoutParams = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        dp(42),
+      ).apply {
+        topMargin = dp(2)
+        bottomMargin = dp(2)
+      }
+    }
+
+  private fun label(
+    value: String,
+    size: Int,
+    color: Int,
+    bold: Boolean,
+    gravity: Int,
+  ) = TextView(this).apply {
+    text = value
+    textSize = size.toFloat()
+    setTextColor(color)
+    this.gravity = gravity
+    if (bold) typeface = Typeface.DEFAULT_BOLD
+    maxLines = 1
+    ellipsize = android.text.TextUtils.TruncateAt.END
+    setPadding(dp(2), dp(1), dp(2), dp(1))
+  }
+
+  private fun matchParentWrap() =
+    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+
+  private fun space(height: Int) = View(this).apply {
+    layoutParams = LinearLayout.LayoutParams(1, dp(height))
+  }
+
+  private fun rounded(color: Int) = GradientDrawable().apply {
+    shape = GradientDrawable.RECTANGLE
+    cornerRadius = dp(15).toFloat()
+    setColor(color)
+  }
+
+  private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+  private fun formatElapsed(savedSeconds: Int, startedAt: String?): String {
+    val runningSeconds = startedAt?.let {
+      try {
+        maxOf(0L, Instant.now().epochSecond - Instant.parse(it).epochSecond).toInt()
+      } catch (_: Exception) {
+        0
+      }
+    } ?: 0
+    val total = maxOf(0, savedSeconds + runningSeconds)
+    return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
+  }
+
+  private fun statusText(status: String, periodFormat: String): String = when (status) {
+    "scheduled" -> "Scheduled · Start on phone"
+    "first-half" -> "1st Half"
+    "halftime" -> "Half Time"
+    "second-half" -> "2nd Half"
+    "first-quarter" -> "Quarter 1"
+    "quarter-break" -> "Quarter Break"
+    "second-quarter" -> "Quarter 2"
+    "third-quarter" -> "Quarter 3"
+    "three-quarter-break" -> "Quarter Break"
+    "fourth-quarter" -> "Quarter 4"
+    "ended" -> "Match Ended"
+    else -> if (periodFormat == "quarters") "Quarter" else "Half"
+  }
+
+  private fun toast(message: String) {
+    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+  }
+}

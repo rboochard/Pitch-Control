@@ -10,7 +10,8 @@
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:lineups": "node scripts/test-lineups.cjs",
-    "test:gameday-browser": "node scripts/test-gameday-browser.cjs"
+    "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
+    "test:wear-sync": "node scripts/test-wearable-sync.cjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

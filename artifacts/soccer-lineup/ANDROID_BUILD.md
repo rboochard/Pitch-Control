@@ -26,11 +26,13 @@ workspace packages, and installed Node dependencies.
    root.
 3. In Android Studio, choose **Open** and select
    `artifacts/soccer-lineup/android`. Allow Gradle sync to finish.
-4. Build the **release** variant. In Android Studio, use **Build → Generate
-   App Bundles or APKs → Build APK(s)**, or run `./gradlew assembleRelease` from
-   the `artifacts/soccer-lineup/android` directory.
+4. Build both release APKs. The root `build-android-apk.cmd` does this and copies
+   them to the project root. From Android Studio or the Android directory, run
+   `:app:assembleRelease` for the phone and `:wear:assembleRelease` for the watch.
 5. The installable APK is written to
    `artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk`.
+   The Wear OS companion APK is written to
+   `artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk`.
 6. Transfer that APK to the Android device and open it to install. Android may
    ask you to allow installation from that file source.
 
@@ -44,3 +46,6 @@ Gradle, and Android SDK components. Once installed, the app's normal features
 work without internet. The APK does not contain the browser's existing local
 data; use Full device backup in the browser version and restore it in the
 installed app if you need to transfer that data.
+
+For pairing, installing, and using the watch companion, see
+[`WEAR_OS_SETUP.md`](./WEAR_OS_SETUP.md).

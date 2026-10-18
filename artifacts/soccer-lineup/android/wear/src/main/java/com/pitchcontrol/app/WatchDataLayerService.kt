@@ -1,0 +1,42 @@
+package com.pitchcontrol.app
+
+import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataEventBuffer
+import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.WearableListenerService
+
+class WatchDataLayerService : WearableListenerService() {
+  override fun onDataChanged(events: DataEventBuffer) {
+    val preferences = getSharedPreferences(WatchEventQueue.storeName, MODE_PRIVATE)
+    val pendingIds = preferences.getStringSet(
+      WatchEventQueue.pendingIdsPreferenceKey,
+      emptySet(),
+    )?.toMutableSet() ?: mutableSetOf()
+
+    try {
+      for (event in events) {
+        val path = event.dataItem.uri.path ?: continue
+        if (event.type == DataEvent.TYPE_CHANGED && path == WatchEventQueue.contextPath) {
+          val payload = DataMapItem.fromDataItem(event.dataItem).dataMap.getString("payload")
+          if (payload != null) {
+            preferences.edit()
+              .putString(WatchEventQueue.contextPreferenceKey, payload)
+              .apply()
+          }
+        } else if (
+          event.type == DataEvent.TYPE_DELETED &&
+          path.startsWith(WatchEventQueue.eventsPathPrefix)
+        ) {
+          val eventId = path.removePrefix(WatchEventQueue.eventsPathPrefix)
+          preferences.edit().remove(eventId).apply()
+          pendingIds.remove(eventId)
+        }
+      }
+    } finally {
+      preferences.edit()
+        .putStringSet(WatchEventQueue.pendingIdsPreferenceKey, pendingIds)
+        .apply()
+      events.release()
+    }
+  }
+}

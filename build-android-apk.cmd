@@ -29,6 +29,8 @@ for %%I in ("%PROJECT_DIR%") do set "PROJECT_DIR=%%~fI"
 set "ANDROID_DIR=%PROJECT_DIR%\artifacts\soccer-lineup\android"
 set "APK_SOURCE=%ANDROID_DIR%\app\build\outputs\apk\release\app-release.apk"
 set "APK_COPY=%PROJECT_DIR%\PitchControl-release.apk"
+set "WEAR_APK_SOURCE=%ANDROID_DIR%\wear\build\outputs\apk\release\wear-release.apk"
+set "WEAR_APK_COPY=%PROJECT_DIR%\PitchControl-WearOS-release.apk"
 set "BUILD_LOG=%PROJECT_DIR%\pitch-control-build.log"
 set "PNPM_LOG=%PROJECT_DIR%\pnpm-install.log"
 
@@ -44,6 +46,11 @@ if not exist "%PROJECT_DIR%\pnpm-workspace.yaml" (
 if not exist "%ANDROID_DIR%\gradlew.bat" (
   echo ERROR: The Pitch Control Android Gradle wrapper was not found:
   echo "%ANDROID_DIR%\gradlew.bat"
+  goto :fail
+)
+if not exist "%ANDROID_DIR%\wear\build.gradle" (
+  echo ERROR: The Wear OS companion module was not found:
+  echo "%ANDROID_DIR%\wear\build.gradle"
   goto :fail
 )
 
@@ -209,7 +216,7 @@ echo "%BUILD_LOG%"
 echo To watch the log from another PowerShell window, run:
 echo Get-Content -Wait "%BUILD_LOG%"
 pushd "%ANDROID_DIR%"
-call gradlew.bat assembleRelease --stacktrace --console=plain > "%BUILD_LOG%" 2>&1
+call gradlew.bat :app:assembleRelease :wear:assembleRelease --stacktrace --console=plain > "%BUILD_LOG%" 2>&1
 set "BUILD_RESULT=%ERRORLEVEL%"
 popd
 
@@ -236,9 +243,24 @@ if errorlevel 1 (
   goto :fail
 )
 
+if not exist "%WEAR_APK_SOURCE%" (
+  echo ERROR: Gradle returned success but the Wear OS APK was not found:
+  echo "%WEAR_APK_SOURCE%"
+  echo Check the full log: "%BUILD_LOG%"
+  goto :fail
+)
+
+copy /y "%WEAR_APK_SOURCE%" "%WEAR_APK_COPY%" >nul
+if errorlevel 1 (
+  echo ERROR: The Wear OS APK built, but could not be copied to the project root.
+  echo Original APK: "%WEAR_APK_SOURCE%"
+  goto :fail
+)
+
 echo.
 echo BUILD SUCCESSFUL
-echo APK ready: "%APK_COPY%"
+echo Phone APK ready: "%APK_COPY%"
+echo Wear OS APK ready: "%WEAR_APK_COPY%"
 echo Full Gradle log: "%BUILD_LOG%"
 echo.
 echo This project uses its debug signing configuration for private sideloading.

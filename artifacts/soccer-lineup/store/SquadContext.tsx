@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Appearance, Platform } from 'react-native';
+import { Appearance, NativeModules, Platform } from 'react-native';
 import React, {
   createContext,
   useContext,
@@ -107,6 +107,7 @@ import {
   type ScoreboardLabelMode,
 } from '@/data/scoreboardDisplay';
 import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
+import { parseWearableEvent, type WearableEvent } from '@/data/wearableSync';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -224,13 +225,15 @@ interface SquadContextValue extends SquadData {
     recordedAt?: string,
     minute?: number,
     details?: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'cardRecipientType' | 'saveType' | 'saveStances' | 'tackleType' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>>,
+    externalId?: string,
+    allowClosedMatch?: boolean,
   ) => string | null;
   updateOpponentShotTarget: (matchId: string, eventId: string, onTarget: boolean) => void;
   deleteOpponentEvent: (matchId: string, eventId: string) => void;
   deleteMatch: (matchId: string) => void;
-  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string, recordedAt?: string, assistType?: AssistType | null) => string | null;
+  addGoal: (matchId: string, scorerPlayerId: string, assisterPlayerId: string | null, type: GoalType, notes?: string, recordedAt?: string, assistType?: AssistType | null, externalId?: string) => string | null;
   deleteGoal: (matchId: string, goalId: string) => void;
-  addMatchAction: (matchId: string, input: NewMatchAction, recordedAt?: string) => string | null;
+  addMatchAction: (matchId: string, input: NewMatchAction, recordedAt?: string, externalId?: string) => string | null;
   deleteMatchAction: (matchId: string, actionId: string) => void;
 }
 const INITIAL_DATA: SquadData = {
@@ -404,6 +407,10 @@ function normalizeSavedTeam(
 
 export function SquadProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<SquadData>(INITIAL_DATA);
+  const wearablePublishedContextRef = useRef('');
+  const wearableContextPublishInFlightRef = useRef(false);
+  const wearablePollInFlightRef = useRef(false);
+  const wearableProcessingIdsRef = useRef(new Set<string>());
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const storageBlocked = useRef(false);
@@ -1576,8 +1583,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         match.id === matchId ? transitionMatchStatus(match, status, now) : match),
     }));
   };
-  const stopMatchClock = (matchId: string, reason: ClockPauseReason) => {
-    const now = new Date();
+  const stopMatchClock = (
+    matchId: string,
+    reason: ClockPauseReason,
+    recordedAtMillis = Date.now(),
+  ) => {
+    const now = new Date(recordedAtMillis);
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((match) =>
@@ -1602,8 +1613,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       }),
     }));
   };
-  const resumeMatchClock = (matchId: string) => {
-    const now = new Date();
+  const resumeMatchClock = (matchId: string, recordedAtMillis = Date.now()) => {
+    const now = new Date(recordedAtMillis);
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((match) =>
@@ -1744,13 +1755,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     recordedAt = new Date().toISOString(),
     minute?: number,
     details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'cardRecipientType' | 'saveType' | 'saveStances' | 'tackleType' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
+    externalId?: string,
+    allowClosedMatch = false,
   ) => {
     const match = data.matches.find((item) => item.id === matchId);
-    if (!match || !isMatchInProgress(match.status)) return null;
+    if (!match || (!allowClosedMatch && !isMatchInProgress(match.status))) return null;
     const now = new Date(recordedAt);
     if (!Number.isFinite(now.getTime())) return null;
     const seconds = getMatchElapsedSeconds(match, now.getTime());
-    const eventId = createMatchEventId('opp', now.getTime());
+    const eventId = externalId || createMatchEventId('opp', now.getTime());
     const event: OpponentMatchEvent = {
       id: eventId,
       type,
@@ -1818,6 +1831,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     notes = '',
     recordedAt = new Date().toISOString(),
     assistType: AssistType | null = null,
+    externalId?: string,
   ): string | null => {
     const match = data.matches.find((candidate) => candidate.id === matchId);
     const scorer = data.players.find((player) => player.id === scorerPlayerId);
@@ -1833,7 +1847,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const now = new Date(recordedAt);
     if (!Number.isFinite(now.getTime())) return 'The event time is invalid.';
     const goal: MatchGoal = {
-      id: `goal_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      id: externalId || `goal_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
       scorerPlayerId: scorer.id,
       scorerName: playerName(scorer),
       assisterPlayerId: assister?.id ?? null,
@@ -1861,14 +1875,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? { ...match, goals: match.goals.filter((goal) => goal.id !== goalId) }
         : match),
     }));
-  const addMatchAction = (matchId: string, input: NewMatchAction, recordedAt = new Date().toISOString()): string | null => {
+  const addMatchAction = (
+    matchId: string,
+    input: NewMatchAction,
+    recordedAt = new Date().toISOString(),
+    externalId?: string,
+  ): string | null => {
     const match = data.matches.find((candidate) => candidate.id === matchId);
     if (!match) return 'Select a game before logging an event.';
     const playerById = (playerId: string) => data.players.find((player) => player.id === playerId);
     const playerName = (player: Player) =>
       player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Unnamed player';
     const base = {
-      id: `action_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      id: externalId || `action_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
       type: input.type,
       playerId: null,
       playerName: null,
@@ -1975,6 +1994,302 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? { ...match, actions: match.actions.filter((action) => action.id !== actionId) }
         : match),
     }));
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !ready) return;
+    const bridge = NativeModules.PitchControlWearBridge as {
+      syncContext?: (json: string) => Promise<void>;
+      getPendingEvents?: () => Promise<string>;
+      acknowledgeEvent?: (eventId: string) => Promise<void>;
+    } | undefined;
+    if (!bridge?.syncContext || !bridge.getPendingEvents || !bridge.acknowledgeEvent) return;
+
+    let cancelled = false;
+    const publishContext = async () => {
+      if (wearableContextPublishInFlightRef.current) return;
+      const match = data.matches.find((item) => item.id === data.activeMatchId) ?? null;
+      const savedTeam = data.savedTeams.find((item) =>
+        item.id === data.activeTeamId || item.teamId === data.activeTeamId,
+      );
+      const teamName = data.teams.find((item) => item.id === data.activeTeamId)?.name
+        ?? savedTeam?.name
+        ?? 'Our Team';
+      const onField = match ? getMatchOnField(match) : [];
+      const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
+      const availablePlayers = match
+        ? data.players.filter((player) => !match.absentPlayerIds.includes(player.id))
+        : data.players;
+      const context = {
+        version: 1,
+        teamName,
+        match: match ? {
+          id: match.id,
+          opponentName: match.opponentName || 'Opponent',
+          status: match.status,
+          ourScore: match.goals.length,
+          theirScore: match.opponentEvents.filter((event) => event.type === 'goal').length,
+          elapsedSeconds: match.elapsedSeconds,
+          clockStartedAt: match.clockStartedAt,
+          clockPauseReason: match.clockPauseReason,
+          periodFormat: match.periodFormat,
+          isInProgress: isMatchInProgress(match.status),
+          currentKeeperId,
+          opponentRoster: match.opponentRoster ?? [],
+        } : null,
+        players: availablePlayers.map((player) => ({
+          id: player.id,
+          name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
+          isOnField: onField.some((entry) => entry.playerId === player.id),
+          isGoalkeeper: currentKeeperId === player.id,
+        })),
+      };
+      const json = JSON.stringify(context);
+      if (json === wearablePublishedContextRef.current) return;
+      wearableContextPublishInFlightRef.current = true;
+      try {
+        await bridge.syncContext!(json);
+        if (!cancelled) wearablePublishedContextRef.current = json;
+      } catch {
+        // Keep the last successful payload so a later interval can retry.
+      } finally {
+        wearableContextPublishInFlightRef.current = false;
+      }
+    };
+
+    const importEvent = (event: WearableEvent): string | null => {
+      const match = data.matches.find((item) => item.id === event.matchId);
+      if (!match) return 'The watch event is waiting for its match to be available on this phone.';
+      const recordedAt = event.recordedAt;
+      const recordedMs = new Date(recordedAt).getTime();
+      const minute = event.minute ?? Math.floor(getMatchElapsedSeconds(match, recordedMs) / 60);
+      const baseId = `wear_${event.id}`;
+      const hasId = (id: string) =>
+        match.goals.some((entry) => entry.id === id) ||
+        match.actions.some((entry) => entry.id === id) ||
+        match.opponentEvents.some((entry) => entry.id === id);
+      const ownPlayer = (id: string | null) => id
+        ? data.players.find((player) => player.id === id &&
+          !match.absentPlayerIds.includes(player.id))
+        : undefined;
+      const opponentDetails = (playerName: string | null = event.opponentPlayerName) => ({
+        playerName,
+      });
+      const addAction = (
+        type: NewMatchAction['type'],
+        id: string,
+        playerId: string,
+        extra: Partial<NewMatchAction> = {},
+      ) => hasId(id) ? null : addMatchAction(
+        match.id,
+        { type, playerId, ...extra } as NewMatchAction,
+        recordedAt,
+        id,
+      );
+      const addOpponent = (
+        type: OpponentMatchEvent['type'],
+        id: string,
+        details: Parameters<typeof recordOpponentEvent>[4] = {},
+      ) => hasId(id) ? null : recordOpponentEvent(
+        match.id,
+        type,
+        recordedAt,
+        minute,
+        details,
+        id,
+        true,
+      ) ? null : 'The match could not accept this event yet.';
+      const recordGoal = (
+        scorerId: string,
+        assisterId: string | null = event.assisterPlayerId,
+      ) => hasId(baseId) ? null : addGoal(
+        match.id,
+        scorerId,
+        assisterId,
+        event.goalType ?? 'open-play',
+        '',
+        recordedAt,
+        null,
+        baseId,
+      );
+      const keeperId = event.keeperPlayerId ?? getMatchOnField(match)
+        .find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
+
+      if (event.kind === 'clock') {
+        if (event.clockAction === 'pause') {
+          stopMatchClock(match.id, event.clockReason ?? 'other', recordedMs);
+        } else {
+          resumeMatchClock(match.id, recordedMs);
+        }
+        return null;
+      }
+      if (!isMatchInProgress(match.status) && match.status !== 'ended') {
+        return 'Start the match on the phone before recording watch events.';
+      }
+
+      if (event.kind === 'goal') {
+        if (event.side === 'them') {
+          const shotError = addOpponent('shot', `${baseId}_shot`, {
+            ...opponentDetails(),
+            onTarget: true,
+          });
+          if (shotError) return shotError;
+          return addOpponent('goal', `${baseId}_goal`);
+        }
+        if (!ownPlayer(event.actorPlayerId)) return 'Choose an available scorer in the watch app.';
+        if (event.assisterPlayerId && !ownPlayer(event.assisterPlayerId)) {
+          return 'The selected assister is no longer available on this roster.';
+        }
+        return recordGoal(event.actorPlayerId!);
+      }
+
+      if (event.kind === 'shot') {
+        if (event.side === 'us') {
+          if (event.outcome === 'goal') {
+            if (!ownPlayer(event.actorPlayerId)) return 'Choose an available scorer in the watch app.';
+            return recordGoal(event.actorPlayerId!);
+          }
+          if (!ownPlayer(event.actorPlayerId)) return 'Choose an available shooter in the watch app.';
+          const shotError = addAction(
+            'shot',
+            `${baseId}_shot`,
+            event.actorPlayerId!,
+            { onTarget: event.outcome !== 'off-target' },
+          );
+          if (shotError) return shotError;
+          return event.outcome === 'saved'
+            ? addOpponent('good-save', `${baseId}_save`, {
+              saveType: event.saveType,
+              saveStances: event.saveStances as SaveStance[],
+            })
+            : null;
+        }
+
+        const shotError = addOpponent('shot', `${baseId}_shot`, {
+          ...opponentDetails(),
+          onTarget: event.outcome !== 'off-target',
+        });
+        if (shotError) return shotError;
+        if (event.outcome === 'goal') return addOpponent('goal', `${baseId}_goal`);
+        if (event.outcome === 'saved') {
+          const keeper = ownPlayer(keeperId);
+          if (!keeper) return 'Choose the goalkeeper in the watch app before saving this shot.';
+          return addAction('good-save', `${baseId}_save`, keeper.id, {
+            saveType: event.saveType,
+            saveStances: event.saveStances as SaveStance[],
+          });
+        }
+        return null;
+      }
+
+      if (event.kind === 'save') {
+        if (event.side === 'us') {
+          const keeper = ownPlayer(keeperId);
+          if (!keeper) return 'Choose the goalkeeper in the watch app before recording a save.';
+          const shotError = addOpponent('shot', `${baseId}_shot`, {
+            ...opponentDetails(),
+            onTarget: true,
+          });
+          if (shotError) return shotError;
+          return addAction('good-save', baseId, keeper.id, {
+            saveType: event.saveType,
+            saveStances: event.saveStances as SaveStance[],
+          });
+        }
+        if (!ownPlayer(event.actorPlayerId)) return 'Choose an available shooter in the watch app.';
+        const shotError = addAction('shot', `${baseId}_shot`, event.actorPlayerId!, { onTarget: true });
+        if (shotError) return shotError;
+        return addOpponent('good-save', baseId, {
+          saveType: event.saveType,
+          saveStances: event.saveStances as SaveStance[],
+        });
+      }
+
+      if (event.kind === 'tackle') {
+        if (event.side === 'us') {
+          if (!ownPlayer(event.actorPlayerId)) return 'Choose an available player for this tackle.';
+        return addAction('good-tackle', baseId, event.actorPlayerId!, {
+          tackleType: event.tackleType,
+        });
+        }
+        return addOpponent('good-tackle', baseId, {
+          ...opponentDetails(),
+          tackleType: event.tackleType,
+        });
+      }
+
+      if (event.kind === 'card') {
+        if (event.side === 'them') {
+          return addOpponent('card', baseId, {
+            ...opponentDetails(),
+            card: event.card,
+            cardRecipientType: event.cardRecipientType,
+          });
+        }
+        const recipientType = event.cardRecipientType ?? 'player';
+        const recipientId = recipientType === 'player' ? event.actorPlayerId ?? '' : '';
+        if (recipientType === 'player' && !ownPlayer(recipientId)) {
+          return 'Choose an available player for this card.';
+        }
+        return addAction('card', baseId, recipientId, {
+          card: event.card,
+          cardRecipientType: recipientType,
+        });
+      }
+
+      return 'This watch event type is not supported.';
+    };
+
+    const poll = async () => {
+      if (wearablePollInFlightRef.current) return;
+      wearablePollInFlightRef.current = true;
+      try {
+        const raw = await bridge.getPendingEvents!();
+        const decoded: unknown = JSON.parse(raw);
+        if (!Array.isArray(decoded)) return;
+        const events = decoded
+          .map(parseWearableEvent)
+          .filter((event): event is WearableEvent => event !== null)
+          .sort((left, right) =>
+            Date.parse(left.recordedAt) - Date.parse(right.recordedAt) ||
+            left.id.localeCompare(right.id),
+          );
+        for (const event of events) {
+          if (cancelled) break;
+          if (wearableProcessingIdsRef.current.has(event.id)) continue;
+          wearableProcessingIdsRef.current.add(event.id);
+          try {
+            const error = importEvent(event);
+            if (!error) await bridge.acknowledgeEvent!(event.id);
+          } finally {
+            wearableProcessingIdsRef.current.delete(event.id);
+          }
+        }
+      } catch {
+        // Native sync is optional outside a paired Android/Wear OS installation.
+      } finally {
+        wearablePollInFlightRef.current = false;
+      }
+    };
+
+    void publishContext();
+    void poll();
+    const timer = setInterval(() => {
+      void publishContext();
+      void poll();
+    }, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [
+    ready,
+    data,
+    addGoal,
+    addMatchAction,
+    recordOpponentEvent,
+    resumeMatchClock,
+    stopMatchClock,
+  ]);
 
   const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
   const selectedMatchForKit = data.matches.find((match) => match.id === data.activeMatchId);

@@ -36,4 +36,5 @@ rootProject.name = 'Pitch Control'
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
+include ':wear'
 includeBuild(expoAutolinking.reactNativeGradlePlugin)

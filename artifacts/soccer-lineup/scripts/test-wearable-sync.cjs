@@ -1,0 +1,83 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("typescript");
+
+const sourcePath = path.join(__dirname, "..", "data", "wearableSync.ts");
+const source = fs.readFileSync(sourcePath, "utf8");
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+  },
+});
+const loaded = { exports: {} };
+new Function("exports", "require", "module", outputText)(
+  loaded.exports,
+  require,
+  loaded,
+);
+const { parseWearableEvent } = loaded.exports;
+
+const shot = parseWearableEvent({
+  id: "wear-event-1",
+  matchId: "match-1",
+  kind: "shot",
+  side: "us",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  minute: 17,
+  actorPlayerId: "player-1",
+  outcome: "saved",
+  saveType: "kick-save",
+  saveStances: ["diving"],
+});
+assert.equal(shot.kind, "shot");
+assert.equal(shot.minute, 17);
+assert.equal(shot.saveType, "kick-save");
+assert.deepEqual(shot.saveStances, ["diving"]);
+
+assert.equal(
+  parseWearableEvent({
+    id: "missing-side",
+    matchId: "match-1",
+    kind: "shot",
+    recordedAt: "2026-10-18T12:00:00.000Z",
+    outcome: "off-target",
+  }),
+  null,
+);
+assert.equal(
+  parseWearableEvent({
+    id: "bad-date",
+    matchId: "match-1",
+    kind: "goal",
+    side: "us",
+    recordedAt: "not-a-date",
+  }),
+  null,
+);
+assert.equal(
+  parseWearableEvent({
+    id: "bad-card",
+    matchId: "match-1",
+    kind: "card",
+    side: "them",
+    recordedAt: "2026-10-18T12:00:00.000Z",
+    card: "blue",
+  }),
+  null,
+);
+
+const pause = parseWearableEvent({
+  id: "pause-1",
+  matchId: "match-1",
+  kind: "clock",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  clockAction: "pause",
+  clockReason: "goal",
+});
+assert.equal(pause.side, null);
+assert.equal(pause.clockAction, "pause");
+assert.equal(pause.clockReason, "goal");
+
+console.log("PASS: watch events validate timestamps, team side, event options, and clock commands.");
