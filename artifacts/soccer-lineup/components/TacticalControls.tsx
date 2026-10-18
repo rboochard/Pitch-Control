@@ -3,6 +3,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { FormationSelector } from '@/components/FormationSelector';
+import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { FORMATIONS } from '@/data/squad';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
@@ -134,7 +135,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     {open && <View style={styles.details}>
       {showFormation && <FormationSelector formationId={formation.id} onChange={setFormation} testPrefix="model-formation" />}
       <View style={[styles.group, { borderTopColor: colors.border }]}>
-        <Text style={[styles.groupTitle, { color: colors.foreground }]}>In possession · attacking shape</Text>
+        <SubsectionHeader title="In possession · attacking shape" testID="lineup-tactic-attack-heading" />
         <View style={styles.wrap}>{ATTACK_STYLES.map((style) => {
           const selected = phases.attack === style.id;
           const palette = submenuChoicePalette(colors, selected);
@@ -150,7 +151,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         })}</View>
       </View>
       <View style={[styles.group, { borderTopColor: colors.border }]}>
-        <Text style={[styles.groupTitle, { color: colors.foreground }]}>Out of possession · defensive shape</Text>
+        <SubsectionHeader title="Out of possession · defensive shape" testID="lineup-tactic-defense-heading" />
         <View style={styles.wrap}>{DEFENSE_STYLES.map((style) => {
           const selected = phases.defense === style.id;
           const palette = submenuChoicePalette(colors, selected);
@@ -202,7 +203,6 @@ const styles = StyleSheet.create({
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 3 },
   details: { gap: 12, marginTop: 12 },
   group: { borderTopWidth: 1, paddingTop: 12, gap: 9 },
-  groupTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

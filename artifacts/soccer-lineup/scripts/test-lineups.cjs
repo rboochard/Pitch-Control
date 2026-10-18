@@ -464,6 +464,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
       if (name === 'react-native') return { View: 'View', Modal: 'Modal', StyleSheet: { create: (styles) => styles } };
       if (name === '@expo/vector-icons') return { Feather: 'Icon' };
       if (name === '@/components/AppControls') return { AppPressable: 'Button', AppText: 'Text' };
+      if (name === '@/components/SubsectionHeader') return { SubsectionHeader: 'SubsectionHeader' };
       if (name === '@/hooks/useCompactCardStyle') return { useCompactCardStyle: () => (style) => style };
       if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
       if (name === '@/store/SquadContext') return { useSquad: () => ({
@@ -546,6 +547,14 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
     hookIndex = 0;
     return tacticalModule.exports.TacticalControls({ embedded: true, showFormation: false, onEdit: (phase) => { editedPhase = phase; } });
   };
+  const renderTacticalMode = () => {
+    hookIndex = 0;
+    return tacticalModule.exports.TacticalControls({ initiallyOpen: true, showFormation: false });
+  };
+  assert.equal(find(renderTacticalMode(), 'lineup-tactic-attack-heading').props.title,
+    'In possession · attacking shape', 'tactical mode uses the shared subsection heading for offense');
+  assert.equal(find(renderTacticalMode(), 'lineup-tactic-defense-heading').props.title,
+    'Out of possession · defensive shape', 'tactical mode uses the shared subsection heading for defense');
   assert.equal(find(renderTactics(), 'tactical-controls-toggle'), null, 'adjust opens directly to formation-style rows');
   assert.equal(find(renderTactics(), 'tactic-attack-wide'), null, 'offense choices start collapsed');
   find(renderTactics(), 'lineup-adjust-section-attack').props.onPress();

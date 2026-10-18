@@ -7,6 +7,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -621,22 +622,18 @@ export default function PlayerStatsScreen() {
         return (
           <View
             key={group.label}
-            style={[styles.statSubsection, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            style={[styles.statSubsection, { backgroundColor: colors.card, borderColor: colors.border }]}
             testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
+            <SubsectionHeader
+              title={group.label}
+              expanded={expanded}
               onPress={() => setExpandedStatGroups((previous) => ({
                 ...previous,
                 [group.label]: !expanded,
               }))}
-              style={styles.statGroupToggle}
               testID={`${testID}-group-toggle-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
-            >
-              <Text style={[styles.statGroupTitle, { color: colors.foreground }]}>{titleCaseHeader(group.label)}</Text>
-              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-            </Pressable>
+            />
             {expanded ? (
               <View style={styles.statGroupRows}>
                 {group.keys.map((key) => {
@@ -1318,10 +1315,8 @@ const styles = StyleSheet.create({
   positionFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
   metricListCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
-  statSubsection: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 2 },
-  statGroupToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  statGroupTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  statGroupRows: { paddingBottom: 2 },
+  statSubsection: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 4 },
+  statGroupRows: { paddingHorizontal: 8, paddingBottom: 2 },
   statListRow: { minHeight: 31, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   statListLabel: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
   statListValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },

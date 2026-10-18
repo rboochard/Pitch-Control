@@ -28,14 +28,17 @@ You can also ask to compare two patterns:
 | **PC-08** | Content Card | A grouped content surface with a subtle border and compact padding. Use the app’s compact-card preference rather than inventing per-page padding changes. | Roster player cards, match panels, and Stats report cards |
 | **PC-09** | Stat List Row | Stat name aligned left and value aligned right, inside a collapsible category when grouping is useful. | Stats → Totals; list IDs are supplied by the report, with `-group-*` and `-group-toggle-*` suffixes |
 | **PC-10** | Bottom Navigation | Persistent primary destinations with consistent icon, label, selected color, and safe-area spacing. | Expo Router tab layout |
+| **PC-11** | Subsection Header | 18px bold Inter heading on a subtle theme-colored surface; may include a chevron when it expands a group. Use for content sections, not compact setting rows. | `components/SubsectionHeader.tsx`; Stats → Scoring / Passing / Defense / Goalkeeping / Playing Time; Lineup → attacking and defensive tactical groups (`lineup-tactic-*-heading`) |
 
 ## Shared Rules
 
 - Get colors from `useColors()`; do not hard-code a theme color into a control.
 - Use `submenuChoicePalette()` for selected and unselected choices.
 - Use `TEXT_SIZE` and `TEXT_WEIGHT` for type; use the existing app text components.
+- Use the reusable `SubsectionHeader` for PC-11 rather than styling section titles separately.
 - Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
 - Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
+- Use **PC-11** for named content groups; reserve compact disclosure-row typography for settings controls.
 - Preserve each page’s behavior and data. Reuse the pattern’s appearance and interaction, not its unrelated business logic.
 - Prefer a single disclosure level. Avoid placing a second expandable menu inside an already expanded menu unless the content requires it.
 
