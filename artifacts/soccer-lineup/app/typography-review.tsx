@@ -4,6 +4,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  TextInput as NativeTextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -11,6 +12,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import {
   TypographyPreviewProvider,
   type TypographyPreviewContextValue,
+  type TypographyPreviewElement,
   type TypographyPreviewSize,
   type TypographyPreviewStyle,
   getTypographySignature,
@@ -45,7 +47,12 @@ type ReviewState = {
   types: Record<string, TypographyPreviewStyle>;
 };
 
-type TypographyElement = (typeof typographyElements)[number];
+type TypographyElement = Omit<TypographyPreviewElement, 'base' | 'screen'> & {
+  base: number | null;
+  screen?: string;
+};
+
+const staticElementFields = new Set((typographyElements as unknown as TypographyElement[]).map((element) => element.field));
 
 const STORAGE_KEY = 'pitch-control-typography-review-v1';
 const SIZE_FACTORS: Record<TypographyPreviewSize, number> = {
@@ -167,7 +174,12 @@ export default function TypographyReviewScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const scrollOffset = useRef(0);
   const elementRefs = useRef<Record<string, View | null>>({});
+  const registeredElementsRef = useRef<Record<string, TypographyElement>>({});
+  const pendingRegisteredElementsRef = useRef<Record<string, TypographyElement>>({});
+  const registrationFrameRef = useRef<number | null>(null);
   const [reviewState, setReviewState] = useState<ReviewState>(loadReviewState);
+  const [registeredElements, setRegisteredElements] = useState<Record<string, TypographyElement>>({});
+  const [sizeDrafts, setSizeDrafts] = useState<Record<string, string>>({});
   const [previewSize, setPreviewSize] = useState<TypographyPreviewSize>('standard');
   const [elementSearch, setElementSearch] = useState('');
   const [linkingElement, setLinkingElement] = useState<string | null>(null);
@@ -175,6 +187,61 @@ export default function TypographyReviewScreen() {
   const [collapsedElementGroups, setCollapsedElementGroups] = useState<Record<string, boolean>>({});
   const [pendingElementField, setPendingElementField] = useState<string | null>(null);
   const [focusedElementField, setFocusedElementField] = useState<string | null>(null);
+  registeredElementsRef.current = registeredElements;
+
+  const registerPreviewElement = useCallback((element: TypographyPreviewElement) => {
+    if (staticElementFields.has(element.field)) return;
+    const signature = getTypographySignature(element.base, element.weight, element.family);
+    if (signature) {
+      setReviewState((current) => {
+        if (current.assignments[signature]) return current;
+        const nextId = String(
+          Math.max(0, ...Object.keys(current.types).map((value) => Number(value)).filter(Number.isFinite)) + 1,
+        );
+        return {
+          ...current,
+          assignments: { ...current.assignments, [signature]: nextId },
+          types: {
+            ...current.types,
+            [nextId]: {
+              sizes: {
+                small: Math.max(6, Math.round(element.base * SIZE_FACTORS.small)),
+                standard: element.base,
+                large: Math.round(element.base * SIZE_FACTORS.large),
+              },
+              weight: element.weight,
+              family: element.family,
+            },
+          },
+        };
+      });
+    }
+    pendingRegisteredElementsRef.current[element.field] = element;
+    if (registrationFrameRef.current !== null) return;
+    registrationFrameRef.current = requestAnimationFrame(() => {
+      const pending = pendingRegisteredElementsRef.current;
+      pendingRegisteredElementsRef.current = {};
+      registrationFrameRef.current = null;
+      setRegisteredElements((current) => {
+        let changed = false;
+        const next = { ...current };
+        for (const [field, value] of Object.entries(pending)) {
+          const previous = current[field];
+          if (
+            previous?.label === value.label &&
+            previous.screen === value.screen &&
+            previous.sample === value.sample &&
+            previous.base === value.base &&
+            previous.weight === value.weight &&
+            previous.family === value.family
+          ) continue;
+          next[field] = value;
+          changed = true;
+        }
+        return changed ? next : current;
+      });
+    });
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -186,7 +253,7 @@ export default function TypographyReviewScreen() {
   }, [reviewState]);
 
   const focusElement = useCallback((field: string) => {
-    const screen = getElementScreen(field);
+    const screen = registeredElementsRef.current[field]?.screen ?? getElementScreen(field);
     setCollapsedElementGroups((current) => ({ ...current, [screen]: false }));
     setExpandedElements((current) => ({ ...current, [field]: true }));
     setElementSearch('');
@@ -220,8 +287,14 @@ export default function TypographyReviewScreen() {
     return () => clearTimeout(timeout);
   }, [focusedElementField]);
 
+  const allElements = useMemo<TypographyElement[]>(() => [
+    ...(typographyElements as unknown as TypographyElement[]),
+    ...Object.values(registeredElements),
+  ], [registeredElements]);
+
   const previewValue = useMemo<TypographyPreviewContextValue>(() => {
     const stylesBySignature: TypographyPreviewContextValue['stylesBySignature'] = {};
+    const typeIdsByElementField: TypographyPreviewContextValue['typeIdsByElementField'] = {};
     const typeIdsByTextAndSignature: TypographyPreviewContextValue['typeIdsByTextAndSignature'] = {};
     const fieldsByTextAndSignature: TypographyPreviewContextValue['fieldsByTextAndSignature'] = {};
     const fieldsBySignature: Record<string, Set<string>> = {};
@@ -230,20 +303,24 @@ export default function TypographyReviewScreen() {
       fieldsBySignature[group.signature] = new Set();
       assignedIdsBySignature[group.signature] = [];
     }
-    for (const element of typographyElements) {
+    for (const element of allElements) {
       const signature = getElementSignature(element);
       if (!signature) continue;
       const typeId =
         reviewState.elementAssignments[element.field] ??
         reviewState.assignments[signature];
+      if (typeId) typeIdsByElementField[element.field] = typeId;
       fieldsBySignature[signature] ??= new Set();
       fieldsBySignature[signature].add(element.field);
       if (typeId) assignedIdsBySignature[signature]?.push(typeId);
       const textKey = getTypographyTextKey(signature, element.sample);
-      if (textKey && typeId) {
-        const screenKey = `${getElementScreen(element.field)}::${textKey}`;
+      if (textKey && typeId && staticElementFields.has(element.field)) {
+        const screenKey = `${element.screen ?? getElementScreen(element.field)}::${textKey}`;
         typeIdsByTextAndSignature[screenKey] = typeId;
-        fieldsByTextAndSignature[screenKey] = element.field;
+        const candidates = fieldsByTextAndSignature[screenKey] ??= [];
+        if (staticElementFields.has(element.field) && !candidates.includes(element.field)) {
+          candidates.push(element.field);
+        }
       }
     }
     const uniqueFieldBySignature: TypographyPreviewContextValue['uniqueFieldBySignature'] = {};
@@ -260,12 +337,14 @@ export default function TypographyReviewScreen() {
       size: previewSize,
       stylesBySignature,
       stylesByTypeId: reviewState.types,
+      typeIdsByElementField,
       typeIdsByTextAndSignature,
       fieldsByTextAndSignature,
       uniqueFieldBySignature,
       onSelectElement: focusElement,
+      registerElement: registerPreviewElement,
     };
-  }, [previewSize, reviewState, focusElement]);
+  }, [previewSize, reviewState, allElements, focusElement, registerPreviewElement]);
 
   const updateElementId = (element: TypographyElement, nextTypeId: string) => {
     const id = nextTypeId.trim();
@@ -278,7 +357,7 @@ export default function TypographyReviewScreen() {
       if (!types[id] && types[currentId]) types[id] = { ...types[currentId] };
       const elementAssignments = { ...current.elementAssignments, [element.field]: id };
       if (textKey) {
-        for (const duplicate of typographyElements) {
+        for (const duplicate of allElements) {
           if (duplicate.field === element.field) continue;
           const duplicateSignature = getElementSignature(duplicate);
           if (!duplicateSignature || getTypographyTextKey(duplicateSignature, duplicate.sample) !== textKey) continue;
@@ -309,18 +388,32 @@ export default function TypographyReviewScreen() {
     });
   };
 
+  const commitSizeDraft = (typeId: string, size: TypographyPreviewSize) => {
+    const draftKey = `${typeId}:${size}`;
+    const draft = sizeDrafts[draftKey];
+    const value = Number(draft);
+    if (Number.isFinite(value) && value >= 6 && value <= 64) {
+      updateTypeStyle(typeId, size, draft);
+    }
+    setSizeDrafts((current) => {
+      const next = { ...current };
+      delete next[draftKey];
+      return next;
+    });
+  };
+
   const exportCsv = () => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const rows = [
       ['Element', 'Screen', 'Text Type', 'Example', 'Element ID', 'Small', 'Standard', 'Large', 'Weight', 'Font'],
-      ...typographyElements.map((element) => {
+      ...allElements.map((element) => {
         const signature = getElementSignature(element);
         const typeId = reviewState.elementAssignments[element.field] ??
           (signature ? reviewState.assignments[signature] : '');
         const style = reviewState.types[typeId];
         return [
           element.label,
-          getElementScreen(element.field),
+          element.screen ?? getElementScreen(element.field),
           element.textType,
           element.sample ?? '',
           typeId,
@@ -352,14 +445,14 @@ export default function TypographyReviewScreen() {
     ...Object.values(reviewState.elementAssignments),
     ...Object.keys(reviewState.types),
   ].filter(Boolean))].sort((left, right) => Number(left) - Number(right));
-  const getElementsForScreen = (screen: string) => typographyElements.filter((element) => {
-    if (element.base === null || getElementScreen(element.field) !== screen) return false;
+  const getElementsForScreen = (screen: string) => allElements.filter((element) => {
+    if (element.base === null || (element.screen ?? getElementScreen(element.field)) !== screen) return false;
     const query = elementSearch.trim().toLocaleLowerCase();
     return !query || `${element.label} ${element.textType} ${element.sample ?? ''} ${screen}`
       .toLocaleLowerCase()
       .includes(query);
   });
-  const totalElementCount = typographyElements.filter((element) => element.base !== null).length;
+  const totalElementCount = allElements.filter((element) => element.base !== null).length;
   const renderElementGroup = (screen: string) => {
     const elements = getElementsForScreen(screen);
     const collapsed = Boolean(collapsedElementGroups[screen]);
@@ -481,22 +574,28 @@ export default function TypographyReviewScreen() {
                       ) : null}
                       <View style={styles.elementSizeHeader}>
                         <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>
-                          Font Sizes · Shared By ID {elementId}
+                          Font Sizes · ID {elementId} · 6–64
                         </Text>
                       </View>
                       <View style={styles.sizeFields}>
-                        {(['small', 'standard', 'large'] as const).map((size) => (
-                          <View key={size} style={styles.sizeField}>
-                            <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>{size}</Text>
-                            <TextInput
-                              accessibilityLabel={`${element.label} ${size} font size`}
-                              keyboardType="number-pad"
-                              value={String(elementStyle?.sizes[size] ?? element.base ?? 12)}
-                              onChangeText={(value) => updateTypeStyle(elementId, size, value)}
-                              style={[styles.sizeInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
-                            />
-                          </View>
-                        ))}
+                        {(['small', 'standard', 'large'] as const).map((size) => {
+                          const draftKey = `${elementId}:${size}`;
+                          return (
+                            <View key={size} style={styles.sizeField}>
+                              <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>{size}</Text>
+                              <NativeTextInput
+                                accessibilityLabel={`${element.label} ${size} font size`}
+                                keyboardType="number-pad"
+                                selectTextOnFocus
+                                value={sizeDrafts[draftKey] ?? String(elementStyle?.sizes[size] ?? element.base ?? 12)}
+                                onChangeText={(value) => setSizeDrafts((current) => ({ ...current, [draftKey]: value }))}
+                                onBlur={() => commitSizeDraft(elementId, size)}
+                                onSubmitEditing={() => commitSizeDraft(elementId, size)}
+                                style={[styles.sizeInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+                              />
+                            </View>
+                          );
+                        })}
                         <View style={styles.sampleBox}>
                           <Text style={{
                             color: colors.foreground,
