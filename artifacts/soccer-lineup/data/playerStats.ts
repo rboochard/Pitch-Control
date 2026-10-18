@@ -7,6 +7,8 @@ export interface PlayerStatValues {
   goals: number;
   goalsConceded: number;
   assists: number;
+  shots: number;
+  shotsOnTarget: number;
   goodPassesMade: number;
   goodPassesReceived: number;
   tackles: number;
@@ -56,12 +58,48 @@ function emptyStats(): PlayerStatValues {
     goals: 0,
     goalsConceded: 0,
     assists: 0,
+    shots: 0,
+    shotsOnTarget: 0,
     goodPassesMade: 0,
     goodPassesReceived: 0,
     tackles: 0,
     saves: 0,
     minutesPlayed: 0,
   };
+}
+
+export interface PlayerMatchShotStats {
+  shots: number;
+  shotsOnTarget: number;
+}
+
+/**
+ * Count each attempt once. Goals are always on target; a matching shot action
+ * at the same timestamp is the same attempt, not an additional shot.
+ */
+export function getMatchShotStatsByPlayer(match: GameDayMatch): Map<string, PlayerMatchShotStats> {
+  const result = new Map<string, PlayerMatchShotStats>();
+  const goalAttemptKeys = new Set<string>();
+  const ensure = (playerId: string) => {
+    if (!result.has(playerId)) result.set(playerId, { shots: 0, shotsOnTarget: 0 });
+    return result.get(playerId)!;
+  };
+  for (const goal of match.goals ?? []) {
+    if (!goal.scorerPlayerId) continue;
+    const stats = ensure(goal.scorerPlayerId);
+    stats.shots += 1;
+    stats.shotsOnTarget += 1;
+    if (goal.recordedAt) goalAttemptKeys.add(`${goal.scorerPlayerId}:${goal.recordedAt}`);
+  }
+  for (const action of match.actions ?? []) {
+    if (action.type !== 'shot' || !action.playerId) continue;
+    const attemptKey = action.recordedAt ? `${action.playerId}:${action.recordedAt}` : null;
+    if (attemptKey && goalAttemptKeys.has(attemptKey)) continue;
+    const stats = ensure(action.playerId);
+    stats.shots += 1;
+    if (action.onTarget === true) stats.shotsOnTarget += 1;
+  }
+  return result;
 }
 
 function playerDisplayName(player: Player): string {
@@ -149,6 +187,12 @@ export function getPlayerSeasonStats(
           const assisterId = addEventPlayer(roster, goal.assisterPlayerId, goal.assisterName);
           rosterStats.get(roster.id)!.get(assisterId)!.assists += 1;
         }
+      }
+      for (const [playerId, shotStats] of getMatchShotStatsByPlayer(match)) {
+        const identityId = addEventPlayer(roster, playerId, 'Unknown player');
+        const stats = rosterStats.get(roster.id)!.get(identityId)!;
+        stats.shots += shotStats.shots;
+        stats.shotsOnTarget += shotStats.shotsOnTarget;
       }
       for (const [goalkeeperId, count] of getMatchGoalsConcededByPlayer(match)) {
         const goalkeeperIdentity = addEventPlayer(roster, goalkeeperId, 'Goalkeeper');

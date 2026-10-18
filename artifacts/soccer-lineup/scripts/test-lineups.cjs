@@ -87,6 +87,7 @@ const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
 } = loadTypeScript('data/scoreboardDisplay.ts');
 const {
+  getMatchShotStatsByPlayer,
   getMatchGoalsConcededByPlayer,
   getPlayerSeasonStats,
   getSeasonPlayerIdentityOptions,
@@ -1392,6 +1393,8 @@ const seasonStats = getPlayerSeasonStats(season, [statsRosterA, statsRosterB]);
 const samStats = seasonStats.find((player) => player.identityId === 'identity-sam');
 assert.ok(samStats);
 assert.equal(samStats.totals.goals, 3, 'date boundaries are inclusive and matching identity records aggregate across rosters');
+assert.equal(samStats.totals.shots, 4, 'season shots include goals and recorded shot actions');
+assert.equal(samStats.totals.shotsOnTarget, 3, 'goals count as shots on target');
 assert.equal(samStats.totals.goodPassesReceived, 1);
 assert.equal(samStats.totals.tackles, 1);
 assert.equal(samStats.totals.saves, 1);
@@ -1402,6 +1405,42 @@ assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').r
 const alexStats = seasonStats.find((player) => player.identityId === 'identity-assistant');
 assert.equal(alexStats.totals.assists, 1);
 assert.equal(alexStats.totals.goodPassesMade, 1);
+const shotAccuracyMatch = {
+  id: 'shot-accuracy-match',
+  date: '2026-10-15',
+  goals: [{
+    id: 'goal-shot',
+    scorerPlayerId: seasonPlayer.id,
+    scorerName: 'Sam',
+    recordedAt: '2026-10-15T12:00:00.000Z',
+  }],
+  actions: [
+    { type: 'shot', playerId: seasonPlayer.id, onTarget: true, recordedAt: '2026-10-15T12:00:00.000Z' },
+    { type: 'shot', playerId: seasonPlayer.id, onTarget: true, recordedAt: '2026-10-15T12:01:00.000Z' },
+    { type: 'shot', playerId: seasonPlayer.id, onTarget: false, recordedAt: '2026-10-15T12:02:00.000Z' },
+    { type: 'shot', playerId: seasonPlayer.id, onTarget: null, recordedAt: '2026-10-15T12:03:00.000Z' },
+    { type: 'good-save', playerId: seasonAssistant.id, recordedAt: '2026-10-15T12:01:00.000Z' },
+  ],
+};
+const shotCounts = getMatchShotStatsByPlayer(shotAccuracyMatch);
+assert.equal(shotCounts.get(seasonPlayer.id).shots, 4, 'a goal and same-time shot action count as one attempt');
+assert.equal(shotCounts.get(seasonPlayer.id).shotsOnTarget, 2, 'goal and explicit on-target outcome count as on target');
+assert.equal(shotCounts.has(seasonAssistant.id), false, 'a paired keeper save does not create an extra shooting attempt');
+const accuracySeasonStats = getPlayerSeasonStats(season, [{
+  id: 'accuracy-roster',
+  clubName: 'North United',
+  clubAbbreviation: 'NUSC',
+  teamName: 'U10 Girls',
+  teamAbbreviation: '10G',
+  rosterName: '10G · Fall 2026',
+  players: [seasonPlayer, seasonAssistant],
+  matches: [shotAccuracyMatch],
+}]);
+const samAccuracyStats = accuracySeasonStats.find((player) => player.identityId === 'identity-sam');
+assert.equal(samAccuracyStats.totals.shots, 4);
+assert.equal(samAccuracyStats.totals.shotsOnTarget, 2);
+assert.equal(samAccuracyStats.totals.shotsOnTarget / samAccuracyStats.totals.shots, 0.5,
+  'accuracy is based on on-target attempts divided by all recorded attempts');
 const firstKeeper = { ...createPlayer('keeper-one'), nickname: 'Keeper One' };
 const secondKeeper = { ...createPlayer('keeper-two'), nickname: 'Keeper Two' };
 const goalsAgainstMatch = {
@@ -1854,6 +1893,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
         secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217', primarySoft: '#314f3a',
       }) };
       if (name === '@/data/rosterDisplay') return loadTypeScript('data/rosterDisplay.ts');
+      if (name === '@/constants/typography') return loadTypeScript('constants/typography.ts');
       return require(name);
     },
   });
@@ -1863,7 +1903,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(standardRow[0].props.style[1].backgroundColor, '#314f3a', 'all player boxes use the dimmed theme surface');
   assert.equal(standardRow[0].props.children.props.style[1].color, '#8ccb9b', 'box text matches the inline theme accent');
   assert.equal(standardRow[0].props.children.props.style[0].fontSize, 24, 'box text is larger without adding excess padding');
-  assert.equal(standardRow[1].props.children[0].props.style[0].fontSize, 19, 'name text fills the compact row more prominently');
+  assert.equal(standardRow[1].props.children[0].props.style[0].fontSize, 18, 'name text fills the compact row more prominently');
   assert.equal(standardRow[0].props.style[0].minHeight, 32, 'box is compact without shrinking its text');
   assert.equal(standardRow[1].props.style.flexDirection, 'row', 'name and player details are on the same line');
   assert.equal(standardRow[1].props.children[0].props.style[0].flex, undefined, 'name does not push metadata to the far right');
