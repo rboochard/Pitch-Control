@@ -14,7 +14,9 @@ import {
   type TypographyPreviewSize,
   type TypographyPreviewStyle,
   getTypographySignature,
+  getTypographyTextKey,
 } from '@/components/TypographyPreviewContext';
+import typographyElements from '@/data/typographyReviewElements.json';
 import StatsScreen from './(tabs)/stats';
 import TeamsScreen from './(tabs)/teams';
 import RosterScreen from './(tabs)/roster';
@@ -39,8 +41,11 @@ type TypeGroup = {
 
 type ReviewState = {
   assignments: Record<string, string>;
+  elementAssignments: Record<string, string>;
   types: Record<string, TypographyPreviewStyle>;
 };
+
+type TypographyElement = (typeof typographyElements)[number];
 
 const STORAGE_KEY = 'pitch-control-typography-review-v1';
 const SIZE_FACTORS: Record<TypographyPreviewSize, number> = {
@@ -77,6 +82,7 @@ const TYPE_GROUPS: TypeGroup[] = [
 
 function initialReviewState(): ReviewState {
   const assignments: Record<string, string> = {};
+  const elementAssignments: Record<string, string> = {};
   const types: Record<string, TypographyPreviewStyle> = {};
   for (const group of TYPE_GROUPS) {
     assignments[group.signature] = group.defaultId;
@@ -90,7 +96,12 @@ function initialReviewState(): ReviewState {
       family: group.family,
     };
   }
-  return { assignments, types };
+  for (const element of typographyElements) {
+    if (element.base === null) continue;
+    const signature = getTypographySignature(element.base, element.weight, element.family);
+    if (signature) elementAssignments[element.field] = assignments[signature] ?? '';
+  }
+  return { assignments, elementAssignments, types };
 }
 
 function loadReviewState(): ReviewState {
@@ -101,6 +112,10 @@ function loadReviewState(): ReviewState {
     if (!saved?.assignments || !saved.types) return initial;
     return {
       assignments: { ...initial.assignments, ...saved.assignments },
+      elementAssignments: {
+        ...initial.elementAssignments,
+        ...(saved.elementAssignments ?? {}),
+      },
       types: { ...initial.types, ...saved.types },
     };
   } catch {
@@ -126,6 +141,35 @@ const NAV_ITEMS = [
   { label: 'Matches', icon: 'calendar', signature: '12|700|System' },
 ] as const;
 
+const ELEMENT_SCREENS = [
+  'All',
+  'Shared UI',
+  'Stats',
+  'Teams',
+  'Roster',
+  'Lineup',
+  'Matches',
+  'Suggestions',
+  'Settings',
+] as const;
+
+function getElementScreen(field: string) {
+  if (field === 'screen_brand' || field === 'shared_tab_label' || field.startsWith('team_context_')) return 'Shared UI';
+  if (field.startsWith('teams_')) return 'Teams';
+  if (field.startsWith('roster_')) return 'Roster';
+  if (field.startsWith('lineup_')) return 'Lineup';
+  if (field.startsWith('matches_')) return 'Matches';
+  if (field.startsWith('suggestions_')) return 'Suggestions';
+  if (field.startsWith('settings_')) return 'Settings';
+  return 'Stats';
+}
+
+function getElementSignature(element: TypographyElement) {
+  return element.base === null
+    ? null
+    : getTypographySignature(element.base, element.weight, element.family);
+}
+
 export default function TypographyReviewScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -134,6 +178,10 @@ export default function TypographyReviewScreen() {
   const [reviewState, setReviewState] = useState<ReviewState>(loadReviewState);
   const [previewSize, setPreviewSize] = useState<TypographyPreviewSize>('standard');
   const [editorOpen, setEditorOpen] = useState(false);
+  const [elementListOpen, setElementListOpen] = useState(false);
+  const [elementSearch, setElementSearch] = useState('');
+  const [elementScreen, setElementScreen] = useState<(typeof ELEMENT_SCREENS)[number]>('All');
+  const [linkingElement, setLinkingElement] = useState<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -146,12 +194,27 @@ export default function TypographyReviewScreen() {
 
   const previewValue = useMemo<TypographyPreviewContextValue>(() => {
     const stylesBySignature: TypographyPreviewContextValue['stylesBySignature'] = {};
+    const typeIdsByTextAndSignature: TypographyPreviewContextValue['typeIdsByTextAndSignature'] = {};
     for (const group of TYPE_GROUPS) {
       const typeId = reviewState.assignments[group.signature] ?? group.defaultId;
       const style = reviewState.types[typeId];
       if (style) stylesBySignature[group.signature] = style;
     }
-    return { size: previewSize, stylesBySignature };
+    for (const element of typographyElements) {
+      const signature = getElementSignature(element);
+      const textKey = signature && getTypographyTextKey(signature, element.sample);
+      if (!signature || !textKey) continue;
+      const typeId =
+        reviewState.elementAssignments[element.field] ??
+        reviewState.assignments[signature];
+      if (typeId) typeIdsByTextAndSignature[textKey] = typeId;
+    }
+    return {
+      size: previewSize,
+      stylesBySignature,
+      stylesByTypeId: reviewState.types,
+      typeIdsByTextAndSignature,
+    };
   }, [previewSize, reviewState]);
 
   const updateTypeId = (signature: string, nextTypeId: string) => {
@@ -160,11 +223,43 @@ export default function TypographyReviewScreen() {
       const previousId = current.assignments[signature];
       const types = { ...current.types };
       if (id && !types[id] && types[previousId]) types[id] = { ...types[previousId] };
+      const elementAssignments = { ...current.elementAssignments };
+      if (id) {
+        for (const element of typographyElements) {
+          if (getElementSignature(element) !== signature) continue;
+          if (!elementAssignments[element.field] || elementAssignments[element.field] === previousId) {
+            elementAssignments[element.field] = id;
+          }
+        }
+      }
       return {
         ...current,
         assignments: { ...current.assignments, [signature]: id },
+        elementAssignments,
         types,
       };
+    });
+  };
+
+  const updateElementId = (element: TypographyElement, nextTypeId: string) => {
+    const id = nextTypeId.trim();
+    if (!id) return;
+    const signature = getElementSignature(element);
+    const textKey = signature && getTypographyTextKey(signature, element.sample);
+    setReviewState((current) => {
+      const currentId = current.elementAssignments[element.field] ?? (signature ? current.assignments[signature] : '');
+      const types = { ...current.types };
+      if (!types[id] && types[currentId]) types[id] = { ...types[currentId] };
+      const elementAssignments = { ...current.elementAssignments, [element.field]: id };
+      if (textKey) {
+        for (const duplicate of typographyElements) {
+          if (duplicate.field === element.field) continue;
+          const duplicateSignature = getElementSignature(duplicate);
+          if (!duplicateSignature || getTypographyTextKey(duplicateSignature, duplicate.sample) !== textKey) continue;
+          elementAssignments[duplicate.field] = id;
+        }
+      }
+      return { ...current, elementAssignments, types };
     });
   };
 
@@ -191,19 +286,23 @@ export default function TypographyReviewScreen() {
   const exportCsv = () => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const rows = [
-      ['Type ID', 'Style Group', 'Base Signature', 'Small', 'Standard', 'Large', 'Weight', 'Font'],
-      ...TYPE_GROUPS.map((group) => {
-        const typeId = reviewState.assignments[group.signature] ?? group.defaultId;
-        const style = reviewState.types[typeId] ?? initialReviewState().types[group.defaultId];
+      ['Element', 'Screen', 'Text Type', 'Example', 'Element ID', 'Small', 'Standard', 'Large', 'Weight', 'Font'],
+      ...typographyElements.map((element) => {
+        const signature = getElementSignature(element);
+        const typeId = reviewState.elementAssignments[element.field] ??
+          (signature ? reviewState.assignments[signature] : '');
+        const style = reviewState.types[typeId];
         return [
+          element.label,
+          getElementScreen(element.field),
+          element.textType,
+          element.sample ?? '',
           typeId,
-          group.label,
-          group.signature,
-          style.sizes.small,
-          style.sizes.standard,
-          style.sizes.large,
-          style.weight,
-          style.family,
+          style?.sizes.small ?? '',
+          style?.sizes.standard ?? '',
+          style?.sizes.large ?? '',
+          style?.weight ?? element.weight,
+          style?.family ?? element.family,
         ];
       }),
     ];
@@ -223,6 +322,20 @@ export default function TypographyReviewScreen() {
     ? Math.max(0, width - 32)
     : Math.floor((width - 32 - 12 * (columns - 1)) / columns);
   const totalPreviewTypes = new Set(Object.values(reviewState.assignments).filter(Boolean)).size;
+  const availableTypeIds = [...new Set([
+    ...Object.values(reviewState.assignments),
+    ...Object.values(reviewState.elementAssignments),
+    ...Object.keys(reviewState.types),
+  ].filter(Boolean))].sort((left, right) => Number(left) - Number(right));
+  const filteredElements = typographyElements.filter((element) => {
+    if (element.base === null) return false;
+    const screen = getElementScreen(element.field);
+    if (elementScreen !== 'All' && screen !== elementScreen) return false;
+    const query = elementSearch.trim().toLocaleLowerCase();
+    return !query || `${element.label} ${element.textType} ${element.sample ?? ''} ${screen}`
+      .toLocaleLowerCase()
+      .includes(query);
+  });
 
   return (
     <View style={[styles.page, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, Platform.OS === 'web' ? 12 : 0) }]}>
@@ -281,10 +394,10 @@ export default function TypographyReviewScreen() {
           >
             <View style={styles.editorToggleText}>
               <Text style={[styles.editorToggleTitle, { color: colors.foreground }]}>
-                Type Groups · {totalPreviewTypes} linked
+                Typography Controls · {totalPreviewTypes} shared types
               </Text>
               <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
-                Assign Type IDs and set Small, Standard, and Large sizes.
+                Edit shared sizes or assign IDs to individual elements.
               </Text>
             </View>
             <Feather name={editorOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
@@ -314,9 +427,9 @@ export default function TypographyReviewScreen() {
                         </Text>
                       </View>
                       <View style={styles.typeIdField}>
-                        <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>Type ID</Text>
+                        <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>Shared Type ID</Text>
                         <TextInput
-                          accessibilityLabel={`${group.label} Type ID`}
+                          accessibilityLabel={`${group.label} shared Type ID`}
                           keyboardType="number-pad"
                           value={typeId}
                           onChangeText={(value) => updateTypeId(group.signature, value)}
@@ -351,6 +464,127 @@ export default function TypographyReviewScreen() {
                   </View>
                 );
               })}
+              <View style={[styles.elementPanel, { borderColor: colors.border, backgroundColor: colors.background }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: elementListOpen }}
+                  onPress={() => setElementListOpen((open) => !open)}
+                  style={styles.elementPanelToggle}
+                >
+                  <View style={styles.editorToggleText}>
+                    <Text style={[styles.editorToggleTitle, { color: colors.foreground }]}>
+                      Element IDs · {filteredElements.length} shown
+                    </Text>
+                    <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
+                      Give an element the same ID as another to share its type settings.
+                    </Text>
+                  </View>
+                  <Feather name={elementListOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                </Pressable>
+                {elementListOpen ? (
+                  <View style={styles.elementEditor}>
+                    <TextInput
+                      accessibilityLabel="Search typography elements"
+                      placeholder="Search labels or examples"
+                      placeholderTextColor={colors.mutedForeground}
+                      value={elementSearch}
+                      onChangeText={setElementSearch}
+                      style={[styles.elementSearch, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+                    />
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.screenFilters}>
+                      {ELEMENT_SCREENS.map((screen) => {
+                        const selected = elementScreen === screen;
+                        return (
+                          <Pressable
+                            key={screen}
+                            onPress={() => setElementScreen(screen)}
+                            style={[
+                              styles.filterChip,
+                              {
+                                backgroundColor: selected ? colors.primary : colors.card,
+                                borderColor: selected ? colors.primary : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: '700' }}>
+                              {screen}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                    <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
+                      Matching Element IDs link typography across screens. You can type an existing ID or select one below.
+                    </Text>
+                    {filteredElements.map((element) => {
+                      const signature = getElementSignature(element);
+                      const elementId = reviewState.elementAssignments[element.field] ??
+                        (signature ? reviewState.assignments[signature] : '');
+                      const isLinking = linkingElement === element.field;
+                      return (
+                        <View key={element.field} style={[styles.elementRow, { borderTopColor: colors.border }]}>
+                          <View style={styles.elementCopy}>
+                            <Text style={[styles.elementTitle, { color: colors.foreground }]}>{element.label}</Text>
+                            <Text style={[styles.elementDetail, { color: colors.mutedForeground }]} numberOfLines={2}>
+                              {getElementScreen(element.field)} · {element.textType} · {element.sample || 'Platform default'}
+                            </Text>
+                          </View>
+                          <View style={styles.elementIdControl}>
+                            <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>Element ID</Text>
+                            <View style={styles.elementIdRow}>
+                              <TextInput
+                                accessibilityLabel={`${element.label} Element ID`}
+                                keyboardType="number-pad"
+                                value={elementId}
+                                onChangeText={(value) => updateElementId(element, value)}
+                                style={[styles.elementIdInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+                              />
+                              <Pressable
+                                accessibilityLabel={`Choose a shared ID for ${element.label}`}
+                                onPress={() => setLinkingElement(isLinking ? null : element.field)}
+                                style={[styles.chooseIdButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+                              >
+                                <Feather name={isLinking ? 'chevron-up' : 'link-2'} size={14} color={colors.foreground} />
+                              </Pressable>
+                            </View>
+                          </View>
+                          {isLinking ? (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.idChoices}>
+                              {availableTypeIds.map((id) => {
+                                const selected = id === elementId;
+                                const owner = TYPE_GROUPS.find((group) => reviewState.assignments[group.signature] === id)?.label;
+                                return (
+                                  <Pressable
+                                    key={`${element.field}-${id}`}
+                                    onPress={() => {
+                                      updateElementId(element, id);
+                                      setLinkingElement(null);
+                                    }}
+                                    style={[
+                                      styles.idChoice,
+                                      {
+                                        backgroundColor: selected ? colors.primary : colors.card,
+                                        borderColor: selected ? colors.primary : colors.border,
+                                      },
+                                    ]}
+                                  >
+                                    <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: '700' }}>
+                                      ID {id}{owner ? ` · ${owner}` : ''}
+                                    </Text>
+                                  </Pressable>
+                                );
+                              })}
+                            </ScrollView>
+                          ) : null}
+                        </View>
+                      );
+                    })}
+                    {filteredElements.length === 0 ? (
+                      <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>No matching elements.</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
             </View>
           ) : null}
         </View>
@@ -441,6 +675,22 @@ const styles = StyleSheet.create({
   sizeField: { flex: 1, gap: 3 },
   sizeInput: { height: 34, borderWidth: 1, borderRadius: 8, textAlign: 'center', paddingHorizontal: 4, fontSize: 14 },
   sampleBox: { minWidth: 80, minHeight: 34, alignItems: 'center', justifyContent: 'center' },
+  elementPanel: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 10 },
+  elementPanelToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  elementEditor: { gap: 8 },
+  elementSearch: { height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 13 },
+  screenFilters: { flexDirection: 'row', gap: 6, paddingVertical: 1 },
+  filterChip: { minHeight: 30, paddingHorizontal: 9, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  elementRow: { borderTopWidth: 1, paddingTop: 8, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  elementCopy: { flex: 1, minWidth: 170, gap: 2 },
+  elementTitle: { fontSize: 13, fontWeight: '700' },
+  elementDetail: { fontSize: 11, lineHeight: 15 },
+  elementIdControl: { width: 102, gap: 3 },
+  elementIdRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  elementIdInput: { height: 34, minWidth: 0, flex: 1, borderWidth: 1, borderRadius: 8, textAlign: 'center', paddingHorizontal: 4, fontSize: 14, fontWeight: '700' },
+  chooseIdButton: { height: 34, width: 34, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  idChoices: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, paddingTop: 1, paddingBottom: 2 },
+  idChoice: { minHeight: 30, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
   previewHeading: { gap: 2, marginTop: 2 },
   previewTitle: { fontSize: 20, fontWeight: '800' },
   previewGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', gap: 12 },

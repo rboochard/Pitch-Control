@@ -54,7 +54,7 @@ export const AppText = forwardRef<React.ElementRef<typeof NativeText>, TextProps
     const scaled = getScaledTextStyle(style, textScale);
     const signature = getTypographySignature(flattened?.fontSize, flattened?.fontWeight, flattened?.fontFamily);
     const previewStyle = signature && typographyPreview?.stylesBySignature[signature]
-      ? applyTypographyPreviewStyle(scaled, flattened, typographyPreview)
+      ? applyTypographyPreviewStyle(scaled, flattened, typographyPreview, props.children)
       : scaled;
     return <NativeText {...props} ref={ref} style={previewStyle} />;
   },

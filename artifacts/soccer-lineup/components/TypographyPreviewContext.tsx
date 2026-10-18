@@ -11,6 +11,8 @@ export type TypographyPreviewStyle = {
 export type TypographyPreviewContextValue = {
   size: TypographyPreviewSize;
   stylesBySignature: Record<string, TypographyPreviewStyle>;
+  stylesByTypeId: Record<string, TypographyPreviewStyle>;
+  typeIdsByTextAndSignature: Record<string, string>;
 };
 
 const TypographyPreviewContext = createContext<TypographyPreviewContextValue | null>(null);
@@ -35,10 +37,25 @@ export function getTypographySignature(
   return `${Math.round(fontSize)}|${normalizedWeight}|${normalizedFamily}`;
 }
 
+function stringifyText(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return value.map(stringifyText).join('');
+  if (React.isValidElement<{ children?: React.ReactNode }>(value)) {
+    return stringifyText(value.props.children);
+  }
+  return '';
+}
+
+export function getTypographyTextKey(signature: string, text: unknown) {
+  const normalizedText = stringifyText(text).replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+  return normalizedText ? `${signature}::${normalizedText}` : null;
+}
+
 export function applyTypographyPreviewStyle(
   style: import('react-native').TextStyle,
   originalStyle: import('react-native').TextStyle | undefined,
   preview: TypographyPreviewContextValue | null,
+  text?: unknown,
 ) {
   if (!preview || typeof originalStyle?.fontSize !== 'number') return style;
   const signature = getTypographySignature(
@@ -48,7 +65,11 @@ export function applyTypographyPreviewStyle(
   );
   if (!signature) return style;
 
-  const override = preview.stylesBySignature[signature];
+  const elementKey = getTypographyTextKey(signature, text);
+  const elementTypeId = elementKey ? preview.typeIdsByTextAndSignature[elementKey] : undefined;
+  const override =
+    (elementTypeId ? preview.stylesByTypeId[elementTypeId] : undefined) ??
+    preview.stylesBySignature[signature];
   if (!override) return style;
 
   const targetSize = override.sizes[preview.size];
