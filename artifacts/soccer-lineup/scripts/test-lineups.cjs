@@ -1868,4 +1868,17 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   console.log('PASS: compact L/R and position badges, manual primary positions, legacy defaults, keeper eligibility and CSV round trips.');
   console.log('PASS: independent primary/group display preferences, unique selected-position counts, ties, and persistence normalization.');
   console.log('PASS: readable foot labels, number/primary box swapping, hidden fields, unassigned fallbacks, and saved display preferences.');
+
+const demoSeasonArchive = parseSeasonsTransferFile(
+  fs.readFileSync(path.resolve(__dirname, '..', 'test-data', 'pitch-control-demo-season.json'), 'utf8'),
+);
+assert.equal(demoSeasonArchive.rosters.length, 1, 'the import sample contains one season roster');
+assert.equal(demoSeasonArchive.rosters[0].players.length, 14, 'the import sample contains a full test roster');
+const demoMatches = normalizeGameDayMatches(demoSeasonArchive.rosters[0].matches);
+assert.equal(demoMatches.length, 4, 'the import sample contains three completed matches and one scheduled match');
+assert.equal(demoMatches.filter((match) => match.status === 'ended').length, 3);
+assert.equal(demoMatches.reduce((total, match) => total + match.goals.length, 0), 4);
+assert.equal(demoMatches.reduce((total, match) => total + match.actions.length, 0), 15);
+assert.equal(demoMatches.reduce((total, match) => total + match.opponentEvents.length, 0), 9);
+console.log('PASS: importable U12 sample season archive with players, lineups, matches, and event stats.');
 }

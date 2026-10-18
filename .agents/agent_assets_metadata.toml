@@ -28,3 +28,17 @@ mtime_ms = 1791731851703
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/96742d93-af4f-418e-bf9f-1b3b8ba0f440/616a4bdc-5f46-4740-b88f-7f4512a40520"
 storage_version_token = "1791731883358706"
 content_type = "image/png"
+
+[[outputs]]
+id = "boSldyYg2pdflpG6y0Wi_"
+uri = "file://artifacts/soccer-lineup/test-data/pitch-control-demo-season.json"
+type = "unspecified"
+title = "Pitch Control demo season"
+description = "Importable U12 demo team with a saved 4-3-3 lineup, 14 players, three completed matches, one scheduled match, and sample stats. Import via Settings → Data Transfer → Import Seasons JSON; it adds data without replacing your current teams."
+logical_id = "f9e7d270-dc63-475f-9f35-c51487d21fc4"
+content_hash = "sha256:7eace36580d7c2bc665be95d890107b18a792d7187b7c2827c72226cfb42703a"
+size = 79638
+mtime_ms = 1792284156368
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/f9e7d270-dc63-475f-9f35-c51487d21fc4/f510bce6-ddcd-4336-9ee7-06ca10adfd66"
+storage_version_token = "1792284192313160"
+content_type = "application/octet-stream"
