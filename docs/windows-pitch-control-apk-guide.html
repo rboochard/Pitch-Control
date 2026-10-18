@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitch Control — Windows Android APK Build Guide</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101813; --panel:#18251d; --panel2:#202f26; --text:#eef5ef; --muted:#b4c2b8; --line:#3a4b3f; --accent:#86cfa0; --warn:#f2d68a; --code:#0b110d; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(960px,100%); margin:0 auto; padding:28px 22px 64px; }
+    h1,h2,h3 { line-height:1.25; }
+    h1 { font-size:clamp(2rem,5vw,3rem); margin:.2em 0; }
+    h2 { font-size:1.5rem; margin-top:2.2em; padding-bottom:.45em; border-bottom:1px solid var(--line); }
+    h3 { font-size:1.1rem; margin-top:1.5em; }
+    p,li { color:var(--muted); }
+    strong { color:var(--text); }
+    a { color:var(--accent); }
+    code,pre { font-family:Consolas,"Cascadia Code",monospace; }
+    code { color:#d8f0de; overflow-wrap:anywhere; }
+    pre { overflow:auto; background:var(--code); border:1px solid var(--line); border-radius:12px; padding:14px 16px; color:#e5f3e8; font-size:.9rem; line-height:1.5; }
+    .eyebrow { color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+    .intro,.card,.callout { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:16px 0; }
+    .callout { border-left:4px solid var(--accent); }
+    .warning { border-left-color:var(--warn); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+    .grid .card { margin:0; }
+    table { border-collapse:collapse; width:100%; margin:14px 0; background:var(--panel); border-radius:12px; overflow:hidden; }
+    th,td { text-align:left; vertical-align:top; border-bottom:1px solid var(--line); padding:10px 12px; }
+    th { color:var(--text); background:var(--panel2); }
+    td { color:var(--muted); }
+    .step { color:var(--accent); font-weight:800; }
+    .small { font-size:.9rem; }
+    @media print { :root { color-scheme:light; --bg:white; --panel:#f4f6f4; --panel2:#e8eee9; --text:#17231a; --muted:#35473a; --line:#cbd7ce; --accent:#176538; --code:#f3f5f3; } body { background:white; } main { max-width:none; } a { color:#176538; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Separate Guide · Windows · Android</div>
+  <h1>Build A Pitch Control APK</h1>
+  <div class="intro">
+    <p><strong>Purpose:</strong> Export and install a standalone Android phone app from the Pitch Control source ZIP. This is not the Wear OS companion guide.</p>
+    <p>This procedure is based on the build attempts that were actually made. It addresses the Windows shell, pnpm layout, Java, Android SDK, CMake path-length, and log-location issues encountered previously.</p>
+    <p class="small">The versions below describe the project snapshot checked on October 18, 2026. A later ZIP may change Expo, Gradle, SDK, or native dependency versions; use the versions declared by that ZIP rather than upgrading them just to build.</p>
+  </div>
+
+  <h2>What You Need</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>Computer And Source</h3>
+      <ul>
+        <li>Windows 10 or 11 computer with enough disk space for Android Studio, the SDK, dependencies, and Gradle caches.</li>
+        <li>The complete project ZIP—not just the <code>artifacts/soccer-lineup</code> folder.</li>
+        <li>Extract it to a short path such as <code>C:\PC</code> or <code>C:\PC2</code>.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Node And Package Tools</h3>
+      <ul>
+        <li>Node.js <code>v24.22.0</code> was used in the previous setup.</li>
+        <li>pnpm <code>12.14.0</code> was used for the Windows install.</li>
+        <li>Git for Windows, so you can run Git Bash. The project’s root install script requires <code>sh</code> and <code>rm</code>.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Android Build Tools</h3>
+      <ul>
+        <li>Android Studio and its Android SDK Manager.</li>
+        <li>JDK 17 or 21. Set Android Studio’s Gradle JDK and terminal <code>JAVA_HOME</code> to the same installed JDK.</li>
+        <li>For the checked project snapshot: SDK Platform 36, Build Tools 36.0.0, NDK 27.1.12297006, and CMake 3.22.1.</li>
+      </ul>
+    </section>
+  </div>
+  <div class="callout">
+    <strong>Internet is needed for the first setup.</strong> pnpm, Gradle, Android Studio, and SDK components may need to download dependencies. The installed app stores its team and match data on the device; normal app use does not require internet.
+  </div>
+
+  <h2>Step 1 — Extract The ZIP To A Short Folder</h2>
+  <ol>
+    <li>Create a short folder such as <code>C:\PC2</code>.</li>
+    <li>Extract the ZIP there. If it creates a nested folder, open that folder and use the location that contains both <code>package.json</code> and <code>pnpm-workspace.yaml</code>.</li>
+    <li>In PowerShell, check the folder before continuing:</li>
+  </ol>
+  <pre><code>cd C:\PC2
+Test-Path .\package.json
+Test-Path .\pnpm-workspace.yaml</code></pre>
+  <p>Both commands should return <code>True</code>. A short root path matters: the old build hit Windows/CMake’s 250-character object-path limit inside pnpm’s virtual store.</p>
+  <div class="callout warning">
+    <strong>Do not extract over the old project.</strong> Use a fresh short folder for a new ZIP. You can keep the old folder until the new APK is built and tested. The app’s local team and match data is on the phone, not in the project folder; export a backup in the app before uninstalling anything.
+  </div>
+
+  <h2>Step 2 — Install The Windows-Safe Node Commands</h2>
+  <p>In PowerShell, a machine policy blocked <code>npm.ps1</code>. Do not change the computer’s execution policy just for this project. Use the Windows command shims:</p>
+  <pre><code>node --version
+npm.cmd --version
+npm.cmd install --global pnpm@12.14.0
+pnpm.cmd --version</code></pre>
+  <p>Confirm Node reports <code>v24.22.0</code> and pnpm reports <code>12.14.0</code>. If you already installed pnpm and the version is correct, do not reinstall it.</p>
+
+  <h2>Step 3 — Use A Short, Hoisted pnpm Layout</h2>
+  <p>Open the <strong>root</strong> <code>pnpm-workspace.yaml</code> in Notepad. Add this as a top-level YAML setting—no indentation—without deleting or replacing the existing security, packages, catalog, or dependency settings:</p>
+  <pre><code>nodeLinker: hoisted</code></pre>
+  <p>Use the spelling and location above. In the previous attempt, adding <code>node-linker=hoisted</code> to <code>.npmrc</code> did not verify or fix the workspace layout; <code>pnpm config get node-linker</code> continued to print <code>undefined</code>. Check the workspace file itself instead:</p>
+  <pre><code>Select-String -Path .\pnpm-workspace.yaml -Pattern 'nodeLinker'</code></pre>
+  <p>Now open <strong>Git Bash</strong> (not PowerShell or Command Prompt) and install from the workspace root:</p>
+  <pre><code>cd /c/PC2
+pnpm.cmd --version
+pnpm.cmd install --force</code></pre>
+  <p>The root <code>preinstall</code> runs <code>sh -c</code> and <code>rm</code>; that is why PowerShell returned <code>'sh' is not recognized</code>. Git Bash supplies those commands. The first dependency install can take several minutes; registry-delay warnings are not necessarily failures—wait for the final status.</p>
+  <div class="callout warning">
+    <strong>If pnpm reports <code>ERR_PNPM_IGNORED_BUILDS</code> for esbuild:</strong> in Git Bash, run <code>pnpm.cmd approve-builds</code>, approve <code>esbuild</code> only, then run <code>pnpm.cmd install --force</code> again. Do not approve unfamiliar build scripts. The current workspace already lists esbuild in <code>onlyBuiltDependencies</code>; an older ZIP may not.
+  </div>
+
+  <h3>Check The Worklets Folder In The Right Place</h3>
+  <p>With this monorepo, the package may be at the app’s own <code>node_modules</code>, not directly at the workspace root. Check this path in PowerShell:</p>
+  <pre><code>Test-Path .\artifacts\soccer-lineup\node_modules\react-native-worklets\android</code></pre>
+  <p>It should return <code>True</code>. A <code>False</code> result from checking <code>C:\PC2\node_modules\react-native-worklets\android</code> alone does not prove the dependency is missing.</p>
+  <div class="callout warning">
+    <strong>If Gradle still refers to an old <code>node_modules\.pnpm</code> path that no longer exists:</strong> don’t edit <code>settings.gradle</code> by hand. That indicates stale dependency/autolinking or native build caches from the previous linker layout. From the workspace root in Git Bash, remove only generated dependencies and build caches, then reinstall:
+    <pre><code>rm -rf node_modules \
+  artifacts/soccer-lineup/node_modules \
+  artifacts/soccer-lineup/android/.gradle \
+  artifacts/soccer-lineup/android/build \
+  artifacts/soccer-lineup/android/app/build
+pnpm.cmd install --force</code></pre>
+    <p class="small">Run this only after checking <code>pwd</code> is the project root. It removes reinstallable dependencies/build output, not source files or the app’s phone data.</p>
+  </div>
+
+  <h2>Step 4 — Install The Android SDK Components</h2>
+  <ol>
+    <li>Open Android Studio and choose <strong>Open</strong>.</li>
+    <li>Open <code>C:\PC2\artifacts\soccer-lineup\android</code> (the native Android folder, not the workspace root).</li>
+    <li>Open <strong>Tools → SDK Manager</strong>.</li>
+    <li>Install Android SDK Platform 36, Android SDK Build-Tools 36.0.0, NDK 27.1.12297006, CMake 3.22.1, Android SDK Platform-Tools, and Android SDK Command-line Tools.</li>
+    <li>In <strong>Settings → Build, Execution, Deployment → Build Tools → Gradle</strong>, set <strong>Gradle JDK</strong> to the installed JDK you will use from the terminal. Android Studio’s bundled JDK is commonly under <code>C:\Program Files\Android\Android Studio\jbr</code>; the location can differ.</li>
+    <li>Click <strong>Sync Project with Gradle Files</strong> and wait for sync to finish.</li>
+  </ol>
+  <p>The previous project snapshot resolved compile SDK 36, target SDK 36, min SDK 24, NDK 27.1.12297006, and Gradle 9.3.1. Gradle downloads its wrapper distribution automatically on first use.</p>
+
+  <h3>Tell Gradle Where The SDK Is</h3>
+  <p>One earlier build failed with “SDK location not found.” Android Studio normally creates <code>android/local.properties</code> when it knows the SDK location. If it does not, set it in the PowerShell window and create the local file (replace the path if your SDK is elsewhere):</p>
+  <pre><code>$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+Test-Path "$env:ANDROID_HOME\platform-tools\adb.exe"
+
+$projectRoot = 'C:\PC2'
+Set-Content "$projectRoot\artifacts\soccer-lineup\android\local.properties" `
+  "sdk.dir=$($env:ANDROID_HOME -replace '\\','/')"</code></pre>
+  <p><code>local.properties</code> is machine-specific and ignored by Git. Do not copy another person’s SDK path into your project.</p>
+
+  <h2>Step 5 — Set Java For The Terminal</h2>
+  <p>Android Studio’s Gradle JDK setting does not automatically set <code>JAVA_HOME</code> in a separate PowerShell window. Set it to the same installed JDK selected in Android Studio. Adjust the example path to your computer:</p>
+  <pre><code>$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
+Test-Path "$env:JAVA_HOME\bin\java.exe"
+java -version</code></pre>
+  <p>The first command should return <code>True</code>. If you use the JDK downloaded under <code>%USERPROFILE%\.gradle\jdks</code>, use the complete JDK folder shown on your computer—not the example username or path.</p>
+  <div class="callout">
+    <strong>JDK 17 toolchain message:</strong> Gradle may use a JDK 17 toolchain for a task even while Android Studio runs Gradle with JDK 21. These are different settings. If Android Studio says no toolchain download repository is configured, install a JDK 17 locally through Android Studio and choose the compatible toolchain; do not treat that message as an APK failure unless Gradle ends with <code>BUILD FAILED</code>.
+  </div>
+
+  <h2>Step 6 — Build The Release APK</h2>
+  <p>Use PowerShell. Keep the same window open so its Java and SDK variables remain set:</p>
+  <pre><code>cd C:\PC2\artifacts\soccer-lineup\android
+$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
+
+java -version
+node --version
+.\gradlew.bat --version
+.\gradlew.bat assembleRelease --stacktrace --console=plain *> "$env:TEMP\pitch-control-build.txt"
+if ($LASTEXITCODE -eq 0) {
+  Get-Item .\app\build\outputs\apk\release\app-release.apk
+} else {
+  Get-Content "$env:TEMP\pitch-control-build.txt" -Tail 120
+}</code></pre>
+  <p>Use the JDK path you confirmed in Step 5. The first clean native build can take several minutes; keep the computer awake. An Android Studio <strong>Run</strong> button is not the release APK build. Use <code>assembleRelease</code> or Android Studio’s <strong>Build → Generate Signed Bundle / APK → APK</strong>.</p>
+  <p>The output folder does not exist until Gradle has completed successfully. The expected APK is:</p>
+  <pre><code>C:\PC2\artifacts\soccer-lineup\android\app\build\outputs\apk\release\app-release.apk</code></pre>
+  <p>For an easier-to-find copy:</p>
+  <pre><code>Copy-Item .\app\build\outputs\apk\release\app-release.apk C:\PC2\PitchControl.apk</code></pre>
+
+  <h2>Step 7 — Install And Preserve Your Data</h2>
+  <p>To install over the existing app using USB debugging:</p>
+  <pre><code>&amp; "$env:ANDROID_HOME\platform-tools\adb.exe" devices
+&amp; "$env:ANDROID_HOME\platform-tools\adb.exe" install -r .\app\build\outputs\apk\release\app-release.apk</code></pre>
+  <p>Alternatively, copy the APK to the phone and open it. Android may ask you to allow installs from that file app.</p>
+  <div class="callout warning">
+    <strong>Do not uninstall to fix an update error until you have exported a full backup from Pitch Control.</strong> Android preserves local team and match data when an update uses the same package name (<code>com.pitchcontrol.app</code>) and signing key. If the signing key changes, Android rejects the update; uninstalling first deletes the app’s local data.
+  </div>
+
+  <h2>Signing And Future Updates</h2>
+  <ul>
+    <li>The current Android Gradle file signs the release variant with the debug signing configuration. That is suitable for private sideload testing, not Google Play distribution.</li>
+    <li>For updates to install over one another, keep the same application ID and signing key. Keep a backup of the key in a private, secure place; never put its password or private key in a shared guide or public repository.</li>
+    <li>For Google Play, create a proper release signing key and use Android Studio’s <strong>Generate Signed Bundle / APK</strong> flow. Google Play normally wants an Android App Bundle (AAB); direct phone installation uses an APK.</li>
+    <li>Before uninstalling an installed build, export the app’s backup and confirm the file is saved somewhere outside the app.</li>
+  </ul>
+
+  <h2>Previous Errors And The Fix</h2>
+  <table>
+    <thead><tr><th>Message</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><code>npm.ps1 cannot be loaded</code></td><td>Use <code>npm.cmd</code> and <code>pnpm.cmd</code> in PowerShell instead of changing execution policy.</td></tr>
+      <tr><td><code>'sh' is not recognized</code></td><td>Run <code>pnpm.cmd install</code> from Git Bash; the project preinstall script requires POSIX shell commands.</td></tr>
+      <tr><td><code>ERR_PNPM_IGNORED_BUILDS</code> for esbuild</td><td>Run <code>pnpm.cmd approve-builds</code>, approve esbuild, then repeat install.</td></tr>
+      <tr><td>CMake says a Worklets object directory is 194 characters, then Ninja says the manifest is still dirty</td><td>Use a short checkout path and the root workspace setting <code>nodeLinker: hoisted</code>; reinstall cleanly and verify the app-local Worklets folder. Remove stale generated Gradle/CMake caches if they refer to the old <code>.pnpm</code> location.</td></tr>
+      <tr><td>Gradle says <code>react-native-worklets/android</code> does not exist under an old <code>node_modules\.pnpm</code> path</td><td>The Gradle configuration is resolving an obsolete package layout. Recheck the actual app-local package path, clear generated dependency/build caches, and re-sync. Do not hard-code an obsolete path into <code>settings.gradle</code>.</td></tr>
+      <tr><td><code>JAVA_HOME is not set</code></td><td>Set <code>JAVA_HOME</code> in the same terminal and add its <code>bin</code> directory to <code>Path</code>.</td></tr>
+      <tr><td><code>SDK location not found</code></td><td>Set <code>ANDROID_HOME</code>/<code>ANDROID_SDK_ROOT</code> and ensure <code>android/local.properties</code> points to the installed SDK.</td></tr>
+      <tr><td>No <code>build</code> folder or APK yet</td><td>Build output is created only after <code>assembleRelease</code> succeeds. Check the final Gradle status and the log in <code>%TEMP%\pitch-control-build.txt</code>.</td></tr>
+      <tr><td><code>Deprecated Gradle features</code> or “restricted method in java.lang.System” warning</td><td>These are warnings by themselves. If the final line is <code>BUILD SUCCESSFUL</code>, the APK build succeeded. Diagnose the first real error only when Gradle ends with <code>BUILD FAILED</code>.</td></tr>
+      <tr><td>Cannot save build log to the Desktop</td><td>Some Windows profiles do not have a regular Desktop folder. Use <code>$env:TEMP\pitch-control-build.txt</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Quick Checklist</h2>
+  <ol>
+    <li>ZIP extracted to <code>C:\PC</code> or <code>C:\PC2</code>; root contains <code>package.json</code>.</li>
+    <li>Node and pnpm versions checked; use <code>npm.cmd</code>/<code>pnpm.cmd</code> where PowerShell blocks scripts.</li>
+    <li><code>nodeLinker: hoisted</code> is a top-level setting in the root <code>pnpm-workspace.yaml</code>.</li>
+    <li>Dependencies installed from Git Bash; esbuild build-script approval handled if prompted.</li>
+    <li>Worklets Android directory exists under <code>artifacts/soccer-lineup/node_modules</code>.</li>
+    <li>Android SDK 36, Build Tools 36.0.0, NDK 27.1.12297006, CMake 3.22.1, and matching JDK installed.</li>
+    <li><code>ANDROID_HOME</code>, <code>JAVA_HOME</code>, and <code>local.properties</code> point to this computer’s actual installations.</li>
+    <li><code>assembleRelease</code> ends with <code>BUILD SUCCESSFUL</code> and the APK exists at the release output path.</li>
+    <li>Export an in-app backup before any uninstall or signing-key change.</li>
+  </ol>
+
+  <h2>Official Android References</h2>
+  <ul>
+    <li><a href="https://developer.android.com/build/jdks">Java versions in Android builds</a></li>
+    <li><a href="https://developer.android.com/build/build-for-release">Build an app for release</a></li>
+    <li><a href="https://developer.android.com/studio/publish/app-signing">Sign your app</a></li>
+  </ul>
+</main>
+</body>
+</html>

@@ -84,3 +84,31 @@ mtime_ms = 1792292907328
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/9f99a586-1ddc-4f17-bc65-972c5e7f522a/d4e56cc0-bc96-4b4c-af4c-a4441795d41c"
 storage_version_token = "1792292963718795"
 content_type = "text/html"
+
+[[outputs]]
+id = "IjmohDNgRmZwQ30Y2Ij2o"
+uri = "file://docs/windows-pitch-control-apk-guide.html"
+type = "html"
+title = "Windows Android APK Build Guide"
+description = "Step-by-step Windows setup and APK export instructions, including the previous pnpm, shell, Java, SDK, and Worklets path issues."
+logical_id = "1382c169-8f59-4d32-8418-c08592752383"
+content_hash = "sha256:c5e4ca84087a1d4275423c4974a969ccb96ae7bdc6ec7dee4802b6ffa2e2fa6a"
+size = 19582
+mtime_ms = 1792301271604
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/1382c169-8f59-4d32-8418-c08592752383/db660117-cfbe-456f-ae54-fd6341ee3c8b"
+storage_version_token = "1792301342451956"
+content_type = "text/html"
+
+[[outputs]]
+id = "dyeAY3Tzdg_bwqksc2MUA"
+uri = "file://docs/pitch-control-wear-os-companion-guide.html"
+type = "html"
+title = "Pitch Control Wear OS Companion Guide"
+description = "Separate Android watch guide for the recommended native Wear OS app, offline event queue, phone bridge, setup, and testing."
+logical_id = "84ef28a9-ad7f-4985-9cb2-8aca3638e473"
+content_hash = "sha256:e0bb8713e509e5df4d1999b4c5b720482316f9a39537659d6ed04c64248a4418"
+size = 14754
+mtime_ms = 1792301297808
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/84ef28a9-ad7f-4985-9cb2-8aca3638e473/ec7ba496-7343-4645-85d7-5332441a5d77"
+storage_version_token = "1792301343050942"
+content_type = "text/html"
