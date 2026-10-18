@@ -56,3 +56,17 @@ mtime_ms = 1792284609238
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/a150e67c-3839-4fcb-96ae-bbd6f14866d6/63e8f0c1-4368-4de8-8ffa-7adf137e1c40"
 storage_version_token = "1792284625118932"
 content_type = "text/html"
+
+[[outputs]]
+id = "cPytZaCgEEO3hdVYCot6M"
+uri = "file://docs/stats-font-size-audit.csv"
+type = "table"
+title = "Stats Font Size Audit"
+description = "A 39-row editable CSV inventory of Stats screen text styles, current Small/Standard/Large sizes, consistency notes, and blank desired-size columns."
+logical_id = "d07c2fca-c2da-4097-98d1-eb09532f4f6b"
+content_hash = "sha256:a20857f214c252240b56dd5dfdfe4279bf60e73d375960b9f24841474f02ebf4"
+size = 4759
+mtime_ms = 1792288982268
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/d07c2fca-c2da-4097-98d1-eb09532f4f6b/4b8cb830-7b36-46bf-b17c-71aa2b81d7dc"
+storage_version_token = "1792289006583682"
+content_type = "text/csv"

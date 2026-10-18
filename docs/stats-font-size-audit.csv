@@ -1,0 +1,40 @@
+Field Name,Element Type,Text Type,Current Font Size for Small,Current Font Size for Standard,Current Font Size for Large,Desired Font Size for Small,Desired Font Size for Standard,Desired Font Size for Large,Consistency Status,Notes
+screen_brand,ScreenHeader brand label,Overline,10,11,13,,,,Consistent — shared caption token,"PITCH CONTROL; heavy weight, letter spacing 1.5"
+screen_title,ScreenHeader page title,Title,23,26,30,,,,Consistent — shared page token,"Stats; heavy weight"
+team_context_label,TeamContextSwitcher current context,Subject,11,12,14,,,,Consistent — shared small token,"Current team/season context"
+team_context_eyebrow,TeamContextSwitcher selector eyebrow,Overline,10,11,13,,,,Consistent — shared caption token,
+team_context_sheet_title,TeamContextSwitcher chooser title,Header 1,19,21,24,,,,Review — one-off size,"Uses 21 rather than a shared typography token"
+team_context_sheet_hint,TeamContextSwitcher chooser description,Body,11,12,14,,,,Consistent — shared small token,
+team_context_roster_name,TeamContextSwitcher roster name,Subject,13,14,16,,,,Consistent — shared body token,
+team_context_roster_summary,TeamContextSwitcher roster summary,Caption,10,11,13,,,,Consistent — shared caption token,
+team_context_manage_button,TeamContextSwitcher manage action,Button,11,12,14,,,,Review — action text differs,"Uses 12; Add Team and Stats setup button use 13"
+stats_toolbar_label,Scope / View / Filters buttons,Control Label,10,11,13,,,,Consistent — shared caption token,
+stats_menu_choice,Scope and View choice chips,Button,11,12,14,,,,Consistent — shared small token,
+stats_filter_label,Filter row title,Header 3,10,11,13,,,,Consistent — shared caption token,
+stats_filter_value,Filter row selected value,Subject,11,12,14,,,,Consistent — shared small token,
+report_scope_badge,Report scope badge,Badge,9,10,12,,,,Review — one-off size,"Uses a fixed 10px base"
+report_scope_detail,Report scope description,Body,11,12,14,,,,Consistent — shared small token,
+stats_link_button,Link action,Button,11,12,14,,,,Review — action text differs,"Uses 12; Add Team and setup action use 13"
+stats_subtitle,Screen or report subtitle,Caption,11,12,14,,,,Consistent — shared small token,
+report_section_title,Totals / Minutes & Lineup History,Header 1,14,16,18,,,,Consistent — shared section token,
+stat_category_header,Scoring / Passing / Defense / Goalkeeping / Playing Time,Header 2,16,18,21,,,,Review — currently larger than parent,"Uses Inter_700Bold and is currently larger than the 16px report section title"
+stat_row_label,Stat name in totals list,Body,11,12,14,,,,Consistent — shared small token,
+stat_row_value,Stat value in totals list,Metric,13,14,16,,,,Consistent — shared body token,
+leaderboard_rank,Leaderboard rank number,Label,11,12,14,,,,Consistent — shared small token,
+leaderboard_player,Leaderboard player name and detail,Subject,11,12,14,,,,Consistent — shared small token,
+leaderboard_value,Leaderboard metric value,Metric,13,14,16,,,,Consistent — shared body token,
+match_score_label,Us / Them scoreboard labels,Label,10,11,13,,,,Consistent — shared caption token,
+match_score,Match score digits,Metric,27,30,35,,,,Review — special emphasis,"Fixed 30px base; intentionally much larger than body text"
+lineup_history_position,Lineup history position code,Label,10,11,13,,,,Consistent — shared caption token,
+stats_chip_label,Season / player / position choice chips,Button,11,12,14,,,,Consistent — shared small token,
+stats_caption,Muted captions and match-state details,Caption,10,11,13,,,,Consistent — shared caption token,
+player_jersey,Player jersey number in stats picker,Label,10,11,13,,,,Consistent — shared caption token,
+stats_roster_title,Team or roster summary title,Subject,13,14,16,,,,Consistent — shared body token,
+stats_roster_subtitle,Team or roster summary supporting text,Caption,10,11,13,,,,Consistent — shared caption token,
+stats_roster_metric,Team or roster summary metric highlight,Metric,18,20,23,,,,Review — special emphasis,"Fixed 20px base"
+empty_state_title,Empty-state title,Header 1,14,16,18,,,,Consistent — shared section token,
+empty_state_copy,Empty-state description,Body,11,12,14,,,,Consistent — shared small token,
+stats_setup_button,Open Roster Setup action,Button,12,13,15,,,,Consistent — shared button token,"Matches Add Team base size"
+help_dialog_title,About Stats dialog title,Header 1,14,16,18,,,,Consistent — shared section token,
+help_dialog_body,About Stats explanation,Tooltip,13,14,16,,,,Consistent — shared body token,
+loading_message,Stats loading message,Body,,,,,,,Review — platform default,"No explicit font size; inherits the platform default and does not follow the app text-size multiplier"
