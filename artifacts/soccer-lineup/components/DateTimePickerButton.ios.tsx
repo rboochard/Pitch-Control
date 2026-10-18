@@ -58,7 +58,7 @@ export function DateTimePickerButton({
               value={draft}
               mode={mode}
               display="spinner"
-              onChange={(_, selected) => {
+              onValueChange={(_, selected) => {
                 if (selected) setDraft(selected);
               }}
             />

@@ -14,10 +14,15 @@ type DisplayOption =
   | { kind: 'field'; key: 'number' | 'positions' | 'primaryPosition' | 'positionGroup'; label: string; accessibleLabel: string }
   | { kind: 'group'; key: RatingCategory; label: string; accessibleLabel: string };
 
-const RATING_DISPLAY_MODES = [
-  { id: 'all', label: 'Overall + groups' },
-  { id: 'groups', label: 'Groups only' },
-  { id: 'none', label: 'Hide ratings' },
+const RATING_VISIBILITY_OPTIONS = [
+  { id: 'overall', label: 'Overall' },
+  { id: 'groupRatings', label: 'Group ratings' },
+] as const;
+
+const MAIN_LABEL_OPTIONS = [
+  { id: 'number', label: 'Jersey Number' },
+  { id: 'primaryPosition', label: 'Primary Position' },
+  { id: 'overall', label: 'Overall' },
 ] as const;
 
 const RATING_COLOR_MODES = [
@@ -48,7 +53,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const { rosterDisplay, setRosterDisplay } = useSquad();
-  const [openSection, setOpenSection] = React.useState<'fields' | 'ratings' | 'box' | null>('fields');
+  const [openSection, setOpenSection] = React.useState<'fields' | 'ratings' | 'mainLabel' | null>('fields');
 
   const toggleOption = (option: DisplayOption) => {
     if (option.kind === 'group') {
@@ -67,14 +72,23 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
     });
   };
 
-  const fieldOptions = OPTIONS.filter((option) => option.kind === 'field');
+  const effectiveMainLabel = !includeRatings && rosterDisplay.mainLabel === 'overall'
+    ? 'number'
+    : rosterDisplay.mainLabel;
+  const mainLabelOptions = MAIN_LABEL_OPTIONS.filter((option) => includeRatings || option.id !== 'overall');
+  const fieldOptions = OPTIONS.filter((option) => option.kind === 'field'
+    && !(effectiveMainLabel === 'number' && option.key === 'number')
+    && !(effectiveMainLabel === 'primaryPosition' && option.key === 'primaryPosition'));
   const ratingGroupOptions = OPTIONS.filter((option) => option.kind === 'group');
   const selectedFields = fieldOptions.filter((option) => isSelected(rosterDisplay, option)).length;
   const selectedGroups = ratingGroupOptions.filter((option) => isSelected(rosterDisplay, option)).length;
-  const ratingModeLabel = RATING_DISPLAY_MODES.find((option) => option.id === rosterDisplay.ratingMode)?.label ?? 'Overall + groups';
-  const boxLabel = rosterDisplay.identityBox === 'primaryPosition' ? 'Primary position' : 'Number';
+  const mainLabel = MAIN_LABEL_OPTIONS.find((option) => option.id === effectiveMainLabel)?.label ?? 'Jersey Number';
+  const ratingSummary = [
+    rosterDisplay.overall ? 'Overall' : null,
+    rosterDisplay.groupRatings ? `${selectedGroups} groups` : null,
+  ].filter(Boolean).join(' + ') || 'Off';
 
-  const sectionHeader = (section: 'fields' | 'ratings' | 'box', title: string, summary: string) => {
+  const sectionHeader = (section: 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
     const expanded = openSection === section;
     return (
       <Pressable
@@ -133,7 +147,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         ) : null}
 
         {includeRatings ? <>
-          {sectionHeader('ratings', 'Ratings', rosterDisplay.ratingMode === 'none' ? 'Off' : ratingModeLabel)}
+          {sectionHeader('ratings', 'Ratings', ratingSummary)}
           {openSection === 'ratings' ? (
             <View style={styles.ratingSettings}>
               <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Color</Text>
@@ -165,21 +179,28 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
               </View>
               <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Show</Text>
               <View style={styles.ratingColorOptions}>
-                {RATING_DISPLAY_MODES.map((option) => {
-                  const selected = rosterDisplay.ratingMode === option.id;
+                {RATING_VISIBILITY_OPTIONS.map((option) => {
+                  const selected = option.id === 'overall' ? rosterDisplay.overall : rosterDisplay.groupRatings;
                   const palette = submenuChoicePalette(colors, selected);
                   return (
                     <Pressable
                       key={option.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`Show ${option.label.toLowerCase()} on roster rows`}
+                      accessibilityLabel={`${selected ? 'Hide' : 'Show'} ${option.label.toLowerCase()} on roster rows`}
                       accessibilityState={{ selected }}
                       aria-pressed={selected}
-                      onPress={() => setRosterDisplay({
-                        ...rosterDisplay,
-                        ratingMode: option.id,
-                        overall: option.id === 'all',
-                      })}
+                      onPress={() => {
+                        if (option.id === 'overall') {
+                          const overall = !rosterDisplay.overall;
+                          setRosterDisplay({
+                            ...rosterDisplay,
+                            overall,
+                            mainLabel: !overall && rosterDisplay.mainLabel === 'overall' ? 'number' : rosterDisplay.mainLabel,
+                          });
+                        } else {
+                          setRosterDisplay({ ...rosterDisplay, groupRatings: !rosterDisplay.groupRatings });
+                        }
+                      }}
                       style={[
                         styles.ratingColorOption,
                         {
@@ -187,45 +208,46 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
                           borderColor: palette.borderColor,
                         },
                       ]}
-                      testID={`roster-rating-mode-${option.id}`}
+                      testID={`roster-rating-visibility-${option.id}`}
                     >
                       <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
-              <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Groups · {selectedGroups}/{ratingGroupOptions.length}</Text>
-              <View style={styles.options}>{ratingGroupOptions.map(displayOption)}</View>
+              {rosterDisplay.groupRatings ? (
+                <>
+                  <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Groups · {selectedGroups}/{ratingGroupOptions.length}</Text>
+                  <View style={styles.options}>{ratingGroupOptions.map(displayOption)}</View>
+                </>
+              ) : null}
             </View>
           ) : null}
         </> : null}
 
-        {sectionHeader('box', 'Number / position', boxLabel)}
-        {openSection === 'box' ? (
+        {sectionHeader('mainLabel', 'Main Label', mainLabel)}
+        {openSection === 'mainLabel' ? (
           <View style={styles.ratingColorOptions}>
-            {([
-              { id: 'number', label: 'Jersey number' },
-              { id: 'primaryPosition', label: 'Primary position' },
-            ] as const).map((option) => {
-              const selected = rosterDisplay.identityBox === option.id;
+            {mainLabelOptions.map((option) => {
+              const selected = effectiveMainLabel === option.id;
               const palette = submenuChoicePalette(colors, selected);
               return (
                 <Pressable
                   key={option.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Put ${option.label.toLowerCase()} in the player box`}
+                  accessibilityLabel={`Use ${option.label.toLowerCase()} as the main player label`}
                   accessibilityState={{ selected }}
                   aria-pressed={selected}
                   onPress={() => setRosterDisplay({
                     ...rosterDisplay,
-                    identityBox: option.id,
-                    primaryPosition: option.id === 'primaryPosition' ? true : rosterDisplay.primaryPosition,
+                    mainLabel: option.id,
+                    overall: option.id === 'overall' ? true : rosterDisplay.overall,
                   })}
                   style={[
                     styles.ratingColorOption,
                     { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                   ]}
-                  testID={`roster-identity-box-${option.id}`}
+                  testID={`roster-main-label-${option.id}`}
                 >
                   <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
                 </Pressable>

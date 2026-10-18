@@ -3,13 +3,13 @@ name: Roster presentation
 description: Requirements for compact roster player rows and display preferences.
 ---
 
-Roster rows show one display name, preferring nickname and falling back to first name. Keep jersey number and name prominent; show attribute-group ratings as compact badges. When team ratings are enabled, let the coach choose overall plus groups, groups only, or no ratings, with independent group visibility. Retain both first name and nickname in expanded player details.
+Roster rows show one display name, preferring nickname and falling back to first name. Keep jersey number and name prominent; show attribute-group ratings as compact badges. Overall and group-rating visibility are independent choices, with per-group visibility retained. The Main Label can be jersey number, primary position, or overall. Retain both first name and nickname in expanded player details.
 
 Keep each rating-group label on a neutral surface with foreground text; color only the numeric rating box. Keep all six rating groups on one row and use consistent black number text on sufficiently light red-orange-yellow-green fills.
 
 **Why:** The user wants compact rows with controllable details, reported that light-mode group names were unreadable and the rating colors looked too dark, and explicitly rejected mixed number-text colors and wrapped rating groups.
 
-**How to apply:** Keep roster view preferences saved on the device and consistent across teams, without changing player records or lineups; preserve the neutral label, single-row group layout, separately colored rating-box treatment, and the three rating-visibility modes when the active team uses ratings. When a section is hidden, remove its layout container and move necessary controls into remaining content rather than leaving an empty row.
+**How to apply:** Keep roster view preferences saved on the device and consistent across teams, without changing player records or lineups; preserve the neutral label, single-row group layout, and separately colored rating-box treatment when the active team uses ratings. Main Label = Overall moves the score into the left label, hides the duplicate right-side score, and places the jersey number at upper right. If team ratings are disabled, visually fall back to Jersey Number without overwriting the saved Main Label. When a section is hidden, remove its layout container rather than leaving an empty row.
 
 Ratings are an optional team-level feature. Turning them off hides rating entry and scores, removes rating-based sorting and player/formation fit recommendations, and makes auto-fill rely on coach-approved and player-preferred positions. Preserve any existing rating values in local records and exports so enabling ratings later does not erase them.
 

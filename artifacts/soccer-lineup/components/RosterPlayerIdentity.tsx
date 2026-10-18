@@ -11,7 +11,7 @@ import { useSquadInterfaceScale } from '@/store/SquadContext';
 export function RosterPlayerIdentity({ player, display }: { player: Player; display: RosterDisplay }) {
   const colors = useColors();
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
-  const { box, inlineNumber, inlinePosition, primaryInBox } = rosterIdentityLayout(player, display);
+  const { box, inlineNumber, inlinePosition, primaryInBox, mainLabel } = rosterIdentityLayout(player, display);
   const group = display.positionGroup ? rosterPositionGroup(player) : null;
   const showDetails = Boolean(inlineNumber || inlinePosition || group || player.leftFoot || player.rightFoot);
   const identityStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.identity) ?? {}, interfaceScale);
@@ -32,7 +32,11 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
           },
         ]}
           testID={`player-identity-box-${player.id}`}
-          accessible accessibilityLabel={primaryInBox ? `Primary position ${player.primaryPosition || 'not assigned'}` : `Jersey number ${player.jerseyNumber || 'not set'}`}>
+          accessible accessibilityLabel={mainLabel === 'overall'
+            ? `Overall rating ${box}`
+            : primaryInBox
+              ? `Primary position ${player.primaryPosition || 'not assigned'}`
+              : `Jersey number ${player.jerseyNumber || 'not set'}`}>
           <Text style={[styles.boxText, { color: colors.primary }]}>{box}</Text>
         </View>
       ) : null}

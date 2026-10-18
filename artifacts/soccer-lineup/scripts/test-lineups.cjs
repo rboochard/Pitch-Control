@@ -573,13 +573,21 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
 }
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));
 assert.equal(DEFAULT_ROSTER_DISPLAY.attributeColorMode, 'gradient');
-assert.equal(DEFAULT_ROSTER_DISPLAY.ratingMode, 'all');
-assert.equal(normalizeRosterDisplay({ overall: false }).ratingMode, 'groups', 'legacy overall-off preference keeps attribute groups visible');
+assert.equal(DEFAULT_ROSTER_DISPLAY.overall, true);
+assert.equal(DEFAULT_ROSTER_DISPLAY.groupRatings, true);
+assert.equal(normalizeRosterDisplay({ overall: false }).overall, false, 'overall visibility is independently persisted');
+assert.equal(normalizeRosterDisplay({ overall: false }).groupRatings, true, 'legacy overall-off preference keeps attribute groups visible');
+assert.equal(normalizeRosterDisplay({ overall: true, groupRatings: false }).overall, true, 'overall can be shown without group ratings');
+assert.equal(normalizeRosterDisplay({ overall: true, groupRatings: false }).groupRatings, false);
+assert.equal(normalizeRosterDisplay({ overall: false, ratingMode: 'all' }).overall, false, 'explicit modern overall preference takes priority over legacy rating mode');
 assert.equal(normalizeRosterDisplay({ overall: false, attributeGroups: Object.fromEntries(
   Object.keys(DEFAULT_ROSTER_DISPLAY.attributeGroups).map((group) => [group, false]),
-) }).ratingMode, 'none', 'legacy hidden ratings stay hidden');
-assert.equal(normalizeRosterDisplay({ ratingMode: 'groups' }).ratingMode, 'groups');
-assert.equal(normalizeRosterDisplay({ ratingMode: 'none' }).ratingMode, 'none');
+) }).groupRatings, false, 'legacy hidden ratings stay hidden');
+assert.equal(normalizeRosterDisplay({ ratingMode: 'groups' }).overall, false);
+assert.equal(normalizeRosterDisplay({ ratingMode: 'groups' }).groupRatings, true);
+assert.equal(normalizeRosterDisplay({ ratingMode: 'none' }).overall, false);
+assert.equal(normalizeRosterDisplay({ ratingMode: 'none' }).groupRatings, false);
+assert.equal(normalizeRosterDisplay({ mainLabel: 'overall', overall: false }).overall, true, 'overall main label implies the rating is enabled');
 assert.equal(normalizeRosterDisplay({ attributeColorMode: 'theme' }).attributeColorMode, 'theme');
 assert.equal(normalizeRosterDisplay({ attributeColorMode: 'invalid' }).attributeColorMode, 'gradient');
 assert.equal(rosterPlayerName(namedPlayer), 'Ace');
@@ -600,6 +608,7 @@ assert.equal(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true).keep
 assert.equal(normalizeKit({ outfield: '#123abc', keeper: '#f97316' }, true).outfield, '#123abc', 'custom colors stay exact');
 assert.equal(normalizeKit({ outfield: '#2563eb' }).outfield, '#2563eb', 'explicit custom colors remain exact after migration');
 assert.equal(normalizeKit(normalizeKit({ outfield: '#2563eb', keeper: '#f97316' }, true), true).outfield, '#2055ca');
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeKit({ home: '#123abc', customColors: ['#654321', 'invalid'] }).customColors)), ['#654321', '#123abc']);
 const legacyKitVariants = normalizeKit({ outfield: '#123abc', keeper: '#f97316' });
 assert.equal(legacyKitVariants.home, '#123abc');
 assert.equal(legacyKitVariants.away, '#123abc', 'old teams retain their existing jersey appearance until edited');
@@ -1557,12 +1566,13 @@ const backupExport = parseBackupTransferFile(createBackupTransferFile({
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
 const completeBackup = parseBackupTransferFile(createBackupTransferFile({
-  savedTeams: [{ ...statsRosterA, kit: expandedKit, matches: [{ ...eventRichMatch, kitChoice: 'numbered-4' }] }],
+  savedTeams: [{ ...statsRosterA, kit: { ...expandedKit, customColors: ['#123abc'] }, matches: [{ ...eventRichMatch, kitChoice: 'numbered-4' }] }],
   matches: [{ ...eventRichMatch, kitChoice: 'numbered-4' }],
 }));
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).away, '#223344', 'backup export retains each team kit');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).fieldKitCount, 5, 'backup export retains the field-kit limit');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).numberedFieldKits[0], '#556677', 'backup export retains numbered kit colors');
+assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).customColors.includes('#123abc'), true, 'backup export retains team-linked custom kit colors');
 const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.matches)))[0];
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
@@ -1763,17 +1773,22 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(rosterIdentityLayout(numbered, defaultView).box, '#23');
   assert.equal(rosterIdentityLayout(numbered, defaultView).inlinePosition, 'CM');
   const swappedView = normalizeRosterDisplay({ identityBox: 'primaryPosition' });
-  assert.equal(normalizeRosterDisplay(JSON.parse(JSON.stringify(swappedView))).identityBox, 'primaryPosition');
+  assert.equal(normalizeRosterDisplay(JSON.parse(JSON.stringify(swappedView))).mainLabel, 'primaryPosition');
   assert.equal(rosterIdentityLayout(numbered, swappedView).box, 'CM');
   assert.equal(rosterIdentityLayout(numbered, swappedView).inlineNumber, '#23');
   assert.equal(rosterIdentityLayout(numbered, swappedView).inlinePosition, null);
   assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: null }, swappedView).box, '—');
   assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: null }, swappedView).inlineNumber, '#23');
-  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false }).box, null);
+  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false }).box, 'CM', 'the selected main label remains visible when its inline detail is off');
   assert.equal(rosterIdentityLayout(numbered, { ...swappedView, number: false }).inlineNumber, null);
-  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false, number: false }).box, null);
+  assert.equal(rosterIdentityLayout(numbered, { ...swappedView, primaryPosition: false, number: false }).box, 'CM');
   assert.equal(rosterIdentityLayout({ ...numbered, jerseyNumber: '' }, swappedView).inlineNumber, null);
-  assert.equal(normalizeRosterDisplay({ identityBox: 'invalid' }).identityBox, 'number');
+  const overallView = normalizeRosterDisplay({ mainLabel: 'overall' });
+  assert.equal(overallView.overall, true);
+  assert.notEqual(rosterIdentityLayout(numbered, overallView).box, '#23');
+  assert.equal(rosterIdentityLayout(numbered, overallView).inlineNumber, null);
+  assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: 'CM' }, overallView).inlinePosition, 'CM');
+  assert.equal(normalizeRosterDisplay({ identityBox: 'invalid' }).mainLabel, 'number');
   const identityModule = { exports: {} };
   vm.runInNewContext(ts.transpileModule(
     fs.readFileSync(path.resolve(__dirname, '../components/RosterPlayerIdentity.tsx'), 'utf8'),
@@ -1842,7 +1857,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
     player: { ...numbered, leftFoot: false, rightFoot: false },
     display: { ...swappedView, number: false, primaryPosition: false, positionGroup: false },
   }).props.children;
-  assert.equal(minimalRow[0], null);
+  assert.equal(minimalRow[0].props.accessibilityLabel, 'Primary position CM', 'the selected main label remains visible even when inline details are hidden');
   assert.equal(minimalRow[1].props.children[1], null, 'hidden metadata does not leave an empty row');
   console.log('PASS: compact L/R and position badges, manual primary positions, legacy defaults, keeper eligibility and CSV round trips.');
   console.log('PASS: independent primary/group display preferences, unique selected-position counts, ties, and persistence normalization.');

@@ -594,7 +594,12 @@ function PlayerCard({
   const overall = getOverallRating(player);
   const categoryRatings = getCategoryRatings(player.ratings);
   const visibleGroups = ROSTER_RATING_GROUPS.filter((group) => display.attributeGroups[group]);
-  const showRatingRow = includeRatings && display.ratingMode !== 'none' && visibleGroups.length > 0;
+  const showRatingRow = includeRatings && display.groupRatings && visibleGroups.length > 0;
+  const identityDisplay = !includeRatings && display.mainLabel === 'overall'
+    ? { ...display, mainLabel: 'number' as const }
+    : display;
+  const showOverallAtRight = includeRatings && display.overall && display.mainLabel !== 'overall';
+  const showNumberAtRight = includeRatings && display.mainLabel === 'overall' && display.number && !!player.jerseyNumber;
   const preferredFoot = player.leftFoot && player.rightFoot
     ? 'Both'
     : player.leftFoot
@@ -635,11 +640,17 @@ function PlayerCard({
           style={({ pressed }) => [styles.playerSummary, { opacity: pressed ? 0.78 : 1 }]}
           testID={`player-card-${player.id}`}
         >
-          <RosterPlayerIdentity player={player} display={display} />
-          {includeRatings && display.ratingMode === 'all' ? (
+          <RosterPlayerIdentity player={player} display={identityDisplay} />
+          {showOverallAtRight ? (
             <View style={styles.playerRight}>
               <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
               <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
+            </View>
+          ) : null}
+          {showNumberAtRight ? (
+            <View style={styles.playerRight}>
+              <Text style={[styles.overallValue, styles.numberAtRight, { color: colors.primary }]}>#{player.jerseyNumber}</Text>
+              <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>NO.</Text>
             </View>
           ) : null}
         </Pressable>
@@ -908,6 +919,7 @@ const styles = StyleSheet.create({
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 38 },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
+  numberAtRight: { fontSize: 17 },
   overallLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
   ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   ratingBadges: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'nowrap', gap: 2 },

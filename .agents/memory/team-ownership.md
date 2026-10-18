@@ -45,7 +45,7 @@ Jersey colors belong to the team, not to an individual named lineup.
 
 **Why:** The user asked for a way to choose “a teams jersey color and keeper color.”
 
-**How to apply:** Team switches restore that team's kit; lineup switches retain the current team's kit. New kit controls must not accidentally change other teams' colors.
+**How to apply:** Team switches restore that team's kit; lineup switches retain the current team's kit. Keep reusable custom color swatches attached to that team's kit and include them with the team in full backups; editing one team's colors must not change another team's palette.
 
 Use H for Home, A for Away, GK for the separate goalkeeper color, and 3 onward for additional numbered field kits. The per-team field-kit count includes only Home, Away, and numbered kits; the keeper color stays separate.
 

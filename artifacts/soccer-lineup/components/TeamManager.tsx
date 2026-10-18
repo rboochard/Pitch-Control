@@ -28,7 +28,7 @@ const TEAM_HELP = {
   },
   kit: {
     title: 'Team jersey colors',
-    text: 'Choose Home (H), Away (A), and numbered field kits; set how many field kits this team needs. Goalkeeper (GK) color stays separate and is applied automatically to keepers.',
+    text: 'Set this team’s field-kit colors and its separate goalkeeper color. Custom colors are saved with the team and included in backups.',
   },
 } as const;
 
@@ -201,7 +201,9 @@ export function TeamManager({
       </View>
       {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground }]}>Team settings</Text>
-        <KitColors onHelp={() => setHelp('kit')} />
+        <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-kits-setting">
+          <KitColors onHelp={() => setHelp('kit')} />
+        </View>
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>Age group scoring</Text>

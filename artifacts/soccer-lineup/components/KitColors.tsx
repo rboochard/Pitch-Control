@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
@@ -14,6 +15,59 @@ import {
 } from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
 import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
+
+const COMMON_COLOR_NAMES = ['White', 'Black', 'Blue', 'Red'];
+const COMMON_COLORS = COMMON_COLOR_NAMES
+  .map((name) => KIT_PALETTE.find((item) => item.name === name))
+  .filter((item): item is (typeof KIT_PALETTE)[number] => !!item);
+const MORE_COLORS = KIT_PALETTE.filter((item) => !COMMON_COLOR_NAMES.includes(item.name));
+
+function rgbHex(red: number, green: number, blue: number) {
+  return `#${[red, green, blue].map((part) => Math.max(0, Math.min(255, Math.round(part))).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function hexRgb(hex: string) {
+  const match = hex.match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  return match ? [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)] : [255, 255, 255];
+}
+
+function hexHsv(hex: string) {
+  const [red, green, blue] = hexRgb(hex).map((part) => part / 255);
+  const high = Math.max(red, green, blue);
+  const low = Math.min(red, green, blue);
+  const delta = high - low;
+  let hue = 0;
+  if (delta) {
+    if (high === red) hue = 60 * (((green - blue) / delta) % 6);
+    else if (high === green) hue = 60 * ((blue - red) / delta + 2);
+    else hue = 60 * ((red - green) / delta + 4);
+  }
+  return { hue: (hue + 360) % 360, saturation: high === 0 ? 0 : delta / high };
+}
+
+function hsvHex(hue: number, saturation: number, value: number) {
+  const chroma = value * saturation;
+  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const match = value - chroma;
+  const sector = Math.floor(hue / 60);
+  const channels = sector === 0 ? [chroma, x, 0]
+    : sector === 1 ? [x, chroma, 0]
+      : sector === 2 ? [0, chroma, x]
+        : sector === 3 ? [0, x, chroma]
+          : sector === 4 ? [x, 0, chroma]
+            : [chroma, 0, x];
+  return rgbHex(...channels.map((channel) => (channel + match) * 255) as [number, number, number]);
+}
+
+function colorWheelSegment(index: number) {
+  const start = (index * 5 - 90) * Math.PI / 180;
+  const end = ((index + 1) * 5 - 90) * Math.PI / 180;
+  const x1 = 50 + 50 * Math.cos(start);
+  const y1 = 50 + 50 * Math.sin(start);
+  const x2 = 50 + 50 * Math.cos(end);
+  const y2 = 50 + 50 * Math.sin(end);
+  return `M 50 50 L ${x1} ${y1} A 50 50 0 0 1 ${x2} ${y2} Z`;
+}
 
 export function Jersey({ color, number = '', size = 38 }: { color: string; number?: string; size?: number }) {
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
@@ -55,18 +109,15 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
   const { kit, setKit, activeTeamId } = useSquad();
   const [open, setOpen] = useState(false);
   const showOptions = !collapsible || open;
-  const colorName = (color: string) => KIT_PALETTE.find((item) => item.color === color)?.name ?? color.toUpperCase();
   const fieldKitCount = kit.fieldKitCount ?? DEFAULT_FIELD_KIT_COUNT;
   const fieldOptions = getFieldKitOptions(kit);
-  const numberedOptions = fieldOptions.slice(2);
   const previewOptions = [
-    ...fieldOptions.slice(0, 2).map((option) => ({
+    ...fieldOptions.map((option) => ({
       id: option.id,
-      number: option.id === 'home' ? 'H' : 'A',
+      number: option.id === 'home' ? 'H' : option.id === 'away' ? 'A' : option.label,
       color: option.color,
     })),
     { id: 'keeper', number: 'GK', color: kit.keeper },
-    ...(numberedOptions.slice(0, 1).map((option) => ({ id: option.id, number: option.label, color: option.color }))),
   ];
   const updateKitColor = (id: KitChoice | 'keeper', color: string) => {
     const next = { ...kit };
@@ -85,67 +136,55 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       numberedFieldKits[number - 4] = color;
       next.numberedFieldKits = numberedFieldKits;
     }
+    if (!KIT_PALETTE.some((item) => item.color === color)) {
+      next.customColors = [...new Set([...(kit.customColors ?? []), color.toLowerCase()])].slice(-20);
+    }
     setKit(next);
   };
   const colorChoices = [
-    ...fieldOptions.slice(0, 2).map((option) => ({
+    ...fieldOptions.map((option) => ({
       id: option.id,
       label: option.label,
       value: option.color,
     })),
     { id: 'keeper' as const, label: 'Goalkeeper (GK)', value: kit.keeper },
-    ...numberedOptions.map((option) => ({
-      id: option.id,
-      label: option.label,
-      value: option.color,
-    })),
   ];
   const canDecrease = fieldKitCount > MIN_FIELD_KIT_COUNT;
   const canIncrease = fieldKitCount < MAX_FIELD_KIT_COUNT;
-  const heading = (
-    <>
-      {previewOptions.map((option) => (
-        <Jersey key={`${option.id}-${activeTeamId}`} color={option.color} number={option.number} size={27} />
-      ))}
-      <View style={styles.headingCopy}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
-        <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
-          {fieldOptions.slice(0, 2).map((option) => `${option.id === 'home' ? 'H' : 'A'} ${colorName(option.color)}`).join(' · ')} · GK {colorName(kit.keeper)}{numberedOptions.slice(0, 2).map((option) => ` · ${option.label} ${colorName(option.color)}`).join('')}{numberedOptions.length > 2 ? ` · +${numberedOptions.length - 2}` : ''}
-        </Text>
-      </View>
-    </>
-  );
   return <View>
-    {collapsible ? (
-      <View style={styles.headerRow}>
+    <View style={styles.kitHeader} testID="kit-colors-heading">
+      {collapsible ? (
         <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
-          accessibilityLabel={`${open ? 'Hide' : 'Edit'} team and keeper jersey colors`}
-          testID="kit-colors-toggle" style={styles.headerToggle}>
-          {heading}
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${open ? 'Hide' : 'Edit'} team kits`}
+          testID="kit-colors-toggle" style={styles.sectionToggle}>
+          <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
+          <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
         </Pressable>
+      ) : (
+        <View style={styles.sectionToggle}>
+          <Text style={[styles.title, { color: colors.foreground }]}>Team kits</Text>
+        </View>
+      )}
+      <View style={styles.previewRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previewList}>
+          {previewOptions.map((option) => (
+            <Jersey key={`${option.id}-${activeTeamId}`} color={option.color} number={option.number} size={29} />
+          ))}
+        </ScrollView>
         {onHelp ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="About team jersey colors"
+          <Pressable accessibilityRole="button" accessibilityLabel="About team kits"
             onPress={onHelp} hitSlop={6} style={styles.helpButton}>
             <Feather name="info" size={17} color={colors.mutedForeground} />
           </Pressable>
         ) : null}
       </View>
-    ) : (
-      <View style={styles.headerRow} testID="kit-colors-heading">
-        <View style={styles.headerToggle}>{heading}</View>
-        {onHelp ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="About team jersey colors"
-            onPress={onHelp} hitSlop={6} style={styles.helpButton}>
-            <Feather name="info" size={17} color={colors.mutedForeground} />
-          </Pressable>
-        ) : null}
-      </View>
-    )}
+    </View>
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
       <View style={[styles.countRow, { backgroundColor: colors.background, borderColor: colors.border }]} testID="kit-field-count-control">
         <View style={styles.countCopy}>
           <Text style={[styles.title, { color: colors.foreground }]}>Field kits</Text>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>Home, Away, then numbered · 1 GK kit separate</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>Goalkeeper kit is separate</Text>
         </View>
         <View style={styles.countControls}>
           <Pressable accessibilityRole="button" accessibilityLabel="Fewer field kits" accessibilityState={{ disabled: !canDecrease }} disabled={!canDecrease}
@@ -168,50 +207,227 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
         id={choice.id}
         label={choice.label}
         value={choice.value}
+        customColors={kit.customColors ?? []}
         onChange={(color) => updateKitColor(choice.id, color)}
       />)}
     </View>}
   </View>;
 }
-function ColorChoice({ id, label, value, onChange }: {
+function ColorChoice({ id, label, value, customColors, onChange }: {
   id: KitChoice | 'keeper';
   label: string;
   value: string;
+  customColors: string[];
   onChange: (color: string) => void;
 }) {
   const colors = useColors();
-  const [custom, setCustom] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [customMode, setCustomMode] = useState<'hex' | 'rgb' | 'wheel'>('hex');
+  const [custom, setCustom] = useState(value);
+  const [rgb, setRgb] = useState(() => hexRgb(value).map(String));
   const [error, setError] = useState(false);
+  const colorName = KIT_PALETTE.find((item) => item.color === value)?.name ?? value.toUpperCase();
+  const customPalette = customColors.filter((color) => !KIT_PALETTE.some((item) => item.color === color));
+  const applyCustomColor = () => {
+    let nextColor = custom.trim().toLowerCase();
+    if (customMode === 'rgb') {
+      const parts = rgb.map((part) => part.trim());
+      if (parts.some((part) => !/^\d{1,3}$/.test(part) || Number(part) > 255)) {
+        setError(true);
+        return;
+      }
+      nextColor = rgbHex(Number(parts[0]), Number(parts[1]), Number(parts[2]));
+    }
+    if (!/^#[0-9a-f]{6}$/i.test(nextColor)) {
+      setError(true);
+      return;
+    }
+    onChange(nextColor);
+    setCustom(nextColor);
+    setRgb(hexRgb(nextColor).map(String));
+    setError(false);
+  };
+  const selectColor = (color: string) => {
+    onChange(color);
+    setCustom(color);
+    setRgb(hexRgb(color).map(String));
+    setError(false);
+  };
+  const setWheelColor = (color: string) => {
+    setCustom(color);
+    setRgb(hexRgb(color).map(String));
+    setError(false);
+  };
+  const validDraft = /^#[0-9a-f]{6}$/i.test(custom) ? custom : value;
   return <View>
-    <Text style={[styles.title, { color: colors.foreground }]}>{label} · {KIT_PALETTE.find((item) => item.color === value)?.name ?? value}</Text>
-    <View style={styles.palette}>{KIT_PALETTE.map((item) =>
-      <Pressable key={item.name} accessibilityRole="button" aria-pressed={value === item.color}
-        accessibilityLabel={`${label}: ${item.name}`} onPress={() => { onChange(item.color); setError(false); }}
-         testID={`kit-${id}-${item.name.toLowerCase()}`} style={[styles.swatchButton, { borderColor: value === item.color ? colors.primary : colors.border }]}>
-        <View style={[styles.swatch, { backgroundColor: item.color }]} />
-      </Pressable>)}</View>
-    <View style={styles.heading}>
-      <TextInput placeholder="#RRGGBB" accessibilityLabel={`Custom ${label.toLowerCase()} color`} value={custom}
-        autoCapitalize="none" maxLength={7} onChangeText={(value) => { setCustom(value); setError(false); }}
-         placeholderTextColor={colors.mutedForeground} testID={`kit-custom-${id}`}
-        style={[styles.input, { borderColor: colors.border, color: colors.foreground }]} />
-       <Pressable accessibilityRole="button" testID={`kit-custom-apply-${id}`} onPress={() => {
-        const valid = /^#[0-9a-f]{6}$/i.test(custom.trim());
-        setError(!valid);
-        if (valid) onChange(custom.trim().toLowerCase());
-      }} style={[styles.apply, { backgroundColor: colors.secondary }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Apply</Text>
+    <View style={styles.choiceHeader}>
+      <Text style={[styles.title, { color: colors.foreground }]}>{label}</Text>
+      <View style={[styles.currentSwatch, { backgroundColor: value, borderColor: colors.border }]} />
+      <Text style={[styles.hint, styles.currentColor, { color: colors.mutedForeground }]}>{colorName}</Text>
+    </View>
+    <View style={styles.paletteLine}>
+      {COMMON_COLORS.map((item) => (
+        <Pressable key={item.name} accessibilityRole="button" aria-pressed={value === item.color}
+          accessibilityLabel={`${label}: ${item.name}`} onPress={() => selectColor(item.color)}
+          testID={`kit-${id}-${item.name.toLowerCase()}`}
+          style={[styles.swatchButton, { borderColor: value === item.color ? colors.primary : colors.border }]}>
+          <View style={[styles.swatch, { backgroundColor: item.color }]} />
+        </Pressable>
+      ))}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreOpen }} aria-expanded={moreOpen}
+        accessibilityLabel={`${moreOpen ? 'Hide' : 'Show'} more ${label.toLowerCase()} colors`}
+        onPress={() => setMoreOpen((current) => !current)}
+        style={[styles.moreButton, { backgroundColor: moreOpen ? colors.primary : colors.secondary, borderColor: moreOpen ? colors.primary : colors.border }]}
+        testID={`kit-more-${id}`}>
+        <Text style={[styles.moreText, { color: moreOpen ? colors.primaryForeground : colors.foreground }]}>More</Text>
+        <Feather name={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={moreOpen ? colors.primaryForeground : colors.foreground} />
       </Pressable>
     </View>
+    {moreOpen ? (
+      <View style={[styles.morePanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.paletteLine}>
+          {MORE_COLORS.map((item) => (
+            <Pressable key={item.name} accessibilityRole="button" aria-pressed={value === item.color}
+              accessibilityLabel={`${label}: ${item.name}`} onPress={() => selectColor(item.color)}
+              testID={`kit-${id}-${item.name.toLowerCase()}`}
+              style={[styles.swatchButton, { borderColor: value === item.color ? colors.primary : colors.border }]}>
+              <View style={[styles.swatch, { backgroundColor: item.color }]} />
+            </Pressable>
+          ))}
+          {customPalette.map((color) => (
+            <Pressable key={color} accessibilityRole="button" aria-pressed={value === color}
+              accessibilityLabel={`${label}: custom ${color}`} onPress={() => selectColor(color)}
+              testID={`kit-${id}-custom-${color.slice(1)}`}
+              style={[styles.swatchButton, { borderColor: value === color ? colors.primary : colors.border }]}>
+              <View style={[styles.swatch, { backgroundColor: color }]} />
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={styles.customHeader}>
+          <Text style={[styles.title, { color: colors.foreground }]}>Custom color</Text>
+          <View style={styles.customModes}>
+            {([
+              { id: 'hex', label: 'Hex' },
+              { id: 'rgb', label: 'RGB' },
+              { id: 'wheel', label: 'Wheel' },
+            ] as const).map((option) => {
+              const selected = customMode === option.id;
+              return (
+                <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }} aria-pressed={selected}
+                  onPress={() => setCustomMode(option.id)}
+                  style={[styles.modeButton, { backgroundColor: selected ? colors.primary : colors.secondary, borderColor: selected ? colors.primary : colors.border }]}>
+                  <Text style={[styles.moreText, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {customMode === 'hex' ? (
+          <View style={styles.heading}>
+            <TextInput placeholder="#RRGGBB" accessibilityLabel={`Custom ${label.toLowerCase()} color in hex`} value={custom}
+              autoCapitalize="characters" maxLength={7} onChangeText={(next) => { setCustom(next); setError(false); }}
+              placeholderTextColor={colors.mutedForeground} testID={`kit-custom-${id}`}
+              style={[styles.input, { borderColor: colors.border, color: colors.foreground }]} />
+            <Pressable accessibilityRole="button" testID={`kit-custom-apply-${id}`} onPress={applyCustomColor}
+              style={[styles.apply, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Apply</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {customMode === 'rgb' ? (
+          <View style={styles.heading}>
+            {rgb.map((part, index) => (
+              <TextInput key={index} keyboardType="numeric" maxLength={3} value={part}
+                accessibilityLabel={`${['Red', 'Green', 'Blue'][index]} color value`}
+                onChangeText={(next) => {
+                  const updated = [...rgb];
+                  updated[index] = next;
+                  setRgb(updated);
+                  setError(false);
+                }}
+                placeholder={['R', 'G', 'B'][index]} placeholderTextColor={colors.mutedForeground}
+                style={[styles.rgbInput, { borderColor: colors.border, color: colors.foreground }]}
+              />
+            ))}
+            <Pressable accessibilityRole="button" testID={`kit-custom-apply-${id}`} onPress={applyCustomColor}
+              style={[styles.apply, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Apply</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {customMode === 'wheel' ? (
+          <View style={styles.wheelRow}>
+            <ColorWheel color={validDraft} onChange={setWheelColor} />
+            <View style={styles.wheelActions}>
+              <View style={[styles.wheelPreview, { backgroundColor: validDraft, borderColor: colors.border }]} />
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>{validDraft.toUpperCase()}</Text>
+              <Pressable accessibilityRole="button" testID={`kit-custom-apply-${id}`} onPress={applyCustomColor}
+                style={[styles.apply, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                <Text style={[styles.title, { color: colors.foreground }]}>Apply</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+      </View>
+    ) : null}
     {error && <Text accessibilityRole="alert" style={[styles.hint, { color: colors.destructive }]}>Use a six-digit hex color, such as #2563eb.</Text>}
   </View>;
 }
+
+function ColorWheel({ color, onChange }: { color: string; onChange: (hex: string) => void }) {
+  const marker = hexHsv(color);
+  const radians = (marker.hue - 90) * Math.PI / 180;
+  const markerX = 50 + Math.min(1, marker.saturation) * 43 * Math.cos(radians);
+  const markerY = 50 + Math.min(1, marker.saturation) * 43 * Math.sin(radians);
+  const responder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (event) => choose(event.nativeEvent.locationX, event.nativeEvent.locationY),
+    onPanResponderMove: (event) => choose(event.nativeEvent.locationX, event.nativeEvent.locationY),
+  }), [onChange]);
+  function choose(x: number, y: number) {
+    const dx = x - 76;
+    const dy = y - 76;
+    const radius = Math.min(1, Math.sqrt(dx * dx + dy * dy) / 70);
+    const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360;
+    onChange(hsvHex(angle, radius, 0.95));
+  }
+  return (
+    <View {...responder.panHandlers} style={styles.wheelTouch} accessibilityRole="adjustable" accessibilityLabel="Color wheel">
+      <Svg width={152} height={152} viewBox="0 0 100 100">
+        {Array.from({ length: 72 }, (_, index) => (
+          <Path key={index} d={colorWheelSegment(index)} fill={hsvHex(index * 5, 1, 1)} />
+        ))}
+        <Defs>
+          <RadialGradient id="kitWheelSaturation" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="50" cy="50" r="50" fill="url(#kitWheelSaturation)" />
+        <Circle cx={markerX} cy={markerY} r="5" fill={color} stroke="#ffffff" strokeWidth="2" />
+      </Svg>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  headerToggle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  headingCopy: { flex: 1, minWidth: 0 },
+  kitHeader: { gap: 2 },
+  sectionToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  previewList: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  choiceHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
+  currentColor: { marginTop: 0 },
+  currentSwatch: { width: 16, height: 16, borderRadius: 5, borderWidth: 1, marginLeft: 'auto' },
+  paletteLine: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 5 },
+  moreButton: { minWidth: 67, height: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  moreText: { fontSize: 11, fontWeight: '800' },
+  morePanel: { borderWidth: 1, borderRadius: 11, padding: 8, gap: 9, marginTop: 5 },
+  customHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  customModes: { flexDirection: 'row', gap: 4 },
+  modeButton: { minHeight: 31, paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40 },
   countRow: { minHeight: 54, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   countCopy: { flex: 1, minWidth: 0 },
   countControls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -219,9 +435,13 @@ const styles = StyleSheet.create({
   countValue: { minWidth: 18, textAlign: 'center', fontSize: 15, fontWeight: '800' },
   title: { fontSize: 13, fontWeight: '800' },
   hint: { fontSize: 11, lineHeight: 16, marginTop: 3 },
-  palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginVertical: 6 },
-  swatchButton: { width: 40, height: 40, borderWidth: 2, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  swatch: { width: 26, height: 26, borderRadius: 13 },
-  input: { flex: 1, height: 40, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 12 },
-  apply: { paddingHorizontal: 14, height: 40, borderRadius: 9, justifyContent: 'center' },
+  swatchButton: { width: 34, height: 34, flexShrink: 0, borderWidth: 2, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: 24, height: 24, borderRadius: 12 },
+  input: { flex: 1, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 12 },
+  rgbInput: { flex: 1, minWidth: 42, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 5, fontSize: 12, textAlign: 'center' },
+  apply: { paddingHorizontal: 13, height: 38, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  wheelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  wheelTouch: { width: 152, height: 152 },
+  wheelActions: { flex: 1, alignItems: 'center', gap: 6 },
+  wheelPreview: { width: 38, height: 38, borderWidth: 1, borderRadius: 9 },
 });

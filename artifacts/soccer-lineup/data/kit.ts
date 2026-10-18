@@ -14,6 +14,8 @@ export interface KitColors {
   fieldKitCount?: number;
   /** Colors for numbered field kits 4 and up, indexed from kit 4. */
   numberedFieldKits?: string[];
+  /** Reusable custom colors owned by this team and included in its backups. */
+  customColors?: string[];
 }
 export interface FieldKitOption {
   id: KitChoice;
@@ -39,6 +41,7 @@ export const DEFAULT_KIT: KitColors = {
     { length: MAX_FIELD_KIT_COUNT - 3 },
     (_, index) => KIT_PALETTE[(index + 5) % KIT_PALETTE.length].color,
   ),
+  customColors: [],
 };
 
 function defaultNumberedColor(number: number): string {
@@ -96,6 +99,14 @@ export function normalizeKit(value: unknown, upgradePalette = false): KitColors 
     { length: MAX_FIELD_KIT_COUNT - 3 },
     (_, index) => valid(record.numberedFieldKits?.[index], defaultNumberedColor(index + 4)),
   );
+  const assignedColors = [home, valid(record.away, legacyOutfield), valid(record.alternate, legacyOutfield), valid(record.keeper, DEFAULT_KIT.keeper), ...numberedFieldKits];
+  const standardColors = new Set<string>(KIT_PALETTE.map((option) => option.color));
+  const customColors = [...new Set([
+    ...(Array.isArray(record.customColors) ? record.customColors : [])
+      .map((color) => valid(color, ''))
+      .filter(Boolean),
+    ...assignedColors,
+  ].filter((color) => !standardColors.has(color)))].slice(-20);
   return {
     outfield: home,
     keeper: valid(record.keeper, DEFAULT_KIT.keeper),
@@ -104,6 +115,7 @@ export function normalizeKit(value: unknown, upgradePalette = false): KitColors 
     alternate: valid(record.alternate, legacyOutfield),
     fieldKitCount,
     numberedFieldKits,
+    customColors,
   };
 }
 

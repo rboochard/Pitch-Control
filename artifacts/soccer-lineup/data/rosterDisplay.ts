@@ -1,4 +1,4 @@
-import { POSITION_GROUPS, type Player, type RatingCategory } from './squad';
+import { getOverallRating, POSITION_GROUPS, type Player, type RatingCategory } from './squad';
 
 export const ROSTER_RATING_GROUPS: readonly RatingCategory[] = [
   'physical',
@@ -12,11 +12,11 @@ export const ROSTER_RATING_GROUPS: readonly RatingCategory[] = [
 export interface RosterDisplay {
   number: boolean;
   overall: boolean;
-  ratingMode: 'all' | 'groups' | 'none';
+  groupRatings: boolean;
   positions: boolean;
   primaryPosition: boolean;
   positionGroup: boolean;
-  identityBox: 'number' | 'primaryPosition';
+  mainLabel: 'number' | 'primaryPosition' | 'overall';
   attributeColorMode: 'gradient' | 'theme';
   attributeGroups: Record<RatingCategory, boolean>;
 }
@@ -24,11 +24,11 @@ export interface RosterDisplay {
 export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
   number: true,
   overall: true,
-  ratingMode: 'all',
+  groupRatings: true,
   positions: false,
   primaryPosition: true,
   positionGroup: true,
-  identityBox: 'number',
+  mainLabel: 'number',
   attributeColorMode: 'gradient',
   attributeGroups: {
     physical: true,
@@ -41,7 +41,10 @@ export const DEFAULT_ROSTER_DISPLAY: RosterDisplay = {
 };
 
 export function normalizeRosterDisplay(value: unknown): RosterDisplay {
-  const record = (value && typeof value === 'object' ? value : {}) as Partial<RosterDisplay>;
+  const record = (value && typeof value === 'object' ? value : {}) as Partial<RosterDisplay> & {
+    ratingMode?: unknown;
+    identityBox?: unknown;
+  };
   const storedGroups = (
     record.attributeGroups && typeof record.attributeGroups === 'object'
       ? record.attributeGroups
@@ -55,20 +58,35 @@ export function normalizeRosterDisplay(value: unknown): RosterDisplay {
         : DEFAULT_ROSTER_DISPLAY.attributeGroups[group],
     ]),
   ) as Record<RatingCategory, boolean>;
-  const ratingMode = record.ratingMode === 'all' || record.ratingMode === 'groups' || record.ratingMode === 'none'
+  const legacyRatingMode = record.ratingMode === 'all' || record.ratingMode === 'groups' || record.ratingMode === 'none'
     ? record.ratingMode
-    : record.overall === false
-      ? Object.values(attributeGroups).some(Boolean) ? 'groups' : 'none'
-      : DEFAULT_ROSTER_DISPLAY.ratingMode;
+    : null;
+  const overall = typeof record.overall === 'boolean'
+    ? record.overall
+    : legacyRatingMode
+      ? legacyRatingMode === 'all'
+      : DEFAULT_ROSTER_DISPLAY.overall;
+  const groupRatings = typeof record.groupRatings === 'boolean'
+    ? record.groupRatings
+    : legacyRatingMode
+      ? legacyRatingMode !== 'none'
+      : Object.values(attributeGroups).some(Boolean);
+  const storedMainLabel = record.mainLabel;
+  const legacyIdentityBox = record.identityBox;
+  const mainLabel = storedMainLabel === 'number' || storedMainLabel === 'primaryPosition' || storedMainLabel === 'overall'
+    ? storedMainLabel
+    : legacyIdentityBox === 'primaryPosition'
+      ? 'primaryPosition'
+      : 'number';
 
   return {
     number: typeof record.number === 'boolean' ? record.number : DEFAULT_ROSTER_DISPLAY.number,
-    overall: ratingMode === 'all',
-    ratingMode,
+    overall: mainLabel === 'overall' ? true : overall,
+    groupRatings,
     positions: typeof record.positions === 'boolean' ? record.positions : DEFAULT_ROSTER_DISPLAY.positions,
     primaryPosition: typeof record.primaryPosition === 'boolean' ? record.primaryPosition : DEFAULT_ROSTER_DISPLAY.primaryPosition,
     positionGroup: typeof record.positionGroup === 'boolean' ? record.positionGroup : DEFAULT_ROSTER_DISPLAY.positionGroup,
-    identityBox: record.identityBox === 'primaryPosition' ? 'primaryPosition' : 'number',
+    mainLabel,
     attributeColorMode: record.attributeColorMode === 'theme' || record.attributeColorMode === 'gradient'
       ? record.attributeColorMode
       : DEFAULT_ROSTER_DISPLAY.attributeColorMode,
@@ -81,16 +99,24 @@ export function rosterPlayerName(player: Pick<Player, 'firstName' | 'nickname'>)
 }
 
 export function rosterIdentityLayout(
-  player: Pick<Player, 'jerseyNumber' | 'primaryPosition'>,
-  display: Pick<RosterDisplay, 'number' | 'primaryPosition' | 'identityBox'>,
+  player: Player,
+  display: Pick<RosterDisplay, 'number' | 'primaryPosition' | 'mainLabel'>,
 ) {
-  const primary = display.primaryPosition ? player.primaryPosition : null;
-  const primaryInBox = display.identityBox === 'primaryPosition';
+  const primary = player.primaryPosition;
+  const primaryInBox = display.mainLabel === 'primaryPosition';
+  const overallInBox = display.mainLabel === 'overall';
   return {
-    box: primaryInBox ? display.primaryPosition ? primary || '—' : null : display.number ? `#${player.jerseyNumber || '—'}` : null,
-    inlineNumber: primaryInBox && display.number && player.jerseyNumber ? `#${player.jerseyNumber}` : null,
-    inlinePosition: primaryInBox ? null : primary,
+    box: primaryInBox
+      ? primary || '—'
+      : overallInBox
+        ? getOverallRating(player) ?? '—'
+        : `#${player.jerseyNumber || '—'}`,
+    inlineNumber: display.mainLabel === 'primaryPosition' && display.number && player.jerseyNumber
+      ? `#${player.jerseyNumber}`
+      : null,
+    inlinePosition: display.mainLabel !== 'primaryPosition' && display.primaryPosition ? primary : null,
     primaryInBox,
+    mainLabel: display.mainLabel,
   };
 }
 
