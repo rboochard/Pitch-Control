@@ -30,6 +30,7 @@ set "ANDROID_DIR=%PROJECT_DIR%\artifacts\soccer-lineup\android"
 set "APK_SOURCE=%ANDROID_DIR%\app\build\outputs\apk\release\app-release.apk"
 set "APK_COPY=%PROJECT_DIR%\PitchControl-release.apk"
 set "BUILD_LOG=%PROJECT_DIR%\pitch-control-build.log"
+set "PNPM_LOG=%PROJECT_DIR%\pnpm-install.log"
 
 if not exist "%PROJECT_DIR%\package.json" (
   echo ERROR: package.json was not found in "%PROJECT_DIR%".
@@ -139,15 +140,37 @@ if errorlevel 1 (
 )
 
 echo Installing workspace dependencies through Git Bash...
+echo Dependency output will be saved to "%PNPM_LOG%".
 pushd "%PROJECT_DIR%"
-"%GIT_BASH%" -lc "pnpm.cmd install --force"
+ "%GIT_BASH%" -lc "pnpm.cmd install --force" > "%PNPM_LOG%" 2>&1
 set "INSTALL_RESULT=%ERRORLEVEL%"
-popd
 if not "%INSTALL_RESULT%"=="0" (
   echo.
-  echo ERROR: Dependency installation failed.
-  echo If pnpm reports ERR_PNPM_IGNORED_BUILDS for esbuild, open Git Bash in the project root,
-  echo run "pnpm.cmd approve-builds", approve esbuild only, then rerun this builder.
+  findstr /I /C:"ERR_PNPM_IGNORED_BUILDS" "%PNPM_LOG%" >nul
+  if errorlevel 1 (
+    popd
+    echo ERROR: Dependency installation failed. Last 60 lines:
+    powershell.exe -NoProfile -Command "Get-Content -LiteralPath '%PNPM_LOG%' -Tail 60"
+    echo Full pnpm log: "%PNPM_LOG%"
+    goto :fail
+  )
+  echo pnpm blocked a dependency build script. Its approval menu will open now.
+  echo Select esbuild only, then confirm the selection.
+  "%GIT_BASH%" -lc "pnpm.cmd approve-builds"
+  if errorlevel 1 (
+    popd
+    echo ERROR: pnpm build-script approval did not complete.
+    goto :fail
+  )
+  echo Re-running dependency installation after approval...
+  "%GIT_BASH%" -lc "pnpm.cmd install --force" > "%PNPM_LOG%" 2>&1
+  set "INSTALL_RESULT=%ERRORLEVEL%"
+)
+popd
+if not "%INSTALL_RESULT%"=="0" (
+  echo ERROR: Dependency installation still failed after approval. Last 60 lines:
+  powershell.exe -NoProfile -Command "Get-Content -LiteralPath '%PNPM_LOG%' -Tail 60"
+  echo Full pnpm log: "%PNPM_LOG%"
   goto :fail
 )
 
