@@ -91,12 +91,15 @@ import {
   DEFAULT_APP_BUTTON_SPACING,
   DEFAULT_APP_TEXT_SIZE,
   DEFAULT_INTERFACE_SCALE,
+  DEFAULT_TAB_BAR_SPACING,
   normalizeAppButtonSpacing,
   normalizeAppTextSize,
   normalizeInterfaceScale,
+  normalizeTabBarSpacing,
   type AppButtonSpacing,
   type AppTextSize,
   type InterfaceScale,
+  type TabBarSpacing,
 } from '@/constants/uiPreferences';
 import { normalizeDateFormat, type AppDateFormat } from '@/data/dateFormat';
 import { normalizeClubRestartRules, type ClubRestartRules, type RestartRuleMap } from '@/data/restartRules';
@@ -148,6 +151,7 @@ interface SquadData extends SquadSnapshot {
   textSize: AppTextSize;
   buttonSpacing: AppButtonSpacing;
   interfaceScale: InterfaceScale;
+  tabBarSpacing: TabBarSpacing;
   dateFormat: AppDateFormat;
   scoreboardLabelMode: ScoreboardLabelMode;
   ourScoreSide: OurScoreSide;
@@ -178,6 +182,7 @@ interface SquadContextValue extends SquadData {
   setTextSize: (textSize: AppTextSize) => void;
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
   setInterfaceScale: (scale: InterfaceScale) => void;
+  setTabBarSpacing: (spacing: TabBarSpacing) => void;
   setDateFormat: (format: AppDateFormat) => void;
   setScoreboardLabelMode: (mode: ScoreboardLabelMode) => void;
   setOurScoreSide: (side: OurScoreSide) => void;
@@ -265,6 +270,7 @@ const INITIAL_DATA: SquadData = {
   textSize: DEFAULT_APP_TEXT_SIZE,
   buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
   interfaceScale: DEFAULT_INTERFACE_SCALE,
+  tabBarSpacing: DEFAULT_TAB_BAR_SPACING,
   dateFormat: 'MDY',
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
@@ -510,6 +516,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           textSize: normalizeAppTextSize(saved.textSize),
           buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
           interfaceScale: normalizeInterfaceScale(saved.interfaceScale),
+          tabBarSpacing: normalizeTabBarSpacing(saved.tabBarSpacing),
           dateFormat: normalizeDateFormat(saved.dateFormat),
           scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
           ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
@@ -728,6 +735,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       interfaceScale: normalizeInterfaceScale(interfaceScale),
+    }));
+  };
+  const setTabBarSpacing = (tabBarSpacing: TabBarSpacing) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      tabBarSpacing: normalizeTabBarSpacing(tabBarSpacing),
     }));
   };
   const setDateFormat = (dateFormat: AppDateFormat) => {
@@ -1267,6 +1281,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       textSize: normalizeAppTextSize(saved.textSize),
       buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
       interfaceScale: normalizeInterfaceScale(saved.interfaceScale),
+      tabBarSpacing: normalizeTabBarSpacing(saved.tabBarSpacing),
       dateFormat: normalizeDateFormat(saved.dateFormat),
       scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
       ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
@@ -2320,6 +2335,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setTextSize,
       setButtonSpacing,
       setInterfaceScale,
+      setTabBarSpacing,
       setDateFormat,
       setScoreboardLabelMode,
       setOurScoreSide,
@@ -2392,4 +2408,8 @@ export function useSquadButtonSpacing() {
 
 export function useSquadInterfaceScale() {
   return useContext(SquadContext)?.interfaceScale ?? DEFAULT_INTERFACE_SCALE;
+}
+
+export function useSquadTabBarSpacing() {
+  return useContext(SquadContext)?.tabBarSpacing ?? DEFAULT_TAB_BAR_SPACING;
 }

@@ -24,6 +24,14 @@ export const BUTTON_SPACING_OPTIONS = [
 export type AppButtonSpacing = (typeof BUTTON_SPACING_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_SPACING: AppButtonSpacing = 'standard';
 
+export const TAB_BAR_SPACING_OPTIONS = [
+  { id: 'compact', label: 'Compact', extraBottom: 0 },
+  { id: 'standard', label: 'Standard', extraBottom: 6 },
+  { id: 'roomy', label: 'Roomy', extraBottom: 14 },
+] as const;
+export type TabBarSpacing = (typeof TAB_BAR_SPACING_OPTIONS)[number]['id'];
+export const DEFAULT_TAB_BAR_SPACING: TabBarSpacing = 'standard';
+
 export function normalizeAppTextSize(value: unknown): AppTextSize {
   return UI_TEXT_SIZE_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_APP_TEXT_SIZE;
 }
@@ -38,6 +46,14 @@ export function getInterfaceScaleFactor(value: InterfaceScale): number {
 
 export function normalizeAppButtonSpacing(value: unknown): AppButtonSpacing {
   return BUTTON_SPACING_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_APP_BUTTON_SPACING;
+}
+
+export function normalizeTabBarSpacing(value: unknown): TabBarSpacing {
+  return TAB_BAR_SPACING_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_TAB_BAR_SPACING;
+}
+
+export function getTabBarExtraSpacing(value: TabBarSpacing): number {
+  return TAB_BAR_SPACING_OPTIONS.find((option) => option.id === value)?.extraBottom ?? 6;
 }
 
 const SCALED_LAYOUT_METRICS = [

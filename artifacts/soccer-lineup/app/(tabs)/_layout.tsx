@@ -4,14 +4,15 @@ import { Platform } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getInterfaceScaleFactor, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
-import { useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
+import { getInterfaceScaleFactor, getTabBarExtraSpacing, UI_TEXT_SIZE_OPTIONS } from '@/constants/uiPreferences';
+import { useSquadInterfaceScale, useSquadTabBarSpacing, useSquadTextSize } from '@/store/SquadContext';
 
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const textSize = useSquadTextSize();
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
+  const tabBarExtraSpacing = Math.round(getTabBarExtraSpacing(useSquadTabBarSpacing()) * interfaceScale);
   const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1)
     * interfaceScale;
   const isWeb = Platform.OS === 'web';
@@ -34,8 +35,10 @@ export default function TabLayout() {
           : undefined,
         tabBarStyle: {
           position: 'absolute',
-          height: isWeb ? Math.round(84 * interfaceScale) : Math.round(62 * interfaceScale) + insets.bottom,
-          paddingBottom: isWeb ? 0 : Math.max(insets.bottom, Math.round(8 * interfaceScale)),
+          height: (isWeb ? Math.round(84 * interfaceScale) : Math.round(62 * interfaceScale) + insets.bottom)
+            + tabBarExtraSpacing,
+          paddingBottom: (isWeb ? 0 : Math.max(insets.bottom, Math.round(8 * interfaceScale)))
+            + tabBarExtraSpacing,
           paddingTop: isWeb ? 0 : Math.round(7 * interfaceScale),
           backgroundColor: colors.card,
           borderTopWidth: 1,

@@ -1266,11 +1266,14 @@ console.log('PASS: legacy roster organization migration and strict season date v
 const {
   BUTTON_SPACING_OPTIONS,
   INTERFACE_SCALE_OPTIONS,
+  TAB_BAR_SPACING_OPTIONS,
   adjustButtonPadding,
   expandCompactHitSlop,
   getInterfaceScaleFactor,
+  getTabBarExtraSpacing,
   normalizeInterfaceScale,
   normalizeAppButtonSpacing,
+  normalizeTabBarSpacing,
   scaleUiLayoutMetrics,
 } = loadTypeScript('constants/uiPreferences.ts');
 assert.deepEqual(
@@ -1292,6 +1295,15 @@ assert.deepEqual(
 assert.equal(normalizeInterfaceScale('large'), 'large');
 assert.equal(normalizeInterfaceScale('unknown'), 'standard', 'older or invalid preferences fall back to standard');
 assert.equal(getInterfaceScaleFactor('small'), 0.9);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(TAB_BAR_SPACING_OPTIONS.map(({ id, extraBottom }) => [id, extraBottom]))),
+  [['compact', 0], ['standard', 6], ['roomy', 14]],
+  'bottom navigation spacing increases predictably while keeping a compact option',
+);
+assert.equal(normalizeTabBarSpacing('roomy'), 'roomy');
+assert.equal(normalizeTabBarSpacing('unknown'), 'standard', 'missing or invalid saved spacing uses the improved baseline');
+assert.equal(getTabBarExtraSpacing('compact'), 0);
+assert.equal(getTabBarExtraSpacing('roomy'), 14);
 assert.deepEqual(JSON.parse(JSON.stringify(scaleUiLayoutMetrics({ width: 48, padding: 10, borderRadius: 8 }, 0.9))),
   { width: 43.2, padding: 9, borderRadius: 7.2 }, 'interface scale adjusts geometry proportionally');
 assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({

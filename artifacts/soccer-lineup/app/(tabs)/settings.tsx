@@ -17,6 +17,7 @@ import { SettingsBackButton } from '@/components/SettingsShortcut';
 import {
   BUTTON_SPACING_OPTIONS,
   INTERFACE_SCALE_OPTIONS,
+  TAB_BAR_SPACING_OPTIONS,
   UI_TEXT_SIZE_OPTIONS,
 } from '@/constants/uiPreferences';
 import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
@@ -73,6 +74,8 @@ export default function SettingsScreen() {
     setButtonSpacing,
     interfaceScale,
     setInterfaceScale,
+    tabBarSpacing,
+    setTabBarSpacing,
     dateFormat,
     setDateFormat,
     scoreboardLabelMode,
@@ -369,6 +372,15 @@ export default function SettingsScreen() {
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setButtonSpacing}
           testID="button-spacing"
+        />
+        <PreferenceOptions
+          title="Bottom navigation spacing"
+          description="Adjust the space below the tab icons on every screen. Device navigation safe areas stay protected."
+          onHelp={showHelp}
+          selected={tabBarSpacing}
+          options={TAB_BAR_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setTabBarSpacing}
+          testID="tab-bar-spacing"
         />
         <PreferenceOptions
           title="Date format"
