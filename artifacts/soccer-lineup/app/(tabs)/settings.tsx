@@ -23,10 +23,9 @@ import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreboardDisplay';
 import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
-import { useTypographyPreview } from '@/components/TypographyPreviewContext';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -61,8 +60,6 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const typographyPreview = useTypographyPreview();
   const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
@@ -294,7 +291,6 @@ export default function SettingsScreen() {
           <Switch
             accessibilityLabel="Dark mode"
             testID="dark-mode-toggle"
-            disabled={!!typographyPreview}
             value={darkMode}
             onValueChange={setDarkMode}
             trackColor={{ false: colors.border, true: colors.primary }}
@@ -383,28 +379,6 @@ export default function SettingsScreen() {
           onChange={setDateFormat}
           testID="date-format"
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open live typography review"
-          onPress={() => router.push('/typography-review')}
-          style={[
-            styles.flipButton,
-            {
-              alignSelf: 'stretch',
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              borderColor: colors.border,
-              backgroundColor: colors.background,
-            },
-          ]}
-          testID="typography-review-open"
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Feather name="type" size={16} color={colors.primary} />
-            <Text style={[styles.flipButtonText, { color: colors.foreground }]}>Typography Review</Text>
-          </View>
-          <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
-        </Pressable>
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale

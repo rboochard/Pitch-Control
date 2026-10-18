@@ -38,7 +38,6 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerBackTitle: 'Back' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="data-transfer" options={{ headerShown: false }} />
-      <Stack.Screen name="typography-review" options={{ headerShown: false }} />
     </Stack>
   );
 }
