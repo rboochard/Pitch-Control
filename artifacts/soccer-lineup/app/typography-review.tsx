@@ -141,18 +141,6 @@ const NAV_ITEMS = [
   { label: 'Matches', icon: 'calendar', signature: '12|700|System' },
 ] as const;
 
-const ELEMENT_SCREENS = [
-  'All',
-  'Shared UI',
-  'Stats',
-  'Teams',
-  'Roster',
-  'Lineup',
-  'Matches',
-  'Suggestions',
-  'Settings',
-] as const;
-
 function getElementScreen(field: string) {
   if (field === 'screen_brand' || field === 'shared_tab_label' || field.startsWith('team_context_')) return 'Shared UI';
   if (field.startsWith('teams_')) return 'Teams';
@@ -178,10 +166,10 @@ export default function TypographyReviewScreen() {
   const [reviewState, setReviewState] = useState<ReviewState>(loadReviewState);
   const [previewSize, setPreviewSize] = useState<TypographyPreviewSize>('standard');
   const [editorOpen, setEditorOpen] = useState(false);
-  const [elementListOpen, setElementListOpen] = useState(false);
   const [elementSearch, setElementSearch] = useState('');
-  const [elementScreen, setElementScreen] = useState<(typeof ELEMENT_SCREENS)[number]>('All');
   const [linkingElement, setLinkingElement] = useState<string | null>(null);
+  const [expandedElements, setExpandedElements] = useState<Record<string, boolean>>({});
+  const [collapsedElementGroups, setCollapsedElementGroups] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -327,15 +315,134 @@ export default function TypographyReviewScreen() {
     ...Object.values(reviewState.elementAssignments),
     ...Object.keys(reviewState.types),
   ].filter(Boolean))].sort((left, right) => Number(left) - Number(right));
-  const filteredElements = typographyElements.filter((element) => {
-    if (element.base === null) return false;
-    const screen = getElementScreen(element.field);
-    if (elementScreen !== 'All' && screen !== elementScreen) return false;
+  const getElementsForScreen = (screen: string) => typographyElements.filter((element) => {
+    if (element.base === null || getElementScreen(element.field) !== screen) return false;
     const query = elementSearch.trim().toLocaleLowerCase();
     return !query || `${element.label} ${element.textType} ${element.sample ?? ''} ${screen}`
       .toLocaleLowerCase()
       .includes(query);
   });
+  const totalElementCount = typographyElements.filter((element) => element.base !== null).length;
+  const renderElementGroup = (screen: string) => {
+    const elements = getElementsForScreen(screen);
+    const collapsed = Boolean(collapsedElementGroups[screen]);
+    return (
+      <View style={[styles.pageElements, { borderTopColor: colors.border }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: !collapsed }}
+          onPress={() => setCollapsedElementGroups((current) => ({ ...current, [screen]: !current[screen] }))}
+          style={styles.pageElementsToggle}
+        >
+          <View style={styles.editorToggleText}>
+            <Text style={[styles.pageElementsTitle, { color: colors.foreground }]}>
+              {screen} Elements · {elements.length}
+            </Text>
+            <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
+              Tap an element to edit or link its ID.
+            </Text>
+          </View>
+          <Feather name={collapsed ? 'chevron-down' : 'chevron-up'} size={18} color={colors.mutedForeground} />
+        </Pressable>
+        {!collapsed ? (
+          <View style={styles.elementRows}>
+            {elements.map((element) => {
+              const signature = getElementSignature(element);
+              const elementId = reviewState.elementAssignments[element.field] ??
+                (signature ? reviewState.assignments[signature] : '');
+              const expanded = Boolean(expandedElements[element.field]);
+              const isLinking = linkingElement === element.field;
+              return (
+                <View key={element.field} style={[styles.elementRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    onPress={() => setExpandedElements((current) => ({ ...current, [element.field]: !current[element.field] }))}
+                    style={styles.elementSummary}
+                  >
+                    <View style={styles.elementSummaryText}>
+                      <Text style={[styles.elementTitle, { color: colors.foreground }]} numberOfLines={1}>
+                        {element.label}
+                      </Text>
+                      <Text style={[styles.elementDetail, { color: colors.mutedForeground }]} numberOfLines={1}>
+                        {element.textType}
+                      </Text>
+                    </View>
+                    <Text style={[styles.elementIdBadge, { color: colors.primary, backgroundColor: colors.card }]}>
+                      ID {elementId}
+                    </Text>
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                  </Pressable>
+                  {expanded ? (
+                    <View style={[styles.elementDetails, { borderTopColor: colors.border }]}>
+                      <Text style={[styles.elementDetail, { color: colors.mutedForeground }]}>
+                        Example: {element.sample || 'Platform default'}
+                      </Text>
+                      <View style={styles.elementEditRow}>
+                        <View style={styles.elementIdControl}>
+                          <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>Element ID</Text>
+                          <View style={styles.elementIdRow}>
+                            <TextInput
+                              accessibilityLabel={`${element.label} Element ID`}
+                              keyboardType="number-pad"
+                              value={elementId}
+                              onChangeText={(value) => updateElementId(element, value)}
+                              style={[styles.elementIdInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+                            />
+                            <Pressable
+                              accessibilityLabel={`Choose a shared ID for ${element.label}`}
+                              onPress={() => setLinkingElement(isLinking ? null : element.field)}
+                              style={[styles.chooseIdButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+                            >
+                              <Feather name={isLinking ? 'chevron-up' : 'link-2'} size={14} color={colors.foreground} />
+                            </Pressable>
+                          </View>
+                        </View>
+                        <Text style={[styles.elementDetail, styles.linkHint, { color: colors.mutedForeground }]}>
+                          Same ID = same font sizes.
+                        </Text>
+                      </View>
+                      {isLinking ? (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.idChoices}>
+                          {availableTypeIds.map((id) => {
+                            const selected = id === elementId;
+                            const owner = TYPE_GROUPS.find((group) => reviewState.assignments[group.signature] === id)?.label;
+                            return (
+                              <Pressable
+                                key={`${element.field}-${id}`}
+                                onPress={() => {
+                                  updateElementId(element, id);
+                                  setLinkingElement(null);
+                                }}
+                                style={[
+                                  styles.idChoice,
+                                  {
+                                    backgroundColor: selected ? colors.primary : colors.card,
+                                    borderColor: selected ? colors.primary : colors.border,
+                                  },
+                                ]}
+                              >
+                                <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: '700' }}>
+                                  ID {id}{owner ? ` · ${owner}` : ''}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </ScrollView>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+            {elements.length === 0 ? (
+              <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>No matching elements for this page.</Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.page, { backgroundColor: colors.background, paddingTop: Math.max(insets.top, Platform.OS === 'web' ? 12 : 0) }]}>
@@ -464,127 +571,6 @@ export default function TypographyReviewScreen() {
                   </View>
                 );
               })}
-              <View style={[styles.elementPanel, { borderColor: colors.border, backgroundColor: colors.background }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: elementListOpen }}
-                  onPress={() => setElementListOpen((open) => !open)}
-                  style={styles.elementPanelToggle}
-                >
-                  <View style={styles.editorToggleText}>
-                    <Text style={[styles.editorToggleTitle, { color: colors.foreground }]}>
-                      Element IDs · {filteredElements.length} shown
-                    </Text>
-                    <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
-                      Give an element the same ID as another to share its type settings.
-                    </Text>
-                  </View>
-                  <Feather name={elementListOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-                </Pressable>
-                {elementListOpen ? (
-                  <View style={styles.elementEditor}>
-                    <TextInput
-                      accessibilityLabel="Search typography elements"
-                      placeholder="Search labels or examples"
-                      placeholderTextColor={colors.mutedForeground}
-                      value={elementSearch}
-                      onChangeText={setElementSearch}
-                      style={[styles.elementSearch, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
-                    />
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.screenFilters}>
-                      {ELEMENT_SCREENS.map((screen) => {
-                        const selected = elementScreen === screen;
-                        return (
-                          <Pressable
-                            key={screen}
-                            onPress={() => setElementScreen(screen)}
-                            style={[
-                              styles.filterChip,
-                              {
-                                backgroundColor: selected ? colors.primary : colors.card,
-                                borderColor: selected ? colors.primary : colors.border,
-                              },
-                            ]}
-                          >
-                            <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: '700' }}>
-                              {screen}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                    <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
-                      Matching Element IDs link typography across screens. You can type an existing ID or select one below.
-                    </Text>
-                    {filteredElements.map((element) => {
-                      const signature = getElementSignature(element);
-                      const elementId = reviewState.elementAssignments[element.field] ??
-                        (signature ? reviewState.assignments[signature] : '');
-                      const isLinking = linkingElement === element.field;
-                      return (
-                        <View key={element.field} style={[styles.elementRow, { borderTopColor: colors.border }]}>
-                          <View style={styles.elementCopy}>
-                            <Text style={[styles.elementTitle, { color: colors.foreground }]}>{element.label}</Text>
-                            <Text style={[styles.elementDetail, { color: colors.mutedForeground }]} numberOfLines={2}>
-                              {getElementScreen(element.field)} · {element.textType} · {element.sample || 'Platform default'}
-                            </Text>
-                          </View>
-                          <View style={styles.elementIdControl}>
-                            <Text style={[styles.typeMeta, { color: colors.mutedForeground }]}>Element ID</Text>
-                            <View style={styles.elementIdRow}>
-                              <TextInput
-                                accessibilityLabel={`${element.label} Element ID`}
-                                keyboardType="number-pad"
-                                value={elementId}
-                                onChangeText={(value) => updateElementId(element, value)}
-                                style={[styles.elementIdInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
-                              />
-                              <Pressable
-                                accessibilityLabel={`Choose a shared ID for ${element.label}`}
-                                onPress={() => setLinkingElement(isLinking ? null : element.field)}
-                                style={[styles.chooseIdButton, { borderColor: colors.border, backgroundColor: colors.card }]}
-                              >
-                                <Feather name={isLinking ? 'chevron-up' : 'link-2'} size={14} color={colors.foreground} />
-                              </Pressable>
-                            </View>
-                          </View>
-                          {isLinking ? (
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.idChoices}>
-                              {availableTypeIds.map((id) => {
-                                const selected = id === elementId;
-                                const owner = TYPE_GROUPS.find((group) => reviewState.assignments[group.signature] === id)?.label;
-                                return (
-                                  <Pressable
-                                    key={`${element.field}-${id}`}
-                                    onPress={() => {
-                                      updateElementId(element, id);
-                                      setLinkingElement(null);
-                                    }}
-                                    style={[
-                                      styles.idChoice,
-                                      {
-                                        backgroundColor: selected ? colors.primary : colors.card,
-                                        borderColor: selected ? colors.primary : colors.border,
-                                      },
-                                    ]}
-                                  >
-                                    <Text style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11, fontWeight: '700' }}>
-                                      ID {id}{owner ? ` · ${owner}` : ''}
-                                    </Text>
-                                  </Pressable>
-                                );
-                              })}
-                            </ScrollView>
-                          ) : null}
-                        </View>
-                      );
-                    })}
-                    {filteredElements.length === 0 ? (
-                      <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>No matching elements.</Text>
-                    ) : null}
-                  </View>
-                ) : null}
-              </View>
             </View>
           ) : null}
         </View>
@@ -592,9 +578,17 @@ export default function TypographyReviewScreen() {
         <View style={styles.previewHeading}>
           <Text style={[styles.previewTitle, { color: colors.foreground }]}>Actual Pages</Text>
           <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
-            Every panel below renders the real Pitch Control screen, not a specimen card.
+            Each page has its own element list directly below its live preview.
           </Text>
         </View>
+        <TextInput
+          accessibilityLabel="Search typography elements"
+          placeholder={`Search ${totalElementCount} page elements`}
+          placeholderTextColor={colors.mutedForeground}
+          value={elementSearch}
+          onChangeText={setElementSearch}
+          style={[styles.elementSearch, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card }]}
+        />
         <View style={styles.previewGrid}>
           {PREVIEW_SCREENS.map(({ label, component: Screen, tabBar, wide }) => (
             <View
@@ -619,8 +613,16 @@ export default function TypographyReviewScreen() {
                 </View>
                 {tabBar ? <PreviewTabBar colors={colors} /> : null}
               </TypographyPreviewProvider>
+              {renderElementGroup(label)}
             </View>
           ))}
+        </View>
+        <View style={[styles.sharedElementsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.previewCellTitle, { color: colors.foreground }]}>Shared Across Pages</Text>
+          <Text style={[styles.panelHint, { color: colors.mutedForeground }]}>
+            Brand, team selector, and navigation text used on multiple screens.
+          </Text>
+          {renderElementGroup('Shared UI')}
         </View>
       </ScrollView>
     </View>
@@ -675,17 +677,22 @@ const styles = StyleSheet.create({
   sizeField: { flex: 1, gap: 3 },
   sizeInput: { height: 34, borderWidth: 1, borderRadius: 8, textAlign: 'center', paddingHorizontal: 4, fontSize: 14 },
   sampleBox: { minWidth: 80, minHeight: 34, alignItems: 'center', justifyContent: 'center' },
-  elementPanel: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 10 },
-  elementPanelToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  elementEditor: { gap: 8 },
   elementSearch: { height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, fontSize: 13 },
-  screenFilters: { flexDirection: 'row', gap: 6, paddingVertical: 1 },
-  filterChip: { minHeight: 30, paddingHorizontal: 9, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  elementRow: { borderTopWidth: 1, paddingTop: 8, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  elementCopy: { flex: 1, minWidth: 170, gap: 2 },
+  sharedElementsCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 4 },
+  pageElements: { borderTopWidth: 1, padding: 10, gap: 8 },
+  pageElementsToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  pageElementsTitle: { fontSize: 14, fontWeight: '700' },
+  elementRows: { gap: 6 },
+  elementRow: { borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
+  elementSummary: { minHeight: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  elementSummaryText: { flex: 1, gap: 1 },
   elementTitle: { fontSize: 13, fontWeight: '700' },
   elementDetail: { fontSize: 11, lineHeight: 15 },
+  elementIdBadge: { overflow: 'hidden', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 4, fontSize: 10, fontWeight: '800' },
+  elementDetails: { borderTopWidth: 1, padding: 8, gap: 8 },
+  elementEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   elementIdControl: { width: 102, gap: 3 },
+  linkHint: { flex: 1 },
   elementIdRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   elementIdInput: { height: 34, minWidth: 0, flex: 1, borderWidth: 1, borderRadius: 8, textAlign: 'center', paddingHorizontal: 4, fontSize: 14, fontWeight: '700' },
   chooseIdButton: { height: 34, width: 34, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
@@ -694,11 +701,11 @@ const styles = StyleSheet.create({
   previewHeading: { gap: 2, marginTop: 2 },
   previewTitle: { fontSize: 20, fontWeight: '800' },
   previewGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', gap: 12 },
-  previewCell: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', height: 860 },
+  previewCell: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   previewCellHeader: { minHeight: 38, borderBottomWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   previewCellTitle: { fontSize: 14, fontWeight: '700' },
   previewCellTag: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  screenViewport: { flex: 1, overflow: 'hidden' },
+  screenViewport: { height: 560, overflow: 'hidden' },
   tabBar: { height: 74, borderTopWidth: 1, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 4 },
   tabItem: { flex: 1, height: 68, alignItems: 'center', justifyContent: 'center', gap: 2 },
 });
