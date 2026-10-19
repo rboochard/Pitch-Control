@@ -371,16 +371,24 @@ export default function PlayerStatsScreen() {
       : [],
     [season, savedTeams, clubs, teams],
   );
+  const seasonClubs = useMemo(
+    () => clubs.filter((club) => seasonRosters.some((roster) => roster.clubId === club.id)),
+    [clubs, seasonRosters],
+  );
+  const selectedClub = seasonClubs.find((club) => club.id === selectedClubId)
+    ?? seasonClubs.find((club) => club.id === activeRoster?.clubId)
+    ?? seasonClubs[0]
+    ?? null;
   const playerStats = useMemo(
     () => season ? getPlayerSeasonStats(season, seasonRosters) : [],
     [season, seasonRosters],
   );
   const identityOptions = useMemo(() => getSeasonPlayerIdentityOptions(seasonRosters), [seasonRosters]);
   const scopeRosters = useMemo(() => {
-    if (scope === 'club') return selectedClubId ? seasonRosters.filter((roster) => roster.clubId === selectedClubId) : [];
+    if (scope === 'club') return selectedClub ? seasonRosters.filter((roster) => roster.clubId === selectedClub.id) : [];
     if (scope === 'team') return activeTeam ? seasonRosters.filter((roster) => roster.teamId === activeTeam.id) : [];
     return seasonRosters;
-  }, [scope, selectedClubId, activeTeam, seasonRosters]);
+  }, [scope, selectedClub, activeTeam, seasonRosters]);
   const scopedPlayerStats = useMemo(
     () => season ? getPlayerSeasonStats(season, scope === 'player' ? seasonRosters : scopeRosters) : [],
     [season, scope, seasonRosters, scopeRosters],
@@ -401,9 +409,6 @@ export default function PlayerStatsScreen() {
     }
     return result;
   }, [scope, seasonRosters, scopeRosters]);
-  const visiblePlayers = scopedPlayerStats.filter((player) =>
-    selectedPositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(selectedPositionGroup));
-  const selectedPlayer = visiblePlayers.find((player) => player.identityId === selectedIdentityId) ?? visiblePlayers[0] ?? null;
   const subview = subviews[scope];
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ??
     matches.find((match) => match.id === activeMatchId) ??
@@ -437,7 +442,7 @@ export default function PlayerStatsScreen() {
   const matchPlayerStats = useMemo(() => {
     if (!selectedMatch) return new Map<string, ReportStats>();
     return getMatchReportStats(selectedMatch, players, matchPlayerMinutes);
-  }, [selectedMatch, matchPlayerMinutes]);
+  }, [selectedMatch, players, matchPlayerMinutes]);
   const matchUnassignedGoalkeeping = useMemo(
     () => selectedMatch ? getMatchGoalkeepingStats(selectedMatch).get(null) : undefined,
     [selectedMatch],
@@ -454,8 +459,35 @@ export default function PlayerStatsScreen() {
     .map(([id, minutes]) => ({ id, minutes, name: matchPlayerNames.get(id) ?? 'Player' }))
     .filter((row) => row.minutes > 0)
     .sort((first, second) => second.minutes - first.minutes || first.name.localeCompare(second.name));
-  const matchPositionFiltered = players.filter((player) =>
-    selectedPositionGroup === 'all' || getPositionGroups(player).has(selectedPositionGroup));
+  const matchParticipatingPlayers = useMemo(
+    () => players.filter((player) => {
+      const stats = matchPlayerStats.get(player.id);
+      return !!stats && (
+        (matchPlayerMinutes.get(player.id) ?? 0) > 0 ||
+        METRICS.some((metric) => getReportMetricValue(stats, metric.key) > 0)
+      );
+    }),
+    [players, matchPlayerStats, matchPlayerMinutes],
+  );
+  const availablePositionGroups = useMemo(() => {
+    const groups = new Set<string>();
+    if (scope === 'match') {
+      for (const player of matchParticipatingPlayers) {
+        for (const group of getPositionGroups(player)) groups.add(group);
+      }
+    } else {
+      for (const playerGroups of positionGroupsByIdentity.values()) {
+        playerGroups.forEach((group) => groups.add(group));
+      }
+    }
+    return groups;
+  }, [scope, matchParticipatingPlayers, positionGroupsByIdentity]);
+  const effectivePositionGroup = availablePositionGroups.has(selectedPositionGroup) ? selectedPositionGroup : 'all';
+  const visiblePlayers = scopedPlayerStats.filter((player) =>
+    effectivePositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(effectivePositionGroup));
+  const selectedPlayer = visiblePlayers.find((player) => player.identityId === selectedIdentityId) ?? visiblePlayers[0] ?? null;
+  const matchPositionFiltered = matchParticipatingPlayers.filter((player) =>
+    effectivePositionGroup === 'all' || getPositionGroups(player).has(effectivePositionGroup));
   const matchLeaderboard = matchPositionFiltered
     .map((player) => ({
       id: player.id,
@@ -468,7 +500,7 @@ export default function PlayerStatsScreen() {
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
   const topPlayers = scopedPlayerStats
-    .filter((player) => selectedPositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(selectedPositionGroup))
+    .filter((player) => effectivePositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(effectivePositionGroup))
     .map((player) => ({
       id: player.identityId,
       name: player.playerName,
@@ -487,7 +519,6 @@ export default function PlayerStatsScreen() {
           : player.totals[selectedMetric as keyof PlayerStatValues],
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
-  const selectedClub = clubs.find((club) => club.id === selectedClubId) ?? null;
   const activeSubviewLabel = `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Total'}`;
   const reportScopeDetail = scope === 'club'
     ? `${selectedClub?.name ?? 'Select a club'} · ${season?.name ?? 'Choose a season'}`
@@ -515,19 +546,19 @@ export default function PlayerStatsScreen() {
   if (scope !== 'match' && validSeasons.length > 1) {
     filterOptions.push({ id: 'season', label: 'Season', value: season?.name ?? 'Choose', icon: 'calendar' });
   }
-  if (scope === 'club' && clubs.length > 1) {
+  if (scope === 'club' && seasonClubs.length > 1) {
     filterOptions.push({ id: 'club', label: 'Club', value: selectedClub?.abbreviation || selectedClub?.name || 'Choose', icon: 'briefcase' });
   }
-  const usesPositionFilter = scope === 'player'
-    ? identityOptions.length > 1
-    : scope === 'match'
-      ? subview === 'player' && players.length > 1
-      : subview === 'player' && scopedPlayerStats.length > 1;
+  const usesPositionFilter = availablePositionGroups.size > 1 && (
+    scope === 'player'
+      ? identityOptions.length > 1
+      : subview === 'player' && (scope === 'match' ? matchParticipatingPlayers.length > 1 : scopedPlayerStats.length > 1)
+  );
   if (usesPositionFilter) {
     filterOptions.push({
       id: 'position',
       label: 'Position',
-      value: POSITION_FILTERS.find((item) => item.id === selectedPositionGroup)?.label ?? 'All',
+      value: POSITION_FILTERS.find((item) => item.id === effectivePositionGroup)?.label ?? 'All',
       icon: 'map-pin',
     });
   }
@@ -558,9 +589,12 @@ export default function PlayerStatsScreen() {
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
   useEffect(() => {
-    if (!activeRoster) return;
-    setSelectedClubId((current) => current ?? activeRoster.clubId);
-  }, [activeRoster?.clubId, activeRoster?.teamId]);
+    setSelectedClubId((current) =>
+      seasonClubs.some((club) => club.id === current)
+        ? current
+        : seasonClubs.find((club) => club.id === activeRoster?.clubId)?.id ?? seasonClubs[0]?.id ?? null,
+    );
+  }, [activeRoster?.clubId, activeRoster?.teamId, seasonClubs]);
   useEffect(() => {
     if (!matches.length) {
       setSelectedMatchId(null);
@@ -783,7 +817,16 @@ export default function PlayerStatsScreen() {
     setStatsRosterId(null);
     setSelectedIdentityId(null);
     setScope('team');
+    setExpandedMenu(null);
+    setExpandedFilter(null);
+    setSelectedPositionGroup('all');
   }, [ready, activeTeamId]);
+
+  useEffect(() => {
+    if (selectedPositionGroup !== 'all' && !availablePositionGroups.has(selectedPositionGroup)) {
+      setSelectedPositionGroup('all');
+    }
+  }, [availablePositionGroups, selectedPositionGroup]);
 
   useEffect(() => {
     if (requestedSeasonId && validSeasons.some((item) => item.id === requestedSeasonId)) {
@@ -792,6 +835,8 @@ export default function PlayerStatsScreen() {
     if (requestedIdentityId) setSelectedIdentityId(requestedIdentityId);
     if (requestedScope) {
       setScope(requestedScope);
+      setExpandedMenu(null);
+      setExpandedFilter(null);
       if (requestedSubview) {
         setSubviews((previous) => ({ ...previous, [requestedScope]: requestedSubview }));
       }
@@ -843,14 +888,20 @@ export default function PlayerStatsScreen() {
   );
   const positionPicker = (
     <View style={styles.positionFilters} testID="stats-position-filter">
-      {POSITION_FILTERS.map((position) => {
-        const selected = selectedPositionGroup === position.id;
+      {POSITION_FILTERS.filter((position) =>
+        position.id === 'all' || availablePositionGroups.has(position.id)).map((position) => {
+        const selected = effectivePositionGroup === position.id;
         const palette = submenuChoicePalette(colors, selected);
         return (
           <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }}
             aria-pressed={selected}
             onPress={() => {
               setSelectedPositionGroup(position.id);
+              if (scope === 'player') {
+                const nextPlayer = scopedPlayerStats.find((player) =>
+                  position.id === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(position.id));
+                setSelectedIdentityId(nextPlayer?.identityId ?? null);
+              }
               setExpandedFilter(null);
             }}
             style={[styles.positionFilter, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
@@ -974,6 +1025,8 @@ export default function PlayerStatsScreen() {
                     onPress={() => {
                       clearRouteSelection();
                       setSelectedSeasonId(item.id);
+                      setSelectedIdentityId(null);
+                      setSelectedPositionGroup('all');
                       setExpandedFilter(null);
                     }}
                     style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
@@ -992,8 +1045,8 @@ export default function PlayerStatsScreen() {
         return (
           <View style={styles.filterChoicePanel}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {clubs.map((club) => {
-                const selected = selectedClubId === club.id;
+              {seasonClubs.map((club) => {
+                const selected = selectedClub?.id === club.id;
                 const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
@@ -1003,6 +1056,7 @@ export default function PlayerStatsScreen() {
                     aria-pressed={selected}
                     onPress={() => {
                       setSelectedClubId(club.id);
+                      setSelectedPositionGroup('all');
                       setExpandedFilter(null);
                     }}
                     style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
@@ -1075,6 +1129,7 @@ export default function PlayerStatsScreen() {
                     aria-pressed={selected}
                     onPress={() => {
                       setSelectedMatchId(match.id);
+                      setSelectedPositionGroup('all');
                       setLineupDetailsExpanded(false);
                       setExpandedLineupId(null);
                       setExpandedFilter(null);
@@ -1207,7 +1262,8 @@ export default function PlayerStatsScreen() {
                         setScope(option.id);
                         setExpandedMenu(null);
                         setExpandedFilter(null);
-                        if (option.id === 'club' && !selectedClubId) setSelectedClubId(activeRoster?.clubId ?? clubs[0]?.id ?? null);
+                        setSelectedPositionGroup('all');
+                        if (option.id === 'club') setSelectedClubId(selectedClub?.id ?? null);
                       }}
                       style={[
                         styles.statsChoiceButton,
