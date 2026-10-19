@@ -81,7 +81,8 @@ assert.equal(titleCaseHeader('Age group'), 'Age Group');
 assert.equal(titleCaseHeader('Team’s formation—defense'), 'Team’s Formation—Defense');
 const { normalizeEventPlayerView } = loadTypeScript('data/eventPlayerView.ts');
 const {
-  normalizeOrganizationData, isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
+  normalizeOrganizationData, normalizeOpponents, normalizeGoogleMapsUrl,
+  googleMapsUrlForVenue, isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
 } = loadTypeScript('data/organizations.ts');
 const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
@@ -115,6 +116,40 @@ assert.equal(generateTeamAbbreviation('North United Soccer'), 'NUS');
 assert.equal(generateTeamAbbreviation('14U Simon'), '14US');
 assert.equal(normalizeTeamAbbreviation('nusc'), 'NUSC');
 assert.equal(normalizeTeamAbbreviation('NU', 'North United Soccer'), 'NUS');
+const mapLink = 'https://maps.app.goo.gl/example';
+assert.equal(normalizeGoogleMapsUrl(mapLink), mapLink);
+assert.equal(normalizeGoogleMapsUrl('http://maps.google.com/example'), '');
+assert.equal(
+  googleMapsUrlForVenue('Northland Home Field'),
+  'https://www.google.com/maps/search/?api=1&query=Northland%20Home%20Field',
+);
+const normalizedOpponent = normalizeOpponents([{
+  id: 'opponent-a',
+  name: 'Northland United',
+  abbreviation: 'NUSC',
+  venueAddress: 'Northland Field',
+  mapsUrl: mapLink,
+}])[0];
+assert.equal(normalizedOpponent.id, 'opponent-a');
+assert.equal(normalizedOpponent.name, 'Northland United');
+assert.equal(normalizedOpponent.abbreviation, 'NUSC');
+assert.equal(normalizedOpponent.venueAddress, 'Northland Field');
+assert.equal(normalizedOpponent.mapsUrl, mapLink);
+const venueOrganizations = normalizeOrganizationData({
+  clubs: [{ id: 'club-venue', name: 'Northland', abbreviation: 'NUSC' }],
+  teams: [{
+    id: 'team-venue',
+    clubId: 'club-venue',
+    name: 'U14 Blue',
+    abbreviation: 'U14B',
+    includeRatings: true,
+    homeVenueAddress: 'Northland Home Field',
+    homeVenueMapsUrl: mapLink,
+  }],
+  seasons: [],
+}, []);
+assert.equal(venueOrganizations.teams[0].homeVenueAddress, 'Northland Home Field');
+assert.equal(venueOrganizations.teams[0].homeVenueMapsUrl, mapLink);
 assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
 assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
 assert.equal(normalizeOurScoreSide('left'), 'left');
@@ -1675,16 +1710,33 @@ assert.equal(
 );
 console.log('PASS: per-season player stats, inclusive date filtering, per-roster columns, and shared player identities.');
 
+const exportedOpponent = {
+  id: 'opponent-a',
+  name: 'Northland United',
+  abbreviation: 'NUSC',
+  venueAddress: 'Northland Field',
+  mapsUrl: mapLink,
+};
+const matchWithOpponent = {
+  ...normalizedMatches[0],
+  opponentId: exportedOpponent.id,
+  location: exportedOpponent.venueAddress,
+  locationMapsUrl: exportedOpponent.mapsUrl,
+};
 const gamesExport = parseGamesTransferFile(createGamesTransferFile(
   { id: 'roster-a', name: 'AYSO · U10 Blue · Fall 2026', season: 'Fall 2026', players: [] },
-  [normalizedMatches[0]],
+  [matchWithOpponent],
   8,
+  [exportedOpponent],
 ));
 assert.equal(gamesExport.matches.length, 1);
 assert.equal(gamesExport.matches[0].id, 'match-a');
 assert.equal(gamesExport.matches[0].gameNumber, 1);
 assert.equal(gamesExport.nextGameNumber, 8, 'games exports preserve the next stable number after deletions');
 assert.equal(gamesExport.matches[0].goals[0].notes, 'Low into the corner');
+assert.equal(gamesExport.matches[0].opponentId, exportedOpponent.id);
+assert.equal(gamesExport.matches[0].locationMapsUrl, mapLink);
+assert.equal(gamesExport.opponents[0].name, exportedOpponent.name);
 assert.throws(() => parseGamesTransferFile('{"format":"pitch-control-games","version":999,"matches":[]}'));
 const mappedImportedMatch = mapImportedMatchPlayers(
   [normalizedMatches[0]],

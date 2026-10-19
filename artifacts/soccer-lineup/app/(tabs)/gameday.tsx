@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -10,6 +10,7 @@ import { MatchActionModal } from '@/components/MatchActionModal';
 import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
+import { OpponentManagerModal } from '@/components/OpponentManagerModal';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
@@ -20,7 +21,7 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { formatSeasonRosterPath, generateTeamAbbreviation } from '@/data/organizations';
+import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { getFieldKitOptions, type KitChoice } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
@@ -162,6 +163,7 @@ export default function GameDayScreen() {
     clubs,
     teams,
     seasons,
+    opponents,
     matches,
     activeMatchId,
     kit,
@@ -255,6 +257,7 @@ export default function GameDayScreen() {
   const [formationExpanded, setFormationExpanded] = useState(false);
   const [starterSlotEditing, setStarterSlotEditing] = useState<string | null>(null);
   const [matchPickerVisible, setMatchPickerVisible] = useState(false);
+  const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
@@ -940,7 +943,7 @@ export default function GameDayScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
   };
 
@@ -949,7 +952,57 @@ export default function GameDayScreen() {
     const defaultKit = availableKits.find((option) => option.id === teamSide)?.id
       ?? availableKits[0]?.id
       ?? ('home' as KitChoice);
-    updateCurrentMatch({ teamSide, kitChoice: defaultKit });
+    const opponent = activeMatch?.opponentId
+      ? opponents.find((item) => item.id === activeMatch.opponentId)
+      : undefined;
+    updateCurrentMatch({
+      teamSide,
+      kitChoice: defaultKit,
+      location: teamSide === 'home'
+        ? activeSquad?.homeVenueAddress || (activeSquad?.homeVenueMapsUrl ? 'Home Venue' : '')
+        : opponent?.venueAddress || opponent?.name || '',
+      locationMapsUrl: teamSide === 'home'
+        ? activeSquad?.homeVenueMapsUrl ?? ''
+        : opponent?.mapsUrl ?? '',
+    });
+  };
+
+  const selectOpponent = (opponent: OpponentRecord) => {
+    if (!activeMatch) return;
+    updateCurrentMatch({
+      opponentId: opponent.id,
+      opponentName: opponent.name,
+      opponentAbbreviation: opponent.abbreviation,
+      ...(activeMatch.teamSide === 'away'
+        ? {
+            location: opponent.venueAddress || opponent.name,
+            locationMapsUrl: opponent.mapsUrl,
+          }
+        : {}),
+    });
+  };
+  const updateSavedOpponent = (opponent: OpponentRecord) => {
+    if (activeMatch?.opponentId !== opponent.id) return;
+    updateCurrentMatch({
+      opponentName: opponent.name,
+      opponentAbbreviation: opponent.abbreviation,
+      ...(activeMatch.teamSide === 'away'
+        ? {
+            location: opponent.venueAddress || opponent.name,
+            locationMapsUrl: opponent.mapsUrl,
+          }
+        : {}),
+    });
+  };
+  const openMatchMap = async () => {
+    if (!activeMatch) return;
+    const url = googleMapsUrlForVenue(activeMatch.location, activeMatch.locationMapsUrl);
+    if (!url) return;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Could not open Maps', 'Check that a browser or Maps app is available on this device.');
+    }
   };
 
   const assignMatchStarter = (slotId: string, playerId: string) => {
@@ -1362,7 +1415,19 @@ export default function GameDayScreen() {
                     <Feather name={matchDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
                   </Pressable>
                   {matchDetailsExpanded ? <>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent team</Text>
+                  <View style={styles.fieldHeadingRow}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent Team</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose or add a saved opponent"
+                      onPress={() => setOpponentManagerVisible(true)}
+                      style={[styles.opponentsButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID="gameday-opponents"
+                    >
+                      <Feather name="users" size={15} color={colors.primary} />
+                      <Text style={[styles.opponentsButtonText, { color: colors.foreground }]}>Opponents</Text>
+                    </Pressable>
+                  </View>
                   <TextInput
                     value={activeMatch.opponentName}
                     onChangeText={(opponentName) => {
@@ -1371,6 +1436,14 @@ export default function GameDayScreen() {
                         activeMatch.opponentAbbreviation === oldGeneratedCode;
                       updateCurrentMatch({
                         opponentName,
+                        ...(opponentName !== activeMatch.opponentName
+                          ? {
+                              opponentId: null,
+                              ...(activeMatch.teamSide === 'away'
+                                ? { location: '', locationMapsUrl: '' }
+                                : {}),
+                            }
+                          : {}),
                         ...(shouldRegenerateCode
                           ? { opponentAbbreviation: generateTeamAbbreviation(opponentName) }
                           : {}),
@@ -1480,11 +1553,11 @@ export default function GameDayScreen() {
                         <TextInput
                           value={activeMatch.time}
                           onChangeText={(time) => updateCurrentMatch({ time })}
-                          placeholder="Time"
+                          placeholder="h:mm AM"
                           placeholderTextColor={colors.mutedForeground}
                           maxLength={12}
                           keyboardType="numbers-and-punctuation"
-                          style={[styles.input, styles.pickerTextInput, styles.timeTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                          style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                           testID="gameday-time"
                         />
                         <DateTimePickerButton
@@ -1562,16 +1635,31 @@ export default function GameDayScreen() {
                       Enter a valid date as {dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.
                     </Text>
                   ) : null}
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Location</Text>
-                  <TextInput
-                    value={activeMatch.location}
-                    onChangeText={(location) => updateCurrentMatch({ location })}
-                    placeholder="Field or venue"
-                    placeholderTextColor={colors.mutedForeground}
-                    maxLength={120}
-                    style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                    testID="gameday-location"
-                  />
+                  <View style={styles.fieldHeadingRow}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Location</Text>
+                    {activeMatch.location || activeMatch.locationMapsUrl ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Open match location in Maps"
+                        onPress={openMatchMap}
+                        style={styles.mapLinkButton}
+                        testID="gameday-open-map"
+                      >
+                        <Feather name="map-pin" size={16} color={colors.primary} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <View style={styles.locationInputRow}>
+                    <TextInput
+                      value={activeMatch.location}
+                      onChangeText={(location) => updateCurrentMatch({ location, locationMapsUrl: '' })}
+                      placeholder="Field or venue"
+                      placeholderTextColor={colors.mutedForeground}
+                      maxLength={160}
+                      style={[styles.input, styles.locationInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                      testID="gameday-location"
+                    />
+                  </View>
                   <Pressable accessibilityRole="button" testID="gameday-match-details-done" onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
                     <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
                   </Pressable>
@@ -2772,6 +2860,13 @@ export default function GameDayScreen() {
           </View>
         </View>
       </Modal>
+      <OpponentManagerModal
+        visible={opponentManagerVisible}
+        selectedOpponentId={activeMatch?.opponentId ?? null}
+        onClose={() => setOpponentManagerVisible(false)}
+        onSelect={selectOpponent}
+        onSaved={updateSavedOpponent}
+      />
     </View>
   );
 }
@@ -2862,14 +2957,19 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   body: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   fieldLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, marginTop: 3 },
+  fieldHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  opponentsButton: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  opponentsButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   fieldRow: { flexDirection: 'row', gap: 10 },
   fieldColumn: { gap: 7 },
-  dateColumn: { flex: 2 },
+  dateColumn: { flex: 1.8 },
   timeColumn: { flex: 1 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
-  timeTextInput: { minHeight: 42, paddingHorizontal: 6, paddingVertical: 7, fontSize: TEXT_SIZE.caption },
+  locationInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  locationInput: { flex: 1, minWidth: 0 },
+  mapLinkButton: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
   kitAndSideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
   sideColumn: { flex: 1, minWidth: 0, gap: 6 },
   kitColumn: { flex: 2, minWidth: 0, gap: 6 },

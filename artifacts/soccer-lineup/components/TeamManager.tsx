@@ -12,6 +12,7 @@ import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography'
 import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
+import { TeamVenueSettings } from './TeamVenueSettings';
 import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
 
 const TEAM_HELP = {
@@ -206,6 +207,7 @@ export function TeamManager({
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
+        {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>

@@ -315,6 +315,33 @@ async function runBrowserTest(origin) {
       .find((item) => item.id === 'match-browser-test');
     return match.teamSide === 'home' && match.kitChoice === 'home';
   })()`);
+  await clickTestId('gameday-opponents');
+  await clickTestId('opponent-add');
+  await setInput('opponent-name-input', 'Northland United');
+  await setInput('opponent-abbreviation-input', 'NUSC');
+  await setInput('opponent-venue-input', 'Northland Sports Park');
+  await setInput('opponent-maps-input', 'https://maps.app.goo.gl/northland');
+  await clickTestId('opponent-save');
+  await waitFor('the new opponent to save and be selected', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = data.matches.find((item) => item.id === 'match-browser-test');
+    return data.opponents?.length === 1 && match.opponentId === data.opponents[0].id;
+  })()`);
+  await clickTestId('gameday-side-away');
+  await waitFor('the away venue and map link to autofill', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = data.matches.find((item) => item.id === 'match-browser-test');
+    return match.teamSide === 'away' &&
+      match.kitChoice === 'away' &&
+      match.location === 'Northland Sports Park' &&
+      match.locationMapsUrl === 'https://maps.app.goo.gl/northland';
+  })()`);
+  await clickTestId('gameday-side-home');
+  await waitFor('the home venue to replace the opponent venue', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.teamSide === 'home' && match.location === '' && match.locationMapsUrl === '';
+  })()`);
   await setInput('gameday-time', '6:15 PM');
   await waitFor('manual kickoff time entry', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches

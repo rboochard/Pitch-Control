@@ -1,5 +1,12 @@
 import { getPlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from './playerStats';
-import { isValidDateValue, type ClubRecord, type SeasonRecord, type TeamRecord } from './organizations';
+import {
+  isValidDateValue,
+  normalizeOpponents,
+  type ClubRecord,
+  type OpponentRecord,
+  type SeasonRecord,
+  type TeamRecord,
+} from './organizations';
 import { getNextGameNumber, normalizeGameDayMatches, type GameDayMatch } from './gameday';
 import type { Player } from './squad';
 
@@ -22,6 +29,7 @@ export interface GamesTransferFile {
     players: { id: string; identityId: string; firstName: string; lastName: string; nickname: string; jerseyNumber: string }[];
   };
   matches: GameDayMatch[];
+  opponents: OpponentRecord[];
   nextGameNumber: number;
 }
 
@@ -46,14 +54,17 @@ export function createGamesTransferFile(
   roster: GamesTransferFile['roster'],
   matches: GameDayMatch[],
   nextGameNumber?: number,
+  opponents: OpponentRecord[] = [],
 ): string {
   const normalizedMatches = normalizeGameDayMatches(matches);
+  const usedOpponentIds = new Set(normalizedMatches.flatMap((match) => match.opponentId ? [match.opponentId] : []));
   return JSON.stringify({
     format: TRANSFER_FORMATS.games,
     version: TRANSFER_VERSION,
     exportedAt: new Date().toISOString(),
     roster,
     matches: normalizedMatches,
+    opponents: normalizeOpponents(opponents).filter((opponent) => usedOpponentIds.has(opponent.id)),
     nextGameNumber: getNextGameNumber(normalizedMatches, nextGameNumber),
   }, null, 2);
 }
@@ -162,6 +173,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
     exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
     roster: { ...roster, players: rosterPlayers },
     matches,
+    opponents: normalizeOpponents(record.opponents),
     nextGameNumber,
   };
 }

@@ -16,7 +16,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
-import { formatSeasonRosterPath } from '@/data/organizations';
+import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organizations';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
   createBackupTransferFile,
@@ -126,6 +126,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     savedLineups,
     activeLineupId,
     matches,
+    opponents,
     nextGameNumber,
     activeMatchId,
     savedTeams,
@@ -164,6 +165,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   const [rosterImportIssue, setRosterImportIssue] = useState<string | null>(null);
   const [pendingMatches, setPendingMatches] = useState<{
     matches: GameDayMatch[];
+    opponents: OpponentRecord[];
     nextGameNumber: number;
     source: string;
     purpose: 'games' | 'stats';
@@ -232,6 +234,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       },
       matches,
       nextGameNumber,
+      opponents,
     );
     return runExport(
       'matches-export',
@@ -260,6 +263,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           : mapped.matches.length;
         setPendingMatches({
           matches: mapped.matches,
+          opponents: parsed.opponents,
           nextGameNumber: parsed.nextGameNumber,
           source: parsed.roster.name || file.name,
           purpose,
@@ -276,7 +280,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
   const applyMatchesImport = () => {
     if (!pendingMatches) return;
-    const result = importMatches(pendingMatches.matches, pendingMatches.nextGameNumber);
+    const result = importMatches(pendingMatches.matches, pendingMatches.nextGameNumber, pendingMatches.opponents);
     if (result.error) {
       setNotice({ kind: 'error', text: result.error });
     } else {
@@ -372,6 +376,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     savedLineups,
     activeLineupId,
     matches,
+    opponents,
     nextGameNumber,
     activeMatchId,
     savedTeams,

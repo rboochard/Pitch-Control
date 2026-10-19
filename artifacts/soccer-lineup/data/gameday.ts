@@ -220,11 +220,13 @@ export type NewMatchAction =
 export interface GameDayMatch {
   id: string;
   gameNumber: number;
+  opponentId: string | null;
   opponentName: string;
   opponentAbbreviation: string;
   date: string;
   time: string;
   location: string;
+  locationMapsUrl: string;
   opponentFormationId: string | null;
   teamSide: 'home' | 'away';
   kitChoice: KitChoice;
@@ -348,11 +350,13 @@ export function createGameDayMatch(
   return {
     id: makeId('match'),
     gameNumber: 1,
+    opponentId: null,
     opponentName: '',
     opponentAbbreviation: '',
     date: localDateValue(now),
     time: '',
     location: '',
+    locationMapsUrl: '',
     opponentFormationId: '4-3-3',
     teamSide: 'home',
     kitChoice: 'home',
@@ -726,6 +730,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     : null;
   return {
     id: match.id,
+    opponentId: typeof match.opponentId === 'string' && match.opponentId.trim()
+      ? cleanText(match.opponentId, 80)
+      : null,
     gameNumber:
       Number.isSafeInteger(match.gameNumber) && (match.gameNumber ?? 0) > 0
         ? match.gameNumber!
@@ -735,7 +742,10 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       || generateTeamAbbreviation(opponentName),
     date: cleanText(match.date, 20),
     time: cleanText(match.time, 12),
-    location: cleanText(match.location, 120),
+    location: cleanText(match.location, 160),
+    locationMapsUrl: typeof match.locationMapsUrl === 'string'
+      ? match.locationMapsUrl.trim().slice(0, 500)
+      : '',
     opponentFormationId:
       typeof match.opponentFormationId === 'string' && validFormationIds.has(match.opponentFormationId)
         ? match.opponentFormationId

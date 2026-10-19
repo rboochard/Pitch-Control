@@ -10,6 +10,66 @@ export interface TeamRecord {
   name: string;
   abbreviation: string;
   includeRatings: boolean;
+  homeVenueAddress: string;
+  homeVenueMapsUrl: string;
+}
+
+export interface OpponentRecord {
+  id: string;
+  name: string;
+  abbreviation: string;
+  venueAddress: string;
+  mapsUrl: string;
+}
+
+export type OpponentInput = Omit<OpponentRecord, 'id'> & { id?: string };
+
+export function normalizeGoogleMapsUrl(value: unknown): string {
+  const candidate = typeof value === 'string' ? value.trim().slice(0, 500) : '';
+  if (!candidate) return '';
+  const parts = candidate.match(/^https:\/\/([^/?#:]+)(\/[^?#]*)?(?:\?[^#]*)?(?:#.*)?$/i);
+  if (!parts) return '';
+  const host = parts[1].toLowerCase();
+  const pathname = parts[2] || '/';
+  const isGoogleMapsHost =
+    host === 'maps.app.goo.gl' ||
+    /^google\.(?:com|[a-z]{2,3}|co\.[a-z]{2})$/.test(host) ||
+    /^www\.google\.(?:com|[a-z]{2,3}|co\.[a-z]{2})$/.test(host) ||
+    /^maps\.google\.(?:com|[a-z]{2,3}|co\.[a-z]{2})$/.test(host) ||
+    (host === 'goo.gl' && /^\/maps(?:\/|$)/.test(pathname));
+  return isGoogleMapsHost ? candidate : '';
+}
+
+export function googleMapsUrlForVenue(address: string, mapsUrl?: string): string | null {
+  const directUrl = normalizeGoogleMapsUrl(mapsUrl);
+  if (directUrl) return directUrl;
+  const query = address.trim();
+  return query
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+    : null;
+}
+
+export function normalizeOpponents(value: unknown): OpponentRecord[] {
+  if (!Array.isArray(value)) return [];
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const raw = item as Partial<OpponentRecord>;
+    const id = cleanText(raw.id, 80);
+    const name = cleanText(raw.name, 60);
+    const nameKey = name.toLocaleLowerCase();
+    if (!id || !name || seenIds.has(id) || seenNames.has(nameKey)) return [];
+    seenIds.add(id);
+    seenNames.add(nameKey);
+    return [{
+      id,
+      name,
+      abbreviation: normalizeTeamAbbreviation(raw.abbreviation, name),
+      venueAddress: cleanText(raw.venueAddress, 160),
+      mapsUrl: normalizeGoogleMapsUrl(raw.mapsUrl),
+    }];
+  });
 }
 
 export interface SeasonRecord {
@@ -119,6 +179,8 @@ function normalizeTeams(value: unknown): TeamRecord[] {
       name,
       abbreviation: normalizeTeamAbbreviation(raw.abbreviation, name),
       includeRatings: typeof raw.includeRatings === 'boolean' ? raw.includeRatings : true,
+      homeVenueAddress: cleanText(raw.homeVenueAddress, 160),
+      homeVenueMapsUrl: normalizeGoogleMapsUrl(raw.homeVenueMapsUrl),
     }];
   });
 }
@@ -183,6 +245,8 @@ export function normalizeOrganizationData(
           name: cleanText(roster.name, 48) || 'Team',
           abbreviation: '',
           includeRatings: true,
+          homeVenueAddress: '',
+          homeVenueMapsUrl: '',
         });
         referencedTeamIds.add(teamId);
       }
@@ -208,6 +272,6 @@ export function normalizeOrganizationData(
   };
 }
 
-export function makeOrganizationId(prefix: 'club' | 'team' | 'season'): string {
+export function makeOrganizationId(prefix: 'club' | 'team' | 'season' | 'opponent'): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }

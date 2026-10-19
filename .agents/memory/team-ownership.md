@@ -104,3 +104,9 @@ Game-day lineup and clock history should be saved on each match, independently o
 **Why:** Coaches need to review who played where and for how long after the match, even if the team's working lineup changes later.
 
 **How to apply:** Keep starting assignments and substitution events on the match record, calculate player minutes from game-clock intervals, and preserve the history when normalizing or transferring match records.
+
+Keep saved opponents in an app-wide directory independent of season rosters. Store a team's home venue on its canonical Team record, while each match keeps its own venue snapshot and opponent reference.
+
+**Why:** The user wants reusable opponents outside our roster structure and team home addresses that can autofill future home matches.
+
+**How to apply:** Reuse opponent records when creating away matches; use the canonical team's home venue for home matches. Keep past match locations unchanged when directory or team venue details are edited, and include these records in backups and match transfers.

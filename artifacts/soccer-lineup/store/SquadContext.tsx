@@ -80,9 +80,13 @@ import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
   isValidDateValue,
   makeOrganizationId,
+  normalizeGoogleMapsUrl,
+  normalizeOpponents,
   normalizeOrganizationData,
   normalizeTeamAbbreviation,
   type ClubRecord,
+  type OpponentInput,
+  type OpponentRecord,
   type SeasonRecord,
   type SeasonRosterInput,
   type TeamRecord,
@@ -137,6 +141,7 @@ interface SavedTeam extends SquadSnapshot {
 interface SquadData extends SquadSnapshot {
   savedTeams: SavedTeam[];
   activeTeamId: string | null;
+  opponents: OpponentRecord[];
   clubs: ClubRecord[];
   teams: TeamRecord[];
   seasons: SeasonRecord[];
@@ -192,6 +197,8 @@ interface SquadContextValue extends SquadData {
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
+  setTeamHomeVenue: (teamId: string, address: string, mapsUrl: string) => string | null;
+  saveOpponent: (input: OpponentInput) => { opponent: OpponentRecord | null; error: string | null };
   loadTeam: (teamId: string) => void;
   deleteTeam: (teamId: string) => void;
   saveLineup: (name: string, lineupId?: string) => string | null;
@@ -202,7 +209,7 @@ interface SquadContextValue extends SquadData {
     targetTeamId: string,
     mode: 'copy' | 'move',
   ) => string | null;
-  importMatches: (matches: GameDayMatch[], nextGameNumber?: number) => { added: number; skipped: number; error?: string };
+  importMatches: (matches: GameDayMatch[], nextGameNumber?: number, opponents?: OpponentRecord[]) => { added: number; skipped: number; error?: string };
   importSeasonArchive: (archive: unknown) => { added: number; skipped: number; error?: string };
   restoreBackup: (backup: unknown) => string | null;
   linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
@@ -210,7 +217,7 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
   ) => void;
   setMatchElapsedSeconds: (matchId: string, elapsedSeconds: number) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
@@ -252,6 +259,7 @@ const INITIAL_DATA: SquadData = {
   keeperAtTop: false,
   savedTeams: [],
   activeTeamId: null,
+  opponents: [],
   clubs: [],
   teams: [],
   seasons: [],
@@ -505,6 +513,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           clubs: organization.clubs,
           teams: organization.teams,
           seasons: organization.seasons,
+          opponents: normalizeOpponents(saved.opponents),
           darkMode,
           colorTheme: normalizeColorTheme(saved.colorTheme),
           appearanceVersion: 1,
@@ -705,6 +714,49 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       teams: previous.teams.map((team) => team.id === teamId ? { ...team, includeRatings: enabled } : team),
     }));
+  };
+  const setTeamHomeVenue = (teamId: string, address: string, mapsUrl: string): string | null => {
+    const normalizedAddress = address.trim().slice(0, 160);
+    const normalizedMapsUrl = normalizeGoogleMapsUrl(mapsUrl);
+    if (mapsUrl.trim() && !normalizedMapsUrl) {
+      return 'Paste a valid HTTPS Google Maps link.';
+    }
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      teams: previous.teams.map((team) => team.id === teamId
+        ? { ...team, homeVenueAddress: normalizedAddress, homeVenueMapsUrl: normalizedMapsUrl }
+        : team),
+    }));
+    return null;
+  };
+  const saveOpponent = (input: OpponentInput) => {
+    const name = input.name.trim().slice(0, 60);
+    const abbreviation = normalizeTeamAbbreviation(input.abbreviation, name);
+    const venueAddress = input.venueAddress.trim().slice(0, 160);
+    const mapsUrl = normalizeGoogleMapsUrl(input.mapsUrl);
+    if (!name) return { opponent: null, error: 'Enter an opponent name.' };
+    if (input.name.trim().length > 60) return { opponent: null, error: 'Opponent names must be 60 characters or fewer.' };
+    if (input.venueAddress.trim().length > 160) return { opponent: null, error: 'Venue addresses must be 160 characters or fewer.' };
+    if (input.mapsUrl.trim() && !mapsUrl) return { opponent: null, error: 'Paste a valid HTTPS Google Maps link.' };
+    const existingId = input.id?.trim();
+    const id = existingId || makeOrganizationId('opponent');
+    if (existingId && !data.opponents.some((item) => item.id === existingId)) {
+      return { opponent: null, error: 'Could not find that saved opponent.' };
+    }
+    if (data.opponents.some((item) =>
+      item.id !== id && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      return { opponent: null, error: 'An opponent with that name is already saved.' };
+    }
+    const opponent: OpponentRecord = { id, name, abbreviation, venueAddress, mapsUrl };
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      opponents: existingId
+        ? previous.opponents.map((item) => item.id === existingId ? opponent : item)
+        : [...previous.opponents, opponent],
+    }));
+    return { opponent, error: null };
   };
   const setAssignments = (assignments: Record<string, string | null>) =>
     updateSquad((previous) => ({ ...previous, assignments }));
@@ -911,6 +963,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         name: teamName,
         abbreviation: normalizeTeamAbbreviation(teamCodeToSave, teamName),
         includeRatings: currentTeam?.includeRatings ?? true,
+        homeVenueAddress: currentTeam?.homeVenueAddress ?? '',
+        homeVenueMapsUrl: currentTeam?.homeVenueMapsUrl ?? '',
       };
       const teams = currentTeam
         ? previous.teams.map((item) => item.id === teamId ? team : item)
@@ -1003,7 +1057,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       activeTeamId: previous.activeTeamId === teamId ? null : previous.activeTeamId,
     }));
   };
-  const importMatches = (incomingMatches: GameDayMatch[], incomingNextGameNumber?: number) => {
+  const importMatches = (
+    incomingMatches: GameDayMatch[],
+    incomingNextGameNumber?: number,
+    incomingOpponents: OpponentRecord[] = [],
+  ) => {
     if (!data.activeTeamId) {
       return { added: 0, skipped: 0, error: 'Select a saved season roster before importing match data.' };
     }
@@ -1011,10 +1069,31 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (!normalized.length) {
       return { added: 0, skipped: incomingMatches.length, error: 'The file did not contain any valid matches.' };
     }
+    const incomingOpponentRecords = normalizeOpponents(incomingOpponents);
+    const opponentIdMap = new Map<string, string>();
+    const newOpponents: OpponentRecord[] = [];
+    for (const opponent of incomingOpponentRecords) {
+      const existingById = data.opponents.find((item) => item.id === opponent.id);
+      if (existingById) {
+        if (existingById.name.toLocaleLowerCase() !== opponent.name.toLocaleLowerCase()) {
+          return { added: 0, skipped: 0, error: 'The match file contains an opponent ID that conflicts with a saved opponent.' };
+        }
+        opponentIdMap.set(opponent.id, existingById.id);
+        continue;
+      }
+      const existingByName = data.opponents.find((item) => item.name.toLocaleLowerCase() === opponent.name.toLocaleLowerCase())
+        ?? newOpponents.find((item) => item.name.toLocaleLowerCase() === opponent.name.toLocaleLowerCase());
+      if (existingByName) {
+        opponentIdMap.set(opponent.id, existingByName.id);
+      } else {
+        opponentIdMap.set(opponent.id, opponent.id);
+        newOpponents.push(opponent);
+      }
+    }
     const existingIds = new Set(data.matches.map((match) => match.id));
     const additions = normalized.filter((match) => !existingIds.has(match.id));
     const skipped = incomingMatches.length - additions.length;
-    if (additions.length) {
+    if (additions.length || newOpponents.length) {
       updateSquad((previous) => {
         const latestIds = new Set(previous.matches.map((match) => match.id));
         const usedNumbers = new Set(previous.matches.map((match) => match.gameNumber));
@@ -1036,12 +1115,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             }
             usedNumbers.add(gameNumber);
             nextNumber = Math.max(nextNumber, gameNumber + 1);
-            return { ...match, gameNumber };
+            return {
+              ...match,
+              gameNumber,
+              opponentId: match.opponentId ? opponentIdMap.get(match.opponentId) ?? match.opponentId : null,
+            };
           });
         const allMatches = [...newMatches, ...previous.matches];
         return {
           ...previous,
           matches: allMatches,
+          opponents: [...previous.opponents, ...newOpponents.filter((opponent) =>
+            !previous.opponents.some((existing) => existing.id === opponent.id))],
           nextGameNumber: getNextGameNumber(allMatches, nextNumber),
           activeMatchId: previous.activeMatchId ?? newMatches[0]?.id ?? null,
         };
@@ -1272,6 +1357,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       clubs: organization.clubs,
       teams: organization.teams,
       seasons: organization.seasons,
+      opponents: normalizeOpponents(saved.opponents),
       darkMode: typeof saved.darkMode === 'boolean' ? saved.darkMode : INITIAL_DATA.darkMode,
       colorTheme: normalizeColorTheme(saved.colorTheme),
       appearanceVersion: 1,
@@ -1393,6 +1479,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       assignments: data.assignments,
       createdAt: new Date().toISOString(),
     };
+    const roster = data.savedTeams.find((team) => team.id === data.activeTeamId);
+    const activeTeam = data.teams.find((team) => team.id === roster?.teamId);
     const match = createGameDayMatch(
       new Date(),
       lineupToUse.formationId,
@@ -1400,6 +1488,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         Object.entries(lineupToUse.assignments).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
       ),
     );
+    match.location = activeTeam?.homeVenueAddress ?? '';
+    match.locationMapsUrl = activeTeam?.homeVenueMapsUrl ?? '';
     const lineupSnapshot = snapshotSavedLineup(lineupToUse, data.players);
     const startingPlan = lineupSnapshot && !validateMatchLineup(lineupSnapshot, match, data.players)
       ? {
@@ -1431,7 +1521,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -2345,6 +2435,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setModelProfile,
       saveSeasonRoster,
       setTeamRatingsEnabled,
+      setTeamHomeVenue,
+      saveOpponent,
       loadTeam,
       deleteTeam,
       importMatches,
