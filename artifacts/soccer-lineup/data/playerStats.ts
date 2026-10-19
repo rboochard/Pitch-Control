@@ -57,6 +57,16 @@ export interface PlayerIdentityOption {
   rosterLabels: string[];
 }
 
+export interface SeasonMatchRecord {
+  roster: PlayerStatsRoster;
+  match: GameDayMatch;
+}
+
+export interface PlayerSeasonMatchRecord extends SeasonMatchRecord {
+  player: Player;
+  playerIds: string[];
+}
+
 export interface PlayerSeasonMembership {
   id: string;
   seasonId: string;
@@ -291,6 +301,30 @@ export function getPlayerSeasonStats(
       };
     })
     .sort((first, second) => first.playerName.localeCompare(second.playerName));
+}
+
+export function getSeasonMatchRecords(
+  season: SeasonRecord,
+  rosters: PlayerStatsRoster[],
+): SeasonMatchRecord[] {
+  if (!season.startDate || !season.endDate) return [];
+  return rosters.flatMap((roster) => roster.matches
+    .filter((match) => match.date >= season.startDate && match.date <= season.endDate)
+    .map((match) => ({ roster, match })));
+}
+
+export function getPlayerSeasonMatchRecords(
+  season: SeasonRecord,
+  rosters: PlayerStatsRoster[],
+  identityId: string,
+): PlayerSeasonMatchRecord[] {
+  const playerIds = [...new Set(rosters.flatMap((roster) => roster.players
+    .filter((player) => (player.identityId || player.id) === identityId)
+    .map((player) => player.id)))];
+  return getSeasonMatchRecords(season, rosters).flatMap(({ roster, match }) => {
+    const player = roster.players.find((candidate) => (candidate.identityId || candidate.id) === identityId);
+    return player ? [{ roster, match, player, playerIds }] : [];
+  });
 }
 
 /** Sum each roster's player lines once into its parent club or team. */

@@ -91,7 +91,9 @@ const {
   getMatchGoalkeepingStats,
   getMatchGoalsConcededByPlayer,
   getPlayerSeasonGroupStats,
+  getPlayerSeasonMatchRecords,
   getPlayerSeasonStats,
+  getSeasonMatchRecords,
   getSeasonPlayerIdentityOptions,
   getPlayerStatsSeasonId,
 } = loadTypeScript('data/playerStats.ts');
@@ -1388,7 +1390,11 @@ const statsRosterA = {
       id: 'in-range-end',
       date: '2026-10-31',
       goals: [{ scorerPlayerId: seasonPlayerCopy.id, scorerName: 'Samuel' }],
-      actions: [],
+      actions: [{ type: 'shot', playerId: seasonPlayerCopy.id, onTarget: true }],
+      startingLineup: [{
+        playerId: seasonPlayerCopy.id, playerName: 'Samuel', slotId: 'striker', positionCode: 'ST',
+      }],
+      elapsedSeconds: 1800,
     },
   ],
 };
@@ -1433,16 +1439,40 @@ assert.ok(samStats);
 assert.equal(seasonStats.filter((player) => player.identityId === 'identity-sam').length, 1,
   'linked roster records produce a single player total');
 assert.equal(samStats.totals.goals, 4, 'date boundaries are inclusive and matching identity records aggregate across rosters');
-assert.equal(samStats.totals.shots, 5, 'season shots include goals and recorded shot actions');
-assert.equal(samStats.totals.shotsOnTarget, 4, 'goals count as shots on target');
+assert.equal(samStats.totals.shots, 6, 'season shots include goals and recorded shot actions');
+assert.equal(samStats.totals.shotsOnTarget, 5, 'goals and recorded on-target shots count as on target');
 assert.equal(samStats.totals.goodPassesReceived, 1);
 assert.equal(samStats.totals.tackles, 1);
 assert.equal(samStats.totals.saves, 1);
 assert.equal(samStats.rosters.length, 3);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.goals, 2);
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.shots, 4,
+  'events using a linked player ID remain associated with the roster that owns the match');
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.minutesPlayed, 30,
+  'minutes from a match lineup are attributed to its owning roster and linked player identity');
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').stats.goals, 1);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-other-club').stats.goals, 1);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').rosterLabel, 'NUSC · 10B');
+const samMatchRecords = getPlayerSeasonMatchRecords(season, statsRostersForSeason, 'identity-sam');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(samMatchRecords.map(({ roster, match }) => `${roster.id}:${match.id}`))),
+  ['roster-a:in-range-start', 'roster-a:in-range-end', 'roster-b:second-team-match', 'roster-other-club:other-club-match'],
+  'player match records include only inclusive selected-season dates from rosters containing that player identity',
+);
+const linkedIdMatch = samMatchRecords.find(({ match }) => match.id === 'in-range-end');
+assert.equal(linkedIdMatch.roster.teamId, 'team-girls',
+  'a linked player ID in an event does not move the match away from its owning team');
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...linkedIdMatch.playerIds].sort())),
+  [seasonPlayer.id, seasonPlayerCopy.id].sort(),
+  'player match rows can resolve event and lineup IDs from any roster linked to the same identity',
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(getSeasonMatchRecords(season, [statsRosterA, statsRosterB])
+    .map(({ roster, match }) => `${roster.id}:${match.id}`))),
+  ['roster-a:in-range-start', 'roster-a:in-range-end', 'roster-b:second-team-match'],
+  'club match records stay scoped to the supplied club rosters and selected season',
+);
 const teamBreakdown = getPlayerSeasonGroupStats(seasonStats, statsRostersForSeason, 'team');
 assert.deepEqual(
   JSON.parse(JSON.stringify(teamBreakdown.map(({ groupId, stats }) => [groupId, stats.goals]))),

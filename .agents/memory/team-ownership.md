@@ -35,7 +35,7 @@ Player identity must be explicit, not inferred from matching names. A player cop
 
 **Why:** The same player may appear on multiple rosters in one season, and names are not reliable identifiers.
 
-**How to apply:** Keep local roster player records independently editable and use a shared identity key only for cross-roster reporting.
+**How to apply:** Keep local roster player records independently editable. Resolve linked player IDs together in player match rows, but keep each match under the roster that owns it.
 
 **Why:** The user asked, “Can we add a way to save different lineups for each team?”
 
