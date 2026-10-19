@@ -300,6 +300,37 @@ async function runBrowserTest(origin) {
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
   await waitFor('the match lineup control', `!!document.querySelector('[data-testid="gameday-lineup-toggle"]')`);
 
+  await clickTestId('gameday-match-picker');
+  await clickTestId('manage-match');
+  await waitFor('match detail controls', `!!document.querySelector('[data-testid="gameday-side-home"]')`);
+  await clickTestId('gameday-side-away');
+  await waitFor('away side and away kit defaults', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.teamSide === 'away' && match.kitChoice === 'away';
+  })()`);
+  await clickTestId('gameday-side-home');
+  await waitFor('home side and home kit defaults', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.teamSide === 'home' && match.kitChoice === 'home';
+  })()`);
+  await clickTestId('gameday-time-picker');
+  await waitFor('the native browser time input', `!!document.querySelector('input[type="time"]')`);
+  await evaluate(`(() => {
+    const input = document.querySelector('input[type="time"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, '17:30');
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitFor('the selected kickoff time to save', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.time === '5:30 PM';
+  })()`);
+  await clickTestId('gameday-match-details-done');
+
   await clickButtonText('Unavailable');
   await clickTestId('gameday-start-game');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);

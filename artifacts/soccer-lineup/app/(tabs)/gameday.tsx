@@ -22,7 +22,7 @@ import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader'
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation } from '@/data/organizations';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
-import { getFieldKitOptions } from '@/data/kit';
+import { getFieldKitOptions, type KitChoice } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
   getAvailableMatchPlayers,
@@ -940,8 +940,16 @@ export default function GameDayScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>) => {
+  const updateCurrentMatch = (patch: Partial<Pick<GameDayMatch, 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>) => {
     if (activeMatch) updateMatch(activeMatch.id, patch);
+  };
+
+  const chooseMatchSide = (teamSide: 'home' | 'away') => {
+    const availableKits = getFieldKitOptions(kit);
+    const defaultKit = availableKits.find((option) => option.id === teamSide)?.id
+      ?? availableKits[0]?.id
+      ?? ('home' as KitChoice);
+    updateCurrentMatch({ teamSide, kitChoice: defaultKit });
   };
 
   const assignMatchStarter = (slotId: string, playerId: string) => {
@@ -1347,7 +1355,7 @@ export default function GameDayScreen() {
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Match details</Text>
                       {!matchDetailsExpanded ? (
                         <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                          {[activeMatch.opponentName.trim() || 'Opponent TBD', MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label, activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : null, activeMatch.time, activeMatch.location, activeMatch.opponentFormationId ? formationDisplayName(activeMatch.opponentFormationId) : null].filter(Boolean).join(' · ')}
+                          {[activeMatch.opponentName.trim() || 'Opponent TBD', activeMatch.teamSide === 'home' ? 'Home' : 'Away', MATCH_PERIOD_OPTIONS.find(({ id }) => id === activeMatch.periodFormat)?.label, activeMatch.date ? formatIsoDate(activeMatch.date, dateFormat) : null, activeMatch.time, activeMatch.location, activeMatch.opponentFormationId ? formationDisplayName(activeMatch.opponentFormationId) : null].filter(Boolean).join(' · ')}
                         </Text>
                       ) : null}
                     </View>
@@ -1423,7 +1431,7 @@ export default function GameDayScreen() {
                     </View>
                   </View>
                   <View style={styles.fieldRow}>
-                    <View style={styles.fieldColumn}>
+                    <View style={[styles.fieldColumn, styles.dateColumn]}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
                       <View style={styles.pickerInputRow}>
                         <TextInput
@@ -1466,58 +1474,77 @@ export default function GameDayScreen() {
                         />
                       </View>
                     </View>
-                    <View style={styles.fieldColumn}>
+                    <View style={[styles.fieldColumn, styles.timeColumn]}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Time</Text>
-                      <View style={styles.pickerInputRow}>
-                        <TextInput
-                          value={activeMatch.time}
-                          onChangeText={(time) => updateCurrentMatch({ time })}
-                          placeholder="e.g. 5:30 PM"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={12}
-                          style={[styles.input, styles.pickerTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                          testID="gameday-time"
-                        />
-                        <DateTimePickerButton
-                          value={parseMatchTime(activeMatch.time)}
-                          mode="time"
-                          label="Choose kickoff time"
-                          onSelect={(selected) => updateCurrentMatch({ time: formatPickerTime(selected) })}
-                          testID="gameday-time-picker"
-                        />
+                      <DateTimePickerButton
+                        value={parseMatchTime(activeMatch.time)}
+                        mode="time"
+                        label="Choose kickoff time"
+                        displayValue={activeMatch.time || 'Set time'}
+                        onSelect={(selected) => updateCurrentMatch({ time: formatPickerTime(selected) })}
+                        testID="gameday-time-picker"
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.kitAndSideRow}>
+                    <View style={styles.sideColumn}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Our Side</Text>
+                      <View style={styles.periodOptions}>
+                        {(['home', 'away'] as const).map((side) => {
+                          const selected = activeMatch.teamSide === side;
+                          const palette = submenuChoicePalette(colors, selected);
+                          return (
+                            <Pressable
+                              key={side}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Our team is ${side}`}
+                              accessibilityState={{ selected }}
+                              onPress={() => chooseMatchSide(side)}
+                              style={[
+                                styles.periodOption,
+                                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                              ]}
+                              testID={`gameday-side-${side}`}
+                            >
+                              <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
+                                {side === 'home' ? 'Home' : 'Away'}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
                       </View>
                     </View>
-                  <View style={styles.periodSetting}>
-                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Kit worn</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.kitChoiceOptions}>
-                      {getFieldKitOptions(kit).map((option) => {
-                        const selected = activeMatch.kitChoice === option.id;
-                        const palette = submenuChoicePalette(colors, selected);
-                        return (
-                          <Pressable
-                            key={option.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Kit ${option.label}, ${option.abbreviation}`}
-                            accessibilityState={{ selected }}
-                            onPress={() => updateCurrentMatch({ kitChoice: option.id })}
-                            style={[
-                              styles.kitChoiceOption,
-                              {
-                                backgroundColor: palette.backgroundColor,
-                                borderColor: palette.borderColor,
-                              },
-                            ]}
-                            testID={`gameday-kit-${option.id}`}
-                          >
-                            <View style={[styles.kitColorDot, { backgroundColor: option.color }]} />
-                            <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
-                              {option.abbreviation}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                  </View>
+                    <View style={styles.kitColumn}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Kit</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.kitChoiceOptions}>
+                        {getFieldKitOptions(kit).map((option) => {
+                          const selected = activeMatch.kitChoice === option.id;
+                          const palette = submenuChoicePalette(colors, selected);
+                          return (
+                            <Pressable
+                              key={option.id}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Kit ${option.label}, ${option.abbreviation}`}
+                              accessibilityState={{ selected }}
+                              onPress={() => updateCurrentMatch({ kitChoice: option.id })}
+                              style={[
+                                styles.kitChoiceOption,
+                                {
+                                  backgroundColor: palette.backgroundColor,
+                                  borderColor: palette.borderColor,
+                                },
+                              ]}
+                              testID={`gameday-kit-${option.id}`}
+                            >
+                              <View style={[styles.kitColorDot, { backgroundColor: option.color }]} />
+                              <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
+                                {option.abbreviation}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </ScrollView>
+                    </View>
                   </View>
                   {dateInputIssue ? (
                     <Text style={[styles.body, { color: colors.destructive }]}>
@@ -1534,7 +1561,7 @@ export default function GameDayScreen() {
                     style={[styles.input, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
                     testID="gameday-location"
                   />
-                  <Pressable onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
+                  <Pressable accessibilityRole="button" testID="gameday-match-details-done" onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
                     <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
                   </Pressable>
                   </> : null}
@@ -2826,13 +2853,18 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, marginTop: 3 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   fieldRow: { flexDirection: 'row', gap: 10 },
-  fieldColumn: { flex: 1, gap: 7 },
+  fieldColumn: { gap: 7 },
+  dateColumn: { flex: 2 },
+  timeColumn: { flex: 1 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
+  kitAndSideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
+  sideColumn: { flex: 1, minWidth: 0, gap: 6 },
+  kitColumn: { flex: 2, minWidth: 0, gap: 6 },
   periodSetting: { gap: 6, marginTop: 2 },
   periodOptions: { flexDirection: 'row', gap: 8 },
-  kitChoiceOptions: { flexDirection: 'row', gap: 7, paddingEnd: 4 },
-  kitChoiceOption: { minWidth: 86, minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, gap: 5 },
+  kitChoiceOptions: { flexDirection: 'row', gap: 6, paddingEnd: 4 },
+  kitChoiceOption: { minWidth: 54, minHeight: 42, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 5 },
   kitColorDot: { width: 11, height: 11, borderRadius: 6 },
   periodOption: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   periodOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },

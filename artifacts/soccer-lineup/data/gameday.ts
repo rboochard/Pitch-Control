@@ -226,6 +226,7 @@ export interface GameDayMatch {
   time: string;
   location: string;
   opponentFormationId: string | null;
+  teamSide: 'home' | 'away';
   kitChoice: KitChoice;
   periodFormat: MatchPeriodFormat;
   opponentRoster: string[];
@@ -353,6 +354,7 @@ export function createGameDayMatch(
     time: '',
     location: '',
     opponentFormationId: '4-3-3',
+    teamSide: 'home',
     kitChoice: 'home',
     periodFormat: 'halves',
     opponentRoster: [],
@@ -738,6 +740,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       typeof match.opponentFormationId === 'string' && validFormationIds.has(match.opponentFormationId)
         ? match.opponentFormationId
         : null,
+    teamSide: match.teamSide === 'away' ? 'away' : 'home',
     kitChoice: normalizeKitChoice(match.kitChoice),
     periodFormat: match.periodFormat === 'quarters' ? 'quarters' : 'halves',
     opponentRoster,
