@@ -315,6 +315,12 @@ async function runBrowserTest(origin) {
       .find((item) => item.id === 'match-browser-test');
     return match.teamSide === 'home' && match.kitChoice === 'home';
   })()`);
+  await setInput('gameday-time', '6:15 PM');
+  await waitFor('manual kickoff time entry', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.time === '6:15 PM';
+  })()`);
   await clickTestId('gameday-time-picker');
   await waitFor('the native browser time input', `!!document.querySelector('input[type="time"]')`);
   await evaluate(`(() => {

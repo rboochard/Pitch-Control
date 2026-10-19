@@ -1476,14 +1476,25 @@ export default function GameDayScreen() {
                     </View>
                     <View style={[styles.fieldColumn, styles.timeColumn]}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Time</Text>
-                      <DateTimePickerButton
-                        value={parseMatchTime(activeMatch.time)}
-                        mode="time"
-                        label="Choose kickoff time"
-                        displayValue={activeMatch.time || 'Set time'}
-                        onSelect={(selected) => updateCurrentMatch({ time: formatPickerTime(selected) })}
-                        testID="gameday-time-picker"
-                      />
+                      <View style={styles.pickerInputRow}>
+                        <TextInput
+                          value={activeMatch.time}
+                          onChangeText={(time) => updateCurrentMatch({ time })}
+                          placeholder="Time"
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={12}
+                          keyboardType="numbers-and-punctuation"
+                          style={[styles.input, styles.pickerTextInput, styles.timeTextInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                          testID="gameday-time"
+                        />
+                        <DateTimePickerButton
+                          value={parseMatchTime(activeMatch.time)}
+                          mode="time"
+                          label="Choose kickoff time"
+                          onSelect={(selected) => updateCurrentMatch({ time: formatPickerTime(selected) })}
+                          testID="gameday-time-picker"
+                        />
+                      </View>
                     </View>
                   </View>
                   <View style={styles.kitAndSideRow}>
@@ -2858,6 +2869,7 @@ const styles = StyleSheet.create({
   timeColumn: { flex: 1 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
+  timeTextInput: { minHeight: 42, paddingHorizontal: 6, paddingVertical: 7, fontSize: TEXT_SIZE.caption },
   kitAndSideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
   sideColumn: { flex: 1, minWidth: 0, gap: 6 },
   kitColumn: { flex: 2, minWidth: 0, gap: 6 },
