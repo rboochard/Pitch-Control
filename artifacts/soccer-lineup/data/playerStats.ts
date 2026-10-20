@@ -24,6 +24,8 @@ export type PlayerStatMetric =
   | 'yellowCards'
   | 'redCards'
   | 'shootingAccuracy'
+  | 'goalConversion'
+  | 'goalsPerShotOnTarget'
   | 'savePercentage';
 
 export const PLAYER_STAT_METRICS: { key: PlayerStatMetric; label: string }[] = [
@@ -33,6 +35,8 @@ export const PLAYER_STAT_METRICS: { key: PlayerStatMetric; label: string }[] = [
   { key: 'shots', label: 'Shots' },
   { key: 'shotsOnTarget', label: 'Shots on target' },
   { key: 'shootingAccuracy', label: 'Shooting accuracy' },
+  { key: 'goalConversion', label: 'Goal conversion' },
+  { key: 'goalsPerShotOnTarget', label: 'Goals per shot on target' },
   { key: 'shotsFaced', label: 'Shots faced' },
   { key: 'savePercentage', label: 'Save percentage' },
   { key: 'goodPassesMade', label: 'Good passes made' },
@@ -47,7 +51,10 @@ export const PLAYER_STAT_METRICS: { key: PlayerStatMetric; label: string }[] = [
 ];
 
 export const PLAYER_STAT_GROUPS: { label: string; keys: PlayerStatMetric[] }[] = [
-  { label: 'Scoring', keys: ['goals', 'assists', 'shots', 'shotsOnTarget', 'shootingAccuracy'] },
+  {
+    label: 'Scoring',
+    keys: ['goals', 'assists', 'shots', 'shotsOnTarget', 'shootingAccuracy', 'goalConversion', 'goalsPerShotOnTarget'],
+  },
   { label: 'Passing', keys: ['goodPassesMade', 'goodPassesReceived'] },
   { label: 'Defense', keys: ['tackles', 'interceptions', 'fouls', 'yellowCards', 'redCards'] },
   { label: 'Goalkeeping', keys: ['shotsFaced', 'saves', 'goalsConceded', 'savePercentage'] },
@@ -55,10 +62,122 @@ export const PLAYER_STAT_GROUPS: { label: string; keys: PlayerStatMetric[] }[] =
 ];
 
 export function formatPlayerStatMetricValue(value: number, metric: PlayerStatMetric, attempts = 0): string {
-  if (metric === 'shootingAccuracy' || metric === 'savePercentage') {
+  if (
+    metric === 'shootingAccuracy' ||
+    metric === 'goalConversion' ||
+    metric === 'goalsPerShotOnTarget' ||
+    metric === 'savePercentage'
+  ) {
     return attempts > 0 ? `${value.toFixed(1)}%` : '—';
   }
   return String(Math.round(value));
+}
+
+export function getPlayerStatMetricValue(stats: PlayerStatValues, metric: PlayerStatMetric): number {
+  if (metric === 'shootingAccuracy') {
+    return stats.shots ? (stats.shotsOnTarget / stats.shots) * 100 : 0;
+  }
+  if (metric === 'goalConversion') {
+    return stats.shots ? (stats.goals / stats.shots) * 100 : 0;
+  }
+  if (metric === 'goalsPerShotOnTarget') {
+    return stats.shotsOnTarget ? (stats.goals / stats.shotsOnTarget) * 100 : 0;
+  }
+  if (metric === 'savePercentage') {
+    const attempts = stats.saves + stats.goalsConceded;
+    return attempts ? (stats.saves / attempts) * 100 : 0;
+  }
+  return stats[metric as keyof PlayerStatValues] ?? 0;
+}
+
+export function getPlayerStatMetricAttempts(stats: PlayerStatValues, metric: PlayerStatMetric): number {
+  if (metric === 'shootingAccuracy' || metric === 'goalConversion') return stats.shots;
+  if (metric === 'goalsPerShotOnTarget') return stats.shotsOnTarget;
+  if (metric === 'savePercentage') return stats.saves + stats.goalsConceded;
+  return 0;
+}
+
+export interface MatchTeamStats {
+  goals: number;
+  shots: number;
+  shotsOnTarget: number;
+  saves: number;
+  tackles: number;
+  fouls: number;
+  interceptions: number;
+  yellowCards: number;
+  redCards: number;
+}
+
+function countAttempts(
+  goals: { recordedAt: string }[],
+  shots: { recordedAt: string; onTarget: boolean | null }[],
+): Pick<MatchTeamStats, 'shots' | 'shotsOnTarget'> {
+  const goalsByTime = new Map<string, number>();
+  for (const goal of goals) {
+    if (goal.recordedAt) goalsByTime.set(goal.recordedAt, (goalsByTime.get(goal.recordedAt) ?? 0) + 1);
+  }
+  let shotsTotal = goals.length;
+  let onTargetTotal = goals.length;
+  for (const shot of shots) {
+    const pairedGoals = shot.recordedAt ? goalsByTime.get(shot.recordedAt) ?? 0 : 0;
+    if (pairedGoals > 0) {
+      goalsByTime.set(shot.recordedAt, pairedGoals - 1);
+      continue;
+    }
+    shotsTotal += 1;
+    if (shot.onTarget === true) onTargetTotal += 1;
+  }
+  return { shots: shotsTotal, shotsOnTarget: onTargetTotal };
+}
+
+/** Count the recorded team-level match events for the side-by-side match report. */
+export function getMatchTeamStats(match: GameDayMatch): { us: MatchTeamStats; them: MatchTeamStats } {
+  const ownGoals = match.goals ?? [];
+  const ownShots = (match.actions ?? []).filter((action) => action.type === 'shot');
+  const opposingGoals = (match.opponentEvents ?? []).filter((event) => event.type === 'goal');
+  const opposingShots = (match.opponentEvents ?? []).filter((event) => event.type === 'shot');
+  const ownAttempts = countAttempts(ownGoals, ownShots);
+  const opposingAttempts = countAttempts(opposingGoals, opposingShots);
+
+  const us: MatchTeamStats = {
+    goals: ownGoals.length,
+    ...ownAttempts,
+    saves: 0,
+    tackles: 0,
+    fouls: 0,
+    interceptions: 0,
+    yellowCards: 0,
+    redCards: 0,
+  };
+  for (const action of match.actions ?? []) {
+    if (action.type === 'good-save') us.saves += 1;
+    if (action.type === 'good-tackle') us.tackles += 1;
+    if (action.type === 'foul') us.fouls += 1;
+    if (action.type === 'interception') us.interceptions += 1;
+    if (action.card === 'yellow') us.yellowCards += 1;
+    if (action.card === 'red') us.redCards += 1;
+  }
+
+  const them: MatchTeamStats = {
+    goals: opposingGoals.length,
+    ...opposingAttempts,
+    saves: 0,
+    tackles: 0,
+    fouls: 0,
+    interceptions: 0,
+    yellowCards: 0,
+    redCards: 0,
+  };
+  for (const event of match.opponentEvents ?? []) {
+    if (event.type === 'good-save') them.saves += 1;
+    if (event.type === 'good-tackle') them.tackles += 1;
+    if (event.type === 'foul') them.fouls += 1;
+    if (event.type === 'interception') them.interceptions += 1;
+    if (event.card === 'yellow') them.yellowCards += 1;
+    if (event.card === 'red') them.redCards += 1;
+  }
+  return { us, them };
 }
 
 export interface PlayerStatsRoster {
@@ -362,7 +481,13 @@ export function getPlayerSeasonStats(
       for (const goal of match.goals) {
         const scorerId = addEventPlayer(roster, goal.scorerPlayerId, goal.scorerName);
         const scorerStats = rosterStats.get(roster.id)?.get(scorerId);
-        if (scorerStats) scorerStats.goals += 1;
+        if (scorerStats) {
+          scorerStats.goals += 1;
+          if (!goal.scorerPlayerId) {
+            scorerStats.shots += 1;
+            scorerStats.shotsOnTarget += 1;
+          }
+        }
         if (goal.assisterPlayerId || goal.assisterName) {
           const assisterId = addEventPlayer(roster, goal.assisterPlayerId, goal.assisterName ?? 'Unknown player');
           rosterStats.get(roster.id)!.get(assisterId)!.assists += 1;

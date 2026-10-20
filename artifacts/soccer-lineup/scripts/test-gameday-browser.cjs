@@ -562,6 +562,19 @@ async function runBrowserTest(origin) {
       startingLineup: JSON.stringify(match.startingLineup),
       substitutions: JSON.stringify(match.substitutions),
     };
+    data.clubs = [{ id: 'stats-club', name: 'Browser Test Club', abbreviation: 'BTC' }];
+    data.teams = [{ id: 'stats-team', clubId: 'stats-club', name: 'Browser Test Team', abbreviation: 'BTT' }];
+    data.seasons = [{ id: 'stats-season', name: 'Browser Test Season', startDate: '2026-10-01', endDate: '2026-10-31' }];
+    data.savedTeams = [{
+      id: 'stats-roster',
+      name: 'Browser Test Roster',
+      clubId: 'stats-club',
+      teamId: 'stats-team',
+      seasonId: 'stats-season',
+      players: data.players,
+      matches: [match],
+    }];
+    data.activeTeamId = 'stats-roster';
     return { data, original };
   })()`);
   await cdp('Page.addScriptToEvaluateOnNewDocument', {
@@ -573,7 +586,15 @@ async function runBrowserTest(origin) {
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
+  await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   const keeperReviewText = await getPageText();
+  assert.match(keeperReviewText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion[\s\S]*HOME[\s\S]*AWAY/,
+    'the Match Total report compares both teams in aligned stat rows');
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="match-total-stats"]')`),
+    false,
+    'the Match Total report no longer renders the old single-team totals card',
+  );
   assert.match(keeperReviewText, /Opponent goal · Minute 59/,
     'Stats shows an unassigned opponent goal in its keeper correction list');
   assert.doesNotMatch(keeperReviewText, /Paired shot/,

@@ -94,6 +94,7 @@ const {
   getMatchGoalkeepingStats,
   getMatchGoalkeepingEvents,
   getMatchGoalsConcededByPlayer,
+  getMatchTeamStats,
   getPlayerSeasonGroupStats,
   getPlayerSeasonMatchRecords,
   getPlayerSeasonStats,
@@ -103,6 +104,8 @@ const {
   PLAYER_STAT_GROUPS,
   PLAYER_STAT_METRICS,
   formatPlayerStatMetricValue,
+  getPlayerStatMetricAttempts,
+  getPlayerStatMetricValue,
 } = loadTypeScript('data/playerStats.ts');
 const statMetricKeys = PLAYER_STAT_METRICS.map(({ key }) => key);
 const groupedStatMetricKeys = PLAYER_STAT_GROUPS.flatMap(({ keys }) => keys);
@@ -128,6 +131,10 @@ assert.equal(formatPlayerStatMetricValue(0, 'shootingAccuracy', 2), '0.0%',
   'a real zero-percent result is distinct from no attempts');
 assert.equal(formatPlayerStatMetricValue(66.666, 'savePercentage', 3), '66.7%',
   'calculated percentages use one decimal place');
+assert.equal(formatPlayerStatMetricValue(0, 'goalConversion'), '—',
+  'goal conversion stays blank when no shots were recorded');
+assert.equal(formatPlayerStatMetricValue(50, 'goalsPerShotOnTarget', 2), '50.0%',
+  'goals per shot on target is formatted as a percentage');
 const {
   createGamesTransferFile,
   parseGamesTransferFile,
@@ -1646,6 +1653,45 @@ assert.equal(samAccuracyStats.totals.shots, 4);
 assert.equal(samAccuracyStats.totals.shotsOnTarget, 2);
 assert.equal(samAccuracyStats.totals.shotsOnTarget / samAccuracyStats.totals.shots, 0.5,
   'accuracy is based on on-target attempts divided by all recorded attempts');
+assert.equal(getPlayerStatMetricValue(samAccuracyStats.totals, 'shootingAccuracy'), 50);
+assert.equal(getPlayerStatMetricValue(samAccuracyStats.totals, 'goalConversion'), 25,
+  'goal conversion uses goals divided by all shots');
+assert.equal(getPlayerStatMetricValue(samAccuracyStats.totals, 'goalsPerShotOnTarget'), 50,
+  'goals per shot on target uses goals divided by on-target shots');
+assert.equal(getPlayerStatMetricAttempts(samAccuracyStats.totals, 'goalConversion'), 4,
+  'goal conversion uses total shots as its denominator');
+const comparisonTimestamp = '2026-10-15T12:00:00.000Z';
+const comparisonStats = getMatchTeamStats({
+  goals: [{ recordedAt: comparisonTimestamp }],
+  actions: [
+    { type: 'shot', onTarget: true, recordedAt: comparisonTimestamp },
+    { type: 'shot', onTarget: false, recordedAt: '2026-10-15T12:01:00.000Z' },
+    { type: 'good-save' },
+    { type: 'good-tackle' },
+    { type: 'foul' },
+    { type: 'interception' },
+    { type: 'card', card: 'yellow' },
+    { type: 'card', card: 'red' },
+  ],
+  opponentEvents: [
+    { type: 'goal', recordedAt: comparisonTimestamp },
+    { type: 'shot', onTarget: true, recordedAt: comparisonTimestamp },
+    { type: 'shot', onTarget: false, recordedAt: '2026-10-15T12:01:00.000Z' },
+    { type: 'good-save' },
+    { type: 'good-tackle' },
+    { type: 'foul' },
+    { type: 'interception' },
+    { type: 'card', card: 'yellow' },
+  ],
+});
+assert.deepEqual(
+  JSON.parse(JSON.stringify(comparisonStats)),
+  {
+    us: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, yellowCards: 1, redCards: 1 },
+    them: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, yellowCards: 1, redCards: 0 },
+  },
+  'the match comparison counts each goal and same-time shot as one attempt and reports both teams consistently',
+);
 const firstKeeper = { ...createPlayer('keeper-one'), nickname: 'Keeper One' };
 const secondKeeper = { ...createPlayer('keeper-two'), nickname: 'Keeper Two' };
 const goalsAgainstMatch = {
@@ -2111,8 +2157,39 @@ const statsCsv = createPlayerStatsCsv(
   ],
 );
 assert.match(statsCsv, /Season total/);
-assert.match(statsCsv, /,Sam,identity-sam,,3,0,0,0,0,1,1,1,100\.0$/m,
-  'CSV includes shots faced and the calculated goalkeeper season percentage');
+for (const header of [
+  'Shots',
+  'Shots on target',
+  'Shooting accuracy (shots on target / shots)',
+  'Goal conversion (goals / shots)',
+  'Goals per shot on target (goals / shots on target)',
+]) {
+  assert.ok(statsCsv.includes(header), `stats CSV exports ${header}`);
+}
+const shootingStatsCsv = createPlayerStatsCsv(
+  [season],
+  [{
+    id: 'accuracy-roster',
+    name: 'Accuracy roster',
+    clubId: 'club-a',
+    teamId: 'team-a',
+    seasonId: season.id,
+    players: [seasonPlayer, seasonAssistant],
+    matches: [shotAccuracyMatch],
+  }],
+  [],
+  [],
+);
+const shootingCsvLines = shootingStatsCsv.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+const shootingCsvHeaders = shootingCsvLines[0].split(',');
+const samSeasonTotal = shootingCsvLines.find((line) => line.startsWith('Fall 2026,') && line.includes(',Season total,') && line.includes(',Sam,identity-sam,'));
+assert.ok(samSeasonTotal, 'stats CSV includes the shooting sample player season row');
+const shootingCsvCells = samSeasonTotal.split(',');
+assert.equal(shootingCsvCells[shootingCsvHeaders.indexOf('Shots')], '4');
+assert.equal(shootingCsvCells[shootingCsvHeaders.indexOf('Shots on target')], '2');
+assert.equal(shootingCsvCells[shootingCsvHeaders.indexOf('Shooting accuracy (shots on target / shots)')], '50.0');
+assert.equal(shootingCsvCells[shootingCsvHeaders.indexOf('Goal conversion (goals / shots)')], '25.0');
+assert.equal(shootingCsvCells[shootingCsvHeaders.indexOf('Goals per shot on target (goals / shots on target)')], '50.0');
 console.log('PASS: versioned games, season, and backup transfer formats plus derived-stat CSV export.');
 
 // Match plans are snapshots, not automatic changes or extra reusable lineups.

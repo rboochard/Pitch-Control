@@ -1,4 +1,4 @@
-import { getPlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from './playerStats';
+import { getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, type PlayerStatsRoster, type PlayerStatValues } from './playerStats';
 import {
   isValidDateValue,
   normalizeOpponents,
@@ -343,16 +343,26 @@ interface StatsRosterSource {
   matches: GameDayMatch[];
 }
 
-const STAT_COLUMNS: (keyof PlayerStatValues)[] = [
+const BASE_SCORING_COLUMNS: (keyof PlayerStatValues)[] = [
   'goals',
   'goalsConceded',
   'assists',
+  'shots',
+  'shotsOnTarget',
+];
+const REMAINING_STAT_COLUMNS: (keyof PlayerStatValues)[] = [
   'shotsFaced',
   'goodPassesMade',
   'goodPassesReceived',
   'tackles',
   'saves',
 ];
+
+function csvPercentage(stats: PlayerStatValues, metric: 'shootingAccuracy' | 'goalConversion' | 'goalsPerShotOnTarget'): string {
+  return getPlayerStatMetricAttempts(stats, metric) > 0
+    ? getPlayerStatMetricValue(stats, metric).toFixed(1)
+    : '';
+}
 
 function csvCell(value: string | number): string {
   const text = String(value);
@@ -379,6 +389,11 @@ export function createPlayerStatsCsv(
     'Goals',
     'Goals conceded',
     'Assists',
+    'Shots',
+    'Shots on target',
+    'Shooting accuracy (shots on target / shots)',
+    'Goal conversion (goals / shots)',
+    'Goals per shot on target (goals / shots on target)',
     'Shots faced',
     'Good passes made',
     'Good passes received',
@@ -423,7 +438,11 @@ export function createPlayerStatsCsv(
           player.playerName,
           player.identityId,
           player.jerseyNumber,
-          ...STAT_COLUMNS.map((key) => rosterStats.stats[key]),
+          ...BASE_SCORING_COLUMNS.map((key) => rosterStats.stats[key]),
+          csvPercentage(rosterStats.stats, 'shootingAccuracy'),
+          csvPercentage(rosterStats.stats, 'goalConversion'),
+          csvPercentage(rosterStats.stats, 'goalsPerShotOnTarget'),
+          ...REMAINING_STAT_COLUMNS.map((key) => rosterStats.stats[key]),
           rosterStats.stats.saves + rosterStats.stats.goalsConceded
             ? ((rosterStats.stats.saves / (rosterStats.stats.saves + rosterStats.stats.goalsConceded)) * 100).toFixed(1)
             : '',
@@ -440,7 +459,11 @@ export function createPlayerStatsCsv(
         player.playerName,
         player.identityId,
         player.jerseyNumber,
-        ...STAT_COLUMNS.map((key) => player.totals[key]),
+          ...BASE_SCORING_COLUMNS.map((key) => player.totals[key]),
+          csvPercentage(player.totals, 'shootingAccuracy'),
+          csvPercentage(player.totals, 'goalConversion'),
+          csvPercentage(player.totals, 'goalsPerShotOnTarget'),
+          ...REMAINING_STAT_COLUMNS.map((key) => player.totals[key]),
         player.totals.saves + player.totals.goalsConceded
           ? ((player.totals.saves / (player.totals.saves + player.totals.goalsConceded)) * 100).toFixed(1)
           : '',
