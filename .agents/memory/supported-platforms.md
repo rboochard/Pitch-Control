@@ -9,11 +9,11 @@ Android is the priority platform, and Pitch Control’s core workflows must run 
 
 **How to apply:** Reuse the same app screens and on-device data model for web and Android. Do not add mandatory server or network dependencies. Any online convenience, such as loading a remote weight profile, must remain optional; file import should continue to work offline.
 
-Wear OS event entry should sync into the phone's normal match log and remain usable without internet, queuing events locally until the paired Android phone can receive them.
+Wear OS companion development is deferred; keep current work focused on the main Pitch Control app.
 
-**Why:** The user wants watch-tracked match events to appear in the main app and has made offline Android use a core requirement.
+**Why:** The user is unsure about building the watch app and asked to focus on the main app.
 
-**How to apply:** Use local phone-watch synchronization with durable event IDs and timestamps. Do not require a cloud service for recording or syncing match events.
+**How to apply:** Do not add watch-specific features unless the user brings the companion app back into scope.
 
 Keep visible, legible text labels alongside the bottom navigation icons.
 
