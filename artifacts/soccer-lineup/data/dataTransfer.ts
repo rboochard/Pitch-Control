@@ -229,7 +229,11 @@ export function mapImportedMatchPlayers(
       if (goal.scorerPlayerId) referencedIds.add(goal.scorerPlayerId);
       if (goal.assisterPlayerId) referencedIds.add(goal.assisterPlayerId);
     }
+    for (const event of match.opponentEvents ?? []) {
+      if (event.goalkeeperPlayerId) referencedIds.add(event.goalkeeperPlayerId);
+    }
     for (const action of match.actions) {
+      if (action.goalkeeperPlayerId) referencedIds.add(action.goalkeeperPlayerId);
       if (action.type === 'good-pass') {
         if (action.fromPlayerId) referencedIds.add(action.fromPlayerId);
         if (action.toPlayerId) referencedIds.add(action.toPlayerId);
@@ -274,13 +278,24 @@ export function mapImportedMatchPlayers(
         scorerPlayerId: mapId(goal.scorerPlayerId),
         assisterPlayerId: mapId(goal.assisterPlayerId),
       })),
-      actions: match.actions.map((action) => action.type === 'good-pass'
-        ? {
-            ...action,
-            fromPlayerId: mapId(action.fromPlayerId),
-            toPlayerId: mapId(action.toPlayerId),
-          }
-        : { ...action, playerId: mapId(action.playerId) }),
+      actions: match.actions.map((action) => ({
+        ...action,
+        ...(action.goalkeeperPlayerId !== undefined
+          ? { goalkeeperPlayerId: mapId(action.goalkeeperPlayerId) }
+          : {}),
+        ...(action.type === 'good-pass'
+          ? {
+              fromPlayerId: mapId(action.fromPlayerId),
+              toPlayerId: mapId(action.toPlayerId),
+            }
+          : { playerId: mapId(action.playerId) }),
+      })),
+      opponentEvents: match.opponentEvents.map((event) => ({
+        ...event,
+        ...(event.goalkeeperPlayerId !== undefined
+          ? { goalkeeperPlayerId: mapId(event.goalkeeperPlayerId) }
+          : {}),
+      })),
     })),
   };
 }

@@ -540,6 +540,80 @@ async function runBrowserTest(origin) {
     'Team includes position and formation weights');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'data and backups are not grouped under Team');
+
+  const keeperReviewSeed = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = data.matches.find((item) => item.id === data.activeMatchId);
+    const recordedAt = '2026-10-17T19:01:00.000Z';
+    match.opponentEvents.push(
+      { id: 'review-goal', type: 'goal', minute: 59, recordedAt },
+      { id: 'paired-review-shot', type: 'shot', onTarget: true, minute: 59, recordedAt },
+    );
+    match.actions.push({
+      id: 'review-save',
+      type: 'good-save',
+      playerId: null,
+      playerName: 'Unknown keeper',
+      recordedAt: '2026-10-17T19:04:00.000Z',
+    });
+    const original = {
+      goalAt: match.opponentEvents.find((event) => event.id === 'review-goal').recordedAt,
+      saveAt: match.actions.find((event) => event.id === 'review-save').recordedAt,
+      startingLineup: JSON.stringify(match.startingLineup),
+      substitutions: JSON.stringify(match.substitutions),
+    };
+    return { data, original };
+  })()`);
+  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
+  });
+  await cdp('Page.navigate', { url: `${origin}/stats` });
+  await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
+  await clickTestId('stats-menu-scope');
+  await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
+  await clickTestId('stats-scope-match');
+  await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
+  const keeperReviewText = await getPageText();
+  assert.match(keeperReviewText, /Opponent goal · Minute 59/,
+    'Stats shows an unassigned opponent goal in its keeper correction list');
+  assert.doesNotMatch(keeperReviewText, /Paired shot/,
+    'the keeper correction list does not show a second copy of a goal shot');
+  await clickTestId('match-goalkeeper-edit-opponent-review-goal');
+  await waitFor('goalkeeper choices for a goal', `!!document.querySelector('[data-testid="match-goalkeeper-choice-unassigned"]')`);
+  await clickTestId('match-goalkeeper-choice-starter');
+  await waitFor('the goal keeper correction to persist', `(() => {
+    const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return saved.matches[0].opponentEvents.find((event) => event.id === 'review-goal')?.goalkeeperPlayerId === 'starter';
+  })()`);
+  await clickTestId('match-goalkeeper-edit-action-review-save');
+  await waitFor('save goalkeeper choices', `!!document.querySelector('[data-testid="match-goalkeeper-choice-unassigned"]')`);
+  await clickTestId('match-goalkeeper-choice-unassigned');
+  await waitFor('the save stays explicitly unassigned', `(() => {
+    const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return Object.hasOwn(saved.matches[0].actions.find((event) => event.id === 'review-save'), 'goalkeeperPlayerId') &&
+      saved.matches[0].actions.find((event) => event.id === 'review-save').goalkeeperPlayerId === null;
+  })()`);
+  const keeperReviewIntegrity = await evaluate(`(() => {
+    const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const match = saved.matches.find((item) => item.id === saved.activeMatchId);
+    return {
+      goalAt: match.opponentEvents.find((event) => event.id === 'review-goal').recordedAt,
+      saveAt: match.actions.find((event) => event.id === 'review-save').recordedAt,
+      startingLineup: JSON.stringify(match.startingLineup),
+      substitutions: JSON.stringify(match.substitutions),
+      pairedShotKeeper: match.opponentEvents.find((event) => event.id === 'paired-review-shot')?.goalkeeperPlayerId,
+    };
+  })()`);
+  assert.equal(keeperReviewIntegrity.goalAt, keeperReviewSeed.original.goalAt,
+    'keeper correction does not change a goal timestamp');
+  assert.equal(keeperReviewIntegrity.saveAt, keeperReviewSeed.original.saveAt,
+    'keeper correction does not change a save timestamp');
+  assert.equal(keeperReviewIntegrity.startingLineup, keeperReviewSeed.original.startingLineup,
+    'keeper correction does not rewrite the starting lineup');
+  assert.equal(keeperReviewIntegrity.substitutions, keeperReviewSeed.original.substitutions,
+    'keeper correction does not rewrite substitution history');
+  assert.equal(keeperReviewIntegrity.pairedShotKeeper, undefined,
+    'assigning a goal leaves its paired shot record untouched');
 }
 
 async function cleanup() {
@@ -570,7 +644,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: browser Game Day flow and three-category Settings navigation.');
+    console.log('PASS: browser Game Day flow, keeper correction persistence, and Settings navigation.');
   } finally {
     await cleanup();
   }

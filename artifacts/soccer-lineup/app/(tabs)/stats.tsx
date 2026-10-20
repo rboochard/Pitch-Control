@@ -11,9 +11,9 @@ import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { formatPlayerStatMetricValue, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
+import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { formatIsoDate } from '@/data/dateFormat';
-import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, type GameDayMatch } from '@/data/gameday';
+import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, setMatchGoalkeeperAttribution, type GameDayMatch } from '@/data/gameday';
 import { getMatchLineupHistory } from '@/data/matchLineups';
 import { formationDisplayName, getPrimaryPositionGroup, type Player } from '@/data/squad';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
@@ -280,6 +280,7 @@ export default function PlayerStatsScreen() {
     scoreboardLabelMode,
     ourScoreSide,
     linkPlayerIdentities,
+    updateMatch,
   } = useSquad();
   const [scope, setScope] = useState<ReportScope>('team');
   const [subviews, setSubviews] = useState<Record<ReportScope, ReportSubview>>({
@@ -302,6 +303,7 @@ export default function PlayerStatsScreen() {
   const [expandedLineupId, setExpandedLineupId] = useState<string | null>(null);
   const [linkModalVisible, setLinkModalVisible] = useState(false);
   const [help, setHelp] = useState<{ title: string; text: string } | null>(null);
+  const [goalkeeperEditor, setGoalkeeperEditor] = useState<Pick<MatchGoalkeepingEvent, 'source' | 'id'> | null>(null);
   const activeRosterInitialized = useRef(false);
   const previousActiveTeamId = useRef<string | null>(activeTeamId);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
@@ -412,6 +414,14 @@ export default function PlayerStatsScreen() {
     () => selectedMatch ? getMatchGoalkeepingStats(selectedMatch).get(null) : undefined,
     [selectedMatch],
   );
+  const matchGoalkeepingEvents = useMemo(
+    () => selectedMatch ? getMatchGoalkeepingEvents(selectedMatch) : [],
+    [selectedMatch],
+  );
+  const currentGoalkeeperEvent = goalkeeperEditor
+    ? matchGoalkeepingEvents.find((event) =>
+        event.source === goalkeeperEditor.source && event.id === goalkeeperEditor.id) ?? null
+    : null;
   const matchLineupHistory = selectedMatch ? getMatchLineupHistory(selectedMatch) : [];
   const matchPlayerNames = new Map(players.map((player) => [
     player.id,
@@ -420,6 +430,24 @@ export default function PlayerStatsScreen() {
   matchLineupHistory.forEach((snapshot) => snapshot.players.forEach((entry) => {
     matchPlayerNames.set(entry.playerId, entry.playerName);
   }));
+  const goalkeeperCandidates = useMemo(() => {
+    const names = new Map<string, string>();
+    players.forEach((player) => names.set(
+      player.id,
+      player.nickname || player.firstName || player.lastName || 'Player',
+    ));
+    matchLineupHistory.forEach((snapshot) => snapshot.players.forEach((entry) => {
+      names.set(entry.playerId, entry.playerName || names.get(entry.playerId) || 'Player');
+    }));
+    matchGoalkeepingEvents.forEach((event) => {
+      if (event.goalkeeperPlayerId && !names.has(event.goalkeeperPlayerId)) {
+        names.set(event.goalkeeperPlayerId, 'Goalkeeper');
+      }
+    });
+    return [...names.entries()]
+      .map(([id, name]) => ({ id, name }))
+      .sort((first, second) => first.name.localeCompare(second.name));
+  }, [players, matchLineupHistory, matchGoalkeepingEvents]);
   const matchMinuteRows = [...matchPlayerMinutes.entries()]
     .map(([id, minutes]) => ({ id, minutes, name: matchPlayerNames.get(id) ?? 'Player' }))
     .filter((row) => row.minutes > 0)
@@ -891,6 +919,73 @@ export default function PlayerStatsScreen() {
       </Text>
     </View>
   ) : null;
+  const renderGoalkeeperAttribution = () => (
+    <View
+      style={[compactCardStyle(styles.goalkeeperAttributionCard), { backgroundColor: colors.card, borderColor: colors.border }]}
+      testID="match-goalkeeper-attribution"
+    >
+      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Goalkeeper attribution</Text>
+      <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+        {matchGoalkeepingEvents.filter((event) => !event.goalkeeperPlayerId).length
+          ? `${matchGoalkeepingEvents.filter((event) => !event.goalkeeperPlayerId).length} event${matchGoalkeepingEvents.filter((event) => !event.goalkeeperPlayerId).length === 1 ? '' : 's'} unassigned. Review each event to choose a keeper or leave it unassigned.`
+          : 'Review the keeper recorded for shots on target, goals, and saves.'}
+      </Text>
+      {matchGoalkeepingEvents.length ? matchGoalkeepingEvents.map((event) => {
+        const keeperName = event.goalkeeperPlayerId
+          ? matchPlayerNames.get(event.goalkeeperPlayerId) ?? 'Goalkeeper'
+          : 'Unassigned';
+        const eventLabel = event.type === 'goal'
+          ? 'Opponent goal'
+          : event.type === 'save' ? 'Save' : 'Opponent shot on target';
+        const eventTime = event.minute !== null
+          ? `Minute ${event.minute}`
+          : event.recordedAt && Number.isFinite(Date.parse(event.recordedAt))
+            ? new Date(event.recordedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+            : 'Time not recorded';
+        return (
+          <View key={`${event.source}:${event.id}`} style={[styles.goalkeeperAttributionRow, { borderTopColor: colors.border }]}>
+            <View style={styles.goalkeeperAttributionCopy}>
+              <Text style={[styles.statListLabel, { color: colors.foreground }]}>{eventLabel} · {eventTime}</Text>
+              <Text style={[styles.mutedCaption, { color: event.goalkeeperPlayerId ? colors.mutedForeground : colors.destructive }]}>
+                {keeperName}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${event.goalkeeperPlayerId ? 'Change' : 'Assign'} goalkeeper for ${eventLabel}`}
+              onPress={() => setGoalkeeperEditor({ source: event.source, id: event.id })}
+              style={[styles.goalkeeperEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID={`match-goalkeeper-edit-${event.source}-${event.id}`}
+            >
+              <Text style={[styles.goalkeeperEditButtonText, { color: colors.primary }]}>
+                {event.goalkeeperPlayerId ? 'Change' : 'Assign'}
+              </Text>
+            </Pressable>
+          </View>
+        );
+      }) : (
+        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+          No shots on target, goals, or saves recorded in this match.
+        </Text>
+      )}
+    </View>
+  );
+  const chooseGoalkeeperForEvent = (goalkeeperPlayerId: string | null) => {
+    if (!selectedMatch || !goalkeeperEditor) return;
+    const correctedMatch = setMatchGoalkeeperAttribution(
+      selectedMatch,
+      goalkeeperEditor.source,
+      goalkeeperEditor.id,
+      goalkeeperPlayerId,
+    );
+    if (correctedMatch !== selectedMatch) {
+      updateMatch(correctedMatch.id, {
+        actions: correctedMatch.actions,
+        opponentEvents: correctedMatch.opponentEvents,
+      });
+    }
+    setGoalkeeperEditor(null);
+  };
   const renderMetricList = (
     values: ReportStats,
     title: string,
@@ -1435,6 +1530,7 @@ export default function PlayerStatsScreen() {
                         {renderUnassignedGoalkeeping(matchUnassignedGoalkeeping, 'match-players-unassigned-goalkeeper')}
                       </>
                     ) : renderMetricList(matchTotalStats, 'Our Team Totals', 'match-total-stats', matchUnassignedGoalkeeping)}
+                    {renderGoalkeeperAttribution()}
                     <View style={[compactCardStyle(styles.seasonCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
                       <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
                         onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
@@ -1560,6 +1656,73 @@ export default function PlayerStatsScreen() {
         ) : null}
       </ScrollView>
 
+      <Modal
+        visible={goalkeeperEditor !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGoalkeeperEditor(null)}
+      >
+        <View style={styles.helpOverlay} testID="match-goalkeeper-editor">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss goalkeeper choices"
+            onPress={() => setGoalkeeperEditor(null)}
+            style={StyleSheet.absoluteFill}
+            testID="match-goalkeeper-editor-backdrop"
+          />
+          <View accessibilityViewIsModal style={[styles.goalkeeperEditorCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.helpHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Choose goalkeeper</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close goalkeeper choices"
+                onPress={() => setGoalkeeperEditor(null)}
+                hitSlop={8}
+                style={styles.helpClose}
+                testID="match-goalkeeper-editor-close"
+              >
+                <Feather name="x" size={20} color={colors.foreground} />
+              </Pressable>
+            </View>
+            <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+              {currentGoalkeeperEvent?.type === 'goal'
+                ? 'Choose who faced this goal. The paired shot stays one attempt.'
+                : currentGoalkeeperEvent?.type === 'save'
+                  ? 'Choose who made this save.'
+                  : 'Choose who faced this shot.'}
+            </Text>
+            <ScrollView style={styles.goalkeeperChoices} keyboardShouldPersistTaps="handled">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === null }}
+                onPress={() => chooseGoalkeeperForEvent(null)}
+                style={[styles.goalkeeperChoice, { borderColor: colors.border, backgroundColor: colors.secondary }]}
+                testID="match-goalkeeper-choice-unassigned"
+              >
+                <Text style={[styles.goalkeeperChoiceText, { color: colors.foreground }]}>Leave unassigned</Text>
+                {currentGoalkeeperEvent?.goalkeeperPlayerId === null
+                  ? <Feather name="check" size={18} color={colors.primary} />
+                  : null}
+              </Pressable>
+              {goalkeeperCandidates.map((candidate) => (
+                <Pressable
+                  key={candidate.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: currentGoalkeeperEvent?.goalkeeperPlayerId === candidate.id }}
+                  onPress={() => chooseGoalkeeperForEvent(candidate.id)}
+                  style={[styles.goalkeeperChoice, { borderColor: colors.border, backgroundColor: colors.card }]}
+                  testID={`match-goalkeeper-choice-${candidate.id}`}
+                >
+                  <Text style={[styles.goalkeeperChoiceText, { color: colors.foreground }]}>{candidate.name}</Text>
+                  {currentGoalkeeperEvent?.goalkeeperPlayerId === candidate.id
+                    ? <Feather name="check" size={18} color={colors.primary} />
+                    : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       <PlayerLinkModal
         visible={linkModalVisible}
         candidates={identityOptions}
@@ -1651,6 +1814,15 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 1 },
   rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   matchReport: { gap: 12 },
+  goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
+  goalkeeperAttributionRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goalkeeperAttributionCopy: { flex: 1, gap: 2 },
+  goalkeeperEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  goalkeeperEditButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  goalkeeperEditorCard: { width: '100%', maxWidth: 440, maxHeight: '78%', borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
+  goalkeeperChoices: { flexGrow: 0 },
+  goalkeeperChoice: { minHeight: 48, borderWidth: 1, borderRadius: 10, marginTop: 7, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  goalkeeperChoiceText: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
   scoreRow: { width: '100%', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
   scoreSide: { flex: 1, alignItems: 'center', gap: 1 },

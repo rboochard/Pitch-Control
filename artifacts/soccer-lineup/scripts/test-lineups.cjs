@@ -38,6 +38,7 @@ const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
   createMatchEventId,
   createGameDayMatch,
+  setMatchGoalkeeperAttribution,
   MATCH_ACTION_OPTIONS,
   GOAL_TYPE_OPTIONS,
   ASSIST_TYPE_OPTIONS,
@@ -91,6 +92,7 @@ const {
 const {
   getMatchShotStatsByPlayer,
   getMatchGoalkeepingStats,
+  getMatchGoalkeepingEvents,
   getMatchGoalsConcededByPlayer,
   getPlayerSeasonGroupStats,
   getPlayerSeasonMatchRecords,
@@ -1235,7 +1237,7 @@ const eventRichMatch = normalizeGameDayMatches([{
   ],
   opponentEvents: [
     { id: 'opponent-shot', type: 'shot', minute: 12.9, recordedAt: '2026-10-10T12:12:00.000Z' },
-    { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z' },
+    { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z', goalkeeperPlayerId: 'keeper-a' },
     { id: 'opponent-coach-card', type: 'card', minute: 63, recordedAt: '2026-10-10T13:03:00.000Z', card: 'yellow', cardRecipientType: 'assistant-coach' },
     { id: 'opponent-save', type: 'good-save', minute: 72, recordedAt: '2026-10-10T13:12:00.000Z', playerName: 'Keeper', saveType: 'kick-save', saveStances: ['kneeling', 'rolling', 'invalid'] },
     { id: 'opponent-tackle', type: 'good-tackle', minute: 78, recordedAt: '2026-10-10T13:18:00.000Z', playerName: 'Opponent', tackleType: 'sliding' },
@@ -1245,7 +1247,7 @@ const eventRichMatch = normalizeGameDayMatches([{
   ],
   actions: [
     { id: 'coach-card', type: 'card', card: 'red', cardRecipientType: 'coach', recordedAt: '2026-10-10T13:20:00.000Z' },
-    { id: 'new-save', type: 'good-save', playerId: 'keeper-a', playerName: 'Keeper A', saveType: 'catch', saveStances: ['standing', 'jumping', 'invalid'], recordedAt: '2026-10-10T13:25:00.000Z' },
+    { id: 'new-save', type: 'good-save', playerId: 'keeper-a', playerName: 'Keeper A', goalkeeperPlayerId: 'keeper-b', saveType: 'catch', saveStances: ['standing', 'jumping', 'invalid'], recordedAt: '2026-10-10T13:25:00.000Z' },
     { id: 'legacy-save', type: 'good-save', playerId: 'keeper-b', playerName: 'Keeper B', diving: true, recordedAt: '2026-10-10T13:30:00.000Z' },
     { id: 'new-tackle', type: 'good-tackle', playerId: 'player-c', playerName: 'Player C', tackleType: 'standing', recordedAt: '2026-10-10T13:35:00.000Z' },
     { id: 'our-foul', type: 'foul', playerId: 'player-a', playerName: 'A', infractionType: 'keeper-back-pass', fouledPlayerName: 'Opponent', restartType: 'indirect-free-kick', restartTakerName: 'B', notes: 'Keeper handled a back-pass', recordedAt: '2026-10-10T13:40:00.000Z' },
@@ -1265,6 +1267,8 @@ assert.equal(eventRichMatch.opponentEvents[2].cardRecipientType, 'assistant-coac
 assert.equal(eventRichMatch.opponentEvents[3].saveStances.join(','), 'kneeling,rolling', 'only valid save stances survive normalization');
 assert.equal(eventRichMatch.actions[0].cardRecipientType, 'coach', 'cards can target an unnamed coach');
 assert.equal(eventRichMatch.actions[1].saveStances.join(','), 'standing,jumping', 'new goalkeeper stances are persisted');
+assert.equal(eventRichMatch.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'manual attribution survives opponent-event normalization');
+assert.equal(eventRichMatch.actions[1].goalkeeperPlayerId, 'keeper-b', 'manual save attribution survives action normalization');
 assert.equal(eventRichMatch.actions[2].saveStances.join(','), 'diving', 'legacy diving tags migrate to save stances');
 assert.equal(eventRichMatch.actions[3].tackleType, 'standing', 'optional tackle type survives normalization');
 assert.equal(eventRichMatch.actions[4].infractionType, 'keeper-back-pass', 'our foul infraction IDs survive event normalization');
@@ -1285,6 +1289,8 @@ assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event
   'opponent event details survive JSON persistence and normalization');
 assert.equal(persistedMatch.opponentEvents[2].cardRecipientType, 'assistant-coach');
 assert.equal(persistedMatch.opponentEvents[4].tackleType, 'sliding');
+assert.equal(persistedMatch.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'opponent keeper corrections survive JSON persistence');
+assert.equal(persistedMatch.actions[1].goalkeeperPlayerId, 'keeper-b', 'save corrections survive JSON persistence');
 const sameInstant = Date.parse('2026-10-10T14:00:00.000Z');
 const sameInstantSubstitutions = [0, 1].map((index) => ({
   id: createMatchEventId('sub', sameInstant),
@@ -1701,13 +1707,65 @@ const missingKeeperMatch = {
     { id: 'unassigned-shot', type: 'shot', onTarget: true, minute: 1, recordedAt: '2026-10-12T10:01:00.000Z' },
     { id: 'unassigned-goal', type: 'goal', minute: 1, recordedAt: '2026-10-12T10:01:00.000Z' },
   ],
-  actions: [{ id: 'unassigned-save', type: 'good-save', playerId: null, recordedAt: '2026-10-12T10:02:00.000Z' }],
+  actions: [{ id: 'unassigned-save', type: 'good-save', playerId: null, playerName: 'Unknown keeper', recordedAt: '2026-10-12T10:02:00.000Z' }],
 };
 assert.deepEqual(
   JSON.parse(JSON.stringify([...getMatchGoalkeepingStats(missingKeeperMatch)])),
   [[null, { shotsFaced: 1, saves: 1, goalsConceded: 1 }]],
   'shot, save, and concession totals remain explicitly unassigned without a keeper lineup',
 );
+const correctedKeeperMatch = setMatchGoalkeeperAttribution(
+  setMatchGoalkeeperAttribution(missingKeeperMatch, 'opponent', 'unassigned-goal', secondKeeper.id),
+  'action',
+  'unassigned-save',
+  firstKeeper.id,
+);
+assert.equal(missingKeeperMatch.opponentEvents[1].goalkeeperPlayerId, undefined,
+  'editing a keeper attribution does not mutate the saved source match');
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...getMatchGoalkeepingStats(correctedKeeperMatch)])),
+  [
+    [secondKeeper.id, { shotsFaced: 1, saves: 0, goalsConceded: 1 }],
+    [firstKeeper.id, { shotsFaced: 0, saves: 1, goalsConceded: 0 }],
+  ],
+  'corrected goals and saves move from unassigned totals to the chosen keeper without counting a paired shot twice',
+);
+assert.equal(getMatchGoalkeepingEvents(correctedKeeperMatch).length, 2,
+  'keeper review lists a goal and save once, omitting its paired shot');
+assert.ok(getMatchGoalkeepingEvents(correctedKeeperMatch).every((event) => event.goalkeeperPlayerId),
+  'corrected keeper events show their selected player');
+const correctedPersistedKeeperMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify([correctedKeeperMatch])))[0];
+assert.equal(correctedPersistedKeeperMatch.opponentEvents[1].recordedAt, missingKeeperMatch.opponentEvents[1].recordedAt,
+  'correcting a goal leaves its timestamp unchanged');
+assert.equal(correctedPersistedKeeperMatch.actions[0].recordedAt, missingKeeperMatch.actions[0].recordedAt,
+  'correcting a save leaves its timestamp unchanged');
+assert.equal(correctedPersistedKeeperMatch.startingLineup.length, missingKeeperMatch.startingLineup.length,
+  'correcting an event does not add or rewrite lineup history');
+const leftUnassignedMatch = setMatchGoalkeeperAttribution(correctedKeeperMatch, 'opponent', 'unassigned-goal', null);
+assert.equal(getMatchGoalkeepingStats(leftUnassignedMatch).get(null).goalsConceded, 1,
+  'coaches can explicitly leave a goal unassigned even if a lineup later identifies a keeper');
+const explicitlyUnassignedKeeperMatch = setMatchGoalkeeperAttribution(
+  goalsAgainstMatch,
+  'opponent',
+  'against-before-sub',
+  null,
+);
+assert.equal(getMatchGoalkeepingStats(explicitlyUnassignedKeeperMatch).get(null).goalsConceded, 1,
+  'an explicit unassigned choice overrides the keeper inferred from the saved lineup');
+const correctedKeeperSeasonStats = getPlayerSeasonStats(season, [{
+  id: 'corrected-goalkeeper-roster',
+  clubName: 'Club',
+  clubAbbreviation: 'CLB',
+  teamName: 'U10 Blue',
+  teamAbbreviation: '10B',
+  rosterName: '10B · Fall 2026',
+  players: [firstKeeper, secondKeeper],
+  matches: [correctedKeeperMatch],
+}]);
+assert.equal(correctedKeeperSeasonStats.find((player) => player.identityId === secondKeeper.id).totals.goalsConceded, 1,
+  'corrected match events update the selected keeper’s season goals-conceded total');
+assert.equal(correctedKeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves, 1,
+  'corrected match saves update the selected keeper’s season saves total');
 const goalkeeperSeasonStats = getPlayerSeasonStats(season, [{
   id: 'goalkeeper-roster',
   clubName: 'Club',
@@ -1851,6 +1909,8 @@ assert.equal(eventRoundTrip.actions[0].cardRecipientType, 'coach', 'coach card a
 assert.equal(eventRoundTrip.opponentEvents[2].cardRecipientType, 'assistant-coach', 'assistant-coach opponent cards survive match export/import');
 assert.equal(eventRoundTrip.actions[4].infractionType, 'keeper-back-pass', 'team foul details survive match export/import');
 assert.equal(eventRoundTrip.actions[4].notes, 'Keeper handled a back-pass');
+assert.equal(eventRoundTrip.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'match transfers preserve opponent keeper corrections');
+assert.equal(eventRoundTrip.actions[1].goalkeeperPlayerId, 'keeper-b', 'match transfers preserve corrected save attribution');
 assert.equal(eventRoundTrip.opponentEvents[5].infractionType, 'other', 'opponent foul details survive match export/import');
 assert.equal(eventRoundTrip.opponentEvents[5].notes, 'Repeated dissent');
 assert.equal(eventRoundTrip.substitutions[0].playerOnId, 'player-c', 'substitution history survives match export/import');
@@ -1883,6 +1943,10 @@ assert.equal(remappedMatch.substitutions[0].playerOnId, 'local-player-c', 'subst
 assert.equal(remappedMatch.lineupPlans[0].players[0].playerId, 'local-player-c', 'planned lineup player IDs map to destination players');
 assert.equal(remappedMatch.lineupChanges[0].players[0].playerId, 'local-player-b', 'applied lineup player IDs map to destination players');
 assert.equal(mappedEventMatch.unmatchedPlayerIds.length, 0, 'all player references in match history are included in identity mapping');
+assert.equal(remappedMatch.opponentEvents[1].goalkeeperPlayerId, 'local-keeper-a',
+  'opponent keeper corrections map to the destination roster player');
+assert.equal(remappedMatch.actions[1].goalkeeperPlayerId, 'local-keeper-b',
+  'save keeper corrections map to the destination roster player');
 const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
   clubs: [{ id: 'club-a' }],
   teams: [{

@@ -144,6 +144,83 @@ export interface GoalkeeperMatchStats {
   goalsConceded: number;
 }
 
+export interface MatchGoalkeepingEvent {
+  id: string;
+  source: 'action' | 'opponent';
+  type: 'shot' | 'goal' | 'save';
+  minute: number | null;
+  recordedAt: string;
+  goalkeeperPlayerId: string | null;
+}
+
+function opponentEventGoalkeeperId(
+  match: GameDayMatch,
+  event: { goalkeeperPlayerId?: string | null; recordedAt: string; minute: number },
+): string | null {
+  return event.goalkeeperPlayerId !== undefined
+    ? event.goalkeeperPlayerId
+    : getMatchGoalkeeperAtMoment(match, event);
+}
+
+/** Return the on-target attempts, goals, and saves used by keeper reports. */
+export function getMatchGoalkeepingEvents(match: GameDayMatch): MatchGoalkeepingEvent[] {
+  const goals = (match.opponentEvents ?? []).filter((event) => event.type === 'goal');
+  const onTargetShots = (match.opponentEvents ?? []).filter((event) =>
+    event.type === 'shot' && event.onTarget === true);
+  const remainingGoalPairs = new Map<string, number>();
+  for (const goal of goals) {
+    if (goal.recordedAt) {
+      remainingGoalPairs.set(goal.recordedAt, (remainingGoalPairs.get(goal.recordedAt) ?? 0) + 1);
+    }
+  }
+
+  const pairedShotIds = new Set<string>();
+  for (const shot of onTargetShots) {
+    const paired = shot.recordedAt ? remainingGoalPairs.get(shot.recordedAt) ?? 0 : 0;
+    if (paired > 0) {
+      pairedShotIds.add(shot.id);
+      remainingGoalPairs.set(shot.recordedAt, paired - 1);
+    }
+  }
+
+  const events: MatchGoalkeepingEvent[] = [
+    ...goals.map((event) => ({
+      id: event.id,
+      source: 'opponent' as const,
+      type: 'goal' as const,
+      minute: event.minute,
+      recordedAt: event.recordedAt,
+      goalkeeperPlayerId: opponentEventGoalkeeperId(match, event),
+    })),
+    ...onTargetShots.filter((event) => !pairedShotIds.has(event.id)).map((event) => ({
+      id: event.id,
+      source: 'opponent' as const,
+      type: 'shot' as const,
+      minute: event.minute,
+      recordedAt: event.recordedAt,
+      goalkeeperPlayerId: opponentEventGoalkeeperId(match, event),
+    })),
+    ...(match.actions ?? []).filter((action) => action.type === 'good-save').map((action) => ({
+      id: action.id,
+      source: 'action' as const,
+      type: 'save' as const,
+      minute: null,
+      recordedAt: action.recordedAt,
+      goalkeeperPlayerId: action.goalkeeperPlayerId !== undefined
+        ? action.goalkeeperPlayerId
+        : action.playerId,
+    })),
+  ];
+
+  return events
+    .map((event, index) => ({ event, index, time: Date.parse(event.recordedAt) }))
+    .sort((first, second) =>
+      (Number.isFinite(first.time) ? first.time : Number.POSITIVE_INFINITY) -
+        (Number.isFinite(second.time) ? second.time : Number.POSITIVE_INFINITY) ||
+      first.index - second.index)
+    .map(({ event }) => event);
+}
+
 /**
  * Count each attempt once. Goals are always on target; a matching shot action
  * at the same timestamp is the same attempt, not an additional shot.
@@ -192,8 +269,8 @@ export function getMatchGoalkeepingStats(match: GameDayMatch): Map<string | null
     }
     return statsByGoalkeeper.get(goalkeeperId)!;
   };
-  const addShotFaced = (event: { recordedAt: string; minute: number }) => {
-    const goalkeeperId = getMatchGoalkeeperAtMoment(match, event);
+  const addShotFaced = (event: { goalkeeperPlayerId?: string | null; recordedAt: string; minute: number }) => {
+    const goalkeeperId = opponentEventGoalkeeperId(match, event);
     ensure(goalkeeperId).shotsFaced += 1;
   };
 
@@ -209,7 +286,7 @@ export function getMatchGoalkeepingStats(match: GameDayMatch): Map<string | null
     const pairedShotCount = goal.recordedAt ? availableShotsByTime.get(goal.recordedAt) ?? 0 : 0;
     if (pairedShotCount > 0) availableShotsByTime.set(goal.recordedAt, pairedShotCount - 1);
     addShotFaced(goal);
-    ensure(getMatchGoalkeeperAtMoment(match, goal)).goalsConceded += 1;
+    ensure(opponentEventGoalkeeperId(match, goal)).goalsConceded += 1;
   }
   for (const shot of onTargetShots) {
     const remaining = shot.recordedAt ? availableShotsByTime.get(shot.recordedAt) ?? 0 : 0;
@@ -220,7 +297,9 @@ export function getMatchGoalkeepingStats(match: GameDayMatch): Map<string | null
   }
 
   for (const action of match.actions ?? []) {
-    if (action.type === 'good-save') ensure(action.playerId || null).saves += 1;
+    if (action.type === 'good-save') {
+      ensure(action.goalkeeperPlayerId !== undefined ? action.goalkeeperPlayerId : action.playerId || null).saves += 1;
+    }
   }
   return statsByGoalkeeper;
 }

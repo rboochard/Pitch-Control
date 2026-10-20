@@ -155,6 +155,7 @@ export interface OpponentMatchEvent {
   type: 'shot' | 'goal' | 'foul' | 'interception' | 'good-save' | 'good-tackle' | 'card';
   minute: number;
   recordedAt: string;
+  goalkeeperPlayerId?: string | null;
   onTarget: boolean | null;
   playerName: string | null;
   infractionType: FoulInfractionType | null;
@@ -187,6 +188,7 @@ export interface MatchAction {
   type: MatchActionType;
   playerId: string | null;
   playerName: string | null;
+  goalkeeperPlayerId?: string | null;
   fromPlayerId: string | null;
   fromPlayerName: string | null;
   toPlayerId: string | null;
@@ -247,6 +249,37 @@ export interface GameDayMatch {
   lineupChanges?: MatchLineupChange[];
   substitutions: MatchSubstitution[];
   opponentEvents: OpponentMatchEvent[];
+}
+
+export type GoalkeeperAttributionSource = 'action' | 'opponent';
+
+export function setMatchGoalkeeperAttribution(
+  match: GameDayMatch,
+  source: GoalkeeperAttributionSource,
+  eventId: string,
+  goalkeeperPlayerId: string | null,
+): GameDayMatch {
+  if (source === 'action') {
+    const action = match.actions.find((item) => item.id === eventId && item.type === 'good-save');
+    if (!action) return match;
+    return {
+      ...match,
+      actions: match.actions.map((item) => item.id === eventId && item.type === 'good-save'
+        ? { ...item, goalkeeperPlayerId }
+        : item),
+    };
+  }
+
+  const event = match.opponentEvents.find((item) =>
+    item.id === eventId && (item.type === 'goal' || (item.type === 'shot' && item.onTarget === true)));
+  if (!event) return match;
+  return {
+    ...match,
+    opponentEvents: match.opponentEvents.map((item) =>
+      item.id === eventId && (item.type === 'goal' || (item.type === 'shot' && item.onTarget === true))
+        ? { ...item, goalkeeperPlayerId }
+        : item),
+  };
 }
 
 const PLAYING_PERIOD_STATUSES: MatchStatus[] = [
@@ -529,6 +562,13 @@ function normalizeGoal(value: unknown): MatchGoal | null {
   };
 }
 
+function normalizeGoalkeeperOverride(value: { goalkeeperPlayerId?: unknown }): string | null | undefined {
+  if (!Object.prototype.hasOwnProperty.call(value, 'goalkeeperPlayerId')) return undefined;
+  return typeof value.goalkeeperPlayerId === 'string' && value.goalkeeperPlayerId
+    ? value.goalkeeperPlayerId
+    : null;
+}
+
 function normalizeAction(value: unknown): MatchAction | null {
   if (!value || typeof value !== 'object') return null;
   const action = value as Partial<MatchAction>;
@@ -550,6 +590,7 @@ function normalizeAction(value: unknown): MatchAction | null {
   const card = legacyCard
     ? rawType === 'yellow-card' ? 'yellow' : 'red'
     : action.card === 'yellow' || action.card === 'red' ? action.card : null;
+  const goalkeeperPlayerId = normalizeGoalkeeperOverride(action);
   const cardRecipientType = validCardRecipientTypes.has(String(action.cardRecipientType))
     ? action.cardRecipientType as CardRecipientType
     : card && playerName ? 'player' : null;
@@ -572,6 +613,7 @@ function normalizeAction(value: unknown): MatchAction | null {
     type,
     playerId: typeof action.playerId === 'string' ? action.playerId : null,
     playerName: playerName || null,
+    ...(goalkeeperPlayerId !== undefined ? { goalkeeperPlayerId } : {}),
     fromPlayerId: typeof action.fromPlayerId === 'string' ? action.fromPlayerId : null,
     fromPlayerName: fromPlayerName || null,
     toPlayerId: typeof action.toPlayerId === 'string' ? action.toPlayerId : null,
@@ -689,6 +731,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         type: event.type,
         minute: Math.max(0, Math.floor(event.minute)),
         recordedAt: cleanText(event.recordedAt, 40),
+        ...(normalizeGoalkeeperOverride(event) !== undefined
+          ? { goalkeeperPlayerId: normalizeGoalkeeperOverride(event) }
+          : {}),
         onTarget: event.type === 'shot' && typeof event.onTarget === 'boolean' ? event.onTarget : null,
         playerName: cleanText(event.playerName, 72) || null,
         infractionType: event.type === 'foul' &&

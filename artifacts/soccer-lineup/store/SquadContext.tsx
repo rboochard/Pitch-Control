@@ -218,7 +218,7 @@ interface SquadContextValue extends SquadData {
   selectMatch: (matchId: string) => void;
   updateMatch: (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments' | 'actions' | 'opponentEvents'>>,
   ) => void;
   setMatchElapsedSeconds: (matchId: string, elapsedSeconds: number) => void;
   setMatchStatus: (matchId: string, status: MatchStatus) => void;
@@ -1519,7 +1519,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments' | 'actions' | 'opponentEvents'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -1540,6 +1540,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
             absentPlayerIds: patch.absentPlayerIds ? [...patch.absentPlayerIds] : match.absentPlayerIds,
             starterAssignments: patch.starterAssignments ? { ...patch.starterAssignments } : match.starterAssignments,
+            actions: patch.actions ? patch.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })) : match.actions,
+            opponentEvents: patch.opponentEvents ? patch.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })) : match.opponentEvents,
             lineupPlans: patch.starterAssignments
               ? (match.lineupPlans ?? []).filter((plan) => plan.timing !== 'start' || !!plan.appliedAt)
               : match.lineupPlans,
