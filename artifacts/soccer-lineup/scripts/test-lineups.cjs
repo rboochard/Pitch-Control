@@ -1699,6 +1699,40 @@ assert.deepEqual(
   ],
   'goalie reports count on-target shots once and use the keeper from each event time',
 );
+const sameSecondGoalkeepingMatch = {
+  ...goalsAgainstMatch,
+  actions: [{
+    id: 'same-second-save',
+    type: 'good-save',
+    playerId: firstKeeper.id,
+    recordedAt: '2026-10-12T10:11:00.000Z',
+  }],
+  opponentEvents: [
+    { id: 'same-second-shot-one', type: 'shot', onTarget: true, minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'same-second-goal-one', type: 'goal', minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'same-second-shot-two', type: 'shot', onTarget: true, minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'same-second-goal-two', type: 'goal', minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'same-second-shot-three', type: 'shot', onTarget: true, minute: 10, recordedAt: '2026-10-12T10:10:00.000Z' },
+    { id: 'after-sub-shot', type: 'shot', onTarget: true, minute: 30, recordedAt: '2026-10-12T10:30:00.000Z' },
+    { id: 'after-sub-goal', type: 'goal', minute: 30, recordedAt: '2026-10-12T10:30:00.000Z' },
+  ],
+};
+const sameSecondKeeperEvents = getMatchGoalkeepingEvents(sameSecondGoalkeepingMatch)
+  .filter((event) => event.recordedAt === '2026-10-12T10:10:00.000Z');
+assert.deepEqual(
+  Array.from(sameSecondKeeperEvents, (event) => event.type).sort(),
+  ['goal', 'goal', 'shot'],
+  'two goals pair with only two of three on-target shots sharing their timestamp',
+);
+const sameSecondKeeperStats = getMatchGoalkeepingStats(sameSecondGoalkeepingMatch);
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...sameSecondKeeperStats])),
+  [
+    [firstKeeper.id, { shotsFaced: 3, saves: 1, goalsConceded: 2 }],
+    [secondKeeper.id, { shotsFaced: 1, saves: 0, goalsConceded: 1 }],
+  ],
+  'same-second attempts are counted once for the keeper active then, and later attempts follow the substitution',
+);
 const missingKeeperMatch = {
   ...goalsAgainstMatch,
   startingLineup: [],
@@ -1786,6 +1820,32 @@ assert.equal(
       goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.goalsConceded),
   0.5,
   'save percentage uses saves divided by saves plus goals conceded',
+);
+const sameSecondGoalkeeperSeasonStats = getPlayerSeasonStats(season, [{
+  id: 'same-second-goalkeeper-roster',
+  clubName: 'Club',
+  clubAbbreviation: 'CLB',
+  teamName: 'U10 Blue',
+  teamAbbreviation: '10B',
+  rosterName: '10B · Fall 2026',
+  players: [firstKeeper, secondKeeper],
+  matches: [sameSecondGoalkeepingMatch],
+}]);
+const sameSecondFirstKeeperStats = sameSecondGoalkeeperSeasonStats
+  .find((player) => player.identityId === firstKeeper.id).totals;
+const sameSecondSecondKeeperStats = sameSecondGoalkeeperSeasonStats
+  .find((player) => player.identityId === secondKeeper.id).totals;
+assert.equal(sameSecondFirstKeeperStats.shotsFaced, 3);
+assert.equal(sameSecondFirstKeeperStats.goalsConceded, 2);
+assert.equal(
+  sameSecondFirstKeeperStats.saves / (sameSecondFirstKeeperStats.saves + sameSecondFirstKeeperStats.goalsConceded),
+  1 / 3,
+  'same-second goals do not inflate the active keeper’s save percentage by dropping an additional shot',
+);
+assert.equal(
+  sameSecondSecondKeeperStats.saves / (sameSecondSecondKeeperStats.saves + sameSecondSecondKeeperStats.goalsConceded),
+  0,
+  'a later goal is reflected in the incoming keeper’s save percentage',
 );
 const minuteStatsPlayers = [
   { ...createPlayer('starter-a'), nickname: 'Starter A' },
