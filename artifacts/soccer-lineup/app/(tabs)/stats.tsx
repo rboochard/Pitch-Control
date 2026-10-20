@@ -11,7 +11,7 @@ import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, seasonRosterLabel, type GoalkeeperMatchStats, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatValues } from '@/data/playerStats';
+import { formatPlayerStatMetricValue, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, type GameDayMatch } from '@/data/gameday';
 import { getMatchLineupHistory } from '@/data/matchLineups';
@@ -22,7 +22,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
-type StatMetric = keyof PlayerStatValues | ExtraMetric | 'shootingAccuracy' | 'savePercentage';
+type StatMetric = PlayerStatMetric;
 type ReportScope = 'club' | 'team' | 'player' | 'match';
 type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match';
 type ExtraStats = Record<ExtraMetric, number>;
@@ -41,34 +41,6 @@ type StatsMenu = 'scope' | 'view' | 'filters';
 type StatsFilter = 'season' | 'club' | 'position' | 'player' | 'stat' | 'match';
 
 const EXTRA_METRICS: ExtraMetric[] = ['fouls', 'interceptions', 'yellowCards', 'redCards'];
-const METRICS: { key: StatMetric; label: string }[] = [
-  { key: 'goals', label: 'Goals' },
-  { key: 'goalsConceded', label: 'Goals conceded' },
-  { key: 'assists', label: 'Assists' },
-  { key: 'shots', label: 'Shots' },
-  { key: 'shotsOnTarget', label: 'Shots on target' },
-  { key: 'shootingAccuracy', label: 'Shooting accuracy' },
-  { key: 'shotsFaced', label: 'Shots faced' },
-  { key: 'savePercentage', label: 'Save percentage' },
-  { key: 'goodPassesMade', label: 'Good passes made' },
-  { key: 'goodPassesReceived', label: 'Good passes received' },
-  { key: 'tackles', label: 'Tackles' },
-  { key: 'saves', label: 'Saves' },
-  { key: 'fouls', label: 'Fouls' },
-  { key: 'interceptions', label: 'Interceptions' },
-  { key: 'yellowCards', label: 'Yellow cards' },
-  { key: 'redCards', label: 'Red cards' },
-  { key: 'minutesPlayed', label: 'Minutes' },
-];
-
-const STAT_GROUPS: { label: string; keys: StatMetric[] }[] = [
-  { label: 'Scoring', keys: ['goals', 'assists', 'shots', 'shotsOnTarget', 'shootingAccuracy'] },
-  { label: 'Passing', keys: ['goodPassesMade', 'goodPassesReceived'] },
-  { label: 'Defense', keys: ['tackles', 'interceptions', 'fouls', 'yellowCards', 'redCards'] },
-  { label: 'Goalkeeping', keys: ['shotsFaced', 'saves', 'goalsConceded', 'savePercentage'] },
-  { label: 'Playing time', keys: ['minutesPlayed'] },
-];
-
 const SCOPES: { id: ReportScope; label: string }[] = [
   { id: 'club', label: 'Club' },
   { id: 'team', label: 'Team' },
@@ -159,13 +131,6 @@ function getUnassignedGoalkeepingStats(
     }
   }
   return total;
-}
-
-function formatMetricValue(value: number, metric: StatMetric, attempts = 0): string {
-  if (metric === 'shootingAccuracy' || metric === 'savePercentage') {
-    return attempts > 0 ? `${value.toFixed(1)}%` : '—';
-  }
-  return String(Math.round(value));
 }
 
 function metricAttempts(stats: ReportStats, metric: StatMetric): number {
@@ -464,7 +429,7 @@ export default function PlayerStatsScreen() {
       const stats = matchPlayerStats.get(player.id);
       return !!stats && (
         (matchPlayerMinutes.get(player.id) ?? 0) > 0 ||
-        METRICS.some((metric) => getReportMetricValue(stats, metric.key) > 0)
+        PLAYER_STAT_METRICS.some((metric) => getReportMetricValue(stats, metric.key) > 0)
       );
     }),
     [players, matchPlayerStats, matchPlayerMinutes],
@@ -574,7 +539,7 @@ export default function PlayerStatsScreen() {
     filterOptions.push({
       id: 'stat',
       label: 'Stat',
-      value: METRICS.find((item) => item.key === selectedMetric)?.label ?? 'Goals',
+      value: PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label ?? 'Goals',
       icon: 'bar-chart-2',
     });
   }
@@ -643,7 +608,7 @@ export default function PlayerStatsScreen() {
       ? selectedPlayer ? [selectedPlayer] : []
       : scopedPlayerStats;
     for (const player of summaryPlayers) {
-      for (const metric of METRICS) {
+      for (const metric of PLAYER_STAT_METRICS) {
         if (!isCalculatedMetric(metric.key)) {
           totals[metric.key] += getSeasonMetricValue(
             player,
@@ -664,7 +629,7 @@ export default function PlayerStatsScreen() {
   const matchTotalStats = useMemo(() => {
     const totals = emptyReportValues();
     matchPlayerStats.forEach((stats) => {
-      for (const metric of METRICS) {
+      for (const metric of PLAYER_STAT_METRICS) {
         if (!isCalculatedMetric(metric.key)) totals[metric.key] += stats[metric.key];
       }
     });
@@ -747,7 +712,7 @@ export default function PlayerStatsScreen() {
     for (const { roster, match, playerIds } of getPlayerSeasonMatchRecords(season, seasonRosters, selectedPlayer.identityId)) {
       const matchStats = getMatchReportStats(match, roster.players);
       const stats = sumMatchReportStats(matchStats, playerIds);
-      if (!METRICS.some((metric) => getReportMetricValue(stats, metric.key) > 0)) continue;
+      if (!PLAYER_STAT_METRICS.some((metric) => getReportMetricValue(stats, metric.key) > 0)) continue;
       rows.push({
         id: `${roster.id}:${match.id}`,
         label: `vs. ${match.opponentName.trim() || `Match ${match.gameNumber}`}`,
@@ -867,7 +832,7 @@ export default function PlayerStatsScreen() {
   const metricPicker = (
     <View style={styles.filterGroup} testID="stats-metric-picker">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {METRICS.map((metric) => {
+        {PLAYER_STAT_METRICS.map((metric) => {
           const selected = selectedMetric === metric.key;
           const palette = submenuChoicePalette(colors, selected);
           return (
@@ -934,7 +899,7 @@ export default function PlayerStatsScreen() {
   ) => (
     <View style={[compactCardStyle(styles.metricListCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-      {STAT_GROUPS.map((group) => {
+      {PLAYER_STAT_GROUPS.map((group) => {
         const expanded = expandedStatGroups[group.label] === true;
         return (
           <View
@@ -959,13 +924,13 @@ export default function PlayerStatsScreen() {
                   </Text>
                 ) : null}
                 {group.keys.map((key) => {
-                  const metric = METRICS.find((item) => item.key === key);
+                  const metric = PLAYER_STAT_METRICS.find((item) => item.key === key);
                   if (!metric) return null;
                   return (
                     <View key={metric.key} style={[styles.statListRow, { borderTopColor: colors.border }]}>
                       <Text style={[styles.statListLabel, { color: colors.foreground }]}>{titleCaseHeader(metric.label)}</Text>
                       <Text style={[styles.statListValue, { color: colors.primary }]}>
-                        {formatMetricValue(getReportMetricValue(values, metric.key), metric.key, metricAttempts(values, metric.key))}
+                        {formatPlayerStatMetricValue(getReportMetricValue(values, metric.key), metric.key, metricAttempts(values, metric.key))}
                       </Text>
                     </View>
                   );
@@ -982,7 +947,7 @@ export default function PlayerStatsScreen() {
     <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <View style={styles.leaderboardHeader}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
+        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
       </View>
       {rows.length ? rows.map((row, index) => (
         <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
@@ -992,7 +957,7 @@ export default function PlayerStatsScreen() {
             <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]} numberOfLines={1}>{row.detail}</Text>
           </View>
           <Text style={[styles.rankValue, { color: colors.primary }]}>
-            {formatMetricValue(
+            {formatPlayerStatMetricValue(
               selectedMetric === 'shootingAccuracy'
                 ? row.shots ? ((row.shotsOnTarget ?? 0) / row.shots) * 100 : 0
                 : row.value,
@@ -1376,7 +1341,7 @@ export default function PlayerStatsScreen() {
                     {subview === 'player' ? (
                       <>
                         {renderStatRows(
-                          `Players · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                          `Players · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
                           topPlayers.filter((item) => isCalculatedMetric(selectedMetric) ? item.attempts > 0 : item.value > 0).slice(0, 12).map((player) => ({
                             id: player.id,
                             label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
@@ -1384,7 +1349,7 @@ export default function PlayerStatsScreen() {
                             value: player.value,
                             attempts: player.attempts,
                           })),
-                          `No ${METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this season and position yet.`,
+                          `No ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this season and position yet.`,
                           `${scope}-players`,
                         )}
                         {renderUnassignedGoalkeeping(
@@ -1394,9 +1359,9 @@ export default function PlayerStatsScreen() {
                       </>
                     ) : null}
                     {scope === 'club' && subview === 'team' ? renderStatRows(
-                      `Teams · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                      `Teams · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
                       clubTeamRows,
-                      `No team totals for ${METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} yet.`,
+                      `No team totals for ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} yet.`,
                       'club-teams',
                     ) : null}
                     {scope === 'club' && subview === 'team' ? renderUnassignedGoalkeeping(
@@ -1404,7 +1369,7 @@ export default function PlayerStatsScreen() {
                       'club-teams-unassigned-goalkeeper',
                     ) : null}
                     {scope === 'club' && subview === 'match' ? renderStatRows(
-                      `Matches · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                      `Matches · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
                       clubMatchRows,
                       'No matches recorded in this club and season.',
                       'club-matches',
@@ -1456,7 +1421,7 @@ export default function PlayerStatsScreen() {
                     {subview === 'player' ? (
                       <>
                         {renderStatRows(
-                          `Players · ${METRICS.find((item) => item.key === selectedMetric)?.label}`,
+                          `Players · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
                           matchLeaderboard.filter((item) => isCalculatedMetric(selectedMetric) ? item.attempts > 0 : item.value > 0).slice(0, 12).map((player) => ({
                             id: player.id,
                             label: `${player.number ? `#${player.number} ` : ''}${player.name}`,
@@ -1551,7 +1516,7 @@ export default function PlayerStatsScreen() {
                     {subview === 'club' || subview === 'team' ? renderStatRows(
                       `${selectedPlayer.playerName} · ${subview === 'club' ? 'By club' : 'By team'}`,
                       playerGroupRows,
-                      `No ${METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this player in the selected ${subview}.`,
+                      `No ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label.toLowerCase()} recorded for this player in the selected ${subview}.`,
                       `player-${subview}-totals`,
                     ) : null}
                     {subview === 'match' ? renderStatRows(

@@ -97,7 +97,34 @@ const {
   getSeasonMatchRecords,
   getSeasonPlayerIdentityOptions,
   getPlayerStatsSeasonId,
+  PLAYER_STAT_GROUPS,
+  PLAYER_STAT_METRICS,
+  formatPlayerStatMetricValue,
 } = loadTypeScript('data/playerStats.ts');
+const statMetricKeys = PLAYER_STAT_METRICS.map(({ key }) => key);
+const groupedStatMetricKeys = PLAYER_STAT_GROUPS.flatMap(({ keys }) => keys);
+assert.equal(new Set(statMetricKeys).size, statMetricKeys.length, 'the Totals metric catalog has no duplicate entries');
+assert.equal(new Set(groupedStatMetricKeys).size, groupedStatMetricKeys.length,
+  'each Totals metric belongs to exactly one expandable group');
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...groupedStatMetricKeys].sort())),
+  JSON.parse(JSON.stringify([...statMetricKeys].sort())),
+  'every report metric appears in one of the five Totals groups',
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(PLAYER_STAT_GROUPS.map(({ label }) => label))),
+  ['Scoring', 'Passing', 'Defense', 'Goalkeeping', 'Playing time'],
+  'Totals keep the expected groups in a stable order',
+);
+assert.equal(formatPlayerStatMetricValue(0, 'goals'), '0', 'zero count stats stay explicit');
+assert.equal(formatPlayerStatMetricValue(0, 'shootingAccuracy'), '—',
+  'shooting accuracy stays blank when there were no attempts');
+assert.equal(formatPlayerStatMetricValue(0, 'savePercentage'), '—',
+  'save percentage stays blank when there were no attempts');
+assert.equal(formatPlayerStatMetricValue(0, 'shootingAccuracy', 2), '0.0%',
+  'a real zero-percent result is distinct from no attempts');
+assert.equal(formatPlayerStatMetricValue(66.666, 'savePercentage', 3), '66.7%',
+  'calculated percentages use one decimal place');
 const {
   createGamesTransferFile,
   parseGamesTransferFile,
@@ -1529,6 +1556,34 @@ assert.equal(
 const alexStats = seasonStats.find((player) => player.identityId === 'identity-assistant');
 assert.equal(alexStats.totals.assists, 1);
 assert.equal(alexStats.totals.goodPassesMade, 1);
+const namelessAssisterStats = getPlayerSeasonStats(season, [{
+  ...statsRosterA,
+  players: [seasonPlayer, seasonAssistant],
+  matches: [{
+    id: 'nameless-assister-match',
+    date: '2026-10-15',
+    goals: [{
+      scorerPlayerId: seasonPlayer.id,
+      scorerName: 'Sam',
+      assisterPlayerId: seasonAssistant.id,
+      assisterName: null,
+    }],
+    actions: [],
+  }],
+}]);
+assert.equal(
+  namelessAssisterStats.find((player) => player.identityId === 'identity-assistant').totals.assists,
+  1,
+  'a valid assister player ID counts even when the optional display name is missing',
+);
+const emptySeasonPlayer = getPlayerSeasonStats(season, [{
+  ...statsRosterA,
+  players: [seasonPlayer],
+  matches: [],
+}]).find((player) => player.identityId === 'identity-sam');
+assert.ok(emptySeasonPlayer);
+assert.ok(Object.values(emptySeasonPlayer.totals).every((value) => value === 0),
+  'a player with no recorded stats has explicit zero totals');
 const shotAccuracyMatch = {
   id: 'shot-accuracy-match',
   date: '2026-10-15',

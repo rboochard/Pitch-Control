@@ -17,6 +17,50 @@ export interface PlayerStatValues {
   minutesPlayed: number;
 }
 
+export type PlayerStatMetric =
+  | keyof PlayerStatValues
+  | 'fouls'
+  | 'interceptions'
+  | 'yellowCards'
+  | 'redCards'
+  | 'shootingAccuracy'
+  | 'savePercentage';
+
+export const PLAYER_STAT_METRICS: { key: PlayerStatMetric; label: string }[] = [
+  { key: 'goals', label: 'Goals' },
+  { key: 'goalsConceded', label: 'Goals conceded' },
+  { key: 'assists', label: 'Assists' },
+  { key: 'shots', label: 'Shots' },
+  { key: 'shotsOnTarget', label: 'Shots on target' },
+  { key: 'shootingAccuracy', label: 'Shooting accuracy' },
+  { key: 'shotsFaced', label: 'Shots faced' },
+  { key: 'savePercentage', label: 'Save percentage' },
+  { key: 'goodPassesMade', label: 'Good passes made' },
+  { key: 'goodPassesReceived', label: 'Good passes received' },
+  { key: 'tackles', label: 'Tackles' },
+  { key: 'saves', label: 'Saves' },
+  { key: 'fouls', label: 'Fouls' },
+  { key: 'interceptions', label: 'Interceptions' },
+  { key: 'yellowCards', label: 'Yellow cards' },
+  { key: 'redCards', label: 'Red cards' },
+  { key: 'minutesPlayed', label: 'Minutes' },
+];
+
+export const PLAYER_STAT_GROUPS: { label: string; keys: PlayerStatMetric[] }[] = [
+  { label: 'Scoring', keys: ['goals', 'assists', 'shots', 'shotsOnTarget', 'shootingAccuracy'] },
+  { label: 'Passing', keys: ['goodPassesMade', 'goodPassesReceived'] },
+  { label: 'Defense', keys: ['tackles', 'interceptions', 'fouls', 'yellowCards', 'redCards'] },
+  { label: 'Goalkeeping', keys: ['shotsFaced', 'saves', 'goalsConceded', 'savePercentage'] },
+  { label: 'Playing time', keys: ['minutesPlayed'] },
+];
+
+export function formatPlayerStatMetricValue(value: number, metric: PlayerStatMetric, attempts = 0): string {
+  if (metric === 'shootingAccuracy' || metric === 'savePercentage') {
+    return attempts > 0 ? `${value.toFixed(1)}%` : '—';
+  }
+  return String(Math.round(value));
+}
+
 export interface PlayerStatsRoster {
   id: string;
   clubId?: string;
@@ -240,8 +284,8 @@ export function getPlayerSeasonStats(
         const scorerId = addEventPlayer(roster, goal.scorerPlayerId, goal.scorerName);
         const scorerStats = rosterStats.get(roster.id)?.get(scorerId);
         if (scorerStats) scorerStats.goals += 1;
-        if (goal.assisterName) {
-          const assisterId = addEventPlayer(roster, goal.assisterPlayerId, goal.assisterName);
+        if (goal.assisterPlayerId || goal.assisterName) {
+          const assisterId = addEventPlayer(roster, goal.assisterPlayerId, goal.assisterName ?? 'Unknown player');
           rosterStats.get(roster.id)!.get(assisterId)!.assists += 1;
         }
       }
