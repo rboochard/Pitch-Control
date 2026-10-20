@@ -41,6 +41,7 @@ export interface SeasonsTransferFile {
   teams: unknown[];
   seasons: unknown[];
   rosters: unknown[];
+  opponents: OpponentRecord[];
 }
 
 export interface BackupTransferFile {
@@ -69,12 +70,15 @@ export function createGamesTransferFile(
   }, null, 2);
 }
 
-export function createSeasonsTransferFile(data: Omit<SeasonsTransferFile, 'format' | 'version' | 'exportedAt'>): string {
+export function createSeasonsTransferFile(
+  data: Omit<SeasonsTransferFile, 'format' | 'version' | 'exportedAt' | 'opponents'> & { opponents?: OpponentRecord[] },
+): string {
   return JSON.stringify({
     format: TRANSFER_FORMATS.seasons,
     version: TRANSFER_VERSION,
     exportedAt: new Date().toISOString(),
     ...data,
+    opponents: normalizeOpponents(data.opponents),
   }, null, 2);
 }
 
@@ -297,6 +301,7 @@ export function parseSeasonsTransferFile(json: string): SeasonsTransferFile {
     teams: record.teams,
     seasons: record.seasons,
     rosters: record.rosters,
+    opponents: normalizeOpponents(record.opponents),
   };
 }
 

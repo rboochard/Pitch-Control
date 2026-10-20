@@ -110,3 +110,9 @@ Keep saved opponents in an app-wide directory independent of season rosters. Sto
 **Why:** The user wants reusable opponents outside our roster structure and team home addresses that can autofill future home matches.
 
 **How to apply:** Reuse opponent records when creating away matches; use the canonical team's home venue for home matches. Keep past match locations unchanged when directory or team venue details are edited, and include these records in backups and match transfers.
+
+Use a keyless Google Maps search link for venue lookup; Maps does not return a selected place to the app automatically.
+
+**Why:** Venue search should stay optional and avoid a paid API key; the user can paste the address or share link back into the form.
+
+**How to apply:** Make the Maps search open with the typed venue or team/opponent name. Be clear that autofill requires a Places API integration and is not part of the keyless flow.

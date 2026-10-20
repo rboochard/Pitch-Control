@@ -297,7 +297,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       setNotice({ kind: 'error', text: 'There are no saved season rosters to export yet.' });
       return;
     }
-    const contents = createSeasonsTransferFile({ clubs, teams, seasons, rosters: savedTeams });
+    const contents = createSeasonsTransferFile({ clubs, teams, seasons, rosters: savedTeams, opponents });
     return runExport(
       'seasons-export',
       `pitch-control-seasons-${new Date().toISOString().slice(0, 10)}.json`,

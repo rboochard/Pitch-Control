@@ -317,6 +317,7 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-opponents');
   await clickTestId('opponent-add');
+  await waitFor('optional Maps address search action', `!!document.querySelector('[data-testid="opponent-venue-find-map"]')`);
   await setInput('opponent-name-input', 'Northland United');
   await setInput('opponent-abbreviation-input', 'NUSC');
   await setInput('opponent-venue-input', 'Northland Sports Park');

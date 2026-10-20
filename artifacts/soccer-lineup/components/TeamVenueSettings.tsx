@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { googleMapsUrlForVenue, type TeamRecord } from '@/data/organizations';
+import { googleMapsSearchUrl, googleMapsUrlForVenue, type TeamRecord } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
@@ -24,6 +24,16 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
     if (!url) return;
     try {
       await Linking.openURL(url);
+    } catch {
+      setNotice('Could not open Maps on this device.');
+    }
+  };
+  const findAddressInMaps = async () => {
+    const url = googleMapsSearchUrl(address || `${team.name} home soccer field`);
+    if (!url) return;
+    try {
+      await Linking.openURL(url);
+      setNotice('Copy the chosen address or share link from Maps back into this form.');
     } catch {
       setNotice('Could not open Maps on this device.');
     }
@@ -59,6 +69,15 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
             style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
             testID="team-home-venue-address"
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={findAddressInMaps}
+            style={[styles.secondaryButton, styles.findButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            testID="team-home-venue-find-map"
+          >
+            <Feather name="search" size={15} color={colors.primary} />
+            <Text style={[styles.buttonText, { color: colors.foreground }]}>Find Address in Maps</Text>
+          </Pressable>
           <Text style={[styles.label, { color: colors.foreground }]}>Google Maps Link</Text>
           <TextInput
             value={mapsUrl}
@@ -94,7 +113,7 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
               <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Save Venue</Text>
             </Pressable>
           </View>
-          {notice ? <Text style={[styles.notice, { color: notice.includes('saved') ? colors.mutedForeground : colors.destructive }]}>{notice}</Text> : null}
+          {notice ? <Text style={[styles.notice, { color: notice.startsWith('Could not') ? colors.destructive : colors.mutedForeground }]}>{notice}</Text> : null}
         </View>
       ) : null}
     </View>
@@ -112,6 +131,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   actions: { flexDirection: 'row', gap: 8, marginTop: 3 },
   secondaryButton: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  findButton: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: 10, minHeight: 36, marginTop: 1 },
   saveButton: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   buttonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   notice: { fontSize: TEXT_SIZE.small },

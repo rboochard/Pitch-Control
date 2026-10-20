@@ -43,9 +43,13 @@ export function normalizeGoogleMapsUrl(value: unknown): string {
 export function googleMapsUrlForVenue(address: string, mapsUrl?: string): string | null {
   const directUrl = normalizeGoogleMapsUrl(mapsUrl);
   if (directUrl) return directUrl;
-  const query = address.trim();
-  return query
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+  return googleMapsSearchUrl(address);
+}
+
+export function googleMapsSearchUrl(query: string): string | null {
+  const search = query.trim();
+  return search
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(search)}`
     : null;
 }
 
@@ -70,6 +74,36 @@ export function normalizeOpponents(value: unknown): OpponentRecord[] {
       mapsUrl: normalizeGoogleMapsUrl(raw.mapsUrl),
     }];
   });
+}
+
+export function mergeOpponentDirectory(
+  existingValue: unknown,
+  incomingValue: unknown,
+): { opponents: OpponentRecord[]; idMap: Map<string, string>; added: number } {
+  const opponents = normalizeOpponents(existingValue);
+  const initialLength = opponents.length;
+  const idMap = new Map<string, string>();
+  const usedIds = new Set(opponents.map((opponent) => opponent.id));
+  for (const incoming of normalizeOpponents(incomingValue)) {
+    const sameName = (opponent: OpponentRecord) =>
+      opponent.name.toLocaleLowerCase() === incoming.name.toLocaleLowerCase();
+    const sameId = opponents.find((opponent) => opponent.id === incoming.id);
+    const existing = sameId && sameName(sameId)
+      ? sameId
+      : opponents.find(sameName);
+    if (existing) {
+      idMap.set(incoming.id, existing.id);
+      existing.venueAddress ||= incoming.venueAddress;
+      existing.mapsUrl ||= incoming.mapsUrl;
+      continue;
+    }
+    let id = incoming.id;
+    while (usedIds.has(id)) id = makeOrganizationId('opponent');
+    usedIds.add(id);
+    idMap.set(incoming.id, id);
+    opponents.push({ ...incoming, id });
+  }
+  return { opponents, idMap, added: opponents.length - initialLength };
 }
 
 export interface SeasonRecord {

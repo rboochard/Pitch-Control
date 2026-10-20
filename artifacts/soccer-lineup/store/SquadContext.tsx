@@ -79,6 +79,7 @@ import {
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
   isValidDateValue,
+  mergeOpponentDirectory,
   makeOrganizationId,
   normalizeGoogleMapsUrl,
   normalizeOpponents,
@@ -1070,30 +1071,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return { added: 0, skipped: incomingMatches.length, error: 'The file did not contain any valid matches.' };
     }
     const incomingOpponentRecords = normalizeOpponents(incomingOpponents);
-    const opponentIdMap = new Map<string, string>();
-    const newOpponents: OpponentRecord[] = [];
-    for (const opponent of incomingOpponentRecords) {
-      const existingById = data.opponents.find((item) => item.id === opponent.id);
-      if (existingById) {
-        if (existingById.name.toLocaleLowerCase() !== opponent.name.toLocaleLowerCase()) {
-          return { added: 0, skipped: 0, error: 'The match file contains an opponent ID that conflicts with a saved opponent.' };
-        }
-        opponentIdMap.set(opponent.id, existingById.id);
-        continue;
-      }
-      const existingByName = data.opponents.find((item) => item.name.toLocaleLowerCase() === opponent.name.toLocaleLowerCase())
-        ?? newOpponents.find((item) => item.name.toLocaleLowerCase() === opponent.name.toLocaleLowerCase());
-      if (existingByName) {
-        opponentIdMap.set(opponent.id, existingByName.id);
-      } else {
-        opponentIdMap.set(opponent.id, opponent.id);
-        newOpponents.push(opponent);
-      }
-    }
+    const mergedOpponentData = mergeOpponentDirectory(data.opponents, incomingOpponentRecords);
+    const opponentIdMap = mergedOpponentData.idMap;
     const existingIds = new Set(data.matches.map((match) => match.id));
     const additions = normalized.filter((match) => !existingIds.has(match.id));
     const skipped = incomingMatches.length - additions.length;
-    if (additions.length || newOpponents.length) {
+    if (additions.length || JSON.stringify(mergedOpponentData.opponents) !== JSON.stringify(data.opponents)) {
       updateSquad((previous) => {
         const latestIds = new Set(previous.matches.map((match) => match.id));
         const usedNumbers = new Set(previous.matches.map((match) => match.gameNumber));
@@ -1125,8 +1108,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         return {
           ...previous,
           matches: allMatches,
-          opponents: [...previous.opponents, ...newOpponents.filter((opponent) =>
-            !previous.opponents.some((existing) => existing.id === opponent.id))],
+          opponents: mergeOpponentDirectory(previous.opponents, incomingOpponentRecords).opponents,
           nextGameNumber: getNextGameNumber(allMatches, nextNumber),
           activeMatchId: previous.activeMatchId ?? newMatches[0]?.id ?? null,
         };
@@ -1165,6 +1147,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const importedClubs = Array.isArray(record.clubs) ? record.clubs : [];
     const importedTeams = Array.isArray(record.teams) ? record.teams : [];
     const importedSeasons = Array.isArray(record.seasons) ? record.seasons : [];
+    const incomingOpponents = normalizeOpponents(record.opponents);
+    const mergedOpponentData = mergeOpponentDirectory(data.opponents, incomingOpponents);
+    const opponentIdMap = mergedOpponentData.idMap;
+    const linkedRosters = normalizedRosters.map((roster) => ({
+      ...roster,
+      matches: roster.matches.map((match) => ({
+        ...match,
+        opponentId: match.opponentId
+          ? opponentIdMap.get(match.opponentId) ?? match.opponentId
+          : null,
+      })),
+    }));
     const idsOf = (items: unknown[]) => {
       const ids = new Set<string>();
       for (const item of items) {
@@ -1230,11 +1224,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         error: 'This archive has conflicting club, team, or season IDs. No data was changed.',
       };
     }
-    const additions = normalizedRosters.filter(
+    const additions = linkedRosters.filter(
       (roster) => !data.savedTeams.some((existing) => existing.id === roster.id),
     );
     const skipped = normalizedRosters.length - additions.length;
-    if (!additions.length) return { added: 0, skipped };
+    if (
+      !additions.length &&
+      JSON.stringify(mergedOpponentData.opponents) === JSON.stringify(data.opponents)
+    ) return { added: 0, skipped };
 
     beginEdit();
     setData((previous) => {
@@ -1276,6 +1273,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return saveActiveTeamSnapshot({
         ...previous,
         savedTeams: linkedRosters,
+        opponents: mergeOpponentDirectory(previous.opponents, incomingOpponents).opponents,
         clubs: organization.clubs,
         teams: organization.teams,
         seasons: organization.seasons,

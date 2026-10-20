@@ -4,7 +4,7 @@ import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
+import { googleMapsSearchUrl, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
@@ -33,18 +33,22 @@ export function OpponentManagerModal({
   const { opponents, saveOpponent } = useSquad();
   const [draft, setDraft] = useState<OpponentDraft | null>(null);
   const [error, setError] = useState('');
+  const [mapsNotice, setMapsNotice] = useState('');
 
   const close = () => {
     setDraft(null);
     setError('');
+    setMapsNotice('');
     onClose();
   };
   const addOpponent = () => {
     setError('');
+    setMapsNotice('');
     setDraft({ name: '', abbreviation: '', venueAddress: '', mapsUrl: '' });
   };
   const editOpponent = (opponent: OpponentRecord) => {
     setError('');
+    setMapsNotice('');
     setDraft({ ...opponent });
   };
   const save = () => {
@@ -66,6 +70,21 @@ export function OpponentManagerModal({
       await Linking.openURL(url);
     } catch {
       setError('Could not open that map link on this device.');
+    }
+  };
+  const findAddressInMaps = async () => {
+    if (!draft) return;
+    const url = googleMapsSearchUrl(draft.venueAddress || draft.name);
+    if (!url) {
+      setError('Enter an opponent or venue name to search Maps.');
+      return;
+    }
+    try {
+      await Linking.openURL(url);
+      setError('');
+      setMapsNotice('Copy the chosen address or Maps share link back into this form.');
+    } catch {
+      setError('Could not open Maps on this device.');
     }
   };
 
@@ -148,6 +167,16 @@ export function OpponentManagerModal({
                 style={[styles.input, { color: colors.foreground, backgroundColor: colors.background, borderColor: colors.border }]}
                 testID="opponent-venue-input"
               />
+              <Pressable
+                accessibilityRole="button"
+                onPress={findAddressInMaps}
+                style={[styles.findButton, { backgroundColor: colors.background, borderColor: colors.border }]}
+                testID="opponent-venue-find-map"
+              >
+                <Feather name="search" size={15} color={colors.primary} />
+                <Text style={[styles.findButtonText, { color: colors.foreground }]}>Find Address in Maps</Text>
+              </Pressable>
+              {mapsNotice ? <Text style={[styles.mapsNotice, { color: colors.mutedForeground }]}>{mapsNotice}</Text> : null}
 
               <Text style={[styles.label, { color: colors.foreground }]}>Google Maps Link</Text>
               <TextInput
@@ -283,6 +312,9 @@ const styles = StyleSheet.create({
   label: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, marginTop: 3 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   abbreviationInput: { maxWidth: 150, textAlign: 'center', letterSpacing: 1 },
+  findButton: { alignSelf: 'flex-start', minHeight: 36, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, marginTop: -2 },
+  findButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  mapsNotice: { fontSize: TEXT_SIZE.caption, marginTop: -4 },
   error: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 5 },
   actionButton: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

@@ -82,7 +82,8 @@ assert.equal(titleCaseHeader('Team’s formation—defense'), 'Team’s Formatio
 const { normalizeEventPlayerView } = loadTypeScript('data/eventPlayerView.ts');
 const {
   normalizeOrganizationData, normalizeOpponents, normalizeGoogleMapsUrl,
-  googleMapsUrlForVenue, isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
+  googleMapsUrlForVenue, googleMapsSearchUrl, mergeOpponentDirectory,
+  isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
 } = loadTypeScript('data/organizations.ts');
 const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
@@ -150,6 +151,11 @@ assert.equal(
   googleMapsUrlForVenue('Northland Home Field'),
   'https://www.google.com/maps/search/?api=1&query=Northland%20Home%20Field',
 );
+assert.equal(
+  googleMapsSearchUrl('Northland Home Field'),
+  'https://www.google.com/maps/search/?api=1&query=Northland%20Home%20Field',
+  'the optional Maps lookup opens a keyless search using the current venue text',
+);
 const normalizedOpponent = normalizeOpponents([{
   id: 'opponent-a',
   name: 'Northland United',
@@ -162,6 +168,20 @@ assert.equal(normalizedOpponent.name, 'Northland United');
 assert.equal(normalizedOpponent.abbreviation, 'NUSC');
 assert.equal(normalizedOpponent.venueAddress, 'Northland Field');
 assert.equal(normalizedOpponent.mapsUrl, mapLink);
+const mergedOpponentDirectory = mergeOpponentDirectory(
+  [{ id: 'saved-northland', name: 'Northland United', abbreviation: 'NUSC', venueAddress: '', mapsUrl: '' }],
+  [normalizedOpponent],
+);
+assert.equal(mergedOpponentDirectory.idMap.get(normalizedOpponent.id), 'saved-northland',
+  'imports relink a same-name opponent to the local directory entry');
+assert.equal(mergedOpponentDirectory.opponents[0].venueAddress, normalizedOpponent.venueAddress,
+  'imports fill missing venue details without replacing the local opponent identity');
+const conflictingOpponentDirectory = mergeOpponentDirectory(
+  [{ id: normalizedOpponent.id, name: 'Different Club', abbreviation: 'DIF', venueAddress: '', mapsUrl: '' }],
+  [normalizedOpponent],
+);
+assert.notEqual(conflictingOpponentDirectory.idMap.get(normalizedOpponent.id), normalizedOpponent.id,
+  'imports remap a conflicting opponent ID instead of linking the match to the wrong club');
 const venueOrganizations = normalizeOrganizationData({
   clubs: [{ id: 'club-venue', name: 'Northland', abbreviation: 'NUSC' }],
   teams: [{
@@ -1778,6 +1798,14 @@ const matchWithOpponent = {
   location: exportedOpponent.venueAddress,
   locationMapsUrl: exportedOpponent.mapsUrl,
 };
+const eventRichMatchWithOpponent = {
+  ...eventRichMatch,
+  opponentId: exportedOpponent.id,
+  location: exportedOpponent.venueAddress,
+  locationMapsUrl: exportedOpponent.mapsUrl,
+  teamSide: 'away',
+  kitChoice: 'numbered-4',
+};
 const gamesExport = parseGamesTransferFile(createGamesTransferFile(
   { id: 'roster-a', name: 'AYSO · U10 Blue · Fall 2026', season: 'Fall 2026', players: [] },
   [matchWithOpponent],
@@ -1857,16 +1885,32 @@ assert.equal(remappedMatch.lineupChanges[0].players[0].playerId, 'local-player-b
 assert.equal(mappedEventMatch.unmatchedPlayerIds.length, 0, 'all player references in match history are included in identity mapping');
 const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
   clubs: [{ id: 'club-a' }],
-  teams: [{ id: 'team-a' }],
+  teams: [{
+    id: 'team-a',
+    clubId: 'club-a',
+    name: 'Northland U14',
+    abbreviation: 'N14',
+    includeRatings: true,
+    homeVenueAddress: 'Northland Home Field',
+    homeVenueMapsUrl: mapLink,
+  }],
   seasons: [season],
-  rosters: [{ ...statsRosterA, matches: [eventRichMatch] }],
+  rosters: [{ ...statsRosterA, kit: expandedKit, matches: [eventRichMatchWithOpponent] }],
+  opponents: [exportedOpponent],
 }));
 assert.equal(seasonsExport.rosters.length, 1);
+assert.equal(seasonsExport.opponents[0].mapsUrl, mapLink, 'season archives include saved opponents and their Maps links');
+assert.equal(seasonsExport.teams[0].homeVenueAddress, 'Northland Home Field', 'season archives include the team home venue');
+assert.equal(normalizeKit(seasonsExport.rosters[0].kit).numberedFieldKits[0], '#556677',
+  'season archives retain expanded kit colors and kit limits');
 const archivedRosterMatch = normalizeGameDayMatches(
   JSON.parse(JSON.stringify(seasonsExport.rosters[0].matches)),
 )[0];
 assert.equal(archivedRosterMatch.actions[0].cardRecipientType, 'coach', 'season archive export/import preserves coach cards');
 assert.equal(archivedRosterMatch.substitutions[0].playerOnId, 'player-c', 'season archive export/import preserves substitutions');
+assert.equal(archivedRosterMatch.opponentId, exportedOpponent.id, 'season archives preserve match-to-opponent links');
+assert.equal(archivedRosterMatch.location, exportedOpponent.venueAddress, 'season archives preserve match venue snapshots');
+assert.equal(archivedRosterMatch.locationMapsUrl, mapLink, 'season archives preserve match Maps links');
 const backupExport = parseBackupTransferFile(createBackupTransferFile({
   savedTeams: [statsRosterA],
   nextGameNumber: 8,
@@ -1874,13 +1918,30 @@ const backupExport = parseBackupTransferFile(createBackupTransferFile({
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
 const completeBackup = parseBackupTransferFile(createBackupTransferFile({
-  savedTeams: [{ ...statsRosterA, kit: { ...expandedKit, customColors: ['#123abc'] }, matches: [{ ...eventRichMatch, teamSide: 'away', kitChoice: 'numbered-4' }] }],
-  matches: [{ ...eventRichMatch, teamSide: 'away', kitChoice: 'numbered-4' }],
+  savedTeams: [{ ...statsRosterA, kit: { ...expandedKit, customColors: ['#123abc'] }, matches: [eventRichMatchWithOpponent] }],
+  matches: [eventRichMatchWithOpponent],
+  opponents: [exportedOpponent],
+  teams: [{
+    id: 'team-a',
+    clubId: 'club-a',
+    name: 'Northland U14',
+    abbreviation: 'N14',
+    includeRatings: true,
+    homeVenueAddress: 'Northland Home Field',
+    homeVenueMapsUrl: mapLink,
+  }],
 }));
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).away, '#223344', 'backup export retains each team kit');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).fieldKitCount, 5, 'backup export retains the field-kit limit');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).numberedFieldKits[0], '#556677', 'backup export retains numbered kit colors');
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).customColors.includes('#123abc'), true, 'backup export retains team-linked custom kit colors');
+assert.equal(normalizeOpponents(completeBackup.data.opponents)[0].name, exportedOpponent.name,
+  'full backups retain the saved opponent directory');
+assert.equal(normalizeOrganizationData({
+  clubs: [{ id: 'club-a', name: 'Northland', abbreviation: 'NTH' }],
+  teams: completeBackup.data.teams,
+  seasons: [],
+}, []).teams[0].homeVenueMapsUrl, mapLink, 'full backups retain the canonical team venue link');
 const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.matches)))[0];
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
@@ -1899,6 +1960,8 @@ assert.equal(restoredBackupMatch.opponentEvents[5].recordedAt, '2026-10-10T13:21
 assert.equal(restoredBackupMatch.substitutions[0].playerOnId, 'player-c', 'full backup restore preserves substitutions');
 assert.equal(restoredBackupMatch.kitChoice, 'numbered-4', 'full backup restore preserves the selected numbered kit');
 assert.equal(restoredBackupMatch.teamSide, 'away', 'full backup restore preserves whether our team is Home or Away');
+assert.equal(restoredBackupMatch.locationMapsUrl, mapLink, 'full backups retain match venue links');
+assert.equal(restoredBackupMatch.location, exportedOpponent.venueAddress, 'full backups retain match venue snapshots');
 assert.equal(restoredSavedRosterMatch.lineupChanges[0].players[0].playerId, 'player-b', 'saved season rosters retain match lineup history in backups');
 const statsRosterRecordA = {
   ...statsRosterA,
