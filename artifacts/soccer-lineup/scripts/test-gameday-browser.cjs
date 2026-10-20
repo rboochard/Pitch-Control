@@ -587,9 +587,15 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
-  const keeperReviewText = await getPageText();
-  assert.match(keeperReviewText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion[\s\S]*HOME[\s\S]*AWAY/,
+  const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
+  assert.match(matchComparisonText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion/,
     'the Match Total report compares both teams in aligned stat rows');
+  assert.equal(
+    await evaluate(`document.querySelectorAll('[data-testid^="stats-match-side-"]').length`),
+    2,
+    'the comparison has a separate column for each team',
+  );
+  const keeperReviewText = await getPageText();
   assert.equal(
     await evaluate(`!!document.querySelector('[data-testid="match-total-stats"]')`),
     false,

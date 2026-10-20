@@ -1080,7 +1080,9 @@ export default function PlayerStatsScreen() {
       <View style={[styles.matchComparisonRow, styles.matchComparisonHeader, { borderBottomColor: colors.border }]}>
         <Text style={[styles.matchComparisonStat, { color: colors.mutedForeground }]}>Stat</Text>
         {matchComparisonColumns.map((column) => (
-          <Text key={column.side} numberOfLines={1} style={[styles.matchComparisonTeam, { color: colors.primary }]}>
+          <Text key={column.side} numberOfLines={1}
+            testID={`stats-match-side-${column.side}`}
+            style={[styles.matchComparisonTeam, { color: colors.primary }]}>
             {column.label}
           </Text>
         ))}
