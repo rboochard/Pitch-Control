@@ -78,7 +78,7 @@ const POSITION_FILTERS = [
   { id: 'GK', label: 'GK' },
   { id: 'DEF', label: 'DEF' },
   { id: 'MID', label: 'MID' },
-  { id: 'FWD', label: 'FOR' },
+  { id: 'FOR', label: 'FOR' },
 ] as const;
 const MATCH_COMPARISON_ROWS: { label: string; metric: StatMetric }[] = [
   { label: 'Goals', metric: 'goals' },

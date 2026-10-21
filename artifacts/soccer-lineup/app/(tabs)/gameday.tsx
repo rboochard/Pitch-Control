@@ -621,7 +621,7 @@ export default function GameDayScreen() {
   const summaryTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === opponentTackleType)?.label;
   const opponentEventSummary: EventSelectionSummaryRow[] = pendingSharedAction?.type === 'foul'
     ? [
-        { id: 'infraction', label: 'Foul / infraction', value: summaryInfractionLabel ?? 'Choose infraction', complete: !!opponentInfraction, onChange: () => opponentInfraction === 'other'
+        { id: 'infraction', label: 'Foul / violation', value: summaryInfractionLabel ?? 'Choose violation', complete: !!opponentInfraction, onChange: () => opponentInfraction === 'other'
           ? changeOpponentSelection('other-infraction', null)
           : changeOpponentSelection('foul-categories', FOUL_INFRACTION_OPTIONS.find(({ id }) => id === opponentInfraction)?.category ?? 'physical') },
         ...(opponentInfraction === 'other' ? [{ id: 'description', label: 'Description', value: opponentInfractionNotes.trim() || 'Describe what happened', complete: !!opponentInfractionNotes.trim(), onChange: () => changeOpponentSelection('other-description', null) }] : []),
@@ -2527,7 +2527,7 @@ export default function GameDayScreen() {
               ) : null}
               {pendingSharedAction?.type === 'foul' ? (
                 <>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or infraction</Text>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or violation</Text>
                   <View style={styles.foulCategoryList} onLayout={(event) => opponentActionY('foul-categories', event.nativeEvent.layout.y)}>
                     {FOUL_CATEGORY_OPTIONS.map((category) => {
                       const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);

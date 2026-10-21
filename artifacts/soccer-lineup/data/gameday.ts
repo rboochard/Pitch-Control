@@ -30,7 +30,7 @@ export const MATCH_ACTION_OPTIONS = [
   { id: 'good-pass', label: 'Good pass' },
   { id: 'shot', label: 'Shot' },
   { id: 'good-tackle', label: 'Good tackle' },
-  { id: 'foul', label: 'Foul / infraction' },
+  { id: 'foul', label: 'Foul / violation' },
   { id: 'interception', label: 'Interception' },
   { id: 'good-save', label: 'Save' },
   { id: 'card', label: 'Card' },
@@ -78,13 +78,15 @@ export const FOUL_INFRACTION_OPTIONS = [
   { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.', category: 'physical' },
   { id: 'push-charge', label: 'Push / charge', group: 'Foul', description: 'Shoving or running into a player with body weight.', category: 'physical' },
   { id: 'hold', label: 'Hold / shirt pull', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.', category: 'physical' },
-  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'A high kick near an opponent or a studs-up sliding challenge.', category: 'physical' },
+  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'No-contact play that risks injury, such as a high foot near an opponent; choose Studs-up challenge when there is contact.', category: 'physical' },
+  { id: 'studs-up-challenge', label: 'Studs-up challenge', group: 'Foul', description: 'A contact tackle with studs raised or excessive force; may also warrant a card.', category: 'physical' },
   { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.', category: 'physical' },
-  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'An attacker ahead of the ball and second-to-last defender becomes involved in play.', category: 'technical' },
-  { id: 'bad-throw-in', label: 'Bad throw-in', group: 'Infraction', description: 'A foot is lifted or the ball is not brought completely overhead.', category: 'technical' },
+  { id: 'offside', label: 'Offside', group: 'Infraction', description: 'At the moment a teammate plays or touches the ball, an attacker in the opponents’ half is in an offside position if nearer the goal line than both the ball and the second-last opponent; it is an offence only if they then become involved in active play.', category: 'technical' },
+  { id: 'bad-throw-in', label: 'Illegal throw-in', group: 'Infraction', description: 'A player does not use both hands to throw the ball from behind and over the head, or does not keep part of each foot on the touchline or on the ground outside it.', category: 'technical' },
   { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.', category: 'technical' },
-  { id: 'keeper-back-pass', label: 'Keeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked to them by a teammate.', category: 'keeper' },
-  { id: 'keeper-six-seconds', label: 'Keeper 6-second', group: 'Infraction', description: 'The goalkeeper holds the ball for longer than six seconds.', category: 'keeper' },
+  { id: 'keeper-back-pass', label: 'Goalkeeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked by a teammate or received directly from a teammate’s throw-in.', category: 'keeper' },
+  // Keep this persisted ID so existing match events and club rule overrides continue to load.
+  { id: 'keeper-six-seconds', label: 'Goalkeeper 8-second violation', group: 'Infraction', description: 'The goalkeeper controls the ball with their hands or arms for more than eight seconds before releasing it.', category: 'keeper' },
   { id: 'other', label: 'Other', group: 'Infraction', description: 'Another foul or infraction not listed.', category: null },
 ] as const;
 
@@ -100,9 +102,9 @@ export type CardType = 'yellow' | 'red';
 export const RESTART_OPTIONS = [
   { id: 'direct-free-kick', label: 'Direct free kick' },
   { id: 'indirect-free-kick', label: 'Indirect free kick' },
-  { id: 'penalty', label: 'Penalty' },
+  { id: 'penalty', label: 'Penalty kick' },
   { id: 'throw-in', label: 'Throw-in' },
-  { id: 'corner', label: 'Corner' },
+  { id: 'corner', label: 'Corner kick' },
   { id: 'goal-kick', label: 'Goal kick' },
 ] as const;
 export type RestartType = (typeof RESTART_OPTIONS)[number]['id'];

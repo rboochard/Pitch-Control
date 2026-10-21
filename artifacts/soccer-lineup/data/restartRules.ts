@@ -11,12 +11,13 @@ export const DEFAULT_RESTART_RULES: Record<FoulInfractionType, RestartType | nul
   'push-charge': 'direct-free-kick',
   hold: 'direct-free-kick',
   'dangerous-play': 'indirect-free-kick',
+  'studs-up-challenge': 'direct-free-kick',
   handball: 'direct-free-kick',
   offside: 'indirect-free-kick',
   'bad-throw-in': 'throw-in',
   'double-touch': 'indirect-free-kick',
   'keeper-back-pass': 'indirect-free-kick',
-  'keeper-six-seconds': 'indirect-free-kick',
+  'keeper-six-seconds': 'corner',
   other: null,
 };
 

@@ -105,6 +105,12 @@ Use “Add” consistently for player and match creation actions, and show the a
 
 **How to apply:** Keep those labels aligned when adding creation entry points, and use the shared team context control in these page headers.
 
+Use U.S. soccer coaching terminology in visible labels: Forward/FOR, foul/violation, illegal throw-in, corner kick, and penalty kick. Distinguish dangerous play without contact from contact studs-up challenges. Use the current eight-second goalkeeper rule as the general baseline, while allowing club- and age-specific restart overrides.
+
+**Why:** The user approved a terminology review against American soccer usage and wanted rule-sensitive descriptions and restarts to be clear.
+
+**How to apply:** Keep event descriptions accurate and concise, use consistent position-group labels, and preserve competition-specific rules through the restart settings.
+
 Game-day lineup and clock history should be saved on each match, independently of the team's current lineup. Record both elapsed match minutes and local event timestamps so halftime pauses do not distort player minutes.
 
 **Why:** Coaches need to review who played where and for how long after the match, even if the team's working lineup changes later.

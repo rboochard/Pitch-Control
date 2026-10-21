@@ -131,7 +131,7 @@ export const POSITION_GROUPS: { id: string; label: string; codes: PositionCode[]
   { id: 'goalkeeper', label: 'Goalkeeper', codes: ['GK'] },
   { id: 'defense', label: 'Defense', codes: ['CB', 'LB', 'RB', 'LWB', 'RWB'] },
   { id: 'midfield', label: 'Midfield', codes: ['CDM', 'CM', 'CAM', 'LM', 'RM'] },
-  { id: 'attack', label: 'Attack', codes: ['LW', 'RW', 'CF', 'ST'] },
+  { id: 'attack', label: 'Forward', codes: ['LW', 'RW', 'CF', 'ST'] },
 ];
 export function normalizePrimaryPosition(value: unknown): PositionCode | null {
   return POSITION_OPTIONS.some(({ code }) => code === value) ? value as PositionCode : null;
@@ -140,7 +140,7 @@ export function normalizePrimaryPosition(value: unknown): PositionCode | null {
 export function getPrimaryPositionGroup(value: unknown): string | null {
   const position = normalizePrimaryPosition(value);
   const group = position && POSITION_GROUPS.find(({ codes }) => codes.includes(position));
-  return group ? ({ goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FWD' } as Record<string, string>)[group.id] : null;
+  return group ? ({ goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FOR' } as Record<string, string>)[group.id] : null;
 }
 /** Keep legacy keeper designations; new edits use primary and alternative positions. */
 export function withPositionEligibility(player: Player): Player {

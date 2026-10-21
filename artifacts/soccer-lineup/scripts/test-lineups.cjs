@@ -40,6 +40,8 @@ const {
   createGameDayMatch,
   setMatchGoalkeeperAttribution,
   MATCH_ACTION_OPTIONS,
+  FOUL_INFRACTION_OPTIONS,
+  RESTART_OPTIONS,
   GOAL_TYPE_OPTIONS,
   ASSIST_TYPE_OPTIONS,
   SAVE_STANCE_OPTIONS,
@@ -61,8 +63,28 @@ const {
   startMatchClock,
   transitionMatchStatus,
 } = loadTypeScript('data/gameday.ts');
+const {
+  DEFAULT_RESTART_RULES,
+  getRestartRule,
+  normalizeClubRestartRules,
+} = loadTypeScript('data/restartRules.ts');
 const matchActionIds = MATCH_ACTION_OPTIONS.map(({ id }) => id);
 assert.equal(new Set(matchActionIds).size, matchActionIds.length, 'match action types stay unique');
+assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'foul').label, 'Foul / violation');
+assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'dangerous-play').description.includes('No-contact'), true);
+assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'studs-up-challenge').label, 'Studs-up challenge');
+assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'offside').description.includes('second-last opponent'), true);
+assert.equal(DEFAULT_RESTART_RULES['dangerous-play'], 'indirect-free-kick');
+assert.equal(DEFAULT_RESTART_RULES['studs-up-challenge'], 'direct-free-kick');
+assert.equal(DEFAULT_RESTART_RULES['keeper-six-seconds'], 'corner');
+assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'keeper-six-seconds').label, 'Goalkeeper 8-second violation');
+assert.equal(RESTART_OPTIONS.find(({ id }) => id === 'corner').label, 'Corner kick');
+assert.equal(RESTART_OPTIONS.find(({ id }) => id === 'penalty').label, 'Penalty kick');
+const existingKeeperRule = normalizeClubRestartRules({
+  'club-a': { '8U': { 'keeper-six-seconds': 'indirect-free-kick' } },
+});
+assert.equal(getRestartRule(existingKeeperRule, 'club-a', '8U', 'keeper-six-seconds'), 'indirect-free-kick',
+  'existing age-level restart overrides remain compatible');
 assert.equal(MATCH_ACTION_OPTIONS.filter(({ id }) => id === 'good-save').length, 1);
 assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-save').label, 'Save',
   'the Save button and event log use one display label');
@@ -2328,7 +2350,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
 {
   const { normalizePrimaryPosition, getPrimaryPositionGroup } = loadTypeScript('data/squad.ts');
   for (const group of POSITION_GROUPS) {
-    const expected = { goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FWD' }[group.id];
+    const expected = { goalkeeper: 'GK', defense: 'DEF', midfield: 'MID', attack: 'FOR' }[group.id];
     for (const code of group.codes) assert.equal(getPrimaryPositionGroup(code), expected);
   }
   for (const value of [undefined, null, '', 'INVALID', 'cm', 1, {}]) {

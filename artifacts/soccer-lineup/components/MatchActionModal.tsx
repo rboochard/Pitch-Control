@@ -602,7 +602,7 @@ export function MatchActionModal({
       ]
     : actionType === 'foul'
       ? [
-          { id: 'infraction', label: 'Foul / infraction', value: selectedInfractionLabel ?? 'Choose infraction', complete: !!infractionType, onChange: change('infraction', infractionType && infractionType !== 'other' ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? undefined : undefined), testID: 'event-change-infraction' },
+          { id: 'infraction', label: 'Foul / violation', value: selectedInfractionLabel ?? 'Choose violation', complete: !!infractionType, onChange: change('infraction', infractionType && infractionType !== 'other' ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? undefined : undefined), testID: 'event-change-infraction' },
           ...(infractionType === 'other' ? [{ id: 'description', label: 'Description', value: otherDescription.trim() || 'Describe what happened', complete: !!otherDescription.trim(), onChange: change('other-description'), testID: 'event-change-description' }] : []),
           { id: 'restart', label: 'Restart awarded', value: selectedRestartLabel ?? 'Choose restart', complete: !!restartType, onChange: change('restart-awarded', 'restart-awarded'), testID: 'event-change-restart' },
           { id: 'card', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: change('foul-card', 'foul-card'), testID: 'event-change-foul-card' },
@@ -722,7 +722,7 @@ export function MatchActionModal({
               <>
                 {actionType === 'foul' ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Foul or infraction')}</Text>
+                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Foul or violation')}</Text>
                     <View style={styles.foulCategoryList} onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
                       {FOUL_CATEGORY_OPTIONS.map((category) => {
                         const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);

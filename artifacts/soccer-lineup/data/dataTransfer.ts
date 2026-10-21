@@ -111,10 +111,10 @@ function parseEnvelope(json: string, format: string): Record<string, unknown> {
 export function parseGamesTransferFile(json: string): GamesTransferFile {
   const record = parseEnvelope(json, TRANSFER_FORMATS.games);
   if (!Array.isArray(record.matches)) {
-    throw new Error('The games file is missing its match list.');
+    throw new Error('The match file is missing its match list.');
   }
   if (!record.matches.length) {
-    throw new Error('This games file contains no matches.');
+    throw new Error('This match file contains no matches.');
   }
   const rawMatches = record.matches as unknown[];
   const missingDetails = rawMatches.some((match) => {
