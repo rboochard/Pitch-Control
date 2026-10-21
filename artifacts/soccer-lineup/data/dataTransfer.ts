@@ -358,7 +358,10 @@ const REMAINING_STAT_COLUMNS: (keyof PlayerStatValues)[] = [
   'saves',
 ];
 
-function csvPercentage(stats: PlayerStatValues, metric: 'shootingAccuracy' | 'goalConversion' | 'goalsPerShotOnTarget'): string {
+function csvPercentage(
+  stats: PlayerStatValues,
+  metric: 'shootingAccuracy' | 'goalConversion' | 'goalsPerShotOnTarget' | 'savePercentage',
+): string {
   return getPlayerStatMetricAttempts(stats, metric) > 0
     ? getPlayerStatMetricValue(stats, metric).toFixed(1)
     : '';
@@ -394,12 +397,12 @@ export function createPlayerStatsCsv(
     'Shooting accuracy (shots on target / shots)',
     'Goal conversion (goals / shots)',
     'Goals per shot on target (goals / shots on target)',
-    'Shots faced',
+    'Shots on target against',
     'Good passes made',
     'Good passes received',
     'Tackles',
     'Saves',
-    'Save percentage (saves / (saves + goals conceded))',
+    'Save percentage (saves / shots on target against)',
   ]];
 
   for (const season of seasons) {
@@ -443,9 +446,7 @@ export function createPlayerStatsCsv(
           csvPercentage(rosterStats.stats, 'goalConversion'),
           csvPercentage(rosterStats.stats, 'goalsPerShotOnTarget'),
           ...REMAINING_STAT_COLUMNS.map((key) => rosterStats.stats[key]),
-          rosterStats.stats.saves + rosterStats.stats.goalsConceded
-            ? ((rosterStats.stats.saves / (rosterStats.stats.saves + rosterStats.stats.goalsConceded)) * 100).toFixed(1)
-            : '',
+          csvPercentage(rosterStats.stats, 'savePercentage'),
         ]);
       }
       rows.push([
@@ -464,9 +465,7 @@ export function createPlayerStatsCsv(
           csvPercentage(player.totals, 'goalConversion'),
           csvPercentage(player.totals, 'goalsPerShotOnTarget'),
           ...REMAINING_STAT_COLUMNS.map((key) => player.totals[key]),
-        player.totals.saves + player.totals.goalsConceded
-          ? ((player.totals.saves / (player.totals.saves + player.totals.goalsConceded)) * 100).toFixed(1)
-          : '',
+        csvPercentage(player.totals, 'savePercentage'),
       ]);
     }
   }

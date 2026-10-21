@@ -132,6 +132,14 @@ assert.equal(formatPlayerStatMetricValue(0, 'shootingAccuracy', 2), '0.0%',
   'a real zero-percent result is distinct from no attempts');
 assert.equal(formatPlayerStatMetricValue(66.666, 'savePercentage', 3), '66.7%',
   'calculated percentages use one decimal place');
+assert.equal(getPlayerStatMetricValue({
+  goals: 0, goalsConceded: 1, assists: 0, shots: 0, shotsOnTarget: 0, shotsFaced: 4,
+  goodPassesMade: 0, goodPassesReceived: 0, tackles: 0, saves: 1, minutesPlayed: 0,
+}, 'savePercentage'), 25, 'save percentage uses saves divided by shots on target against');
+assert.equal(getPlayerStatMetricAttempts({
+  goals: 0, goalsConceded: 1, assists: 0, shots: 0, shotsOnTarget: 0, shotsFaced: 4,
+  goodPassesMade: 0, goodPassesReceived: 0, tackles: 0, saves: 1, minutesPlayed: 0,
+}, 'savePercentage'), 4, 'save percentage uses shots on target against as its attempt count');
 assert.equal(formatPlayerStatMetricValue(0, 'goalConversion'), '—',
   'goal conversion stays blank when no shots were recorded');
 assert.equal(formatPlayerStatMetricValue(50, 'goalsPerShotOnTarget', 2), '50.0%',
@@ -1889,11 +1897,12 @@ assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === second
 assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.shotsFaced, 2);
 assert.equal(goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves, 1);
 assert.equal(
-  goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves /
-    (goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.saves +
-      goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals.goalsConceded),
-  0.5,
-  'save percentage uses saves divided by saves plus goals conceded',
+  getPlayerStatMetricValue(
+    goalkeeperSeasonStats.find((player) => player.identityId === firstKeeper.id).totals,
+    'savePercentage',
+  ),
+  50,
+  'save percentage uses saves divided by shots on target against',
 );
 const sameSecondGoalkeeperSeasonStats = getPlayerSeasonStats(season, [{
   id: 'same-second-goalkeeper-roster',
@@ -1912,12 +1921,12 @@ const sameSecondSecondKeeperStats = sameSecondGoalkeeperSeasonStats
 assert.equal(sameSecondFirstKeeperStats.shotsFaced, 3);
 assert.equal(sameSecondFirstKeeperStats.goalsConceded, 2);
 assert.equal(
-  sameSecondFirstKeeperStats.saves / (sameSecondFirstKeeperStats.saves + sameSecondFirstKeeperStats.goalsConceded),
-  1 / 3,
+  Math.abs(getPlayerStatMetricValue(sameSecondFirstKeeperStats, 'savePercentage') - (100 / 3)) < 1e-10,
+  true,
   'same-second goals do not inflate the active keeper’s save percentage by dropping an additional shot',
 );
 assert.equal(
-  sameSecondSecondKeeperStats.saves / (sameSecondSecondKeeperStats.saves + sameSecondSecondKeeperStats.goalsConceded),
+  getPlayerStatMetricValue(sameSecondSecondKeeperStats, 'savePercentage'),
   0,
   'a later goal is reflected in the incoming keeper’s save percentage',
 );

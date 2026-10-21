@@ -37,7 +37,7 @@ export const PLAYER_STAT_METRICS: { key: PlayerStatMetric; label: string }[] = [
   { key: 'shootingAccuracy', label: 'Shooting accuracy' },
   { key: 'goalConversion', label: 'Goal conversion' },
   { key: 'goalsPerShotOnTarget', label: 'Goals per shot on target' },
-  { key: 'shotsFaced', label: 'Shots faced' },
+  { key: 'shotsFaced', label: 'Shots on target against' },
   { key: 'savePercentage', label: 'Save percentage' },
   { key: 'goodPassesMade', label: 'Good passes made' },
   { key: 'goodPassesReceived', label: 'Good passes received' },
@@ -84,7 +84,7 @@ export function getPlayerStatMetricValue(stats: PlayerStatValues, metric: Player
     return stats.shotsOnTarget ? (stats.goals / stats.shotsOnTarget) * 100 : 0;
   }
   if (metric === 'savePercentage') {
-    const attempts = stats.saves + stats.goalsConceded;
+    const attempts = stats.shotsFaced;
     return attempts ? (stats.saves / attempts) * 100 : 0;
   }
   return stats[metric as keyof PlayerStatValues] ?? 0;
@@ -93,7 +93,7 @@ export function getPlayerStatMetricValue(stats: PlayerStatValues, metric: Player
 export function getPlayerStatMetricAttempts(stats: PlayerStatValues, metric: PlayerStatMetric): number {
   if (metric === 'shootingAccuracy' || metric === 'goalConversion') return stats.shots;
   if (metric === 'goalsPerShotOnTarget') return stats.shotsOnTarget;
-  if (metric === 'savePercentage') return stats.saves + stats.goalsConceded;
+  if (metric === 'savePercentage') return stats.shotsFaced;
   return 0;
 }
 

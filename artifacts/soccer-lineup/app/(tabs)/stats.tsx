@@ -721,7 +721,7 @@ export default function PlayerStatsScreen() {
           if (selectedMetric === 'goalsConceded') value += unassignedGoalkeeping.goalsConceded;
           if (selectedMetric === 'savePercentage') {
             value += unassignedGoalkeeping.saves;
-            attempts += unassignedGoalkeeping.saves + unassignedGoalkeeping.goalsConceded;
+            attempts += unassignedGoalkeeping.shotsFaced;
           }
         }
         if (selectedMetric === 'savePercentage') value = attempts ? (value / attempts) * 100 : 0;
@@ -769,7 +769,7 @@ export default function PlayerStatsScreen() {
       const shots = values.reduce((sum, playerStats) => sum + playerStats.shots, 0);
       const shotsOnTarget = values.reduce((sum, playerStats) => sum + playerStats.shotsOnTarget, 0);
       const matchTotals = sumMatchReportStats(stats, [...stats.keys()]);
-      const saveAttempts = values.reduce((sum, playerStats) => sum + playerStats.saves + playerStats.goalsConceded, 0);
+      const saveAttempts = values.reduce((sum, playerStats) => sum + playerStats.shotsFaced, 0);
       const saves = values.reduce((sum, playerStats) => sum + playerStats.saves, 0);
       const unassignedGoalkeeping = getMatchGoalkeepingStats(match).get(null);
       const totalShotsFaced = values.reduce((sum, playerStats) => sum + playerStats.shotsFaced, 0) +
@@ -780,7 +780,7 @@ export default function PlayerStatsScreen() {
         ? getPlayerStatMetricValue(matchTotals, selectedMetric)
         : selectedMetric === 'savePercentage'
           ? ((saves + (unassignedGoalkeeping?.saves ?? 0)) /
-            (saveAttempts + (unassignedGoalkeeping?.saves ?? 0) + (unassignedGoalkeeping?.goalsConceded ?? 0) || 1)) * 100
+            (saveAttempts + (unassignedGoalkeeping?.shotsFaced ?? 0) || 1)) * 100
           : selectedMetric === 'shotsFaced'
             ? totalShotsFaced
             : selectedMetric === 'saves'
@@ -799,7 +799,7 @@ export default function PlayerStatsScreen() {
         shotsOnTarget,
         goals: matchTotals.goals,
         attempts: selectedMetric === 'savePercentage'
-          ? saveAttempts + (unassignedGoalkeeping?.saves ?? 0) + (unassignedGoalkeeping?.goalsConceded ?? 0)
+          ? saveAttempts + (unassignedGoalkeeping?.shotsFaced ?? 0)
           : getPlayerStatMetricAttempts(matchTotals, selectedMetric),
         sortKey: match.date,
       });
@@ -925,7 +925,7 @@ export default function PlayerStatsScreen() {
     >
       <Text style={[styles.statListLabel, { color: colors.foreground }]}>Unassigned goalkeeper</Text>
       <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-        {stats.shotsFaced} shots faced · {stats.saves} saves · {stats.goalsConceded} goals conceded
+        {stats.shotsFaced} shots on target against · {stats.saves} saves · {stats.goalsConceded} goals conceded
       </Text>
     </View>
   ) : null;
@@ -1030,7 +1030,7 @@ export default function PlayerStatsScreen() {
                 ) : null}
                 {group.label === 'Goalkeeping' ? (
                   <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                    Save percentage = saves ÷ (saves + goals conceded).
+                    Save percentage = saves ÷ shots on target against.
                   </Text>
                 ) : null}
                 {group.keys.map((key) => {
