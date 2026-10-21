@@ -98,6 +98,8 @@ assert.equal(getRestartRule(existingKeeperRule, 'club-a', '8U', 'dangerous-play-
 assert.equal(MATCH_ACTION_OPTIONS.filter(({ id }) => id === 'good-save').length, 1);
 assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-save').label, 'Save',
   'the Save button and event log use one display label');
+assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-pass').label, 'Key pass');
+assert.match(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-pass').description, /leads directly to a shot/i);
 assert.equal(
   GOAL_TYPE_OPTIONS.map(({ label }) => label).join('|'),
   [...GOAL_TYPE_OPTIONS].map(({ label }) => label).sort((a, b) => a.localeCompare(b)).join('|'),

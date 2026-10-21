@@ -378,10 +378,11 @@ function backupItemLabel(record: Record<string, unknown>, fallback: string): str
   const type = typeof record.type === 'string'
     ? record.type.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
     : '';
+  const eventTypeLabel = record.type === 'good-pass' ? 'Key pass' : type;
   if (scorer) return `Goal · ${scorer}`;
   if (playerOff || playerOn) return `Substitution · ${playerOff || 'Unknown'} → ${playerOn || 'Unknown'}`;
   if (passer || receiver) return `Pass · ${passer || 'Unknown'} → ${receiver || 'Unknown'}`;
-  if (type && player) return `${type} · ${player}`;
+  if (eventTypeLabel && player) return `${eventTypeLabel} · ${player}`;
   const nickname = typeof record.nickname === 'string' ? record.nickname.trim() : '';
   const firstName = typeof record.firstName === 'string' ? record.firstName.trim() : '';
   const lastName = typeof record.lastName === 'string' ? record.lastName.trim() : '';
@@ -661,8 +662,8 @@ export function createPlayerStatsCsv(
     'Goal conversion (goals / shots)',
     'Goals per shot on target (goals / shots on target)',
     'Shots on target against',
-    'Good passes made',
-    'Good passes received',
+    'Key passes made',
+    'Key passes received',
     'Tackles',
     'Saves',
     'Save percentage (saves / shots on target against)',

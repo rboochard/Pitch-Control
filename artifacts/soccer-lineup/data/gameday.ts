@@ -27,7 +27,7 @@ export const ASSIST_TYPE_OPTIONS = [
 export type AssistType = (typeof ASSIST_TYPE_OPTIONS)[number]['id'];
 
 export const MATCH_ACTION_OPTIONS = [
-  { id: 'good-pass', label: 'Good pass' },
+  { id: 'good-pass', label: 'Key pass', description: 'Record a pass that leads directly to a shot. Skip routine passes.' },
   { id: 'shot', label: 'Shot' },
   { id: 'good-tackle', label: 'Good tackle' },
   { id: 'foul', label: 'Foul / violation' },

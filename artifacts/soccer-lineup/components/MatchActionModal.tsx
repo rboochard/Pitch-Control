@@ -122,7 +122,9 @@ export function MatchActionModal({
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
   const scrollRef = useRef<ScrollView>(null);
   const sectionYs = useRef<Record<string, number>>({});
-  const actionLabel = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType)?.label ?? 'Event';
+  const actionOption = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType);
+  const actionLabel = actionOption?.label ?? 'Event';
+  const actionDescription = actionOption && 'description' in actionOption ? actionOption.description : null;
   const defaultChoiceMenuId = actionType === 'shot' ? 'shot-target'
     : actionType === 'card' ? 'card-color'
       : actionType === 'foul' ? 'physical'
@@ -685,6 +687,9 @@ export function MatchActionModal({
             </View>
           </View>
           <EventProgress title={actionLabel} steps={progressSteps} activeIndex={progressIndex} />
+          {actionDescription ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{actionDescription}</Text>
+          ) : null}
           <KeyboardAwareScrollViewCompat
             ref={scrollRef}
             keyboardShouldPersistTaps="handled"
