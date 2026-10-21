@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -19,10 +20,11 @@ interface EventChoiceMenuProps {
   options: readonly EventChoiceOption[];
   expanded: boolean;
   onToggle: (id: string) => void;
-  onSelect: (id: string) => void;
+  onSelect?: (id: string) => void;
   optional?: boolean;
   placeholder?: string;
   testIDPrefix?: string;
+  children?: ReactNode;
 }
 
 export function EventChoiceMenu({
@@ -36,6 +38,7 @@ export function EventChoiceMenu({
   optional = false,
   placeholder = 'Choose',
   testIDPrefix = `event-choice-${id}`,
+  children,
 }: EventChoiceMenuProps) {
   const colors = usePitchColors();
   const compactCardStyle = useCompactCardStyle();
@@ -60,31 +63,35 @@ export function EventChoiceMenu({
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
         </Pressable>
         {expanded ? (
-          <View style={styles.options}>
-            {options.map((option) => {
-              const selected = option.id === value;
-              const palette = submenuChoicePalette(colors, selected);
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityHint={option.hint}
-                  accessibilityState={{ selected }}
-                  aria-pressed={selected}
-                  accessibilityLabel={option.label}
-                  onPress={() => onSelect(option.id)}
-                  style={[
-                    styles.option,
-                    { flexBasis: options.length <= 2 ? '47%' : '31%' },
-                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                  ]}
-                  testID={`${testIDPrefix}-option-${option.id}`}
-                >
-                  <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          children ? (
+            <View style={styles.customContent}>{children}</View>
+          ) : (
+            <View style={styles.options}>
+              {options.map((option) => {
+                const selected = option.id === value;
+                const palette = submenuChoicePalette(colors, selected);
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    accessibilityHint={option.hint}
+                    accessibilityState={{ selected }}
+                    aria-pressed={selected}
+                    accessibilityLabel={option.label}
+                    onPress={() => onSelect?.(option.id)}
+                    style={[
+                      styles.option,
+                      { flexBasis: options.length <= 2 ? '47%' : '31%' },
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]}
+                    testID={`${testIDPrefix}-option-${option.id}`}
+                  >
+                    <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )
         ) : null}
       </View>
     </View>
@@ -107,6 +114,7 @@ const styles = StyleSheet.create({
   sectionTitle: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  customContent: { gap: 6 },
   option: {
     minHeight: 38,
     alignItems: 'center',

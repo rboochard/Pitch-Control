@@ -101,11 +101,10 @@ export function MatchActionModal({
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [shotOnTarget, setShotOnTarget] = useState<boolean | null>(null);
   const [infractionType, setInfractionType] = useState<FoulInfractionType | null>(null);
-  const [expandedFoulCategory, setExpandedFoulCategory] = useState<string | null>(null);
+  const [expandedChoiceId, setExpandedChoiceId] = useState<string | null>(null);
   const [card, setCard] = useState<CardType | null>(null);
   const [cardRecipientType, setCardRecipientType] = useState<CardRecipientType | null>(null);
   const [expandedCardRecipient, setExpandedCardRecipient] = useState<'coach' | null>(null);
-  const [expandedCardMenus, setExpandedCardMenus] = useState<Set<string>>(new Set());
   const [fouledPlayerName, setFouledPlayerName] = useState<string | null>(null);
   const [restartType, setRestartType] = useState<RestartType | null>(null);
   const [restartTakerName, setRestartTakerName] = useState<string | null>(null);
@@ -117,7 +116,6 @@ export function MatchActionModal({
   const [otherDescription, setOtherDescription] = useState('');
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [benchExpanded, setBenchExpanded] = useState(false);
-  const [expandedPassPicker, setExpandedPassPicker] = useState<'from' | 'to' | null>(null);
   const [issue, setIssue] = useState<string | null>(null);
   const [playerSort, setPlayerSort] = useState<PlayerSort>('name-asc');
   const scrollRef = useRef<ScrollView>(null);
@@ -125,30 +123,47 @@ export function MatchActionModal({
   const actionOption = MATCH_ACTION_OPTIONS.find((option) => option.id === actionType);
   const actionLabel = actionOption?.label ?? 'Event';
   const actionDescription = actionOption && 'description' in actionOption ? actionOption.description : null;
-  const defaultChoiceMenuId = actionType === 'shot' ? 'shot-target'
+  const defaultChoiceMenuId = actionType === 'shot' ? forceShotOnTarget ? 'player' : 'shot-target'
     : actionType === 'card' ? 'card-color'
       : actionType === 'foul' ? 'physical'
         : actionType === 'good-save' ? 'save-type'
-          : actionType === 'good-tackle' ? 'tackle-type' : null;
+          : actionType === 'good-tackle' ? 'tackle-type'
+            : actionType === 'good-pass' ? 'pass-from' : 'player';
   const toggleChoiceMenu = (id: string) => {
-    if (actionType === 'card' && (id === 'card-color' || id === 'card-recipient')) {
-      setExpandedCardMenus((current) => {
-        const next = new Set(current);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-      return;
+    const nextId = expandedChoiceId === id ? null : id;
+    setExpandedChoiceId(nextId);
+    if (id === 'card-recipient' || id === 'foul-card-recipient') {
+      setExpandedCardRecipient(nextId && cardRecipientType !== 'player' ? 'coach' : null);
     }
-    setExpandedFoulCategory((current) => current === id ? null : id);
   };
   const rememberSection = (id: string, y: number) => { sectionYs.current[id] = y; };
   const changeSelection = (id: string, menuId?: string) => {
-    if (menuId) setExpandedFoulCategory(menuId);
+    const nextId = menuId ?? id;
+    setExpandedChoiceId(nextId);
+    if ((nextId === 'card-recipient' || nextId === 'foul-card-recipient') && cardRecipientType !== 'player') {
+      setExpandedCardRecipient('coach');
+    }
     requestAnimationFrame(() => scrollRef.current?.scrollTo({
       y: Math.max(0, sectionYs.current[id] ?? 0),
       animated: true,
     }));
+  };
+  const nextEventChoiceId = (id: string, optionId: string): string | null => {
+    const afterCard = opponentPlayers.length ? 'fouled-player' : 'restart-awarded';
+    if (FOUL_CATEGORY_OPTIONS.some((category) => category.id === id)) return 'foul-card';
+    if (id === 'foul-card') return optionId === 'none' ? afterCard : 'foul-card-recipient';
+    if (id === 'foul-card-recipient') return optionId === 'coach' ? id : afterCard;
+    if (id === 'fouled-player') return 'restart-awarded';
+    if (id === 'restart-awarded') return opponentPlayers.length ? 'restart-taker' : 'restart-taker-number';
+    if (id === 'restart-taker') return 'player';
+    if (id === 'restart-taker-number') return 'player';
+    if (id === 'other-infraction') return 'other-description';
+    if (id === 'shot-target') return 'player';
+    if (id === 'save-type') return 'save-stance';
+    if (id === 'save-stance' || id === 'tackle-type') return 'player';
+    if (id === 'card-color') return 'card-recipient';
+    if (id === 'card-recipient') return optionId === 'coach' ? id : 'player';
+    return null;
   };
   const renderChoiceMenu = (
     id: string,
@@ -164,30 +179,12 @@ export function MatchActionModal({
       label={label}
       value={value}
       options={options}
-      expanded={expandedFoulCategory === id || expandedCardMenus.has(id)}
+      expanded={expandedChoiceId === id}
       onToggle={toggleChoiceMenu}
       onSelect={(optionId) => {
         onSelect(optionId);
-        const nextId = id === 'physical' || id === 'technical' || id === 'keeper'
-          ? 'restart-awarded'
-          : id === 'restart-awarded'
-            ? opponentPlayers.length ? 'fouled-player' : 'foul-card'
-            : id === 'fouled-player'
-              ? 'restart-taker'
-              : id === 'restart-taker'
-                ? 'foul-card'
-                : id === 'save-type'
-                  ? 'save-stance'
-                  : id === 'save-stance' || id === 'tackle-type'
-                    ? 'player'
-          : id === 'card-color'
-            ? 'card-recipient'
-            : id === 'foul-card'
-              ? optionId === 'none' ? 'player' : 'foul-card-recipient'
-              : id === 'card-recipient' || id === 'foul-card-recipient'
-                ? optionId === 'player' ? 'player' : null
-                : id;
-        setExpandedFoulCategory(nextId);
+        const nextId = nextEventChoiceId(id, optionId);
+        setExpandedChoiceId(nextId);
         setIssue(null);
       }}
       optional={optional}
@@ -197,7 +194,7 @@ export function MatchActionModal({
 
   useEffect(() => {
     if (visible) {
-      setExpandedFoulCategory(defaultChoiceMenuId);
+      setExpandedChoiceId(defaultChoiceMenuId);
       setFromPlayerId(null);
       setToPlayerId(null);
       setPlayerId(initialPlayerId);
@@ -206,7 +203,6 @@ export function MatchActionModal({
       setCard(null);
       setCardRecipientType(actionType === 'card' ? 'player' : null);
       setExpandedCardRecipient(null);
-      setExpandedCardMenus(actionType === 'card' ? new Set(['card-color', 'card-recipient']) : new Set());
       setFouledPlayerName(null);
       setRestartType(null);
       setRestartTakerName(null);
@@ -218,7 +214,7 @@ export function MatchActionModal({
       setOtherDescription('');
       setNotesExpanded(false);
       setBenchExpanded(false);
-      setExpandedPassPicker(actionType === 'good-pass' ? 'from' : null);
+      setExpandedCardRecipient(null);
       setIssue(null);
     }
   }, [visible, actionType, initialPlayerId, forceShotOnTarget]);
@@ -531,34 +527,43 @@ export function MatchActionModal({
       ) : null}
     </View>
   );
-  const progressSteps = actionType === 'good-pass'
-    ? ['From', 'To']
+  const foulCategoryId = infractionType
+    ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? 'physical'
+    : 'physical';
+  const progressItems: { id: string; label: string }[] = actionType === 'good-pass'
+    ? [{ id: 'pass-from', label: 'From' }, { id: 'pass-to', label: 'To' }]
     : actionType === 'foul'
-      ? ['Infraction', 'Restart', 'Player']
+      ? [
+          { id: foulCategoryId, label: 'Infraction' },
+          { id: 'foul-card', label: 'Card' },
+          ...(opponentPlayers.length ? [{ id: 'fouled-player', label: 'Fouled player' }] : []),
+          { id: 'restart-awarded', label: 'Restart' },
+          ...(opponentPlayers.length
+            ? [{ id: 'restart-taker', label: 'Taker' }]
+            : [{ id: 'restart-taker-number', label: 'Taker #' }]),
+          { id: 'player', label: 'Player' },
+        ]
       : actionType === 'shot'
-        ? ['Outcome', 'Player']
-        : actionType === 'card'
-          ? ['Card', 'Recipient', ...(cardRecipientType === 'player' ? ['Player'] : [])]
-          : actionType === 'good-save'
-            ? ['Save details', 'Keeper']
-            : actionType === 'good-tackle'
-              ? ['Tackle type', 'Player']
-          : ['Player'];
-  const progressIndex = actionType === 'good-pass'
-    ? fromPlayerId ? 1 : 0
-    : actionType === 'foul'
-      ? !infractionType ? 0
-        : expandedFoulCategory === 'restart-awarded' ? 1
-          : opponentPlayers.length > 0 && (!fouledPlayerName || !restartTakerName) ? 1 : 2
-      : actionType === 'shot'
-        ? shotOnTarget === null ? 0 : 1
-        : actionType === 'card'
-          ? card === null ? 0 : !cardRecipientType ? 1 : cardRecipientType === 'player' ? 2 : 1
-          : actionType === 'good-save'
-            ? playerId ? 1 : 0
-            : actionType === 'good-tackle'
-              ? tackleType ? 1 : 0
-          : 0;
+        ? [{ id: 'shot-target', label: forceShotOnTarget ? 'On goal' : 'Outcome' }, { id: 'player', label: 'Shooter' }]
+        : actionType === 'good-save'
+          ? [{ id: 'save-type', label: 'Technique' }, { id: 'save-stance', label: 'Movement' }, { id: 'player', label: 'Keeper' }]
+          : actionType === 'good-tackle'
+            ? [{ id: 'tackle-type', label: 'Tackle type' }, { id: 'player', label: 'Player' }]
+            : actionType === 'card'
+              ? [
+                  { id: 'card-color', label: 'Card' },
+                  { id: 'card-recipient', label: 'Recipient' },
+                  ...(cardRecipientType === 'player' ? [{ id: 'player', label: 'Player' }] : []),
+                ]
+              : [{ id: 'player', label: actionType === 'interception' ? 'Interceptor' : 'Player' }];
+  const progressSteps = progressItems.map(({ label }) => label);
+  const activeProgressId = actionType === 'foul'
+    ? expandedChoiceId === 'other-infraction' || expandedChoiceId === 'other-description'
+      ? foulCategoryId
+      : expandedChoiceId === 'foul-card-recipient' ? 'foul-card' : expandedChoiceId
+    : actionType === 'card' && expandedChoiceId === 'card-recipient' ? 'card-color' : expandedChoiceId;
+  const activeProgressIndex = progressItems.findIndex(({ id }) => id === activeProgressId);
+  const progressIndex = activeProgressIndex >= 0 ? activeProgressIndex : Math.max(0, progressItems.length - 1);
   const playerDisplayName = (id: string | null) =>
     id ? players.find((player) => player.id === id)?.nickname.trim() ||
       players.find((player) => player.id === id)?.firstName.trim() ||
@@ -571,9 +576,8 @@ export function MatchActionModal({
   const selectedTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === tackleType)?.label;
   const change = (anchor: string, menu?: string) => () => changeSelection(anchor, menu);
   const showCoachRecipientChoices =
-    (actionType === 'card' && (expandedCardRecipient === 'coach' || cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach')) ||
-    (actionType === 'foul' && !!card &&
-      (expandedCardRecipient === 'coach' || cardRecipientType === 'coach' || cardRecipientType === 'assistant-coach'));
+    (actionType === 'card' || (actionType === 'foul' && !!card)) &&
+    expandedCardRecipient === 'coach';
   const chooseCardRecipientOption = (value: string) => {
     if (value === 'player') {
       setCardRecipientType('player');
@@ -585,17 +589,19 @@ export function MatchActionModal({
   };
   const chooseStaffRecipient = (recipientType: 'coach' | 'assistant-coach') => {
     setCardRecipientType(recipientType);
-    setExpandedCardRecipient('coach');
+    setExpandedCardRecipient(null);
     if (actionType === 'card') setPlayerId(null);
-    setExpandedFoulCategory(null);
+    setExpandedChoiceId(actionType === 'foul'
+      ? opponentPlayers.length ? 'fouled-player' : 'restart-awarded'
+      : null);
     setIssue(null);
   };
   const coachRecipientChoices = showCoachRecipientChoices ? (
     <CoachRecipientChoices selected={cardRecipientType} onSelect={chooseStaffRecipient} />
   ) : null;
   const openPassPicker = (side: 'from' | 'to') => {
-    setExpandedPassPicker(side);
-    changeSelection(side === 'from' ? 'pass-from' : 'pass-to');
+    const id = side === 'from' ? 'pass-from' : 'pass-to';
+    changeSelection(id, id);
   };
   const summaryRows: EventSelectionSummaryRow[] = actionType === 'good-pass'
     ? [
@@ -604,19 +610,19 @@ export function MatchActionModal({
       ]
     : actionType === 'foul'
       ? [
-          { id: 'infraction', label: 'Foul / violation', value: selectedInfractionLabel ?? 'Choose violation', complete: !!infractionType, onChange: change('infraction', infractionType && infractionType !== 'other' ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? undefined : undefined), testID: 'event-change-infraction' },
+          { id: 'infraction', label: 'Foul / violation', value: selectedInfractionLabel ?? 'Choose violation', complete: !!infractionType, onChange: change('infraction', infractionType === 'other' ? 'other-infraction' : FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? 'physical'), testID: 'event-change-infraction' },
           ...(infractionType === 'other' ? [{ id: 'description', label: 'Description', value: otherDescription.trim() || 'Describe what happened', complete: !!otherDescription.trim(), onChange: change('other-description'), testID: 'event-change-description' }] : []),
-          { id: 'restart', label: 'Restart awarded', value: selectedRestartLabel ?? 'Choose restart', complete: !!restartType, onChange: change('restart-awarded', 'restart-awarded'), testID: 'event-change-restart' },
           { id: 'card', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: change('foul-card', 'foul-card'), testID: 'event-change-foul-card' },
           ...(card ? [
             { id: 'foul-card-recipient', label: 'Card recipient', value: selectedCardRecipientLabel ?? 'Choose recipient', complete: !!cardRecipientType, onChange: change('foul-card-recipient', 'foul-card-recipient'), testID: 'event-change-foul-card-recipient' },
           ] : []),
-          ...(opponentPlayers.length ? [
-            { id: 'fouled', label: 'Opponent fouled', value: fouledPlayerName ?? 'Choose player', complete: !!fouledPlayerName, onChange: change('fouled-player', 'fouled-player'), testID: 'event-change-fouled' },
-            { id: 'restart-taker', label: 'Restart taker', value: restartTakerName ?? 'Choose player', complete: !!restartTakerName, onChange: change('restart-taker', 'restart-taker'), testID: 'event-change-restart-taker' },
-          ] : [
-            { id: 'restart-taker-number', label: 'Restart taker #', value: restartTakerNumber.trim() || 'Not entered', complete: !!restartTakerNumber.trim(), optional: true, onChange: change('restart-taker-number'), testID: 'event-change-restart-number' },
-          ]),
+          ...(opponentPlayers.length
+            ? [{ id: 'fouled', label: 'Opponent fouled', value: fouledPlayerName ?? 'Choose player', complete: !!fouledPlayerName, onChange: change('fouled-player', 'fouled-player'), testID: 'event-change-fouled' }]
+            : []),
+          { id: 'restart', label: 'Restart awarded', value: selectedRestartLabel ?? 'Choose restart', complete: !!restartType, onChange: change('restart-awarded', 'restart-awarded'), testID: 'event-change-restart' },
+          ...(opponentPlayers.length
+            ? [{ id: 'restart-taker', label: 'Restart taker', value: restartTakerName ?? 'Choose player', complete: !!restartTakerName, onChange: change('restart-taker', 'restart-taker'), testID: 'event-change-restart-taker' }]
+            : [{ id: 'restart-taker-number', label: 'Restart taker #', value: restartTakerNumber.trim() || 'Not entered', complete: !!restartTakerNumber.trim(), optional: true, onChange: change('restart-taker-number'), testID: 'event-change-restart-number' }]),
           { id: 'player', label: 'Player who committed it', value: playerDisplayName(playerId) || 'Choose player', complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
         ]
       : [
@@ -649,6 +655,80 @@ export function MatchActionModal({
             { id: 'player', label: actionType === 'good-save' ? 'Goalkeeper' : actionType === 'shot' ? 'Shooter' : actionType === 'interception' ? 'Interceptor' : 'Tackler', value: playerDisplayName(playerId) || (actionType === 'good-save' ? 'Choose goalkeeper' : 'Choose player'), complete: !!playerId, onChange: change('player'), testID: 'event-change-player' },
           ] : []),
         ];
+  const renderPlayerMenu = (
+    id: string,
+    label: string,
+    selectedId: string | null,
+    onSelect: (id: string) => void,
+    placeholder: string,
+    excludeId: string | null = null,
+    nextId: string | null = null,
+  ) => {
+    const selectedLabel = playerDisplayName(selectedId);
+    return (
+      <View onLayout={(event) => rememberSection(id, event.nativeEvent.layout.y)}>
+        <EventChoiceMenu
+          id={id}
+          label={label}
+          value={selectedId}
+          options={selectedId ? [{ id: selectedId, label: selectedLabel || 'Selected' }] : []}
+          expanded={expandedChoiceId === id}
+          onToggle={toggleChoiceMenu}
+          onSelect={() => {}}
+          placeholder={placeholder}
+        >
+          {players.length ? choices(selectedId, (selected) => {
+            onSelect(selected);
+            setExpandedChoiceId(nextId);
+            setIssue(null);
+          }, excludeId) : (
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
+          )}
+        </EventChoiceMenu>
+      </View>
+    );
+  };
+  const renderTextMenu = (
+    id: string,
+    label: string,
+    value: string,
+    placeholder: string,
+    onChangeText: (value: string) => void,
+    nextId: string | null,
+    keyboardType?: 'default' | 'number-pad',
+    testID?: string,
+  ) => {
+    const hasValue = !!value.trim();
+    const options = hasValue ? [{ id: 'entered', label: value.trim() }] : [];
+    return (
+      <View onLayout={(event) => rememberSection(id, event.nativeEvent.layout.y)}>
+        <EventChoiceMenu
+          id={id}
+          label={label}
+          value={hasValue ? 'entered' : null}
+          options={options}
+          expanded={expandedChoiceId === id}
+          onToggle={toggleChoiceMenu}
+          onSelect={() => {}}
+          placeholder={placeholder}
+        >
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            onSubmitEditing={() => setExpandedChoiceId(nextId)}
+            keyboardType={keyboardType}
+            returnKeyType="done"
+            placeholder={placeholder}
+            placeholderTextColor={colors.mutedForeground}
+            maxLength={keyboardType === 'number-pad' ? 3 : 240}
+            multiline={keyboardType !== 'number-pad'}
+            style={[styles.notesInput, { minHeight: keyboardType === 'number-pad' ? 42 : 56, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+            testID={testID}
+          />
+        </EventChoiceMenu>
+      </View>
+    );
+  };
   const formComplete = actionType === 'good-pass'
     ? !!fromPlayerId && !!toPlayerId
     : actionType === 'foul'
@@ -698,91 +778,60 @@ export function MatchActionModal({
             <EventSelectionSummary rows={summaryRows} />
             {actionType === 'good-pass' ? (
               <>
-                <View onLayout={(event) => rememberSection('pass-from', event.nativeEvent.layout.y)}>
-                  {expandedPassPicker === 'from' ? (
-                    <>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('From player')}</Text>
-                      {players.length ? choices(fromPlayerId, (id) => {
-                        setFromPlayerId(id);
-                        setExpandedPassPicker('to');
-                      }, toPlayerId) : (
-                        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                      )}
-                    </>
-                  ) : null}
-                </View>
-                <View onLayout={(event) => rememberSection('pass-to', event.nativeEvent.layout.y)}>
-                  {expandedPassPicker === 'to' ? (
-                    <>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>{titleCaseHeader('To player')}</Text>
-                      {players.length ? choices(toPlayerId, (id) => {
-                        setToPlayerId(id);
-                        setExpandedPassPicker(null);
-                      }, fromPlayerId) : null}
-                    </>
-                  ) : null}
-                </View>
+                {renderPlayerMenu('pass-from', 'From', fromPlayerId, setFromPlayerId, 'Choose passer', toPlayerId, 'pass-to')}
+                {renderPlayerMenu('pass-to', 'To', toPlayerId, setToPlayerId, 'Choose receiver', fromPlayerId)}
               </>
             ) : (
               <>
                 {actionType === 'foul' ? (
                   <>
-                    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Foul or violation')}</Text>
-                    <View style={styles.foulCategoryList} onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
-                      {FOUL_CATEGORY_OPTIONS.map((category) => {
-                        const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
-                        const selectedInfraction = options.find((option) => option.id === infractionType);
-                        return renderChoiceMenu(
-                          category.id,
-                          category.label,
-                          selectedInfraction?.id ?? null,
-                          options.map((option) => ({ id: option.id, label: option.label, hint: option.description })),
-                          (optionId) => {
-                            if (infractionType !== optionId) setCard(null);
-                            setInfractionType(optionId as FoulInfractionType);
-                            setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, optionId as FoulInfractionType));
+                    <View onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
+                      <View style={styles.foulCategoryList}>
+                        {FOUL_CATEGORY_OPTIONS.map((category) => {
+                          const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
+                          const selectedInfraction = options.find((option) => option.id === infractionType);
+                          return renderChoiceMenu(
+                            category.id,
+                            category.label,
+                            selectedInfraction?.id ?? null,
+                            options.map((option) => ({ id: option.id, label: option.label, hint: option.description })),
+                            (optionId) => {
+                              if (infractionType !== optionId) setCard(null);
+                              setInfractionType(optionId as FoulInfractionType);
+                              setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, optionId as FoulInfractionType));
+                            },
+                            false,
+                            selectedInfraction?.label ?? `${options.length} choices`,
+                          );
+                        })}
+                        {renderChoiceMenu(
+                          'other-infraction',
+                          'Other',
+                          infractionType === 'other' ? 'other' : null,
+                          [{ id: 'other', label: 'Describe a different foul or infraction' }],
+                          () => {
+                            if (infractionType !== 'other') setCard(null);
+                            setInfractionType('other');
+                            setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, 'other'));
+                            setIssue(null);
                           },
                           false,
-                          selectedInfraction?.label ?? `${options.length} choices`,
-                        );
-                      })}
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: infractionType === 'other' }}
-                        onPress={() => {
-                          setExpandedFoulCategory(null);
-                          setInfractionType('other');
-                          setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, 'other'));
-                          setIssue(null);
-                        }}
-                        style={[styles.foulCategoryHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
-                        testID="event-choice-other-option"
-                      >
-                        <View style={styles.foulCategoryCopy}>
-                          <Text style={[styles.foulCategoryTitle, { color: colors.foreground }]}>Other</Text>
-                          <Text style={[styles.foulCategoryDescription, { color: colors.mutedForeground }]}>Describe an unlisted foul or infraction</Text>
-                        </View>
-                        {infractionType === 'other'
-                          ? <Feather name="check" size={16} color={colors.primary} />
-                          : <Feather name="edit-3" size={17} color={colors.mutedForeground} />}
-                      </Pressable>
+                          infractionType === 'other' ? 'Edit description' : 'Choose',
+                        )}
+                      </View>
                     </View>
-                    {infractionType === 'other' ? (
-                      <>
-                        <View onLayout={(event) => rememberSection('other-description', event.nativeEvent.layout.y)}>
-                          <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 12 }]}>{titleCaseHeader('Description (required)')}</Text>
-                          <TextInput
-                            value={otherDescription}
-                            onChangeText={setOtherDescription}
-                            placeholder="What happened?"
-                            placeholderTextColor={colors.mutedForeground}
-                            maxLength={240}
-                            style={[styles.notesInput, { minHeight: 56, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                            testID="event-other-description"
-                          />
-                        </View>
-                      </>
-                    ) : null}
+                    {infractionType === 'other'
+                      ? renderTextMenu(
+                          'other-description',
+                          'Description (required)',
+                          otherDescription,
+                          'What happened?',
+                          setOtherDescription,
+                          'foul-card',
+                          'default',
+                          'event-other-description',
+                        )
+                      : null}
                   </>
                 ) : null}
                 {actionType === 'foul' && infractionType ? (
@@ -830,7 +879,7 @@ export function MatchActionModal({
                           setFouledPlayerName,
                         )}
                       </View>
-                    ) : <Text style={[styles.hint, { color: colors.mutedForeground }]}>Opponent roster not entered.</Text>}
+                    ) : null}
                     <View onLayout={(event) => rememberSection('restart-awarded', event.nativeEvent.layout.y)}>
                       {renderChoiceMenu(
                         'restart-awarded',
@@ -851,17 +900,18 @@ export function MatchActionModal({
                         )}
                       </View>
                     ) : (
-                      <View onLayout={(event) => rememberSection('restart-taker-number', event.nativeEvent.layout.y)}>
-                        <TextInput
-                          value={restartTakerNumber}
-                          onChangeText={setRestartTakerNumber}
-                          keyboardType="number-pad"
-                          placeholder="Player number (optional)"
-                          placeholderTextColor={colors.mutedForeground}
-                          style={[styles.notesInput, { minHeight: 44, color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                        />
-                      </View>
+                      renderTextMenu(
+                        'restart-taker-number',
+                        'Restart taker number · optional',
+                        restartTakerNumber,
+                        'Player number',
+                        setRestartTakerNumber,
+                        'player',
+                        'number-pad',
+                        'event-restart-taker-number',
+                      )
                     )}
+                    {renderPlayerMenu('player', 'Who committed it?', playerId, setPlayerId, 'Choose player')}
                   </>
                 ) : null}
                 {actionType === 'shot' && !forceShotOnTarget ? (
@@ -893,7 +943,7 @@ export function MatchActionModal({
                         'Optional',
                       )}
                     </View>
-                    <View onLayout={(event) => rememberSection('save-tags', event.nativeEvent.layout.y)}>
+                    <View onLayout={(event) => rememberSection('save-stance', event.nativeEvent.layout.y)}>
                       {renderChoiceMenu(
                         'save-stance',
                         'Stance / movement',
@@ -949,30 +999,17 @@ export function MatchActionModal({
                     {coachRecipientChoices}
                   </View>
                 ) : null}
-                {actionType === 'foul' && infractionType ? (
-                  <>
-                    <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>{titleCaseHeader('Who committed it?')}</Text>
-                      {players.length ? choices(playerId, setPlayerId) : (
-                        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                      )}
-                    </View>
-                  </>
-                ) : null}
                 {actionType !== 'foul' && (actionType !== 'card' || cardRecipientType === 'player') ? (
-                  <>
-                    <View onLayout={(event) => rememberSection('player', event.nativeEvent.layout.y)}>
-                      <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-                        {titleCaseHeader(actionType === 'good-save' ? 'Who made the save?' :
-                          actionType === 'shot' ? 'Who took the shot?' :
-                          actionType === 'card' ? 'Who received the card?' :
-                          actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?')}
-                      </Text>
-                      {players.length ? choices(playerId, setPlayerId) : (
-                        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Add players to this team’s roster first.</Text>
-                      )}
-                    </View>
-                  </>
+                  renderPlayerMenu(
+                    'player',
+                    actionType === 'good-save' ? 'Who made the save?' :
+                      actionType === 'shot' ? 'Who took the shot?' :
+                      actionType === 'card' ? 'Who received the card?' :
+                      actionType === 'interception' ? 'Who made the interception?' : 'Who made the tackle?',
+                    playerId,
+                    setPlayerId,
+                    actionType === 'good-save' ? 'Choose goalkeeper' : 'Choose player',
+                  )
                 ) : null}
               </>
             )}

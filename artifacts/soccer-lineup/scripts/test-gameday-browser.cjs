@@ -386,15 +386,17 @@ async function runBrowserTest(origin) {
     await clickTestId(`gameday-action-team-${side}`);
     if (side === 'us') {
       if (infraction === 'other') {
-        await clickTestId('event-choice-other-option');
+        await clickTestId('event-choice-other-infraction-toggle');
+        await clickTestId('event-choice-other-infraction-option-other');
         if (description) await setInput('event-other-description', description);
+        await clickTestId('event-choice-foul-card-toggle');
       } else {
         await clickChoiceOption('event-choice-', category, infraction);
       }
-      await clickChoiceOption('event-choice-', 'restart-awarded', 'direct-free-kick');
-      await clickChoiceOption('event-choice-', 'fouled-player', 'Opponent Striker');
-      await clickChoiceOption('event-choice-', 'restart-taker', 'Opponent Keeper');
       await clickChoiceOption('event-choice-', 'foul-card', 'none');
+      await clickChoiceOption('event-choice-', 'fouled-player', 'Opponent Striker');
+      await clickChoiceOption('event-choice-', 'restart-awarded', 'direct-free-kick');
+      await clickChoiceOption('event-choice-', 'restart-taker', 'Opponent Keeper');
       await clickTestId('event-player-starter');
       await clickTestId('match-action-add');
     } else {
