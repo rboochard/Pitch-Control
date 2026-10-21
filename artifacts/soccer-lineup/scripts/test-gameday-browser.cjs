@@ -586,6 +586,23 @@ async function runBrowserTest(origin) {
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-menu-scope"]').innerText`),
+    /Report[\s\S]*Match/,
+    'the first Stats control names the report and shows its current scope',
+  );
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').innerText`),
+    /Breakdown[\s\S]*Total/,
+    'the second Stats control names the breakdown and shows its current selection',
+  );
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
+    'the selected match is shown directly below the Stats controls');
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')?.closest('[data-testid="stats-filter-options"]')`),
+    false,
+    'match selection is not hidden inside Filters',
+  );
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
   assert.match(matchComparisonText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion/,

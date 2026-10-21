@@ -327,7 +327,6 @@ export default function PlayerStatsScreen() {
     ?? validSeasons.find((item) => item.id === activeRoster?.seasonId)
     ?? validSeasons[0]
     ?? null;
-  const statsRoster = savedTeams.find((roster) => roster.id === statsRosterId) ?? null;
   const seasonRosters = useMemo(
     () => season
       ? savedTeams.filter((roster) => roster.seasonId === season.id).map((roster) => {
@@ -531,36 +530,60 @@ export default function PlayerStatsScreen() {
         : getPlayerStatMetricValue(player.totals, selectedMetric),
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
-  const activeSubviewLabel = `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Total'}`;
-  const reportScopeDetail = scope === 'club'
-    ? `${selectedClub?.name ?? 'Select a club'} · ${season?.name ?? 'Choose a season'}`
-    : scope === 'team'
-      ? `${activeTeam?.name ?? 'Select a team above'} · ${season?.name ?? 'Choose a season'}`
-      : scope === 'player'
-        ? season
-          ? `${selectedPlayer?.playerName ?? (visiblePlayers.length ? 'Select a player' : 'No players in this season')}${
-              statsRoster ? ` · ${teams.find((team) => team.id === statsRoster.teamId)?.name ?? statsRoster.name}` : ''
-            } · ${season.name} · ${activeSubviewLabel.toLowerCase()}`
-          : 'Choose a season'
-        : `${activeTeam?.name ?? activeRoster?.name ?? 'Select a team above'} · ${
-          selectedMatch
-            ? `${selectedMatch.opponentName.trim() || `Match ${selectedMatch.gameNumber}`} · ${
-              selectedMatch.date ? formatIsoDate(selectedMatch.date, dateFormat) : 'No date'
-            }`
-            : 'Choose a match'
-        }`;
+  const activeSubviewLabel = subview === 'total'
+    ? 'Total'
+    : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
+  const contextOptions: {
+    id: StatsFilter;
+    label: string;
+    value: string;
+    icon: React.ComponentProps<typeof Feather>['name'];
+    interactive: boolean;
+  }[] = [];
+  if (scope !== 'match' && validSeasons.length > 1) {
+    contextOptions.push({
+      id: 'season',
+      label: 'Season',
+      value: season?.name ?? 'Choose',
+      icon: 'calendar',
+      interactive: true,
+    });
+  }
+  if (scope === 'club' && seasonClubs.length > 1) {
+    contextOptions.push({
+      id: 'club',
+      label: 'Club',
+      value: selectedClub?.abbreviation || selectedClub?.name || 'Choose',
+      icon: 'briefcase',
+      interactive: true,
+    });
+  }
+  if (scope === 'player' && identityOptions.length > 1) {
+    contextOptions.push({
+      id: 'player',
+      label: 'Player',
+      value: selectedPlayer?.playerName ?? 'Choose',
+      icon: 'user',
+      interactive: true,
+    });
+  }
+  if (scope === 'match' && selectedMatch) {
+    contextOptions.push({
+      id: 'match',
+      label: 'Selected Match',
+      value: `${selectedMatch.opponentName.trim() || `Match ${selectedMatch.gameNumber}`} · ${
+        selectedMatch.date ? formatIsoDate(selectedMatch.date, dateFormat) : 'No date'
+      }`,
+      icon: 'calendar',
+      interactive: matches.length > 1,
+    });
+  }
   const filterOptions: {
     id: StatsFilter;
     label: string;
     value: string;
     icon: React.ComponentProps<typeof Feather>['name'];
   }[] = [];
-  if (scope !== 'match' && validSeasons.length > 1) {
-    filterOptions.push({ id: 'season', label: 'Season', value: season?.name ?? 'Choose', icon: 'calendar' });
-  }
-  if (scope === 'club' && seasonClubs.length > 1) {
-    filterOptions.push({ id: 'club', label: 'Club', value: selectedClub?.abbreviation || selectedClub?.name || 'Choose', icon: 'briefcase' });
-  }
   const usesPositionFilter = availablePositionGroups.size > 1 && (
     scope === 'player'
       ? identityOptions.length > 1
@@ -574,28 +597,12 @@ export default function PlayerStatsScreen() {
       icon: 'map-pin',
     });
   }
-  if (scope === 'player' && identityOptions.length > 1) {
-    filterOptions.push({
-      id: 'player',
-      label: 'Player',
-      value: selectedPlayer?.playerName ?? 'Choose',
-      icon: 'user',
-    });
-  }
   if (subview !== 'total') {
     filterOptions.push({
       id: 'stat',
       label: 'Stat',
       value: PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label ?? 'Goals',
       icon: 'bar-chart-2',
-    });
-  }
-  if (scope === 'match' && matches.length > 1) {
-    filterOptions.push({
-      id: 'match',
-      label: 'Match',
-      value: selectedMatch?.opponentName.trim() || 'Choose',
-      icon: 'calendar',
     });
   }
   const topInset = screenHeaderTopPadding(insets.top);
@@ -1110,7 +1117,7 @@ export default function PlayerStatsScreen() {
     </View>
   ) : null;
   const renderFilterChoices = () => {
-    if (!expandedFilter || !filterOptions.some((option) => option.id === expandedFilter)) return null;
+    if (!expandedFilter || ![...filterOptions, ...contextOptions].some((option) => option.id === expandedFilter)) return null;
     switch (expandedFilter) {
       case 'season':
         return (
@@ -1290,12 +1297,12 @@ export default function PlayerStatsScreen() {
               onPress={() => setHelp({
                 title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
                 text: scope === 'club'
-                  ? 'Choose Total for all club stats, Team to compare team totals, Player to rank players, or Match to compare matches.'
+                  ? 'Choose Total, By Team, By Player, or By Match to compare stats across your club.'
                   : scope === 'team'
-                    ? 'Choose Total for the team summary or Player to rank the team’s players.'
+                    ? 'Choose Total for the team summary or By Player to rank the team’s players.'
                     : scope === 'match'
-                      ? 'Choose Total for the match summary or Player to rank players in the selected match. Use Game Day for live controls and event entry.'
-                      : 'Choose Total, Club, Team, or Match to view the selected player’s stats at each level.',
+                      ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
+                      : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
               })}
               testID="stats-help"
             />
@@ -1307,21 +1314,22 @@ export default function PlayerStatsScreen() {
         <View style={styles.scopeBlock}>
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
-              { id: 'scope', label: 'Scope', icon: 'layers' },
-              { id: 'view', label: 'View', icon: 'sliders' },
+              { id: 'scope', label: 'Report', icon: 'layers' },
+              { id: 'view', label: 'Breakdown', icon: 'sliders' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
               const disabled = menu.id === 'filters' && filterOptions.length === 0;
+              const currentValue = menu.id === 'scope'
+                ? SCOPES.find((item) => item.id === scope)?.label ?? 'Team'
+                : menu.id === 'view'
+                  ? activeSubviewLabel
+                  : `${filterOptions.length} available`;
               return (
                 <Pressable
                   key={menu.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${menu.label}${menu.id === 'scope'
-                    ? `, ${SCOPES.find((item) => item.id === scope)?.label}`
-                    : menu.id === 'view'
-                      ? `, ${activeSubviewLabel}`
-                      : `, ${filterOptions.length} available`}`}
+                  accessibilityLabel={`${menu.label}, ${currentValue}`}
                   accessibilityState={{ expanded, disabled }}
                   aria-expanded={expanded}
                   disabled={disabled}
@@ -1341,12 +1349,46 @@ export default function PlayerStatsScreen() {
                   testID={`stats-menu-${menu.id}`}
                 >
                   <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
-                  <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.foreground }]}>{menu.label}</Text>
+                  <View style={styles.statsMenuCopy}>
+                    <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.foreground }]}>{menu.label}</Text>
+                    <Text numberOfLines={1} style={[styles.statsMenuValue, { color: colors.mutedForeground }]}>{currentValue}</Text>
+                  </View>
                   <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
                 </Pressable>
               );
             })}
           </View>
+
+          {contextOptions.length ? (
+            <View style={styles.contextSelectors} testID="stats-context-selectors">
+              {contextOptions.map((option) => {
+                const expanded = expandedFilter === option.id;
+                return (
+                  <View key={option.id} style={styles.statsFilterGroup}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${option.label}: ${option.value}`}
+                      accessibilityState={{ expanded, disabled: !option.interactive }}
+                      aria-expanded={expanded}
+                      disabled={!option.interactive}
+                      onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
+                      style={[
+                        styles.statsFilterRow,
+                        { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+                      ]}
+                      testID={`stats-context-${option.id}`}
+                    >
+                      <Feather name={option.icon} size={15} color={colors.primary} />
+                      <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
+                      <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
+                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} /> : null}
+                    </Pressable>
+                    {expanded ? renderFilterChoices() : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
 
           {expandedMenu === 'scope' ? (
             <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-scope-options">
@@ -1412,7 +1454,7 @@ export default function PlayerStatsScreen() {
                       testID={`stats-subview-${scope}-${option.id}`}
                     >
                       <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                        {option.label}
+                        {option.id === 'total' ? 'Total' : `By ${option.label}`}
                       </Text>
                     </Pressable>
                   );
@@ -1452,16 +1494,6 @@ export default function PlayerStatsScreen() {
             </View>
           ) : null}
 
-          <View style={styles.reportScope} testID="stats-scope-summary">
-            <View style={[styles.reportScopeBadge, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.reportScopeBadgeText, { color: colors.primary }]}>
-                {titleCaseHeader(`${SCOPES.find((option) => option.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`)}
-              </Text>
-            </View>
-            <Text style={[styles.reportScopeDetail, { color: colors.foreground }]} numberOfLines={2}>
-              {reportScopeDetail}
-            </Text>
-          </View>
         </View>
 
         {scope === 'club' || scope === 'team' ? (
@@ -1818,23 +1850,22 @@ const styles = StyleSheet.create({
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 8 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 50, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
-  statsMenuLabel: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
+  statsMenuLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statsMenuValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 12, gap: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  contextSelectors: { gap: 6 },
   statsFilterList: { gap: 6 },
   statsFilterGroup: { gap: 6 },
   statsFilterRow: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
-  reportScope: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 2 },
-  reportScopeBadge: { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
-  reportScopeBadgeText: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.6 },
-  reportScopeDetail: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.semibold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
