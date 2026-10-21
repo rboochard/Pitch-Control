@@ -42,6 +42,7 @@ const {
   MATCH_ACTION_OPTIONS,
   FOUL_INFRACTION_OPTIONS,
   RESTART_OPTIONS,
+  normalizeFoulInfractionId,
   GOAL_TYPE_OPTIONS,
   ASSIST_TYPE_OPTIONS,
   SAVE_STANCE_OPTIONS,
@@ -76,15 +77,18 @@ assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'studs-up-challenge
 assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'offside').description.includes('second-last opponent'), true);
 assert.equal(DEFAULT_RESTART_RULES['dangerous-play'], 'indirect-free-kick');
 assert.equal(DEFAULT_RESTART_RULES['studs-up-challenge'], 'direct-free-kick');
-assert.equal(DEFAULT_RESTART_RULES['keeper-six-seconds'], 'corner');
-assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'keeper-six-seconds').label, 'Goalkeeper 8-second violation');
+assert.equal(DEFAULT_RESTART_RULES['goalkeeper-eight-seconds'], 'corner');
+assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'goalkeeper-eight-seconds').label, 'Goalkeeper 8-second violation');
 assert.equal(RESTART_OPTIONS.find(({ id }) => id === 'corner').label, 'Corner kick');
 assert.equal(RESTART_OPTIONS.find(({ id }) => id === 'penalty').label, 'Penalty kick');
+assert.equal(normalizeFoulInfractionId('keeper-six-seconds'), 'goalkeeper-eight-seconds');
+assert.equal(normalizeFoulInfractionId('bad-throw-in'), 'illegal-throw-in');
+assert.equal(normalizeFoulInfractionId('keeper-back-pass'), 'goalkeeper-back-pass');
 const existingKeeperRule = normalizeClubRestartRules({
   'club-a': { '8U': { 'keeper-six-seconds': 'indirect-free-kick' } },
 });
-assert.equal(getRestartRule(existingKeeperRule, 'club-a', '8U', 'keeper-six-seconds'), 'indirect-free-kick',
-  'existing age-level restart overrides remain compatible');
+assert.equal(getRestartRule(existingKeeperRule, 'club-a', '8U', 'goalkeeper-eight-seconds'), 'indirect-free-kick',
+  'legacy age-level restart overrides migrate to canonical event IDs');
 assert.equal(MATCH_ACTION_OPTIONS.filter(({ id }) => id === 'good-save').length, 1);
 assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-save').label, 'Save',
   'the Save button and event log use one display label');
@@ -1329,7 +1333,7 @@ assert.equal(eventRichMatch.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'm
 assert.equal(eventRichMatch.actions[1].goalkeeperPlayerId, 'keeper-b', 'manual save attribution survives action normalization');
 assert.equal(eventRichMatch.actions[2].saveStances.join(','), 'diving', 'legacy diving tags migrate to save stances');
 assert.equal(eventRichMatch.actions[3].tackleType, 'standing', 'optional tackle type survives normalization');
-assert.equal(eventRichMatch.actions[4].infractionType, 'keeper-back-pass', 'our foul infraction IDs survive event normalization');
+assert.equal(eventRichMatch.actions[4].infractionType, 'goalkeeper-back-pass', 'legacy foul IDs migrate during event normalization');
 assert.equal(eventRichMatch.actions[4].restartType, 'indirect-free-kick');
 assert.equal(eventRichMatch.actions[4].restartTakerName, 'B');
 assert.equal(eventRichMatch.actions[4].recordedAt, '2026-10-10T13:40:00.000Z');
@@ -2072,7 +2076,7 @@ const eventGamesExport = parseGamesTransferFile(createGamesTransferFile(
 const eventRoundTrip = normalizeGameDayMatches(JSON.parse(JSON.stringify(eventGamesExport.matches)))[0];
 assert.equal(eventRoundTrip.actions[0].cardRecipientType, 'coach', 'coach card assignments survive match export/import');
 assert.equal(eventRoundTrip.opponentEvents[2].cardRecipientType, 'assistant-coach', 'assistant-coach opponent cards survive match export/import');
-assert.equal(eventRoundTrip.actions[4].infractionType, 'keeper-back-pass', 'team foul details survive match export/import');
+assert.equal(eventRoundTrip.actions[4].infractionType, 'goalkeeper-back-pass', 'legacy team foul IDs migrate during match export/import');
 assert.equal(eventRoundTrip.actions[4].notes, 'Keeper handled a back-pass');
 assert.equal(eventRoundTrip.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'match transfers preserve opponent keeper corrections');
 assert.equal(eventRoundTrip.actions[1].goalkeeperPlayerId, 'keeper-b', 'match transfers preserve corrected save attribution');
@@ -2175,7 +2179,7 @@ const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(co
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
 assert.equal(restoredBackupMatch.opponentEvents[2].cardRecipientType, 'assistant-coach', 'full backup restore preserves assistant-coach cards');
-assert.equal(restoredBackupMatch.actions[4].infractionType, 'keeper-back-pass', 'full backup restore preserves the team foul choice');
+assert.equal(restoredBackupMatch.actions[4].infractionType, 'goalkeeper-back-pass', 'full backup restore migrates the team foul choice');
 assert.equal(restoredBackupMatch.actions[4].fouledPlayerName, 'Opponent');
 assert.equal(restoredBackupMatch.actions[4].restartTakerName, 'B');
 assert.equal(restoredBackupMatch.actions[4].notes, 'Keeper handled a back-pass');

@@ -82,11 +82,10 @@ export const FOUL_INFRACTION_OPTIONS = [
   { id: 'studs-up-challenge', label: 'Studs-up challenge', group: 'Foul', description: 'A contact tackle with studs raised or excessive force; may also warrant a card.', category: 'physical' },
   { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.', category: 'physical' },
   { id: 'offside', label: 'Offside', group: 'Infraction', description: 'At the moment a teammate plays or touches the ball, an attacker in the opponents’ half is in an offside position if nearer the goal line than both the ball and the second-last opponent; it is an offence only if they then become involved in active play.', category: 'technical' },
-  { id: 'bad-throw-in', label: 'Illegal throw-in', group: 'Infraction', description: 'A player does not use both hands to throw the ball from behind and over the head, or does not keep part of each foot on the touchline or on the ground outside it.', category: 'technical' },
+  { id: 'illegal-throw-in', label: 'Illegal throw-in', group: 'Infraction', description: 'A player does not use both hands to throw the ball from behind and over the head, or does not keep part of each foot on the touchline or on the ground outside it.', category: 'technical' },
   { id: 'double-touch', label: 'Double touch', group: 'Infraction', description: 'A player touches the ball twice in a row on a kickoff, corner, free kick, or throw-in.', category: 'technical' },
-  { id: 'keeper-back-pass', label: 'Goalkeeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked by a teammate or received directly from a teammate’s throw-in.', category: 'keeper' },
-  // Keep this persisted ID so existing match events and club rule overrides continue to load.
-  { id: 'keeper-six-seconds', label: 'Goalkeeper 8-second violation', group: 'Infraction', description: 'The goalkeeper controls the ball with their hands or arms for more than eight seconds before releasing it.', category: 'keeper' },
+  { id: 'goalkeeper-back-pass', label: 'Goalkeeper back-pass', group: 'Infraction', description: 'The goalkeeper handles a ball deliberately kicked by a teammate or received directly from a teammate’s throw-in.', category: 'keeper' },
+  { id: 'goalkeeper-eight-seconds', label: 'Goalkeeper 8-second violation', group: 'Infraction', description: 'The goalkeeper controls the ball with their hands or arms for more than eight seconds before releasing it.', category: 'keeper' },
   { id: 'other', label: 'Other', group: 'Infraction', description: 'Another foul or infraction not listed.', category: null },
 ] as const;
 
@@ -350,6 +349,17 @@ const validGoalTypes = new Set<string>(GOAL_TYPE_OPTIONS.map(({ id }) => id));
 const validAssistTypes = new Set<string>(ASSIST_TYPE_OPTIONS.map(({ id }) => id));
 const validActionTypes = new Set<string>([...MATCH_ACTION_OPTIONS.map(({ id }) => id), 'yellow-card', 'red-card']);
 const validInfractionTypes = new Set<string>(FOUL_INFRACTION_OPTIONS.map(({ id }) => id));
+// Accept historical event IDs during local-data loading and file imports.
+const LEGACY_INFRACTION_IDS: Record<string, FoulInfractionType> = {
+  'bad-throw-in': 'illegal-throw-in',
+  'keeper-back-pass': 'goalkeeper-back-pass',
+  'keeper-six-seconds': 'goalkeeper-eight-seconds',
+};
+export function normalizeFoulInfractionId(value: unknown): FoulInfractionType | null {
+  if (typeof value !== 'string') return null;
+  const normalized = LEGACY_INFRACTION_IDS[value] ?? value;
+  return validInfractionTypes.has(normalized) ? normalized as FoulInfractionType : null;
+}
 const validSaveTypes = new Set<string>(SAVE_TYPE_OPTIONS.map(({ id }) => id));
 const validSaveStances = new Set<string>(SAVE_STANCE_OPTIONS.map(({ id }) => id));
 const validTackleTypes = new Set<string>(TACKLE_TYPE_OPTIONS.map(({ id }) => id));
@@ -621,9 +631,7 @@ function normalizeAction(value: unknown): MatchAction | null {
     toPlayerId: typeof action.toPlayerId === 'string' ? action.toPlayerId : null,
     toPlayerName: toPlayerName || null,
     onTarget: type === 'shot' && typeof action.onTarget === 'boolean' ? action.onTarget : null,
-    infractionType: typeof action.infractionType === 'string' && validInfractionTypes.has(action.infractionType)
-      ? action.infractionType as FoulInfractionType
-      : null,
+    infractionType: normalizeFoulInfractionId(action.infractionType),
     card,
     cardRecipientType: card ? cardRecipientType : null,
     saveType: typeof action.saveType === 'string' && validSaveTypes.has(action.saveType)

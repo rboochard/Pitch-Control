@@ -1,4 +1,4 @@
-import { FOUL_INFRACTION_OPTIONS, RESTART_OPTIONS, type FoulInfractionType, type RestartType } from './gameday';
+import { FOUL_INFRACTION_OPTIONS, normalizeFoulInfractionId, RESTART_OPTIONS, type FoulInfractionType, type RestartType } from './gameday';
 import { TACTICAL_AGE_GROUPS, type TacticalAgeGroup } from './weightProfiles';
 
 export type RestartRuleMap = Partial<Record<FoulInfractionType, RestartType | null>>;
@@ -14,10 +14,10 @@ export const DEFAULT_RESTART_RULES: Record<FoulInfractionType, RestartType | nul
   'studs-up-challenge': 'direct-free-kick',
   handball: 'direct-free-kick',
   offside: 'indirect-free-kick',
-  'bad-throw-in': 'throw-in',
+  'illegal-throw-in': 'throw-in',
   'double-touch': 'indirect-free-kick',
-  'keeper-back-pass': 'indirect-free-kick',
-  'keeper-six-seconds': 'corner',
+  'goalkeeper-back-pass': 'indirect-free-kick',
+  'goalkeeper-eight-seconds': 'corner',
   other: null,
 };
 
@@ -44,10 +44,13 @@ export function normalizeClubRestartRules(value: unknown): ClubRestartRules {
       const rawRules = (rawAges as Record<string, unknown>)[age];
       if (!rawRules || typeof rawRules !== 'object' || Array.isArray(rawRules)) continue;
       const mapping: RestartRuleMap = {};
-      for (const [infraction, restart] of Object.entries(rawRules)) {
-        if (!infractionIds.has(infraction)) continue;
-        if (restart === null) mapping[infraction as FoulInfractionType] = null;
-        else if (typeof restart === 'string' && restartIds.has(restart)) mapping[infraction as FoulInfractionType] = restart as RestartType;
+       for (const [infraction, restart] of Object.entries(rawRules)) {
+         const normalizedInfraction = normalizeFoulInfractionId(infraction);
+         if (!normalizedInfraction || !infractionIds.has(normalizedInfraction)) continue;
+         const isCanonicalKey = infraction === normalizedInfraction;
+         if (Object.prototype.hasOwnProperty.call(mapping, normalizedInfraction) && !isCanonicalKey) continue;
+         if (restart === null) mapping[normalizedInfraction] = null;
+         else if (typeof restart === 'string' && restartIds.has(restart)) mapping[normalizedInfraction] = restart as RestartType;
       }
       ages[age] = mapping;
     }
