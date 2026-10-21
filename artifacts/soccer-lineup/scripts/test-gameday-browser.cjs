@@ -262,7 +262,8 @@ async function setInput(testId, value) {
     const input = document.querySelector('[data-testid="${escaped}"]');
     if (!input) return false;
     input.scrollIntoView({ block: 'center', inline: 'nearest' });
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
     setter.call(input, ${JSON.stringify(value)});
     input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: ${JSON.stringify(value)} }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -401,15 +402,17 @@ async function runBrowserTest(origin) {
       await clickTestId('match-action-add');
     } else {
       if (infraction === 'other') {
-        await clickTestId('opponent-other-infraction-option');
+        await clickTestId('opponent-other-infraction-toggle');
+        await clickTestId('opponent-other-infraction-option-other');
         if (description) await setInput('opponent-other-description', description);
+        await clickTestId('opponent-foul-card-toggle');
       } else {
         await clickChoiceOption('opponent-', category, infraction);
       }
-      await clickChoiceOption('opponent-', 'restart-awarded', 'direct-free-kick');
-      await clickChoiceOption('opponent-', 'fouled-player', 'starter');
-      await clickChoiceOption('opponent-', 'restart-taker', 'bench');
       await clickChoiceOption('opponent-', 'foul-card', 'none');
+      await clickChoiceOption('opponent-', 'fouled-player', 'starter');
+      await clickChoiceOption('opponent-', 'restart-awarded', 'direct-free-kick');
+      await clickChoiceOption('opponent-', 'restart-taker', 'bench');
       await clickAccessibleLabel('Add opponent event');
     }
 
@@ -445,7 +448,7 @@ async function runBrowserTest(origin) {
   };
 
   await recordFoul({ side: 'us', category: 'physical', infraction: 'trip' });
-  await recordFoul({ side: 'them', category: 'keeper', infraction: 'keeper-back-pass' });
+  await recordFoul({ side: 'them', category: 'keeper', infraction: 'goalkeeper-back-pass' });
   await recordFoul({ side: 'us', category: 'other', infraction: 'other', description: 'Late shoulder check' });
   await recordFoul({ side: 'them', category: 'other', infraction: 'other', description: 'Repeated dissent' });
   await recordFoul({ side: 'us', category: 'technical', infraction: 'offside' });

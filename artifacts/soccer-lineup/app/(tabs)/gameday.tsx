@@ -209,12 +209,11 @@ export default function GameDayScreen() {
   const [ourSavePairedToShot, setOurSavePairedToShot] = useState(false);
   const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
   const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
-  const [openOpponentMenu, setOpenOpponentMenu] = useState<string | null>(null);
+  const [expandedOpponentChoiceId, setExpandedOpponentChoiceId] = useState<string | null>(null);
   const [opponentInfractionNotes, setOpponentInfractionNotes] = useState('');
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [opponentCardRecipientType, setOpponentCardRecipientType] = useState<CardRecipientType | null>(null);
   const [expandedOpponentCardRecipient, setExpandedOpponentCardRecipient] = useState<'coach' | null>(null);
-  const [expandedOpponentCardMenus, setExpandedOpponentCardMenus] = useState<Set<string>>(new Set());
   const [opponentSaveType, setOpponentSaveType] = useState<SaveType | null>(null);
   const [opponentSaveStances, setOpponentSaveStances] = useState<SaveStance[]>([]);
   const [opponentTackleType, setOpponentTackleType] = useState<TackleType | null>(null);
@@ -283,16 +282,29 @@ export default function GameDayScreen() {
     : formation;
   const matchLineupSlots = matchLineupFormation.rows.flatMap((row) => row.slots);
   const toggleOpponentMenu = (id: string) => {
-    if (pendingSharedAction?.type === 'card' && (id === 'card-color' || id === 'card-recipient')) {
-      setExpandedOpponentCardMenus((current) => {
-        const next = new Set(current);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-      return;
+    const nextId = expandedOpponentChoiceId === id ? null : id;
+    setExpandedOpponentChoiceId(nextId);
+    if (id === 'card-recipient' || id === 'foul-card-recipient') {
+      setExpandedOpponentCardRecipient(nextId && opponentCardRecipientType !== 'player' ? 'coach' : null);
     }
-    setOpenOpponentMenu((current) => current === id ? null : id);
+  };
+  const nextOpponentChoiceId = (id: string, optionId: string): string | null => {
+    const afterOptionalCard = eligiblePlayers.length ? 'fouled-player' : 'restart-awarded';
+    if (FOUL_CATEGORY_OPTIONS.some((category) => category.id === id)) return 'foul-card';
+    if (id === 'other-infraction') return 'other-description';
+    if (id === 'foul-card') return optionId === 'none' ? afterOptionalCard : 'foul-card-recipient';
+    if (id === 'foul-card-recipient') return optionId === 'coach'
+      ? id
+      : eligiblePlayers.length ? 'fouled-player' : 'restart-awarded';
+    if (id === 'fouled-player') return 'restart-awarded';
+    if (id === 'restart-awarded') return eligiblePlayers.length ? 'restart-taker' : 'restart-number';
+    if (id === 'restart-taker' || id === 'restart-number') return 'opponent-player';
+    if (id === 'shot-target') return 'opponent-player';
+    if (id === 'save-type') return 'save-stance';
+    if (id === 'save-stance' || id === 'tackle-type') return 'opponent-player';
+    if (id === 'card-color') return 'card-recipient';
+    if (id === 'card-recipient') return optionId === 'coach' ? id : 'opponent-player';
+    return null;
   };
   const renderOpponentChoiceMenu = (
     id: string,
@@ -308,36 +320,59 @@ export default function GameDayScreen() {
       label={label}
       value={value}
       options={options}
-      expanded={openOpponentMenu === id || expandedOpponentCardMenus.has(id)}
+      expanded={expandedOpponentChoiceId === id}
       onToggle={toggleOpponentMenu}
       onSelect={(optionId) => {
         onSelect(optionId);
-        const nextId = id === 'physical' || id === 'technical' || id === 'keeper'
-          ? 'restart-awarded'
-          : id === 'restart-awarded'
-            ? 'fouled-player'
-            : id === 'fouled-player'
-              ? 'restart-taker'
-              : id === 'card-color'
-                ? 'card-recipient'
-                  : id === 'save-type'
-                    ? 'save-stance'
-                    : id === 'save-stance' || id === 'tackle-type'
-                      ? 'opponent-player'
-                : id === 'foul-card'
-                  ? optionId === 'none' ? null : 'foul-card-recipient'
-                  : id === 'card-recipient' || id === 'foul-card-recipient'
-                    ? optionId === 'player' ? 'opponent-player' : null
-              : id === 'restart-taker' || id === 'shot-target'
-                ? 'opponent-player'
-                : id;
-        setOpenOpponentMenu(nextId);
+        setExpandedOpponentChoiceId(nextOpponentChoiceId(id, optionId));
       }}
       optional={optional}
       placeholder={placeholder}
       testIDPrefix={`opponent-${id}`}
     />
   );
+  const renderOpponentTextMenu = (
+    id: string,
+    label: string,
+    value: string,
+    placeholder: string,
+    onChangeText: (value: string) => void,
+    nextId: string | null,
+    keyboardType?: 'default' | 'number-pad',
+    testID?: string,
+  ) => {
+    const hasValue = !!value.trim();
+    const options = hasValue ? [{ id: 'entered', label: value.trim() }] : [];
+    return (
+      <View onLayout={(event) => opponentActionY(id, event.nativeEvent.layout.y)}>
+        <EventChoiceMenu
+          id={id}
+          label={label}
+          value={hasValue ? 'entered' : null}
+          options={options}
+          expanded={expandedOpponentChoiceId === id}
+          onToggle={toggleOpponentMenu}
+          onSelect={() => {}}
+          placeholder={placeholder}
+          testIDPrefix={`opponent-${id}`}
+        >
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            onSubmitEditing={() => setExpandedOpponentChoiceId(nextId)}
+            keyboardType={keyboardType}
+            returnKeyType="done"
+            placeholder={placeholder}
+            placeholderTextColor={colors.mutedForeground}
+            maxLength={keyboardType === 'number-pad' ? 3 : 240}
+            multiline={keyboardType !== 'number-pad'}
+            style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+            testID={testID}
+          />
+        </EventChoiceMenu>
+      </View>
+    );
+  };
   const captureEventMoment = () => {
     const recordedAt = new Date().toISOString();
     const minute = activeMatch
@@ -364,14 +399,13 @@ export default function GameDayScreen() {
     setOpponentCard(null);
     setOpponentCardRecipientType(type === 'card' ? 'player' : null);
     setExpandedOpponentCardRecipient(null);
-    setExpandedOpponentCardMenus(type === 'card' ? new Set(['card-color', 'card-recipient']) : new Set());
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
     setOpponentShotTarget(pairing?.shotAlreadySaved ? true : null);
     setOpponentActionNotes('');
     setOpponentNotesExpanded(false);
-    setOpenOpponentMenu(type === 'shot' ? pairing?.shotAlreadySaved ? 'opponent-player' : 'shot-target'
+    setExpandedOpponentChoiceId(type === 'shot' ? pairing?.shotAlreadySaved ? 'opponent-player' : 'shot-target'
       : type === 'card' ? 'card-color'
         : type === 'good-save' ? 'save-type'
           : type === 'good-tackle' ? 'tackle-type' : 'opponent-player');
@@ -432,14 +466,13 @@ export default function GameDayScreen() {
     }
     setOpponentActionPlayer(null);
     setOpponentInfraction(null);
-    setOpenOpponentMenu(pendingSharedAction.type === 'shot' ? 'shot-target'
+    setExpandedOpponentChoiceId(pendingSharedAction.type === 'shot' ? 'shot-target'
       : pendingSharedAction.type === 'card' ? 'card-color'
         : pendingSharedAction.type === 'foul' ? 'physical' : 'opponent-player');
     setOpponentInfractionNotes('');
     setOpponentCard(null);
     setOpponentCardRecipientType(null);
     setExpandedOpponentCardRecipient(null);
-    setExpandedOpponentCardMenus(pendingSharedAction.type === 'card' ? new Set(['card-color', 'card-recipient']) : new Set());
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
@@ -556,32 +589,52 @@ export default function GameDayScreen() {
   const startingLineupPreview = activeMatch
     ? getMatchStartingLineup(matchLineupSlots, matchStarterAssignments, players, activeMatch.absentPlayerIds)
     : [];
-  const opponentProgressSteps = pendingSharedAction?.type === 'foul'
-    ? ['Infraction', 'Restart', 'Player']
+  const opponentFoulCategoryId = opponentInfraction
+    ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === opponentInfraction)?.category ?? 'physical'
+    : 'physical';
+  const opponentProgressItems: { id: string; label: string }[] = pendingSharedAction?.type === 'foul'
+    ? [
+        { id: opponentFoulCategoryId, label: 'Infraction' },
+        { id: 'foul-card', label: 'Card' },
+        ...(eligiblePlayers.length ? [{ id: 'fouled-player', label: 'Fouled player' }] : []),
+        { id: 'restart-awarded', label: 'Restart' },
+        ...(eligiblePlayers.length
+          ? [{ id: 'restart-taker', label: 'Taker' }]
+          : [{ id: 'restart-number', label: 'Taker #' }]),
+        { id: 'opponent-player', label: 'Player' },
+      ]
     : pendingSharedAction?.type === 'shot'
-      ? opponentShotPairedToSave ? ['Shooter'] : ['Outcome', 'Player']
+      ? opponentShotPairedToSave
+        ? [{ id: 'opponent-player', label: 'Shooter' }]
+        : [{ id: 'shot-target', label: 'Outcome' }, { id: 'opponent-player', label: 'Shooter' }]
       : pendingSharedAction?.type === 'card'
-        ? ['Card', 'Recipient', ...(opponentCardRecipientType === 'player' ? ['Player'] : [])]
+        ? [
+            { id: 'card-color', label: 'Card' },
+            { id: 'card-recipient', label: 'Recipient' },
+            ...(opponentCardRecipientType === 'player' ? [{ id: 'opponent-player', label: 'Player' }] : []),
+          ]
         : pendingSharedAction?.type === 'good-save'
-          ? ['Save details', 'Keeper']
+          ? [{ id: 'save-type', label: 'Technique' }, { id: 'save-stance', label: 'Movement' }, { id: 'opponent-player', label: 'Keeper' }]
           : pendingSharedAction?.type === 'good-tackle'
-            ? ['Tackle type', 'Player']
-        : ['Player'];
-  const opponentProgressIndex = pendingSharedAction?.type === 'foul'
-    ? !opponentInfraction ? 0
-      : openOpponentMenu === 'restart-awarded' ? 1 : 2
-    : pendingSharedAction?.type === 'shot'
-      ? opponentShotPairedToSave ? 0 : opponentShotTarget === null ? 0 : 1
-      : pendingSharedAction?.type === 'card'
-        ? opponentCard === null ? 0 : !opponentCardRecipientType ? 1 : opponentCardRecipientType === 'player' ? 2 : 1
-        : pendingSharedAction?.type === 'good-save'
-          ? opponentActionPlayer ? 1 : 0
-          : pendingSharedAction?.type === 'good-tackle'
-            ? opponentTackleType ? 1 : 0
-          : 0;
+            ? [{ id: 'tackle-type', label: 'Tackle type' }, { id: 'opponent-player', label: 'Player' }]
+            : [{ id: 'opponent-player', label: 'Player' }];
+  const opponentProgressSteps = opponentProgressItems.map(({ label }) => label);
+  const opponentActiveProgressId = pendingSharedAction?.type === 'foul'
+    ? expandedOpponentChoiceId === 'other-infraction' || expandedOpponentChoiceId === 'other-description'
+      ? opponentFoulCategoryId
+      : expandedOpponentChoiceId === 'foul-card-recipient' ? 'foul-card' : expandedOpponentChoiceId
+    : pendingSharedAction?.type === 'card' && expandedOpponentChoiceId === 'card-recipient'
+      ? 'card-color'
+      : expandedOpponentChoiceId;
+  const activeOpponentProgressIndex = opponentProgressItems.findIndex(({ id }) => id === opponentActiveProgressId);
+  const opponentProgressIndex = activeOpponentProgressIndex >= 0
+    ? activeOpponentProgressIndex : Math.max(0, opponentProgressItems.length - 1);
   const opponentActionY = (id: string, y: number) => { opponentSectionYs.current[id] = y; };
   const changeOpponentSelection = (anchorId: string, menuId: string | null = anchorId) => {
-    setOpenOpponentMenu(menuId);
+    setExpandedOpponentChoiceId(menuId ?? anchorId);
+    if ((menuId ?? anchorId) === 'card-recipient' || (menuId ?? anchorId) === 'foul-card-recipient') {
+      setExpandedOpponentCardRecipient(opponentCardRecipientType !== 'player' ? 'coach' : null);
+    }
     requestAnimationFrame(() => opponentActionScrollRef.current?.scrollTo({
       y: Math.max(0, opponentSectionYs.current[anchorId] ?? 0),
       animated: true,
@@ -598,10 +651,8 @@ export default function GameDayScreen() {
   const summarySaveTypeLabel = SAVE_TYPE_OPTIONS.find(({ id }) => id === opponentSaveType)?.label;
   const summaryCardRecipientLabel = CARD_RECIPIENT_OPTIONS.find(({ id }) => id === opponentCardRecipientType)?.label;
   const showOpponentCoachChoices =
-    (pendingSharedAction?.type === 'card' &&
-      (expandedOpponentCardRecipient === 'coach' || opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach')) ||
-    (pendingSharedAction?.type === 'foul' && !!opponentCard &&
-      (expandedOpponentCardRecipient === 'coach' || opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach'));
+    (pendingSharedAction?.type === 'card' || (pendingSharedAction?.type === 'foul' && !!opponentCard)) &&
+    expandedOpponentCardRecipient === 'coach';
   const chooseOpponentCardRecipientOption = (value: string) => {
     if (value === 'player') {
       setOpponentCardRecipientType('player');
@@ -613,9 +664,11 @@ export default function GameDayScreen() {
   };
   const chooseOpponentStaffRecipient = (role: 'coach' | 'assistant-coach') => {
     setOpponentCardRecipientType(role);
-    setExpandedOpponentCardRecipient('coach');
+    setExpandedOpponentCardRecipient(null);
     if (pendingSharedAction?.type === 'card') setOpponentActionPlayer(null);
-    setOpenOpponentMenu(null);
+    setExpandedOpponentChoiceId(pendingSharedAction?.type === 'foul'
+      ? eligiblePlayers.length ? 'fouled-player' : 'restart-awarded'
+      : null);
   };
   const summarySaveStancesLabel = SAVE_STANCE_OPTIONS.find(({ id }) => id === opponentSaveStances[0])?.label;
   const summaryTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === opponentTackleType)?.label;
@@ -625,17 +678,17 @@ export default function GameDayScreen() {
           ? changeOpponentSelection('other-infraction', null)
           : changeOpponentSelection('foul-categories', FOUL_INFRACTION_OPTIONS.find(({ id }) => id === opponentInfraction)?.category ?? 'physical') },
         ...(opponentInfraction === 'other' ? [{ id: 'description', label: 'Description', value: opponentInfractionNotes.trim() || 'Describe what happened', complete: !!opponentInfractionNotes.trim(), onChange: () => changeOpponentSelection('other-description', null) }] : []),
-        { id: 'restart', label: 'Restart awarded', value: summaryRestartLabel ?? 'Choose restart', complete: !!foulRestartType, onChange: () => changeOpponentSelection('restart-awarded') },
         { id: 'card', label: 'Card', value: opponentCard ? opponentCard === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: () => changeOpponentSelection('foul-card') },
         ...(opponentCard ? [
           { id: 'card-recipient', label: 'Card recipient', value: summaryCardRecipientLabel ?? 'Choose recipient', complete: !!opponentCardRecipientType, onChange: () => changeOpponentSelection('foul-card-recipient') },
         ] : []),
-        ...(eligiblePlayers.length ? [
-          { id: 'fouled', label: 'Our player fouled', value: playerSummaryName(foulVictimPlayerId) || 'Choose player', complete: !!foulVictimPlayerId, onChange: () => changeOpponentSelection('fouled-player') },
-          { id: 'restart-taker', label: 'Restart taker', value: playerSummaryName(foulRestartTakerId) || 'Choose player', complete: !!foulRestartTakerId, onChange: () => changeOpponentSelection('restart-taker') },
-        ] : [
-          { id: 'restart-number', label: 'Restart taker #', value: foulRestartTakerNumber.trim() || 'Not entered', complete: !!foulRestartTakerNumber.trim(), optional: true, onChange: () => changeOpponentSelection('restart-number') },
-        ]),
+        ...(eligiblePlayers.length
+          ? [{ id: 'fouled', label: 'Our player fouled', value: playerSummaryName(foulVictimPlayerId) || 'Choose player', complete: !!foulVictimPlayerId, onChange: () => changeOpponentSelection('fouled-player') }]
+          : []),
+        { id: 'restart', label: 'Restart awarded', value: summaryRestartLabel ?? 'Choose restart', complete: !!foulRestartType, onChange: () => changeOpponentSelection('restart-awarded') },
+        ...(eligiblePlayers.length
+          ? [{ id: 'restart-taker', label: 'Restart taker', value: playerSummaryName(foulRestartTakerId) || 'Choose player', complete: !!foulRestartTakerId, onChange: () => changeOpponentSelection('restart-taker') }]
+          : [{ id: 'restart-number', label: 'Restart taker #', value: foulRestartTakerNumber.trim() || 'Not entered', complete: !!foulRestartTakerNumber.trim(), optional: true, onChange: () => changeOpponentSelection('restart-number') }]),
         { id: 'player', label: 'Opponent player', value: opponentActionPlayer || 'Unassigned', complete: true, optional: true, onChange: () => changeOpponentSelection('opponent-player') },
       ]
     : [
@@ -2527,7 +2580,6 @@ export default function GameDayScreen() {
               ) : null}
               {pendingSharedAction?.type === 'foul' ? (
                 <>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Foul or violation</Text>
                   <View style={styles.foulCategoryList} onLayout={(event) => opponentActionY('foul-categories', event.nativeEvent.layout.y)}>
                     {FOUL_CATEGORY_OPTIONS.map((category) => {
                       const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
@@ -2538,6 +2590,7 @@ export default function GameDayScreen() {
                         selectedInfraction?.id ?? null,
                         options.map((option) => ({ id: option.id, label: option.label, hint: option.description })),
                         (value) => {
+                          if (opponentInfraction !== value) setOpponentCard(null);
                           setOpponentInfraction(value as FoulInfractionType);
                           setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, value as FoulInfractionType));
                         },
@@ -2545,43 +2598,32 @@ export default function GameDayScreen() {
                         selectedInfraction?.label ?? `${options.length} choices`,
                       );
                     })}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: opponentInfraction === 'other' }}
-                      onLayout={(event) => opponentActionY('other-infraction', event.nativeEvent.layout.y)}
-                      onPress={() => {
-                        setOpenOpponentMenu(null);
+                    {renderOpponentChoiceMenu(
+                      'other-infraction',
+                      'Other',
+                      opponentInfraction === 'other' ? 'other' : null,
+                      [{ id: 'other', label: 'Describe a different foul or infraction' }],
+                      () => {
+                        if (opponentInfraction !== 'other') setOpponentCard(null);
                         setOpponentInfraction('other');
                         setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, 'other'));
-                      }}
-                      style={[styles.foulCategoryHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
-                      testID="opponent-other-infraction-option"
-                    >
-                      <View style={styles.foulCategoryCopy}>
-                        <Text style={[styles.foulCategoryTitle, { color: colors.foreground }]}>Other</Text>
-                        <Text style={[styles.foulCategoryDescription, { color: colors.mutedForeground }]}>Describe an unlisted foul or infraction</Text>
-                      </View>
-                      {opponentInfraction === 'other'
-                        ? <Feather name="check" size={16} color={colors.primary} />
-                        : <Feather name="edit-3" size={17} color={colors.mutedForeground} />}
-                    </Pressable>
+                      },
+                      false,
+                      opponentInfraction === 'other' ? 'Edit description' : 'Choose',
+                    )}
                   </View>
-                  {opponentInfraction === 'other' ? (
-                    <>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Describe other (required)</Text>
-                      <View onLayout={(event) => opponentActionY('other-description', event.nativeEvent.layout.y)}>
-                        <TextInput
-                          value={opponentInfractionNotes}
-                          onChangeText={setOpponentInfractionNotes}
-                          placeholder="What happened?"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={240}
-                          style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                          testID="opponent-other-description"
-                        />
-                      </View>
-                    </>
-                  ) : null}
+                  {opponentInfraction === 'other'
+                    ? renderOpponentTextMenu(
+                        'other-description',
+                        'Description (required)',
+                        opponentInfractionNotes,
+                        'What happened?',
+                        setOpponentInfractionNotes,
+                        'foul-card',
+                        'default',
+                        'opponent-other-description',
+                      )
+                    : null}
                   <View onLayout={(event) => opponentActionY('foul-card', event.nativeEvent.layout.y)}>
                     {renderOpponentChoiceMenu(
                       'foul-card',
@@ -2657,16 +2699,16 @@ export default function GameDayScreen() {
                       )}
                     </View>
                   ) : (
-                    <View onLayout={(event) => opponentActionY('restart-number', event.nativeEvent.layout.y)}>
-                      <TextInput
-                        value={foulRestartTakerNumber}
-                        onChangeText={setFoulRestartTakerNumber}
-                        keyboardType="number-pad"
-                        placeholder="Player number (optional)"
-                        placeholderTextColor={colors.mutedForeground}
-                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                      />
-                    </View>
+                    renderOpponentTextMenu(
+                      'restart-number',
+                      'Restart taker number · optional',
+                      foulRestartTakerNumber,
+                      'Player number',
+                      setFoulRestartTakerNumber,
+                      'opponent-player',
+                      'number-pad',
+                      'opponent-restart-taker-number',
+                    )
                   )}
                 </>
               ) : null}
