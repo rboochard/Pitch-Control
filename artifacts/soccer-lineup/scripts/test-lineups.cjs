@@ -72,10 +72,10 @@ const {
 const matchActionIds = MATCH_ACTION_OPTIONS.map(({ id }) => id);
 assert.equal(new Set(matchActionIds).size, matchActionIds.length, 'match action types stay unique');
 assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'foul').label, 'Foul / violation');
-assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'dangerous-play').description.includes('No-contact'), true);
+assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'dangerous-play-no-contact').description.includes('No-contact'), true);
 assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'studs-up-challenge').label, 'Studs-up challenge');
 assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'offside').description.includes('second-last opponent'), true);
-assert.equal(DEFAULT_RESTART_RULES['dangerous-play'], 'indirect-free-kick');
+assert.equal(DEFAULT_RESTART_RULES['dangerous-play-no-contact'], 'indirect-free-kick');
 assert.equal(DEFAULT_RESTART_RULES['studs-up-challenge'], 'direct-free-kick');
 assert.equal(DEFAULT_RESTART_RULES['goalkeeper-eight-seconds'], 'corner');
 assert.equal(FOUL_INFRACTION_OPTIONS.find(({ id }) => id === 'goalkeeper-eight-seconds').label, 'Goalkeeper 8-second violation');
@@ -84,11 +84,17 @@ assert.equal(RESTART_OPTIONS.find(({ id }) => id === 'penalty').label, 'Penalty 
 assert.equal(normalizeFoulInfractionId('keeper-six-seconds'), 'goalkeeper-eight-seconds');
 assert.equal(normalizeFoulInfractionId('bad-throw-in'), 'illegal-throw-in');
 assert.equal(normalizeFoulInfractionId('keeper-back-pass'), 'goalkeeper-back-pass');
+assert.equal(normalizeFoulInfractionId('dangerous-play'), 'dangerous-play-no-contact');
 const existingKeeperRule = normalizeClubRestartRules({
-  'club-a': { '8U': { 'keeper-six-seconds': 'indirect-free-kick' } },
+  'club-a': { '8U': {
+    'keeper-six-seconds': 'indirect-free-kick',
+    'dangerous-play': 'direct-free-kick',
+  } },
 });
 assert.equal(getRestartRule(existingKeeperRule, 'club-a', '8U', 'goalkeeper-eight-seconds'), 'indirect-free-kick',
   'legacy age-level restart overrides migrate to canonical event IDs');
+assert.equal(getRestartRule(existingKeeperRule, 'club-a', '8U', 'dangerous-play-no-contact'), 'direct-free-kick',
+  'legacy dangerous-play overrides follow the confirmed no-contact migration');
 assert.equal(MATCH_ACTION_OPTIONS.filter(({ id }) => id === 'good-save').length, 1);
 assert.equal(MATCH_ACTION_OPTIONS.find(({ id }) => id === 'good-save').label, 'Save',
   'the Save button and event log use one display label');
@@ -177,9 +183,71 @@ const {
   parseSeasonsTransferFile,
   createBackupTransferFile,
   parseBackupTransferFile,
+  buildBackupRestorePreview,
   createPlayerStatsCsv,
   mapImportedMatchPlayers,
 } = loadTypeScript('data/dataTransfer.ts');
+const restorePreview = buildBackupRestorePreview(
+  {
+    savedTeams: [{
+      id: 'roster-a',
+      name: 'Fall 2025',
+      players: [{ id: 'player-a', firstName: 'Alex', lastName: 'Lee' }],
+      savedLineups: [{ id: 'lineup-a', name: '4-3-3' }],
+      matches: [{
+        id: 'match-a',
+        date: '2025-10-01',
+        opponentName: 'Tigers',
+        actions: [{ id: 'event-a', type: 'shot', playerName: 'Alex', onTarget: false }],
+      }],
+    }],
+    clubs: [{ id: 'club-a', name: 'Northside' }],
+    darkMode: true,
+  },
+  {
+    savedTeams: [{
+      id: 'roster-a',
+      name: 'Fall 2026',
+      players: [
+        { id: 'player-a', firstName: 'Alexandra', lastName: 'Lee' },
+        { id: 'player-b', firstName: 'New', lastName: 'Player' },
+      ],
+      savedLineups: [{ id: 'lineup-a', name: '4-3-3' }],
+      matches: [
+        {
+          id: 'match-a',
+          date: '2025-10-02',
+          opponentName: 'Tigers',
+          actions: [
+            { id: 'event-a', type: 'shot', playerName: 'Alex', onTarget: true },
+            { id: 'event-b', type: 'good-pass', fromPlayerName: 'Alex', toPlayerName: 'New Player' },
+          ],
+        },
+        { id: 'match-b', date: '2025-10-03', opponentName: 'Eagles' },
+      ],
+    }],
+    clubs: [
+      { id: 'club-a', name: 'Northside FC' },
+      { id: 'club-b', name: 'Southside' },
+    ],
+    darkMode: false,
+  },
+);
+const previewSection = (name) => restorePreview.sections.find(({ label }) => label === name);
+assert.equal(previewSection('Season rosters').replaced[0].before, 'Fall 2025');
+assert.equal(previewSection('Season rosters').replaced[0].after, 'Fall 2026');
+assert.equal(previewSection('Players').replaced.length, 1, 'same-ID players with changed details are called out');
+assert.equal(previewSection('Players').added.length, 1, 'backup-only players are called out');
+assert.equal(previewSection('Saved lineups').unchanged, 1, 'unchanged same-ID lineups are counted separately');
+assert.equal(previewSection('Matches').replaced.length, 1, 'same-ID matches with changed details are called out');
+assert.equal(previewSection('Matches').added.length, 1, 'backup-only matches are called out');
+assert.equal(previewSection('Team events').replaced.length, 1, 'same-ID match events with changed details are called out');
+assert.equal(previewSection('Team events').added.length, 1, 'backup-only match events are called out');
+assert.equal(previewSection('Clubs').replaced.length, 1);
+assert.equal(previewSection('Clubs').added.length, 1);
+assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'darkMode'), true);
+assert.equal(restorePreview.replaced > 0 && restorePreview.added > 0 && restorePreview.unchanged > 0, true);
+console.log('PASS: full-backup conflict preview distinguishes changed, new, removed and unchanged records by stable IDs.');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];

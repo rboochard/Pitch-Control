@@ -8,6 +8,7 @@ import {
   Alert,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -23,6 +24,7 @@ import {
   createGamesTransferFile,
   createPlayerStatsCsv,
   createSeasonsTransferFile,
+  buildBackupRestorePreview,
   mapImportedMatchPlayers,
   parseBackupTransferFile,
   parseGamesTransferFile,
@@ -30,6 +32,7 @@ import {
 } from '@/data/dataTransfer';
 import type { Player } from '@/data/squad';
 import type { GameDayMatch } from '@/data/gameday';
+import type { BackupRestorePreview, BackupTransferFile } from '@/data/dataTransfer';
 import demoSeasonArchive from '../test-data/pitch-control-demo-season.json';
 
 type Notice = { kind: 'success' | 'error'; text: string };
@@ -171,6 +174,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     purpose: 'games' | 'stats';
     outsideSeason: number;
     unmatchedPlayers: number;
+  } | null>(null);
+  const [pendingBackup, setPendingBackup] = useState<{
+    backup: BackupTransferFile;
+    filename: string;
+    preview: BackupRestorePreview;
   } | null>(null);
 
   const statsCsv = useMemo(
@@ -416,17 +424,41 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
       if (!file) return;
       const backup = parseBackupTransferFile(file.text);
-      const backupTeams = Array.isArray(backup.data.savedTeams) ? backup.data.savedTeams.length : 0;
-      const confirmed = await confirmAction(
-        'Replace all Pitch Control data?',
-        `Restore ${backupTeams} saved season roster(s) from this backup. This replaces the data currently on this device, including rosters, teams, matches, lineups, and app settings.`,
-        true,
-      );
-      if (!confirmed) return;
-      const error = restoreBackup(backup);
+      setPendingBackup({
+        backup,
+        filename: file.name,
+        preview: buildBackupRestorePreview(makeBackupData(), backup.data),
+      });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not restore this backup.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const applyBackupRestore = async () => {
+    if (!pendingBackup) return;
+    setBusy('backup-confirm');
+    const backupTeams = Array.isArray(pendingBackup.backup.data.savedTeams)
+      ? pendingBackup.backup.data.savedTeams.length
+      : 0;
+    const confirmed = await confirmAction(
+      'Replace all Pitch Control data?',
+      `Restore ${backupTeams} saved season roster(s) from this backup. This replaces all local rosters, matches, lineups, and settings.`,
+      true,
+    );
+    if (!confirmed) {
+      setBusy(null);
+      return;
+    }
+
+    setBusy('backup-import');
+    try {
+      const error = restoreBackup(pendingBackup.backup);
       setNotice(error
         ? { kind: 'error', text: error }
-        : { kind: 'success', text: `Backup restored from ${file.name}.` });
+        : { kind: 'success', text: `Backup restored from ${pendingBackup.filename}.` });
+      setPendingBackup(null);
     } catch (error) {
       setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not restore this backup.' });
     } finally {
@@ -704,6 +736,79 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           </View>
         </View>
       </Modal>
+
+      <Modal
+        visible={pendingBackup !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPendingBackup(null)}
+      >
+        <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
+          <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.dialogTitle, { color: colors.foreground }]}>Review Backup Restore</Text>
+            <Text style={[styles.description, { color: colors.mutedForeground }]}>
+              {pendingBackup?.filename} will replace all data on this device. Matching IDs are updated; backup-only records are added; local-only records are removed.
+            </Text>
+            <Text style={[styles.previewSummary, { color: colors.foreground }]}>
+              {pendingBackup?.preview.replaced ?? 0} changed · {pendingBackup?.preview.added ?? 0} added · {pendingBackup?.preview.removed ?? 0} removed · {pendingBackup?.preview.unchanged ?? 0} unchanged
+            </Text>
+            <ScrollView style={styles.previewScroll} contentContainerStyle={styles.previewContent}>
+              {pendingBackup?.preview.sections.map((section) => (
+                <View key={section.label} style={[styles.previewSection, { borderColor: colors.border, backgroundColor: colors.background }]}>
+                  <Text style={[styles.previewSectionTitle, { color: colors.foreground }]}>{section.label}</Text>
+                  <Text style={[styles.previewCounts, { color: colors.mutedForeground }]}>
+                    {section.replaced.length} changed · {section.added.length} added · {section.removed.length} removed · {section.unchanged} unchanged
+                  </Text>
+                  {section.replaced.map((item) => (
+                    <View key={`replace-${item.key}`} style={[styles.previewItem, { borderColor: colors.border }]}>
+                      <Text style={[styles.previewStatus, { color: colors.primary }]}>Will replace</Text>
+                      <Text style={[styles.previewItemText, { color: colors.foreground }]}>
+                        {item.before} → {item.after}
+                      </Text>
+                      <Text style={[styles.previewCounts, { color: colors.mutedForeground }]}>
+                        ID {item.id} · Changed: {item.changedFields?.map(titleCaseHeader).join(', ')}
+                      </Text>
+                    </View>
+                  ))}
+                  {section.added.map((item) => (
+                    <View key={`add-${item.key}`} style={[styles.previewItem, { borderColor: colors.border }]}>
+                      <Text style={[styles.previewStatus, { color: colors.primary }]}>Will add</Text>
+                      <Text style={[styles.previewItemText, { color: colors.foreground }]}>{item.after}</Text>
+                      <Text style={[styles.previewCounts, { color: colors.mutedForeground }]}>ID {item.id}</Text>
+                    </View>
+                  ))}
+                  {section.removed.map((item) => (
+                    <View key={`remove-${item.key}`} style={[styles.previewItem, { borderColor: colors.border }]}>
+                      <Text style={[styles.previewStatus, { color: colors.destructive }]}>Will remove</Text>
+                      <Text style={[styles.previewItemText, { color: colors.foreground }]}>{item.before}</Text>
+                      <Text style={[styles.previewCounts, { color: colors.mutedForeground }]}>ID {item.id}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+              {!pendingBackup?.preview.sections.length ? (
+                <Text style={[styles.description, { color: colors.mutedForeground }]}>No records were found to compare.</Text>
+              ) : null}
+            </ScrollView>
+            <TransferButton
+              label={busy === 'backup-import' ? 'Restoring…' : 'Continue to replace data'}
+              icon="alert-triangle"
+              destructive
+              busy={busy === 'backup-import'}
+              disabled={!!busy}
+              onPress={applyBackupRestore}
+              testID="confirm-backup-restore-review"
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPendingBackup(null)}
+              style={[styles.cancelButton, { borderColor: colors.border }]}
+            >
+              <Text style={[styles.buttonText, { color: colors.foreground }]}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -766,5 +871,14 @@ const styles = StyleSheet.create({
   modalScrim: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center' },
   importDialog: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 18, padding: 16, gap: 11 },
   dialogTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
+  previewSummary: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  previewScroll: { maxHeight: 430 },
+  previewContent: { gap: 8, paddingBottom: 2 },
+  previewSection: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 7 },
+  previewSectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  previewCounts: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
+  previewItem: { borderTopWidth: 1, paddingTop: 7, gap: 2 },
+  previewStatus: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  previewItemText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold, lineHeight: 20 },
   cancelButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
 });

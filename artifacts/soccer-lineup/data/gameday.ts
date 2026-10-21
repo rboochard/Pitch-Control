@@ -78,7 +78,7 @@ export const FOUL_INFRACTION_OPTIONS = [
   { id: 'trip', label: 'Trip / attempted trip', group: 'Foul', description: 'Tripping or using the legs to bring down an opponent.', category: 'physical' },
   { id: 'push-charge', label: 'Push / charge', group: 'Foul', description: 'Shoving or running into a player with body weight.', category: 'physical' },
   { id: 'hold', label: 'Hold / shirt pull', group: 'Foul', description: 'Grabbing a player or jersey to slow them down.', category: 'physical' },
-  { id: 'dangerous-play', label: 'Dangerous play', group: 'Foul', description: 'No-contact play that risks injury, such as a high foot near an opponent; choose Studs-up challenge when there is contact.', category: 'physical' },
+  { id: 'dangerous-play-no-contact', label: 'Dangerous play', group: 'Foul', description: 'No-contact play that risks injury, such as a high foot near an opponent; choose Studs-up challenge when there is contact.', category: 'physical' },
   { id: 'studs-up-challenge', label: 'Studs-up challenge', group: 'Foul', description: 'A contact tackle with studs raised or excessive force; may also warrant a card.', category: 'physical' },
   { id: 'handball', label: 'Handball', group: 'Foul', description: 'A non-goalkeeper deliberately or unnaturally handles the ball.', category: 'physical' },
   { id: 'offside', label: 'Offside', group: 'Infraction', description: 'At the moment a teammate plays or touches the ball, an attacker in the opponents’ half is in an offside position if nearer the goal line than both the ball and the second-last opponent; it is an offence only if they then become involved in active play.', category: 'technical' },
@@ -354,6 +354,7 @@ const LEGACY_INFRACTION_IDS: Record<string, FoulInfractionType> = {
   'bad-throw-in': 'illegal-throw-in',
   'keeper-back-pass': 'goalkeeper-back-pass',
   'keeper-six-seconds': 'goalkeeper-eight-seconds',
+  'dangerous-play': 'dangerous-play-no-contact',
 };
 export function normalizeFoulInfractionId(value: unknown): FoulInfractionType | null {
   if (typeof value !== 'string') return null;

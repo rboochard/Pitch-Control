@@ -10,7 +10,7 @@ export const DEFAULT_RESTART_RULES: Record<FoulInfractionType, RestartType | nul
   trip: 'direct-free-kick',
   'push-charge': 'direct-free-kick',
   hold: 'direct-free-kick',
-  'dangerous-play': 'indirect-free-kick',
+  'dangerous-play-no-contact': 'indirect-free-kick',
   'studs-up-challenge': 'direct-free-kick',
   handball: 'direct-free-kick',
   offside: 'indirect-free-kick',
