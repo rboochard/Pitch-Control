@@ -19,11 +19,17 @@ Organize reports by Club, Team, Player, and Match. Club/team leaderboards honor 
 
 **How to apply:** Use the selected season’s date range for club and team totals. Keep Game Day focused on event entry, clock controls, and substitutions. Stats → Match is a read-only report with the result, player stats, minutes, and recorded lineup history.
 
-In Stats, use the selected team at the top as the Team report filter; do not repeat a second team picker inside the report. Keep the season filter independent.
+In Stats, use the selected team at the top as the Team report filter; do not repeat a second team picker inside the report. Limit season choices to seasons with a roster for that selected team, and reset to that team's current roster season when the team changes.
 
-**Why:** The user said a second team selection made Stats feel awkward when a team was already selected at the top.
+**Why:** The user said a second team selection made Stats feel awkward when a team was already selected at the top, and that changing teams should pivot the available seasons.
 
-**How to apply:** Team scope filters by the active roster’s team. Club scope keeps its club picker, and the selected season remains available for either scope. Show a compact report-scope line with the target and season under the report tabs.
+**How to apply:** Team scope filters by the active roster’s team. Club scope keeps its club picker, and the selected team's season choices remain available for either scope. Show a compact report-scope line with the target and season under the report tabs.
+
+Generate dated season labels from the roster start date: Winter (December–February), Spring (March–May), Summer (June–July), or Fall (August–November), followed by the start-date year. Keep season IDs and date ranges stable when standardizing an existing label.
+
+**Why:** The user asked for consistent season labels generated from dates instead of manually entered names.
+
+**How to apply:** Use the same date-derived label in team setup, Stats, and exports; changing dates can change the label, but must not reassign unrelated rosters or rewrite their date ranges.
 
 Coach-facing creation should say “Add team,” not “Add season roster,” and place that action in the upper-right header like Add player and Add match. Start the app on Teams, and require selecting or creating a team before entering a new player.
 

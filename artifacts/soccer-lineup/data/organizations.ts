@@ -124,6 +124,33 @@ export interface SeasonRosterInput {
   rosterLabel: string;
 }
 
+export function seasonNameForStartDate(startDate: string): string | null {
+  if (!isValidDateValue(startDate)) return null;
+  const month = Number(startDate.slice(5, 7));
+  const season = month === 12 || month <= 2
+    ? 'Winter'
+    : month <= 5
+      ? 'Spring'
+      : month <= 7
+        ? 'Summer'
+        : 'Fall';
+  return `${season} ${startDate.slice(0, 4)}`;
+}
+
+export function getTeamSeasons(
+  teamId: string | undefined,
+  rosters: Array<{ teamId?: string; seasonId?: string }>,
+  seasons: SeasonRecord[],
+): SeasonRecord[] {
+  if (!teamId) return [];
+  const seasonIds = new Set(
+    rosters.filter((roster) => roster.teamId === teamId).map((roster) => roster.seasonId),
+  );
+  return seasons
+    .filter((season) => seasonIds.has(season.id) && season.startDate && season.endDate)
+    .sort((first, second) => second.startDate.localeCompare(first.startDate));
+}
+
 export function generateTeamAbbreviation(name: string): string {
   const compact = name.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!compact) return '';
@@ -240,7 +267,12 @@ function normalizeSeasons(value: unknown): SeasonRecord[] {
       return [];
     }
     seen.add(id);
-    return [{ id, name, startDate, endDate }];
+    return [{
+      id,
+      name: isUnassignedLegacySeason ? name : seasonNameForStartDate(startDate) ?? name,
+      startDate,
+      endDate,
+    }];
   });
 }
 

@@ -85,6 +85,7 @@ const {
   normalizeOrganizationData, normalizeOpponents, normalizeGoogleMapsUrl,
   googleMapsUrlForVenue, googleMapsSearchUrl, mergeOpponentDirectory,
   isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
+  seasonNameForStartDate, getTeamSeasons,
 } = loadTypeScript('data/organizations.ts');
 const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
@@ -153,6 +154,26 @@ assert.equal(generateTeamAbbreviation('North United Soccer'), 'NUS');
 assert.equal(generateTeamAbbreviation('14U Simon'), '14US');
 assert.equal(normalizeTeamAbbreviation('nusc'), 'NUSC');
 assert.equal(normalizeTeamAbbreviation('NU', 'North United Soccer'), 'NUS');
+assert.equal(seasonNameForStartDate('2026-01-15'), 'Winter 2026');
+assert.equal(seasonNameForStartDate('2026-03-01'), 'Spring 2026');
+assert.equal(seasonNameForStartDate('2026-07-01'), 'Summer 2026');
+assert.equal(seasonNameForStartDate('2026-08-01'), 'Fall 2026');
+assert.equal(seasonNameForStartDate('2026-10-01'), 'Fall 2026');
+assert.equal(seasonNameForStartDate('2026-02-30'), null);
+const teamScopedSeasons = getTeamSeasons('team-a', [
+  { teamId: 'team-a', seasonId: 'fall-a' },
+  { teamId: 'team-a', seasonId: 'spring-a' },
+  { teamId: 'team-b', seasonId: 'winter-b' },
+], [
+  { id: 'fall-a', name: 'Fall 2026', startDate: '2026-08-01', endDate: '2026-11-30' },
+  { id: 'spring-a', name: 'Spring 2026', startDate: '2026-03-01', endDate: '2026-06-30' },
+  { id: 'winter-b', name: 'Winter 2026', startDate: '2026-01-01', endDate: '2026-02-28' },
+]);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(teamScopedSeasons.map(({ id }) => id))),
+  ['fall-a', 'spring-a'],
+  'season choices follow the selected team and sort newest first',
+);
 const mapLink = 'https://maps.app.goo.gl/example';
 assert.equal(normalizeGoogleMapsUrl(mapLink), mapLink);
 assert.equal(normalizeGoogleMapsUrl('http://maps.google.com/example'), '');
@@ -1347,6 +1368,13 @@ const ratingsOffOrganization = normalizeOrganizationData({
   teams: [{ id: 'team-ratings-off', clubId: 'club-ratings-off', name: 'Team', includeRatings: false }],
 }, []);
 assert.equal(ratingsOffOrganization.teams[0].includeRatings, false, 'team rating preference survives organization normalization');
+const standardizedSeason = normalizeOrganizationData({
+  clubs: [{ id: 'club-season', name: 'Club' }],
+  teams: [{ id: 'team-season', clubId: 'club-season', name: 'Team' }],
+  seasons: [{ id: 'season-old-label', name: 'AYSO Fall Season', startDate: '2026-08-01', endDate: '2026-11-30' }],
+}, []);
+assert.equal(standardizedSeason.seasons[0].name, 'Fall 2026',
+  'dated season labels normalize from the start month and year');
 assert.notEqual(
   migratedOrganization.rosterReferences[0].seasonId,
   migratedOrganization.rosterReferences[1].seasonId,

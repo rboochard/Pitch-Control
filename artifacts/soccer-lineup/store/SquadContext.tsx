@@ -85,6 +85,7 @@ import {
   normalizeOpponents,
   normalizeOrganizationData,
   normalizeTeamAbbreviation,
+  seasonNameForStartDate,
   type ClubRecord,
   type OpponentInput,
   type OpponentRecord,
@@ -898,14 +899,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   ): string | null => {
     const clubName = input.clubName.trim();
     const teamName = input.teamName.trim();
-    const seasonName = input.seasonName.trim();
+    const seasonName = seasonNameForStartDate(input.startDate) ?? '';
     const teamAbbreviation = input.teamAbbreviation.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const rosterLabel = input.rosterLabel.trim() || `${teamName} · ${seasonName}`;
-    if (!clubName || !teamName || !seasonName) {
-      return 'Enter a club, team, and season name.';
+    if (!clubName || !teamName) {
+      return 'Enter a club and team name.';
     }
-    if (clubName.length > 48 || teamName.length > 48 || seasonName.length > 48 || rosterLabel.length > 48) {
-      return 'Club, team, season, and roster labels must be 48 characters or fewer.';
+    if (clubName.length > 48 || teamName.length > 48 || rosterLabel.length > 48) {
+      return 'Club, team, and roster labels must be 48 characters or fewer.';
     }
     if (!isValidDateValue(input.startDate) || !isValidDateValue(input.endDate) || input.startDate > input.endDate) {
       return 'Enter a valid start and end date, with the start date on or before the end date.';
@@ -926,18 +927,20 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (teamCodeToSave.length < 3 || teamCodeToSave.length > 4) {
       return 'Enter a team code with 3 or 4 letters or numbers.';
     }
-    const seasonByName = data.seasons.find((season) => season.name.toLowerCase() === seasonName.toLowerCase());
     const editingSeason = editingRoster
       ? data.seasons.find((season) => season.id === editingRoster.seasonId)
       : null;
-    if (seasonByName && seasonByName.id !== editingSeason?.id &&
-      (seasonByName.startDate !== input.startDate || seasonByName.endDate !== input.endDate)) {
-      return 'That season name already exists with a different date range.';
-    }
-    if (!seasonByName && !editingSeason && rosterId) {
+    if (!editingSeason && rosterId) {
       return 'Could not find the season for that roster.';
     }
-    const seasonId = seasonByName?.id ?? editingSeason?.id ?? makeOrganizationId('season');
+    const seasonByDates = data.seasons.find(
+      (season) => season.startDate === input.startDate && season.endDate === input.endDate,
+    );
+    const editingSeasonIsShared = !!editingSeason && data.savedTeams.some(
+      (roster) => roster.id !== rosterId && roster.seasonId === editingSeason.id,
+    );
+    const seasonId = seasonByDates?.id
+      ?? (editingSeason && !editingSeasonIsShared ? editingSeason.id : makeOrganizationId('season'));
     const duplicate = data.savedTeams.find(
       (roster) => roster.id !== rosterId && roster.teamId === teamId && roster.seasonId === seasonId,
     );

@@ -6,7 +6,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
-import { generateTeamAbbreviation } from '@/data/organizations';
+import { generateTeamAbbreviation, seasonNameForStartDate } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
@@ -94,7 +94,12 @@ export function SeasonRosterModal({
       setIssue(`Enter dates as ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.`);
       return;
     }
-    const error = onSave({ ...form, startDate: startDate ?? '', endDate: endDate ?? '' }, emptyRoster);
+    const seasonName = seasonNameForStartDate(startDate ?? '');
+    if (!seasonName) {
+      setIssue('Choose a valid season start date.');
+      return;
+    }
+    const error = onSave({ ...form, seasonName, startDate: startDate ?? '', endDate: endDate ?? '' }, emptyRoster);
     if (error) {
       setIssue(error);
       return;
@@ -104,6 +109,7 @@ export function SeasonRosterModal({
   const matchingClubs = clubs
     .filter((club) => `${club.name} ${club.abbreviation}`.toLocaleLowerCase().includes(clubSearch.trim().toLocaleLowerCase()))
     .sort((first, second) => first.name.localeCompare(second.name));
+  const seasonPreview = seasonNameForStartDate(parseDisplayDate(startDateDraft, dateFormat) ?? '');
   const selectClub = (club: ClubRecord) => {
     setForm((current) => ({
       ...current,
@@ -252,16 +258,19 @@ export function SeasonRosterModal({
               Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
             </Text>
             <View style={styles.fieldColumn}>
-              <Text style={[styles.label, { color: colors.foreground }]}>Season name</Text>
-              <TextInput
-                value={form.seasonName}
-                onChangeText={(value) => setField('seasonName', value)}
-                placeholder="Fall 2026"
-                placeholderTextColor={colors.mutedForeground}
-                maxLength={48}
-                style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+              <Text style={[styles.label, { color: colors.foreground }]}>Season</Text>
+              <View
+                accessibilityLabel={`Season name ${seasonPreview ?? 'set by start date'}`}
+                style={[styles.seasonPreview, { backgroundColor: colors.card, borderColor: colors.border }]}
                 testID="season-roster-season"
-              />
+              >
+                <Text style={[styles.seasonPreviewText, { color: seasonPreview ? colors.foreground : colors.mutedForeground }]}>
+                  {seasonPreview ?? 'Choose a start date'}
+                </Text>
+              </View>
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                Set automatically from the start date.
+              </Text>
             </View>
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
@@ -401,6 +410,8 @@ const styles = StyleSheet.create({
   clubOptionName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   clubOptionCode: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   clubEmpty: { fontSize: TEXT_SIZE.caption, lineHeight: 17, paddingVertical: 5 },
+  seasonPreview: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, justifyContent: 'center' },
+  seasonPreviewText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   copyChoice: { borderWidth: 1, borderRadius: 13, padding: 11, gap: 8 },
   choiceRow: { flexDirection: 'row', gap: 8 },
   choiceButton: { flex: 1, minHeight: 39, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 8 },

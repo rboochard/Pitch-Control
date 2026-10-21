@@ -12,6 +12,7 @@ import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
+import { getTeamSeasons } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getMatchElapsedSeconds, getMatchPeriodLabel, getMatchPlayerMinutes, isMatchClockPeriod, setMatchGoalkeeperAttribution, type GameDayMatch } from '@/data/gameday';
 import { getMatchLineupHistory } from '@/data/matchLineups';
@@ -320,8 +321,8 @@ export default function PlayerStatsScreen() {
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const validSeasons = useMemo(
-    () => seasons.filter((season) => season.startDate && season.endDate).sort((a, b) => b.startDate.localeCompare(a.startDate)),
-    [seasons],
+    () => getTeamSeasons(activeTeam?.id, savedTeams, seasons),
+    [activeTeam?.id, savedTeams, seasons],
   );
   const season = validSeasons.find((item) => item.id === selectedSeasonId)
     ?? validSeasons.find((item) => item.id === activeRoster?.seasonId)
