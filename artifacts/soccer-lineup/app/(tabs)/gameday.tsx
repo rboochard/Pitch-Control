@@ -10,6 +10,7 @@ import { MatchActionModal } from '@/components/MatchActionModal';
 import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
+import { PlayerMarker } from '@/components/KitColors';
 import { OpponentManagerModal } from '@/components/OpponentManagerModal';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
@@ -23,6 +24,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
+import { lineupPlayerName } from '@/data/lineupDisplay';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { getFieldKitOptions, type KitChoice } from '@/data/kit';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
@@ -167,6 +169,10 @@ export default function GameDayScreen() {
     matches,
     activeMatchId,
     kit,
+    displayKit,
+    lineupDisplay,
+    keeperAtTop,
+    eventPlayerView,
     dateFormat,
     scoreboardLabelMode,
     ourScoreSide,
@@ -210,6 +216,7 @@ export default function GameDayScreen() {
   const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
   const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
   const [expandedOpponentChoiceId, setExpandedOpponentChoiceId] = useState<string | null>(null);
+  const [foulPlayerBenchExpanded, setFoulPlayerBenchExpanded] = useState(false);
   const [opponentInfractionNotes, setOpponentInfractionNotes] = useState('');
   const [opponentCard, setOpponentCard] = useState<CardType | null>(null);
   const [opponentCardRecipientType, setOpponentCardRecipientType] = useState<CardRecipientType | null>(null);
@@ -382,6 +389,7 @@ export default function GameDayScreen() {
   const beginSharedAction = (type: 'shot' | 'foul' | 'interception') => {
     if (!activeMatch) return;
     const moment = captureEventMoment();
+    setFoulPlayerBenchExpanded(false);
     setPendingSharedAction({ type, ...moment });
     setTeamChoiceVisible(true);
   };
@@ -627,6 +635,13 @@ export default function GameDayScreen() {
   const opponentActionY = (id: string, y: number) => { opponentSectionYs.current[id] = y; };
   const changeOpponentSelection = (anchorId: string, menuId: string | null = anchorId) => {
     setExpandedOpponentChoiceId(menuId ?? anchorId);
+    if (anchorId === 'fouled-player' || anchorId === 'restart-taker') {
+      const selectedPlayerId = anchorId === 'fouled-player' ? foulVictimPlayerId : foulRestartTakerId;
+      const onFieldIds = new Set(goalMatchOnField.map((starter) => starter.playerId));
+      setFoulPlayerBenchExpanded(!!selectedPlayerId && !onFieldIds.has(selectedPlayerId));
+    } else {
+      setFoulPlayerBenchExpanded(false);
+    }
     if ((menuId ?? anchorId) === 'card-recipient' || (menuId ?? anchorId) === 'foul-card-recipient') {
       setExpandedOpponentCardRecipient(opponentCardRecipientType !== 'player' ? 'coach' : null);
     }
@@ -735,6 +750,149 @@ export default function GameDayScreen() {
   const goalMatchFormationId = activeMatch
     ? getMatchLineupHistory(activeMatch).at(-1)?.formationId ?? null
     : null;
+  const foulPickerFormation = eventPlayerView === 'formation' && goalMatchFormationId
+    ? FORMATIONS.find((candidate) => candidate.id === goalMatchFormationId) ?? null
+    : null;
+  const foulPickerOnField = goalMatchOnField.filter((starter) =>
+    eligiblePlayers.some((player) => player.id === starter.playerId));
+  const renderFoulTeamPlayerMenu = (
+    id: 'fouled-player' | 'restart-taker',
+    label: string,
+    selectedId: string | null,
+    onSelect: (playerId: string) => void,
+    placeholder = 'Choose player',
+  ) => {
+    const options = eligiblePlayers.map((player) => ({
+      id: player.id,
+      label: `${player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}${player.nickname.trim() || player.firstName.trim() || player.lastName.trim()}`,
+    }));
+    const fieldIds = new Set(foulPickerOnField.map((starter) => starter.playerId));
+    const benchPlayers = eligiblePlayers.filter((player) => !fieldIds.has(player.id));
+    const sortedRows = foulPickerFormation
+      ? keeperAtTop ? foulPickerFormation.rows : [...foulPickerFormation.rows].reverse()
+      : [];
+    const startersBySlot = new Map(foulPickerOnField.map((starter) => [starter.slotId, starter]));
+    const selectPlayer = (playerId: string) => {
+      onSelect(playerId);
+      setFoulPlayerBenchExpanded(false);
+      setExpandedOpponentChoiceId(nextOpponentChoiceId(id, playerId));
+    };
+    if (!foulPickerFormation || !foulPickerOnField.length) {
+      return (
+        <View onLayout={(event) => opponentActionY(id, event.nativeEvent.layout.y)}>
+          {renderOpponentChoiceMenu(id, label, selectedId, options, selectPlayer, false, placeholder)}
+        </View>
+      );
+    }
+    return (
+      <View onLayout={(event) => opponentActionY(id, event.nativeEvent.layout.y)}>
+        <EventChoiceMenu
+          id={id}
+          label={label}
+          value={selectedId}
+          options={options}
+          expanded={expandedOpponentChoiceId === id}
+          onToggle={toggleOpponentMenu}
+          onSelect={selectPlayer}
+          placeholder={placeholder}
+          testIDPrefix={`opponent-${id}`}
+        >
+          <View
+            style={[styles.foulFormationPitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]}
+            testID={`opponent-${id}-formation-picker`}
+          >
+            {sortedRows.map((row) => {
+              const slots = keeperAtTop ? [...row.slots].reverse() : row.slots;
+              const rowPlayers = slots.flatMap((slot) => {
+                const starter = startersBySlot.get(slot.id);
+                const player = starter ? eligiblePlayers.find((candidate) => candidate.id === starter.playerId) : null;
+                return starter && player ? [{ starter, player }] : [];
+              });
+              if (!rowPlayers.length) return null;
+              return (
+                <View key={row.label} style={styles.foulFormationLine}>
+                  {rowPlayers.map(({ starter, player }) => {
+                    const selected = selectedId === player.id;
+                    const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
+                    return (
+                      <Pressable
+                        key={player.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${name}, ${starter.positionCode}`}
+                        accessibilityState={{ selected }}
+                        onPress={() => selectPlayer(player.id)}
+                        style={({ pressed }) => [styles.foulFormationPlayer, { opacity: pressed ? 0.72 : 1 }]}
+                        testID={`opponent-${id}-option-${player.id}`}
+                      >
+                        <View style={[styles.foulMarkerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
+                          <PlayerMarker
+                            shape={lineupDisplay.markerShape}
+                            color={starter.positionCode === 'GK' ? displayKit.keeper : displayKit.outfield}
+                            number={lineupDisplay.number ? player.jerseyNumber : ''}
+                            size={38}
+                          />
+                        </View>
+                        <Text numberOfLines={1} style={[styles.foulFormationPlayerName, { color: colors.pitchText }]}>
+                          {name} · {starter.positionCode}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              );
+            })}
+          </View>
+          {benchPlayers.length ? (
+            <View style={[styles.foulFormationBench, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: foulPlayerBenchExpanded }}
+                onPress={() => setFoulPlayerBenchExpanded((expanded) => !expanded)}
+                style={styles.foulFormationBenchHeader}
+                testID="opponent-foul-picker-bench-toggle"
+              >
+                <Text style={[styles.foulFormationBenchLabel, { color: colors.mutedForeground }]}>
+                  Bench · {benchPlayers.length}
+                </Text>
+                <Feather name={foulPlayerBenchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+              </Pressable>
+              {foulPlayerBenchExpanded ? (
+                <View style={styles.foulFormationLine}>
+                  {benchPlayers.map((player) => {
+                    const selected = selectedId === player.id;
+                    const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
+                    return (
+                      <Pressable
+                        key={player.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${name}, bench`}
+                        accessibilityState={{ selected }}
+                        onPress={() => selectPlayer(player.id)}
+                        style={({ pressed }) => [styles.foulFormationPlayer, { opacity: pressed ? 0.72 : 1 }]}
+                        testID={`opponent-${id}-option-${player.id}`}
+                      >
+                        <View style={[styles.foulMarkerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
+                          <PlayerMarker
+                            shape={lineupDisplay.markerShape}
+                            color={displayKit.outfield}
+                            number={lineupDisplay.number ? player.jerseyNumber : ''}
+                            size={38}
+                          />
+                        </View>
+                        <Text numberOfLines={1} style={[styles.foulFormationPlayerName, { color: colors.foreground }]}>
+                          {name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </EventChoiceMenu>
+      </View>
+    );
+  };
   useEffect(() => {
     if (!activeMatch?.clockStartedAt) return;
     const timer = setInterval(() => setClockTick((tick) => tick + 1), 1000);
@@ -2639,18 +2797,12 @@ export default function GameDayScreen() {
                       ) : null}
                     </View>
                   ) : null}
-                  <View onLayout={(event) => opponentActionY('fouled-player', event.nativeEvent.layout.y)}>
-                    {renderOpponentChoiceMenu(
-                      'fouled-player',
-                      'Who was fouled?',
-                      foulVictimPlayerId,
-                      eligiblePlayers.map((player) => ({
-                        id: player.id,
-                        label: `${player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}${player.nickname.trim() || player.firstName.trim() || player.lastName.trim()}`,
-                      })),
-                      setFoulVictimPlayerId,
-                    )}
-                  </View>
+                  {eligiblePlayers.length ? renderFoulTeamPlayerMenu(
+                    'fouled-player',
+                    'Who was fouled?',
+                    foulVictimPlayerId,
+                    setFoulVictimPlayerId,
+                  ) : null}
                   <View onLayout={(event) => opponentActionY('restart-awarded', event.nativeEvent.layout.y)}>
                     {renderOpponentChoiceMenu(
                       'restart-awarded',
@@ -2661,18 +2813,12 @@ export default function GameDayScreen() {
                     )}
                   </View>
                   {eligiblePlayers.length ? (
-                    <View onLayout={(event) => opponentActionY('restart-taker', event.nativeEvent.layout.y)}>
-                      {renderOpponentChoiceMenu(
-                        'restart-taker',
-                        'Who will take it?',
-                        foulRestartTakerId,
-                        eligiblePlayers.map((player) => ({
-                          id: player.id,
-                          label: `${player.jerseyNumber.trim() ? `#${player.jerseyNumber.trim()} ` : ''}${player.nickname.trim() || player.firstName.trim() || player.lastName.trim()}`,
-                        })),
-                        (value) => { setFoulRestartTakerId(value); setFoulRestartTakerNumber(''); },
-                      )}
-                    </View>
+                    renderFoulTeamPlayerMenu(
+                      'restart-taker',
+                      'Who will take it?',
+                      foulRestartTakerId,
+                      (value) => { setFoulRestartTakerId(value); setFoulRestartTakerNumber(''); },
+                    )
                   ) : (
                     renderOpponentTextMenu(
                       'restart-number',
@@ -3017,6 +3163,14 @@ const styles = StyleSheet.create({
   shotAnswerRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   shotAnswerButton: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },
+  foulFormationPitch: { borderWidth: 1, borderRadius: 12, padding: 8, gap: 6 },
+  foulFormationLine: { flexDirection: 'row', justifyContent: 'space-around', gap: 2 },
+  foulFormationPlayer: { flex: 1, minWidth: 0, maxWidth: 96, alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
+  foulMarkerWrap: { borderWidth: 2, borderColor: 'transparent', borderRadius: 14, padding: 2 },
+  foulFormationPlayerName: { maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  foulFormationBench: { borderWidth: 1, borderRadius: 12, marginTop: 8, paddingHorizontal: 8, paddingVertical: 5 },
+  foulFormationBenchHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
+  foulFormationBenchLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   opponentEventRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
   actionButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   actionSummary: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

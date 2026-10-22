@@ -408,8 +408,11 @@ async function runBrowserTest(origin) {
         await clickChoiceOption('opponent-', 'infraction', infraction);
       }
       await clickChoiceOption('opponent-', 'foul-card', 'none');
+      await waitFor('formation picker for the fouled player', `!!document.querySelector('[data-testid="opponent-fouled-player-formation-picker"]')`);
       await clickChoiceOption('opponent-', 'fouled-player', 'starter');
       await clickChoiceOption('opponent-', 'restart-awarded', 'direct-free-kick');
+      await waitFor('formation picker for the restart taker', `!!document.querySelector('[data-testid="opponent-restart-taker-formation-picker"]')`);
+      await clickTestId('opponent-foul-picker-bench-toggle');
       await clickChoiceOption('opponent-', 'restart-taker', 'bench');
       await clickAccessibleLabel('Add opponent event');
     }
