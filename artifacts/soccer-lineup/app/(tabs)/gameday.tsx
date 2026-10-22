@@ -13,6 +13,7 @@ import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { OpponentManagerModal } from '@/components/OpponentManagerModal';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
+import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
@@ -35,7 +36,6 @@ import {
   isMatchClockPeriod,
   isMatchInProgress,
   CLOCK_PAUSE_REASONS,
-  FOUL_CATEGORY_OPTIONS,
   FOUL_INFRACTION_OPTIONS,
   ASSIST_TYPE_OPTIONS,
   GOAL_TYPE_OPTIONS,
@@ -290,14 +290,13 @@ export default function GameDayScreen() {
   };
   const nextOpponentChoiceId = (id: string, optionId: string): string | null => {
     const afterOptionalCard = eligiblePlayers.length ? 'fouled-player' : 'restart-awarded';
-    if (FOUL_CATEGORY_OPTIONS.some((category) => category.id === id)) return 'foul-card';
-    if (id === 'other-infraction') return 'other-description';
+    if (id === 'infraction') return optionId === 'other' ? 'other-description' : 'foul-card';
     if (id === 'foul-card') return optionId === 'none' ? afterOptionalCard : 'foul-card-recipient';
     if (id === 'foul-card-recipient') return optionId === 'coach'
       ? id
       : eligiblePlayers.length ? 'fouled-player' : 'restart-awarded';
     if (id === 'fouled-player') return 'restart-awarded';
-    if (id === 'restart-awarded') return eligiblePlayers.length ? 'restart-taker' : 'restart-number';
+    if (id === 'restart-awarded') return eligiblePlayers.length ? 'restart-taker' : 'opponent-player';
     if (id === 'restart-taker' || id === 'restart-number') return 'opponent-player';
     if (id === 'shot-target') return 'opponent-player';
     if (id === 'save-type') return 'save-stance';
@@ -468,7 +467,7 @@ export default function GameDayScreen() {
     setOpponentInfraction(null);
     setExpandedOpponentChoiceId(pendingSharedAction.type === 'shot' ? 'shot-target'
       : pendingSharedAction.type === 'card' ? 'card-color'
-        : pendingSharedAction.type === 'foul' ? 'physical' : 'opponent-player');
+        : pendingSharedAction.type === 'foul' ? 'infraction' : 'opponent-player');
     setOpponentInfractionNotes('');
     setOpponentCard(null);
     setOpponentCardRecipientType(null);
@@ -589,18 +588,13 @@ export default function GameDayScreen() {
   const startingLineupPreview = activeMatch
     ? getMatchStartingLineup(matchLineupSlots, matchStarterAssignments, players, activeMatch.absentPlayerIds)
     : [];
-  const opponentFoulCategoryId = opponentInfraction
-    ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === opponentInfraction)?.category ?? 'physical'
-    : 'physical';
   const opponentProgressItems: { id: string; label: string }[] = pendingSharedAction?.type === 'foul'
     ? [
-        { id: opponentFoulCategoryId, label: 'Infraction' },
+        { id: 'infraction', label: 'Infraction' },
         { id: 'foul-card', label: 'Card' },
         ...(eligiblePlayers.length ? [{ id: 'fouled-player', label: 'Fouled player' }] : []),
         { id: 'restart-awarded', label: 'Restart' },
-        ...(eligiblePlayers.length
-          ? [{ id: 'restart-taker', label: 'Taker' }]
-          : [{ id: 'restart-number', label: 'Taker #' }]),
+        ...(eligiblePlayers.length ? [{ id: 'restart-taker', label: 'Taker' }] : []),
         { id: 'opponent-player', label: 'Player' },
       ]
     : pendingSharedAction?.type === 'shot'
@@ -620,9 +614,10 @@ export default function GameDayScreen() {
             : [{ id: 'opponent-player', label: 'Player' }];
   const opponentProgressSteps = opponentProgressItems.map(({ label }) => label);
   const opponentActiveProgressId = pendingSharedAction?.type === 'foul'
-    ? expandedOpponentChoiceId === 'other-infraction' || expandedOpponentChoiceId === 'other-description'
-      ? opponentFoulCategoryId
-      : expandedOpponentChoiceId === 'foul-card-recipient' ? 'foul-card' : expandedOpponentChoiceId
+    ? expandedOpponentChoiceId === 'other-description'
+      ? 'infraction'
+      : expandedOpponentChoiceId === 'foul-card-recipient' ? 'foul-card'
+        : expandedOpponentChoiceId === 'restart-number' ? 'restart-awarded' : expandedOpponentChoiceId
     : pendingSharedAction?.type === 'card' && expandedOpponentChoiceId === 'card-recipient'
       ? 'card-color'
       : expandedOpponentChoiceId;
@@ -674,9 +669,7 @@ export default function GameDayScreen() {
   const summaryTackleTypeLabel = TACKLE_TYPE_OPTIONS.find(({ id }) => id === opponentTackleType)?.label;
   const opponentEventSummary: EventSelectionSummaryRow[] = pendingSharedAction?.type === 'foul'
     ? [
-        { id: 'infraction', label: 'Foul / violation', value: summaryInfractionLabel ?? 'Choose violation', complete: !!opponentInfraction, onChange: () => opponentInfraction === 'other'
-          ? changeOpponentSelection('other-infraction', null)
-          : changeOpponentSelection('foul-categories', FOUL_INFRACTION_OPTIONS.find(({ id }) => id === opponentInfraction)?.category ?? 'physical') },
+        { id: 'infraction', label: 'Foul / violation', value: summaryInfractionLabel ?? 'Choose violation', complete: !!opponentInfraction, onChange: () => changeOpponentSelection('infraction') },
         ...(opponentInfraction === 'other' ? [{ id: 'description', label: 'Description', value: opponentInfractionNotes.trim() || 'Describe what happened', complete: !!opponentInfractionNotes.trim(), onChange: () => changeOpponentSelection('other-description', null) }] : []),
         { id: 'card', label: 'Card', value: opponentCard ? opponentCard === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: () => changeOpponentSelection('foul-card') },
         ...(opponentCard ? [
@@ -2580,37 +2573,19 @@ export default function GameDayScreen() {
               ) : null}
               {pendingSharedAction?.type === 'foul' ? (
                 <>
-                  <View style={styles.foulCategoryList} onLayout={(event) => opponentActionY('foul-categories', event.nativeEvent.layout.y)}>
-                    {FOUL_CATEGORY_OPTIONS.map((category) => {
-                      const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
-                      const selectedInfraction = options.find((option) => option.id === opponentInfraction);
-                      return renderOpponentChoiceMenu(
-                        category.id,
-                        category.label,
-                        selectedInfraction?.id ?? null,
-                        options.map((option) => ({ id: option.id, label: option.label, hint: option.description })),
-                        (value) => {
-                          if (opponentInfraction !== value) setOpponentCard(null);
-                          setOpponentInfraction(value as FoulInfractionType);
-                          setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, value as FoulInfractionType));
-                        },
-                        false,
-                        selectedInfraction?.label ?? `${options.length} choices`,
-                      );
-                    })}
-                    {renderOpponentChoiceMenu(
-                      'other-infraction',
-                      'Other',
-                      opponentInfraction === 'other' ? 'other' : null,
-                      [{ id: 'other', label: 'Describe a different foul or infraction' }],
-                      () => {
-                        if (opponentInfraction !== 'other') setOpponentCard(null);
-                        setOpponentInfraction('other');
-                        setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, 'other'));
-                      },
-                      false,
-                      opponentInfraction === 'other' ? 'Edit description' : 'Choose',
-                    )}
+                  <View onLayout={(event) => opponentActionY('infraction', event.nativeEvent.layout.y)}>
+                    <FoulInfractionMenu
+                      value={opponentInfraction}
+                      expanded={expandedOpponentChoiceId === 'infraction'}
+                      onToggle={toggleOpponentMenu}
+                      testIDPrefix="opponent-infraction"
+                      onSelect={(value) => {
+                        if (opponentInfraction !== value) setOpponentCard(null);
+                        setOpponentInfraction(value);
+                        setFoulRestartType(getRestartRule(clubRestartRules, activeRoster?.clubId, activeRoster?.ageGroup, value));
+                        setExpandedOpponentChoiceId(value === 'other' ? 'other-description' : 'foul-card');
+                      }}
+                    />
                   </View>
                   {opponentInfraction === 'other'
                     ? renderOpponentTextMenu(
@@ -2941,14 +2916,6 @@ const styles = StyleSheet.create({
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  foulCategoryList: { gap: 8 },
-  foulCategorySection: { gap: 6 },
-  foulCategoryHeader: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  foulCategoryCopy: { flex: 1, gap: 2 },
-  foulCategoryTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  foulCategoryDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
-  foulOptionList: { paddingLeft: 12, gap: 6 },
-  foulOption: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
   eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },

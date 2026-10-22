@@ -9,7 +9,6 @@ import type { TacticalAgeGroup } from '@/data/weightProfiles';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import {
   FOUL_INFRACTION_OPTIONS,
-  FOUL_CATEGORY_OPTIONS,
   MATCH_ACTION_OPTIONS,
   CARD_RECIPIENT_OPTIONS,
   RESTART_OPTIONS,
@@ -32,6 +31,7 @@ import type { MatchStarter } from '@/data/gameday';
 import { PlayerMarker } from '@/components/KitColors';
 import { OutlinedText } from '@/components/OutlinedText';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
+import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
@@ -125,7 +125,7 @@ export function MatchActionModal({
   const actionDescription = actionOption && 'description' in actionOption ? actionOption.description : null;
   const defaultChoiceMenuId = actionType === 'shot' ? forceShotOnTarget ? 'player' : 'shot-target'
     : actionType === 'card' ? 'card-color'
-      : actionType === 'foul' ? 'physical'
+      : actionType === 'foul' ? 'infraction'
         : actionType === 'good-save' ? 'save-type'
           : actionType === 'good-tackle' ? 'tackle-type'
             : actionType === 'good-pass' ? 'pass-from' : 'player';
@@ -150,11 +150,11 @@ export function MatchActionModal({
   };
   const nextEventChoiceId = (id: string, optionId: string): string | null => {
     const afterCard = opponentPlayers.length ? 'fouled-player' : 'restart-awarded';
-    if (FOUL_CATEGORY_OPTIONS.some((category) => category.id === id)) return 'foul-card';
+    if (id === 'infraction') return optionId === 'other' ? 'other-description' : 'foul-card';
     if (id === 'foul-card') return optionId === 'none' ? afterCard : 'foul-card-recipient';
     if (id === 'foul-card-recipient') return optionId === 'coach' ? id : afterCard;
     if (id === 'fouled-player') return 'restart-awarded';
-    if (id === 'restart-awarded') return opponentPlayers.length ? 'restart-taker' : 'restart-taker-number';
+    if (id === 'restart-awarded') return opponentPlayers.length ? 'restart-taker' : 'player';
     if (id === 'restart-taker') return 'player';
     if (id === 'restart-taker-number') return 'player';
     if (id === 'other-infraction') return 'other-description';
@@ -527,20 +527,15 @@ export function MatchActionModal({
       ) : null}
     </View>
   );
-  const foulCategoryId = infractionType
-    ? FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? 'physical'
-    : 'physical';
   const progressItems: { id: string; label: string }[] = actionType === 'good-pass'
     ? [{ id: 'pass-from', label: 'From' }, { id: 'pass-to', label: 'To' }]
     : actionType === 'foul'
       ? [
-          { id: foulCategoryId, label: 'Infraction' },
+          { id: 'infraction', label: 'Infraction' },
           { id: 'foul-card', label: 'Card' },
           ...(opponentPlayers.length ? [{ id: 'fouled-player', label: 'Fouled player' }] : []),
           { id: 'restart-awarded', label: 'Restart' },
-          ...(opponentPlayers.length
-            ? [{ id: 'restart-taker', label: 'Taker' }]
-            : [{ id: 'restart-taker-number', label: 'Taker #' }]),
+          ...(opponentPlayers.length ? [{ id: 'restart-taker', label: 'Taker' }] : []),
           { id: 'player', label: 'Player' },
         ]
       : actionType === 'shot'
@@ -558,9 +553,10 @@ export function MatchActionModal({
               : [{ id: 'player', label: actionType === 'interception' ? 'Interceptor' : 'Player' }];
   const progressSteps = progressItems.map(({ label }) => label);
   const activeProgressId = actionType === 'foul'
-    ? expandedChoiceId === 'other-infraction' || expandedChoiceId === 'other-description'
-      ? foulCategoryId
-      : expandedChoiceId === 'foul-card-recipient' ? 'foul-card' : expandedChoiceId
+    ? expandedChoiceId === 'other-description'
+      ? 'infraction'
+      : expandedChoiceId === 'foul-card-recipient' ? 'foul-card'
+        : expandedChoiceId === 'restart-taker-number' ? 'restart-awarded' : expandedChoiceId
     : actionType === 'card' && expandedChoiceId === 'card-recipient' ? 'card-color' : expandedChoiceId;
   const activeProgressIndex = progressItems.findIndex(({ id }) => id === activeProgressId);
   const progressIndex = activeProgressIndex >= 0 ? activeProgressIndex : Math.max(0, progressItems.length - 1);
@@ -610,7 +606,7 @@ export function MatchActionModal({
       ]
     : actionType === 'foul'
       ? [
-          { id: 'infraction', label: 'Foul / violation', value: selectedInfractionLabel ?? 'Choose violation', complete: !!infractionType, onChange: change('infraction', infractionType === 'other' ? 'other-infraction' : FOUL_INFRACTION_OPTIONS.find(({ id }) => id === infractionType)?.category ?? 'physical'), testID: 'event-change-infraction' },
+          { id: 'infraction', label: 'Foul / violation', value: selectedInfractionLabel ?? 'Choose violation', complete: !!infractionType, onChange: change('infraction'), testID: 'event-change-infraction' },
           ...(infractionType === 'other' ? [{ id: 'description', label: 'Description', value: otherDescription.trim() || 'Describe what happened', complete: !!otherDescription.trim(), onChange: change('other-description'), testID: 'event-change-description' }] : []),
           { id: 'card', label: 'Card', value: card ? card === 'yellow' ? 'Yellow card' : 'Red card' : 'No card', complete: true, optional: true, onChange: change('foul-card', 'foul-card'), testID: 'event-change-foul-card' },
           ...(card ? [
@@ -784,56 +780,33 @@ export function MatchActionModal({
             ) : (
               <>
                 {actionType === 'foul' ? (
-                  <>
-                    <View onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
-                      <View style={styles.foulCategoryList}>
-                        {FOUL_CATEGORY_OPTIONS.map((category) => {
-                          const options = FOUL_INFRACTION_OPTIONS.filter((option) => option.category === category.id);
-                          const selectedInfraction = options.find((option) => option.id === infractionType);
-                          return renderChoiceMenu(
-                            category.id,
-                            category.label,
-                            selectedInfraction?.id ?? null,
-                            options.map((option) => ({ id: option.id, label: option.label, hint: option.description })),
-                            (optionId) => {
-                              if (infractionType !== optionId) setCard(null);
-                              setInfractionType(optionId as FoulInfractionType);
-                              setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, optionId as FoulInfractionType));
-                            },
-                            false,
-                            selectedInfraction?.label ?? `${options.length} choices`,
-                          );
-                        })}
-                        {renderChoiceMenu(
-                          'other-infraction',
-                          'Other',
-                          infractionType === 'other' ? 'other' : null,
-                          [{ id: 'other', label: 'Describe a different foul or infraction' }],
-                          () => {
-                            if (infractionType !== 'other') setCard(null);
-                            setInfractionType('other');
-                            setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, 'other'));
-                            setIssue(null);
-                          },
-                          false,
-                          infractionType === 'other' ? 'Edit description' : 'Choose',
-                        )}
-                      </View>
-                    </View>
-                    {infractionType === 'other'
-                      ? renderTextMenu(
-                          'other-description',
-                          'Description (required)',
-                          otherDescription,
-                          'What happened?',
-                          setOtherDescription,
-                          'foul-card',
-                          'default',
-                          'event-other-description',
-                        )
-                      : null}
-                  </>
+                  <View onLayout={(event) => rememberSection('infraction', event.nativeEvent.layout.y)}>
+                    <FoulInfractionMenu
+                      value={infractionType}
+                      expanded={expandedChoiceId === 'infraction'}
+                      onToggle={toggleChoiceMenu}
+                      onSelect={(optionId) => {
+                        if (infractionType !== optionId) setCard(null);
+                        setInfractionType(optionId);
+                        setRestartType(getRestartRule(clubRestartRules, clubId, ageGroup, optionId));
+                        setExpandedChoiceId(optionId === 'other' ? 'other-description' : 'foul-card');
+                        setIssue(null);
+                      }}
+                    />
+                  </View>
                 ) : null}
+                {actionType === 'foul' && infractionType === 'other'
+                  ? renderTextMenu(
+                      'other-description',
+                      'Description (required)',
+                      otherDescription,
+                      'What happened?',
+                      setOtherDescription,
+                      'foul-card',
+                      'default',
+                      'event-other-description',
+                    )
+                  : null}
                 {actionType === 'foul' && infractionType ? (
                   <>
                     <View onLayout={(event) => rememberSection('foul-card', event.nativeEvent.layout.y)}>
@@ -1045,11 +1018,6 @@ const styles = StyleSheet.create({
   content: { paddingTop: 10, paddingBottom: 8 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
   notesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  foulCategoryList: { gap: 8 },
-  foulCategoryHeader: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  foulCategoryCopy: { flex: 1, gap: 2 },
-  foulCategoryTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  foulCategoryDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
   pickerSortRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },

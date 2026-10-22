@@ -387,12 +387,11 @@ async function runBrowserTest(origin) {
     await clickTestId(`gameday-action-team-${side}`);
     if (side === 'us') {
       if (infraction === 'other') {
-        await clickTestId('event-choice-other-infraction-toggle');
-        await clickTestId('event-choice-other-infraction-option-other');
+        await clickChoiceOption('event-choice-', 'infraction', 'other');
         if (description) await setInput('event-other-description', description);
         await clickTestId('event-choice-foul-card-toggle');
       } else {
-        await clickChoiceOption('event-choice-', category, infraction);
+        await clickChoiceOption('event-choice-', 'infraction', infraction);
       }
       await clickChoiceOption('event-choice-', 'foul-card', 'none');
       await clickChoiceOption('event-choice-', 'fouled-player', 'Opponent Striker');
@@ -402,12 +401,11 @@ async function runBrowserTest(origin) {
       await clickTestId('match-action-add');
     } else {
       if (infraction === 'other') {
-        await clickTestId('opponent-other-infraction-toggle');
-        await clickTestId('opponent-other-infraction-option-other');
+        await clickChoiceOption('opponent-', 'infraction', 'other');
         if (description) await setInput('opponent-other-description', description);
         await clickTestId('opponent-foul-card-toggle');
       } else {
-        await clickChoiceOption('opponent-', category, infraction);
+        await clickChoiceOption('opponent-', 'infraction', infraction);
       }
       await clickChoiceOption('opponent-', 'foul-card', 'none');
       await clickChoiceOption('opponent-', 'fouled-player', 'starter');
