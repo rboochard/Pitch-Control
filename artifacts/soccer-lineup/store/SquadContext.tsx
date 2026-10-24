@@ -14,6 +14,9 @@ import {
   withPositionEligibility,
   normalizePrimaryPosition,
   FORMATIONS,
+  getCustomFormations,
+  normalizeCustomFormations,
+  registerCustomFormations,
   RATING_ATTRIBUTES,
   type AttributeKey,
   type Formation,
@@ -142,6 +145,7 @@ interface SavedTeam extends SquadSnapshot {
 }
 interface SquadData extends SquadSnapshot {
   savedTeams: SavedTeam[];
+  customFormations: Formation[];
   activeTeamId: string | null;
   opponents: OpponentRecord[];
   clubs: ClubRecord[];
@@ -176,6 +180,7 @@ interface SquadContextValue extends SquadData {
   deletePlayer: (playerId: string) => void;
   replaceRoster: (players: Player[]) => void;
   setFormation: (formationId: string) => void;
+  saveCustomFormation: (formation: Formation) => string | null;
   setTactics: (tactics: TacticalSettings) => void;
   setPhases: (phases: PhaseSettings) => void;
   setKit: (kit: KitColors) => void;
@@ -211,7 +216,12 @@ interface SquadContextValue extends SquadData {
     targetTeamId: string,
     mode: 'copy' | 'move',
   ) => string | null;
-  importMatches: (matches: GameDayMatch[], nextGameNumber?: number, opponents?: OpponentRecord[]) => { added: number; skipped: number; error?: string };
+  importMatches: (
+    matches: GameDayMatch[],
+    nextGameNumber?: number,
+    opponents?: OpponentRecord[],
+    customFormations?: Formation[],
+  ) => { added: number; skipped: number; error?: string };
   importSeasonArchive: (archive: unknown) => { added: number; skipped: number; error?: string };
   restoreBackup: (backup: unknown) => string | null;
   linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
@@ -260,6 +270,7 @@ const INITIAL_DATA: SquadData = {
   assignments: {},
   keeperAtTop: false,
   savedTeams: [],
+  customFormations: [],
   activeTeamId: null,
   opponents: [],
   clubs: [],
@@ -421,6 +432,14 @@ function normalizeSavedTeam(
   };
 }
 
+function mergeCustomFormationRecords(existing: Formation[], incoming: Formation[]): Formation[] {
+  const byId = new Map(existing.map((formation) => [formation.id, formation]));
+  for (const formation of incoming) {
+    if (!byId.has(formation.id)) byId.set(formation.id, formation);
+  }
+  return normalizeCustomFormations([...byId.values()]);
+}
+
 export function SquadProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<SquadData>(INITIAL_DATA);
   const wearablePublishedContextRef = useRef('');
@@ -441,6 +460,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           return;
         }
         const saved = JSON.parse(raw) as Record<string, unknown>;
+        const customFormations = registerCustomFormations(saved.customFormations);
         const upgradePalette = saved.kitPaletteVersion !== 1;
         let legacyModelProfile = DEFAULT_WEIGHT_PROFILE;
         if (saved.modelProfile !== undefined) {
@@ -511,6 +531,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         setData({
           ...snapshot,
           savedTeams,
+          customFormations,
           activeTeamId,
           clubs: organization.clubs,
           teams: organization.teams,
@@ -681,6 +702,30 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ),
       };
     });
+  };
+  const saveCustomFormation = (formation: Formation) => {
+    const name = formation.name.trim();
+    if (!name) return 'Enter a name for this formation.';
+    if (getCustomFormations().some((item) => item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      return 'A custom formation with that name already exists.';
+    }
+    const candidate: Formation = {
+      ...formation,
+      id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      custom: true,
+    };
+    const nextCustomFormations = normalizeCustomFormations([...getCustomFormations(), candidate]);
+    const saved = nextCustomFormations.find((item) => item.id === candidate.id);
+    if (!saved) return 'This formation needs 11 positions, including one goalkeeper.';
+    beginEdit();
+    registerCustomFormations(nextCustomFormations);
+    setData((previous) => saveActiveTeamSnapshot({
+      ...previous,
+      customFormations: nextCustomFormations,
+    }));
+    setFormation(saved.id);
+    return null;
   };
   const assignPlayer = (slotId: string, playerId: string | null) =>
     updateSquad((previous) => {
@@ -1065,11 +1110,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     incomingMatches: GameDayMatch[],
     incomingNextGameNumber?: number,
     incomingOpponents: OpponentRecord[] = [],
+    incomingCustomFormations: Formation[] = [],
   ) => {
     if (!data.activeTeamId) {
       return { added: 0, skipped: 0, error: 'Select a saved season roster before importing match data.' };
     }
-    const normalized = normalizeGameDayMatches(incomingMatches);
+    const mergedCustomFormations = mergeCustomFormationRecords(
+      getCustomFormations(),
+      normalizeCustomFormations(incomingCustomFormations),
+    );
+    const normalized = (() => {
+      const previousCustomFormations = getCustomFormations();
+      try {
+        registerCustomFormations(mergedCustomFormations);
+        return normalizeGameDayMatches(incomingMatches);
+      } finally {
+        registerCustomFormations(previousCustomFormations);
+      }
+    })();
     if (!normalized.length) {
       return { added: 0, skipped: incomingMatches.length, error: 'The file did not contain any valid matches.' };
     }
@@ -1079,7 +1137,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const existingIds = new Set(data.matches.map((match) => match.id));
     const additions = normalized.filter((match) => !existingIds.has(match.id));
     const skipped = incomingMatches.length - additions.length;
-    if (additions.length || JSON.stringify(mergedOpponentData.opponents) !== JSON.stringify(data.opponents)) {
+    if (
+      additions.length ||
+      JSON.stringify(mergedOpponentData.opponents) !== JSON.stringify(data.opponents) ||
+      JSON.stringify(mergedCustomFormations) !== JSON.stringify(data.customFormations)
+    ) {
+      registerCustomFormations(mergedCustomFormations);
       updateSquad((previous) => {
         const latestIds = new Set(previous.matches.map((match) => match.id));
         const usedNumbers = new Set(previous.matches.map((match) => match.gameNumber));
@@ -1110,6 +1173,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const allMatches = [...newMatches, ...previous.matches];
         return {
           ...previous,
+          customFormations: mergedCustomFormations,
           matches: allMatches,
           opponents: mergeOpponentDirectory(previous.opponents, incomingOpponentRecords).opponents,
           nextGameNumber: getNextGameNumber(allMatches, nextNumber),
@@ -1132,9 +1196,21 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     ) {
       return { added: 0, skipped: 0, error: 'This is not a supported season archive.' };
     }
-    const normalizedRosters = record.rosters
-      .map((roster) => normalizeSavedTeam(roster))
-      .filter((roster): roster is SavedTeam => roster !== null);
+    const mergedCustomFormations = mergeCustomFormationRecords(
+      getCustomFormations(),
+      normalizeCustomFormations(record.customFormations),
+    );
+    const normalizedRosters = (() => {
+      const previousCustomFormations = getCustomFormations();
+      try {
+        registerCustomFormations(mergedCustomFormations);
+        return record.rosters
+          .map((roster) => normalizeSavedTeam(roster))
+          .filter((roster): roster is SavedTeam => roster !== null);
+      } finally {
+        registerCustomFormations(previousCustomFormations);
+      }
+    })();
     if (!normalizedRosters.length || normalizedRosters.length !== record.rosters.length) {
       return { added: 0, skipped: 0, error: 'Some season rosters in this file are incomplete or invalid.' };
     }
@@ -1233,10 +1309,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const skipped = normalizedRosters.length - additions.length;
     if (
       !additions.length &&
+      JSON.stringify(mergedCustomFormations) === JSON.stringify(data.customFormations) &&
       JSON.stringify(mergedOpponentData.opponents) === JSON.stringify(data.opponents)
     ) return { added: 0, skipped };
 
     beginEdit();
+    registerCustomFormations(mergedCustomFormations);
     setData((previous) => {
       const savedTeams = [...previous.savedTeams, ...additions];
       const uniqueById = <T extends { id: string }>(existing: T[], incoming: unknown[]) => {
@@ -1275,6 +1353,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       });
       return saveActiveTeamSnapshot({
         ...previous,
+        customFormations: mergedCustomFormations,
         savedTeams: linkedRosters,
         opponents: mergeOpponentDirectory(previous.opponents, incomingOpponents).opponents,
         clubs: organization.clubs,
@@ -1302,20 +1381,27 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (!Array.isArray(saved.savedTeams) || !Array.isArray(saved.players)) {
       return 'The backup is missing its roster data.';
     }
+    const previousCustomFormations = getCustomFormations();
+    const customFormations = normalizeCustomFormations(saved.customFormations);
+    registerCustomFormations(customFormations);
+    const failRestore = (message: string) => {
+      registerCustomFormations(previousCustomFormations);
+      return message;
+    };
     const upgradePalette = saved.kitPaletteVersion !== 1;
     let fallbackProfile = DEFAULT_WEIGHT_PROFILE;
     if (saved.modelProfile !== undefined) {
       try {
         fallbackProfile = normalizeTacticalWeightProfile(saved.modelProfile);
       } catch {
-        return 'The backup contains an invalid scoring profile.';
+        return failRestore('The backup contains an invalid scoring profile.');
       }
     }
     const normalizedRosters = saved.savedTeams
       .map((team) => normalizeSavedTeam(team, upgradePalette, fallbackProfile))
       .filter((team): team is SavedTeam => team !== null);
     if (normalizedRosters.length !== saved.savedTeams.length) {
-      return 'Some rosters in this backup are incomplete or invalid. No data was changed.';
+      return failRestore('Some rosters in this backup are incomplete or invalid. No data was changed.');
     }
     const seenIds = new Set<string>();
     if (normalizedRosters.some((team) => {
@@ -1323,7 +1409,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       seenIds.add(team.id);
       return false;
     })) {
-      return 'This backup contains duplicate roster IDs.';
+      return failRestore('This backup contains duplicate roster IDs.');
     }
     const organization = normalizeOrganizationData(
       { clubs: saved.clubs, teams: saved.teams, seasons: saved.seasons },
@@ -1348,12 +1434,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : null;
     const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
     const snapshot = normalizeSnapshot(activeTeam ?? saved, upgradePalette, fallbackProfile);
-    if (!snapshot) return 'The backup does not include a valid current roster.';
+    if (!snapshot) return failRestore('The backup does not include a valid current roster.');
 
     beginEdit();
     setData({
       ...snapshot,
       savedTeams,
+      customFormations,
       activeTeamId,
       clubs: organization.clubs,
       teams: organization.teams,
@@ -2415,6 +2502,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       deletePlayer,
       replaceRoster,
       setFormation,
+      saveCustomFormation,
       setTactics,
       setPhases,
       setKit,

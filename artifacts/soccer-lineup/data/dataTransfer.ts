@@ -8,7 +8,13 @@ import {
   type TeamRecord,
 } from './organizations';
 import { getNextGameNumber, normalizeGameDayMatches, type GameDayMatch } from './gameday';
-import type { Player } from './squad';
+import {
+  getCustomFormations,
+  normalizeCustomFormations,
+  registerCustomFormations,
+  type Formation,
+  type Player,
+} from './squad';
 
 export const TRANSFER_FORMATS = {
   games: 'pitch-control-games',
@@ -30,6 +36,7 @@ export interface GamesTransferFile {
   };
   matches: GameDayMatch[];
   opponents: OpponentRecord[];
+  customFormations: Formation[];
   nextGameNumber: number;
 }
 
@@ -42,6 +49,7 @@ export interface SeasonsTransferFile {
   seasons: unknown[];
   rosters: unknown[];
   opponents: OpponentRecord[];
+  customFormations: Formation[];
 }
 
 export interface BackupTransferFile {
@@ -80,6 +88,7 @@ export function createGamesTransferFile(
   matches: GameDayMatch[],
   nextGameNumber?: number,
   opponents: OpponentRecord[] = [],
+  customFormations: Formation[] = getCustomFormations(),
 ): string {
   const normalizedMatches = normalizeGameDayMatches(matches);
   const usedOpponentIds = new Set(normalizedMatches.flatMap((match) => match.opponentId ? [match.opponentId] : []));
@@ -90,12 +99,16 @@ export function createGamesTransferFile(
     roster,
     matches: normalizedMatches,
     opponents: normalizeOpponents(opponents).filter((opponent) => usedOpponentIds.has(opponent.id)),
+    customFormations: normalizeCustomFormations(customFormations),
     nextGameNumber: getNextGameNumber(normalizedMatches, nextGameNumber),
   }, null, 2);
 }
 
 export function createSeasonsTransferFile(
-  data: Omit<SeasonsTransferFile, 'format' | 'version' | 'exportedAt' | 'opponents'> & { opponents?: OpponentRecord[] },
+  data: Omit<SeasonsTransferFile, 'format' | 'version' | 'exportedAt' | 'opponents' | 'customFormations'> & {
+    opponents?: OpponentRecord[];
+    customFormations?: Formation[];
+  },
 ): string {
   return JSON.stringify({
     format: TRANSFER_FORMATS.seasons,
@@ -103,6 +116,7 @@ export function createSeasonsTransferFile(
     exportedAt: new Date().toISOString(),
     ...data,
     opponents: normalizeOpponents(data.opponents),
+    customFormations: normalizeCustomFormations(data.customFormations),
   }, null, 2);
 }
 
@@ -154,7 +168,16 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
   if (missingDetails) {
     throw new Error('Every imported match needs an ID and a valid date so its events can be attached to a season.');
   }
-  const matches = normalizeGameDayMatches(rawMatches);
+  const customFormations = normalizeCustomFormations(record.customFormations);
+  const matches = (() => {
+    const previous = getCustomFormations();
+    try {
+      registerCustomFormations([...previous, ...customFormations]);
+      return normalizeGameDayMatches(rawMatches);
+    } finally {
+      registerCustomFormations(previous);
+    }
+  })();
   const nextGameNumber = getNextGameNumber(matches, record.nextGameNumber);
   const lostEvents = rawMatches.some((match, index) => {
     const item = match as Record<string, unknown>;
@@ -202,6 +225,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
     roster: { ...roster, players: rosterPlayers },
     matches,
     opponents: normalizeOpponents(record.opponents),
+    customFormations,
     nextGameNumber,
   };
 }
@@ -341,6 +365,7 @@ export function parseSeasonsTransferFile(json: string): SeasonsTransferFile {
     seasons: record.seasons,
     rosters: record.rosters,
     opponents: normalizeOpponents(record.opponents),
+    customFormations: normalizeCustomFormations(record.customFormations),
   };
 }
 
@@ -573,6 +598,7 @@ export function buildBackupRestorePreview(
   const backupRosters = transferRecords(backupData.savedTeams);
   const sections = [
     compareBackupRecords('Season rosters', currentRosters, backupRosters, 'Roster'),
+    compareBackupRecords('Custom formations', existingData.customFormations, backupData.customFormations, 'Formation'),
     compareBackupRecords('Clubs', existingData.clubs, backupData.clubs, 'Club'),
     compareBackupRecords('Teams', existingData.teams, backupData.teams, 'Team'),
     compareBackupRecords('Seasons', existingData.seasons, backupData.seasons, 'Season'),

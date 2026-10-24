@@ -129,6 +129,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     savedLineups,
     activeLineupId,
     matches,
+    customFormations,
     opponents,
     nextGameNumber,
     activeMatchId,
@@ -169,6 +170,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   const [pendingMatches, setPendingMatches] = useState<{
     matches: GameDayMatch[];
     opponents: OpponentRecord[];
+    customFormations: typeof customFormations;
     nextGameNumber: number;
     source: string;
     purpose: 'games' | 'stats';
@@ -243,6 +245,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       matches,
       nextGameNumber,
       opponents,
+      customFormations,
     );
     return runExport(
       'matches-export',
@@ -272,6 +275,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         setPendingMatches({
           matches: mapped.matches,
           opponents: parsed.opponents,
+          customFormations: parsed.customFormations,
           nextGameNumber: parsed.nextGameNumber,
           source: parsed.roster.name || file.name,
           purpose,
@@ -288,7 +292,12 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
   const applyMatchesImport = () => {
     if (!pendingMatches) return;
-    const result = importMatches(pendingMatches.matches, pendingMatches.nextGameNumber, pendingMatches.opponents);
+    const result = importMatches(
+      pendingMatches.matches,
+      pendingMatches.nextGameNumber,
+      pendingMatches.opponents,
+      pendingMatches.customFormations,
+    );
     if (result.error) {
       setNotice({ kind: 'error', text: result.error });
     } else {
@@ -305,7 +314,9 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       setNotice({ kind: 'error', text: 'There are no saved season rosters to export yet.' });
       return;
     }
-    const contents = createSeasonsTransferFile({ clubs, teams, seasons, rosters: savedTeams, opponents });
+    const contents = createSeasonsTransferFile({
+      clubs, teams, seasons, rosters: savedTeams, opponents, customFormations,
+    });
     return runExport(
       'seasons-export',
       `pitch-control-seasons-${new Date().toISOString().slice(0, 10)}.json`,
@@ -382,6 +393,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     assignments,
     keeperAtTop,
     savedLineups,
+    customFormations,
     activeLineupId,
     matches,
     opponents,

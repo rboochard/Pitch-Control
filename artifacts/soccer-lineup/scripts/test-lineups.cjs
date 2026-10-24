@@ -29,7 +29,7 @@ function loadTypeScript(file) {
 
 const {
   FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, EMPTY_RATINGS, createPlayer, getAutoFitScore,
-  formationFamilyFor, withPositionEligibility,
+  formationFamilyFor, withPositionEligibility, normalizeCustomFormations, registerCustomFormations,
 } = loadTypeScript('data/squad.ts');
 const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
 const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
@@ -2594,4 +2594,60 @@ assert.equal(demoMatches.reduce((total, match) => total + match.goals.length, 0)
 assert.equal(demoMatches.reduce((total, match) => total + match.actions.length, 0), 15);
 assert.equal(demoMatches.reduce((total, match) => total + match.opponentEvents.length, 0), 9);
 console.log('PASS: importable U12 sample season archive with players, lineups, matches, and event stats.');
+
+const base433 = FORMATIONS.find((formation) => formation.id === '4-3-3');
+assert.ok(base433, 'built-in formations remain available as custom starting points');
+const custom433 = normalizeCustomFormations([{
+  ...base433,
+  id: 'custom-test-433',
+  name: 'Test Wide 4-3-3',
+  custom: true,
+  sourceFormationId: base433.id,
+  rows: base433.rows.map((row, rowIndex) => ({
+    ...row,
+    slots: row.slots.map((slot, slotIndex) => ({
+      ...slot,
+      displayName: slot.code === 'CM' ? 'Central Mid' : slot.code,
+      x: ((slotIndex + 1) / (row.slots.length + 1)) * 100,
+      y: 90 - ((rowIndex + 0.5) / base433.rows.length) * 80,
+    })),
+  })),
+}]);
+assert.equal(custom433.length, 1, 'a complete custom eleven with one goalkeeper is accepted');
+assert.equal(custom433[0].rows.flatMap((row) => row.slots).length, 11);
+assert.equal(custom433[0].rows.flatMap((row) => row.slots).find((slot) => slot.code === 'CM').displayName, 'Central Mid');
+registerCustomFormations(custom433);
+const customMatch = {
+  ...eventRichMatch,
+  startingFormationId: custom433[0].id,
+  lineupFormationId: custom433[0].id,
+};
+const customGamesRoundTrip = parseGamesTransferFile(createGamesTransferFile(
+  { id: 'roster-custom', name: 'Custom roster', season: 'Fall 2026', players: [] },
+  [customMatch],
+  2,
+  [],
+  custom433,
+));
+assert.equal(customGamesRoundTrip.customFormations[0].id, custom433[0].id);
+assert.equal(customGamesRoundTrip.matches[0].startingFormationId, custom433[0].id,
+  'custom formation IDs survive match import and export');
+assert.equal(customGamesRoundTrip.matches[0].lineupFormationId, custom433[0].id);
+const customSeasonRoundTrip = parseSeasonsTransferFile(createSeasonsTransferFile({
+  clubs: [],
+  teams: [],
+  seasons: [],
+  rosters: [{ id: 'roster-custom', name: 'Custom roster' }],
+  customFormations: custom433,
+}));
+assert.equal(customSeasonRoundTrip.customFormations[0].rows[0].slots[0].x, custom433[0].rows[0].slots[0].x,
+  'custom formation coordinates survive season archive export and import');
+const customPreview = buildBackupRestorePreview(
+  { customFormations: [] },
+  { customFormations: custom433 },
+);
+assert.equal(customPreview.sections.find((section) => section.label === 'Custom formations').added.length, 1,
+  'full-backup conflict preview lists custom formations');
+registerCustomFormations([]);
+console.log('PASS: globally saved custom formation labels and coordinates survive match, season, and backup transfers.');
 }

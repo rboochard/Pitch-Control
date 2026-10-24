@@ -51,7 +51,9 @@ export function PhaseBoard({
   ].filter(Boolean).join(' · ');
   const name = (item: PhasePosition) => {
     const player = players.find((player) => player.id === assignments[item.slot.id]);
-    return player ? player.nickname || player.firstName || 'Player' : positionLabel(item.slot.code);
+    return player
+      ? player.nickname || player.firstName || 'Player'
+      : item.slot.displayName || positionLabel(item.slot.code);
   };
   return <View style={pitchSize ? { width: pitchSize.width, alignSelf: 'center' } : undefined}>
     <View
@@ -88,14 +90,14 @@ export function PhaseBoard({
       <Text style={[styles.direction, { color: colors.pitchText, top: keeperAtTop ? undefined : 8, bottom: keeperAtTop ? 8 : undefined }]}>{keeperAtTop ? '↓' : '↑'} ATTACKING GOAL</Text>
       {positions.map((item) => {
         const player = players.find((player) => player.id === assignments[item.slot.id]);
-        const label = player ? lineupPlayerName(player, lineupDisplay) : positionLabel(item.slot.code);
+        const label = player ? lineupPlayerName(player, lineupDisplay) : item.slot.displayName || positionLabel(item.slot.code);
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
           style={[styles.player, { left: `${item.x}%`, top: `${item.y}%` }]}>
           <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
             number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
           {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
-          {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.code}</Text>}
+          {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.displayName || item.slot.code}</Text>}
         </Pressable>;
       })}
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
@@ -145,7 +147,7 @@ export function PhaseBoard({
           <PlayerMarker shape={lineupDisplay.markerShape} color={displayedDetail.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
             number={players.find((player) => player.id === assignments[displayedDetail.slot.id])?.jerseyNumber || displayedDetail.slot.code} size={72} />
           <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(displayedDetail)}</Text>
-          <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>
+          <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.displayName || displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>{ageGroup ? `${ageGroup} · ` : ''}{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
           <Text style={[styles.instructions, { color: colors.foreground }]}>{displayedDetail.instruction}</Text>
           {tactics.invertedFullbacks && phase === 'defense' && ['LB', 'RB', 'LWB', 'RWB'].includes(displayedDetail.slot.code) &&

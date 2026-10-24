@@ -9,10 +9,11 @@ import {
   type AssistType,
   type GoalType,
 } from '@/data/gameday';
-import { FORMATIONS, type Player } from '@/data/squad';
+import { FORMATIONS, type Formation, type Player } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from '@/components/KitColors';
+import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { EventChoiceMenu } from '@/components/EventChoiceMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary } from '@/components/EventSelectionSummary';
@@ -141,7 +142,7 @@ export function GoalEntryModal({
     setIssue(null);
   };
 
-  function renderPlayer(player: Player, positionCode: string | null = null) {
+function renderPlayer(player: Player, positionCode: string | null = null, slot?: Formation['rows'][number]['slots'][number]) {
     const assignedRole = scorerId === player.id ? 'scorer' : assisterId === player.id ? 'assist' : null;
     const selected = assignedRole !== null;
     const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
@@ -153,7 +154,19 @@ export function GoalEntryModal({
         accessibilityState={{ selected }}
         disabled={selectionStage === 'assist' && player.id === scorerId}
         onPress={() => choosePlayer(player.id)}
-        style={({ pressed }) => [styles.formationPlayer, { opacity: pressed ? 0.72 : 1 }]}
+        style={({ pressed }) => [
+          styles.formationPlayer,
+          slot ? {
+            position: 'absolute',
+            flex: 0,
+            left: `${slot.x ?? 50}%`,
+            top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
+            width: 82,
+            marginLeft: -41,
+            zIndex: 2,
+          } : null,
+          { opacity: pressed ? 0.72 : 1 },
+        ]}
       >
         <View style={[
           styles.markerWrap,
@@ -174,7 +187,7 @@ export function GoalEntryModal({
           ) : null}
         </View>
         <Text numberOfLines={1} style={[styles.formationPlayerName, { color: positionCode ? colors.pitchText : colors.foreground }]}>
-          {positionCode ? `${name} · ${positionCode}` : name}
+          {positionCode ? `${name} · ${slot?.displayName || positionCode}` : name}
         </Text>
         {assignedRole ? (
           <Text style={[styles.assignedRole, { color: colors.primary }]}>
@@ -360,9 +373,21 @@ export function GoalEntryModal({
                 ) : null}
                 <View style={[
                   styles.formationPitch,
+                  activeFormation.custom ? styles.customFormationPitch : null,
                   { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
                 ]}>
-                  {visibleFormationRows.map((row) => {
+                  {activeFormation.custom ? (
+                    <>
+                      <PitchMarkings color={colors.pitchLine} testID="goal-custom-formation-markings" />
+                      {activeFormation.rows.flatMap((row) => row.slots.map((slot) => {
+                        const starter = startersBySlot.get(slot.id);
+                        const player = starter && players.find((candidate) => candidate.id === starter.playerId);
+                        return starter && player
+                          ? renderPlayer(player, starter.positionCode, slot)
+                          : null;
+                      }))}
+                    </>
+                  ) : visibleFormationRows.map((row) => {
                     const groupPlayers = row.slots.flatMap((slot) => {
                       const starter = startersBySlot.get(slot.id);
                       const player = starter && players.find((candidate) => candidate.id === starter.playerId);
@@ -508,6 +533,7 @@ const styles = StyleSheet.create({
   selectionHint: { fontSize: TEXT_SIZE.small, marginTop: 2 },
   noAssistOption: { alignSelf: 'stretch', minHeight: 34, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, marginBottom: 7 },
   formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
+  customFormationPitch: { aspectRatio: PITCH_ASPECT_RATIO, position: 'relative', paddingHorizontal: 0, paddingVertical: 0 },
   formationLine: { minHeight: 52, justifyContent: 'center' },
   formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
   formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },

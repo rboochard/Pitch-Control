@@ -11,6 +11,7 @@ import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
 import { PlayerMarker } from '@/components/KitColors';
+import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { OpponentManagerModal } from '@/components/OpponentManagerModal';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
@@ -798,10 +799,56 @@ export default function GameDayScreen() {
           testIDPrefix={`opponent-${id}`}
         >
           <View
-            style={[styles.foulFormationPitch, { backgroundColor: colors.pitch, borderColor: colors.pitchLine }]}
+            style={[
+              styles.foulFormationPitch,
+              foulPickerFormation.custom ? styles.customFoulFormationPitch : null,
+              { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
+            ]}
             testID={`opponent-${id}-formation-picker`}
           >
-            {sortedRows.map((row) => {
+            {foulPickerFormation.custom ? (
+              <>
+                <PitchMarkings color={colors.pitchLine} testID={`opponent-${id}-custom-pitch-markings`} />
+                {foulPickerFormation.rows.flatMap((row) => row.slots.map((slot) => {
+                  const starter = startersBySlot.get(slot.id);
+                  const player = starter && eligiblePlayers.find((candidate) => candidate.id === starter.playerId);
+                  if (!starter || !player) return null;
+                  const selected = selectedId === player.id;
+                  const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
+                  return (
+                    <Pressable
+                      key={player.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name}, ${slot.displayName || starter.positionCode}`}
+                      accessibilityState={{ selected }}
+                      onPress={() => selectPlayer(player.id)}
+                      style={({ pressed }) => [
+                        styles.foulFormationPlayer,
+                        styles.customFoulFormationPlayer,
+                        {
+                          left: `${slot.x ?? 50}%`,
+                          top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
+                          opacity: pressed ? 0.72 : 1,
+                        },
+                      ]}
+                      testID={`opponent-${id}-option-${player.id}`}
+                    >
+                      <View style={[styles.foulMarkerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
+                        <PlayerMarker
+                          shape={lineupDisplay.markerShape}
+                          color={starter.positionCode === 'GK' ? displayKit.keeper : displayKit.outfield}
+                          number={lineupDisplay.number ? player.jerseyNumber : ''}
+                          size={38}
+                        />
+                      </View>
+                      <Text numberOfLines={1} style={[styles.foulFormationPlayerName, { color: colors.pitchText }]}>
+                        {name} · {slot.displayName || starter.positionCode}
+                      </Text>
+                    </Pressable>
+                  );
+                }))}
+              </>
+            ) : sortedRows.map((row) => {
               const slots = keeperAtTop ? [...row.slots].reverse() : row.slots;
               const rowPlayers = slots.flatMap((slot) => {
                 const starter = startersBySlot.get(slot.id);
@@ -3164,6 +3211,8 @@ const styles = StyleSheet.create({
   shotAnswerButton: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   clockReasonOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', marginTop: 8 },
   foulFormationPitch: { borderWidth: 1, borderRadius: 12, padding: 8, gap: 6 },
+  customFoulFormationPitch: { aspectRatio: PITCH_ASPECT_RATIO, position: 'relative', padding: 0, overflow: 'hidden' },
+  customFoulFormationPlayer: { position: 'absolute', width: 82, marginLeft: -41, marginTop: -25, zIndex: 2 },
   foulFormationLine: { flexDirection: 'row', justifyContent: 'space-around', gap: 2 },
   foulFormationPlayer: { flex: 1, minWidth: 0, maxWidth: 96, alignItems: 'center', justifyContent: 'center', paddingVertical: 3 },
   foulMarkerWrap: { borderWidth: 2, borderColor: 'transparent', borderRadius: 14, padding: 2 },

@@ -2,20 +2,24 @@ import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
+import { FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 
-export function FormationSelector({ formationId, onChange, testPrefix = 'formation' }: {
+export function FormationSelector({ formationId, onChange, testPrefix = 'formation', onCustomize }: {
   formationId: string;
   onChange: (id: string) => void;
   testPrefix?: string;
+  onCustomize?: () => void;
 }) {
   const colors = useColors();
   const [baseExpanded, setBaseExpanded] = React.useState(false);
   const [variationExpanded, setVariationExpanded] = React.useState(false);
+  const [customExpanded, setCustomExpanded] = React.useState(false);
   const activeFamily = formationFamilyFor(formationId);
+  const activeFormation = FORMATIONS.find((formation) => formation.id === formationId);
+  const customFormations = FORMATIONS.filter((formation) => formation.custom);
   const families = FORMATION_FAMILIES.filter((family) => !family.legacy || family.id === activeFamily?.id);
   const multipleVariations = (activeFamily?.variations.length ?? 0) > 1;
   const activeVariation = activeFamily?.variations.find((variation) => variation.id === formationId);
@@ -41,7 +45,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
   return <View style={styles.container}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Base formation: ${activeFamily?.label ?? 'Select formation'}`}
+      accessibilityLabel={`Base formation: ${activeFamily?.label ?? activeFormation?.name ?? 'Select formation'}`}
       accessibilityState={{ expanded: baseExpanded }}
       aria-expanded={baseExpanded}
       testID={`${testPrefix}-base-toggle`}
@@ -51,7 +55,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       <Text style={[styles.label, { color: colors.foreground }]}>Base formation</Text>
       <View style={styles.disclosureSummary}>
         <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
-          {activeFamily?.label ?? 'Select formation'}
+          {activeFamily?.label ?? activeFormation?.name ?? 'Select formation'}
         </Text>
         <Feather name={baseExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
       </View>
@@ -97,6 +101,54 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         })}
       </View>}
     </>}
+    {customFormations.length > 0 && <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Custom formations: ${customFormations.length} saved`}
+        accessibilityState={{ expanded: customExpanded }}
+        aria-expanded={customExpanded}
+        testID={`${testPrefix}-custom-toggle`}
+        onPress={() => setCustomExpanded((expanded) => !expanded)}
+        style={[styles.disclosure, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+      >
+        <Text style={[styles.label, { color: colors.foreground }]}>Custom Formations</Text>
+        <View style={styles.disclosureSummary}>
+          <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
+            {activeFormation?.custom ? activeFormation.name : `${customFormations.length} saved`}
+          </Text>
+          <Feather name={customExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+        </View>
+      </Pressable>
+      {customExpanded && <View style={styles.choices}>
+        {customFormations.map((custom) => {
+          const selected = custom.id === formationId;
+          const palette = submenuChoicePalette(colors, selected);
+          return <Pressable key={custom.id} accessibilityRole="button"
+            accessibilityLabel={`Use custom formation ${custom.name}`}
+            accessibilityState={{ selected }} aria-pressed={selected}
+            testID={`${testPrefix}-custom-${custom.id}`}
+            onPress={() => { if (!selected) onChange(custom.id); }}
+            style={[
+              styles.variationChip,
+              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+            ]}>
+            <Text style={[styles.variationText, { color: palette.textColor }]}>{custom.name}</Text>
+          </Pressable>;
+        })}
+      </View>}
+    </>}
+    {onCustomize ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Customize ${activeFormation?.name ?? 'current formation'}`}
+        onPress={onCustomize}
+        testID={`${testPrefix}-customize`}
+        style={[styles.customizeButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+      >
+        <Feather name="edit-2" size={14} color={colors.primary} />
+        <Text style={[styles.customizeText, { color: colors.foreground }]}>Customize Current Formation</Text>
+      </Pressable>
+    ) : null}
   </View>;
 }
 
@@ -111,4 +163,6 @@ const styles = StyleSheet.create({
   familyText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   variationChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   variationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  customizeButton: { minHeight: 38, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  customizeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });

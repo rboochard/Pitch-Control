@@ -365,7 +365,9 @@ const validSaveTypes = new Set<string>(SAVE_TYPE_OPTIONS.map(({ id }) => id));
 const validSaveStances = new Set<string>(SAVE_STANCE_OPTIONS.map(({ id }) => id));
 const validTackleTypes = new Set<string>(TACKLE_TYPE_OPTIONS.map(({ id }) => id));
 const validCardRecipientTypes = new Set<string>(CARD_RECIPIENT_OPTIONS.map(({ id }) => id));
-const validFormationIds = new Set(FORMATIONS.map(({ id }) => id));
+function hasFormationId(value: unknown): value is string {
+  return typeof value === 'string' && FORMATIONS.some((formation) => formation.id === value);
+}
 let matchEventIdSequence = 0;
 
 export function createMatchEventId(prefix: 'sub' | 'opp', timestamp = Date.now()): string {
@@ -679,7 +681,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const absentPlayerIds = Array.isArray(match.absentPlayerIds)
     ? [...new Set(match.absentPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
     : [];
-  const lineupFormationId = typeof match.lineupFormationId === 'string' && validFormationIds.has(match.lineupFormationId)
+  const lineupFormationId = hasFormationId(match.lineupFormationId)
     ? match.lineupFormationId
     : null;
   const starterAssignments = match.starterAssignments && typeof match.starterAssignments === 'object' &&
@@ -803,7 +805,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       ? match.locationMapsUrl.trim().slice(0, 500)
       : '',
     opponentFormationId:
-      typeof match.opponentFormationId === 'string' && validFormationIds.has(match.opponentFormationId)
+      hasFormationId(match.opponentFormationId)
         ? match.opponentFormationId
         : null,
     teamSide: match.teamSide === 'away' ? 'away' : 'home',
@@ -830,7 +832,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       ? pauseReason
       : null,
     startingLineup,
-    startingFormationId: typeof match.startingFormationId === 'string' && validFormationIds.has(match.startingFormationId)
+    startingFormationId: hasFormationId(match.startingFormationId)
       ? match.startingFormationId : null,
     lineupPlans: normalizeLineupPlans(match.lineupPlans),
     lineupChanges: normalizeLineupChanges(match.lineupChanges),

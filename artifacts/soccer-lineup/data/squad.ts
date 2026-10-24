@@ -113,6 +113,11 @@ export interface Player {
 export interface FormationSlot {
   id: string;
   code: PositionCode;
+  /** Optional display-only label; the position code remains the analytical role. */
+  displayName?: string;
+  /** Custom formation coordinates in the team's attacking orientation (0-100%). */
+  x?: number;
+  y?: number;
 }
 
 export interface FormationRow {
@@ -125,6 +130,8 @@ export interface Formation {
   name: string;
   shape: string;
   legacy?: boolean;
+  custom?: boolean;
+  sourceFormationId?: string;
   rows: FormationRow[];
 }
 export const POSITION_GROUPS: { id: string; label: string; codes: PositionCode[] }[] = [
@@ -161,7 +168,7 @@ const keeper = [s('gk', 'GK')];
 const backFour = () => [s('lb', 'LB'), s('lcb', 'CB'), s('rcb', 'CB'), s('rb', 'RB')];
 const backThree = () => [s('lcb', 'CB'), s('cb', 'CB'), s('rcb', 'CB')];
 
-export const FORMATIONS: Formation[] = [
+const BUILTIN_FORMATIONS: Formation[] = [
   {
     id: '4-3-3', name: '4-3-3 Flat', shape: '4–3–3 Flat',
     rows: [
@@ -262,6 +269,115 @@ export const FORMATIONS: Formation[] = [
       r('STRIKER', [s('st', 'ST')])],
   },
 ];
+
+/** Shared registry so custom formations work anywhere the app resolves formations. */
+export const FORMATIONS: Formation[] = [...BUILTIN_FORMATIONS];
+
+function clampFormationCoordinate(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(4, Math.min(96, value))
+    : fallback;
+}
+
+export function normalizeCustomFormations(value: unknown): Formation[] {
+  if (!Array.isArray(value)) return [];
+  const builtInIds = new Set(BUILTIN_FORMATIONS.map(({ id }) => id));
+  const validCodes = new Set(POSITION_OPTIONS.map(({ code }) => code));
+  const seenIds = new Set<string>();
+  const normalized: Formation[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const candidate = item as Partial<Formation>;
+    if (
+      typeof candidate.id !== 'string' ||
+      !candidate.id.startsWith('custom-') ||
+      candidate.id.length > 80 ||
+      builtInIds.has(candidate.id) ||
+      seenIds.has(candidate.id) ||
+      typeof candidate.name !== 'string' ||
+      !candidate.name.trim() ||
+      !Array.isArray(candidate.rows) ||
+      candidate.rows.length < 2 ||
+      candidate.rows.length > 8
+    ) continue;
+
+    const slotIds = new Set<string>();
+    const rows: FormationRow[] = [];
+    let slotCount = 0;
+    let goalkeeperCount = 0;
+    let valid = true;
+    candidate.rows.forEach((row, rowIndex) => {
+      if (!row || typeof row !== 'object' || !Array.isArray(row.slots)) {
+        valid = false;
+        return;
+      }
+      const slots: FormationSlot[] = [];
+      row.slots.forEach((slot, slotIndex) => {
+        if (!slot || typeof slot !== 'object') {
+          valid = false;
+          return;
+        }
+        const rawSlot = slot as Partial<FormationSlot>;
+        if (
+          typeof rawSlot.id !== 'string' ||
+          !rawSlot.id.trim() ||
+          rawSlot.id.length > 64 ||
+          slotIds.has(rawSlot.id) ||
+          typeof rawSlot.code !== 'string' ||
+          !validCodes.has(rawSlot.code as PositionCode)
+        ) {
+          valid = false;
+          return;
+        }
+        slotIds.add(rawSlot.id);
+        slotCount += 1;
+        if (rawSlot.code === 'GK') goalkeeperCount += 1;
+        const fallbackX = ((slotIndex + 1) / (row.slots!.length + 1)) * 100;
+        const fallbackY = 90 - ((rowIndex + 0.5) / candidate.rows!.length) * 80;
+        slots.push({
+          id: rawSlot.id,
+          code: rawSlot.code as PositionCode,
+          ...(typeof rawSlot.displayName === 'string' && rawSlot.displayName.trim()
+            ? { displayName: rawSlot.displayName.trim().slice(0, 28) }
+            : {}),
+          x: clampFormationCoordinate(rawSlot.x, fallbackX),
+          y: clampFormationCoordinate(rawSlot.y, fallbackY),
+        });
+      });
+      rows.push({
+        label: typeof row.label === 'string' && row.label.trim()
+          ? row.label.trim().slice(0, 32)
+          : `Line ${rowIndex + 1}`,
+        slots,
+      });
+    });
+    if (!valid || slotCount !== 11 || goalkeeperCount !== 1) continue;
+    seenIds.add(candidate.id);
+    normalized.push({
+      id: candidate.id,
+      name: candidate.name.trim().slice(0, 48),
+      shape: typeof candidate.shape === 'string' && candidate.shape.trim()
+        ? candidate.shape.trim().slice(0, 48)
+        : candidate.name.trim().slice(0, 48),
+      custom: true,
+      ...(typeof candidate.sourceFormationId === 'string'
+        ? { sourceFormationId: candidate.sourceFormationId.slice(0, 80) }
+        : {}),
+      rows,
+    });
+  }
+  return normalized;
+}
+
+export function getCustomFormations(): Formation[] {
+  return FORMATIONS.filter((formation) => formation.custom);
+}
+
+export function registerCustomFormations(value: unknown): Formation[] {
+  const customFormations = normalizeCustomFormations(value);
+  FORMATIONS.splice(0, FORMATIONS.length, ...BUILTIN_FORMATIONS, ...customFormations);
+  return customFormations;
+}
 
 export interface FormationFamily {
   id: string;

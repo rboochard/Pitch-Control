@@ -29,6 +29,60 @@ export function LineupPitch({
   const colors = usePitchColors();
   const { formation, keeperAtTop, assignments, players, displayKit, lineupDisplay } = useSquad();
   const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
+  const customSlots = formation.rows.flatMap((row) => row.slots);
+  const renderSlot = (slot: FormationSlot, positioned = false) => {
+    const player = players.find((candidate) => candidate.id === assignments[slot.id]);
+    const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
+    const role = slot.displayName || slot.code;
+    return (
+      <Pressable
+        key={slot.id}
+        accessibilityRole="button"
+        accessibilityLabel={
+          player
+            ? `${role}, ${accessiblePlayerName(player)}, number ${player.jerseyNumber || 'not set'}`
+            : `Choose a player for ${role}`
+        }
+        onPress={() => onSelectSlot(slot)}
+        style={({ pressed }) => [
+          styles.fieldSlot,
+          positioned ? styles.customFieldSlot : null,
+          positioned ? {
+            left: `${slot.x ?? 50}%`,
+            top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
+          } : null,
+          {
+            opacity: pressed ? 0.78 : 1,
+            transform: [{ scale: pressed ? 0.96 : 1 }],
+          },
+        ]}
+        testID={`lineup-slot-${slot.id}`}
+      >
+        {player ? (
+          <PlayerMarker
+            shape={lineupDisplay.markerShape}
+            color={slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''}
+            size={38}
+          />
+        ) : (
+          <View style={styles.emptySlotMarker}>
+            <Feather name="plus" size={14} color={colors.pitchText} />
+          </View>
+        )}
+        {!!name && (
+          <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: colors.pitchText }]}>
+            {name}
+          </Text>
+        )}
+        {(lineupDisplay.position || !player) && (
+          <Text numberOfLines={1} style={[styles.fieldPosition, { color: colors.pitchLine }]}>
+            {role}
+          </Text>
+        )}
+      </Pressable>
+    );
+  };
 
   return (
     <View
@@ -40,56 +94,15 @@ export function LineupPitch({
       testID="lineup-pitch"
     >
       <PitchMarkings color={colors.pitchLine} testID="lineup-pitch-markings" />
-      {fieldRows.map((formationRow, rowIndex) => (
+      {formation.custom ? (
+        <View pointerEvents="box-none" style={styles.customSlots}>
+          {customSlots.map((slot) => renderSlot(slot, true))}
+        </View>
+      ) : fieldRows.map((formationRow, rowIndex) => (
         <View key={`${formation.id}-${formationRow.label}`} style={styles.fieldRow}>
           <View style={styles.fieldSlots}>
-            {(keeperAtTop ? [...formationRow.slots].reverse() : formationRow.slots).map((slot) => {
-              const player = players.find((candidate) => candidate.id === assignments[slot.id]);
-              const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
-              return (
-                <Pressable
-                  key={slot.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    player
-                      ? `${slot.code}, ${accessiblePlayerName(player)}, number ${player.jerseyNumber || 'not set'}`
-                      : `Choose a player for ${slot.code}`
-                  }
-                  onPress={() => onSelectSlot(slot)}
-                  style={({ pressed }) => [
-                    styles.fieldSlot,
-                    {
-                      opacity: pressed ? 0.78 : 1,
-                      transform: [{ scale: pressed ? 0.96 : 1 }],
-                    },
-                  ]}
-                  testID={`lineup-slot-${slot.id}`}
-                >
-                  {player ? (
-                    <PlayerMarker
-                      shape={lineupDisplay.markerShape}
-                      color={slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
-                      number={lineupDisplay.number ? player.jerseyNumber : ''}
-                      size={38}
-                    />
-                  ) : (
-                    <View style={styles.emptySlotMarker}>
-                      <Feather name="plus" size={14} color={colors.pitchText} />
-                    </View>
-                  )}
-                  {!!name && (
-                    <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: colors.pitchText }]}>
-                      {name}
-                    </Text>
-                  )}
-                  {(lineupDisplay.position || !player) && (
-                    <Text style={[styles.fieldPosition, { color: colors.pitchLine }]}>
-                      {slot.code}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+            {(keeperAtTop ? [...formationRow.slots].reverse() : formationRow.slots)
+              .map((slot) => renderSlot(slot))}
           </View>
           {rowIndex < fieldRows.length - 1 ? <View style={styles.rowSpace} /> : null}
         </View>
@@ -129,6 +142,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
   },
+  customSlots: { ...StyleSheet.absoluteFill, zIndex: 1 },
   rowSpace: { height: 1 },
   fieldSlot: {
     flex: 1,
@@ -136,6 +150,15 @@ const styles = StyleSheet.create({
     minWidth: 43,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  customFieldSlot: {
+    position: 'absolute',
+    width: 68,
+    maxWidth: 68,
+    minWidth: 43,
+    marginLeft: -34,
+    marginTop: -24,
+    flex: undefined,
   },
   emptySlotMarker: {
     width: 31,

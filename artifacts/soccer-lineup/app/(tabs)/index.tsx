@@ -21,6 +21,7 @@ import { useSquad } from '@/store/SquadContext';
 import {
   autoFillLineup,
   getAutoFitScore,
+  type Formation,
   type FormationSlot,
   type Player,
 } from '@/data/squad';
@@ -28,6 +29,7 @@ import {
 import { TacticalControls } from '@/components/TacticalControls';
 import { PhaseBoard } from '@/components/PhaseBoard';
 import { LineupPitch } from '@/components/LineupPitch';
+import { FormationEditorModal } from '@/components/FormationEditorModal';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
@@ -82,6 +84,7 @@ export default function LineupScreen() {
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
+  const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
     [formation],
@@ -277,7 +280,11 @@ export default function LineupScreen() {
 
         {activeControl === 'formation' ? (
           <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <FormationSelector formationId={formation.id} onChange={setFormation} />
+            <FormationSelector
+              formationId={formation.id}
+              onChange={setFormation}
+              onCustomize={() => setFormationEditorSource(formation)}
+            />
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/suggestions', params: { view: 'formations', from: 'lineup' } })}
@@ -432,6 +439,13 @@ export default function LineupScreen() {
         onClose={() => setSelectedSlot(null)}
         onChoose={choosePlayer}
       />
+      {formationEditorSource ? (
+        <FormationEditorModal
+          key={formationEditorSource.id}
+          source={formationEditorSource}
+          onClose={() => setFormationEditorSource(null)}
+        />
+      ) : null}
     </View>
   );
 }

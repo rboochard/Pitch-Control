@@ -128,3 +128,9 @@ Use a keyless Google Maps search link for venue lookup; Maps does not return a s
 **Why:** Venue search should stay optional and avoid a paid API key; the user can paste the address or share link back into the form.
 
 **How to apply:** Make the Maps search open with the typed venue or team/opponent name. Be clear that autofill requires a Places API integration and is not part of the keyless flow.
+
+Custom formations are shared across all teams. Editing a built-in or saved formation creates a new named custom formation rather than overwriting the original.
+
+**Why:** The user wants custom shapes reusable for every team while preserving existing formations.
+
+**How to apply:** Persist custom position labels and player coordinates as app-wide data, and include them in game, season, and full-backup imports and exports.

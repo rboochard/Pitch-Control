@@ -144,6 +144,10 @@ export function suggestFormations(
   }).filter((result) => result.filled > 0);
   const familyResults = new Map<string, typeof results[number]>();
   for (const result of results) {
+    if (result.formation.custom) {
+      familyResults.set(result.formation.id, result);
+      continue;
+    }
     const family = formationFamilyFor(result.formation.id);
     if (!family || !FORMATION_FAMILIES.some((item) => item.id === family.id && !item.legacy)) continue;
     const current = familyResults.get(family.id);

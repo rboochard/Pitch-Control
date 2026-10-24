@@ -25,9 +25,10 @@ import {
   type SaveStance,
   type TackleType,
 } from '@/data/gameday';
-import type { Player } from '@/data/squad';
+import type { FormationSlot, Player } from '@/data/squad';
 import { FORMATIONS } from '@/data/squad';
 import type { MatchStarter } from '@/data/gameday';
+import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { PlayerMarker } from '@/components/KitColors';
 import { OutlinedText } from '@/components/OutlinedText';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
@@ -319,11 +320,22 @@ export function MatchActionModal({
         </>
       ) : (
         <>
-          <View style={[styles.formationPitch, {
+          <View style={[styles.formationPitch, displayedFormation.custom ? styles.customFormationPitch : null, {
             backgroundColor: darkMode ? darkenHex(colors.pitch) : colors.pitch,
             borderColor: colors.pitchLine,
           }]}>
-          {visibleFormationRows.map((row) => {
+          {displayedFormation.custom ? (
+            <>
+              <PitchMarkings color={colors.pitchLine} testID="event-custom-formation-markings" />
+              {displayedFormation.rows.flatMap((row) => row.slots.map((slot) => {
+                const starter = startersBySlot.get(slot.id);
+                const player = starter && players.find((candidate) => candidate.id === starter.playerId);
+                return starter && player
+                  ? renderFormationPlayer(player, starter.positionCode, selectedId, onSelect, slot)
+                  : null;
+              }))}
+            </>
+          ) : visibleFormationRows.map((row) => {
             const groupStarters = row.slots.flatMap((slot) => {
               const starter = onFieldPlayers.find((candidate) => candidate.slotId === slot.id);
               return starter ? [starter] : [];
@@ -384,7 +396,7 @@ export function MatchActionModal({
   );
   };
 
-  function renderFormationPlayer(player: Player, positionCode: string | null, selectedId: string | null, onSelect: (id: string) => void) {
+  function renderFormationPlayer(player: Player, positionCode: string | null, selectedId: string | null, onSelect: (id: string) => void, slot?: FormationSlot) {
     const selected = selectedId === player.id;
     const name = lineupPlayerName(player, lineupDisplay) || player.nickname.trim() || player.firstName.trim() || 'Player';
     return (
@@ -394,7 +406,19 @@ export function MatchActionModal({
         accessibilityLabel={`${playerLabel(player)}${positionCode ? `, ${positionCode}` : ', bench'}`}
         accessibilityState={{ selected }}
         onPress={() => { onSelect(player.id); setIssue(null); }}
-        style={({ pressed }) => [styles.formationPlayer, { opacity: pressed ? 0.72 : 1 }]}
+        style={({ pressed }) => [
+          styles.formationPlayer,
+          slot ? {
+            position: 'absolute',
+            flex: 0,
+            left: `${slot.x ?? 50}%`,
+            top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
+            width: 82,
+            marginLeft: -41,
+            zIndex: 2,
+          } : null,
+          { opacity: pressed ? 0.72 : 1 },
+        ]}
         testID={`event-player-${player.id}`}
       >
         <View style={[styles.markerWrap, selected ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : null]}>
@@ -406,7 +430,7 @@ export function MatchActionModal({
           />
         </View>
         <Text numberOfLines={1} style={[styles.formationPlayerName, { color: positionCode ? colors.pitchText : colors.foreground }]}>
-          {positionCode ? `${name} · ${positionCode}` : name}
+          {positionCode ? `${name} · ${slot?.displayName || positionCode}` : name}
         </Text>
       </Pressable>
     );
@@ -1022,6 +1046,7 @@ const styles = StyleSheet.create({
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   sortOptionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   formationPitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3, marginTop: 2, marginBottom: 8 },
+  customFormationPitch: { aspectRatio: PITCH_ASPECT_RATIO, position: 'relative', paddingHorizontal: 0, paddingVertical: 0 },
   formationLine: { minHeight: 54, justifyContent: 'center' },
   formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
   formationPlayer: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 51, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },

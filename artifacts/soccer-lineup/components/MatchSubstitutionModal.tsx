@@ -4,9 +4,10 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { PlayerMarker } from '@/components/KitColors';
+import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { getMatchOnField, type GameDayMatch, type MatchStarter } from '@/data/gameday';
-import { formationDisplayName, FORMATIONS, type Player } from '@/data/squad';
+import { formationDisplayName, FORMATIONS, type Formation, type Player } from '@/data/squad';
 import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
 import type { SavedLineup } from '@/data/lineups';
 import { useColors } from '@/hooks/useColors';
@@ -216,7 +217,7 @@ export function MatchSubstitutionModal({
     onClose();
   };
 
-  function renderFieldPlayer(entry: MatchStarter) {
+  function renderFieldPlayer(entry: MatchStarter, slot?: Formation['rows'][number]['slots'][number]) {
     const player = players.find((candidate) => candidate.id === entry.playerId);
     if (!player) return null;
     const selected = selectedPlayerId === player.id;
@@ -225,12 +226,24 @@ export function MatchSubstitutionModal({
       <Pressable
         key={entry.slotId}
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${entry.positionCode}${selected ? ', selected' : ''}`}
+        accessibilityLabel={`${name}, ${slot?.displayName || entry.positionCode}${selected ? ', selected' : ''}`}
         accessibilityState={{ selected }}
         onPress={() => {
           handlePlayerTap(player.id);
         }}
-        style={({ pressed }) => [styles.player, { opacity: pressed ? 0.72 : 1 }]}
+        style={({ pressed }) => [
+          styles.player,
+          slot ? {
+            position: 'absolute',
+            flex: 0,
+            left: `${slot.x ?? 50}%`,
+            top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
+            width: 82,
+            marginLeft: -41,
+            zIndex: 2,
+          } : null,
+          { opacity: pressed ? 0.72 : 1 },
+        ]}
         testID={`sub-out-${player.id}`}
       >
         <View style={[
@@ -249,7 +262,7 @@ export function MatchSubstitutionModal({
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} style={[styles.playerName, { color: colors.pitchText }]}>{name} · {entry.positionCode}</Text>
+        <Text numberOfLines={1} style={[styles.playerName, { color: colors.pitchText }]}>{name} · {slot?.displayName || entry.positionCode}</Text>
       </Pressable>
     );
   }
@@ -364,12 +377,21 @@ export function MatchSubstitutionModal({
                 </Text>
                 <View style={[
                   styles.pitch,
+                  currentFormation.custom ? styles.customFormationPitch : null,
                   {
                     backgroundColor: darkMode ? darkenHex(colors.pitch) : colors.pitch,
                     borderColor: colors.pitchLine,
                   },
                 ]}>
-                  {visibleRows.map((row) => {
+                  {currentFormation.custom ? (
+                    <>
+                      <PitchMarkings color={colors.pitchLine} testID="sub-custom-formation-markings" />
+                      {currentFormation.rows.flatMap((row) => row.slots.map((slot) => {
+                        const entry = draftField.find((candidate) => candidate.slotId === slot.id);
+                        return entry ? renderFieldPlayer(entry, slot) : null;
+                      }))}
+                    </>
+                  ) : visibleRows.map((row) => {
                     const entries = row.slots.flatMap((slot) => {
                       const entry = draftField.find((candidate) => candidate.slotId === slot.id);
                       return entry ? [entry] : [];
@@ -377,13 +399,13 @@ export function MatchSubstitutionModal({
                     if (!entries.length) return null;
                     return (
                       <View key={row.label} style={styles.pitchRow}>
-                        <View style={styles.pitchPlayers}>{entries.map(renderFieldPlayer)}</View>
+                        <View style={styles.pitchPlayers}>{entries.map((entry) => renderFieldPlayer(entry))}</View>
                       </View>
                     );
                   })}
                   {unmatched.length ? (
                     <View style={styles.pitchRow}>
-                      <View style={styles.pitchPlayers}>{unmatched.map(renderFieldPlayer)}</View>
+                      <View style={styles.pitchPlayers}>{unmatched.map((entry) => renderFieldPlayer(entry))}</View>
                     </View>
                   ) : null}
                   {!draftField.length ? (
@@ -512,6 +534,7 @@ const styles = StyleSheet.create({
   modeOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   instructions: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   pitch: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 5, paddingVertical: 3 },
+  customFormationPitch: { aspectRatio: PITCH_ASPECT_RATIO, position: 'relative', paddingHorizontal: 0, paddingVertical: 0 },
   pitchRow: { minHeight: 52, justifyContent: 'center' },
   pitchPlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', flexWrap: 'wrap', rowGap: 2 },
   player: { flex: 1, minWidth: 52, maxWidth: 82, minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
