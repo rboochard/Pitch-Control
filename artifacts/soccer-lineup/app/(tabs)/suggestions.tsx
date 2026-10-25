@@ -45,7 +45,11 @@ export default function SuggestionsScreen() {
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
   const [analysis, setAnalysis] = useState<{ formationId: string; tactics: TacticalSettings; phases: PhaseSettings } | null>(null);
   useEffect(() => { setAnalysis(null); setDetail(null); }, [activeTeamId, formation.id, tactics, phases]);
-  const context = { ...(analysis ?? { formationId: formation.id, tactics, phases }), modelProfile };
+  const context = {
+    ...(analysis ?? { formationId: formation.id, tactics, phases }),
+    modelProfile,
+    preferOppositeFootForBacks: activeTeam?.preferOppositeFootForBacks ?? false,
+  };
   const [expanded, setExpanded] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<'analysis' | 'formations' | 'players' | null>(
     view === 'players' ? 'players' : 'formations',
@@ -54,12 +58,12 @@ export default function SuggestionsScreen() {
     if (view === 'players' || view === 'formations') setActiveSection(view);
   }, [view]);
   const formations = useMemo(
-    () => includeRatings ? suggestFormations(players, context.tactics, modelProfile) : [],
-    [players, context.tactics, modelProfile, includeRatings],
+    () => includeRatings ? suggestFormations(players, context.tactics, modelProfile, context.preferOppositeFootForBacks) : [],
+    [players, context.tactics, context.preferOppositeFootForBacks, modelProfile, includeRatings],
   );
   const positionSuggestions = useMemo(
     () => includeRatings ? players.map((player) => ({ player, fits: suggestPositions(player, context) })) : [],
-    [players, context.formationId, context.tactics, modelProfile, includeRatings],
+    [players, context.formationId, context.tactics, context.preferOppositeFootForBacks, modelProfile, includeRatings],
   );
   const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
   const card = { backgroundColor: colors.card, borderColor: colors.border };

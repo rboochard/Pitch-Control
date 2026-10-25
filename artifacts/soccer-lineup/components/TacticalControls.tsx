@@ -8,7 +8,7 @@ import { FORMATIONS } from '@/data/squad';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { ATTACK_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
+import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
@@ -28,16 +28,11 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   const tactics = model?.tactics ?? squad.tactics;
   const phases = model?.phases ?? squad.phases;
   const [open, setOpen] = useState(initiallyOpen);
-  const [sections, setSections] = useState({ attack: false, defense: false, playerFit: false });
-  const [help, setHelp] = useState<'attack' | 'defense' | 'playerFit' | null>(null);
+  const [sections, setSections] = useState({ attackShape: false, transition: false, defense: false });
+  const [help, setHelp] = useState<'attackShape' | 'transition' | 'defense' | null>(null);
   const setFormation = (formationId: string) => {
     if (model && onModelChange) onModelChange({ ...model, formationId, phases });
     else squad.setFormation(formationId);
-  };
-  const setTactics = (next: TacticalSettings) => {
-    if (model && onModelChange) onModelChange({ ...model, tactics: next, phases });
-    else squad.setTactics(next);
-    onEdit?.();
   };
   const setPhases = (next: PhaseSettings, changedPhase: 'attack' | 'defense') => {
     const nextTactics = { ...tactics, highPressing: next.defense === 'high-press' };
@@ -45,31 +40,30 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     else squad.setPhases(next);
     onEdit?.(changedPhase);
   };
-  const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
+  const attackLabel = ATTACK_SHAPES.find((item) => item.id === phases.attackShape)?.label ?? 'Balanced';
+  const transitionLabel = TRANSITION_STYLES.find((item) => item.id === phases.transition)?.label ?? 'Keep shape';
   const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
-  const active = `${attackLabel} attack · ${defenseLabel}`;
+  const active = `${attackLabel} · ${transitionLabel} · ${defenseLabel}`;
   if (embedded) {
     const groups = [
-      { id: 'attack', title: 'Offense', summary: attackLabel,
-        help: 'Choose the attacking reference shape. It changes the tactical preview and role guidance, not the players assigned to the working lineup.',
-        choices: ATTACK_STYLES.map((style) => ({
-          id: `tactic-attack-${style.id}`, label: style.label, selected: phases.attack === style.id,
-          select: () => setPhases({ ...phases, attack: style.id }, 'attack'),
+      { id: 'attackShape', title: 'Attacking shape', summary: attackLabel,
+        help: 'Choose how narrow or wide the team should be in its attacking reference shape. This changes the guide, not the players assigned to the lineup.',
+        choices: ATTACK_SHAPES.map((style) => ({
+          id: `tactic-attack-shape-${style.id}`, label: style.label, selected: phases.attackShape === style.id,
+          select: () => setPhases({ ...phases, attackShape: style.id }, 'attack'),
+        })) },
+      { id: 'transition', title: 'Transition', summary: transitionLabel,
+        help: 'Choose whether the attacking guide keeps a balanced team shape after winning the ball or pushes forward for a quick counter.',
+        choices: TRANSITION_STYLES.map((style) => ({
+          id: `tactic-transition-${style.id}`, label: style.label, selected: phases.transition === style.id,
+          select: () => setPhases({ ...phases, transition: style.id }, 'attack'),
         })) },
       { id: 'defense', title: 'Defense', summary: defenseLabel,
-        help: 'Choose the defensive reference shape. It changes the tactical preview and role guidance, not the players assigned to the working lineup. High press also increases work-rate and teamwork weights in player fit.',
+        help: 'Choose the team’s defensive block. It changes the defensive reference and role guidance, not the players assigned to the working lineup. High press also affects suitability analysis.',
         choices: DEFENSE_STYLES.map((style) => ({
           id: `tactic-defense-${style.id}`, label: style.label, selected: phases.defense === style.id,
           select: () => setPhases({ ...phases, defense: style.id }, 'defense'),
         })) },
-      { id: 'playerFit', title: 'Player fit', summary: tactics.invertedFullbacks ? 'Opposite foot' : 'Same-side foot',
-        help: 'This only changes player recommendations and auto-fill for fullback and wing-back roles. Opposite-foot players are preferred for an inverted-back role. It does not move anyone on the pitch or change attribute weights.',
-        choices: [
-          { id: 'tactic-standardFullbacks', label: 'Same-side foot', selected: !tactics.invertedFullbacks,
-            select: () => setTactics({ ...tactics, invertedFullbacks: false }) },
-          { id: 'tactic-invertedFullbacks', label: 'Opposite-side foot', selected: tactics.invertedFullbacks,
-            select: () => setTactics({ ...tactics, invertedFullbacks: true }) },
-        ] },
     ] as const;
     const activeHelp = groups.find((group) => group.id === help);
     return <View style={[compactCardStyle([styles.card, styles.embeddedCard]), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -135,15 +129,15 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     {open && <View style={styles.details}>
       {showFormation && <FormationSelector formationId={formation.id} onChange={setFormation} testPrefix="model-formation" />}
       <View style={[styles.group, { borderTopColor: colors.border }]}>
-        <SubsectionHeader title="In possession · attacking shape" testID="lineup-tactic-attack-heading" />
-        <View style={styles.wrap}>{ATTACK_STYLES.map((style) => {
-          const selected = phases.attack === style.id;
+        <SubsectionHeader title="Attacking shape" testID="lineup-tactic-attack-shape-heading" />
+        <View style={styles.wrap}>{ATTACK_SHAPES.map((style) => {
+          const selected = phases.attackShape === style.id;
           const palette = submenuChoicePalette(colors, selected);
           return <Pressable key={style.id} accessibilityRole="button"
             accessibilityState={{ selected }} aria-pressed={selected}
-            accessibilityLabel={`Attacking style: ${style.label}`}
-            onPress={() => setPhases({ ...phases, attack: style.id }, 'attack')}
-            testID={`tactic-attack-${style.id}`} style={[
+            accessibilityLabel={`Attacking shape: ${style.label}`}
+            onPress={() => setPhases({ ...phases, attackShape: style.id }, 'attack')}
+            testID={`tactic-attack-shape-${style.id}`} style={[
               styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
             ]}>
             <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
@@ -151,7 +145,23 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         })}</View>
       </View>
       <View style={[styles.group, { borderTopColor: colors.border }]}>
-        <SubsectionHeader title="Out of possession · defensive shape" testID="lineup-tactic-defense-heading" />
+        <SubsectionHeader title="Transition" testID="lineup-tactic-transition-heading" />
+        <View style={styles.wrap}>{TRANSITION_STYLES.map((style) => {
+          const selected = phases.transition === style.id;
+          const palette = submenuChoicePalette(colors, selected);
+          return <Pressable key={style.id} accessibilityRole="button"
+            accessibilityState={{ selected }} aria-pressed={selected}
+            accessibilityLabel={`Transition: ${style.label}`}
+            onPress={() => setPhases({ ...phases, transition: style.id }, 'attack')}
+            testID={`tactic-transition-${style.id}`} style={[
+              styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+            ]}>
+            <Text style={[styles.chipText, { color: palette.textColor }]}>{style.label}</Text>
+          </Pressable>;
+        })}</View>
+      </View>
+      <View style={[styles.group, { borderTopColor: colors.border }]}>
+        <SubsectionHeader title="Defensive block" testID="lineup-tactic-defense-heading" />
         <View style={styles.wrap}>{DEFENSE_STYLES.map((style) => {
           const selected = phases.defense === style.id;
           const palette = submenuChoicePalette(colors, selected);
@@ -166,14 +176,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>;
         })}</View>
       </View>
-      <Pressable accessibilityRole="checkbox" aria-checked={tactics.invertedFullbacks}
-        accessibilityLabel="Prefer opposite foot for fullbacks and wing-backs" onPress={() => setTactics({ ...tactics, invertedFullbacks: !tactics.invertedFullbacks })}
-        testID="tactic-invertedFullbacks" style={styles.principle}>
-        <Feather name={tactics.invertedFullbacks ? 'check-square' : 'square'} size={18} color={tactics.invertedFullbacks ? colors.primary : colors.mutedForeground} />
-        <Text style={[styles.chipText, { color: colors.foreground }]}>Prefer opposite foot for backs</Text>
-      </Pressable>
       <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-        Attacking and defensive choices update the tactical reference preview and guidance only; they do not change player assignments. Pressing raises work-rate and teamwork weights in player fit. The opposite-foot preference only changes player recommendations for fullback and wing-back roles.{' '}
+        Shape and transition choices update the attacking guide; the defensive block updates the defensive guide. They do not change player assignments. High press also affects suitability analysis. Set fullback foot preference in Team Settings → Auto-Fill.{' '}
         {model
           ? 'This analysis does not change the working lineup.'
           : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'}
@@ -205,5 +209,4 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  principle: { flexDirection: 'row', alignItems: 'center', minHeight: 38, gap: 7, marginTop: 2 },
 });

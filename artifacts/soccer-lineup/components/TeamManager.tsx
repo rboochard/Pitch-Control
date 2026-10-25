@@ -28,6 +28,10 @@ const TEAM_HELP = {
     title: 'Player ratings',
     text: 'Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team.',
   },
+  autoFill: {
+    title: 'Auto-fill preferences',
+    text: 'This team setting adjusts how auto-fill and position-fit recommendations rank players for fullback and wing-back roles. A player’s primary, preferred, and coach-approved positions remain on their profile.',
+  },
   kit: {
     title: 'Team jersey colors',
     text: 'Set this team’s field-kit colors and its separate goalkeeper color. Custom colors are saved with the team and included in backups.',
@@ -58,6 +62,7 @@ export function TeamManager({
     loadTeam,
     deleteTeam,
     setTeamRatingsEnabled,
+    setTeamOppositeFootPreference,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
@@ -284,6 +289,35 @@ export function TeamManager({
               accessibilityLabel="Include player ratings for this team"
               testID="team-include-ratings"
             />
+          </View>
+        </View> : null}
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-auto-fill-setting">
+          <View style={styles.settingTitleRow}>
+            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Auto-Fill Preferences')}</Text>
+            <Text style={[styles.selectedSummary, { color: colors.primary }]}>
+              {activeSquad.preferOppositeFootForBacks ? 'Opposite foot' : 'Same-side foot'}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="About auto-fill preferences"
+              onPress={() => setHelp('autoFill')} hitSlop={6} style={styles.helpButton}
+              testID="team-auto-fill-help">
+              <Feather name="info" size={17} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+          <View style={styles.ageOptions}>
+            {[
+              { id: 'same-side', label: 'Same-side foot', selected: !activeSquad.preferOppositeFootForBacks },
+              { id: 'opposite-foot', label: 'Opposite foot', selected: activeSquad.preferOppositeFootForBacks },
+            ].map((option) => {
+              const palette = submenuChoicePalette(colors, option.selected);
+              return <Pressable key={option.id} accessibilityRole="button"
+                accessibilityState={{ selected: option.selected }}
+                aria-pressed={option.selected}
+                onPress={() => setTeamOppositeFootPreference(activeSquad.id, option.id === 'opposite-foot')}
+                style={[styles.ageOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                testID={`team-auto-fill-${option.id}`}>
+                <Text style={[styles.ageOptionText, { color: palette.textColor }]}>{option.label}</Text>
+              </Pressable>;
+            })}
           </View>
         </View> : null}
       </View> : null}

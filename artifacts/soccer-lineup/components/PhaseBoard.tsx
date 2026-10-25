@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
 import {
-  ATTACK_STYLES,
+  ATTACK_SHAPES,
+  TRANSITION_STYLES,
   DEFENSE_STYLES,
   getPhasePositions,
   type PlayPhase,
@@ -41,11 +42,12 @@ export function PhaseBoard({
   const displayedDetail = detail
     ? positions.find((item) => item.slot.id === detail.slot.id) ?? detail
     : null;
-  const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
+  const attackLabel = ATTACK_SHAPES.find((item) => item.id === phases.attackShape)?.label ?? 'Balanced';
+  const transitionLabel = TRANSITION_STYLES.find((item) => item.id === phases.transition)?.label ?? 'Keep shape';
   const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
   const phaseStyle = phase === 'attack' ? attackLabel : defenseLabel;
   const tacticalSummary = [
-    `${attackLabel} attack`,
+    `${attackLabel} · ${transitionLabel}`,
     defenseLabel,
     formationDisplayName(formation.id),
   ].filter(Boolean).join(' · ');
@@ -79,7 +81,7 @@ export function PhaseBoard({
     >
       {compact
         ? `${phase === 'attack' ? 'Attacking shape' : 'Defensive shape'} · ${tacticalSummary}`
-        : `${phase === 'attack' ? 'With the ball' : 'Without the ball'} · ${phaseStyle} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
+        : `${phase === 'attack' ? `With the ball · ${phaseStyle} · ${transitionLabel}` : `Without the ball · ${phaseStyle}`} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
     </Text>
     <View style={[
       styles.pitch,
@@ -104,7 +106,7 @@ export function PhaseBoard({
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
     {!compact ? (
-      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Wide/counter options change this guide; High press also updates tactical scoring. Save or update a named lineup to keep its phase styles.</Text>
+      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Attacking shape and transition change the attacking guide; the defensive block changes the defending guide. High press also affects suitability analysis. Save or update a named lineup to keep its phase plan.</Text>
     ) : null}
     {displayedDetail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>
@@ -149,7 +151,7 @@ export function PhaseBoard({
             number={players.find((player) => player.id === assignments[displayedDetail.slot.id])?.jerseyNumber || displayedDetail.slot.code} size={72} />
           <Text style={[styles.heading, { color: colors.foreground, marginTop: 14 }]}>{name(displayedDetail)}</Text>
           <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.displayName || displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>
-          <Text style={[styles.copy, { color: colors.mutedForeground }]}>{ageGroup ? `${ageGroup} · ` : ''}{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
+          <Text style={[styles.copy, { color: colors.mutedForeground }]}>{ageGroup ? `${ageGroup} · ` : ''}{formationDisplayName(formation.id)} · {phase === 'attack' ? `With the ball · ${attackLabel} · ${transitionLabel}` : `Without the ball · ${defenseLabel}`}</Text>
           <Text style={[styles.instructions, { color: colors.foreground }]}>{displayedDetail.instruction}</Text>
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>A coaching reference for sharing with players. Adapt to the ball, opposition and coach’s instructions.</Text>
         </ScrollView>

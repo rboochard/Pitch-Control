@@ -10,6 +10,7 @@ export interface TeamRecord {
   name: string;
   abbreviation: string;
   includeRatings: boolean;
+  preferOppositeFootForBacks: boolean;
   homeVenueAddress: string;
   homeVenueMapsUrl: string;
 }
@@ -240,6 +241,7 @@ function normalizeTeams(value: unknown): TeamRecord[] {
       name,
       abbreviation: normalizeTeamAbbreviation(raw.abbreviation, name),
       includeRatings: typeof raw.includeRatings === 'boolean' ? raw.includeRatings : true,
+      preferOppositeFootForBacks: raw.preferOppositeFootForBacks === true,
       homeVenueAddress: cleanText(raw.homeVenueAddress, 160),
       homeVenueMapsUrl: normalizeGoogleMapsUrl(raw.homeVenueMapsUrl),
     }];
@@ -311,6 +313,7 @@ export function normalizeOrganizationData(
           name: cleanText(roster.name, 48) || 'Team',
           abbreviation: '',
           includeRatings: true,
+          preferOppositeFootForBacks: false,
           homeVenueAddress: '',
           homeVenueMapsUrl: '',
         });

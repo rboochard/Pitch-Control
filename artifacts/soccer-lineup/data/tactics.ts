@@ -5,16 +5,17 @@ import {
   type WeightAdjustment,
 } from './weightProfiles';
 
-export interface TacticalSettings { highPressing: boolean; invertedFullbacks: boolean }
+export interface TacticalSettings { highPressing: boolean }
 export interface TacticalContext {
   formationId?: string;
   tactics?: TacticalSettings;
   modelProfile?: TacticalWeightProfile;
+  preferOppositeFootForBacks?: boolean;
 }
-export const DEFAULT_TACTICS: TacticalSettings = { highPressing: false, invertedFullbacks: false };
+export const DEFAULT_TACTICS: TacticalSettings = { highPressing: false };
 export function normalizeTactics(value: unknown): TacticalSettings {
   const record = (value && typeof value === 'object' ? value : {}) as Partial<TacticalSettings>;
-  return { highPressing: record.highPressing === true, invertedFullbacks: record.invertedFullbacks === true };
+  return { highPressing: record.highPressing === true };
 }
 type Weights = Partial<Record<AttributeKey, number>>;
 export const POSITION_WEIGHTS: Record<PositionCode, Weights> = DEFAULT_WEIGHT_PROFILE.positions;
@@ -23,11 +24,11 @@ const LEFT_SIDE_POSITIONS = new Set<PositionCode>(['LB', 'LWB', 'LM', 'LW']);
 const RIGHT_SIDE_POSITIONS = new Set<PositionCode>(['RB', 'RWB', 'RM', 'RW']);
 const BACK_POSITIONS = new Set<PositionCode>(['LB', 'RB', 'LWB', 'RWB']);
 
-/** Foot preference affects player fit only; it never changes pitch coordinates or attribute weights. */
+/** Team auto-fill preference affects player fit only; it never changes pitch coordinates or attribute weights. */
 export function getFootFitPreference(
   player: Player,
   code: PositionCode,
-  preferInvertedBackFoot = false,
+  preferOppositeFootForBacks = false,
 ): { adjustment: number; explanation: string } {
   const side = LEFT_SIDE_POSITIONS.has(code) ? 'left' : RIGHT_SIDE_POSITIONS.has(code) ? 'right' : null;
   if (!side) return { adjustment: 0, explanation: 'Foot preference does not adjust central positions.' };
@@ -37,7 +38,7 @@ export function getFootFitPreference(
   if (player.leftFoot && player.rightFoot) {
     return { adjustment: 2, explanation: 'Both feet selected: +2 points for sided-role adaptability.' };
   }
-  const prefersOppositeFoot = preferInvertedBackFoot && BACK_POSITIONS.has(code);
+  const prefersOppositeFoot = preferOppositeFootForBacks && BACK_POSITIONS.has(code);
   const preferredFoot = player.leftFoot ? 'left' : 'right';
   const matchesPreference = prefersOppositeFoot ? preferredFoot !== side : preferredFoot === side;
   if (matchesPreference) {

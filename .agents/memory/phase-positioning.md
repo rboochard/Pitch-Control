@@ -38,3 +38,9 @@ Compact defensive diagrams must respect the structural differences between forma
 **Why:** Shape changes should represent the selected formation and phase, not apply one generic position-code adjustment that creates crowding or leaves defensive flanks uncovered.
 
 **How to apply:** Keep base attacking positions as the formation's named structure, then make defensive phase transformations variation-aware and test each role's coordinate and instruction together.
+
+Keep tactical choices separated into attacking width (narrow/balanced/wide), transition (keep shape/quick counter), and defensive block (high/mid/low). Keep the opposite-foot preference for fullbacks and wing-backs in team-level Auto-Fill settings, separate from phase tactics; player primary, preferred, and coach-approved positions remain on the player profile.
+
+**Why:** The user agreed that player-fit controls are confusing inside formation tactics because they affect lineup selection, not the team's on-field shape.
+
+**How to apply:** Auto-Fill foot preference may affect player-fit recommendations and automatic assignments, but must not alter pitch coordinates. Preserve legacy saved phase values by mapping wide to wide shape and counter to quick-counter transition.

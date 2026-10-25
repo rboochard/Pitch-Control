@@ -205,6 +205,7 @@ interface SquadContextValue extends SquadData {
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
+  setTeamOppositeFootPreference: (teamId: string, enabled: boolean) => void;
   setTeamHomeVenue: (teamId: string, address: string, mapsUrl: string) => string | null;
   saveOpponent: (input: OpponentInput) => { opponent: OpponentRecord | null; error: string | null };
   loadTeam: (teamId: string) => void;
@@ -492,6 +493,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             seasonId: roster.seasonId,
           })),
         );
+        const legacyOppositeFootPrefs = new Map<string, boolean>();
+        if (Array.isArray(saved.savedTeams)) {
+          for (const legacyRoster of saved.savedTeams) {
+            if (!legacyRoster || typeof legacyRoster !== 'object') continue;
+            const roster = legacyRoster as { teamId?: unknown; tactics?: { invertedFullbacks?: unknown } };
+            if (typeof roster.teamId === 'string' && roster.tactics?.invertedFullbacks === true) {
+              legacyOppositeFootPrefs.set(roster.teamId, true);
+            }
+          }
+        }
+        const teams = organization.teams.map((team) => {
+          const importedTeam = Array.isArray(saved.teams)
+            ? saved.teams.find((item) => item && typeof item === 'object' && (item as Partial<TeamRecord>).id === team.id) as Partial<TeamRecord> | undefined
+            : undefined;
+          return typeof importedTeam?.preferOppositeFootForBacks === 'boolean'
+            ? team
+            : { ...team, preferOppositeFootForBacks: legacyOppositeFootPrefs.get(team.id) ?? false };
+        });
         const rosterReferences = new Map(
           organization.rosterReferences.map((roster) => [roster.id, roster]),
         );
@@ -535,7 +554,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           customFormations,
           activeTeamId,
           clubs: organization.clubs,
-          teams: organization.teams,
+          teams,
           seasons: organization.seasons,
           opponents: normalizeOpponents(saved.opponents),
           darkMode,
@@ -766,6 +785,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       teams: previous.teams.map((team) => team.id === teamId ? { ...team, includeRatings: enabled } : team),
+    }));
+  };
+  const setTeamOppositeFootPreference = (teamId: string, enabled: boolean) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      teams: previous.teams.map((team) => team.id === teamId
+        ? { ...team, preferOppositeFootForBacks: enabled }
+        : team),
     }));
   };
   const setTeamHomeVenue = (teamId: string, address: string, mapsUrl: string): string | null => {
@@ -1018,6 +1046,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         name: teamName,
         abbreviation: normalizeTeamAbbreviation(teamCodeToSave, teamName),
         includeRatings: currentTeam?.includeRatings ?? true,
+        preferOppositeFootForBacks: currentTeam?.preferOppositeFootForBacks ?? false,
         homeVenueAddress: currentTeam?.homeVenueAddress ?? '',
         homeVenueMapsUrl: currentTeam?.homeVenueMapsUrl ?? '',
       };
@@ -2532,6 +2561,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setModelProfile,
       saveSeasonRoster,
       setTeamRatingsEnabled,
+      setTeamOppositeFootPreference,
       setTeamHomeVenue,
       saveOpponent,
       loadTeam,

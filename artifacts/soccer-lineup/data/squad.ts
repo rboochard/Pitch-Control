@@ -496,7 +496,7 @@ export function getAutoFitScore(
   if (code === 'GK' && !player.goalkeeper) return Number.NEGATIVE_INFINITY;
   return (
     (includeRatings ? evaluateSuitability(player, code, context)?.score ?? 0 : 0) +
-    getFootFitPreference(player, code, context.tactics?.invertedFullbacks).adjustment +
+    getFootFitPreference(player, code, context.preferOppositeFootForBacks).adjustment +
     (player.coachPositions.includes(code) ? 32 : 0) +
     (player.preferredPositions.includes(code) ? 18 : 0) +
     (player.goalkeeper && code !== 'GK' ? -8 : 0)
@@ -509,8 +509,9 @@ export function autoFillLineup(
   tactics?: TacticalSettings,
   modelProfile?: TacticalWeightProfile,
   includeRatings = true,
+  preferOppositeFootForBacks = false,
 ): Record<string, string | null> {
-  const context = { formationId: formation.id, tactics, modelProfile };
+  const context = { formationId: formation.id, tactics, modelProfile, preferOppositeFootForBacks };
   const slots = formation.rows.flatMap(({ slots: rowSlots }) => rowSlots);
   const assignments: Record<string, string | null> = Object.fromEntries(
     slots.map(({ id }) => [id, null]),

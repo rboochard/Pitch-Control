@@ -70,8 +70,15 @@ export function PlayerEditor({
 }: PlayerEditorProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { formation, tactics, modelProfile } = useSquad();
-  const tacticalContext = { formationId: formation.id, tactics, modelProfile };
+  const { formation, tactics, modelProfile, savedTeams, activeTeamId, teams } = useSquad();
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
+  const tacticalContext = {
+    formationId: formation.id,
+    tactics,
+    modelProfile,
+    preferOppositeFootForBacks: activeTeam?.preferOppositeFootForBacks ?? false,
+  };
   const [allPositionGroupsExpanded, setAllPositionGroupsExpanded] = useState<{ expanded: boolean } | undefined>();
   const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
   const [validationMessage, setValidationMessage] = useState<string | null>(

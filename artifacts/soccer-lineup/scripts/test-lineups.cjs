@@ -324,6 +324,7 @@ const venueOrganizations = normalizeOrganizationData({
     name: 'U14 Blue',
     abbreviation: 'U14B',
     includeRatings: true,
+    preferOppositeFootForBacks: true,
     homeVenueAddress: 'Northland Home Field',
     homeVenueMapsUrl: mapLink,
   }],
@@ -331,6 +332,8 @@ const venueOrganizations = normalizeOrganizationData({
 }, []);
 assert.equal(venueOrganizations.teams[0].homeVenueAddress, 'Northland Home Field');
 assert.equal(venueOrganizations.teams[0].homeVenueMapsUrl, mapLink);
+assert.equal(venueOrganizations.teams[0].preferOppositeFootForBacks, true,
+  'team auto-fill preferences survive organization normalization and backup import');
 assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
 assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
 assert.equal(normalizeOurScoreSide('left'), 'left');
@@ -526,9 +529,9 @@ assert.ok(creator.vision > POSITION_WEIGHTS.CAM.vision);
 assert.ok(creator.shortPassing > POSITION_WEIGHTS.CAM.shortPassing);
 assert.ok(creator.attackingPositioning > POSITION_WEIGHTS.CAM.attackingPositioning);
 const balancedWeightsBefore = JSON.stringify(POSITION_WEIGHTS);
-const inverted = { formationId: '4-3-3', tactics: { highPressing: true, invertedFullbacks: true } };
-const invertedWeights = getDynamicWeights('LB', { formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true } }).weights;
-const standardWeights = getDynamicWeights('LB', { formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: false } }).weights;
+const inverted = { formationId: '4-3-3', tactics: { highPressing: true } };
+const invertedWeights = getDynamicWeights('LB', { formationId: '4-3-3', tactics: { highPressing: false } }).weights;
+const standardWeights = getDynamicWeights('LB', { formationId: '4-3-3', tactics: { highPressing: false } }).weights;
 assert.equal(JSON.stringify(invertedWeights), JSON.stringify(standardWeights),
   'inverted-back preference changes neither attribute weights nor ratings');
 assert.equal(JSON.stringify(POSITION_WEIGHTS), balancedWeightsBefore, 'modifiers never mutate base profiles');
@@ -540,20 +543,20 @@ for (const key of ['workRate', 'teamwork', 'decisions', 'vision', 'shortPassing'
 fast.ratings.pace = 99; intelligent.ratings.pace = 30;
 assert.ok(getPositionFit(fast, 'LB').score > getPositionFit(intelligent, 'LB').score);
 assert.equal(getPositionFit(fast, 'LB').score, getPositionFit(fast, 'LB', {
-  formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true },
+  formationId: '4-3-3', preferOppositeFootForBacks: true,
 }).score, 'the foot-fit preference does not alter attribute-based suitability');
 const leftFootBack = { ...fast, leftFoot: true, rightFoot: false };
 const rightFootBack = { ...fast, leftFoot: false, rightFoot: true };
 assert.ok(getPositionFit(leftFootBack, 'LB').score > getPositionFit(rightFootBack, 'LB').score,
   'standard fullback fit prefers the same-side foot');
 assert.ok(getPositionFit(rightFootBack, 'LB', {
-  formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true },
+  formationId: '4-3-3', preferOppositeFootForBacks: true,
 }).score > getPositionFit(leftFootBack, 'LB', {
-  formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true },
+  formationId: '4-3-3', preferOppositeFootForBacks: true,
 }).score, 'inverted-back fit prefers the opposite foot');
 assert.equal(
-  getAutoFitScore(rightFootBack, 'LB', { tactics: { invertedFullbacks: true } }, false),
-  getAutoFitScore(leftFootBack, 'LB', { tactics: { invertedFullbacks: true } }, false) + 8,
+  getAutoFitScore(rightFootBack, 'LB', { preferOppositeFootForBacks: true }, false),
+  getAutoFitScore(leftFootBack, 'LB', { preferOppositeFootForBacks: true }, false) + 8,
   'opposite-foot preference influences auto-fill even when attribute ratings are disabled',
 );
 const low = { ...unrated, ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 1])) };
@@ -567,11 +570,11 @@ assert.equal(evaluateSuitability(unrated, 'CM', inverted), null);
 assert.equal(evaluateSuitability({ ...goalkeeper, goalkeeper: false }, 'GK', inverted), null);
 const tacticsSaved = normalizeLineup({ ...draft, tactics: inverted.tactics }, players);
 assert.equal(tacticsSaved.tactics.highPressing, true);
-assert.equal(tacticsSaved.tactics.invertedFullbacks, true);
 assert.ok(!lineupMatches(draft, tacticsSaved), 'tactic changes mark named snapshots dirty');
 assert.equal(normalizeLineup(draft, players).tactics.highPressing, false, 'legacy lineups default to balanced');
 assert.equal(normalizeTactics({ highPressing: 'yes', invertedFullbacks: true }).highPressing, false);
-assert.equal(pruneSavedLineups([{ ...tacticsSaved, id: 'tactic', name: 'Press', updatedAt: '' }], players)[0].tactics.invertedFullbacks, true);
+assert.equal(normalizeTactics({ highPressing: false, invertedFullbacks: true }).invertedFullbacks, undefined,
+  'legacy foot-fit preferences are no longer stored on tactical plans');
 console.log('PASS: formation variants, tactical modifiers, explanation weights, bounds, legacy migration, and saved tactics.');
 
 const {
@@ -644,7 +647,7 @@ assert.throws(
 );
 console.log('PASS: versioned weight-profile validation, roundtrip, and custom position/formation weights.');
 
-const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
+const { getPhasePositions, normalizePhases, ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
 const {
   getFormationSlotCoordinates,
   remapFormationAssignments,
@@ -715,8 +718,8 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   let hookIndex = 0;
   const hookValues = [];
   let display = { ...DEFAULT_LINEUP_DISPLAY };
-  let menuPhases = { attack: 'balanced', defense: 'mid-block' };
-  let menuTactics = { invertedFullbacks: false, highPressing: false };
+  let menuPhases = { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' };
+  let menuTactics = { highPressing: false };
   let componentRequire;
   const react = require('react');
   vm.runInNewContext(ts.transpileModule(
@@ -820,34 +823,35 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
     hookIndex = 0;
     return tacticalModule.exports.TacticalControls({ initiallyOpen: true, showFormation: false });
   };
-  assert.equal(find(renderTacticalMode(), 'lineup-tactic-attack-heading').props.title,
-    'In possession · attacking shape', 'tactical mode uses the shared subsection heading for offense');
+  assert.equal(find(renderTacticalMode(), 'lineup-tactic-attack-shape-heading').props.title,
+    'Attacking shape', 'tactical mode names the attacking-width choice');
+  assert.equal(find(renderTacticalMode(), 'lineup-tactic-transition-heading').props.title,
+    'Transition', 'tactical mode separates transition from attacking width');
   assert.equal(find(renderTacticalMode(), 'lineup-tactic-defense-heading').props.title,
-    'Out of possession · defensive shape', 'tactical mode uses the shared subsection heading for defense');
+    'Defensive block', 'tactical mode names the defensive block choice');
   assert.equal(find(renderTactics(), 'tactical-controls-toggle'), null, 'adjust opens directly to formation-style rows');
-  assert.equal(find(renderTactics(), 'tactic-attack-wide'), null, 'offense choices start collapsed');
-  find(renderTactics(), 'lineup-adjust-section-attack').props.onPress();
-  find(renderTactics(), 'tactic-attack-wide').props.onPress();
-  assert.equal(menuPhases.attack, 'wide', 'offense updates the actual pitch setting');
+  assert.equal(find(renderTactics(), 'tactic-attack-shape-wide'), null, 'attacking choices start collapsed');
+  find(renderTactics(), 'lineup-adjust-section-attackShape').props.onPress();
+  find(renderTactics(), 'tactic-attack-shape-wide').props.onPress();
+  assert.equal(menuPhases.attackShape, 'wide', 'attacking width updates the actual pitch setting');
   assert.equal(editedPhase, 'attack', 'offense selection previews the attacking shape');
-  assert.equal(JSON.stringify(find(renderTactics(), 'tactic-attack-wide').props.style[0]), JSON.stringify(labelStyle),
+  assert.equal(JSON.stringify(find(renderTactics(), 'tactic-attack-shape-wide').props.style[0]), JSON.stringify(labelStyle),
     'adjust and display choices share formation chip geometry');
-  assert.equal(JSON.stringify(find(renderTactics(), 'lineup-adjust-section-attack').props.style), JSON.stringify(displayRowStyle),
+  assert.equal(JSON.stringify(find(renderTactics(), 'lineup-adjust-section-attackShape').props.style), JSON.stringify(displayRowStyle),
     'adjust and display use matching disclosure layouts');
+  find(renderTactics(), 'lineup-adjust-section-transition').props.onPress();
+  find(renderTactics(), 'tactic-transition-quick-counter').props.onPress();
+  assert.equal(menuPhases.transition, 'quick-counter', 'transition is selected independently from width');
+  assert.equal(menuPhases.attackShape, 'wide', 'transition preserves attacking shape');
   find(renderTactics(), 'lineup-adjust-section-defense').props.onPress();
   find(renderTactics(), 'tactic-defense-high-press').props.onPress();
   assert.equal(menuPhases.defense, 'high-press');
   assert.equal(menuTactics.highPressing, true, 'defense still synchronizes tactical scoring');
-  assert.equal(menuPhases.attack, 'wide', 'changing defense preserves offense');
+  assert.equal(menuPhases.attackShape, 'wide', 'changing defense preserves attacking shape');
+  assert.equal(menuPhases.transition, 'quick-counter', 'changing defense preserves transition');
   assert.equal(editedPhase, 'defense');
-  assert.equal(find(renderTactics(), 'lineup-adjust-section-playerFit').props.children[0].props.children,
-    'Player fit', 'fullback foot preference is separated from attacking/defensive shape controls');
-  find(renderTactics(), 'lineup-adjust-section-playerFit').props.onPress();
-  find(renderTactics(), 'tactic-invertedFullbacks').props.onPress();
-  assert.equal(menuTactics.invertedFullbacks, true);
-  find(renderTactics(), 'tactic-standardFullbacks').props.onPress();
-  assert.equal(menuTactics.invertedFullbacks, false, 'standard reverses inverted fullbacks');
-  assert.equal(menuTactics.highPressing, true, 'fullback choices preserve pressing');
+  assert.equal(find(renderTactics(), 'lineup-adjust-section-playerFit'), null,
+    'player-fit controls no longer appear among formation tactics');
   find(renderTactics(), 'lineup-adjust-help-defense').props.onPress();
   assert.equal(findType(renderTactics(), 'Modal').props.visible, true);
   find(renderTactics(), 'lineup-adjust-help-close').props.onPress();
@@ -933,11 +937,12 @@ assert.ok(legacyKeeper.coachPositions.includes('GK'), 'legacy keeper flags remai
 assert.equal(withPositionEligibility({ ...legacyKeeper, goalkeeper: false, preferredPositions: [], coachPositions: [] }).goalkeeper, false);
 assert.equal(normalizeKit({ outfield: '#ABCDEF', keeper: 'bad' }).outfield, '#abcdef');
 assert.equal(normalizeKit({ outfield: 'invalid' }).outfield, DEFAULT_KIT.outfield);
-assert.equal(normalizePhases(undefined, { highPressing: true, invertedFullbacks: false }).defense, 'high-press');
-for (const item of FORMATIONS) for (const attack of ATTACK_STYLES) for (const defense of DEFENSE_STYLES) {
-  const settings = { attack: attack.id, defense: defense.id };
+assert.equal(normalizePhases(undefined, { highPressing: true }).defense, 'high-press');
+for (const item of FORMATIONS) for (const attack of ATTACK_SHAPES)
+  for (const transition of TRANSITION_STYLES) for (const defense of DEFENSE_STYLES) {
+  const settings = { attackShape: attack.id, transition: transition.id, defense: defense.id };
   for (const phase of ['attack', 'defense']) {
-    const tactics = { highPressing: defense.id === 'high-press', invertedFullbacks: true };
+    const tactics = { highPressing: defense.id === 'high-press' };
     const diagram = getPhasePositions(item, phase, settings, tactics, false);
     const flipped = getPhasePositions(item, phase, settings, tactics, true);
     assert.equal(diagram.length, 11);
@@ -970,8 +975,8 @@ for (const formation of FORMATIONS) {
   const attackReference = getPhasePositions(
     formation,
     'attack',
-    { attack: 'balanced', defense: 'mid-block' },
-    { highPressing: false, invertedFullbacks: false },
+    { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' },
+    { highPressing: false },
     false,
   );
   assert.deepEqual(
@@ -1132,17 +1137,19 @@ assert.doesNotMatch(guideBySlot(defaultAgeGuide, 'lw'), /U focus:/,
   'teams without an age selection keep the general role guide');
 const baseForTacticalComparison = FORMATIONS.find((item) => item.id === '4-3-3');
 const balancedShape = getPhasePositions(baseForTacticalComparison, 'attack',
-  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
 const wideShape = getPhasePositions(baseForTacticalComparison, 'attack',
-  { attack: 'wide', defense: 'mid-block' }, baseTactics, false);
+  { attackShape: 'wide', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
+const narrowShape = getPhasePositions(baseForTacticalComparison, 'attack',
+  { attackShape: 'narrow', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
 const counterShape = getPhasePositions(baseForTacticalComparison, 'attack',
-  { attack: 'counter', defense: 'mid-block' }, baseTactics, false);
+  { attackShape: 'balanced', transition: 'quick-counter', defense: 'mid-block' }, baseTactics, false);
 const midBlockShape = getPhasePositions(baseForTacticalComparison, 'defense',
-  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
 const lowBlockShape = getPhasePositions(baseForTacticalComparison, 'defense',
-  { attack: 'balanced', defense: 'low-block' }, baseTactics, false);
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'low-block' }, baseTactics, false);
 const highPressShape = getPhasePositions(baseForTacticalComparison, 'defense',
-  { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
 assert.equal(coordsBySlot(midBlockShape, 'lcb').longitudinal, 33,
   'mid-block center-backs sit outside the penalty area at the agreed reference height');
 assert.equal(coordsBySlot(midBlockShape, 'st').longitudinal, 53,
@@ -1165,16 +1172,24 @@ function changesPlayerLocations(a, b) {
   );
 }
 assert.ok(changesPlayerLocations(balancedShape, wideShape), 'wide attacking style changes the pitch shape');
+assert.ok(changesPlayerLocations(balancedShape, narrowShape), 'narrow attacking shape changes the pitch shape');
 assert.ok(changesPlayerLocations(balancedShape, counterShape), 'quick counter changes the pitch shape');
+assert.equal(changesPlayerLocations(midBlockShape, getPhasePositions(baseForTacticalComparison, 'defense',
+  { attackShape: 'balanced', transition: 'quick-counter', defense: 'mid-block' }, baseTactics, false)), false,
+  'transition preference does not change the defensive block diagram');
 assert.ok(changesPlayerLocations(midBlockShape, lowBlockShape), 'low block changes the pitch shape');
 assert.ok(changesPlayerLocations(midBlockShape, highPressShape), 'high press changes the pitch shape');
 assert.equal(changesPlayerLocations(balancedShape, invertedShape), false,
   'inverted-back foot preference does not change pitch coordinates');
 const wideSnapshot = normalizeLineup({ ...draft, phases: { attack: 'wide', defense: 'low-block' } }, players);
-assert.equal(wideSnapshot.phases.attack, 'wide');
+assert.equal(wideSnapshot.phases.attackShape, 'wide', 'legacy wide setting migrates to attacking shape');
+assert.equal(wideSnapshot.phases.transition, 'hold-shape');
 assert.equal(wideSnapshot.phases.defense, 'low-block');
 assert.ok(!lineupMatches(draft, wideSnapshot), 'phase style edits mark the snapshot dirty');
-assert.equal(pruneSavedLineups([{ ...wideSnapshot, id: 'wide', name: 'Wide', updatedAt: '' }], players)[0].phases.attack, 'wide');
+const quickSnapshot = normalizeLineup({ ...draft, phases: { attack: 'counter', defense: 'mid-block' } }, players);
+assert.equal(quickSnapshot.phases.attackShape, 'balanced');
+assert.equal(quickSnapshot.phases.transition, 'quick-counter', 'legacy counter setting migrates to transition');
+assert.equal(pruneSavedLineups([{ ...wideSnapshot, id: 'wide', name: 'Wide', updatedAt: '' }], players)[0].phases.attackShape, 'wide');
 console.log('PASS: position groups, GK derivation/migration, jersey colors, all phase diagrams, orientation and saved phase styles.');
 
 const rosterSortPlayers = [

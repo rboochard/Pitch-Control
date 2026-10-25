@@ -61,9 +61,11 @@ export function normalizeSavedLineups(
 
 export function lineupMatches(a: LineupState, b: LineupState): boolean {
   const aTactics = normalizeTactics(a.tactics), bTactics = normalizeTactics(b.tactics);
-  if (aTactics.highPressing !== bTactics.highPressing || aTactics.invertedFullbacks !== bTactics.invertedFullbacks) return false;
+  if (aTactics.highPressing !== bTactics.highPressing) return false;
   const aPhases = normalizePhases(a.phases, aTactics), bPhases = normalizePhases(b.phases, bTactics);
-  if (aPhases.attack !== bPhases.attack || aPhases.defense !== bPhases.defense) return false;
+  if (aPhases.attackShape !== bPhases.attackShape ||
+    aPhases.transition !== bPhases.transition ||
+    aPhases.defense !== bPhases.defense) return false;
   if (a.formationId !== b.formationId || a.keeperAtTop !== b.keeperAtTop) return false;
   const slots = new Set([...Object.keys(a.assignments), ...Object.keys(b.assignments)]);
   return [...slots].every((slot) => (a.assignments[slot] ?? null) === (b.assignments[slot] ?? null));

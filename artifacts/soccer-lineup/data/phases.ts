@@ -3,14 +3,34 @@ import type { TacticalSettings } from './tactics';
 import type { TacticalAgeGroup } from './weightProfiles';
 import { getFormationSlotCoordinates, type FormationCoordinate } from './formationLayout';
 export type PlayPhase = 'attack' | 'defense';
-export interface PhaseSettings { attack: 'balanced' | 'wide' | 'counter'; defense: 'mid-block' | 'low-block' | 'high-press' }
-export const DEFAULT_PHASES: PhaseSettings = { attack: 'balanced', defense: 'mid-block' };
-export const ATTACK_STYLES = [{ id: 'balanced', label: 'Balanced' }, { id: 'wide', label: 'Use width' }, { id: 'counter', label: 'Quick counter' }] as const;
+export interface PhaseSettings {
+  attackShape: 'narrow' | 'balanced' | 'wide';
+  transition: 'hold-shape' | 'quick-counter';
+  defense: 'mid-block' | 'low-block' | 'high-press';
+}
+export const DEFAULT_PHASES: PhaseSettings = { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' };
+export const ATTACK_SHAPES = [
+  { id: 'narrow', label: 'Narrow' },
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'wide', label: 'Wide' },
+] as const;
+export const TRANSITION_STYLES = [
+  { id: 'hold-shape', label: 'Keep shape' },
+  { id: 'quick-counter', label: 'Quick counter' },
+] as const;
+/** @deprecated Kept as an alias for callers that only need the attacking-shape choices. */
+export const ATTACK_STYLES = ATTACK_SHAPES;
 export const DEFENSE_STYLES = [{ id: 'mid-block', label: 'Mid block' }, { id: 'low-block', label: 'Low block' }, { id: 'high-press', label: 'High press' }] as const;
 export function normalizePhases(value: unknown, tactics?: TacticalSettings): PhaseSettings {
-  const record = (value && typeof value === 'object' ? value : {}) as Partial<PhaseSettings>;
+  const record = (value && typeof value === 'object' ? value : {}) as Partial<PhaseSettings> & { attack?: unknown };
+  const legacyAttack = record.attack;
   return {
-    attack: ATTACK_STYLES.some((item) => item.id === record.attack) ? record.attack! : 'balanced',
+    attackShape: ATTACK_SHAPES.some((item) => item.id === record.attackShape)
+      ? record.attackShape!
+      : legacyAttack === 'wide' ? 'wide' : 'balanced',
+    transition: TRANSITION_STYLES.some((item) => item.id === record.transition)
+      ? record.transition!
+      : legacyAttack === 'counter' ? 'quick-counter' : 'hold-shape',
     defense: tactics?.highPressing ? 'high-press' : record.defense === 'low-block' ? 'low-block' : 'mid-block',
   };
 }
@@ -53,6 +73,7 @@ export function getPhasePositions(
   _keeperAtTop: boolean,
   ageGroup: TacticalAgeGroup | null = null,
 ): PhasePosition[] {
+  settings = normalizePhases(settings, _tactics);
   const progressByCode = phase === 'attack'
     ? ATTACK_PROGRESS
     : settings.defense === 'low-block'
@@ -128,16 +149,23 @@ export function getPhasePositions(
     }
     if (phase === 'defense') {
       lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.82 : 0.94);
-    } else if (settings.attack === 'wide' && (left || right)) {
-      lateral = left ? 4.8 : 55.2;
-      if (isWideDefender(code)) longitudinal += 5;
-    } else if (phase === 'attack' && settings.attack === 'wide' && formation.id === '4-2-3-1-narrow' &&
-      ['lcam', 'rcam'].includes(slot.id)) {
-      lateral = slot.id === 'lcam' ? 14.4 : 45.6;
-    } else if (phase === 'attack' && settings.attack === 'counter') {
-      if (['LW', 'RW', 'ST', 'CF'].includes(code)) longitudinal += 6;
-      if (['CM', 'CAM'].includes(code)) longitudinal -= 5;
-      if (isWideDefender(code)) longitudinal -= 8;
+    } else if (phase === 'attack') {
+      if (settings.attackShape === 'wide' && (left || right)) {
+        lateral = left ? 4.8 : 55.2;
+        if (isWideDefender(code)) longitudinal += 5;
+      } else if (settings.attackShape === 'wide' && formation.id === '4-2-3-1-narrow' &&
+        ['lcam', 'rcam'].includes(slot.id)) {
+        lateral = slot.id === 'lcam' ? 14.4 : 45.6;
+      } else if (settings.attackShape === 'narrow' && (left || right)) {
+        const compression = isWideDefender(code) ? 0.82 : 0.62;
+        lateral = 30 + (lateral - 30) * compression;
+        if (isWideDefender(code)) longitudinal += 3;
+      }
+      if (settings.transition === 'quick-counter') {
+        if (['LW', 'RW', 'ST', 'CF'].includes(code)) longitudinal += 6;
+        if (['CM', 'CAM'].includes(code)) longitudinal -= 5;
+        if (isWideDefender(code)) longitudinal -= 8;
+      }
     }
     longitudinal = clampLongitudinal(longitudinal);
     lateral = clampLateral(lateral);
@@ -164,10 +192,18 @@ function positionInstruction(
   slotId: string,
 ): string {
   const narrowWideAttacker = formationId === '4-2-3-1-narrow' && ['lcam', 'rcam'].includes(slotId);
+  const shapeFocus = settings.attackShape === 'wide'
+    ? ' Team focus: stretch the pitch and keep clear passing lanes.'
+    : settings.attackShape === 'narrow'
+      ? ' Team focus: combine through central lanes and leave clear cover behind the ball.'
+      : ' Team focus: maintain balanced spacing and cover behind the attack.';
+  const transitionFocus = settings.transition === 'quick-counter'
+    ? ' When possession is won, look forward quickly without sending everyone ahead of the ball.'
+    : ' When possession is won, keep useful passing options around the ball.';
   if (phase === 'attack') {
     if (narrowWideAttacker) {
       return `Start in the ${slotId === 'lcam' ? 'left' : 'right'} inside channel, combine with the central attacking midfielder, and make a forward run when the striker creates space.` +
-        (settings.attack === 'wide' ? ' Team focus: stretch the pitch and keep clear passing lanes.' : settings.attack === 'counter' ? ' Team focus: look forward quickly after winning the ball, without sending everyone ahead of it.' : ' Team focus: maintain a balanced shape with cover behind the attack.');
+        shapeFocus + transitionFocus;
     }
     const instructions: Record<PositionCode, string> = {
       GK: 'Offer a safe passing option behind the center backs. Scan before distributing and stay ready to cover a turnover.',
@@ -188,10 +224,10 @@ function positionInstruction(
     };
     if (formationId === '3-4-3' && ['LM', 'RM'].includes(code)) {
       return 'Hold the flank to stretch the defense. Combine with a nearby midfielder or forward, and time your runs so a teammate can cover your lane.' +
-        (settings.attack === 'wide' ? ' Team focus: stretch the pitch and keep clear passing lanes.' : settings.attack === 'counter' ? ' Team focus: look forward quickly after winning the ball, without sending everyone ahead of it.' : ' Team focus: maintain a balanced shape with cover behind the attack.');
+        shapeFocus + transitionFocus;
     }
     return (inverted ? 'Move inside alongside midfield. Offer short passing angles and protect the central channel when possession is lost.' : instructions[code]) +
-      (settings.attack === 'wide' ? ' Team focus: stretch the pitch and keep clear passing lanes.' : settings.attack === 'counter' ? ' Team focus: look forward quickly after winning the ball, without sending everyone ahead of it.' : ' Team focus: maintain a balanced shape with cover behind the attack.');
+      shapeFocus + transitionFocus;
   }
   if (narrowWideAttacker) {
     return settings.defense === 'high-press'
@@ -302,12 +338,15 @@ function simpleRoleCue(code: PositionCode, phase: PlayPhase, inverted: boolean, 
 
 function simpleTeamFocus(phase: PlayPhase, settings: PhaseSettings): string {
   if (phase === 'attack') {
-    const cues: Record<PhaseSettings['attack'], string> = {
+    const shapeCues: Record<PhaseSettings['attackShape'], string> = {
+      narrow: 'Team focus: stay connected in the middle and help a teammate with a short pass.',
       balanced: 'Team focus: spread out and keep a teammate available for a pass.',
       wide: 'Team focus: use the outside space and keep a teammate nearby to help.',
-      counter: 'Team focus: when space opens, move forward together and leave support behind.',
     };
-    return cues[settings.attack];
+    const transitionCue = settings.transition === 'quick-counter'
+      ? 'When space opens, move forward together and leave support behind.'
+      : 'When you win the ball, keep a nearby passing option.';
+    return `${shapeCues[settings.attackShape]} ${transitionCue}`;
   }
   const cues: Record<PhaseSettings['defense'], string> = {
     'mid-block': 'Team focus: stay connected and protect the middle.',

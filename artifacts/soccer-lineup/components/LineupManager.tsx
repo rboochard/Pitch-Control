@@ -4,6 +4,7 @@ import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { lineupMatches } from '@/data/lineups';
 import { formationDisplayName } from '@/data/squad';
+import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES } from '@/data/phases';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -19,8 +20,10 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     ? !lineupMatches(squad, active)
     : Object.values(squad.assignments).some(Boolean) ||
       squad.formationId !== '4-3-3' || squad.keeperAtTop ||
-      squad.tactics.highPressing || squad.tactics.invertedFullbacks ||
-      squad.phases.attack !== 'balanced' || squad.phases.defense !== 'mid-block';
+      squad.tactics.highPressing ||
+      squad.phases.attackShape !== 'balanced' ||
+      squad.phases.transition !== 'hold-shape' ||
+      squad.phases.defense !== 'mid-block';
   const [expanded, setExpanded] = useState(false);
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
@@ -127,8 +130,9 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
                   </Text>
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                     {formationDisplayName(lineup.formationId)} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
-                    {lineup.tactics?.highPressing ? ' · High press' : ''}{lineup.tactics?.invertedFullbacks ? ' · Opposite-foot back fit' : ''}
-                    {lineup.phases?.attack && lineup.phases.attack !== 'balanced' ? ` · ${lineup.phases.attack}` : ''}{lineup.phases?.defense === 'low-block' ? ' · Low block' : ''}
+                    {lineup.phases ? ` · ${ATTACK_SHAPES.find((item) => item.id === lineup.phases?.attackShape)?.label ?? 'Balanced'}` : ''}
+                    {lineup.phases ? ` · ${TRANSITION_STYLES.find((item) => item.id === lineup.phases?.transition)?.label ?? 'Keep shape'}` : ''}
+                    {lineup.phases ? ` · ${DEFENSE_STYLES.find((item) => item.id === lineup.phases?.defense)?.label ?? 'Mid block'}` : ''}
                   </Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Delete lineup ${lineup.name}`}
