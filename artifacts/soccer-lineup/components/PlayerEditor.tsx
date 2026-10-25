@@ -516,7 +516,6 @@ export function PlayerEditor({
               <InfoTooltip
                 title="Position Fit"
                 message="Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown."
-                align="right"
                 testID="player-help-position-fit"
               />
             </View>
@@ -594,7 +593,6 @@ export function PlayerEditor({
               <InfoTooltip
                 title="Player Ratings"
                 message="Use the slider or +/- controls to set a rating from 1–99. Tap the number to enter an exact value. Use ? when a skill is unknown."
-                align="right"
                 testID="player-help-ratings"
               />
             </View>
@@ -810,18 +808,16 @@ function RatingBadge({ value, approximate = false }: { value: number | null; app
 function InfoTooltip({
   title,
   message,
-  align = 'left',
   testID,
 }: {
   title: string;
   message: string;
-  align?: 'left' | 'right';
   testID: string;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   return (
-    <View style={[styles.infoTooltipWrap, open && styles.infoTooltipOpen]}>
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Help: ${title}`}
@@ -833,28 +829,41 @@ function InfoTooltip({
       >
         <Feather name="info" size={15} color={colors.primary} />
       </Pressable>
-      {open ? (
-        <View
-          style={[
-            styles.infoTooltipBubble,
-            align === 'right' ? styles.infoTooltipBubbleRight : styles.infoTooltipBubbleLeft,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.infoTooltipTitleRow}>
-            <Text style={[styles.infoTooltipTitle, { color: colors.foreground }]}>{title}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Close ${title} help`}
-              onPress={() => setOpen(false)}
-              style={styles.infoTooltipClose}
-            >
-              <Feather name="x" size={14} color={colors.mutedForeground} />
-            </Pressable>
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setOpen(false)}
+      >
+        <View style={styles.infoTooltipOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss help"
+            onPress={() => setOpen(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            style={[
+              styles.infoTooltipBubble,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.infoTooltipTitleRow}>
+              <Text style={[styles.infoTooltipTitle, { color: colors.foreground }]}>{title}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Close ${title} help`}
+                onPress={() => setOpen(false)}
+                style={styles.infoTooltipClose}
+              >
+                <Feather name="x" size={16} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <Text style={[styles.infoTooltipMessage, { color: colors.mutedForeground }]}>{message}</Text>
           </View>
-          <Text style={[styles.infoTooltipMessage, { color: colors.mutedForeground }]}>{message}</Text>
         </View>
-      ) : null}
+      </Modal>
     </View>
   );
 }
@@ -1080,19 +1089,19 @@ const styles = StyleSheet.create({
   },
   saveLabel: { fontSize: 13, fontWeight: '700' },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 17, paddingTop: 22, gap: 14 },
+  content: { paddingHorizontal: 16, paddingTop: 16, gap: 9 },
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
   pageTitle: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5 },
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
-  card: { borderRadius: 19, borderWidth: 1, padding: 17 },
+  card: { borderRadius: 13, borderWidth: 1, padding: 11 },
   sectionHeaderWithHelp: { flexDirection: 'row', alignItems: 'center', gap: 2, overflow: 'visible' },
   sectionHeaderMain: { flex: 1, minWidth: 0 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
-  nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
+  nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
   nameField: { flex: 1 },
   numberField: { flex: 0.56 },
-  experienceFootRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 14 },
+  experienceFootRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 10 },
   experienceField: { flex: 0.62 },
   footField: { flex: 1.38 },
   footChoices: { flexDirection: 'row', gap: 7, marginTop: 6 },
@@ -1121,8 +1130,8 @@ const styles = StyleSheet.create({
   goalkeeperRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16,
-    paddingTop: 14,
+    marginTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
     gap: 11,
   },
@@ -1136,22 +1145,22 @@ const styles = StyleSheet.create({
   goalkeeperCopy: { flex: 1 },
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
-  infoTooltipWrap: { position: 'relative', zIndex: 1, overflow: 'visible' },
-  infoTooltipOpen: { zIndex: 50, elevation: 15 },
   infoTooltipButton: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
+  infoTooltipOverlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+  },
   infoTooltipBubble: {
-    position: 'absolute',
-    top: 29,
-    width: 258,
-    padding: 11,
+    width: '100%',
+    maxWidth: 380,
+    padding: 14,
     borderWidth: 1,
     borderRadius: 12,
-    zIndex: 100,
-    elevation: 16,
   },
-  infoTooltipBubbleLeft: { left: 0 },
-  infoTooltipBubbleRight: { right: 0 },
-  infoTooltipTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  infoTooltipTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   infoTooltipTitle: { flex: 1, fontSize: 12, fontWeight: '800' },
   infoTooltipClose: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   infoTooltipMessage: { fontSize: 12, lineHeight: 17 },
@@ -1166,12 +1175,12 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   positionGrid: { gap: 5 },
-  positionGroup: { gap: 6, borderTopWidth: 1, marginTop: 16, paddingTop: 14 },
+  positionGroup: { gap: 5, borderTopWidth: 1, marginTop: 11, paddingTop: 9 },
   positionGroupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingVertical: 8,
+    paddingVertical: 5,
   },
   positionGroupName: { flex: 1, minWidth: 62, fontSize: 16, fontWeight: '800' },
   positionGroupSelection: { flex: 1, minWidth: 22, fontSize: 10, textAlign: 'right' },
@@ -1206,7 +1215,7 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  ratingGroup: { borderTopWidth: 1, marginTop: 16, paddingTop: 14 },
+  ratingGroup: { borderTopWidth: 1, marginTop: 11, paddingTop: 9 },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
