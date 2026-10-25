@@ -36,6 +36,37 @@ export function getPositionFit(player: Player, code: PositionCode, context: Tact
   return { ...fit, score, strengths, weaknesses, missing, footAdjustment: score - fit.score, footExplanation: foot.explanation };
 }
 
+export function rankPositionFits(player: Player, context: TacticalContext = {}): PositionFit[] {
+  const formation = FORMATIONS.find((item) => item.id === context.formationId);
+  const available = formation
+    ? new Set(formation.rows.flatMap((row) => row.slots.map((slot) => slot.code)))
+    : null;
+  return POSITION_OPTIONS
+    .filter(({ code }) => !available || available.has(code))
+    .flatMap(({ code }) => {
+      const fit = getPositionFit(player, code, context);
+      return fit ? [fit] : [];
+    })
+    .sort((a, b) => b.score - a.score || b.coverage - a.coverage || a.code.localeCompare(b.code));
+}
+
+export function getPositionGroupFit(
+  player: Player,
+  codes: PositionCode[],
+  context: TacticalContext = {},
+): { score: number | null; ratedPositions: number; totalPositions: number; limited: boolean } {
+  const fits = codes.flatMap((code) => {
+    const fit = getPositionFit(player, code, context);
+    return fit ? [fit] : [];
+  });
+  return {
+    score: fits.length ? Math.round(fits.reduce((sum, fit) => sum + fit.score, 0) / fits.length) : null,
+    ratedPositions: fits.length,
+    totalPositions: codes.length,
+    limited: fits.some((fit) => fit.coverage < 0.65),
+  };
+}
+
 export interface PositionSuggestion extends PositionFit { label: string; codes: PositionCode[] }
 const roleGroups: { codes: PositionCode[]; label: string }[] = [
   { codes: ['GK'], label: 'Goalkeeper' }, { codes: ['CB'], label: 'Center back' },

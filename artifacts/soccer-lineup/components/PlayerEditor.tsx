@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { getPositionFit, suggestPositions } from '@/data/recommendations';
+import { getPositionFit, getPositionGroupFit, rankPositionFits } from '@/data/recommendations';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -73,12 +73,12 @@ export function PlayerEditor({
   const { formation, tactics, modelProfile, savedTeams, activeTeamId, teams } = useSquad();
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
-  const tacticalContext = {
+  const tacticalContext = useMemo(() => ({
     formationId: formation.id,
     tactics,
     modelProfile,
     preferOppositeFootForBacks: activeTeam?.preferOppositeFootForBacks ?? false,
-  };
+  }), [formation.id, tactics, modelProfile, activeTeam?.preferOppositeFootForBacks]);
   const [allPositionGroupsExpanded, setAllPositionGroupsExpanded] = useState<{ expanded: boolean } | undefined>();
   const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
   const [validationMessage, setValidationMessage] = useState<string | null>(
@@ -87,6 +87,19 @@ export function PlayerEditor({
   const isEditing = initialPlayer !== null;
   const [primaryPositionOpen, setPrimaryPositionOpen] = useState(false);
   const categoryRatings = getCategoryRatings(player.ratings);
+  const topPositionFits = useMemo(
+    () => includeRatings ? rankPositionFits(player, tacticalContext).slice(0, 5) : [],
+    [includeRatings, player, tacticalContext],
+  );
+  const positionSummary = [
+    player.primaryPosition ? `Primary ${player.primaryPosition}` : 'Primary not set',
+    `Player ${player.preferredPositions.length} · Coach ${player.coachPositions.length}`,
+    includeRatings
+      ? topPositionFits.length
+        ? `Top: ${topPositionFits.map((fit) => `${fit.code}${fit.coverage < 0.65 ? '~' : ''} ${Math.round(fit.score)}`).join(' · ')}`
+        : 'No rated position fit'
+      : null,
+  ].filter(Boolean).join(' · ');
   const [sections, setSections] = useState({ basic: !isEditing, positions: false, ratings: true });
   const [categories, setCategories] = useState<Partial<Record<RatingCategory, boolean>>>({});
   const scrollRef = useRef<ScrollView>(null);
@@ -289,9 +302,6 @@ export function PlayerEditor({
             <Text style={[styles.pageTitle, { color: colors.foreground }]}>
               Player details
             </Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              Keep your roster and evaluations on this device.
-            </Text>
           </View>
           <View style={styles.sectionActions}>
             <Pressable accessibilityRole="button" testID="editor-collapse-all" onPress={() => {
@@ -440,9 +450,14 @@ export function PlayerEditor({
                 />
               </View>
               <View style={[styles.nameField, styles.footField]}>
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
-                  PREFERRED FOOT
-                </Text>
+                <View style={styles.fieldLabelRow}>
+                  <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PREFERRED FOOT</Text>
+                  <InfoTooltip
+                    title="Preferred Foot"
+                    message="Select either or both feet. This preference can adjust fit for left- and right-sided positions."
+                    testID="player-help-foot"
+                  />
+                </View>
                 <View style={styles.footChoices}>
                   {FOOT_OPTIONS.map(({ field, label }) => {
                     const checked = player[field];
@@ -482,14 +497,7 @@ export function PlayerEditor({
                 </View>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
-              <Text style={[styles.helper, { color: colors.mutedForeground, flex: 1 }]}>
-                {player.leftFoot || player.rightFoot
-                  ? 'Foot preference adjusts left/right position fit.'
-                  : 'Select either or both preferred feet.'}
-              </Text>
-            </View>
+            <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
 
             </>}
           </View>
@@ -500,12 +508,28 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <EditorSectionHeader title="Position fit"
-              summary={`${player.primaryPosition ? `Primary: ${player.primaryPosition} · ` : ''}Player: ${player.preferredPositions.join(', ') || 'none'} · Coach: ${player.coachPositions.join(', ') || 'none'}${includeRatings && suggestPositions(player, tacticalContext)[0] ? ` · Best fit: ${suggestPositions(player, tacticalContext)[0].codes.join('/')}` : ''}`}
-              expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
+            <View style={styles.sectionHeaderWithHelp}>
+              <View style={styles.sectionHeaderMain}>
+                <EditorSectionHeader title="Position fit" summary={positionSummary}
+                  expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
+              </View>
+              <InfoTooltip
+                title="Position Fit"
+                message="Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown."
+                align="right"
+                testID="player-help-position-fit"
+              />
+            </View>
             {sections.positions && <>
             <View style={{ gap: 8, marginTop: 12 }}>
-              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
+              <View style={styles.fieldLabelRow}>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
+                <InfoTooltip
+                  title="Primary Position"
+                  message="This sets the player's main position badge. Player-preferred and coach-approved positions remain separate."
+                  testID="player-help-primary-position"
+                />
+              </View>
               <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
                 onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.secondary }}>
@@ -543,11 +567,7 @@ export function PlayerEditor({
                   ))}
                 </View>
               ) : null}
-              <Text style={[styles.helper, { color: colors.mutedForeground }]}>Sets the roster’s position badge. Other preferred and coach-approved positions stay available.</Text>
             </View>
-            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Model: {formation.name}. Player picks and coach approvals are separate.{includeRatings ? ' Preferred foot adjusts left/right roles. Tap a fit score for its weights and explanation.' : ' Choose player-preferred and coach-approved positions directly.'}
-            </Text>
             <PositionMatrix
               player={player}
               playerSelected={player.preferredPositions}
@@ -555,6 +575,7 @@ export function PlayerEditor({
               onToggle={togglePosition}
               allExpanded={allPositionGroupsExpanded}
               includeRatings={includeRatings}
+              preferOppositeFootForBacks={activeTeam?.preferOppositeFootForBacks ?? false}
             />
             </>}
           </View>
@@ -565,13 +586,18 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
-              expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
-            {sections.ratings && (
-                <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-                  Slide in 5-point steps or type an exact rating from 1–99. Use ? for unknown skills.
-                </Text>
-            )}
+            <View style={styles.sectionHeaderWithHelp}>
+              <View style={styles.sectionHeaderMain}>
+                <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
+                  expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
+              </View>
+              <InfoTooltip
+                title="Player Ratings"
+                message="Use the slider or +/- controls to set a rating from 1–99. Tap the number to enter an exact value. Use ? when a skill is unknown."
+                align="right"
+                testID="player-help-ratings"
+              />
+            </View>
 
             {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
@@ -774,11 +800,63 @@ function RatingSlider({
   );
 }
 
-function RatingBadge({ value }: { value: number | null }) {
+function RatingBadge({ value, approximate = false }: { value: number | null; approximate?: boolean }) {
   const colors = useColors();
   return <View style={{ minWidth: 44, height: 30, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === null ? colors.secondary : getRatingColor(value) }}>
-    <Text style={{ color: ratingScale.text, fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : String(value)}</Text>
+    <Text style={{ color: ratingScale.text, fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
   </View>;
+}
+
+function InfoTooltip({
+  title,
+  message,
+  align = 'left',
+  testID,
+}: {
+  title: string;
+  message: string;
+  align?: 'left' | 'right';
+  testID: string;
+}) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={[styles.infoTooltipWrap, open && styles.infoTooltipOpen]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Help: ${title}`}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        onPress={() => setOpen((current) => !current)}
+        style={[styles.infoTooltipButton, { backgroundColor: open ? colors.secondary : 'transparent' }]}
+        testID={testID}
+      >
+        <Feather name="info" size={15} color={colors.primary} />
+      </Pressable>
+      {open ? (
+        <View
+          style={[
+            styles.infoTooltipBubble,
+            align === 'right' ? styles.infoTooltipBubbleRight : styles.infoTooltipBubbleLeft,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.infoTooltipTitleRow}>
+            <Text style={[styles.infoTooltipTitle, { color: colors.foreground }]}>{title}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Close ${title} help`}
+              onPress={() => setOpen(false)}
+              style={styles.infoTooltipClose}
+            >
+              <Feather name="x" size={14} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+          <Text style={[styles.infoTooltipMessage, { color: colors.mutedForeground }]}>{message}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 function PositionMatrix({
@@ -788,6 +866,7 @@ function PositionMatrix({
   onToggle,
   allExpanded,
   includeRatings = true,
+  preferOppositeFootForBacks = false,
 }: {
   player: Player;
   playerSelected: PositionCode[];
@@ -795,35 +874,64 @@ function PositionMatrix({
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
   allExpanded?: { expanded: boolean };
   includeRatings?: boolean;
+  preferOppositeFootForBacks?: boolean;
 }) {
   const colors = useColors();
   const { formation, tactics, modelProfile } = useSquad();
-  const context = { formationId: formation.id, tactics, modelProfile };
+  const context = useMemo(() => ({
+    formationId: formation.id,
+    tactics,
+    modelProfile,
+    preferOppositeFootForBacks,
+  }), [formation.id, tactics, modelProfile, preferOppositeFootForBacks]);
   const [detail, setDetail] = useState<PositionCode | null>(null);
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (allExpanded !== undefined) setGroups(Object.fromEntries(POSITION_GROUPS.map((group) => [group.id, allExpanded.expanded])));
   }, [allExpanded]);
-  const recommended = new Set(includeRatings ? suggestPositions(player, context).flatMap((fit) => fit.codes) : []);
+  const recommended = useMemo(
+    () => new Set(includeRatings ? rankPositionFits(player, context).slice(0, 5).map((fit) => fit.code) : []),
+    [includeRatings, player, context],
+  );
+  const groupFits = useMemo(
+    () => Object.fromEntries(POSITION_GROUPS.map((group) => [
+      group.id,
+      includeRatings ? getPositionGroupFit(player, group.codes, context) : null,
+    ])),
+    [includeRatings, player, context],
+  );
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
-        <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
+        <View style={[styles.legendItem, { flex: 1 }]}>
+          <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>POSITION</Text>
+          <InfoTooltip
+            title="Position Groups"
+            message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Top suggestions use this team's current formation and tactics when ratings are enabled."
+            testID="player-help-position-groups"
+          />
+        </View>
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
-      {includeRatings ? <Text style={[styles.helper, { color: colors.mutedForeground, marginBottom: 8 }]}>
-        Select GK as the primary position or under Player or Coach to include a goalkeeper. Fit uses rated skills; — means more ratings are needed. Open a group to choose its positions.
-      </Text> : null}
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => <View key={group.id} style={{ gap: 6 }}>
           <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
             onPress={() => setGroups((previous) => ({ ...previous, [group.id]: !previous[group.id] }))}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 11 }}>
-            <Text style={{ flex: 1, fontSize: 16, fontWeight: '800', color: colors.foreground }}>{group.label}</Text>
-            <Text style={{ fontSize: 10, color: colors.mutedForeground }}>
-              {group.codes.filter((code) => playerSelected.includes(code) || coachSelected.includes(code)).join(', ') || 'None selected'}
+            style={styles.positionGroupHeader}>
+            <Text style={styles.positionGroupName}>{group.label}</Text>
+            <Text numberOfLines={1} style={[styles.positionGroupSelection, { color: colors.mutedForeground }]}>
+              {group.codes.filter((code) => playerSelected.includes(code) || coachSelected.includes(code)).join(', ') || '—'}
             </Text>
+            {includeRatings ? <View style={styles.positionGroupScore}>
+              <RatingBadge
+                value={groupFits[group.id]?.score ?? null}
+                approximate={groupFits[group.id]?.limited ?? false}
+              />
+              <Text style={{ fontSize: 8, lineHeight: 11, color: colors.mutedForeground }}>
+                {groupFits[group.id]?.ratedPositions ?? 0}/{group.codes.length}
+              </Text>
+            </View> : null}
             <Feather name={groups[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
           </Pressable>
         {groups[group.id] && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
@@ -975,10 +1083,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 17, paddingTop: 22, gap: 14 },
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
   pageTitle: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5 },
-  subtitle: { fontSize: TEXT_SIZE.body, marginTop: 5 },
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   card: { borderRadius: 19, borderWidth: 1, padding: 17 },
+  sectionHeaderWithHelp: { flexDirection: 'row', alignItems: 'center', gap: 2, overflow: 'visible' },
+  sectionHeaderMain: { flex: 1, minWidth: 0 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 11, marginTop: 15 },
   nameField: { flex: 1 },
@@ -1000,6 +1109,7 @@ const styles = StyleSheet.create({
   },
   footChoiceText: { fontSize: 12, fontWeight: '700' },
   fieldLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.9 },
+  fieldLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   input: {
     height: 46,
     borderWidth: 1,
@@ -1026,7 +1136,25 @@ const styles = StyleSheet.create({
   goalkeeperCopy: { flex: 1 },
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
-  helper: { fontSize: 12, lineHeight: 17, marginTop: 5 },
+  infoTooltipWrap: { position: 'relative', zIndex: 1, overflow: 'visible' },
+  infoTooltipOpen: { zIndex: 50, elevation: 15 },
+  infoTooltipButton: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
+  infoTooltipBubble: {
+    position: 'absolute',
+    top: 29,
+    width: 258,
+    padding: 11,
+    borderWidth: 1,
+    borderRadius: 12,
+    zIndex: 100,
+    elevation: 16,
+  },
+  infoTooltipBubbleLeft: { left: 0 },
+  infoTooltipBubbleRight: { right: 0 },
+  infoTooltipTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  infoTooltipTitle: { flex: 1, fontSize: 12, fontWeight: '800' },
+  infoTooltipClose: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  infoTooltipMessage: { fontSize: 12, lineHeight: 17 },
   positionSection: { marginTop: 8 },
   positionLegend: {
     flexDirection: 'row',
@@ -1038,6 +1166,15 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   positionGrid: { gap: 5 },
+  positionGroupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingVertical: 8,
+  },
+  positionGroupName: { flex: 1, minWidth: 62, fontSize: 16, fontWeight: '800' },
+  positionGroupSelection: { flex: 1, minWidth: 22, fontSize: 10, textAlign: 'right' },
+  positionGroupScore: { minWidth: 44, alignItems: 'center', gap: 1 },
   positionChip: {
     width: '100%',
     borderWidth: 1,

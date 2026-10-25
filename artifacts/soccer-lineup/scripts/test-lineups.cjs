@@ -485,10 +485,15 @@ assert.ok(!lineupMatches(draft, { ...draft, formationId: '4-4-2' }));
 assert.ok(!lineupMatches(draft, { ...draft, assignments: {} }));
 console.log('PASS: legacy migration, validation, cleanup across saved lineups, immutable snapshots, and draft comparison.');
 
-const { getPositionFit, suggestPositions, suggestFormations, POSITION_WEIGHTS } = loadTypeScript('data/recommendations.ts');
+const {
+  getPositionFit, getPositionGroupFit, rankPositionFits, suggestPositions, suggestFormations, POSITION_WEIGHTS,
+} = loadTypeScript('data/recommendations.ts');
 const { getDynamicWeights, evaluateSuitability, normalizeTactics } = loadTypeScript('data/tactics.ts');
 const unrated = createPlayer('unrated');
 assert.equal(suggestPositions(unrated).length, 0);
+assert.equal(rankPositionFits(unrated).length, 0, 'unknown ratings do not produce position recommendations');
+assert.equal(getPositionGroupFit(unrated, ['CB', 'LB', 'RB']).score, null,
+  'position-group summaries stay empty when there is no rated evidence');
 assert.equal(suggestFormations([]).length, 0);
 assert.equal(suggestFormations([unrated]).length, 0, 'unknown ratings must not become default average scores');
 const sparse = { ...unrated, ratings: { ...EMPTY_RATINGS, pace: 99, finishing: 99 } };
@@ -549,6 +554,17 @@ const evenlyRated = {
   ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 70])),
 };
 const rightFooted = { ...evenlyRated, rightFoot: true };
+const topFive = rankPositionFits(evenlyRated, { formationId: '4-3-3' }).slice(0, 5);
+assert.equal(topFive.length, 5, 'the selected formation can return five individual role suggestions');
+assert.equal(new Set(topFive.map((fit) => fit.code)).size, 5);
+assert.ok(topFive.every((fit, index) => index === 0 || topFive[index - 1].score >= fit.score),
+  'individual position recommendations are sorted by fit score');
+const wingAverage = getPositionGroupFit(evenlyRated, ['LW', 'RW'], { formationId: '4-3-3' });
+assert.equal(wingAverage.score, Math.round(
+  (getPositionFit(evenlyRated, 'LW', { formationId: '4-3-3' }).score
+    + getPositionFit(evenlyRated, 'RW', { formationId: '4-3-3' }).score) / 2,
+));
+assert.equal(wingAverage.ratedPositions, 2);
 const rightSideFit = getPositionFit(rightFooted, 'RW');
 const leftSideFit = getPositionFit(rightFooted, 'LW');
 assert.equal(rightSideFit.score, 74, 'right-foot preference boosts matching-side roles');
