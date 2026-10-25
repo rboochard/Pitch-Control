@@ -31,7 +31,13 @@ const {
   FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, EMPTY_RATINGS, createPlayer, getAutoFitScore,
   formationFamilyFor, withPositionEligibility, normalizeCustomFormations, registerCustomFormations,
 } = loadTypeScript('data/squad.ts');
-const { normalizeLineup, normalizeSavedLineups, pruneSavedLineups, lineupMatches } = loadTypeScript('data/lineups.ts');
+const {
+  normalizeLineup,
+  normalizeSavedLineups,
+  pruneSavedLineups,
+  lineupMatches,
+  replaceLineupPlayer,
+} = loadTypeScript('data/lineups.ts');
 const { sortRosterPlayers } = loadTypeScript('data/rosterSorting.ts');
 const { sortBenchPlayersFirst } = loadTypeScript('data/lineupPlayerSorting.ts');
 const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
@@ -253,6 +259,54 @@ console.log('PASS: full-backup conflict preview distinguishes changed, new, remo
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
 const slots = formation.rows.flatMap((row) => row.slots.map((slot) => slot.id));
 const players = [{ id: 'a' }, { id: 'b' }];
+const lineupSlots = formation.rows.flatMap((row) => row.slots);
+const goalkeeperSlot = lineupSlots.find((slot) => slot.code === 'GK');
+const leftWingSlot = lineupSlots.find((slot) => slot.code === 'LW');
+const rightWingSlot = lineupSlots.find((slot) => slot.code === 'RW');
+const replacementPlayers = [
+  { id: 'field-a', goalkeeper: false },
+  { id: 'field-b', goalkeeper: false },
+  { id: 'keeper-a', goalkeeper: true },
+  { id: 'keeper-b', goalkeeper: true },
+];
+const fieldSwap = replaceLineupPlayer(
+  { [leftWingSlot.id]: 'field-a', [rightWingSlot.id]: 'field-b' },
+  leftWingSlot,
+  'field-b',
+  lineupSlots,
+  replacementPlayers,
+);
+assert.equal(fieldSwap[leftWingSlot.id], 'field-b', 'choosing an on-field player fills the selected position');
+assert.equal(fieldSwap[rightWingSlot.id], 'field-a', 'choosing an on-field player swaps the displaced player into their former position');
+const benchReplacement = replaceLineupPlayer(
+  { [leftWingSlot.id]: 'field-a' },
+  leftWingSlot,
+  'field-b',
+  lineupSlots,
+  replacementPlayers,
+);
+assert.equal(benchReplacement[leftWingSlot.id], 'field-b');
+assert.equal(Object.values(benchReplacement).includes('field-a'), false,
+  'a bench replacement sends the player being replaced back to the bench');
+const keeperToField = replaceLineupPlayer(
+  { [goalkeeperSlot.id]: 'keeper-a', [leftWingSlot.id]: 'field-a' },
+  leftWingSlot,
+  'keeper-a',
+  lineupSlots,
+  replacementPlayers,
+);
+assert.equal(keeperToField[leftWingSlot.id], 'keeper-a');
+assert.equal(keeperToField[goalkeeperSlot.id], null,
+  'moving a goalkeeper to an outfield position does not move an ineligible outfielder into goal');
+const invalidKeeperPick = replaceLineupPlayer(
+  { [goalkeeperSlot.id]: 'keeper-a' },
+  goalkeeperSlot,
+  'field-a',
+  lineupSlots,
+  replacementPlayers,
+);
+assert.equal(invalidKeeperPick[goalkeeperSlot.id], 'keeper-a',
+  'a non-goalkeeper cannot be assigned to the goalkeeper position');
 
 assert.equal(generateTeamAbbreviation('North United Soccer'), 'NUS');
 assert.equal(generateTeamAbbreviation('14U Simon'), '14US');

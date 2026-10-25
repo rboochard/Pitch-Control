@@ -33,6 +33,12 @@ The substitution picker accepts either tap order for a field/bench pair and swap
 
 **How to apply:** Stage substitutions and positional swaps together, validate them in order against the changing lineup, and save the full sequence atomically with match history.
 
+In the reusable lineup editor, tapping a position opens one picker containing the formation and bench. Choosing another on-field player swaps the two assignments; choosing a bench player replaces the target and sends its current player to the bench. Keep goalkeeper eligibility intact when moving players between GK and outfield roles.
+
+**Why:** The user wants to choose a position and its replacement in the same formation-oriented flow, with the bench available there too.
+
+**How to apply:** Keep bench choices first in the picker, show the target position and current player clearly, and preserve swaps rather than silently clearing another occupied position.
+
 Edit opponent details and match setup from the **Manage match** action at the bottom of the match selector. Keep the editor out of the main Matches page flow.
 
 **Why:** The user wants the selector to offer a clear match-management entry point and does not want a Match details panel at the bottom of Matches.

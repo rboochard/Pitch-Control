@@ -1,4 +1,4 @@
-import { FORMATIONS, type Player } from './squad';
+import { FORMATIONS, type FormationSlot, type Player } from './squad';
 import { normalizeTactics, type TacticalSettings } from './tactics';
 import { normalizePhases, type PhaseSettings } from './phases';
 
@@ -14,6 +14,34 @@ export interface SavedLineup extends LineupState {
   id: string;
   name: string;
   updatedAt: string;
+}
+
+export function replaceLineupPlayer(
+  assignments: Record<string, string | null>,
+  targetSlot: FormationSlot,
+  playerId: string,
+  slots: FormationSlot[],
+  players: Player[],
+): Record<string, string | null> {
+  const selectedPlayer = players.find((player) => player.id === playerId);
+  if (!selectedPlayer || (targetSlot.code === 'GK' && !selectedPlayer.goalkeeper)) {
+    return { ...assignments };
+  }
+  const nextAssignments = { ...assignments };
+  const sourceSlot = slots.find((slot) => assignments[slot.id] === playerId);
+  const displacedPlayerId = assignments[targetSlot.id] ?? null;
+  nextAssignments[targetSlot.id] = playerId;
+
+  if (sourceSlot && sourceSlot.id !== targetSlot.id) {
+    const displacedPlayer = players.find((player) => player.id === displacedPlayerId);
+    const keeperMovingToField = sourceSlot.code === 'GK' &&
+      targetSlot.code !== 'GK' &&
+      !!displacedPlayer &&
+      !displacedPlayer.goalkeeper;
+    nextAssignments[sourceSlot.id] = keeperMovingToField ? null : displacedPlayerId;
+  }
+
+  return nextAssignments;
 }
 
 export function normalizeLineup(value: unknown, players: Player[]): LineupState {

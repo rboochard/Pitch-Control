@@ -35,6 +35,8 @@ import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
+import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
+import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
@@ -160,7 +162,11 @@ export default function LineupScreen() {
 
   const choosePlayer = (playerId: string | null) => {
     if (!selectedSlot) return;
-    assignPlayer(selectedSlot.id, playerId);
+    if (playerId) {
+      setAssignments(replaceLineupPlayer(assignments, selectedSlot, playerId, slots, players));
+    } else {
+      assignPlayer(selectedSlot.id, null);
+    }
     void Haptics.selectionAsync().catch(() => undefined);
     setSelectedSlot(null);
   };
@@ -435,9 +441,11 @@ export default function LineupScreen() {
         </View>
       </Modal>
 
-      <PlayerPicker
+      <LineupAssignmentPicker
+        key={selectedSlot?.id ?? 'no-selected-position'}
         slot={selectedSlot}
-        players={availablePlayers}
+        rosterPlayers={players}
+        eligiblePlayers={availablePlayers}
         assignments={assignments}
         slots={slots}
         onClose={() => setSelectedSlot(null)}
@@ -511,166 +519,6 @@ function PitchFullscreenToggle({
         {fullScreen ? 'Exit' : 'Full screen'}
       </Text>
     </Pressable>
-  );
-}
-
-function PlayerPicker({
-  slot,
-  players,
-  assignments,
-  slots,
-  onClose,
-  onChoose,
-}: {
-  slot: FormationSlot | null;
-  players: Player[];
-  assignments: Record<string, string | null>;
-  slots: FormationSlot[];
-  onClose: () => void;
-  onChoose: (playerId: string | null) => void;
-}) {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const assignedTo = (playerId: string) =>
-    slots.find((candidate) => assignments[candidate.id] === playerId);
-  return (
-    <Modal
-      visible={slot !== null}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
-      <View style={styles.modalOverlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
-          style={[
-            styles.pickerSheet,
-            {
-              backgroundColor: colors.background,
-              paddingBottom: Math.max(insets.bottom, 16) + 12,
-            },
-          ]}
-        >
-          <View style={styles.pickerHeader}>
-            <View style={styles.pickerHeading}>
-              <Text style={[styles.pickerEyebrow, { color: colors.primary }]}>
-                CHOOSE PLAYER
-              </Text>
-              <Text style={[styles.pickerTitle, { color: colors.foreground }]}>
-                {slot ? `Play ${slot.code}` : 'Choose player'}
-              </Text>
-              <Text style={[styles.pickerSubtitle, { color: colors.mutedForeground }]}>
-                Bench players first; best positional fit within each group.
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close player picker"
-              onPress={onClose}
-              style={styles.closePicker}
-            >
-              <Feather name="x" size={19} color={colors.foreground} />
-            </Pressable>
-          </View>
-          {slot && assignments[slot.id] ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onChoose(null)}
-              style={[styles.clearButton, { backgroundColor: colors.secondary }]}
-            >
-              <Feather name="user-x" size={15} color={colors.secondaryForeground} />
-              <Text style={[styles.clearText, { color: colors.secondaryForeground }]}>
-                Clear this position
-              </Text>
-            </Pressable>
-          ) : null}
-          <ScrollView
-            style={styles.pickerList}
-            contentContainerStyle={styles.pickerListContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {players.length ? (
-              players.map((player) => {
-                const currentSlot = assignedTo(player.id);
-                const isCurrent = !!slot && assignments[slot.id] === player.id;
-                return (
-                  <Pressable
-                    key={player.id}
-                    accessibilityRole="button"
-                    onPress={() => onChoose(player.id)}
-                    style={({ pressed }) => [
-                      styles.pickerPlayer,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: isCurrent ? colors.primary : colors.border,
-                        opacity: pressed ? 0.8 : 1,
-                      },
-                    ]}
-                    testID={`choose-player-${player.id}`}
-                  >
-                    <View
-                      style={[
-                        styles.pickerNumber,
-                        {
-                          backgroundColor: player.goalkeeper
-                            ? colors.primary
-                            : colors.secondary,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.pickerNumberText,
-                          {
-                            color: player.goalkeeper
-                              ? colors.primaryForeground
-                              : colors.primary,
-                          },
-                        ]}
-                      >
-                        {player.jerseyNumber || '—'}
-                      </Text>
-                    </View>
-                    <View style={styles.pickerPlayerCopy}>
-                      <Text style={[styles.pickerPlayerName, { color: colors.foreground }]}>
-                        {displayName(player)}
-                      </Text>
-                      <Text style={[styles.pickerPlayerMeta, { color: colors.mutedForeground }]}>
-                        {currentSlot && !isCurrent
-                          ? `Currently at ${currentSlot.code} · tap to move`
-                          : player.coachPositions.includes(slot?.code ?? 'ST')
-                            ? 'Coach-approved position'
-                            : player.preferredPositions.includes(slot?.code ?? 'ST')
-                              ? 'Player preference'
-                              : 'Available for this position'}
-                      </Text>
-                    </View>
-                    {isCurrent ? (
-                      <Feather name="check-circle" size={19} color={colors.primary} />
-                    ) : (
-                      <Feather
-                        name="chevron-right"
-                        size={18}
-                        color={colors.mutedForeground}
-                      />
-                    )}
-                  </Pressable>
-                );
-              })
-            ) : (
-              <View style={styles.noKeepers}>
-                <Feather name="shield" size={20} color={colors.mutedForeground} />
-                <Text style={[styles.noKeepersText, { color: colors.mutedForeground }]}>
-                  No players are marked as goalkeepers yet. Add a player or turn on
-                  their goalkeeper switch in the roster.
-                </Text>
-              </View>
-            )}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -798,63 +646,4 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   addPlayersText: { fontSize: 11, fontWeight: '700' },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: 'rgba(13, 26, 17, 0.42)',
-  },
-  pickerSheet: {
-    width: '100%',
-    maxWidth: 520,
-    maxHeight: '78%',
-    minHeight: 290,
-    borderWidth: 1,
-    borderRadius: 25,
-    paddingTop: 10,
-    paddingHorizontal: 17,
-  },
-  pickerHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
-  pickerHeading: { flex: 1 },
-  pickerEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
-  pickerTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.heavy, marginTop: 2 },
-  pickerSubtitle: { fontSize: 11, marginTop: 3 },
-  closePicker: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  clearButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 11,
-    marginBottom: 9,
-  },
-  clearText: { fontSize: 11, fontWeight: '700' },
-  pickerList: { flexGrow: 0 },
-  pickerListContent: { gap: 8, paddingBottom: 8 },
-  pickerPlayer: {
-    minHeight: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: 13,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  pickerNumber: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickerNumberText: { fontSize: 13, fontWeight: '800' },
-  pickerPlayerCopy: { flex: 1 },
-  pickerPlayerName: { fontSize: 12, fontWeight: '700' },
-  pickerPlayerMeta: { fontSize: 9, marginTop: 3 },
-  noKeepers: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
-  noKeepersText: { fontSize: 11, lineHeight: 17, textAlign: 'center' },
 });
