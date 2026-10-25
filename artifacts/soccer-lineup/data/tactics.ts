@@ -19,6 +19,43 @@ export function normalizeTactics(value: unknown): TacticalSettings {
 type Weights = Partial<Record<AttributeKey, number>>;
 export const POSITION_WEIGHTS: Record<PositionCode, Weights> = DEFAULT_WEIGHT_PROFILE.positions;
 
+const LEFT_SIDE_POSITIONS = new Set<PositionCode>(['LB', 'LWB', 'LM', 'LW']);
+const RIGHT_SIDE_POSITIONS = new Set<PositionCode>(['RB', 'RWB', 'RM', 'RW']);
+const BACK_POSITIONS = new Set<PositionCode>(['LB', 'RB', 'LWB', 'RWB']);
+
+/** Foot preference affects player fit only; it never changes pitch coordinates or attribute weights. */
+export function getFootFitPreference(
+  player: Player,
+  code: PositionCode,
+  preferInvertedBackFoot = false,
+): { adjustment: number; explanation: string } {
+  const side = LEFT_SIDE_POSITIONS.has(code) ? 'left' : RIGHT_SIDE_POSITIONS.has(code) ? 'right' : null;
+  if (!side) return { adjustment: 0, explanation: 'Foot preference does not adjust central positions.' };
+  if (!player.leftFoot && !player.rightFoot) {
+    return { adjustment: 0, explanation: 'No preferred foot entered; sided-position fit stays neutral.' };
+  }
+  if (player.leftFoot && player.rightFoot) {
+    return { adjustment: 2, explanation: 'Both feet selected: +2 points for sided-role adaptability.' };
+  }
+  const prefersOppositeFoot = preferInvertedBackFoot && BACK_POSITIONS.has(code);
+  const preferredFoot = player.leftFoot ? 'left' : 'right';
+  const matchesPreference = prefersOppositeFoot ? preferredFoot !== side : preferredFoot === side;
+  if (matchesPreference) {
+    return {
+      adjustment: 4,
+      explanation: prefersOppositeFoot
+        ? `${preferredFoot === 'left' ? 'Left' : 'Right'} foot supports an inverted ${side} back: +4 points.`
+        : `${side === 'left' ? 'Left' : 'Right'} foot matches this side: +4 points.`,
+    };
+  }
+  return {
+    adjustment: -4,
+    explanation: prefersOppositeFoot
+      ? `Preferred foot is on the same side as this inverted ${side} back: −4 points.`
+      : 'Preferred foot is opposite this side: −4 points.',
+  };
+}
+
 function applyAdjustment(weights: Weights, adjustment?: WeightAdjustment) {
   if (!adjustment) return;
   for (const [key, value] of Object.entries(adjustment.set ?? {}) as [AttributeKey, number][]) {
@@ -44,10 +81,6 @@ export function getDynamicWeights(
   if (context.tactics?.highPressing && code !== 'GK') {
     applyAdjustment(weights, modelProfile.tacticalModifiers.highPressing[code]);
   }
-  if (context.tactics?.invertedFullbacks && ['LB', 'RB', 'LWB', 'RWB'].includes(code)) {
-    applyAdjustment(weights, modelProfile.tacticalModifiers.invertedFullbacks[code]);
-  }
-
   if (id === '4-3-3-holding' && code === 'CDM') {
     requirements.push('Holding pivot: screen the defense, read danger, and make disciplined decisions.');
   }
@@ -86,9 +119,6 @@ export function getDynamicWeights(
   }
   if (context.tactics?.highPressing && code !== 'GK') {
     requirements.push('High pressing: coordinated work rate, teamwork, decisions, and clean possession outweigh raw speed.');
-  }
-  if (context.tactics?.invertedFullbacks && ['LB', 'RB', 'LWB', 'RWB'].includes(code)) {
-    requirements.push('Inverted full/wing back: step into midfield; passing, control, awareness, and cooperation matter more than sprinting down the touchline.');
   }
   if (!requirements.length) requirements.push(code === 'GK'
     ? 'Goalkeeper: shot stopping, positioning, handling, and distribution.'

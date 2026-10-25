@@ -1,4 +1,9 @@
-import { evaluateSuitability, type TacticalContext, type TacticalSettings } from './tactics';
+import {
+  evaluateSuitability,
+  getFootFitPreference,
+  type TacticalContext,
+  type TacticalSettings,
+} from './tactics';
 import type { TacticalWeightProfile } from './weightProfiles';
 
 export type PositionCode =
@@ -491,6 +496,7 @@ export function getAutoFitScore(
   if (code === 'GK' && !player.goalkeeper) return Number.NEGATIVE_INFINITY;
   return (
     (includeRatings ? evaluateSuitability(player, code, context)?.score ?? 0 : 0) +
+    getFootFitPreference(player, code, context.tactics?.invertedFullbacks).adjustment +
     (player.coachPositions.includes(code) ? 32 : 0) +
     (player.preferredPositions.includes(code) ? 18 : 0) +
     (player.goalkeeper && code !== 'GK' ? -8 : 0)

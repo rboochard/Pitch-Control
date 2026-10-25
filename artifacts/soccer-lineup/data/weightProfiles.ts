@@ -23,7 +23,6 @@ export interface TacticalWeightProfile {
   formationModifiers: Record<string, Partial<Record<PositionCode, WeightAdjustment>>>;
   tacticalModifiers: {
     highPressing: Partial<Record<PositionCode, WeightAdjustment>>;
-    invertedFullbacks: Partial<Record<PositionCode, WeightAdjustment>>;
   };
 }
 
@@ -143,17 +142,6 @@ for (const code of POSITION_CODES.filter((position) => position !== 'GK')) {
   };
 }
 
-const invertedFullbacks: TacticalWeightProfile['tacticalModifiers']['invertedFullbacks'] = {};
-for (const code of ['LB', 'RB', 'LWB', 'RWB'] as PositionCode[]) {
-  invertedFullbacks[code] = {
-    add: {
-      shortPassing: 4, ballControl: 3, vision: 2, decisions: 3,
-      workRate: 2, teamwork: 3, longPassing: 2,
-    },
-    multiply: { pace: 0.55, crossing: 0.45 },
-  };
-}
-
 export const DEFAULT_WEIGHT_PROFILE: TacticalWeightProfile = {
   format: WEIGHT_PROFILE_FORMAT,
   schemaVersion: WEIGHT_PROFILE_SCHEMA_VERSION,
@@ -161,7 +149,7 @@ export const DEFAULT_WEIGHT_PROFILE: TacticalWeightProfile = {
   modelVersion: '1.0.0',
   positions,
   formationModifiers,
-  tacticalModifiers: { highPressing, invertedFullbacks },
+  tacticalModifiers: { highPressing },
 };
 
 const attributeKeys = new Set<AttributeKey>([
@@ -267,13 +255,14 @@ export function normalizeTacticalWeightProfile(value: unknown): TacticalWeightPr
 
   if (!isRecord(value.tacticalModifiers)) throw new Error('The profile is missing its tactical modifiers.');
   const unknownTacticalModifiers = Object.keys(value.tacticalModifiers)
+    // Older exported profiles included an inverted-fullback rating modifier.
+    // Accept that property for compatibility, but inverted backs now affect foot fit only.
     .filter((key) => !['highPressing', 'invertedFullbacks'].includes(key));
   if (unknownTacticalModifiers.length) {
     throw new Error(`Unsupported tactical modifiers: ${unknownTacticalModifiers.join(', ')}.`);
   }
   const tacticalModifiers = {
     highPressing: normalizeModifierMap(value.tacticalModifiers.highPressing, 'High-pressing modifier'),
-    invertedFullbacks: normalizeModifierMap(value.tacticalModifiers.invertedFullbacks, 'Inverted-fullback modifier'),
   };
   return {
     format: WEIGHT_PROFILE_FORMAT,

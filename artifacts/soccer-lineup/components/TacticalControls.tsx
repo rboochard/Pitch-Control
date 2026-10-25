@@ -28,8 +28,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   const tactics = model?.tactics ?? squad.tactics;
   const phases = model?.phases ?? squad.phases;
   const [open, setOpen] = useState(initiallyOpen);
-  const [sections, setSections] = useState({ attack: false, defense: false, backs: false });
-  const [help, setHelp] = useState<'attack' | 'defense' | 'backs' | null>(null);
+  const [sections, setSections] = useState({ attack: false, defense: false, playerFit: false });
+  const [help, setHelp] = useState<'attack' | 'defense' | 'playerFit' | null>(null);
   const setFormation = (formationId: string) => {
     if (model && onModelChange) onModelChange({ ...model, formationId, phases });
     else squad.setFormation(formationId);
@@ -47,7 +47,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   };
   const attackLabel = ATTACK_STYLES.find((item) => item.id === phases.attack)?.label ?? 'Balanced';
   const defenseLabel = DEFENSE_STYLES.find((item) => item.id === phases.defense)?.label ?? 'Mid block';
-  const active = `${attackLabel} attack · ${defenseLabel}${tactics.invertedFullbacks ? ' · Inverted backs' : ''}`;
+  const active = `${attackLabel} attack · ${defenseLabel}`;
   if (embedded) {
     const groups = [
       { id: 'attack', title: 'Offense', summary: attackLabel,
@@ -62,12 +62,12 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           id: `tactic-defense-${style.id}`, label: style.label, selected: phases.defense === style.id,
           select: () => setPhases({ ...phases, defense: style.id }, 'defense'),
         })) },
-      { id: 'backs', title: 'Fullbacks', summary: tactics.invertedFullbacks ? 'Inverted' : 'Standard',
-        help: 'Inverted fullbacks move inside during attack and change role weights. Standard keeps the normal wide roles.',
+      { id: 'playerFit', title: 'Player fit', summary: tactics.invertedFullbacks ? 'Opposite foot' : 'Same-side foot',
+        help: 'This only changes player recommendations and auto-fill for fullback and wing-back roles. Opposite-foot players are preferred for an inverted-back role. It does not move anyone on the pitch or change attribute weights.',
         choices: [
-          { id: 'tactic-standardFullbacks', label: 'Standard', selected: !tactics.invertedFullbacks,
+          { id: 'tactic-standardFullbacks', label: 'Same-side foot', selected: !tactics.invertedFullbacks,
             select: () => setTactics({ ...tactics, invertedFullbacks: false }) },
-          { id: 'tactic-invertedFullbacks', label: 'Inverted', selected: tactics.invertedFullbacks,
+          { id: 'tactic-invertedFullbacks', label: 'Opposite-side foot', selected: tactics.invertedFullbacks,
             select: () => setTactics({ ...tactics, invertedFullbacks: true }) },
         ] },
     ] as const;
@@ -167,14 +167,13 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         })}</View>
       </View>
       <Pressable accessibilityRole="checkbox" aria-checked={tactics.invertedFullbacks}
-        accessibilityLabel="Inverted fullbacks" onPress={() => setTactics({ ...tactics, invertedFullbacks: !tactics.invertedFullbacks })}
+        accessibilityLabel="Prefer opposite foot for fullbacks and wing-backs" onPress={() => setTactics({ ...tactics, invertedFullbacks: !tactics.invertedFullbacks })}
         testID="tactic-invertedFullbacks" style={styles.principle}>
         <Feather name={tactics.invertedFullbacks ? 'check-square' : 'square'} size={18} color={tactics.invertedFullbacks ? colors.primary : colors.mutedForeground} />
-        <Text style={[styles.chipText, { color: colors.foreground }]}>Inverted fullbacks</Text>
-        <Text style={[styles.copy, { color: colors.mutedForeground }]}>Inside in attack</Text>
+        <Text style={[styles.chipText, { color: colors.foreground }]}>Prefer opposite foot for backs</Text>
       </Pressable>
       <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-        These choices update the tactical reference preview and guidance only; they do not change player assignments. Pressing raises work-rate and teamwork weights in player fit. Inverted fullbacks shift inside in the attacking preview and adjust role weights.{' '}
+        Attacking and defensive choices update the tactical reference preview and guidance only; they do not change player assignments. Pressing raises work-rate and teamwork weights in player fit. The opposite-foot preference only changes player recommendations for fullback and wing-back roles.{' '}
         {model
           ? 'This analysis does not change the working lineup.'
           : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'}

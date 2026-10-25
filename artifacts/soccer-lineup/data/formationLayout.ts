@@ -1,120 +1,220 @@
 import type { Formation, FormationSlot, PositionCode } from './squad';
 
+/**
+ * Canonical football-pitch grid:
+ * - longitudinal: 0 at our goal line, 100 at the opponent's goal line
+ * - lateral: 0 at the left touchline, 60 at the right touchline
+ *
+ * These are field-relative coordinates, never screen pixels or percentages.
+ */
 export interface FormationCoordinate {
   slot: FormationSlot;
-  x: number;
-  y: number;
+  longitudinal: number;
+  lateral: number;
 }
 
-const ATTACKING_Y: Record<PositionCode, number> = {
-  GK: 88,
-  CB: 70,
-  LB: 53,
-  RB: 53,
-  LWB: 44,
-  RWB: 44,
-  CDM: 59,
-  CM: 45,
-  CAM: 30,
-  LM: 40,
-  RM: 40,
-  LW: 15,
-  RW: 15,
-  ST: 12,
-  CF: 25,
-};
-
-const COMMON_X: Record<string, number> = {
-  gk: 50,
-  lb: 12,
-  lcb: 36,
-  cb: 50,
-  rcb: 64,
-  rb: 88,
-  lwb: 12,
-  rwb: 88,
-  ldm: 40,
-  rdm: 60,
-  lcm: 40,
-  cm: 50,
-  rcm: 60,
-  cdm: 50,
-  lm: 12,
-  rm: 88,
-  lw: 18,
-  rw: 82,
-  lcam: 30,
-  cam: 50,
-  rcam: 70,
-  lst: 42,
-  st: 50,
-  rst: 58,
-};
-
-const X_OVERRIDES: Record<string, Record<string, number>> = {
-  '4-3-3': { lcm: 32, rcm: 68 },
-  '4-3-3-attack': { lcm: 36, rcm: 64 },
-  '4-3-3-holding': { lcm: 36, rcm: 64 },
-  '4-4-2-diamond': { lcm: 40, rcm: 60 },
-  '3-5-2': { lcb: 30, rcb: 70, lcm: 35, rcm: 65 },
-  '3-4-3': { lcb: 30, rcb: 70, lcm: 42, rcm: 58 },
-  '5-3-2': { lwb: 12, lcb: 28, cb: 50, rcb: 72, rwb: 88, lcm: 32, rcm: 68 },
-  '5-4-1': { lwb: 12, lcb: 28, cb: 50, rcb: 72, rwb: 88, lm: 26, lcm: 40, rcm: 60, rm: 74 },
-  '4-1-4-1': { lcm: 40, rcm: 60 },
-};
-
-const Y_OVERRIDES: Record<string, Record<string, number>> = {
-  '4-2-3-1': { lw: 28, rw: 28 },
-  '3-5-2': { lwb: 36, rwb: 36 },
-  '3-4-3': { lm: 38, rm: 38 },
-  '5-3-2': { lwb: 36, rwb: 36 },
-  '5-4-1': { lm: 35, rm: 35 },
-};
-
-function fallbackX(row: Formation['rows'][number], index: number) {
-  return ((index + 1) / (row.slots.length + 1)) * 100;
+export interface PitchScreenPoint {
+  left: number;
+  top: number;
 }
 
-/** Coordinates use the team's attacking orientation and keep left/right stable. */
+type CoordinatePair = readonly [longitudinal: number, lateral: number];
+
+const FOUR_BACK = {
+  lb: [26, 4],
+  lcb: [26, 20],
+  rcb: [26, 40],
+  rb: [26, 56],
+} satisfies Record<string, CoordinatePair>;
+
+const FIVE_BACK = {
+  lwb: [24, 4],
+  lcb: [24, 17],
+  cb: [24, 30],
+  rcb: [24, 43],
+  rwb: [24, 56],
+} satisfies Record<string, CoordinatePair>;
+
+const FRONT_THREE = {
+  lw: [78, 7],
+  st: [83, 30],
+  rw: [78, 53],
+} satisfies Record<string, CoordinatePair>;
+
+const FORMATION_COORDINATES: Record<string, Record<string, CoordinatePair>> = {
+  '4-3-3': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    lcm: [47, 20],
+    cm: [47, 30],
+    rcm: [47, 40],
+    ...FRONT_THREE,
+  },
+  '4-3-3-attack': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    lcm: [43, 20],
+    cam: [59, 30],
+    rcm: [43, 40],
+    ...FRONT_THREE,
+  },
+  '4-3-3-holding': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    lcm: [51, 20],
+    cdm: [37, 30],
+    rcm: [51, 40],
+    ...FRONT_THREE,
+  },
+  '4-4-2': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    lm: [45, 4],
+    lcm: [45, 20],
+    rcm: [45, 40],
+    rm: [45, 56],
+    lst: [78, 24],
+    rst: [78, 36],
+  },
+  '4-4-2-diamond': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    cdm: [36, 30],
+    lcm: [46, 20],
+    rcm: [46, 40],
+    cam: [59, 30],
+    lst: [77, 24],
+    rst: [77, 36],
+  },
+  '4-2-3-1': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    ldm: [39, 22],
+    rdm: [39, 38],
+    lw: [62, 5],
+    cam: [62, 30],
+    rw: [62, 55],
+    st: [82, 30],
+  },
+  '4-2-3-1-narrow': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    ldm: [39, 22],
+    rdm: [39, 38],
+    lcam: [61, 18],
+    cam: [61, 30],
+    rcam: [61, 42],
+    st: [82, 30],
+  },
+  '3-5-2': {
+    gk: [6, 30],
+    lcb: [25, 18],
+    cb: [25, 30],
+    rcb: [25, 42],
+    lwb: [44, 4],
+    lcm: [47, 20],
+    cdm: [38, 30],
+    rcm: [47, 40],
+    rwb: [44, 56],
+    lst: [78, 24],
+    rst: [78, 36],
+  },
+  '3-4-3': {
+    gk: [6, 30],
+    lcb: [25, 18],
+    cb: [25, 30],
+    rcb: [25, 42],
+    lm: [46, 4],
+    lcm: [47, 22],
+    rcm: [47, 38],
+    rm: [46, 56],
+    ...FRONT_THREE,
+  },
+  '5-3-2': {
+    gk: [6, 30],
+    ...FIVE_BACK,
+    lcm: [48, 20],
+    cm: [48, 30],
+    rcm: [48, 40],
+    lst: [78, 24],
+    rst: [78, 36],
+  },
+  '5-4-1': {
+    gk: [6, 30],
+    ...FIVE_BACK,
+    lm: [47, 5],
+    lcm: [47, 21],
+    rcm: [47, 39],
+    rm: [47, 55],
+    st: [79, 30],
+  },
+  '4-1-4-1': {
+    gk: [6, 30],
+    ...FOUR_BACK,
+    cdm: [37, 30],
+    lm: [49, 5],
+    lcm: [49, 21],
+    rcm: [49, 39],
+    rm: [49, 55],
+    st: [79, 30],
+  },
+};
+
+function fallbackCoordinate(row: Formation['rows'][number], rowIndex: number, rowCount: number, slotIndex: number): CoordinatePair {
+  const longitudinal = rowCount <= 1
+    ? 50
+    : 6 + (rowIndex / (rowCount - 1)) * 78;
+  const lateral = ((slotIndex + 1) / (row.slots.length + 1)) * 60;
+  return [longitudinal, lateral];
+}
+
+/**
+ * Converts the canonical field grid to screen percentages. The goalkeeper is
+ * at the bottom by default. Flipping changes only the goal-to-goal axis, so a
+ * player's left/right role remains stable.
+ */
+export function toPitchScreenPoint(
+  coordinate: Pick<FormationCoordinate, 'longitudinal' | 'lateral'>,
+  keeperAtTop = false,
+): PitchScreenPoint {
+  return {
+    left: (coordinate.lateral / 60) * 100,
+    top: keeperAtTop ? coordinate.longitudinal : 100 - coordinate.longitudinal,
+  };
+}
+
+/** Convert the legacy custom-formation screen coordinates into the field grid. */
+export function fromLegacyCustomScreenPoint(x: number, y: number): Pick<FormationCoordinate, 'longitudinal' | 'lateral'> {
+  return {
+    longitudinal: 100 - y,
+    lateral: (x / 100) * 60,
+  };
+}
+
+/** Convert a canonical field coordinate to the legacy custom-editor format. */
+export function toLegacyCustomScreenPoint(coordinate: Pick<FormationCoordinate, 'longitudinal' | 'lateral'>): PitchScreenPoint {
+  return {
+    left: (coordinate.lateral / 60) * 100,
+    top: 100 - coordinate.longitudinal,
+  };
+}
+
 export function getFormationSlotCoordinates(formation: Formation): FormationCoordinate[] {
-  return formation.rows.flatMap((row, rowIndex) => row.slots.map((slot, index) => {
+  const formationCoordinates = FORMATION_COORDINATES[formation.id] ?? {};
+  return formation.rows.flatMap((row, rowIndex) => row.slots.map((slot, slotIndex) => {
+    let pair: CoordinatePair;
     if (formation.custom) {
-      return {
-        slot,
-        x: typeof slot.x === 'number' ? slot.x : fallbackX(row, index),
-        y: typeof slot.y === 'number'
-          ? slot.y
-          : 90 - ((rowIndex + 0.5) / formation.rows.length) * 80,
-      };
+      if (typeof slot.x === 'number' && typeof slot.y === 'number') {
+        const point = fromLegacyCustomScreenPoint(slot.x, slot.y);
+        pair = [point.longitudinal, point.lateral];
+      } else {
+        pair = fallbackCoordinate(row, rowIndex, formation.rows.length, slotIndex);
+      }
+    } else {
+      pair = formationCoordinates[slot.id]
+        ?? fallbackCoordinate(row, rowIndex, formation.rows.length, slotIndex);
     }
-
-    const rowIsBackFour = row.slots.length === 4 &&
-      row.slots.every(({ code }) => ['LB', 'RB', 'CB'].includes(code));
-    const rowIsBackThree = row.slots.length === 3 &&
-      row.slots.every(({ code }) => code === 'CB');
-    const rowIsBackFive = row.slots.length === 5 &&
-      row.slots.every(({ code }) => ['LWB', 'RWB', 'CB'].includes(code));
-    const xMap = X_OVERRIDES[formation.id] ?? {};
-    let x = xMap[slot.id] ?? COMMON_X[slot.id] ?? fallbackX(row, index);
-    if (rowIsBackFour) x = [12, 36, 64, 88][index];
-    if (rowIsBackThree) x = [30, 50, 70][index];
-    if (rowIsBackFive) x = [12, 28, 50, 72, 88][index];
-    if (formation.id === '4-3-3' && row.label === 'MIDFIELD') {
-      x = [32, 50, 68][index];
-    }
-    if (formation.id === '4-3-3-attack' && row.label === 'MIDFIELD') {
-      x = [36, 50, 64][index];
-    }
-    if (formation.id === '4-3-3-holding' && row.label === 'MIDFIELD') {
-      x = [36, 50, 64][index];
-    }
-    if (formation.id === '4-2-3-1-narrow' && row.label === 'ATTACKING MIDFIELD') {
-      x = [30, 50, 70][index];
-    }
-
-    const yMap = Y_OVERRIDES[formation.id] ?? {};
-    const y = yMap[slot.id] ?? ATTACKING_Y[slot.code];
-    return { slot, x, y };
+    return { slot, longitudinal: pair[0], lateral: pair[1] };
   }));
 }
 
@@ -129,12 +229,14 @@ function matchingCost(source: FormationCoordinate, target: FormationCoordinate) 
   if (source.slot.code === 'GK' || target.slot.code === 'GK') {
     return source.slot.code === target.slot.code ? 0 : 1_000;
   }
-  let cost = Math.abs(source.x - target.x) * 0.55 + Math.abs(source.y - target.y) * 0.35;
+  const longitudinalDistance = Math.abs(source.longitudinal - target.longitudinal);
+  const lateralDistance = Math.abs(source.lateral - target.lateral) * (100 / 60);
+  let cost = longitudinalDistance * 0.55 + lateralDistance * 0.35;
   if (source.slot.code !== target.slot.code) cost += 9;
   if (positionGroup(source.slot.code) !== positionGroup(target.slot.code)) cost += 34;
 
-  const sourceSide = source.x < 40 ? -1 : source.x > 60 ? 1 : 0;
-  const targetSide = target.x < 40 ? -1 : target.x > 60 ? 1 : 0;
+  const sourceSide = source.lateral < 20 ? -1 : source.lateral > 40 ? 1 : 0;
+  const targetSide = target.lateral < 20 ? -1 : target.lateral > 40 ? 1 : 0;
   if (sourceSide && targetSide && sourceSide !== targetSide) cost += 16;
   else if (sourceSide !== targetSide) cost += 4;
   return cost;
@@ -148,7 +250,6 @@ export function remapFormationAssignments(
 ): Record<string, string> {
   const previousCoordinates = getFormationSlotCoordinates(previousFormation);
   const nextCoordinates = getFormationSlotCoordinates(nextFormation);
-  const previousById = new Map(previousCoordinates.map((position) => [position.slot.id, position]));
   const result: Record<string, string> = {};
   const assignedPlayers = new Set<string>();
 

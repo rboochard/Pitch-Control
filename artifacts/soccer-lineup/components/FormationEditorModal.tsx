@@ -9,18 +9,27 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import type { Formation, FormationSlot } from '@/data/squad';
+import { getFormationSlotCoordinates, toLegacyCustomScreenPoint } from '@/data/formationLayout';
 
 function clamp(value: number) {
   return Math.max(14, Math.min(86, value));
 }
 
 function makeDraft(source: Formation): Formation {
+  const coordinates = new Map(getFormationSlotCoordinates(source).map(({ slot, longitudinal, lateral }) => [
+    slot.id,
+    toLegacyCustomScreenPoint({ longitudinal, lateral }),
+  ]));
   const rows = source.rows.map((row, rowIndex) => ({
     ...row,
     slots: row.slots.map((slot, slotIndex) => ({
       ...slot,
-      x: typeof slot.x === 'number' ? slot.x : ((slotIndex + 1) / (row.slots.length + 1)) * 100,
-      y: typeof slot.y === 'number' ? slot.y : 90 - ((rowIndex + 0.5) / source.rows.length) * 80,
+      x: typeof slot.x === 'number'
+        ? slot.x
+        : coordinates.get(slot.id)?.left ?? ((slotIndex + 1) / (row.slots.length + 1)) * 100,
+      y: typeof slot.y === 'number'
+        ? slot.y
+        : coordinates.get(slot.id)?.top ?? 90 - ((rowIndex + 0.5) / source.rows.length) * 80,
     })),
   }));
   return {

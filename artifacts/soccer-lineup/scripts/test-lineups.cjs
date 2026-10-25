@@ -527,9 +527,10 @@ assert.ok(creator.shortPassing > POSITION_WEIGHTS.CAM.shortPassing);
 assert.ok(creator.attackingPositioning > POSITION_WEIGHTS.CAM.attackingPositioning);
 const balancedWeightsBefore = JSON.stringify(POSITION_WEIGHTS);
 const inverted = { formationId: '4-3-3', tactics: { highPressing: true, invertedFullbacks: true } };
-const invertedWeights = getDynamicWeights('LB', inverted).weights;
-assert.ok(invertedWeights.shortPassing > invertedWeights.pace);
-assert.ok(invertedWeights.workRate > invertedWeights.pace);
+const invertedWeights = getDynamicWeights('LB', { formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true } }).weights;
+const standardWeights = getDynamicWeights('LB', { formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: false } }).weights;
+assert.equal(JSON.stringify(invertedWeights), JSON.stringify(standardWeights),
+  'inverted-back preference changes neither attribute weights nor ratings');
 assert.equal(JSON.stringify(POSITION_WEIGHTS), balancedWeightsBefore, 'modifiers never mutate base profiles');
 const fast = specialist('fast', 'LB');
 const intelligent = { ...specialist('intelligent', 'LB'), ratings: { ...specialist('intelligent', 'LB').ratings } };
@@ -538,7 +539,23 @@ for (const key of ['workRate', 'teamwork', 'decisions', 'vision', 'shortPassing'
 }
 fast.ratings.pace = 99; intelligent.ratings.pace = 30;
 assert.ok(getPositionFit(fast, 'LB').score > getPositionFit(intelligent, 'LB').score);
-assert.ok(getPositionFit(intelligent, 'LB', inverted).score > getPositionFit(fast, 'LB', inverted).score, 'tactical intelligence beats raw speed when inverted');
+assert.equal(getPositionFit(fast, 'LB').score, getPositionFit(fast, 'LB', {
+  formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true },
+}).score, 'the foot-fit preference does not alter attribute-based suitability');
+const leftFootBack = { ...fast, leftFoot: true, rightFoot: false };
+const rightFootBack = { ...fast, leftFoot: false, rightFoot: true };
+assert.ok(getPositionFit(leftFootBack, 'LB').score > getPositionFit(rightFootBack, 'LB').score,
+  'standard fullback fit prefers the same-side foot');
+assert.ok(getPositionFit(rightFootBack, 'LB', {
+  formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true },
+}).score > getPositionFit(leftFootBack, 'LB', {
+  formationId: '4-3-3', tactics: { highPressing: false, invertedFullbacks: true },
+}).score, 'inverted-back fit prefers the opposite foot');
+assert.equal(
+  getAutoFitScore(rightFootBack, 'LB', { tactics: { invertedFullbacks: true } }, false),
+  getAutoFitScore(leftFootBack, 'LB', { tactics: { invertedFullbacks: true } }, false) + 8,
+  'opposite-foot preference influences auto-fill even when attribute ratings are disabled',
+);
 const low = { ...unrated, ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 1])) };
 const high = { ...low, ratings: Object.fromEntries(Object.keys(EMPTY_RATINGS).map((key) => [key, 100])) };
 assert.equal(evaluateSuitability(low, 'ST', inverted).score, 1);
@@ -563,6 +580,15 @@ const {
 } = loadTypeScript('data/weightProfiles.ts');
 const profileRoundTrip = normalizeTacticalWeightProfile(JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)));
 assert.deepEqual(JSON.parse(JSON.stringify(profileRoundTrip)), JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)));
+const legacyInvertedWeightProfile = normalizeTacticalWeightProfile({
+  ...JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE)),
+  tacticalModifiers: {
+    ...JSON.parse(JSON.stringify(DEFAULT_WEIGHT_PROFILE.tacticalModifiers)),
+    invertedFullbacks: { LB: { add: { pace: 99 } } },
+  },
+});
+assert.equal(Object.hasOwn(legacyInvertedWeightProfile.tacticalModifiers, 'invertedFullbacks'), false,
+  'old exported inverted-back weight modifiers are ignored while their files remain importable');
 const {
   AGE_WEIGHT_PROFILE_OPTIONS, AGE_WEIGHT_PROFILES, getAgeWeightProfile,
 } = loadTypeScript('data/ageWeightProfiles.ts');
@@ -619,7 +645,28 @@ assert.throws(
 console.log('PASS: versioned weight-profile validation, roundtrip, and custom position/formation weights.');
 
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
-const { getFormationSlotCoordinates, remapFormationAssignments } = loadTypeScript('data/formationLayout.ts');
+const {
+  getFormationSlotCoordinates,
+  remapFormationAssignments,
+  toPitchScreenPoint,
+  fromLegacyCustomScreenPoint,
+  toLegacyCustomScreenPoint,
+} = loadTypeScript('data/formationLayout.ts');
+const keeperBottomPoint = toPitchScreenPoint({ longitudinal: 6, lateral: 30 });
+assert.equal(keeperBottomPoint.left, 50);
+assert.equal(keeperBottomPoint.top, 94,
+  'canonical own-goal coordinates place a centered goalkeeper near the bottom by default');
+const keeperTopPoint = toPitchScreenPoint({ longitudinal: 6, lateral: 30 }, true);
+assert.equal(keeperTopPoint.left, 50);
+assert.equal(keeperTopPoint.top, 6,
+  'pitch-end flip mirrors longitudinal position only and preserves lateral position');
+const customLegacyPoint = { x: 24, y: 72 };
+const customRoundTrip = toLegacyCustomScreenPoint(
+  fromLegacyCustomScreenPoint(customLegacyPoint.x, customLegacyPoint.y),
+);
+assert.ok(Math.abs(customRoundTrip.left - customLegacyPoint.x) < 1e-9);
+assert.ok(Math.abs(customRoundTrip.top - customLegacyPoint.y) < 1e-9,
+  'saved custom formation screen coordinates round-trip without changing old exports');
 const {
   normalizeKit,
   DEFAULT_KIT,
@@ -793,7 +840,9 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(menuTactics.highPressing, true, 'defense still synchronizes tactical scoring');
   assert.equal(menuPhases.attack, 'wide', 'changing defense preserves offense');
   assert.equal(editedPhase, 'defense');
-  find(renderTactics(), 'lineup-adjust-section-backs').props.onPress();
+  assert.equal(find(renderTactics(), 'lineup-adjust-section-playerFit').props.children[0].props.children,
+    'Player fit', 'fullback foot preference is separated from attacking/defensive shape controls');
+  find(renderTactics(), 'lineup-adjust-section-playerFit').props.onPress();
   find(renderTactics(), 'tactic-invertedFullbacks').props.onPress();
   assert.equal(menuTactics.invertedFullbacks, true);
   find(renderTactics(), 'tactic-standardFullbacks').props.onPress();
@@ -895,16 +944,29 @@ for (const item of FORMATIONS) for (const attack of ATTACK_STYLES) for (const de
     assert.equal(new Set(diagram.map((position) => position.slot.id)).size, 11);
     for (let index = 0; index < diagram.length; index++) {
       const position = diagram[index];
-      assert.ok(position.x >= 8 && position.x <= 92, `${item.id} ${position.slot.id}: x within pitch`);
-      assert.ok(position.y >= 8 && position.y <= 92, `${item.id} ${position.slot.id}: y within pitch`);
+      assert.ok(position.longitudinal >= 4 && position.longitudinal <= 96,
+        `${item.id} ${position.slot.id}: longitudinal coordinate within field`);
+      assert.ok(position.lateral >= 3 && position.lateral <= 57,
+        `${item.id} ${position.slot.id}: lateral coordinate within field`);
       assert.ok(position.instruction.length > 40);
-      assert.equal(position.x, flipped[index].x, 'changing keeper side preserves left/right player roles');
-      assert.equal(position.y + flipped[index].y, 100);
+      assert.equal(position.longitudinal, flipped[index].longitudinal,
+        'keeper-side display preference does not mutate canonical coordinates');
+      assert.equal(position.lateral, flipped[index].lateral,
+        'keeper-side display preference preserves left/right roles');
     }
   }
 }
 for (const formation of FORMATIONS) {
   const lineupCoordinates = getFormationSlotCoordinates(formation);
+  assert.equal(lineupCoordinates.length, 11, `${formation.id} has all eleven field positions`);
+  assert.ok(lineupCoordinates.every(({ longitudinal, lateral }) =>
+    longitudinal >= 4 && longitudinal <= 96 && lateral >= 3 && lateral <= 57,
+  ), `${formation.id} coordinates stay inside the playable pitch area`);
+  assert.equal(
+    new Set(lineupCoordinates.map(({ longitudinal, lateral }) => `${longitudinal}:${lateral}`)).size,
+    11,
+    `${formation.id} gives every role its own pitch point`,
+  );
   const attackReference = getPhasePositions(
     formation,
     'attack',
@@ -913,25 +975,25 @@ for (const formation of FORMATIONS) {
     false,
   );
   assert.deepEqual(
-    attackReference.map(({ slot, x, y }) => [slot.id, x, y]),
-    lineupCoordinates.map(({ slot, x, y }) => [slot.id, x, y]),
+    attackReference.map(({ slot, longitudinal, lateral }) => [slot.id, longitudinal, lateral]),
+    lineupCoordinates.map(({ slot, longitudinal, lateral }) => [slot.id, longitudinal, lateral]),
     `${formation.id} lineup and balanced attacking reference share coordinates`,
   );
 }
 const attack433 = FORMATIONS.find((item) => item.id === '4-3-3-attack');
 const holding433 = FORMATIONS.find((item) => item.id === '4-3-3-holding');
 const flat433 = FORMATIONS.find((item) => item.id === '4-3-3');
-const attack433Coords = Object.fromEntries(getFormationSlotCoordinates(attack433).map(({ slot, y }) => [slot.id, y]));
-const holding433Coords = Object.fromEntries(getFormationSlotCoordinates(holding433).map(({ slot, y }) => [slot.id, y]));
-const flat433Coords = Object.fromEntries(getFormationSlotCoordinates(flat433).map(({ slot, y }) => [slot.id, y]));
-assert.ok(attack433Coords.cam < attack433Coords.lcm, '4-3-3 Attack places its CAM ahead of the central midfielders');
-assert.ok(holding433Coords.cdm > holding433Coords.lcm, '4-3-3 Holding places its pivot behind the central midfielders');
-assert.ok(flat433Coords.cm > attack433Coords.cam && flat433Coords.cm < holding433Coords.cdm,
+const attack433Coords = Object.fromEntries(getFormationSlotCoordinates(attack433).map(({ slot, longitudinal }) => [slot.id, longitudinal]));
+const holding433Coords = Object.fromEntries(getFormationSlotCoordinates(holding433).map(({ slot, longitudinal }) => [slot.id, longitudinal]));
+const flat433Coords = Object.fromEntries(getFormationSlotCoordinates(flat433).map(({ slot, longitudinal }) => [slot.id, longitudinal]));
+assert.ok(attack433Coords.cam > attack433Coords.lcm, '4-3-3 Attack places its CAM ahead of the central midfielders');
+assert.ok(holding433Coords.cdm < holding433Coords.lcm, '4-3-3 Holding places its pivot behind the central midfielders');
+assert.ok(flat433Coords.cm > holding433Coords.cdm && flat433Coords.cm < attack433Coords.cam,
   '4-3-3 Flat uses a central midfield line between Attack and Holding');
 const wide4231 = getFormationSlotCoordinates(FORMATIONS.find((item) => item.id === '4-2-3-1'));
 const narrow4231 = getFormationSlotCoordinates(FORMATIONS.find((item) => item.id === '4-2-3-1-narrow'));
-const narrowMidfieldX = narrow4231.filter(({ slot }) => ['lcam', 'cam', 'rcam'].includes(slot.id)).map(({ x }) => x);
-const wideAttackX = wide4231.filter(({ slot }) => ['lw', 'cam', 'rw'].includes(slot.id)).map(({ x }) => x);
+const narrowMidfieldX = narrow4231.filter(({ slot }) => ['lcam', 'cam', 'rcam'].includes(slot.id)).map(({ lateral }) => lateral);
+const wideAttackX = wide4231.filter(({ slot }) => ['lw', 'cam', 'rw'].includes(slot.id)).map(({ lateral }) => lateral);
 assert.ok(
   Math.max(...narrowMidfieldX) - Math.min(...narrowMidfieldX) <
     Math.max(...wideAttackX) - Math.min(...wideAttackX),
@@ -959,19 +1021,19 @@ const coordsBySlot = (diagram, slotId) => diagram.find((item) => item.slot.id ==
 const guideBySlot = (diagram, slotId) => coordsBySlot(diagram, slotId).instruction;
 const shape433 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-3-3'), 'attack',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.ok(coordsBySlot(shape433, 'lw').x < coordsBySlot(shape433, 'st').x);
-assert.ok(coordsBySlot(shape433, 'st').x < coordsBySlot(shape433, 'rw').x);
-assert.ok(coordsBySlot(shape433, 'lb').x < coordsBySlot(shape433, 'lcb').x);
-assert.ok(coordsBySlot(shape433, 'rcb').x < coordsBySlot(shape433, 'rb').x);
+assert.ok(coordsBySlot(shape433, 'lw').lateral < coordsBySlot(shape433, 'st').lateral);
+assert.ok(coordsBySlot(shape433, 'st').lateral < coordsBySlot(shape433, 'rw').lateral);
+assert.ok(coordsBySlot(shape433, 'lb').lateral < coordsBySlot(shape433, 'lcb').lateral);
+assert.ok(coordsBySlot(shape433, 'rcb').lateral < coordsBySlot(shape433, 'rb').lateral);
 const shape442Diamond = getPhasePositions(FORMATIONS.find((item) => item.id === '4-4-2-diamond'), 'attack',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.equal(coordsBySlot(shape442Diamond, 'cdm').x, 50);
-assert.equal(coordsBySlot(shape442Diamond, 'cam').x, 50);
-assert.ok(coordsBySlot(shape442Diamond, 'lcm').x < coordsBySlot(shape442Diamond, 'rcm').x);
+assert.equal(coordsBySlot(shape442Diamond, 'cdm').lateral, 30);
+assert.equal(coordsBySlot(shape442Diamond, 'cam').lateral, 30);
+assert.ok(coordsBySlot(shape442Diamond, 'lcm').lateral < coordsBySlot(shape442Diamond, 'rcm').lateral);
 const shape4231Narrow = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1-narrow'), 'attack',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.ok(coordsBySlot(shape4231Narrow, 'lcam').x < coordsBySlot(shape4231Narrow, 'cam').x);
-assert.ok(coordsBySlot(shape4231Narrow, 'cam').x < coordsBySlot(shape4231Narrow, 'rcam').x);
+assert.ok(coordsBySlot(shape4231Narrow, 'lcam').lateral < coordsBySlot(shape4231Narrow, 'cam').lateral);
+assert.ok(coordsBySlot(shape4231Narrow, 'cam').lateral < coordsBySlot(shape4231Narrow, 'rcam').lateral);
 const shape343Attack = getPhasePositions(FORMATIONS.find((item) => item.id === '3-4-3'), 'attack',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
 assert.match(guideBySlot(shape343Attack, 'lm'), /nearby midfielder or forward/);
@@ -979,17 +1041,17 @@ assert.doesNotMatch(guideBySlot(shape343Attack, 'lm'), /fullback/,
   '3-4-3 wide midfielders are not instructed to combine with a nonexistent fullback');
 const shape4231Defense = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1'), 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.equal(coordsBySlot(shape4231Defense, 'lw').y, coordsBySlot(shape4231Defense, 'ldm').y,
+assert.equal(coordsBySlot(shape4231Defense, 'lw').longitudinal, coordsBySlot(shape4231Defense, 'ldm').longitudinal,
   'wide attackers recover to the double-pivot line in a 4-2-3-1 mid block');
 const shape343Block = getPhasePositions(FORMATIONS.find((item) => item.id === '3-4-3'), 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.equal(coordsBySlot(shape343Block, 'lm').y, coordsBySlot(shape343Block, 'lcb').y,
+assert.equal(coordsBySlot(shape343Block, 'lm').longitudinal, coordsBySlot(shape343Block, 'lcb').longitudinal,
   '3-4-3 wide midfielders drop to create a five-player back line in a block');
-assert.equal(coordsBySlot(shape343Block, 'rm').y, coordsBySlot(shape343Block, 'rcb').y);
+assert.equal(coordsBySlot(shape343Block, 'rm').longitudinal, coordsBySlot(shape343Block, 'rcb').longitudinal);
 assert.match(guideBySlot(shape343Block, 'lm'), /five-player back line/);
 const shape343Press = getPhasePositions(FORMATIONS.find((item) => item.id === '3-4-3'), 'defense',
   { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
-assert.ok(coordsBySlot(shape343Press, 'lm').y < coordsBySlot(shape343Press, 'lcb').y,
+assert.ok(coordsBySlot(shape343Press, 'lm').longitudinal > coordsBySlot(shape343Press, 'lcb').longitudinal,
   '3-4-3 wide midfielders stay higher to press instead of dropping into the back five');
 assert.match(guideBySlot(shape343Press, 'lm'), /opposing wide defender/);
 assert.doesNotMatch(guideBySlot(shape343Press, 'lm'), /fullback|five-player back line/,
@@ -1002,14 +1064,14 @@ for (const ageGroup of ['8U', '10U']) {
 }
 const shape352Press = getPhasePositions(FORMATIONS.find((item) => item.id === '3-5-2'), 'defense',
   { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
-assert.ok(coordsBySlot(shape352Press, 'lwb').y < coordsBySlot(shape352Press, 'lcb').y,
+assert.ok(coordsBySlot(shape352Press, 'lwb').longitudinal > coordsBySlot(shape352Press, 'lcb').longitudinal,
   '3-5-2 wingbacks press higher than the center backs');
 assert.match(guideBySlot(shape352Press, 'lwb'), /Press the opposing wide player/);
 const shape541Attack = getPhasePositions(FORMATIONS.find((item) => item.id === '5-4-1'), 'attack',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.equal(coordsBySlot(shape541Attack, 'lm').x, 26);
-assert.equal(coordsBySlot(shape541Attack, 'rm').x, 74);
-assert.equal(coordsBySlot(shape541Attack, 'lm').y, 35,
+assert.equal(coordsBySlot(shape541Attack, 'lm').lateral, 5);
+assert.equal(coordsBySlot(shape541Attack, 'rm').lateral, 55);
+assert.equal(coordsBySlot(shape541Attack, 'lm').longitudinal, 47,
   '5-4-1 wide midfielders move into support space ahead of the wingbacks in attack');
 for (const ageGroup of TACTICAL_AGE_GROUPS) {
   for (const item of FORMATIONS) for (const phase of ['attack', 'defense']) {
@@ -1042,16 +1104,33 @@ const lowBlockShape = getPhasePositions(baseForTacticalComparison, 'defense',
   { attack: 'balanced', defense: 'low-block' }, baseTactics, false);
 const highPressShape = getPhasePositions(baseForTacticalComparison, 'defense',
   { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
+assert.equal(coordsBySlot(midBlockShape, 'lcb').longitudinal, 33,
+  'mid-block center-backs sit outside the penalty area at the agreed reference height');
+assert.equal(coordsBySlot(midBlockShape, 'st').longitudinal, 53,
+  'mid-block striker drops near halfway');
+assert.ok(coordsBySlot(midBlockShape, 'lw').lateral < 15,
+  'mid-block 4-3-3 wingers tuck in to protect central lanes');
+assert.equal(coordsBySlot(lowBlockShape, 'lcb').longitudinal, 18,
+  'low-block center-backs sit on the penalty-area edge reference');
+assert.equal(coordsBySlot(lowBlockShape, 'st').longitudinal, 38,
+  'low-block striker stays available as a central outlet');
+assert.equal(coordsBySlot(highPressShape, 'lcb').longitudinal, 48,
+  'high-press center-backs step near halfway');
+assert.equal(coordsBySlot(highPressShape, 'st').longitudinal, 84,
+  'high-press striker leads the press in the opponent half');
 const invertedShape = getPhasePositions(baseForTacticalComparison, 'attack',
   { attack: 'balanced', defense: 'mid-block' }, { ...baseTactics, invertedFullbacks: true }, false);
 function changesPlayerLocations(a, b) {
-  return a.some((item, index) => item.x !== b[index].x || item.y !== b[index].y);
+  return a.some((item, index) =>
+    item.longitudinal !== b[index].longitudinal || item.lateral !== b[index].lateral,
+  );
 }
 assert.ok(changesPlayerLocations(balancedShape, wideShape), 'wide attacking style changes the pitch shape');
 assert.ok(changesPlayerLocations(balancedShape, counterShape), 'quick counter changes the pitch shape');
 assert.ok(changesPlayerLocations(midBlockShape, lowBlockShape), 'low block changes the pitch shape');
 assert.ok(changesPlayerLocations(midBlockShape, highPressShape), 'high press changes the pitch shape');
-assert.ok(changesPlayerLocations(balancedShape, invertedShape), 'inverted fullbacks change the pitch shape');
+assert.equal(changesPlayerLocations(balancedShape, invertedShape), false,
+  'inverted-back foot preference does not change pitch coordinates');
 const wideSnapshot = normalizeLineup({ ...draft, phases: { attack: 'wide', defense: 'low-block' } }, players);
 assert.equal(wideSnapshot.phases.attack, 'wide');
 assert.equal(wideSnapshot.phases.defense, 'low-block');

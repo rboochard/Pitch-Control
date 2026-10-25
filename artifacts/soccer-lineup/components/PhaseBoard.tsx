@@ -16,6 +16,7 @@ import { PlayerMarker } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { formationDisplayName } from '@/data/squad';
+import { toPitchScreenPoint } from '@/data/formationLayout';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, PitchMarkings, type PitchSize } from './PitchMarkings';
 
@@ -46,7 +47,6 @@ export function PhaseBoard({
   const tacticalSummary = [
     `${attackLabel} attack`,
     defenseLabel,
-    tactics.invertedFullbacks ? 'Inverted backs' : null,
     formationDisplayName(formation.id),
   ].filter(Boolean).join(' · ');
   const name = (item: PhasePosition) => {
@@ -91,9 +91,10 @@ export function PhaseBoard({
       {positions.map((item) => {
         const player = players.find((player) => player.id === assignments[item.slot.id]);
         const label = player ? lineupPlayerName(player, lineupDisplay) : item.slot.displayName || positionLabel(item.slot.code);
+        const point = toPitchScreenPoint(item, keeperAtTop);
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
-          style={[styles.player, { left: `${item.x}%`, top: `${item.y}%` }]}>
+          style={[styles.player, { left: `${point.left}%`, top: `${point.top}%` }]}>
           <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
             number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
           {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
@@ -150,8 +151,6 @@ export function PhaseBoard({
           <Text style={[styles.copy, { color: colors.primary }]}>{displayedDetail.slot.displayName || displayedDetail.slot.code} · {positionLabel(displayedDetail.slot.code)}</Text>
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>{ageGroup ? `${ageGroup} · ` : ''}{formationDisplayName(formation.id)} · {phase === 'attack' ? 'With the ball' : 'Without the ball'} · {phases[phase]}</Text>
           <Text style={[styles.instructions, { color: colors.foreground }]}>{displayedDetail.instruction}</Text>
-          {tactics.invertedFullbacks && phase === 'defense' && ['LB', 'RB', 'LWB', 'RWB'].includes(displayedDetail.slot.code) &&
-            <Text style={[styles.instructions, { color: colors.foreground }]}>After inverting in possession, recover to your flank when the team sets its defensive block.</Text>}
           <Text style={[styles.copy, { color: colors.mutedForeground }]}>A coaching reference for sharing with players. Adapt to the ball, opposition and coach’s instructions.</Text>
         </ScrollView>
       </View>

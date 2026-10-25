@@ -7,7 +7,7 @@ import { useSquad } from '@/store/SquadContext';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from './KitColors';
 import { PitchMarkings, type PitchSize } from './PitchMarkings';
-import { getFormationSlotCoordinates } from '@/data/formationLayout';
+import { getFormationSlotCoordinates, toPitchScreenPoint } from '@/data/formationLayout';
 import type { FormationSlot, Player } from '@/data/squad';
 
 function accessiblePlayerName(player: Player) {
@@ -30,10 +30,11 @@ export function LineupPitch({
   const colors = usePitchColors();
   const { formation, keeperAtTop, assignments, players, displayKit, lineupDisplay } = useSquad();
   const formationPositions = getFormationSlotCoordinates(formation);
-  const renderSlot = (slot: FormationSlot, x: number, y: number) => {
+  const renderSlot = (slot: FormationSlot, longitudinal: number, lateral: number) => {
     const player = players.find((candidate) => candidate.id === assignments[slot.id]);
     const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
     const role = slot.displayName || slot.code;
+    const point = toPitchScreenPoint({ longitudinal, lateral }, keeperAtTop);
     return (
       <Pressable
         key={slot.id}
@@ -48,8 +49,8 @@ export function LineupPitch({
         style={({ pressed }) => [
           styles.fieldSlot,
           {
-            left: `${x}%`,
-            top: `${keeperAtTop ? 100 - y : y}%`,
+            left: `${point.left}%`,
+            top: `${point.top}%`,
             opacity: pressed ? 0.78 : 1,
             transform: [{ scale: pressed ? 0.96 : 1 }],
           },
@@ -92,7 +93,9 @@ export function LineupPitch({
     >
       <PitchMarkings color={colors.pitchLine} testID="lineup-pitch-markings" />
       <View pointerEvents="box-none" style={styles.customSlots}>
-        {formationPositions.map(({ slot, x, y }) => renderSlot(slot, x, y))}
+        {formationPositions.map(({ slot, longitudinal, lateral }) =>
+          renderSlot(slot, longitudinal, lateral),
+        )}
       </View>
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>

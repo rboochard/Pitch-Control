@@ -155,11 +155,6 @@ function createAgeProfile(ageGroup: TacticalAgeGroup): TacticalWeightProfile {
     profile.positions,
     rules.tacticalSpecificity,
   );
-  profile.tacticalModifiers.invertedFullbacks = adaptModifierMap(
-    DEFAULT_WEIGHT_PROFILE.tacticalModifiers.invertedFullbacks,
-    profile.positions,
-    rules.tacticalSpecificity,
-  );
   return normalizeTacticalWeightProfile(profile);
 }
 

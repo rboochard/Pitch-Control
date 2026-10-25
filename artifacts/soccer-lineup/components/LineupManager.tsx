@@ -127,7 +127,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
                   </Text>
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                     {formationDisplayName(lineup.formationId)} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
-                    {lineup.tactics?.highPressing ? ' · High press' : ''}{lineup.tactics?.invertedFullbacks ? ' · Inverted backs' : ''}
+                    {lineup.tactics?.highPressing ? ' · High press' : ''}{lineup.tactics?.invertedFullbacks ? ' · Opposite-foot back fit' : ''}
                     {lineup.phases?.attack && lineup.phases.attack !== 'balanced' ? ` · ${lineup.phases.attack}` : ''}{lineup.phases?.defense === 'low-block' ? ' · Low block' : ''}
                   </Text>
                 </Pressable>

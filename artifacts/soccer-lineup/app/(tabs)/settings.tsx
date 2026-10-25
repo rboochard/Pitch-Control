@@ -58,7 +58,7 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
   const changedFormations = [...formationIds].filter((id) =>
     stableJson(current.formationModifiers[id]) !== stableJson(next.formationModifiers[id]),
   ).length;
-  const changedTactics = ['highPressing', 'invertedFullbacks'].filter((key) =>
+  const changedTactics = ['highPressing'].filter((key) =>
     stableJson(current.tacticalModifiers[key as keyof TacticalWeightProfile['tacticalModifiers']]) !==
     stableJson(next.tacticalModifiers[key as keyof TacticalWeightProfile['tacticalModifiers']]),
   ).length;
