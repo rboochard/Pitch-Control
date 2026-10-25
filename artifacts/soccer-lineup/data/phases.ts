@@ -58,13 +58,14 @@ const LOW_BLOCK_PROGRESS: Record<PositionCode, number> = {
 };
 const HIGH_PRESS_PROGRESS: Record<PositionCode, number> = {
   GK: 12, CB: 48, LB: 48, RB: 48, LWB: 51, RWB: 51,
-  CDM: 54, CM: 58, CAM: 68, LM: 59, RM: 59,
+  CDM: 61, CM: 64, CAM: 68, LM: 62, RM: 62,
   LW: 82, RW: 82, ST: 84, CF: 78,
 };
 
 const clampLateral = (value: number) => Math.max(3, Math.min(57, value));
 const clampLongitudinal = (value: number) => Math.max(4, Math.min(96, value));
 const isWideDefender = (code: PositionCode) => ['LB', 'RB', 'LWB', 'RWB'].includes(code);
+const isWingback = (code: PositionCode) => code === 'LWB' || code === 'RWB';
 export function getPhasePositions(
   formation: Formation,
   phase: PlayPhase,
@@ -150,21 +151,31 @@ export function getPhasePositions(
     if (phase === 'defense') {
       lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.82 : 0.94);
     } else if (phase === 'attack') {
-      if (settings.attackShape === 'wide' && (left || right)) {
+      if (settings.attackShape === 'wide' && isWideDefender(code)) {
+        // Wide defenders are already the team's natural touchline outlets.
+        // Advance them to support the wider attacking lanes without placing
+        // them on the exact same lateral track as the wide attacker.
+        longitudinal += 5;
+      } else if (settings.attackShape === 'wide' && (left || right)) {
         lateral = left ? 4.8 : 55.2;
-        if (isWideDefender(code)) longitudinal += 5;
       } else if (settings.attackShape === 'wide' && formation.id === '4-2-3-1-narrow' &&
         ['lcam', 'rcam'].includes(slot.id)) {
-        lateral = slot.id === 'lcam' ? 14.4 : 45.6;
+        lateral = slot.id === 'lcam' ? 10 : 50;
+      } else if (settings.attackShape === 'narrow' && isWideDefender(code)) {
+        // Narrow combinations rely on the outside defenders to preserve width.
+        longitudinal += 3;
       } else if (settings.attackShape === 'narrow' && (left || right)) {
-        const compression = isWideDefender(code) ? 0.82 : 0.62;
-        lateral = 30 + (lateral - 30) * compression;
-        if (isWideDefender(code)) longitudinal += 3;
+        lateral = 30 + (lateral - 30) * 0.72;
+      } else if (settings.attackShape === 'narrow' && formation.id === '4-2-3-1-narrow' &&
+        ['lcam', 'rcam'].includes(slot.id)) {
+        lateral = 30 + (lateral - 30) * 0.8;
       }
       if (settings.transition === 'quick-counter') {
         if (['LW', 'RW', 'ST', 'CF'].includes(code)) longitudinal += 6;
-        if (['CM', 'CAM'].includes(code)) longitudinal -= 5;
-        if (isWideDefender(code)) longitudinal -= 8;
+        else if (['CM', 'CAM', 'LM', 'RM'].includes(code)) longitudinal += 4;
+        else if (isWingback(code)) longitudinal += 3;
+        // Keep the holding midfielder and back line available as cover rather
+        // than pulling every supporting player away from the counter.
       }
     }
     longitudinal = clampLongitudinal(longitudinal);

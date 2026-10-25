@@ -1162,8 +1162,14 @@ assert.equal(coordsBySlot(lowBlockShape, 'st').longitudinal, 38,
   'low-block striker stays available as a central outlet');
 assert.equal(coordsBySlot(highPressShape, 'lcb').longitudinal, 48,
   'high-press center-backs step near halfway');
+assert.equal(coordsBySlot(highPressShape, 'lcm').longitudinal, 64,
+  'high-press central midfielders step up to keep the lines connected');
 assert.equal(coordsBySlot(highPressShape, 'st').longitudinal, 84,
   'high-press striker leads the press in the opponent half');
+assert.ok(coordsBySlot(highPressShape, 'st').longitudinal - coordsBySlot(highPressShape, 'lcm').longitudinal <= 20,
+  'high press keeps the front and midfield lines within a compact reference distance');
+assert.ok(coordsBySlot(highPressShape, 'lcm').longitudinal - coordsBySlot(highPressShape, 'lcb').longitudinal <= 20,
+  'high press keeps midfield connected to the stepped-up defensive line');
 const invertedShape = getPhasePositions(baseForTacticalComparison, 'attack',
   { attack: 'balanced', defense: 'mid-block' }, { ...baseTactics, invertedFullbacks: true }, false);
 function changesPlayerLocations(a, b) {
@@ -1174,6 +1180,19 @@ function changesPlayerLocations(a, b) {
 assert.ok(changesPlayerLocations(balancedShape, wideShape), 'wide attacking style changes the pitch shape');
 assert.ok(changesPlayerLocations(balancedShape, narrowShape), 'narrow attacking shape changes the pitch shape');
 assert.ok(changesPlayerLocations(balancedShape, counterShape), 'quick counter changes the pitch shape');
+assert.equal(coordsBySlot(wideShape, 'lw').lateral, 4.8, 'wide attacking shape stretches the winger toward the touchline');
+assert.equal(coordsBySlot(wideShape, 'lb').lateral, 4,
+  'wide shape preserves the fullback outlet instead of pinning it on the winger track');
+assert.ok(Math.abs(coordsBySlot(narrowShape, 'lw').lateral - 13.44) < 0.001,
+  'narrow attack brings the winger into the inside channel');
+assert.equal(coordsBySlot(narrowShape, 'lb').lateral, 4,
+  'narrow attack keeps the fullback wide to provide an outside option');
+assert.equal(coordsBySlot(counterShape, 'lw').longitudinal, coordsBySlot(balancedShape, 'lw').longitudinal + 6,
+  'quick counter sends the wide forward into depth');
+assert.equal(coordsBySlot(counterShape, 'lcm').longitudinal, coordsBySlot(balancedShape, 'lcm').longitudinal + 4,
+  'quick counter moves central midfielders forward as support instead of dropping them away from play');
+assert.equal(coordsBySlot(counterShape, 'lb').longitudinal, coordsBySlot(balancedShape, 'lb').longitudinal,
+  'quick counter retains fullbacks as rest-defense cover');
 assert.equal(changesPlayerLocations(midBlockShape, getPhasePositions(baseForTacticalComparison, 'defense',
   { attackShape: 'balanced', transition: 'quick-counter', defense: 'mid-block' }, baseTactics, false)), false,
   'transition preference does not change the defensive block diagram');
