@@ -51,11 +51,7 @@ export function LineupPitch({
             left: `${x}%`,
             top: `${keeperAtTop ? 100 - y : y}%`,
             opacity: pressed ? 0.78 : 1,
-            transform: [
-              { translateX: -34 },
-              { translateY: -24 },
-              { scale: pressed ? 0.96 : 1 },
-            ],
+            transform: [{ scale: pressed ? 0.96 : 1 }],
           },
         ]}
       >
@@ -132,6 +128,9 @@ const styles = StyleSheet.create({
     width: 68,
     maxWidth: 68,
     minWidth: 43,
+    minHeight: 54,
+    marginLeft: -34,
+    marginTop: -27,
     alignItems: 'center',
     justifyContent: 'center',
   },

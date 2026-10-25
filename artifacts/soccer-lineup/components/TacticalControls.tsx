@@ -51,13 +51,13 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   if (embedded) {
     const groups = [
       { id: 'attack', title: 'Offense', summary: attackLabel,
-        help: 'Choose the attacking shape. This changes player placement and attacking guidance.',
+        help: 'Choose the attacking reference shape. It changes the tactical preview and role guidance, not the players assigned to the working lineup.',
         choices: ATTACK_STYLES.map((style) => ({
           id: `tactic-attack-${style.id}`, label: style.label, selected: phases.attack === style.id,
           select: () => setPhases({ ...phases, attack: style.id }, 'attack'),
         })) },
       { id: 'defense', title: 'Defense', summary: defenseLabel,
-        help: 'Choose the defensive shape. High press also increases work-rate and teamwork weights in player fit.',
+        help: 'Choose the defensive reference shape. It changes the tactical preview and role guidance, not the players assigned to the working lineup. High press also increases work-rate and teamwork weights in player fit.',
         choices: DEFENSE_STYLES.map((style) => ({
           id: `tactic-defense-${style.id}`, label: style.label, selected: phases.defense === style.id,
           select: () => setPhases({ ...phases, defense: style.id }, 'defense'),
@@ -174,10 +174,10 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         <Text style={[styles.copy, { color: colors.mutedForeground }]}>Inside in attack</Text>
       </Pressable>
       <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-        Pressing raises work-rate and teamwork weights in player fit. Inverted fullbacks shift inside in the attacking shape and adjust role weights.{' '}
+        These choices update the tactical reference preview and guidance only; they do not change player assignments. Pressing raises work-rate and teamwork weights in player fit. Inverted fullbacks shift inside in the attacking preview and adjust role weights.{' '}
         {model
-          ? 'Analysis only: these choices do not change the working lineup.'
-          : 'Outside Edit mode, the pitch shows the attacking shape and these choices as information. Select Edit to assign players; save a named lineup to keep these settings.'}
+          ? 'This analysis does not change the working lineup.'
+          : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'}
       </Text>
     </View>}
   </View>;

@@ -40,6 +40,7 @@ import {
 import { getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { DEFAULT_KIT, getKitForChoice, normalizeKit, type KitChoice, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
+import { remapFormationAssignments } from '@/data/formationLayout';
 import { DEFAULT_LINEUP_DISPLAY, normalizeLineupDisplay, type LineupDisplay } from '@/data/lineupDisplay';
 import { DEFAULT_ROSTER_DISPLAY, normalizeRosterDisplay, type RosterDisplay } from '@/data/rosterDisplay';
 import {
@@ -693,13 +694,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const next = FORMATIONS.find((item) => item.id === formationId);
     if (!next) return;
     updateSquad((previous) => {
-      const validSlots = new Set(next.rows.flatMap(({ slots }) => slots.map(({ id }) => id)));
+      const previousFormation = [...FORMATIONS, ...getCustomFormations()]
+        .find((item) => item.id === previous.formationId);
       return {
         ...previous,
         formationId,
-        assignments: Object.fromEntries(
-          Object.entries(previous.assignments).filter(([id]) => validSlots.has(id)),
-        ),
+        assignments: previousFormation
+          ? remapFormationAssignments(previousFormation, next, previous.assignments)
+          : Object.fromEntries(
+              Object.entries(previous.assignments).filter(([id]) =>
+                next.rows.some((row) => row.slots.some((slot) => slot.id === id)),
+              ),
+            ),
       };
     });
   };

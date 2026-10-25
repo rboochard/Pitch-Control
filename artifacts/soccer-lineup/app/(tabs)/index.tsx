@@ -280,6 +280,9 @@ export default function LineupScreen() {
 
         {activeControl === 'formation' ? (
           <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
+              Formation changes keep assigned players and remap changed slots to the closest available roles.
+            </Text>
             <FormationSelector
               formationId={formation.id}
               onChange={setFormation}
@@ -717,6 +720,7 @@ const styles = StyleSheet.create({
   compactControlToolButton: { paddingLeft: 14 },
   controlToolText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
+  formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
   storageWarning: {

@@ -75,7 +75,7 @@ export function getPhasePositions(
     } else if (phase === 'attack' && settings.attack === 'wide' && formation.id === '4-2-3-1-narrow' &&
       ['lcam', 'rcam'].includes(slot.id)) {
       x = slot.id === 'lcam' ? 24 : 76;
-    } else if (settings.attack === 'counter') {
+    } else if (phase === 'attack' && settings.attack === 'counter') {
       if (['LW', 'RW', 'ST', 'CF'].includes(code)) y = Math.max(10, y - 6);
       if (['CM', 'CAM'].includes(code)) y += 5;
       if (['LB', 'RB', 'LWB', 'RWB'].includes(code) && !inverted) y += 8;

@@ -59,7 +59,7 @@ const X_OVERRIDES: Record<string, Record<string, number>> = {
   '3-5-2': { lcb: 30, rcb: 70, lcm: 35, rcm: 65 },
   '3-4-3': { lcb: 30, rcb: 70, lcm: 42, rcm: 58 },
   '5-3-2': { lwb: 12, lcb: 28, cb: 50, rcb: 72, rwb: 88, lcm: 32, rcm: 68 },
-  '5-4-1': { lwb: 12, lcb: 28, cb: 50, rcb: 72, rwb: 88, lcm: 40, rcm: 60 },
+  '5-4-1': { lwb: 12, lcb: 28, cb: 50, rcb: 72, rwb: 88, lm: 26, lcm: 40, rcm: 60, rm: 74 },
   '4-1-4-1': { lcm: 40, rcm: 60 },
 };
 
@@ -77,14 +77,14 @@ function fallbackX(row: Formation['rows'][number], index: number) {
 
 /** Coordinates use the team's attacking orientation and keep left/right stable. */
 export function getFormationSlotCoordinates(formation: Formation): FormationCoordinate[] {
-  return formation.rows.flatMap((row) => row.slots.map((slot, index) => {
+  return formation.rows.flatMap((row, rowIndex) => row.slots.map((slot, index) => {
     if (formation.custom) {
       return {
         slot,
         x: typeof slot.x === 'number' ? slot.x : fallbackX(row, index),
         y: typeof slot.y === 'number'
           ? slot.y
-          : 90 - ((formation.rows.indexOf(row) + 0.5) / formation.rows.length) * 80,
+          : 90 - ((rowIndex + 0.5) / formation.rows.length) * 80,
       };
     }
 

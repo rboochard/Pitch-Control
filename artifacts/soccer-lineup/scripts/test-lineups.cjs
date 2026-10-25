@@ -619,6 +619,7 @@ assert.throws(
 console.log('PASS: versioned weight-profile validation, roundtrip, and custom position/formation weights.');
 
 const { getPhasePositions, normalizePhases, ATTACK_STYLES, DEFENSE_STYLES } = loadTypeScript('data/phases.ts');
+const { getFormationSlotCoordinates, remapFormationAssignments } = loadTypeScript('data/formationLayout.ts');
 const {
   normalizeKit,
   DEFAULT_KIT,
@@ -897,10 +898,61 @@ for (const item of FORMATIONS) for (const attack of ATTACK_STYLES) for (const de
       assert.ok(position.x >= 8 && position.x <= 92, `${item.id} ${position.slot.id}: x within pitch`);
       assert.ok(position.y >= 8 && position.y <= 92, `${item.id} ${position.slot.id}: y within pitch`);
       assert.ok(position.instruction.length > 40);
-      assert.ok(Math.abs(position.x + flipped[index].x - 100) < 0.00001);
+      assert.equal(position.x, flipped[index].x, 'changing keeper side preserves left/right player roles');
       assert.equal(position.y + flipped[index].y, 100);
     }
   }
+}
+for (const formation of FORMATIONS) {
+  const lineupCoordinates = getFormationSlotCoordinates(formation);
+  const attackReference = getPhasePositions(
+    formation,
+    'attack',
+    { attack: 'balanced', defense: 'mid-block' },
+    { highPressing: false, invertedFullbacks: false },
+    false,
+  );
+  assert.deepEqual(
+    attackReference.map(({ slot, x, y }) => [slot.id, x, y]),
+    lineupCoordinates.map(({ slot, x, y }) => [slot.id, x, y]),
+    `${formation.id} lineup and balanced attacking reference share coordinates`,
+  );
+}
+const attack433 = FORMATIONS.find((item) => item.id === '4-3-3-attack');
+const holding433 = FORMATIONS.find((item) => item.id === '4-3-3-holding');
+const flat433 = FORMATIONS.find((item) => item.id === '4-3-3');
+const attack433Coords = Object.fromEntries(getFormationSlotCoordinates(attack433).map(({ slot, y }) => [slot.id, y]));
+const holding433Coords = Object.fromEntries(getFormationSlotCoordinates(holding433).map(({ slot, y }) => [slot.id, y]));
+const flat433Coords = Object.fromEntries(getFormationSlotCoordinates(flat433).map(({ slot, y }) => [slot.id, y]));
+assert.ok(attack433Coords.cam < attack433Coords.lcm, '4-3-3 Attack places its CAM ahead of the central midfielders');
+assert.ok(holding433Coords.cdm > holding433Coords.lcm, '4-3-3 Holding places its pivot behind the central midfielders');
+assert.ok(flat433Coords.cm > attack433Coords.cam && flat433Coords.cm < holding433Coords.cdm,
+  '4-3-3 Flat uses a central midfield line between Attack and Holding');
+const wide4231 = getFormationSlotCoordinates(FORMATIONS.find((item) => item.id === '4-2-3-1'));
+const narrow4231 = getFormationSlotCoordinates(FORMATIONS.find((item) => item.id === '4-2-3-1-narrow'));
+const narrowMidfieldX = narrow4231.filter(({ slot }) => ['lcam', 'cam', 'rcam'].includes(slot.id)).map(({ x }) => x);
+const wideAttackX = wide4231.filter(({ slot }) => ['lw', 'cam', 'rw'].includes(slot.id)).map(({ x }) => x);
+assert.ok(
+  Math.max(...narrowMidfieldX) - Math.min(...narrowMidfieldX) <
+    Math.max(...wideAttackX) - Math.min(...wideAttackX),
+  '4-2-3-1 Narrow has a tighter attacking midfield line than the Wide variation',
+);
+for (const [previousId, nextId] of [
+  ['4-3-3', '4-3-3-attack'],
+  ['4-3-3-attack', '4-3-3-holding'],
+  ['4-4-2', '4-4-2-diamond'],
+  ['4-2-3-1', '4-2-3-1-narrow'],
+]) {
+  const previousFormation = FORMATIONS.find((item) => item.id === previousId);
+  const nextFormation = FORMATIONS.find((item) => item.id === nextId);
+  const assignments = Object.fromEntries(
+    previousFormation.rows.flatMap(({ slots }) => slots.map((slot) => [slot.id, `player-${slot.id}`])),
+  );
+  const remapped = remapFormationAssignments(previousFormation, nextFormation, assignments);
+  assert.equal(Object.keys(remapped).length, nextFormation.rows.flatMap(({ slots }) => slots).length,
+    `${previousId} to ${nextId} retains every assignment`);
+  assert.equal(new Set(Object.values(remapped)).size, Object.values(remapped).length,
+    `${previousId} to ${nextId} does not assign one player twice`);
 }
 const baseTactics = { highPressing: false, invertedFullbacks: false };
 const coordsBySlot = (diagram, slotId) => diagram.find((item) => item.slot.id === slotId);
