@@ -48,13 +48,13 @@ const ATTACK_PROGRESS: Record<PositionCode, number> = {
 };
 const MID_BLOCK_PROGRESS: Record<PositionCode, number> = {
   GK: 8, CB: 33, LB: 33, RB: 33, LWB: 33, RWB: 33,
-  CDM: 39, CM: 42, CAM: 48, LM: 44, RM: 44,
-  LW: 46, RW: 46, ST: 53, CF: 51,
+  CDM: 39, CM: 42, CAM: 46, LM: 44, RM: 44,
+  LW: 46, RW: 46, ST: 55, CF: 51,
 };
 const LOW_BLOCK_PROGRESS: Record<PositionCode, number> = {
   GK: 7, CB: 18, LB: 18, RB: 18, LWB: 18, RWB: 18,
   CDM: 25, CM: 27, CAM: 31, LM: 25, RM: 25,
-  LW: 27, RW: 27, ST: 38, CF: 35,
+  LW: 27, RW: 27, ST: 40, CF: 35,
 };
 const HIGH_PRESS_PROGRESS: Record<PositionCode, number> = {
   GK: 12, CB: 48, LB: 48, RB: 48, LWB: 51, RWB: 51,

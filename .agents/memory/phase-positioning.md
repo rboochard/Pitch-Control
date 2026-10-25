@@ -44,3 +44,9 @@ Keep tactical choices separated into attacking width (narrow/balanced/wide), tra
 **Why:** The user agreed that player-fit controls are confusing inside formation tactics because they affect lineup selection, not the team's on-field shape.
 
 **How to apply:** Auto-Fill foot preference may affect player-fit recommendations and automatic assignments, but must not alter pitch coordinates. Preserve legacy saved phase values by mapping wide to wide shape and counter to quick-counter transition.
+
+Attacking width should preserve a separate outside outlet: narrow attacks bring wide attackers inside while fullbacks or wing-backs remain available outside; wide attacks stretch the front line and let flank defenders support from behind. Quick counters move forward runners and nearby midfield support forward while retaining the pivot and back line as cover. High presses need connected front, midfield, and defensive lines.
+
+**Why:** The user asked to compare the physical diagrams with established coaching examples; those examples emphasize width, coordinated support, compact pressing lines, and defensive cover rather than isolated position shifts.
+
+**How to apply:** Check every formation variation for both its structural roles and visible spacing. Keep diagrams as coaching reference zones, not exact universal coordinates, and avoid putting adjacent roles so close that the displayed markers or labels overlap.

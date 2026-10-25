@@ -1073,7 +1073,7 @@ assert.ok(coordsBySlot(shape343Press, 'lw').longitudinal > coordsBySlot(shape343
   '3-4-3 wide forwards remain ahead of midfield to support a high press');
 const shape433AttackBlock = getPhasePositions(attack433, 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
-assert.equal(coordsBySlot(shape433AttackBlock, 'cam').longitudinal, 48,
+assert.equal(coordsBySlot(shape433AttackBlock, 'cam').longitudinal, 46,
   '4-3-3 Attack keeps its advanced midfielder between the midfield line and striker in a block');
 assert.equal(coordsBySlot(shape433AttackBlock, 'lw').longitudinal, coordsBySlot(shape433AttackBlock, 'lcm').longitudinal,
   '4-3-3 Attack wingers recover to the midfield line');
@@ -1086,14 +1086,14 @@ const shape4231NarrowBlock = getPhasePositions(FORMATIONS.find((item) => item.id
 assert.ok(coordsBySlot(shape4231NarrowBlock, 'lcam').lateral < coordsBySlot(shape4231NarrowBlock, 'ldm').lateral,
   '4-2-3-1 Narrow attacking midfielders fan out to help cover the flanks when defending');
 assert.ok(coordsBySlot(shape4231NarrowBlock, 'rcam').lateral > coordsBySlot(shape4231NarrowBlock, 'rdm').lateral);
-assert.equal(coordsBySlot(shape4231NarrowBlock, 'cam').longitudinal, 48,
+assert.equal(coordsBySlot(shape4231NarrowBlock, 'cam').longitudinal, 46,
   '4-2-3-1 Narrow retains its central attacking midfielder behind the striker');
 assert.match(guideBySlot(shape4231NarrowBlock, 'lcam'), /left midfield lane/,
   '4-2-3-1 Narrow wide attacking-midfield guide describes its defensive lane');
 const shape442 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-4-2'), 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
 assert.ok(coordsBySlot(shape442, 'lm').longitudinal > coordsBySlot(shape442, 'lb').longitudinal);
-assert.equal(coordsBySlot(shape442, 'lst').longitudinal, 53,
+assert.equal(coordsBySlot(shape442, 'lst').longitudinal, 55,
   '4-4-2 keeps two forward outlets while its four midfielders recover into a compact line');
 const shape532 = getPhasePositions(FORMATIONS.find((item) => item.id === '5-3-2'), 'defense',
   { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
@@ -1152,14 +1152,22 @@ const highPressShape = getPhasePositions(baseForTacticalComparison, 'defense',
   { attackShape: 'balanced', transition: 'hold-shape', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
 assert.equal(coordsBySlot(midBlockShape, 'lcb').longitudinal, 33,
   'mid-block center-backs sit outside the penalty area at the agreed reference height');
-assert.equal(coordsBySlot(midBlockShape, 'st').longitudinal, 53,
+assert.equal(coordsBySlot(midBlockShape, 'st').longitudinal, 55,
   'mid-block striker drops near halfway');
 assert.ok(coordsBySlot(midBlockShape, 'lw').lateral < 15,
   'mid-block 4-3-3 wingers tuck in to protect central lanes');
 assert.equal(coordsBySlot(lowBlockShape, 'lcb').longitudinal, 18,
   'low-block center-backs sit on the penalty-area edge reference');
-assert.equal(coordsBySlot(lowBlockShape, 'st').longitudinal, 38,
+assert.equal(coordsBySlot(lowBlockShape, 'st').longitudinal, 40,
   'low-block striker stays available as a central outlet');
+const midBlock4231 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1'), 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'mid-block' }, baseTactics, false);
+assert.ok(coordsBySlot(midBlock4231, 'st').longitudinal - coordsBySlot(midBlock4231, 'cam').longitudinal >= 8,
+  'mid-block 4-2-3-1 staggers the striker and attacking midfielder enough to read as separate lines');
+const lowBlockDiamond = getPhasePositions(FORMATIONS.find((item) => item.id === '4-4-2-diamond'), 'defense',
+  { attackShape: 'balanced', transition: 'hold-shape', defense: 'low-block' }, baseTactics, false);
+assert.ok(coordsBySlot(lowBlockDiamond, 'lst').longitudinal - coordsBySlot(lowBlockDiamond, 'cam').longitudinal >= 8,
+  'low-block diamond keeps the forwards visibly ahead of the attacking midfielder');
 assert.equal(coordsBySlot(highPressShape, 'lcb').longitudinal, 48,
   'high-press center-backs step near halfway');
 assert.equal(coordsBySlot(highPressShape, 'lcm').longitudinal, 64,

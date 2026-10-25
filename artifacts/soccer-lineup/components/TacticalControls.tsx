@@ -53,7 +53,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           select: () => setPhases({ ...phases, attackShape: style.id }, 'attack'),
         })) },
       { id: 'transition', title: 'Transition', summary: transitionLabel,
-        help: 'Choose whether the attacking guide keeps a balanced team shape after winning the ball or pushes forward for a quick counter.',
+        help: 'Choose whether the attacking guide keeps its shape or shows forward runners, advancing support, and defenders held back for a quick counter.',
         choices: TRANSITION_STYLES.map((style) => ({
           id: `tactic-transition-${style.id}`, label: style.label, selected: phases.transition === style.id,
           select: () => setPhases({ ...phases, transition: style.id }, 'attack'),
