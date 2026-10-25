@@ -7,6 +7,7 @@ import { useSquad } from '@/store/SquadContext';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from './KitColors';
 import { PitchMarkings, type PitchSize } from './PitchMarkings';
+import { getFormationSlotCoordinates } from '@/data/formationLayout';
 import type { FormationSlot, Player } from '@/data/squad';
 
 function accessiblePlayerName(player: Player) {
@@ -28,9 +29,8 @@ export function LineupPitch({
 }) {
   const colors = usePitchColors();
   const { formation, keeperAtTop, assignments, players, displayKit, lineupDisplay } = useSquad();
-  const fieldRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
-  const customSlots = formation.rows.flatMap((row) => row.slots);
-  const renderSlot = (slot: FormationSlot, positioned = false) => {
+  const formationPositions = getFormationSlotCoordinates(formation);
+  const renderSlot = (slot: FormationSlot, x: number, y: number) => {
     const player = players.find((candidate) => candidate.id === assignments[slot.id]);
     const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
     const role = slot.displayName || slot.code;
@@ -44,19 +44,20 @@ export function LineupPitch({
             : `Choose a player for ${role}`
         }
         onPress={() => onSelectSlot(slot)}
+        testID={`lineup-slot-${slot.id}`}
         style={({ pressed }) => [
           styles.fieldSlot,
-          positioned ? styles.customFieldSlot : null,
-          positioned ? {
-            left: `${slot.x ?? 50}%`,
-            top: `${keeperAtTop ? 100 - (slot.y ?? 50) : slot.y ?? 50}%`,
-          } : null,
           {
+            left: `${x}%`,
+            top: `${keeperAtTop ? 100 - y : y}%`,
             opacity: pressed ? 0.78 : 1,
-            transform: [{ scale: pressed ? 0.96 : 1 }],
+            transform: [
+              { translateX: -34 },
+              { translateY: -24 },
+              { scale: pressed ? 0.96 : 1 },
+            ],
           },
         ]}
-        testID={`lineup-slot-${slot.id}`}
       >
         {player ? (
           <PlayerMarker
@@ -94,19 +95,9 @@ export function LineupPitch({
       testID="lineup-pitch"
     >
       <PitchMarkings color={colors.pitchLine} testID="lineup-pitch-markings" />
-      {formation.custom ? (
-        <View pointerEvents="box-none" style={styles.customSlots}>
-          {customSlots.map((slot) => renderSlot(slot, true))}
-        </View>
-      ) : fieldRows.map((formationRow, rowIndex) => (
-        <View key={`${formation.id}-${formationRow.label}`} style={styles.fieldRow}>
-          <View style={styles.fieldSlots}>
-            {(keeperAtTop ? [...formationRow.slots].reverse() : formationRow.slots)
-              .map((slot) => renderSlot(slot))}
-          </View>
-          {rowIndex < fieldRows.length - 1 ? <View style={styles.rowSpace} /> : null}
-        </View>
-      ))}
+      <View pointerEvents="box-none" style={styles.customSlots}>
+        {formationPositions.map(({ slot, x, y }) => renderSlot(slot, x, y))}
+      </View>
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
   );
@@ -135,30 +126,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  fieldRow: { flex: 1, zIndex: 1 },
-  fieldSlots: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-  },
   customSlots: { ...StyleSheet.absoluteFill, zIndex: 1 },
-  rowSpace: { height: 1 },
   fieldSlot: {
-    flex: 1,
-    maxWidth: 68,
-    minWidth: 43,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  customFieldSlot: {
     position: 'absolute',
     width: 68,
     maxWidth: 68,
     minWidth: 43,
-    marginLeft: -34,
-    marginTop: -24,
-    flex: undefined,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptySlotMarker: {
     width: 31,

@@ -1,6 +1,7 @@
 import type { Formation, FormationSlot, PositionCode } from './squad';
 import type { TacticalSettings } from './tactics';
 import type { TacticalAgeGroup } from './weightProfiles';
+import { getFormationSlotCoordinates } from './formationLayout';
 export type PlayPhase = 'attack' | 'defense';
 export interface PhaseSettings { attack: 'balanced' | 'wide' | 'counter'; defense: 'mid-block' | 'low-block' | 'high-press' }
 export const DEFAULT_PHASES: PhaseSettings = { attack: 'balanced', defense: 'mid-block' };
@@ -27,48 +28,57 @@ export function getPhasePositions(
   const lowY: Record<PositionCode, number> = { GK: 92, CB: 77, LB: 77, RB: 77, LWB: 77, RWB: 77, CDM: 65, CM: 54, CAM: 42, LM: 54, RM: 54, LW: 41, RW: 41, ST: 27, CF: 38 };
   const pressY: Record<PositionCode, number> = { GK: 88, CB: 68, LB: 57, RB: 57, LWB: 49, RWB: 49, CDM: 52, CM: 40, CAM: 27, LM: 40, RM: 40, LW: 17, RW: 17, ST: 12, CF: 24 };
   const yValues = phase === 'attack' ? attackY : settings.defense === 'low-block' ? lowY : settings.defense === 'high-press' ? pressY : midY;
+  const basePositions = getFormationSlotCoordinates(formation);
+  const coordinatesBySlot = new Map(basePositions.map(({ slot, x, y }) => [slot.id, { x, y }]));
   return formation.rows.flatMap((row) => row.slots.map((slot, index) => {
     const code = slot.code;
-    let x = formation.custom && typeof slot.x === 'number'
-      ? slot.x
-      : (index + 1) * 100 / (row.slots.length + 1);
-    let y = formation.custom && typeof slot.y === 'number'
-      ? slot.y
-      : yValues[code];
+    const base = coordinatesBySlot.get(slot.id) ?? { x: (index + 1) * 100 / (row.slots.length + 1), y: attackY[code] };
+    let x = base.x;
+    let y = base.y;
     if (formation.custom && phase === 'defense') {
       y += yValues[code] - attackY[code];
+    } else if (phase === 'defense') {
+      y = yValues[code];
     }
     const left = ['LB', 'LWB', 'LM', 'LW'].includes(code);
     const right = ['RB', 'RWB', 'RM', 'RW'].includes(code);
     const inverted = phase === 'attack' && tactics.invertedFullbacks && ['LB', 'RB', 'LWB', 'RWB'].includes(code);
-    if (!formation.custom && (left || right)) x = left ? 13 : 87;
     const block = phase === 'defense' && settings.defense !== 'high-press';
     if (!formation.custom && block && formation.id.startsWith('4-3-3')) {
       if (['LW', 'RW'].includes(code)) y = yValues.CM;
       if (code === 'CM') {
         const cms = row.slots.filter((item) => item.code === 'CM');
-        x = cms.length === 3 ? [31, 50, 69][cms.indexOf(slot)] : cms.indexOf(slot) === 0 ? 37 : 63;
+        x = cms.length === 3 ? [31, 50, 69][cms.indexOf(slot)] : cms.indexOf(slot) === 0 ? 40 : 60;
       }
     }
-    if (!formation.custom && block && formation.id === '4-2-3-1') {
-      if (['LW', 'RW'].includes(code)) y = yValues.CDM;
-      if (code === 'CDM') x = index === 0 ? 37 : 63;
+    if (!formation.custom && block && formation.id.startsWith('4-2-3-1')) {
+      if (['LW', 'RW'].includes(code) ||
+        (formation.id === '4-2-3-1-narrow' && ['lcam', 'rcam'].includes(slot.id))) {
+        y = yValues.CDM;
+      }
+      if (code === 'CDM') x = slot.id === 'ldm' ? 40 : 60;
     }
     if (!formation.custom && phase === 'defense' && (formation.id === '3-5-2' || (formation.id === '3-4-3' && block))) {
       if (code === 'CB') x = [30, 50, 70][index];
       if (formation.id === '3-4-3' && ['LM', 'RM'].includes(code)) y = yValues.CB;
     }
-    if (!formation.custom && phase === 'attack' && formation.id === '5-4-1' && ['LM', 'RM'].includes(code)) { x = code === 'LM' ? 26 : 74; y = 35; }
-    if (!formation.custom && phase === 'attack' && formation.id === '5-3-2' && ['LWB', 'RWB'].includes(code)) y = 36;
+    if (!formation.custom && phase === 'defense' && formation.id === '3-4-3' && settings.defense === 'low-block' &&
+      ['LW', 'RW'].includes(code)) {
+      y = yValues.LM;
+    }
     if (inverted) { x = left ? 32 : 68; y = formation.custom ? Math.max(10, Math.min(90, y + 10)) : 56; }
     if (phase === 'defense') {
       x = 50 + (x - 50) * (settings.defense === 'low-block' ? 0.82 : 0.94);
     } else if (settings.attack === 'wide' && (left || right) && !inverted) {
-      x = left ? 10 : 90;
+      x = left ? 8 : 92;
+      if (['LB', 'RB', 'LWB', 'RWB'].includes(code)) y = Math.max(12, y - 5);
+    } else if (phase === 'attack' && settings.attack === 'wide' && formation.id === '4-2-3-1-narrow' &&
+      ['lcam', 'rcam'].includes(slot.id)) {
+      x = slot.id === 'lcam' ? 24 : 76;
     } else if (settings.attack === 'counter') {
-      if (['LW', 'RW', 'ST', 'CF'].includes(code)) y = Math.max(10, y - 4);
-      if (['CM', 'CAM'].includes(code)) y += 4;
-      if (['LB', 'RB', 'LWB', 'RWB'].includes(code) && !inverted) y += 6;
+      if (['LW', 'RW', 'ST', 'CF'].includes(code)) y = Math.max(10, y - 6);
+      if (['CM', 'CAM'].includes(code)) y += 5;
+      if (['LB', 'RB', 'LWB', 'RWB'].includes(code) && !inverted) y += 8;
     }
     // An inverted fullback shares the pivot line; spread a double pivot around them.
     if (!formation.custom && phase === 'attack' && tactics.invertedFullbacks && code === 'CDM' && row.slots.filter((item) => item.code === 'CDM').length === 2) {
@@ -83,7 +93,7 @@ export function getPhasePositions(
       formation.id,
       ageGroup,
     );
-    return { slot, x: keeperAtTop ? 100 - x : x, y: keeperAtTop ? 100 - y : y, instruction };
+    return { slot, x, y: keeperAtTop ? 100 - y : y, instruction };
   }));
 }
 
