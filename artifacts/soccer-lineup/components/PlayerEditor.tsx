@@ -915,11 +915,11 @@ function PositionMatrix({
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
       <View style={styles.positionGrid}>
-        {POSITION_GROUPS.map((group) => <View key={group.id} style={{ gap: 6 }}>
+        {POSITION_GROUPS.map((group) => <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border }]}>
           <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
             onPress={() => setGroups((previous) => ({ ...previous, [group.id]: !previous[group.id] }))}
             style={styles.positionGroupHeader}>
-            <Text style={styles.positionGroupName}>{group.label}</Text>
+            <Text style={[styles.positionGroupName, { color: colors.foreground }]}>{group.label}</Text>
             <Text numberOfLines={1} style={[styles.positionGroupSelection, { color: colors.mutedForeground }]}>
               {group.codes.filter((code) => playerSelected.includes(code) || coachSelected.includes(code)).join(', ') || '—'}
             </Text>
@@ -1166,6 +1166,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   positionGrid: { gap: 5 },
+  positionGroup: { gap: 6, borderTopWidth: 1, marginTop: 16, paddingTop: 14 },
   positionGroupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
