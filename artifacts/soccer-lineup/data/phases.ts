@@ -67,6 +67,7 @@ export function getPhasePositions(
   ]));
   return formation.rows.flatMap((row) => row.slots.map((slot, index) => {
     const code = slot.code;
+    const slotId = slot.id;
     const base: Pick<FormationCoordinate, 'longitudinal' | 'lateral'> = coordinatesBySlot.get(slot.id) ?? {
       longitudinal: ATTACK_PROGRESS[code],
       lateral: ((index + 1) / (row.slots.length + 1)) * 60,
@@ -88,7 +89,7 @@ export function getPhasePositions(
       if (code === 'CM') {
         const cms = row.slots.filter((item) => item.code === 'CM');
         lateral = cms.length === 3
-          ? [19, 30, 41][cms.indexOf(slot)]
+          ? [20, 30, 40][cms.indexOf(slot)]
           : cms.indexOf(slot) === 0 ? 24 : 36;
       }
     }
@@ -100,14 +101,30 @@ export function getPhasePositions(
       if (code === 'LW') lateral = 12;
       if (code === 'RW') lateral = 48;
       if (code === 'CDM') lateral = slot.id === 'ldm' ? 24 : 36;
+      // The narrow attacking midfielders must fan out to protect the flanks
+      // once the team is defending; their attacking starting positions stay narrow.
+      if (formation.id === '4-2-3-1-narrow' && slotId === 'lcam') lateral = 8;
+      if (formation.id === '4-2-3-1-narrow' && slotId === 'rcam') lateral = 52;
     }
     if (!formation.custom && phase === 'defense' && (formation.id === '3-5-2' || (formation.id === '3-4-3' && block))) {
       if (code === 'CB') lateral = [18, 30, 42][index];
-      if (formation.id === '3-4-3' && ['LM', 'RM'].includes(code)) longitudinal = progressByCode.CB;
+      if (formation.id === '3-4-3' && ['LM', 'RM'].includes(code)) {
+        longitudinal = progressByCode.CB;
+      }
+      if (formation.id === '3-5-2' && code === 'LWB') lateral = 4;
+      if (formation.id === '3-5-2' && code === 'RWB') lateral = 56;
     }
-    if (!formation.custom && phase === 'defense' && formation.id === '3-4-3' && settings.defense === 'low-block' &&
-      ['LW', 'RW'].includes(code)) {
-      longitudinal = progressByCode.LM;
+    if (!formation.custom && phase === 'defense' && formation.id === '3-4-3' && block) {
+      // Shape settles into a 5-4-1: wide midfielders form the back five while
+      // the front wingers recover to the midfield four in both compact blocks.
+      if (code === 'LW') {
+        longitudinal = progressByCode.CM;
+        lateral = 8;
+      }
+      if (code === 'RW') {
+        longitudinal = progressByCode.CM;
+        lateral = 52;
+      }
     }
     if (phase === 'defense') {
       lateral = 30 + (lateral - 30) * (settings.defense === 'low-block' ? 0.82 : 0.94);
@@ -125,13 +142,14 @@ export function getPhasePositions(
     longitudinal = clampLongitudinal(longitudinal);
     lateral = clampLateral(lateral);
     const instruction = ageAwareInstruction(
-      positionInstruction(code, phase, settings, false, formation.id),
+      positionInstruction(code, phase, settings, false, formation.id, slotId),
       code,
       phase,
       settings,
       false,
       formation.id,
       ageGroup,
+      slotId,
     );
     return { slot, longitudinal, lateral, instruction };
   }));
@@ -143,8 +161,14 @@ function positionInstruction(
   settings: PhaseSettings,
   inverted: boolean,
   formationId: string,
+  slotId: string,
 ): string {
+  const narrowWideAttacker = formationId === '4-2-3-1-narrow' && ['lcam', 'rcam'].includes(slotId);
   if (phase === 'attack') {
+    if (narrowWideAttacker) {
+      return `Start in the ${slotId === 'lcam' ? 'left' : 'right'} inside channel, combine with the central attacking midfielder, and make a forward run when the striker creates space.` +
+        (settings.attack === 'wide' ? ' Team focus: stretch the pitch and keep clear passing lanes.' : settings.attack === 'counter' ? ' Team focus: look forward quickly after winning the ball, without sending everyone ahead of it.' : ' Team focus: maintain a balanced shape with cover behind the attack.');
+    }
     const instructions: Record<PositionCode, string> = {
       GK: 'Offer a safe passing option behind the center backs. Scan before distributing and stay ready to cover a turnover.',
       CB: 'Spread to support the build-up. Keep cover behind the midfield and move the ball forward when a passing lane opens.',
@@ -168,6 +192,11 @@ function positionInstruction(
     }
     return (inverted ? 'Move inside alongside midfield. Offer short passing angles and protect the central channel when possession is lost.' : instructions[code]) +
       (settings.attack === 'wide' ? ' Team focus: stretch the pitch and keep clear passing lanes.' : settings.attack === 'counter' ? ' Team focus: look forward quickly after winning the ball, without sending everyone ahead of it.' : ' Team focus: maintain a balanced shape with cover behind the attack.');
+  }
+  if (narrowWideAttacker) {
+    return settings.defense === 'high-press'
+      ? `Press the nearest wide defender from the ${slotId === 'lcam' ? 'left' : 'right'} side and recover toward midfield if the press is beaten.`
+      : `Recover into the ${slotId === 'lcam' ? 'left' : 'right'} midfield lane to help protect the flank and stay connected to the double pivot.`;
   }
   if (formationId === '3-4-3' && ['LM', 'RM'].includes(code)) {
     return settings.defense === 'high-press'
@@ -207,8 +236,12 @@ const AGE_FOCUS: Record<TacticalAgeGroup, string> = {
   '20U': '20U focus: adapt timing to the match while keeping the team shape connected.',
 };
 
-function simpleRoleCue(code: PositionCode, phase: PlayPhase, inverted: boolean, formationId: string, settings: PhaseSettings): string {
+function simpleRoleCue(code: PositionCode, phase: PlayPhase, inverted: boolean, formationId: string, settings: PhaseSettings, slotId: string): string {
+  const narrowWideAttacker = formationId === '4-2-3-1-narrow' && ['lcam', 'rcam'].includes(slotId);
   if (phase === 'attack') {
+    if (narrowWideAttacker) {
+      return `Start in the ${slotId === 'lcam' ? 'left' : 'right'} inside channel, connect with the middle attacker, and run forward when space opens.`;
+    }
     if (inverted && ['LB', 'RB', 'LWB', 'RWB'].includes(code)) {
       return 'Move inside to offer a short pass, while a teammate covers the space behind you.';
     }
@@ -233,6 +266,11 @@ function simpleRoleCue(code: PositionCode, phase: PlayPhase, inverted: boolean, 
       CF: 'Come toward the ball to help connect a pass, then move forward again.',
     };
     return cues[code];
+  }
+  if (narrowWideAttacker) {
+    return settings.defense === 'high-press'
+      ? `Press the wide defender on your ${slotId === 'lcam' ? 'left' : 'right'}; recover to midfield if they get past you.`
+      : `Recover to the ${slotId === 'lcam' ? 'left' : 'right'} midfield lane and help protect the flank.`;
   }
   if (formationId === '3-4-3' && ['LM', 'RM'].includes(code)) {
     return settings.defense === 'high-press'
@@ -287,16 +325,17 @@ function ageAwareInstruction(
   inverted: boolean,
   formationId: string,
   ageGroup: TacticalAgeGroup | null,
+  slotId: string,
 ): string {
   if (!ageGroup) return instruction;
   if (ageGroup === '8U') {
-    return `${simpleRoleCue(code, phase, inverted, formationId, settings)} ${simpleTeamFocus(phase, settings)} ${AGE_FOCUS[ageGroup]}`;
+    return `${simpleRoleCue(code, phase, inverted, formationId, settings, slotId)} ${simpleTeamFocus(phase, settings)} ${AGE_FOCUS[ageGroup]}`;
   }
   if (ageGroup === '10U') {
     const nextAction = phase === 'attack'
       ? 'Before the ball arrives, look for a teammate or open space.'
       : 'Stay close enough to help the teammate nearest you.';
-    return `${simpleRoleCue(code, phase, inverted, formationId, settings)} ${nextAction} ${simpleTeamFocus(phase, settings)} ${AGE_FOCUS[ageGroup]}`;
+    return `${simpleRoleCue(code, phase, inverted, formationId, settings, slotId)} ${nextAction} ${simpleTeamFocus(phase, settings)} ${AGE_FOCUS[ageGroup]}`;
   }
   return `${instruction} ${AGE_FOCUS[ageGroup]}`;
 }

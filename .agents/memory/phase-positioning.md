@@ -32,3 +32,9 @@ Store formation positions on one canonical grid: longitudinal X runs from our go
 **Why:** The user wants formation coordinates to scale with the field object and remain understandable across pitch sizes and orientations, with phase positions tied to the tactical guide they supplied.
 
 **How to apply:** Keep built-in and custom coordinates field-relative. Preserve existing custom formation exports by translating their legacy screen percentages at the boundary, and apply the same screen transform to players and pitch markings.
+
+Compact defensive diagrams must respect the structural differences between formation variations: a 3-4-3 drops its wide midfielders into a back five and its front wide players into midfield in mid/low blocks; a narrow 4-2-3-1 fans its attacking midfielders outward without changing their narrow attacking starts.
+
+**Why:** Shape changes should represent the selected formation and phase, not apply one generic position-code adjustment that creates crowding or leaves defensive flanks uncovered.
+
+**How to apply:** Keep base attacking positions as the formation's named structure, then make defensive phase transformations variation-aware and test each role's coordinate and instruction together.

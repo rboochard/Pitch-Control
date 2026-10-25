@@ -1049,6 +1049,14 @@ assert.equal(coordsBySlot(shape343Block, 'lm').longitudinal, coordsBySlot(shape3
   '3-4-3 wide midfielders drop to create a five-player back line in a block');
 assert.equal(coordsBySlot(shape343Block, 'rm').longitudinal, coordsBySlot(shape343Block, 'rcb').longitudinal);
 assert.match(guideBySlot(shape343Block, 'lm'), /five-player back line/);
+assert.equal(coordsBySlot(shape343Block, 'lw').longitudinal, coordsBySlot(shape343Block, 'lcm').longitudinal,
+  '3-4-3 wide forwards recover to the midfield line in a mid block');
+assert.equal(coordsBySlot(shape343Block, 'rw').longitudinal, coordsBySlot(shape343Block, 'rcm').longitudinal);
+const shape343LowBlock = getPhasePositions(FORMATIONS.find((item) => item.id === '3-4-3'), 'defense',
+  { attack: 'balanced', defense: 'low-block' }, baseTactics, false);
+assert.equal(coordsBySlot(shape343LowBlock, 'lw').longitudinal, coordsBySlot(shape343LowBlock, 'lcm').longitudinal,
+  '3-4-3 wide forwards recover onto the central midfield line in a low block');
+assert.equal(coordsBySlot(shape343LowBlock, 'rw').longitudinal, coordsBySlot(shape343LowBlock, 'rcm').longitudinal);
 const shape343Press = getPhasePositions(FORMATIONS.find((item) => item.id === '3-4-3'), 'defense',
   { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false);
 assert.ok(coordsBySlot(shape343Press, 'lm').longitudinal > coordsBySlot(shape343Press, 'lcb').longitudinal,
@@ -1056,6 +1064,37 @@ assert.ok(coordsBySlot(shape343Press, 'lm').longitudinal > coordsBySlot(shape343
 assert.match(guideBySlot(shape343Press, 'lm'), /opposing wide defender/);
 assert.doesNotMatch(guideBySlot(shape343Press, 'lm'), /fullback|five-player back line/,
   '3-4-3 wide midfielders are not incorrectly told to protect a fullback or drop in a high press');
+assert.ok(coordsBySlot(shape343Press, 'lw').longitudinal > coordsBySlot(shape343Press, 'lcm').longitudinal,
+  '3-4-3 wide forwards remain ahead of midfield to support a high press');
+const shape433AttackBlock = getPhasePositions(attack433, 'defense',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+assert.equal(coordsBySlot(shape433AttackBlock, 'cam').longitudinal, 48,
+  '4-3-3 Attack keeps its advanced midfielder between the midfield line and striker in a block');
+assert.equal(coordsBySlot(shape433AttackBlock, 'lw').longitudinal, coordsBySlot(shape433AttackBlock, 'lcm').longitudinal,
+  '4-3-3 Attack wingers recover to the midfield line');
+const shape433HoldingBlock = getPhasePositions(holding433, 'defense',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+assert.ok(coordsBySlot(shape433HoldingBlock, 'cdm').longitudinal < coordsBySlot(shape433HoldingBlock, 'lcm').longitudinal,
+  '4-3-3 Holding keeps its pivot behind the two central midfielders in a block');
+const shape4231NarrowBlock = getPhasePositions(FORMATIONS.find((item) => item.id === '4-2-3-1-narrow'), 'defense',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+assert.ok(coordsBySlot(shape4231NarrowBlock, 'lcam').lateral < coordsBySlot(shape4231NarrowBlock, 'ldm').lateral,
+  '4-2-3-1 Narrow attacking midfielders fan out to help cover the flanks when defending');
+assert.ok(coordsBySlot(shape4231NarrowBlock, 'rcam').lateral > coordsBySlot(shape4231NarrowBlock, 'rdm').lateral);
+assert.equal(coordsBySlot(shape4231NarrowBlock, 'cam').longitudinal, 48,
+  '4-2-3-1 Narrow retains its central attacking midfielder behind the striker');
+assert.match(guideBySlot(shape4231NarrowBlock, 'lcam'), /left midfield lane/,
+  '4-2-3-1 Narrow wide attacking-midfield guide describes its defensive lane');
+const shape442 = getPhasePositions(FORMATIONS.find((item) => item.id === '4-4-2'), 'defense',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+assert.ok(coordsBySlot(shape442, 'lm').longitudinal > coordsBySlot(shape442, 'lb').longitudinal);
+assert.equal(coordsBySlot(shape442, 'lst').longitudinal, 53,
+  '4-4-2 keeps two forward outlets while its four midfielders recover into a compact line');
+const shape532 = getPhasePositions(FORMATIONS.find((item) => item.id === '5-3-2'), 'defense',
+  { attack: 'balanced', defense: 'mid-block' }, baseTactics, false);
+for (const slot of ['lwb', 'lcb', 'cb', 'rcb', 'rwb']) {
+  assert.equal(coordsBySlot(shape532, slot).longitudinal, 33, `5-3-2 ${slot} belongs to its defensive five`);
+}
 for (const ageGroup of ['8U', '10U']) {
   const age343Press = getPhasePositions(FORMATIONS.find((item) => item.id === '3-4-3'), 'defense',
     { attack: 'balanced', defense: 'high-press' }, { ...baseTactics, highPressing: true }, false, ageGroup);
