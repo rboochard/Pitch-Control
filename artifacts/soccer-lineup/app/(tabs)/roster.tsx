@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { PlayerBadges } from '@/components/PlayerBadges';
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
@@ -622,9 +621,36 @@ function PlayerCard({
   const ratingBadgesStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.ratingBadges) ?? {}, interfaceScale);
   const compactRatingStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.compactRating) ?? {}, interfaceScale);
   const compactRatingValueBoxStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.compactRatingValueBox) ?? {}, interfaceScale);
-  const detailBadgeStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.detailBadge) ?? {}, interfaceScale);
-  const detailBadgesStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.detailBadges) ?? {}, interfaceScale);
-  const positionDetailsStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.positionDetails) ?? {}, interfaceScale);
+  const playerDetailsStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetails) ?? {}, interfaceScale);
+  const playerDetailGroupStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetailGroup) ?? {}, interfaceScale);
+  const playerDetailRowStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetailRow) ?? {}, interfaceScale);
+  const playerActionStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerAction) ?? {}, interfaceScale);
+  const detailGroups = [
+    {
+      title: 'Player',
+      rows: [
+        { label: 'First name', value: player.firstName || 'Not set' },
+        { label: 'Nickname', value: player.nickname || 'Not set' },
+        { label: 'Last name', value: player.lastName || 'Not set' },
+        { label: 'Experience', value: player.yearsExperience === null ? 'Not set' : `${player.yearsExperience} yrs` },
+        { label: 'Preferred foot', value: preferredFoot },
+        { label: 'Goalkeeper', value: player.goalkeeper ? 'Yes' : 'No' },
+      ],
+    },
+    {
+      title: 'Positions',
+      rows: [
+        {
+          label: 'Primary',
+          value: player.primaryPosition
+            ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}`
+            : 'Not set',
+        },
+        { label: 'Player positions', value: player.preferredPositions.join(', ') || 'Not set' },
+        { label: 'Coach positions', value: player.coachPositions.join(', ') || 'Not set' },
+      ],
+    },
+  ];
 
   return (
     <View
@@ -749,75 +775,50 @@ function PlayerCard({
       {expanded ? (
         <>
           <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
-          <View style={styles.playerDetails}>
-            <View style={detailBadgesStyle}>
-              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
-                <Text style={[styles.detailText, { color: colors.foreground }]}>
-                  First name · {player.firstName || 'Not set'}
-                </Text>
-              </View>
-              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
-                <Text style={[styles.detailText, { color: colors.foreground }]}>
-                  Nickname · {player.nickname || 'Not set'}
-                </Text>
-              </View>
-              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
-                <Text style={[styles.detailText, { color: colors.foreground }]}>
-                  Last name · {player.lastName || 'Not set'}
-                </Text>
-              </View>
-              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
-                <Text style={[styles.detailText, { color: colors.foreground }]}>
-                  Experience · {player.yearsExperience === null ? 'Not set' : `${player.yearsExperience} yrs`}
-                </Text>
-              </View>
-              <View style={[detailBadgeStyle, { backgroundColor: colors.background }]}>
-                <Text style={[styles.detailText, { color: colors.foreground }]}>Foot</Text>
-                <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
-                {!player.leftFoot && !player.rightFoot ? (
-                  <Text style={[styles.detailText, { color: colors.foreground }]}>{preferredFoot}</Text>
-                ) : null}
-              </View>
-              {player.goalkeeper ? (
-                <View style={[detailBadgeStyle, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.detailText, { color: colors.primaryForeground }]}>Goalkeeper</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={positionDetailsStyle}>
-              {player.primaryPosition ? (
-                <Text style={[styles.detailText, { color: colors.foreground }]}>
-                  Primary position · {player.primaryPosition} — {POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}
-                </Text>
-              ) : null}
-              <Text style={[styles.detailText, { color: colors.mutedForeground }]}>
-                Player positions · {player.preferredPositions.join(', ') || 'Not set'}
-              </Text>
-              <Text style={[styles.detailText, { color: colors.mutedForeground }]}>
-                Coach positions · {player.coachPositions.join(', ') || 'Not set'}
-              </Text>
-            </View>
-            <View style={styles.playerActions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onPress}
-                style={[styles.playerAction, { backgroundColor: colors.primary }]}
-                testID={`edit-player-${player.id}`}
+          <View style={[playerDetailsStyle, { backgroundColor: colors.secondary }]}>
+            {detailGroups.map((group, groupIndex) => (
+              <View
+                key={group.title}
+                style={[
+                  playerDetailGroupStyle,
+                  groupIndex > 0 && {
+                    borderTopColor: colors.border,
+                    borderTopWidth: 1,
+                    marginTop: 5,
+                    paddingTop: 8,
+                  },
+                ]}
               >
-                <Feather name="edit-2" size={13} color={colors.primaryForeground} />
-                <Text style={[styles.playerActionText, { color: colors.primaryForeground }]}>Edit player</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Copy or move ${getDisplayName(player)} to another team`}
-                onPress={onTransfer}
-                style={[styles.playerAction, { backgroundColor: colors.secondary }]}
-                testID={`transfer-player-${player.id}`}
-              >
-                <Feather name="repeat" size={14} color={colors.foreground} />
-                <Text style={[styles.playerActionText, { color: colors.foreground }]}>Copy or move</Text>
-              </Pressable>
-            </View>
+                <Text style={[styles.detailGroupTitle, { color: colors.foreground }]}>{group.title}</Text>
+                {group.rows.map(({ label, value }) => (
+                  <View key={label} style={playerDetailRowStyle}>
+                    <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>{label}</Text>
+                    <Text style={[styles.detailValue, { color: colors.foreground }]}>{value}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+          <View style={styles.playerActions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onPress}
+              style={[playerActionStyle, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              testID={`edit-player-${player.id}`}
+            >
+              <Feather name="edit-2" size={13} color={colors.primaryForeground} />
+              <Text style={[styles.playerActionText, { color: colors.primaryForeground }]}>Edit player</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Copy or move ${getDisplayName(player)} to another team`}
+              onPress={onTransfer}
+              style={[playerActionStyle, { backgroundColor: colors.background, borderColor: colors.primarySoft }]}
+              testID={`transfer-player-${player.id}`}
+            >
+              <Feather name="repeat" size={14} color={colors.foreground} />
+              <Text style={[styles.playerActionText, { color: colors.foreground }]}>Copy or move</Text>
+            </Pressable>
           </View>
         </>
       ) : null}
@@ -944,15 +945,17 @@ const styles = StyleSheet.create({
   expandButton: { width: 28, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   positionSummary: { fontSize: 10, lineHeight: 13 },
   playerDivider: { borderTopWidth: 1, marginVertical: 2 },
-  playerDetails: { gap: 8 },
-  detailBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  detailBadge: { paddingHorizontal: 7, paddingVertical: 5, borderRadius: 7 },
-  detailText: { fontSize: 9, lineHeight: 13 },
-  positionDetails: { gap: 3 },
+  playerDetails: { gap: 0, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
+  playerDetailGroup: { gap: 0, paddingVertical: 4 },
+  detailGroupTitle: { fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 2 },
+  playerDetailRow: { minHeight: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  detailLabel: { flexShrink: 0, fontSize: 11, lineHeight: 15 },
+  detailValue: { flex: 1, fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
   playerActions: { flexDirection: 'row', gap: 7 },
   playerAction: {
     flex: 1,
     minHeight: 36,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
