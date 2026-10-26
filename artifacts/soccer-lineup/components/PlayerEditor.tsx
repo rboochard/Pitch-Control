@@ -856,19 +856,23 @@ function PositionMatrix({
           <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
             onPress={() => setGroups((previous) => ({ ...previous, [group.id]: !previous[group.id] }))}
             style={styles.positionGroupHeader}>
-            <Text style={[styles.positionGroupName, { color: colors.foreground }]}>{group.label}</Text>
+            <View style={styles.positionGroupHeading}>
+              <Text style={[styles.positionGroupName, { color: colors.foreground }]}>{group.label}</Text>
+              {includeRatings ? (
+                <Text style={[styles.positionGroupCount, { color: colors.mutedForeground }]}>
+                  {groupFits[group.id]?.ratedPositions ?? 0}/{group.codes.length}
+                </Text>
+              ) : null}
+            </View>
             <Text numberOfLines={1} style={[styles.positionGroupSelection, { color: colors.mutedForeground }]}>
               {group.codes.filter((code) => playerSelected.includes(code) || coachSelected.includes(code)).join(', ') || '—'}
             </Text>
-            {includeRatings ? <View style={styles.positionGroupScore}>
+            {includeRatings ? (
               <RatingBadge
                 value={groupFits[group.id]?.score ?? null}
                 approximate={groupFits[group.id]?.limited ?? false}
               />
-              <Text style={[styles.positionGroupCount, { color: colors.mutedForeground }]}>
-                {groupFits[group.id]?.ratedPositions ?? 0}/{group.codes.length}
-              </Text>
-            </View> : null}
+            ) : null}
             <Feather name={groups[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
           </Pressable>
         {groups[group.id] && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
@@ -1089,10 +1093,10 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingVertical: 3,
   },
-  positionGroupName: { flex: 1, minWidth: 62, fontSize: 16, fontWeight: '800' },
+  positionGroupHeading: { flex: 1, minWidth: 62, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  positionGroupName: { flexShrink: 1, fontSize: 16, fontWeight: '800' },
   positionGroupSelection: { flex: 1, minWidth: 22, fontSize: 10, textAlign: 'right' },
-  positionGroupScore: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  positionGroupCount: { fontSize: 8, lineHeight: 11, minWidth: 18 },
+  positionGroupCount: { fontSize: 8, lineHeight: 11, flexShrink: 0 },
   positionChip: {
     width: '100%',
     borderWidth: 1,

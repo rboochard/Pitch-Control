@@ -19,6 +19,12 @@ Position choices should have collapsible Goalkeeper, Defense, Midfield, and Atta
 
 **How to apply:** Preserve legacy keepers by representing their old designation in the position controls. Deselecting GK must not discard their existing goalkeeper ratings.
 
+Rated-position coverage counts should sit beside the position-group name, not beside the right-aligned fit score.
+
+**Why:** The user found a right-side `0/1` count visually conflicts with the position-fit scores below.
+
+**How to apply:** Keep coverage visible inline with the group label so the fit badge remains visually separate from the detailed rating column.
+
 Category scores should appear as numbers in color-coded boxes, without the word “average” beside them.
 
 **Why:** The user explicitly requested that presentation.
