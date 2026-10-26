@@ -25,11 +25,11 @@ Use the active theme’s colors for GK and Auto-fill indicators; do not force fi
 
 **How to apply:** Use theme palette colors for GK and Auto-fill indicators. Keep the roster’s score gradient available and make the theme-color option follow the active palette.
 
-Use Add lineup in the upper-right header beside Settings, like Add team, Add player, and Add match. Treat the roster count as secondary information rather than a prominent In Squad badge.
+Use Add lineup in the upper-right header beside Settings, like Add team, Add player, and Add match. Keep player counts off the Roster and Lineup headers so their structure matches the other main screens.
 
-**Why:** The user found the squad badge inconsistent with the other screens’ creation actions and accepted adding lineup planning alongside this change.
+**Why:** The user said the player-count lines make Roster and Lineup structurally different from the other screens.
 
-**How to apply:** Add lineup creates a named copy of the current pitch; keep switching and updating existing named lineups available without replacing them unintentionally.
+**How to apply:** Keep player fit available through the Suggestions tab rather than adding a count or extra shortcut row above the Roster list. Add lineup creates a named copy of the current pitch; keep switching and updating existing named lineups available without replacing them unintentionally.
 
 Offer field appearance inside Lineup Display, including a translucent theme tint and a way back to grass colors. Treat it as a device-wide viewing preference, not a saved tactical or team property.
 

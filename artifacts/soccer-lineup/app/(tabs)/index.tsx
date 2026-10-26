@@ -193,7 +193,7 @@ export default function LineupScreen() {
       >
         <ScreenHeader
           title="Lineup"
-          subtitle={<View><TeamContextSwitcher /><Text style={{ color: colors.mutedForeground, fontSize: TEXT_SIZE.small, marginTop: 4 }}>{players.length} players</Text></View>}
+          subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
             <Pressable

@@ -229,22 +229,6 @@ export default function RosterScreen() {
           }
         />
 
-        <View style={styles.rosterSummaryRow}>
-          <Text style={[styles.rosterCount, { color: colors.mutedForeground }]}>
-            {players.length === 1 ? '1 player' : `${players.length} players`} · stored on this device
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Player position suggestions"
-            onPress={() => router.push({ pathname: '/suggestions', params: { view: 'players', from: 'roster' } })}
-            style={styles.playerFitLink}
-            testID="roster-player-suggestions"
-          >
-            <Feather name="compass" size={15} color={colors.primary} />
-            <Text style={[styles.playerFitText, { color: colors.primary }]}>Player fit</Text>
-          </Pressable>
-        </View>
-
         <View style={styles.rosterToolbar}>
           {([
             { id: 'search', label: 'Search', icon: 'search' },
@@ -844,10 +828,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 15 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  rosterCount: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  rosterSummaryRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  playerFitLink: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 4 },
-  playerFitText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
