@@ -5,7 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
-export function HelpQuestionMark({ size = 23 }: { size?: number }) {
+export function HelpQuestionMark({ size = 17 }: { size?: number }) {
   const colors = useColors();
   return (
     <View
@@ -53,7 +53,10 @@ export function HelpTooltip({
           event.stopPropagation?.();
           setOpen((current) => !current);
         }}
-        style={[styles.trigger, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        style={[
+          styles.trigger,
+          { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.primary },
+        ]}
         testID={testID}
       >
         ?
@@ -100,15 +103,15 @@ export function HelpTooltip({
 
 const styles = StyleSheet.create({
   trigger: {
-    width: 23,
-    height: 23,
-    borderRadius: 12,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
     borderWidth: 1,
     padding: 0,
     overflow: 'hidden',
-    fontSize: 14,
+    fontSize: 11,
     fontWeight: TEXT_WEIGHT.bold,
-    lineHeight: 22,
+    lineHeight: 16,
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,
