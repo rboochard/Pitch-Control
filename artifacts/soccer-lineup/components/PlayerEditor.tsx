@@ -517,7 +517,7 @@ export function PlayerEditor({
                 testID: 'player-help-position-fit',
               }} />
             {sections.positions && <>
-            <View style={{ gap: 8, marginTop: 12 }}>
+            <View style={{ gap: 5, marginTop: 6 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
                 <HelpTooltip
@@ -535,7 +535,7 @@ export function PlayerEditor({
                 <Feather name={primaryPositionOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
               </Pressable>
               {primaryPositionOpen ? (
-                <View style={{ gap: 8 }}>
+        <View style={{ gap: 5 }}>
                   <Pressable accessibilityRole="button" testID="primary-position-clear" onPress={() => {
                     update({ primaryPosition: null, goalkeeper: player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
                     setPrimaryPositionOpen(false);
@@ -543,7 +543,7 @@ export function PlayerEditor({
                     <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700', paddingVertical: 6 }}>Clear primary position</Text>
                   </Pressable>
                   {POSITION_GROUPS.map((group) => (
-                    <View key={group.id} style={{ gap: 5 }}>
+                    <View key={group.id} style={{ gap: 3 }}>
                       <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: '700' }}>{group.label}</Text>
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         {group.codes.map((code) => (
@@ -1071,23 +1071,23 @@ const styles = StyleSheet.create({
   goalkeeperCopy: { flex: 1 },
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
-  positionSection: { marginTop: 8 },
+  positionSection: { marginTop: 4 },
   positionLegend: {
     flexDirection: 'row',
     gap: 6,
-    marginTop: 8,
-    marginBottom: 3,
+    marginTop: 4,
+    marginBottom: 2,
     paddingHorizontal: 6,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
-  positionGrid: { gap: 5 },
-  positionGroup: { gap: 5, borderTopWidth: 1, marginTop: 11, paddingTop: 9 },
+  positionGrid: { gap: 3 },
+  positionGroup: { gap: 3, borderTopWidth: 1, marginTop: 6, paddingTop: 5 },
   positionGroupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingVertical: 5,
+    paddingVertical: 3,
   },
   positionGroupName: { flex: 1, minWidth: 62, fontSize: 16, fontWeight: '800' },
   positionGroupSelection: { flex: 1, minWidth: 22, fontSize: 10, textAlign: 'right' },
@@ -1097,7 +1097,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 6,
-    paddingVertical: 3,
+    paddingVertical: 1,
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
@@ -1122,24 +1122,24 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  ratingGroup: { borderTopWidth: 1, marginTop: 11, paddingTop: 9 },
+  ratingGroup: { borderTopWidth: 1, marginTop: 6, paddingTop: 5 },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 36,
+    minHeight: 32,
     gap: 8,
   },
   categoryName: { flex: 1, fontSize: 16, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
   attributeRow: {
-    minHeight: 36,
+    minHeight: 32,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     borderRadius: 9,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   attributeName: { flex: 1, minWidth: 0 },
   attributeLabel: { fontSize: 13, fontWeight: '700', lineHeight: 18 },

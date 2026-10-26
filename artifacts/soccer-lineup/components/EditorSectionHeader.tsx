@@ -26,8 +26,8 @@ export function EditorSectionHeader({ title, summary, expanded, onPress, testID,
   );
 }
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 },
-  copy: { flex: 1, gap: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 38 },
+  copy: { flex: 1, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
   summary: { fontSize: TEXT_SIZE.small, lineHeight: 17 },

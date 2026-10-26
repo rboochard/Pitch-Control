@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, Text as NativeText, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
@@ -21,7 +21,12 @@ export function HelpQuestionMark({ size = 23 }: { size?: number }) {
         },
       ]}
     >
-      <Text style={[styles.markText, { color: colors.primary, fontSize: size * 0.65, lineHeight: size * 0.78 }]}>?</Text>
+      <NativeText
+        allowFontScaling={false}
+        style={[styles.markText, { color: colors.primary, fontSize: size * 0.62, lineHeight: size }]}
+      >
+        ?
+      </NativeText>
     </View>
   );
 }
@@ -40,7 +45,8 @@ export function HelpTooltip({
 
   return (
     <>
-      <Text
+      <NativeText
+        allowFontScaling={false}
         accessibilityLabel={`Help: ${title}`}
         accessible
         onPress={(event) => {
@@ -50,8 +56,8 @@ export function HelpTooltip({
         style={[styles.trigger, { backgroundColor: colors.secondary, borderColor: colors.border }]}
         testID={testID}
       >
-        <Text style={[styles.question, { color: colors.primary }]}>?</Text>
-      </Text>
+        ?
+      </NativeText>
       <Modal
         visible={open}
         transparent
@@ -93,10 +99,32 @@ export function HelpTooltip({
 }
 
 const styles = StyleSheet.create({
-  trigger: { width: 23, height: 23, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  question: { fontSize: 15, fontWeight: TEXT_WEIGHT.bold, lineHeight: 18, textAlign: 'center' },
+  trigger: {
+    width: 23,
+    height: 23,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 0,
+    overflow: 'hidden',
+    fontSize: 14,
+    fontWeight: TEXT_WEIGHT.bold,
+    lineHeight: 22,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
+  },
   mark: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  markText: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    fontWeight: TEXT_WEIGHT.bold,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
+  },
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 400, padding: 16, borderWidth: 1, borderRadius: 14, gap: 8 },
   header: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
