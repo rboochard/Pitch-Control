@@ -629,25 +629,35 @@ function PlayerCard({
     {
       title: 'Player',
       rows: [
-        { label: 'First name', value: player.firstName || 'Not set' },
-        { label: 'Nickname', value: player.nickname || 'Not set' },
-        { label: 'Last name', value: player.lastName || 'Not set' },
-        { label: 'Experience', value: player.yearsExperience === null ? 'Not set' : `${player.yearsExperience} yrs` },
-        { label: 'Preferred foot', value: preferredFoot },
-        { label: 'Goalkeeper', value: player.goalkeeper ? 'Yes' : 'No' },
+        [
+          { label: 'First', value: player.firstName || '—' },
+          { label: 'Nickname', value: player.nickname || '—' },
+        ],
+        [
+          { label: 'Last', value: player.lastName || '—' },
+          { label: 'Exp.', value: player.yearsExperience === null ? '—' : `${player.yearsExperience} yrs` },
+        ],
+        [
+          { label: 'Foot', value: preferredFoot },
+          { label: 'Keeper', value: player.goalkeeper ? 'Yes' : 'No' },
+        ],
       ],
     },
     {
       title: 'Positions',
       rows: [
-        {
-          label: 'Primary',
-          value: player.primaryPosition
-            ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}`
-            : 'Not set',
-        },
-        { label: 'Player positions', value: player.preferredPositions.join(', ') || 'Not set' },
-        { label: 'Coach positions', value: player.coachPositions.join(', ') || 'Not set' },
+        [
+          {
+            label: 'Primary',
+            value: player.primaryPosition
+              ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}`
+              : '—',
+          },
+        ],
+        [
+          { label: 'Player positions', value: player.preferredPositions.join(', ') || '—' },
+          { label: 'Coach positions', value: player.coachPositions.join(', ') || '—' },
+        ],
       ],
     },
   ];
@@ -790,10 +800,14 @@ function PlayerCard({
                 ]}
               >
                 <Text style={[styles.detailGroupTitle, { color: colors.foreground }]}>{group.title}</Text>
-                {group.rows.map(({ label, value }) => (
-                  <View key={label} style={playerDetailRowStyle}>
-                    <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>{label}</Text>
-                    <Text style={[styles.detailValue, { color: colors.foreground }]}>{value}</Text>
+                {group.rows.map((row, rowIndex) => (
+                  <View key={`${group.title}-${rowIndex}`} style={playerDetailRowStyle}>
+                    {row.map(({ label, value }) => (
+                      <View key={label} style={styles.detailCell}>
+                        <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>{label}</Text>
+                        <Text numberOfLines={2} style={[styles.detailValue, { color: colors.foreground }]}>{value}</Text>
+                      </View>
+                    ))}
                   </View>
                 ))}
               </View>
@@ -945,12 +959,13 @@ const styles = StyleSheet.create({
   expandButton: { width: 28, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   positionSummary: { fontSize: 10, lineHeight: 13 },
   playerDivider: { borderTopWidth: 1, marginVertical: 2 },
-  playerDetails: { gap: 0, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
-  playerDetailGroup: { gap: 0, paddingVertical: 4 },
-  detailGroupTitle: { fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 2 },
-  playerDetailRow: { minHeight: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  detailLabel: { flexShrink: 0, fontSize: 11, lineHeight: 15 },
-  detailValue: { flex: 1, fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
+  playerDetails: { gap: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  playerDetailGroup: { gap: 0, paddingVertical: 3 },
+  detailGroupTitle: { fontSize: 11, lineHeight: 14, fontWeight: '800', marginBottom: 1 },
+  playerDetailRow: { flexDirection: 'row', gap: 8, marginVertical: 1 },
+  detailCell: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 4 },
+  detailLabel: { flexShrink: 0, fontSize: 10, lineHeight: 13 },
+  detailValue: { flex: 1, minWidth: 0, fontSize: 10, lineHeight: 13, fontWeight: '600' },
   playerActions: { flexDirection: 'row', gap: 7 },
   playerAction: {
     flex: 1,
