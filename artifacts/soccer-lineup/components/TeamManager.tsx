@@ -139,7 +139,12 @@ export function TeamManager({
             style={styles.managerToggle} testID="team-manager-toggle">
             <Feather name="folder" size={18} color={colors.primary} />
             <View style={styles.copy}>
-              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Your teams')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Your teams')}</Text>
+                <HelpTooltip title="Teams and season rosters"
+                  message="Each season roster keeps its own players, lineups, tactics, and match history. Changes save automatically."
+                  testID="team-rosters-help" />
+              </View>
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                 {activeRoster
                   ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Saves automatically`
@@ -151,11 +156,6 @@ export function TeamManager({
         </View>
         {expanded ? (
           <View style={styles.details}>
-            <HelpTooltip
-              title="Teams and season rosters"
-              message="Each season roster keeps its own players, lineups, tactics, and match history. Changes save automatically."
-              testID="team-rosters-help"
-            />
             <View style={styles.actionRow}>
               {activeRoster ? (
                 <Pressable
@@ -217,15 +217,15 @@ export function TeamManager({
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
+            <HelpTooltip
+              title="Age group"
+              message={`${selectedAgeProfile?.description ?? 'Use the default age profile.'} This profile applies only to this season roster.`}
+              testID="team-age-help"
+            />
             <Text style={[styles.selectedSummary, { color: colors.primary }]}>
               {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.label ?? 'Default'}
             </Text>
           </View>
-          <HelpTooltip
-            title="Age group"
-            message={`${selectedAgeProfile?.description ?? 'Use the default age profile.'} This profile applies only to this season roster.`}
-            testID="team-age-help"
-          />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ageOptions}>
             <Pressable
               accessibilityRole="button"
@@ -275,6 +275,11 @@ export function TeamManager({
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
               <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Include player ratings')}</Text>
+              <HelpTooltip
+                title="Player ratings"
+                message="Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team."
+                testID="team-ratings-help"
+              />
             </View>
             <Switch
               value={activeSquad?.includeRatings ?? true}
@@ -286,24 +291,19 @@ export function TeamManager({
               testID="team-include-ratings"
             />
           </View>
-          <HelpTooltip
-            title="Player ratings"
-            message="Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team."
-            testID="team-ratings-help"
-          />
         </View> : null}
         {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-auto-fill-setting">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Auto-Fill Preferences')}</Text>
+            <HelpTooltip
+              title="Auto-fill preferences"
+              message="This team setting adjusts how auto-fill and position-fit recommendations rank players for fullback and wing-back roles. A player's primary, preferred, and coach-approved positions remain on their profile."
+              testID="team-auto-fill-help"
+            />
             <Text style={[styles.selectedSummary, { color: colors.primary }]}>
               {activeSquad.preferOppositeFootForBacks ? 'Opposite foot' : 'Same-side foot'}
             </Text>
           </View>
-          <HelpTooltip
-            title="Auto-fill preferences"
-            message="This team setting adjusts how auto-fill and position-fit recommendations rank players for fullback and wing-back roles. A player's primary, preferred, and coach-approved positions remain on their profile."
-            testID="team-auto-fill-help"
-          />
           <View style={styles.ageOptions}>
             {[
               { id: 'same-side', label: 'Same-side foot', selected: !activeSquad.preferOppositeFootForBacks },

@@ -106,17 +106,15 @@ export function PhaseBoard({
       })}
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
-    {!compact ? (
-      <HelpTooltip
-        title="Tactical positioning guides"
-        message="These are reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Attacking shape and transition change the attacking guide; the defensive block changes the defending guide. High press also affects suitability analysis. Save or update a named lineup to keep its phase plan."
-        testID="phase-board-help"
-      />
-    ) : null}
     {displayedDetail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>
         <View style={styles.modalHeader}>
           <Text style={[styles.heading, { flex: 1, color: colors.foreground }]}>{titleCaseHeader('Player positioning')}</Text>
+          {!compact ? <HelpTooltip
+            title="Tactical positioning guides"
+            message="These are reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Attacking shape and transition change the attacking guide; the defensive block changes the defending guide. High press also affects suitability analysis. Save or update a named lineup to keep its phase plan."
+            testID="phase-board-help"
+          /> : null}
           <Pressable onPress={() => setDetail(null)} accessibilityRole="button" accessibilityLabel="Close positioning guide" testID="phase-detail-close" style={{ padding: 12 }}>
             <Feather name="x" size={24} color={colors.foreground} />
           </Pressable>

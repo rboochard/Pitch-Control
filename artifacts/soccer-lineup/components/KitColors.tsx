@@ -3,6 +3,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
@@ -177,7 +178,7 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
         {onHelp ? (
           <Pressable accessibilityRole="button" accessibilityLabel="About team kits"
             onPress={onHelp} hitSlop={6} style={styles.helpButton}>
-            <Feather name="info" size={17} color={colors.mutedForeground} />
+            <HelpQuestionMark />
           </Pressable>
         ) : null}
       </View>

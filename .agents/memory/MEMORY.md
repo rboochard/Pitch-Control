@@ -17,3 +17,4 @@
 - [Expo web modal tests](expo-web-modal-tests.md) — React Native Web modal content may remain queryable when hidden; browser checks should verify visibility, not just element presence.
 - [Windows APK JDK selection](windows-apk-jdk.md) — use JDK 17 or 21 for native Android builds; JDK 25 can make Prefab/CMake tasks fail on a restricted-method warning.
 - [Browser test state seeding](browser-test-state-seeding.md) — inject changed localStorage fixtures before app boot; the mounted app can overwrite direct edits during navigation.
+- [Help control placement](help-control-placement.md) — use a compact “?” trigger inline after its related heading, not a separate help row.

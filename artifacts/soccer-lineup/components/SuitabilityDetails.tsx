@@ -41,13 +41,15 @@ export function SuitabilityDetails({ player, code, context, onClose }: {
         <Text style={[styles.title, text]}>{player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player'}</Text>
         <Text style={[styles.score, { color: colors.primary }]}>{fit ? `${fit.score}/100` : 'More ratings needed'}</Text>
         <Text style={[styles.copy, muted]}>{fit ? `${fit.known}/${fit.total} relevant skills rated · ${Math.round(fit.coverage * 100)}% weighted coverage${fit.coverage < 0.65 ? ' · Provisional' : ''}` : 'At least 3 relevant ratings and 35% weighted coverage are needed; unknown ratings are never assumed average.'}</Text>
-        <HelpTooltip
-          title="How the fit score works"
-          message="The score starts with the weighted mean of known relevant attributes, then applies the preferred-foot factor for sided roles and stays within 1–100. Percentages show the full role model, including unknown skills. Fit is a coaching heuristic, not a probability. Vision remains in your Mental category; outfield positioning uses Defensive or Attacking positioning, never the goalkeeper Positioning rating."
-          testID="suitability-score-help"
-        />
         {fit && <Text style={[styles.copy, muted]}>Preferred-foot factor: {fit.footExplanation}</Text>}
-        <Text style={[styles.heading, text]}>{titleCaseHeader('Tactical requirements')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={[styles.heading, text]}>{titleCaseHeader('Tactical requirements')}</Text>
+          <HelpTooltip
+            title="How the fit score works"
+            message="The score starts with the weighted mean of known relevant attributes, then applies the preferred-foot factor for sided roles and stays within 1–100. Percentages show the full role model, including unknown skills. Fit is a coaching heuristic, not a probability. Vision remains in your Mental category; outfield positioning uses Defensive or Attacking positioning, never the goalkeeper Positioning rating."
+            testID="suitability-score-help"
+          />
+        </View>
         {formation && !formation.rows.some((row) => row.slots.some((slot) => slot.code === code)) &&
           <Text style={[styles.copy, muted]}>This formation has no fixed {code} slot. This is a role-adaptation comparison, not an available starting position.</Text>}
         {profile.requirements.map((reason) => <Text key={reason} style={[styles.copy, muted]}>• {reason}</Text>)}

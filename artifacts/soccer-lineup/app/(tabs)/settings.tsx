@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
@@ -748,11 +749,10 @@ export default function SettingsScreen() {
 }
 
 function InfoButton({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
-  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label}
       onPress={onPress} hitSlop={6} style={styles.helpButton} testID={testID}>
-      <Feather name="info" size={17} color={colors.mutedForeground} />
+      <HelpQuestionMark />
     </Pressable>
   );
 }

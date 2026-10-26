@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import {
   ASSIST_TYPE_OPTIONS,
@@ -274,7 +275,7 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                   onPress={() => setShotNoteExpanded((expanded) => !expanded)}
                   style={styles.shotInfoButton}
                 >
-                  <Feather name="info" size={16} color={colors.mutedForeground} />
+                  <HelpQuestionMark />
                 </Pressable>
               </View>
               {shotNoteExpanded ? (

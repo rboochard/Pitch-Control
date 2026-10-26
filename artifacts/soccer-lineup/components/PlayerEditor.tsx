@@ -453,12 +453,12 @@ export function PlayerEditor({
               <View style={[styles.nameField, styles.footField]}>
                 <View style={styles.fieldLabelRow}>
                   <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PREFERRED FOOT</Text>
+                  <HelpTooltip
+                    title="Preferred foot"
+                    message="Select either or both feet. This preference can adjust fit for left- and right-sided positions."
+                    testID="player-help-foot"
+                  />
                 </View>
-                <HelpTooltip
-                  title="Preferred foot"
-                  message="Select either or both feet. This preference can adjust fit for left- and right-sided positions."
-                  testID="player-help-foot"
-                />
                 <View style={styles.footChoices}>
                   {FOOT_OPTIONS.map(({ field, label }) => {
                     const checked = player[field];
@@ -510,22 +510,22 @@ export function PlayerEditor({
             ]}
           >
             <EditorSectionHeader title="Position fit" summary={positionSummary}
-              expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
+              expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions"
+              help={{
+                title: 'Position fit',
+                message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown.",
+                testID: 'player-help-position-fit',
+              }} />
             {sections.positions && <>
-            <HelpTooltip
-              title="Position fit"
-              message="Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown."
-              testID="player-help-position-fit"
-            />
             <View style={{ gap: 8, marginTop: 12 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
+                <HelpTooltip
+                  title="Primary position"
+                  message="This sets the player's main position badge. Player-preferred and coach-approved positions remain separate."
+                  testID="player-help-primary-position"
+                />
               </View>
-              <HelpTooltip
-                title="Primary position"
-                message="This sets the player's main position badge. Player-preferred and coach-approved positions remain separate."
-                testID="player-help-primary-position"
-              />
               <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
                 onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.secondary }}>
@@ -583,14 +583,12 @@ export function PlayerEditor({
             ]}
           >
             <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
-              expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
-            {sections.ratings ? (
-              <HelpTooltip
-                title="Player ratings"
-                message="Use the slider or +/- controls to set a rating from 1–99. Tap the number to enter an exact value. Use ? when a skill is unknown."
-                testID="player-help-ratings"
-              />
-            ) : null}
+              expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings"
+              help={{
+                title: 'Player ratings',
+                message: 'Use the slider or +/- controls to set a rating from 1–99. Tap the number to enter an exact value. Use ? when a skill is unknown.',
+                testID: 'player-help-ratings',
+              }} />
 
             {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
@@ -845,14 +843,14 @@ function PositionMatrix({
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
         <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
+        <HelpTooltip
+          title="Position groups"
+          message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Top suggestions use this team's current formation and tactics when ratings are enabled."
+          testID="player-help-position-groups"
+        />
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
-      <HelpTooltip
-        title="Position groups"
-        message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Top suggestions use this team's current formation and tactics when ratings are enabled."
-        testID="player-help-position-groups"
-      />
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border }]}>
           <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}

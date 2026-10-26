@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { FOUL_INFRACTION_OPTIONS, RESTART_OPTIONS, type FoulInfractionType, type RestartType } from '@/data/gameday';
 import { getRestartRule, type RestartRuleMap } from '@/data/restartRules';
@@ -47,7 +48,7 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
         {onHelp ? (
           <Pressable accessibilityRole="button" accessibilityLabel="About restart rules"
             onPress={onHelp} hitSlop={6} style={styles.helpButton} testID="restart-rules-help">
-            <Feather name="info" size={17} color={colors.mutedForeground} />
+            <HelpQuestionMark />
           </Pressable>
         ) : null}
       </View>

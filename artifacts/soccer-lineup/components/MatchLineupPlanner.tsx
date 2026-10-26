@@ -56,14 +56,14 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
         style={styles.heading} testID="match-lineup-plans-toggle">
         <Feather name="calendar" size={17} color={colors.primary} />
         <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(`Lineup plans · ${plans.length}`)}</Text>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
-      </Pressable>
-      {expanded ? <View style={styles.details}>
         <HelpTooltip
           title="Match lineup plans"
           message="Plan a saved lineup for kickoff, halftime, or a match minute. Apply a plan only when the change happens; plans do not change players or minutes automatically."
           testID="match-lineup-plans-help"
         />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+      </Pressable>
+      {expanded ? <View style={styles.details}>
         {!ended ? <>
           <View style={styles.choices}>
             <Pressable onPress={() => setLineupId('@draft')} accessibilityRole="button"

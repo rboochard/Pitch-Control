@@ -102,6 +102,13 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         testID={`roster-display-section-${section}`}
       >
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
+        {section === 'fields' && rosterDisplay.positionGroup ? (
+          <HelpTooltip
+            title="Position group"
+            message="The roster combines player-selected and coach-approved positions, counting each position once. It shows the group or groups with the most selected positions. Ties display together, such as DEF/MID. Groups are compared by position count, not percentage."
+            testID="roster-position-group-help"
+          />
+        ) : null}
         <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
       </Pressable>
@@ -146,13 +153,6 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         {openSection === 'fields' ? (
           <>
             <View style={styles.options}>{fieldOptions.map(displayOption)}</View>
-            {rosterDisplay.positionGroup ? (
-              <HelpTooltip
-                title="Position group"
-                message="The roster combines player-selected and coach-approved positions, counting each position once. It shows the group or groups with the most selected positions. Ties display together, such as DEF/MID. Groups are compared by position count, not percentage."
-                testID="roster-position-group-help"
-              />
-            ) : null}
           </>
         ) : null}
 

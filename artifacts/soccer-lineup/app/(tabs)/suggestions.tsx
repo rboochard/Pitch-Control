@@ -96,11 +96,6 @@ export default function SuggestionsScreen() {
         subtitle={<TeamContextSwitcher />}
         rightAction={<SettingsShortcut />}
       />
-      <HelpTooltip
-        title="About suggestions"
-        message="Player role fit uses the selected analysis formation and tactics. Formation rankings evaluate each shape using those tactics. Scores are coaching heuristics—not probabilities—and never replace your working or saved lineups."
-        testID="suggestions-overview-help"
-      />
       <View style={styles.controlToolbar}>
         {([
           { id: 'analysis', label: 'Analysis', icon: 'sliders' },
@@ -149,12 +144,14 @@ export default function SuggestionsScreen() {
 
       {includeRatings && activeSection === 'formations' ? (
         <>
-          <Text style={[styles.heading, text]}>{titleCaseHeader('Formation fit')}</Text>
-          <HelpTooltip
-            title="Formation fit"
-            message="Each player is matched to at most one position. Empty slots lower the score, and limited rating coverage lowers confidence."
-            testID="formation-fit-help"
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[styles.heading, text]}>{titleCaseHeader('Formation fit')}</Text>
+            <HelpTooltip
+              title="Formation fit"
+              message="Each player is matched to at most one position. Empty slots lower the score, and limited rating coverage lowers confidence. These are coaching heuristics, not probabilities, and do not replace your working or saved lineup."
+              testID="formation-fit-help"
+            />
+          </View>
           {formations.length === 0 ? (
             <View style={[compactCardStyle(styles.card), card]}>
               <Text style={[styles.cardTitle, text]}>More ratings needed</Text>
@@ -196,13 +193,15 @@ export default function SuggestionsScreen() {
 
       {includeRatings && activeSection === 'players' ? (
         <>
-          <Text style={[styles.heading, text]}>{titleCaseHeader('Player position fit')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[styles.heading, text]}>{titleCaseHeader('Player position fit')}</Text>
+            <HelpTooltip
+              title="Player position fit"
+              message="Shows each player's top three role types used in this formation. Preferred foot adjusts left/right fit; if no foot is selected, the score stays neutral. Tap a score for its full breakdown. Fit is a coaching heuristic, not a probability."
+              testID="player-position-fit-help"
+            />
+          </View>
           <Text style={[styles.small, muted]}>Model: {formationDisplayName(context.formationId)}</Text>
-          <HelpTooltip
-            title="Player position fit"
-            message="Shows each player's top three role types used in this formation. Preferred foot adjusts left/right fit; if no foot is selected, the score stays neutral. Tap a score for its full breakdown."
-            testID="player-position-fit-help"
-          />
           {players.length === 0 && <Text style={[styles.copy, muted]}>Your team is empty. Add players in Roster to see their recommended roles.</Text>}
           {positionSuggestions.map(({ player, fits }) => (
             <View key={player.id} style={[compactCardStyle(styles.card), card]} testID={`player-suggestions-${player.id}`}>

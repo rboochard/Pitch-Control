@@ -41,6 +41,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       aria-expanded={sections[id]} testID={`lineup-display-section-${id}`}
       style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
       <Text style={[styles.label, { color: colors.foreground }]}>{title}</Text>
+      <HelpTooltip title={HELP[id].title} message={HELP[id].text} testID={`lineup-display-help-${id}`} />
       <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{value}</Text>
       <Feather name={sections[id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
     </Pressable>
@@ -69,7 +70,6 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
     {(embedded || open) && <View style={styles.sections}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}
       {sections.labels && <>
-        <HelpTooltip title={HELP.labels.title} message={HELP.labels.text} testID="lineup-display-help-labels" />
         <View style={styles.options}>
         {OPTIONS.map((option) => optionButton(
           `lineup-display-${option.key}`, option.label, lineupDisplay[option.key],
@@ -80,7 +80,6 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       </>}
       {sectionHeader('shape', 'Player shape', lineupDisplay.markerShape === 'jersey' ? 'Jersey' : 'Circle')}
       {sections.shape && <>
-        <HelpTooltip title={HELP.shape.title} message={HELP.shape.text} testID="lineup-display-help-shape" />
         <View style={styles.options}>
         {([
           { id: 'jersey', label: 'Jersey' },
@@ -94,7 +93,6 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       </>}
       {sectionHeader('field', 'Field', fieldLabel)}
       {sections.field && <>
-        <HelpTooltip title={HELP.field.title} message={HELP.field.text} testID="lineup-display-help-field" />
         <View style={styles.options}>
          {FIELD_APPEARANCES.map((option) => optionButton(
            `lineup-field-${option.id}`, option.id === 'theme' ? 'Theme' : option.label,

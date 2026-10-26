@@ -73,11 +73,11 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
               onPress={() => setSections({ ...sections, [group.id]: !sections[group.id] })}
               style={[styles.disclosureRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
               <Text style={[styles.disclosureLabel, { color: colors.foreground }]}>{group.title}</Text>
+              <HelpTooltip title={group.title} message={group.help} testID={`lineup-adjust-help-${group.id}`} />
               <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>{group.summary}</Text>
               <Feather name={sections[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
           </Pressable>
           {sections[group.id] && <>
-            <HelpTooltip title={group.title} message={group.help} testID={`lineup-adjust-help-${group.id}`} />
             <View style={styles.menuChoices}>{group.choices.map((choice) => {
             const palette = submenuChoicePalette(colors, choice.selected);
             return (
@@ -99,7 +99,18 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} testID="tactical-controls-toggle" style={styles.row}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Tactical mode')}</Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Tactical mode')}</Text>
+          <HelpTooltip
+            title="Tactical mode"
+            message={`Shape and transition choices update the attacking guide; the defensive block updates the defensive guide. They do not change player assignments. High press also affects suitability analysis. Set fullback foot preference in Team Settings → Auto-Fill. ${
+              model
+                ? 'This analysis does not change the working lineup.'
+                : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'
+            }`}
+            testID="tactical-controls-help"
+          />
+        </View>
         <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.shape} · {active}</Text>
       </View>
       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
@@ -154,15 +165,6 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>;
         })}</View>
       </View>
-      <HelpTooltip
-        title="Tactical mode"
-        message={`Shape and transition choices update the attacking guide; the defensive block updates the defensive guide. They do not change player assignments. High press also affects suitability analysis. Set fullback foot preference in Team Settings → Auto-Fill. ${
-          model
-            ? 'This analysis does not change the working lineup.'
-            : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'
-        }`}
-        testID="tactical-controls-help"
-      />
     </View>}
   </View>;
 }
@@ -173,6 +175,7 @@ const styles = StyleSheet.create({
   disclosure: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   menuChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

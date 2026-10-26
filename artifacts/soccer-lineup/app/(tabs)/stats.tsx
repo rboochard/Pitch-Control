@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -1834,11 +1835,10 @@ export default function PlayerStatsScreen() {
 }
 
 function InfoButton({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
-  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label}
       onPress={onPress} hitSlop={6} style={styles.helpButton} testID={testID}>
-      <Feather name="info" size={17} color={colors.mutedForeground} />
+      <HelpQuestionMark />
     </Pressable>
   );
 }
