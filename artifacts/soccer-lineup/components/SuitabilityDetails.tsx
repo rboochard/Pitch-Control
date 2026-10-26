@@ -8,6 +8,7 @@ import { CATEGORY_LABELS, FORMATIONS, RATING_ATTRIBUTES, type AttributeKey, type
 import { getPositionFit, positionLabel } from '@/data/recommendations';
 import { getDynamicWeights, type TacticalContext } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { HelpTooltip } from '@/components/HelpTooltip';
 
 export function SuitabilityDetails({ player, code, context, onClose }: {
   player: Player; code: PositionCode; context: TacticalContext; onClose: () => void;
@@ -40,6 +41,11 @@ export function SuitabilityDetails({ player, code, context, onClose }: {
         <Text style={[styles.title, text]}>{player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player'}</Text>
         <Text style={[styles.score, { color: colors.primary }]}>{fit ? `${fit.score}/100` : 'More ratings needed'}</Text>
         <Text style={[styles.copy, muted]}>{fit ? `${fit.known}/${fit.total} relevant skills rated · ${Math.round(fit.coverage * 100)}% weighted coverage${fit.coverage < 0.65 ? ' · Provisional' : ''}` : 'At least 3 relevant ratings and 35% weighted coverage are needed; unknown ratings are never assumed average.'}</Text>
+        <HelpTooltip
+          title="How the fit score works"
+          message="The score starts with the weighted mean of known relevant attributes, then applies the preferred-foot factor for sided roles and stays within 1–100. Percentages show the full role model, including unknown skills. Fit is a coaching heuristic, not a probability. Vision remains in your Mental category; outfield positioning uses Defensive or Attacking positioning, never the goalkeeper Positioning rating."
+          testID="suitability-score-help"
+        />
         {fit && <Text style={[styles.copy, muted]}>Preferred-foot factor: {fit.footExplanation}</Text>}
         <Text style={[styles.heading, text]}>{titleCaseHeader('Tactical requirements')}</Text>
         {formation && !formation.rows.some((row) => row.slots.some((slot) => slot.code === code)) &&
@@ -59,7 +65,6 @@ export function SuitabilityDetails({ player, code, context, onClose }: {
           <View style={{ flex: 1 }}><Text style={[styles.copy, text]}>{item.label}</Text><Text style={[styles.small, muted]}>{CATEGORY_LABELS[item.category]} · {(item.weight * 100).toFixed(1)}% weight</Text></View>
           <Text style={[styles.value, text]}>{item.value ?? 'Unknown'}</Text>
         </View>)}
-        <Text style={[styles.copy, muted]}>Score starts with the weighted mean of known relevant attributes, then applies the preferred-foot factor for sided roles and stays within 1–100. Percentages show the full role model, including unknown skills. Fit is a coaching heuristic, not a probability. Vision remains in your Mental category; outfield positioning uses Defensive or Attacking positioning, never the goalkeeper Positioning rating.</Text>
       </ScrollView>
     </View>
   </Modal>;

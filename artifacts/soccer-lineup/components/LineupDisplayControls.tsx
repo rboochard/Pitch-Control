@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
@@ -8,6 +8,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { HelpTooltip } from '@/components/HelpTooltip';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
   { key: 'firstName', label: 'Name' },
@@ -26,7 +27,6 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   const { lineupDisplay, setLineupDisplay } = useSquad();
   const [open, setOpen] = useState(initiallyOpen);
   const [sections, setSections] = useState({ labels: false, shape: false, field: false });
-  const [help, setHelp] = useState<keyof typeof HELP | null>(null);
   const labels = OPTIONS.filter((option) => lineupDisplay[option.key]).map((option) =>
     option.key === 'firstName' ? 'Name' : option.label);
   const summary = [
@@ -36,21 +36,14 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   const fieldLabel = lineupDisplay.fieldAppearance === 'theme' ? 'Theme' :
     FIELD_APPEARANCES.find((option) => option.id === lineupDisplay.fieldAppearance)?.label ?? 'Grass';
   const sectionHeader = (id: 'labels' | 'shape' | 'field', title: string, value: string) => (
-    <View style={[styles.sectionRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
     <Pressable onPress={() => setSections({ ...sections, [id]: !sections[id] })}
       accessibilityRole="button" accessibilityState={{ expanded: sections[id] }}
       aria-expanded={sections[id]} testID={`lineup-display-section-${id}`}
-      style={styles.sectionHeader}>
+      style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
       <Text style={[styles.label, { color: colors.foreground }]}>{title}</Text>
       <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{value}</Text>
       <Feather name={sections[id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
     </Pressable>
-    <Pressable onPress={() => setHelp(id)} accessibilityRole="button"
-      accessibilityLabel={`Help with ${title.toLowerCase()}`} testID={`lineup-display-help-${id}`}
-      hitSlop={6} style={styles.helpButton}>
-      <Feather name="info" size={17} color={colors.mutedForeground} />
-    </Pressable>
-    </View>
   );
   const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => {
     const palette = submenuChoicePalette(colors, selected);
@@ -75,15 +68,20 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
    </Pressable> : null}
     {(embedded || open) && <View style={styles.sections}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}
-      {sections.labels && <View style={styles.options}>
+      {sections.labels && <>
+        <HelpTooltip title={HELP.labels.title} message={HELP.labels.text} testID="lineup-display-help-labels" />
+        <View style={styles.options}>
         {OPTIONS.map((option) => optionButton(
           `lineup-display-${option.key}`, option.label, lineupDisplay[option.key],
           () => setLineupDisplay({ ...lineupDisplay, [option.key]: !lineupDisplay[option.key] }),
           option.key === 'firstName' ? 'Show first name or nickname' : `Show ${option.label.toLowerCase()}`,
         ))}
-      </View>}
+        </View>
+      </>}
       {sectionHeader('shape', 'Player shape', lineupDisplay.markerShape === 'jersey' ? 'Jersey' : 'Circle')}
-      {sections.shape && <View style={styles.options}>
+      {sections.shape && <>
+        <HelpTooltip title={HELP.shape.title} message={HELP.shape.text} testID="lineup-display-help-shape" />
+        <View style={styles.options}>
         {([
           { id: 'jersey', label: 'Jersey' },
           { id: 'circle', label: 'Circle' },
@@ -92,35 +90,21 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
           () => setLineupDisplay({ ...lineupDisplay, markerShape: option.id }),
           `${option.label} player marker`,
         ))}
-      </View>}
+        </View>
+      </>}
       {sectionHeader('field', 'Field', fieldLabel)}
-      {sections.field && <View style={styles.options}>
+      {sections.field && <>
+        <HelpTooltip title={HELP.field.title} message={HELP.field.text} testID="lineup-display-help-field" />
+        <View style={styles.options}>
          {FIELD_APPEARANCES.map((option) => optionButton(
            `lineup-field-${option.id}`, option.id === 'theme' ? 'Theme' : option.label,
            lineupDisplay.fieldAppearance === option.id,
            () => setLineupDisplay({ ...lineupDisplay, fieldAppearance: option.id }),
            option.id === 'theme' ? 'Translucent theme field' : `${option.label} field`,
          ))}
-       </View>}
-    </View>}
-    <Modal visible={help !== null} transparent animationType="fade"
-      onRequestClose={() => setHelp(null)}>
-      <View style={styles.helpOverlay}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help"
-          testID="lineup-display-help-backdrop" onPress={() => setHelp(null)}
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.8 }]} />
-        <View accessibilityViewIsModal style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.helpHeader}>
-            <Text style={[styles.title, { color: colors.foreground }]}>{help ? titleCaseHeader(HELP[help].title) : ''}</Text>
-            <Pressable onPress={() => setHelp(null)} accessibilityRole="button"
-              accessibilityLabel="Close help" testID="lineup-display-help-close" hitSlop={8} style={styles.helpButton}>
-              <Feather name="x" size={20} color={colors.foreground} />
-            </Pressable>
-          </View>
-          <Text style={[styles.helpText, { color: colors.foreground }]}>{help ? HELP[help].text : ''}</Text>
         </View>
-      </View>
-    </Modal>
+      </>}
+    </View>}
   </View>;
 }
 const styles = StyleSheet.create({
@@ -129,16 +113,10 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   sections: { marginTop: 9, gap: 6 },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
-  sectionHeader: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   option: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   optionLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  helpButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
-  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  helpCard: { width: '100%', maxWidth: 340, padding: 16, borderWidth: 1, borderRadius: 12 },
-  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22, marginTop: 8 },
   label: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
 });

@@ -806,6 +806,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
       if (name === 'react-native') return { View: 'View', Modal: 'Modal', StyleSheet: { create: (styles) => styles } };
       if (name === '@expo/vector-icons') return { Feather: 'Icon' };
       if (name === '@/components/AppControls') return { AppPressable: 'Button', AppText: 'Text' };
+      if (name === '@/components/HelpTooltip') return { HelpTooltip: 'HelpTooltip' };
       if (name === '@/components/SubsectionHeader') return { SubsectionHeader: 'SubsectionHeader' };
       if (name === '@/hooks/useCompactCardStyle') return { useCompactCardStyle: () => (style) => style };
       if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
@@ -851,12 +852,8 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   const labelStyle = find(render(), 'lineup-display-number').props.style[0];
   const labelChildren = find(render(), 'lineup-display-number').props.children.type;
   assert.equal(labelChildren, 'Text', 'options match formation text-only choice chips');
-  assert.equal(findType(render(), 'Modal').props.visible, false, 'help starts hidden');
-  find(render(), 'lineup-display-help-labels').props.onPress();
-  assert.equal(findType(render(), 'Modal').props.visible, true, 'info opens help');
+  assert.notEqual(find(render(), 'lineup-display-help-labels'), null, 'section help uses a dedicated, consistent trigger row');
   assert.equal(find(render(), 'lineup-display-section-labels').props.accessibilityState.expanded, true, 'help does not change the open section');
-  find(render(), 'lineup-display-help-close').props.onPress();
-  assert.equal(findType(render(), 'Modal').props.visible, false, 'help can close without changing settings');
   find(render(), 'lineup-display-section-field').props.onPress();
   assert.notEqual(find(render(), 'lineup-display-number'), null, 'sections expand independently, like formation and variation');
   find(render(), 'lineup-field-theme').props.onPress();
@@ -872,9 +869,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
     'shape options use the same contents as label options, without jersey previews');
   assert.equal(display.markerShape, 'circle');
   assert.equal(display.fieldAppearance, 'theme');
-  find(render(), 'lineup-display-help-field').props.onPress();
-  find(render(), 'lineup-display-help-backdrop').props.onPress();
-  assert.equal(findType(render(), 'Modal').props.visible, false, 'tapping outside dismisses help');
+  assert.notEqual(find(render(), 'lineup-display-help-field'), null, 'field help uses the same trigger pattern');
   find(render(), 'lineup-display-section-shape').props.onPress();
   assert.equal(find(render(), 'lineup-marker-circle'), null, 'sections can close again');
   const displayRowStyle = find(render(), 'lineup-display-section-labels').props.style;
@@ -922,10 +917,8 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(editedPhase, 'defense');
   assert.equal(find(renderTactics(), 'lineup-adjust-section-playerFit'), null,
     'player-fit controls no longer appear among formation tactics');
-  find(renderTactics(), 'lineup-adjust-help-defense').props.onPress();
-  assert.equal(findType(renderTactics(), 'Modal').props.visible, true);
-  find(renderTactics(), 'lineup-adjust-help-close').props.onPress();
-  assert.equal(findType(renderTactics(), 'Modal').props.visible, false);
+  assert.notEqual(find(renderTactics(), 'lineup-adjust-help-defense'), null,
+    'expanded tactical sections render help in their own row');
   console.log('PASS: compact lineup display accordions, themed toggle buttons, and independent saved choices.');
 }
 assert.deepEqual(JSON.parse(JSON.stringify(normalizeRosterDisplay(null))), JSON.parse(JSON.stringify(DEFAULT_ROSTER_DISPLAY)));

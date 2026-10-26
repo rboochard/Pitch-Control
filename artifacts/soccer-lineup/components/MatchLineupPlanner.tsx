@@ -3,6 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { HelpTooltip } from '@/components/HelpTooltip';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
 import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
@@ -58,7 +59,11 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
       </Pressable>
       {expanded ? <View style={styles.details}>
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Plan by match minute or halftime. Tap Apply now only when the change actually happens. Plans never change players or minutes automatically.</Text>
+        <HelpTooltip
+          title="Match lineup plans"
+          message="Plan a saved lineup for kickoff, halftime, or a match minute. Apply a plan only when the change happens; plans do not change players or minutes automatically."
+          testID="match-lineup-plans-help"
+        />
         {!ended ? <>
           <View style={styles.choices}>
             <Pressable onPress={() => setLineupId('@draft')} accessibilityRole="button"

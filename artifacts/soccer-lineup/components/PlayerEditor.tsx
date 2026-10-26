@@ -16,6 +16,7 @@ import { PlayerBadges } from '@/components/PlayerBadges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
+import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -452,12 +453,12 @@ export function PlayerEditor({
               <View style={[styles.nameField, styles.footField]}>
                 <View style={styles.fieldLabelRow}>
                   <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PREFERRED FOOT</Text>
-                  <InfoTooltip
-                    title="Preferred Foot"
-                    message="Select either or both feet. This preference can adjust fit for left- and right-sided positions."
-                    testID="player-help-foot"
-                  />
                 </View>
+                <HelpTooltip
+                  title="Preferred foot"
+                  message="Select either or both feet. This preference can adjust fit for left- and right-sided positions."
+                  testID="player-help-foot"
+                />
                 <View style={styles.footChoices}>
                   {FOOT_OPTIONS.map(({ field, label }) => {
                     const checked = player[field];
@@ -508,27 +509,23 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <View style={styles.sectionHeaderWithHelp}>
-              <View style={styles.sectionHeaderMain}>
-                <EditorSectionHeader title="Position fit" summary={positionSummary}
-                  expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
-              </View>
-              <InfoTooltip
-                title="Position Fit"
-                message="Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown."
-                testID="player-help-position-fit"
-              />
-            </View>
+            <EditorSectionHeader title="Position fit" summary={positionSummary}
+              expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions" />
             {sections.positions && <>
+            <HelpTooltip
+              title="Position fit"
+              message="Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown."
+              testID="player-help-position-fit"
+            />
             <View style={{ gap: 8, marginTop: 12 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
-                <InfoTooltip
-                  title="Primary Position"
-                  message="This sets the player's main position badge. Player-preferred and coach-approved positions remain separate."
-                  testID="player-help-primary-position"
-                />
               </View>
+              <HelpTooltip
+                title="Primary position"
+                message="This sets the player's main position badge. Player-preferred and coach-approved positions remain separate."
+                testID="player-help-primary-position"
+              />
               <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
                 onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.secondary }}>
@@ -585,17 +582,15 @@ export function PlayerEditor({
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <View style={styles.sectionHeaderWithHelp}>
-              <View style={styles.sectionHeaderMain}>
-                <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
-                  expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
-              </View>
-              <InfoTooltip
-                title="Player Ratings"
+            <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
+              expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings" />
+            {sections.ratings ? (
+              <HelpTooltip
+                title="Player ratings"
                 message="Use the slider or +/- controls to set a rating from 1–99. Tap the number to enter an exact value. Use ? when a skill is unknown."
                 testID="player-help-ratings"
               />
-            </View>
+            ) : null}
 
             {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
@@ -805,69 +800,6 @@ function RatingBadge({ value, approximate = false }: { value: number | null; app
   </View>;
 }
 
-function InfoTooltip({
-  title,
-  message,
-  testID,
-}: {
-  title: string;
-  message: string;
-  testID: string;
-}) {
-  const colors = useColors();
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Help: ${title}`}
-        accessibilityState={{ expanded: open }}
-        aria-expanded={open}
-        onPress={() => setOpen((current) => !current)}
-        style={[styles.infoTooltipButton, { backgroundColor: open ? colors.secondary : 'transparent' }]}
-        testID={testID}
-      >
-        <Feather name="info" size={15} color={colors.primary} />
-      </Pressable>
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setOpen(false)}
-      >
-        <View style={styles.infoTooltipOverlay}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss help"
-            onPress={() => setOpen(false)}
-            style={StyleSheet.absoluteFill}
-          />
-          <View
-            style={[
-              styles.infoTooltipBubble,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.infoTooltipTitleRow}>
-              <Text style={[styles.infoTooltipTitle, { color: colors.foreground }]}>{title}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Close ${title} help`}
-                onPress={() => setOpen(false)}
-                style={styles.infoTooltipClose}
-              >
-                <Feather name="x" size={16} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <Text style={[styles.infoTooltipMessage, { color: colors.mutedForeground }]}>{message}</Text>
-          </View>
-        </View>
-      </Modal>
-    </View>
-  );
-}
-
 function PositionMatrix({
   player,
   playerSelected,
@@ -912,17 +844,15 @@ function PositionMatrix({
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
-        <View style={[styles.legendItem, { flex: 1 }]}>
-          <Text style={[styles.legendLabel, { color: colors.mutedForeground }]}>POSITION</Text>
-          <InfoTooltip
-            title="Position Groups"
-            message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Top suggestions use this team's current formation and tactics when ratings are enabled."
-            testID="player-help-position-groups"
-          />
-        </View>
+        <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
+      <HelpTooltip
+        title="Position groups"
+        message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Top suggestions use this team's current formation and tactics when ratings are enabled."
+        testID="player-help-position-groups"
+      />
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border }]}>
           <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
@@ -1095,8 +1025,6 @@ const styles = StyleSheet.create({
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   card: { borderRadius: 13, borderWidth: 1, padding: 11 },
-  sectionHeaderWithHelp: { flexDirection: 'row', alignItems: 'center', gap: 2, overflow: 'visible' },
-  sectionHeaderMain: { flex: 1, minWidth: 0 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
   nameField: { flex: 1 },
@@ -1145,25 +1073,6 @@ const styles = StyleSheet.create({
   goalkeeperCopy: { flex: 1 },
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
-  infoTooltipButton: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
-  infoTooltipOverlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-  },
-  infoTooltipBubble: {
-    width: '100%',
-    maxWidth: 380,
-    padding: 14,
-    borderWidth: 1,
-    borderRadius: 12,
-  },
-  infoTooltipTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  infoTooltipTitle: { flex: 1, fontSize: 12, fontWeight: '800' },
-  infoTooltipClose: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
-  infoTooltipMessage: { fontSize: 12, lineHeight: 17 },
   positionSection: { marginTop: 8 },
   positionLegend: {
     flexDirection: 'row',

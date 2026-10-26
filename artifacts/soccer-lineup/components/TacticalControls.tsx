@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { FormationSelector } from '@/components/FormationSelector';
@@ -12,6 +12,7 @@ import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } 
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { HelpTooltip } from '@/components/HelpTooltip';
 
 export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
   showFormation?: boolean;
@@ -29,7 +30,6 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
   const phases = model?.phases ?? squad.phases;
   const [open, setOpen] = useState(initiallyOpen);
   const [sections, setSections] = useState({ attackShape: false, transition: false, defense: false });
-  const [help, setHelp] = useState<'attackShape' | 'transition' | 'defense' | null>(null);
   const setFormation = (formationId: string) => {
     if (model && onModelChange) onModelChange({ ...model, formationId, phases });
     else squad.setFormation(formationId);
@@ -65,26 +65,20 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           select: () => setPhases({ ...phases, defense: style.id }, 'defense'),
         })) },
     ] as const;
-    const activeHelp = groups.find((group) => group.id === help);
     return <View style={[compactCardStyle([styles.card, styles.embeddedCard]), { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.menuSections}>
         {groups.map((group) => <React.Fragment key={group.id}>
-          <View style={[styles.disclosureRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: sections[group.id] }}
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: sections[group.id] }}
               aria-expanded={sections[group.id]} testID={`lineup-adjust-section-${group.id}`}
               onPress={() => setSections({ ...sections, [group.id]: !sections[group.id] })}
-              style={styles.disclosure}>
+              style={[styles.disclosureRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
               <Text style={[styles.disclosureLabel, { color: colors.foreground }]}>{group.title}</Text>
               <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>{group.summary}</Text>
               <Feather name={sections[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Help with ${group.title.toLowerCase()}`}
-              testID={`lineup-adjust-help-${group.id}`} onPress={() => setHelp(group.id)}
-              hitSlop={6} style={styles.helpButton}>
-              <Feather name="info" size={17} color={colors.mutedForeground} />
-            </Pressable>
-          </View>
-          {sections[group.id] && <View style={styles.menuChoices}>{group.choices.map((choice) => {
+          </Pressable>
+          {sections[group.id] && <>
+            <HelpTooltip title={group.title} message={group.help} testID={`lineup-adjust-help-${group.id}`} />
+            <View style={styles.menuChoices}>{group.choices.map((choice) => {
             const palette = submenuChoicePalette(colors, choice.selected);
             return (
               <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
@@ -96,26 +90,10 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
                 <Text style={[styles.menuChipText, { color: palette.textColor }]}>{choice.label}</Text>
               </Pressable>
             );
-          })}</View>}
+            })}</View>
+          </>}
         </React.Fragment>)}
       </View>
-      <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
-        <View style={styles.helpOverlay}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss help" onPress={() => setHelp(null)}
-            testID="lineup-adjust-help-backdrop"
-            style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.8 }]} />
-          <View accessibilityViewIsModal style={[styles.helpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.helpHeader}>
-              <Text style={[styles.title, { color: colors.foreground }]}>{activeHelp ? titleCaseHeader(activeHelp.title) : ''}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close help" testID="lineup-adjust-help-close"
-                onPress={() => setHelp(null)} hitSlop={8} style={styles.helpButton}>
-                <Feather name="x" size={20} color={colors.foreground} />
-              </Pressable>
-            </View>
-            <Text style={[styles.helpText, { color: colors.foreground }]}>{activeHelp?.help}</Text>
-          </View>
-        </View>
-      </Modal>
     </View>;
   }
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -176,30 +154,28 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>;
         })}</View>
       </View>
-      <Text style={[styles.copy, { color: colors.mutedForeground }]}>
-        Shape and transition choices update the attacking guide; the defensive block updates the defensive guide. They do not change player assignments. High press also affects suitability analysis. Set fullback foot preference in Team Settings → Auto-Fill.{' '}
-        {model
-          ? 'This analysis does not change the working lineup.'
-          : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'}
-      </Text>
+      <HelpTooltip
+        title="Tactical mode"
+        message={`Shape and transition choices update the attacking guide; the defensive block updates the defensive guide. They do not change player assignments. High press also affects suitability analysis. Set fullback foot preference in Team Settings → Auto-Fill. ${
+          model
+            ? 'This analysis does not change the working lineup.'
+            : 'Select Edit to change player assignments; save a named lineup to keep the current formation and assignments.'
+        }`}
+        testID="tactical-controls-help"
+      />
     </View>}
   </View>;
 }
 const styles = StyleSheet.create({
   embeddedCard: { marginBottom: 0 },
   menuSections: { marginTop: 9, gap: 6 },
-  disclosureRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
+  disclosureRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
   disclosure: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   menuChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
   menuChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  helpButton: { padding: 6, alignItems: 'center', justifyContent: 'center' },
-  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  helpCard: { width: '100%', maxWidth: 340, padding: 16, borderWidth: 1, borderRadius: 12 },
-  helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  helpText: { fontSize: TEXT_SIZE.body, lineHeight: 22, marginTop: 8 },
   card: { padding: 12, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },

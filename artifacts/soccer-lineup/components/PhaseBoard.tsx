@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
+import { HelpTooltip } from '@/components/HelpTooltip';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
@@ -106,7 +107,11 @@ export function PhaseBoard({
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
     {!compact ? (
-      <Text style={[styles.copy, { color: colors.mutedForeground }]}>Reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Attacking shape and transition change the attacking guide; the defensive block changes the defending guide. High press also affects suitability analysis. Save or update a named lineup to keep its phase plan.</Text>
+      <HelpTooltip
+        title="Tactical positioning guides"
+        message="These are reference zones—not live tracking or fixed instructions for every match. Shift with the ball and teammates. Attacking shape and transition change the attacking guide; the defensive block changes the defending guide. High press also affects suitability analysis. Save or update a named lineup to keep its phase plan."
+        testID="phase-board-help"
+      />
     ) : null}
     {displayedDetail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>

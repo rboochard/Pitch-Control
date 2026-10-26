@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { HelpTooltip } from '@/components/HelpTooltip';
 
 type DisplayOption =
   | { kind: 'field'; key: 'number' | 'positions' | 'primaryPosition' | 'positionGroup'; label: string; accessibleLabel: string }
@@ -143,7 +144,16 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
       <View style={compactCardStyle(styles.controls)}>
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
         {openSection === 'fields' ? (
-          <View style={styles.options}>{fieldOptions.map(displayOption)}</View>
+          <>
+            <View style={styles.options}>{fieldOptions.map(displayOption)}</View>
+            {rosterDisplay.positionGroup ? (
+              <HelpTooltip
+                title="Position group"
+                message="The roster combines player-selected and coach-approved positions, counting each position once. It shows the group or groups with the most selected positions. Ties display together, such as DEF/MID. Groups are compared by position count, not percentage."
+                testID="roster-position-group-help"
+              />
+            ) : null}
+          </>
         ) : null}
 
         {includeRatings ? <>
