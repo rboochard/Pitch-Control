@@ -33,6 +33,7 @@ import { FormationEditorModal } from '@/components/FormationEditorModal';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
+import { RosterFitPanel } from '@/components/RosterFitPanel';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
@@ -85,9 +86,14 @@ export default function LineupScreen() {
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
+  const [rosterFitExpanded, setRosterFitExpanded] = useState(false);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
+  useEffect(() => {
+    setActiveControl(null);
+    setRosterFitExpanded(false);
+  }, [activeTeamId]);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
     [formation],
@@ -256,7 +262,14 @@ export default function LineupScreen() {
                 accessibilityLabel={control.label}
                 accessibilityState={{ expanded }}
                 aria-expanded={expanded}
-                onPress={() => setActiveControl((current) => current === control.id ? null : control.id)}
+                onPress={() => {
+                  if (activeControl === control.id) {
+                    setActiveControl(null);
+                  } else {
+                    setActiveControl(control.id);
+                    setRosterFitExpanded(false);
+                  }
+                }}
                 style={[
                   styles.controlToolButton,
                   buttonSpacing === 'compact' && styles.compactControlToolButton,
@@ -285,6 +298,15 @@ export default function LineupScreen() {
           })}
         </View>
 
+        <RosterFitPanel
+          key={activeTeamId ?? 'no-active-team'}
+          expanded={rosterFitExpanded}
+          onExpandedChange={(expanded) => {
+            setRosterFitExpanded(expanded);
+            if (expanded) setActiveControl(null);
+          }}
+        />
+
         {activeControl === 'formation' ? (
           <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
@@ -297,15 +319,18 @@ export default function LineupScreen() {
             />
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/suggestions', params: { view: 'formations', from: 'lineup' } })}
+              onPress={() => {
+                setActiveControl(null);
+                setRosterFitExpanded(true);
+              }}
               style={styles.formationSuggestionLink}
-              testID="lineup-formation-suggestions"
+              testID="lineup-open-roster-fit"
             >
               <Feather name="compass" size={16} color={colors.primary} />
               <Text style={[styles.formationSuggestionText, { color: colors.primary }]}>
-                Compare suggested formations
+                Open roster fit
               </Text>
-              <Feather name="arrow-up-right" size={14} color={colors.primary} />
+              <Feather name="arrow-up" size={14} color={colors.primary} />
             </Pressable>
           </View>
         ) : null}

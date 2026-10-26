@@ -17,9 +17,9 @@ Use transparent, offline rating heuristics rather than claiming validated predic
 
 Evaluate role suitability in the chosen formation and tactical instructions, with an inspectable 1–100 score, supporting skills, limiting skills, and weight breakdown.
 
-**Why:** The user requested formation-specific weighting, high pressing and inverted-fullback modifiers, and said, “I'm just trying to add more detail to the calculations.”
+**Why:** The user requested formation-specific weighting, high pressing and inverted-fullback modifiers, and chose to review formation and player recommendations together from the Lineup screen.
 
-**How to apply:** Keep formation comparisons in Suggestions non-destructive. Working-lineup tactics belong to the team and named lineup snapshots; comparison-only settings must not silently change those snapshots or assignments.
+**How to apply:** Keep the Roster Fit comparison available as a collapsed Lineup section. Selecting a suggested formation updates only its comparison view and player-role recommendations; it must not silently change the working formation, assignments, or saved lineup snapshots.
 
 Reuse the existing attribute taxonomy rather than inventing or reclassifying ratings when interpreting tactical language.
 

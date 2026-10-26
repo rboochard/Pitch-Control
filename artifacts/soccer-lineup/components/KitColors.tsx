@@ -156,31 +156,33 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
   const canIncrease = fieldKitCount < MAX_FIELD_KIT_COUNT;
   return <View>
     <View style={styles.kitHeader} testID="kit-colors-heading">
-      {collapsible ? (
-        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
-          accessibilityState={{ expanded: open }}
-          accessibilityLabel={`${open ? 'Hide' : 'Edit'} team kits`}
-          testID="kit-colors-toggle" style={styles.sectionToggle}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Team Kits</Text>
-          <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
-        </Pressable>
-      ) : (
-        <View style={styles.sectionToggle}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Team Kits</Text>
-        </View>
-      )}
-      <View style={styles.previewRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previewList}>
-          {previewOptions.map((option) => (
-            <Jersey key={`${option.id}-${activeTeamId}`} color={option.color} number={option.number} size={29} />
-          ))}
-        </ScrollView>
+      <View style={styles.titleRow}>
+        {collapsible ? (
+          <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
+            accessibilityState={{ expanded: open }}
+            accessibilityLabel={`${open ? 'Hide' : 'Edit'} team kits`}
+            testID="kit-colors-toggle" style={styles.sectionToggle}>
+            <Text style={[styles.title, { color: colors.foreground }]}>Team Kits</Text>
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+          </Pressable>
+        ) : (
+          <View style={styles.sectionToggle}>
+            <Text style={[styles.title, { color: colors.foreground }]}>Team Kits</Text>
+          </View>
+        )}
         {onHelp ? (
           <Pressable accessibilityRole="button" accessibilityLabel="About team kits"
             onPress={onHelp} hitSlop={6} style={styles.helpButton}>
             <HelpQuestionMark />
           </Pressable>
         ) : null}
+      </View>
+      <View style={styles.previewRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previewList}>
+          {previewOptions.map((option) => (
+            <Jersey key={`${option.id}-${activeTeamId}`} color={option.color} number={option.number} size={29} />
+          ))}
+        </ScrollView>
       </View>
     </View>
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
@@ -417,7 +419,8 @@ function ColorWheel({ color, onChange }: { color: string; onChange: (hex: string
 
 const styles = StyleSheet.create({
   kitHeader: { gap: 2 },
-  sectionToggle: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  sectionToggle: { flex: 1, minWidth: 0, minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   previewList: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
