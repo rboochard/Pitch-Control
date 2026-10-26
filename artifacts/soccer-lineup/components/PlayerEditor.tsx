@@ -865,7 +865,7 @@ function PositionMatrix({
                 value={groupFits[group.id]?.score ?? null}
                 approximate={groupFits[group.id]?.limited ?? false}
               />
-              <Text style={{ fontSize: 8, lineHeight: 11, color: colors.mutedForeground }}>
+              <Text style={[styles.positionGroupCount, { color: colors.mutedForeground }]}>
                 {groupFits[group.id]?.ratedPositions ?? 0}/{group.codes.length}
               </Text>
             </View> : null}
@@ -1091,7 +1091,8 @@ const styles = StyleSheet.create({
   },
   positionGroupName: { flex: 1, minWidth: 62, fontSize: 16, fontWeight: '800' },
   positionGroupSelection: { flex: 1, minWidth: 22, fontSize: 10, textAlign: 'right' },
-  positionGroupScore: { minWidth: 44, alignItems: 'center', gap: 1 },
+  positionGroupScore: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  positionGroupCount: { fontSize: 8, lineHeight: 11, minWidth: 18 },
   positionChip: {
     width: '100%',
     borderWidth: 1,
