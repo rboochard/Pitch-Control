@@ -1294,20 +1294,6 @@ export default function PlayerStatsScreen() {
                 <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
               </Pressable>
             ) : null}
-            <InfoButton
-              label="About stats"
-              onPress={() => setHelp({
-                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
-                text: scope === 'club'
-                  ? 'Choose Total, By Team, By Player, or By Match to compare stats across your club.'
-                  : scope === 'team'
-                    ? 'Choose Total for the team summary or By Player to rank the team’s players.'
-                    : scope === 'match'
-                      ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
-                      : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
-              })}
-              testID="stats-help"
-            />
             <SettingsShortcut />
             </View>
           }
@@ -1359,6 +1345,23 @@ export default function PlayerStatsScreen() {
                 </Pressable>
               );
             })}
+          </View>
+
+          <View style={styles.selectionHelpRow}>
+            <InfoButton
+              label="About stats"
+              onPress={() => setHelp({
+                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
+                text: scope === 'club'
+                  ? 'Choose Total, By Team, By Player, or By Match to compare stats across your club.'
+                  : scope === 'team'
+                    ? 'Choose Total for the team summary or By Player to rank the team’s players.'
+                    : scope === 'match'
+                      ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
+                      : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
+              })}
+              testID="stats-help"
+            />
           </View>
 
           {contextOptions.length ? (
@@ -1851,6 +1854,7 @@ const styles = StyleSheet.create({
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 8 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
+  selectionHelpRow: { height: 24, alignItems: 'flex-end', justifyContent: 'center', marginTop: -5, marginBottom: -5 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 50, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
   statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
