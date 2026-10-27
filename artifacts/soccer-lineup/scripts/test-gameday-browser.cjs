@@ -588,6 +588,10 @@ async function runBrowserTest(origin) {
   });
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
+  assert.ok(
+    await evaluate(`!!document.querySelector('[data-testid="stats-help"]')?.closest('[data-testid="screen-header-title-line"]')`),
+    'Stats help is inline with the page title rather than on a separate row',
+  );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
     /View, Player Summary/,
@@ -595,6 +599,17 @@ async function runBrowserTest(origin) {
   );
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
+  assert.ok(
+    await evaluate(`(() => {
+      const toolbar = document.querySelector('[data-testid="stats-controls"]');
+      const panel = document.querySelector('[data-testid="stats-scope-options"]');
+      const summary = document.querySelector('[data-testid="player-summary-controls"]');
+      return !!toolbar && !!panel && !!summary &&
+        !!(toolbar.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        !!(panel.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })()`),
+    'an expanded Report menu appears immediately after its toolbar and before summary controls',
+  );
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
   assert.match(

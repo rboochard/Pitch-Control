@@ -1498,6 +1498,22 @@ export default function PlayerStatsScreen() {
       >
         <ScreenHeader
           title="Stats"
+          titleAction={
+            <InfoButton
+              label="About stats"
+              onPress={() => setHelp({
+                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
+                text: scope === 'club'
+                  ? 'Choose Player Summary, Total, By Team, By Player, or By Match to compare club stats.'
+                  : scope === 'team'
+                    ? 'Choose Player Summary for the player table, Total for team totals, or By Player to rank one stat.'
+                    : scope === 'match'
+                      ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
+                      : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
+              })}
+              testID="stats-help"
+            />
+          }
           subtitle={<TeamContextSwitcher showStatsShortcut={false} />}
           rightAction={
             <View style={styles.headerActions}>
@@ -1561,91 +1577,6 @@ export default function PlayerStatsScreen() {
               );
             })}
           </View>
-
-          <View style={styles.selectionHelpRow}>
-            <InfoButton
-              label="About stats"
-              onPress={() => setHelp({
-                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
-                text: scope === 'club'
-                  ? 'Choose Player Summary, Total, By Team, By Player, or By Match to compare club stats.'
-                  : scope === 'team'
-                    ? 'Choose Player Summary for the player table, Total for team totals, or By Player to rank one stat.'
-                    : scope === 'match'
-                      ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
-                      : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
-              })}
-              testID="stats-help"
-            />
-          </View>
-
-          {contextOptions.length ? (
-            <View style={styles.contextSelectors} testID="stats-context-selectors">
-              {contextOptions.map((option) => {
-                const expanded = expandedFilter === option.id;
-                return (
-                  <View key={option.id} style={styles.statsFilterGroup}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`${option.label}: ${option.value}`}
-                      accessibilityState={{ expanded, disabled: !option.interactive }}
-                      aria-expanded={expanded}
-                      disabled={!option.interactive}
-                      onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
-                      style={[
-                        styles.statsFilterRow,
-                        { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
-                      ]}
-                      testID={`stats-context-${option.id}`}
-                    >
-                      <Feather name={option.icon} size={15} color={colors.primary} />
-                      <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
-                      <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} /> : null}
-                    </Pressable>
-                    {expanded ? renderFilterChoices() : null}
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
-
-          {(scope === 'club' || scope === 'team') && subview === 'summary' ? (
-            <View style={styles.playerSummaryControls} testID="player-summary-controls">
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryCategoryRow}>
-                {SUMMARY_CATEGORIES.map((category) => {
-                  const selected = summaryCategory === category.id;
-                  const palette = submenuChoicePalette(colors, selected);
-                  return (
-                    <Pressable
-                      key={category.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      aria-pressed={selected}
-                      onPress={() => {
-                        setSummaryCategory(category.id);
-                        const firstSort = category.id === 'summary'
-                          ? 'goals' as const
-                          : SUMMARY_COLUMNS[category.id][0].metric;
-                        setSummarySortMetric(firstSort);
-                        setSummarySortDirection('desc');
-                      }}
-                      style={[
-                        styles.summaryCategoryButton,
-                        {
-                          backgroundColor: palette.backgroundColor,
-                          borderColor: palette.borderColor,
-                        },
-                      ]}
-                      testID={`player-summary-category-${category.id}`}
-                    >
-                      <Text style={[styles.summaryCategoryText, { color: palette.textColor }]}>{category.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ) : null}
 
           {expandedMenu === 'scope' ? (
             <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-scope-options">
@@ -1832,6 +1763,74 @@ export default function PlayerStatsScreen() {
                   );
                 })}
               </View> : null}
+            </View>
+          ) : null}
+
+          {contextOptions.length ? (
+            <View style={styles.contextSelectors} testID="stats-context-selectors">
+              {contextOptions.map((option) => {
+                const expanded = expandedFilter === option.id;
+                return (
+                  <View key={option.id} style={styles.statsFilterGroup}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${option.label}: ${option.value}`}
+                      accessibilityState={{ expanded, disabled: !option.interactive }}
+                      aria-expanded={expanded}
+                      disabled={!option.interactive}
+                      onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
+                      style={[
+                        styles.statsFilterRow,
+                        { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+                      ]}
+                      testID={`stats-context-${option.id}`}
+                    >
+                      <Feather name={option.icon} size={15} color={colors.primary} />
+                      <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
+                      <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
+                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} /> : null}
+                    </Pressable>
+                    {expanded ? renderFilterChoices() : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {(scope === 'club' || scope === 'team') && subview === 'summary' ? (
+            <View style={styles.playerSummaryControls} testID="player-summary-controls">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryCategoryRow}>
+                {SUMMARY_CATEGORIES.map((category) => {
+                  const selected = summaryCategory === category.id;
+                  const palette = submenuChoicePalette(colors, selected);
+                  return (
+                    <Pressable
+                      key={category.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      aria-pressed={selected}
+                      onPress={() => {
+                        setSummaryCategory(category.id);
+                        const firstSort = category.id === 'summary'
+                          ? 'goals' as const
+                          : SUMMARY_COLUMNS[category.id][0].metric;
+                        setSummarySortMetric(firstSort);
+                        setSummarySortDirection('desc');
+                      }}
+                      style={[
+                        styles.summaryCategoryButton,
+                        {
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
+                        },
+                      ]}
+                      testID={`player-summary-category-${category.id}`}
+                    >
+                      <Text style={[styles.summaryCategoryText, { color: palette.textColor }]}>{category.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             </View>
           ) : null}
 
@@ -2188,10 +2187,9 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, gap: 9 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  selectionHelpRow: { height: 18, alignItems: 'flex-end', justifyContent: 'center' },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
   statsMenuLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
