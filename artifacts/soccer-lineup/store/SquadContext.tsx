@@ -434,20 +434,6 @@ function normalizeSavedTeam(
   };
 }
 
-function createUniqueRosterId(
-  candidateId: string,
-  existingRosters: Pick<SavedTeam, 'id'>[],
-): string {
-  const existingIds = new Set(existingRosters.map((roster) => roster.id));
-  let id = candidateId;
-  let suffix = 2;
-  while (existingIds.has(id)) {
-    id = `${candidateId}_${suffix}`;
-    suffix += 1;
-  }
-  return id;
-}
-
 function mergeCustomFormationRecords(existing: Formation[], incoming: Formation[]): Formation[] {
   const byId = new Map(existing.map((formation) => [formation.id, formation]));
   for (const formation of incoming) {
@@ -1039,11 +1025,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     );
     if (duplicate) return 'That team already has a roster for this season.';
 
-    const candidateRosterId = rosterId ?? `roster_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const id = rosterId ?? `roster_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     const updatedAt = new Date().toISOString();
     beginEdit();
     setData((previous) => {
-      const id = rosterId ?? createUniqueRosterId(candidateRosterId, previous.savedTeams);
       const currentClub = previous.clubs.find((club) => club.id === clubId);
       const club: ClubRecord = {
         id: clubId,
@@ -1366,13 +1351,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     beginEdit();
     registerCustomFormations(mergedCustomFormations);
     setData((previous) => {
-      const existingRosterIds = new Set(previous.savedTeams.map((roster) => roster.id));
-      const safeAdditions = additions.filter((roster) => {
-        if (existingRosterIds.has(roster.id)) return false;
-        existingRosterIds.add(roster.id);
-        return true;
-      });
-      const savedTeams = [...previous.savedTeams, ...safeAdditions];
+      const savedTeams = [...previous.savedTeams, ...additions];
       const uniqueById = <T extends { id: string }>(existing: T[], incoming: unknown[]) => {
         const values = [...existing];
         const ids = new Set(existing.map((item) => item.id));

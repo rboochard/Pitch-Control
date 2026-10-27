@@ -217,7 +217,7 @@ export default function LineupScreen() {
           }
         />
 
-        <LineupManager key={activeTeamId ?? 'current-team'} addRequest={addLineupRequest} />
+        <LineupManager key={`lineup-manager:${activeTeamId ?? 'current-team'}`} addRequest={addLineupRequest} />
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -299,7 +299,7 @@ export default function LineupScreen() {
         </View>
 
         <RosterFitPanel
-          key={activeTeamId ?? 'no-active-team'}
+          key={`roster-fit:${activeTeamId ?? 'no-active-team'}`}
           expanded={rosterFitExpanded}
           onExpandedChange={(expanded) => {
             setRosterFitExpanded(expanded);
