@@ -28,6 +28,7 @@ import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader'
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -828,6 +829,7 @@ function SettingsSection({
   children: React.ReactNode;
 }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   return (
     <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <Pressable
@@ -836,7 +838,7 @@ function SettingsSection({
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={onToggle}
-        style={styles.sectionHeader}
+        style={compactCardStyle(styles.sectionHeader)}
         testID={`${testID}-toggle`}
       >
         <View style={styles.sectionHeaderCopy}>
@@ -845,7 +847,7 @@ function SettingsSection({
         </View>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
       </Pressable>
-      {expanded ? <View style={styles.sectionContent}>{children}</View> : null}
+      {expanded ? <View style={compactCardStyle(styles.sectionContent)}>{children}</View> : null}
     </View>
   );
 }
@@ -853,7 +855,7 @@ function SettingsSection({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 18 },
+  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 9 },
   categoryToolbar: { flexDirection: 'row', gap: 7 },
   categoryButton: {
     flex: 1,
@@ -869,44 +871,44 @@ const styles = StyleSheet.create({
   compactCategoryButton: { paddingLeft: 14 },
   categoryButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  sectionHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 15, paddingVertical: 8 },
-  sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 3 },
+  sectionHeader: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 12, paddingVertical: 6 },
+  sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  sectionContent: { paddingHorizontal: 15, paddingBottom: 15, gap: 14 },
-  themeBlock: { gap: 8 },
+  sectionContent: { paddingHorizontal: 12, paddingBottom: 10, gap: 9 },
+  themeBlock: { gap: 6 },
   themeOptions: { flexDirection: 'row', gap: 6 },
-  themeOption: { flex: 1, minWidth: 0, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4, paddingVertical: 5, borderWidth: 1, borderRadius: 10 },
+  themeOption: { flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 3, borderWidth: 1, borderRadius: 10 },
   themeSwatches: { flexDirection: 'row', gap: 4 },
   themeSwatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  preferenceBlock: { gap: 8 },
-  preferenceChoices: { flexDirection: 'row', gap: 7 },
+  preferenceBlock: { gap: 6 },
+  preferenceChoices: { flexDirection: 'row', gap: 6 },
   preferenceOption: { flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: 10 },
   preferenceOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 10 },
+  preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 9, gap: 8 },
   preferencePreviewText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   preferencePreviewButton: { minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
-  orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
+  settingRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   settingCopy: { flex: 1, gap: 4 },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   settingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
-  helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   flipButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   flipButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  remoteProfile: { gap: 8 },
-  ageProfiles: { borderTopWidth: 1, paddingTop: 12, gap: 8 },
-  ageProfileRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 8 },
+  remoteProfile: { gap: 6 },
+  ageProfiles: { borderTopWidth: 1, paddingTop: 9, gap: 6 },
+  ageProfileRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, paddingTop: 6 },
   ageProfileLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },
   remoteButton: { alignSelf: 'flex-start' },
   profileNotice: { fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.semibold },
-  pendingProfile: { padding: 12, borderWidth: 1, borderRadius: 12, gap: 10 },
+  pendingProfile: { padding: 9, borderWidth: 1, borderRadius: 12, gap: 8 },
   pendingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.58)' },
   helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
