@@ -118,7 +118,7 @@ export function RosterFitPanel({
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={() => onExpandedChange(!expanded)}
-        style={[styles.header, compactCardStyle(styles.header)]}
+        style={styles.header}
         testID="lineup-roster-fit-toggle"
       >
         <View style={styles.headerCopy}>
@@ -136,7 +136,7 @@ export function RosterFitPanel({
       </Pressable>
 
       {expanded ? (
-        <View style={styles.content}>
+        <View style={compactCardStyle(styles.content)}>
           {!includeRatings ? (
             <Text style={[styles.notice, mutedText]}>
               Player ratings are off for this team. Turn them on in Team settings to compare formation and role fit.
@@ -253,7 +253,6 @@ function FormationOption({
   surface: { backgroundColor: string; borderColor: string };
 }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const strongest = [...suggestion.placements]
     .filter((placement) => placement.player && placement.fit)
     .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0))
@@ -269,7 +268,6 @@ function FormationOption({
       onPress={onPress}
       style={[
         styles.formationOption,
-        compactCardStyle(styles.formationOption),
         {
           backgroundColor: selected ? colors.secondary : surface.backgroundColor,
           borderColor: selected ? colors.primary : surface.borderColor,
@@ -323,9 +321,8 @@ function RoleRecommendation({
   surface: { backgroundColor: string; borderColor: string };
 }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   return (
-    <View style={[styles.roleRow, compactCardStyle(styles.roleRow), surface]}>
+    <View style={[styles.roleRow, surface]}>
       <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
       <View style={styles.roleCopy}>
         <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
@@ -360,18 +357,18 @@ function RoleRecommendation({
 
 const styles = StyleSheet.create({
   container: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
-  header: { minHeight: 54, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  header: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
-  content: { paddingHorizontal: 12, paddingTop: 9, paddingBottom: 12, gap: 8 },
-  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  content: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: 12, gap: 8 },
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
   sectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
-  meta: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17, paddingHorizontal: 14 },
+  meta: { fontSize: TEXT_SIZE.caption, lineHeight: 15, paddingHorizontal: 14 },
   notice: { padding: 12, fontSize: TEXT_SIZE.small, lineHeight: 17 },
-  formationOption: { borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 11, gap: 5 },
+  formationOption: { borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, gap: 5 },
   optionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionTitleCopy: { flex: 1, minWidth: 0 },
   optionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
@@ -380,10 +377,10 @@ const styles = StyleSheet.create({
   scoreBadge: { minWidth: 42, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 7, alignItems: 'center' },
   scoreText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   scoreDenominator: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.normal },
-  roleRow: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8, gap: 8 },
+  roleRow: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
   roleCode: { width: 34, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy, paddingTop: 1 },
   roleCopy: { flex: 1, minWidth: 0, gap: 2 },
   roleName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
   roleReason: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  subheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 4 },
+  subheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 4, paddingHorizontal: 14 },
 });
