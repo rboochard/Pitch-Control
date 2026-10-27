@@ -26,7 +26,7 @@ import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = PlayerStatMetric;
 type ReportScope = 'club' | 'team' | 'player' | 'match';
-type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match';
+type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match' | 'summary';
 type ExtraStats = Record<ExtraMetric, number>;
 type ReportStats = PlayerStatValues & ExtraStats;
 type StatRow = {
@@ -42,8 +42,65 @@ type StatRow = {
 };
 type StatsMenu = 'scope' | 'view' | 'filters';
 type StatsFilter = 'season' | 'club' | 'position' | 'player' | 'stat' | 'match';
+type SummaryCategory = 'summary' | 'defensive' | 'offensive' | 'passing' | 'goalkeeping' | 'detailed';
+type SummarySide = 'overall' | 'home' | 'away';
+type SummaryColumnMetric = StatMetric | 'apps';
+type PlayerSummaryRow = {
+  id: string;
+  name: string;
+  jerseyNumber: string;
+  apps: number;
+  stats: ReportStats;
+};
 
 const EXTRA_METRICS: ExtraMetric[] = ['fouls', 'interceptions', 'yellowCards', 'redCards'];
+const SUMMARY_CATEGORIES: { id: SummaryCategory; label: string }[] = [
+  { id: 'summary', label: 'Summary' },
+  { id: 'defensive', label: 'Defensive' },
+  { id: 'offensive', label: 'Offensive' },
+  { id: 'passing', label: 'Passing' },
+  { id: 'goalkeeping', label: 'Goalkeeping' },
+  { id: 'detailed', label: 'Detailed' },
+];
+const SUMMARY_COLUMNS: Record<SummaryCategory, { label: string; metric: SummaryColumnMetric }[]> = {
+  summary: [
+    { label: 'Apps', metric: 'apps' },
+    { label: 'Mins', metric: 'minutesPlayed' },
+    { label: 'Goals', metric: 'goals' },
+    { label: 'Assists', metric: 'assists' },
+    { label: 'Yel', metric: 'yellowCards' },
+    { label: 'Red', metric: 'redCards' },
+  ],
+  defensive: [
+    { label: 'Tackles', metric: 'tackles' },
+    { label: 'Interceptions', metric: 'interceptions' },
+    { label: 'Fouls', metric: 'fouls' },
+    { label: 'Yel', metric: 'yellowCards' },
+    { label: 'Red', metric: 'redCards' },
+  ],
+  offensive: [
+    { label: 'Goals', metric: 'goals' },
+    { label: 'Assists', metric: 'assists' },
+    { label: 'Shots', metric: 'shots' },
+    { label: 'On Target', metric: 'shotsOnTarget' },
+    { label: 'Accuracy', metric: 'shootingAccuracy' },
+    { label: 'Conversion', metric: 'goalConversion' },
+  ],
+  passing: [
+    { label: 'Key Passes', metric: 'goodPassesMade' },
+    { label: 'Received', metric: 'goodPassesReceived' },
+  ],
+  goalkeeping: [
+    { label: 'Saves', metric: 'saves' },
+    { label: 'Goals Against', metric: 'goalsConceded' },
+    { label: 'On Target Against', metric: 'shotsFaced' },
+    { label: 'Save %', metric: 'savePercentage' },
+  ],
+  detailed: [
+    { label: 'Apps', metric: 'apps' },
+    ...PLAYER_STAT_METRICS.map(({ key, label }) => ({ label, metric: key })),
+  ],
+};
 const SCOPES: { id: ReportScope; label: string }[] = [
   { id: 'club', label: 'Club' },
   { id: 'team', label: 'Team' },
@@ -65,12 +122,14 @@ const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
   team: [
     { id: 'total', label: 'Total' },
     { id: 'player', label: 'Player' },
+    { id: 'summary', label: 'Summary' },
   ],
   club: [
     { id: 'total', label: 'Total' },
     { id: 'team', label: 'Team' },
     { id: 'player', label: 'Player' },
     { id: 'match', label: 'Match' },
+    { id: 'summary', label: 'Summary' },
   ],
 };
 
@@ -300,7 +359,7 @@ export default function PlayerStatsScreen() {
   const [scope, setScope] = useState<ReportScope>('team');
   const [subviews, setSubviews] = useState<Record<ReportScope, ReportSubview>>({
     club: 'total',
-    team: 'total',
+    team: 'summary',
     player: 'total',
     match: 'total',
   });
@@ -312,6 +371,12 @@ export default function PlayerStatsScreen() {
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
   const [selectedPositionGroup, setSelectedPositionGroup] = useState('all');
+  const [summaryCategory, setSummaryCategory] = useState<SummaryCategory>('summary');
+  const [summarySide, setSummarySide] = useState<SummarySide>('overall');
+  const [summaryMinimumApps, setSummaryMinimumApps] = useState(0);
+  const [summaryAllPlayers, setSummaryAllPlayers] = useState(true);
+  const [summarySortMetric, setSummarySortMetric] = useState<SummaryColumnMetric>('goals');
+  const [summarySortDirection, setSummarySortDirection] = useState<'asc' | 'desc'>('desc');
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [expandedStatGroups, setExpandedStatGroups] = useState<Record<string, boolean>>({ Scoring: true });
   const [lineupDetailsExpanded, setLineupDetailsExpanded] = useState(false);
@@ -534,8 +599,71 @@ export default function PlayerStatsScreen() {
         : getPlayerStatMetricValue(player.totals, selectedMetric),
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  const playerSummaryRows = useMemo<PlayerSummaryRow[]>(() => {
+    if (!season) return [];
+    const rows = new Map<string, PlayerSummaryRow & { appearanceMatchIds: Set<string> }>();
+    scopedPlayerStats.forEach((player) => {
+      rows.set(player.identityId, {
+        id: player.identityId,
+        name: player.playerName,
+        jerseyNumber: player.jerseyNumber,
+        apps: 0,
+        stats: emptyReportValues(),
+        appearanceMatchIds: new Set<string>(),
+      });
+    });
+
+    for (const roster of scopeRosters) {
+      for (const match of roster.matches) {
+        if (match.date < season.startDate || match.date > season.endDate) continue;
+        if (summarySide !== 'overall' && match.teamSide !== summarySide) continue;
+        const matchStats = getMatchReportStats(match, roster.players);
+        const lineupPlayerIds = match.status === 'scheduled'
+          ? new Set<string>()
+          : new Set(getMatchLineupHistory(match).flatMap((snapshot) =>
+              snapshot.players.map((entry) => entry.playerId)));
+
+        for (const player of roster.players) {
+          const identityId = player.identityId || player.id;
+          const row = rows.get(identityId);
+          const line = matchStats.get(player.id);
+          if (!row || !line) continue;
+          for (const key of Object.keys(row.stats) as (keyof ReportStats)[]) {
+            row.stats[key] += line[key];
+          }
+          const loggedStat = Object.entries(line).some(([key, value]) =>
+            key !== 'minutesPlayed' && value > 0);
+          if (line.minutesPlayed > 0 || lineupPlayerIds.has(player.id) || loggedStat) {
+            row.appearanceMatchIds.add(match.id);
+          }
+        }
+      }
+    }
+
+    return [...rows.values()]
+      .map(({ appearanceMatchIds, ...row }) => ({ ...row, apps: appearanceMatchIds.size }))
+      .filter((row) => effectivePositionGroup === 'all' ||
+        positionGroupsByIdentity.get(row.id)?.has(effectivePositionGroup))
+      .sort((first, second) => first.name.localeCompare(second.name));
+  }, [season, scopedPlayerStats, scopeRosters, summarySide, effectivePositionGroup, positionGroupsByIdentity]);
+  const summaryColumns = SUMMARY_COLUMNS[summaryCategory];
+  const visibleSummaryRows = playerSummaryRows
+    .filter((row) => row.apps >= summaryMinimumApps)
+    .filter((row) => summaryAllPlayers || summaryColumns.some(({ metric }) =>
+      metric === 'apps' ? row.apps > 0 : getReportMetricValue(row.stats, metric) > 0))
+    .sort((first, second) => {
+      const firstValue = summarySortMetric === 'apps'
+        ? first.apps : getReportMetricValue(first.stats, summarySortMetric);
+      const secondValue = summarySortMetric === 'apps'
+        ? second.apps : getReportMetricValue(second.stats, summarySortMetric);
+      const difference = summarySortDirection === 'desc'
+        ? secondValue - firstValue : firstValue - secondValue;
+      return difference || first.name.localeCompare(second.name);
+    });
   const activeSubviewLabel = subview === 'total'
     ? 'Total'
+    : subview === 'summary'
+      ? 'Summary'
     : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
   const contextOptions: {
     id: StatsFilter;
@@ -591,7 +719,8 @@ export default function PlayerStatsScreen() {
   const usesPositionFilter = availablePositionGroups.size > 1 && (
     scope === 'player'
       ? identityOptions.length > 1
-      : subview === 'player' && (scope === 'match' ? matchParticipatingPlayers.length > 1 : scopedPlayerStats.length > 1)
+      : (subview === 'player' || subview === 'summary') &&
+        (scope === 'match' ? matchParticipatingPlayers.length > 1 : scopedPlayerStats.length > 1)
   );
   if (usesPositionFilter) {
     filterOptions.push({
@@ -601,7 +730,7 @@ export default function PlayerStatsScreen() {
       icon: 'map-pin',
     });
   }
-  if (subview !== 'total') {
+  if (subview !== 'total' && subview !== 'summary') {
     filterOptions.push({
       id: 'stat',
       label: 'Stat',
@@ -1088,6 +1217,97 @@ export default function PlayerStatsScreen() {
       )}
     </View>
   );
+  const renderPlayerSummary = () => (
+    <View
+      style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
+      testID="player-summary-table"
+    >
+      <View style={styles.summaryHeader}>
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+          {scope === 'club' ? 'Club Player Summary' : 'Player Summary'}
+        </Text>
+        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+          {visibleSummaryRows.length} players · sorted by {
+            summaryColumns.find((column) => column.metric === summarySortMetric)?.label ??
+            PLAYER_STAT_METRICS.find((metric) => metric.key === summarySortMetric)?.label ??
+            'Goals'
+          }
+        </Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
+        <View style={styles.summaryTable}>
+          <View style={[styles.summaryTableRow, styles.summaryTableHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.summaryPlayerColumn, styles.summaryTableHeading, { color: colors.mutedForeground }]}>Player</Text>
+            {summaryColumns.map((column) => {
+              const sorted = summarySortMetric === column.metric;
+              return (
+                <Pressable
+                  key={`${column.metric}-${column.label}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Sort by ${column.label}`}
+                  onPress={() => {
+                    if (summarySortMetric === column.metric) {
+                      setSummarySortDirection((direction) => direction === 'desc' ? 'asc' : 'desc');
+                    } else {
+                      setSummarySortMetric(column.metric);
+                      setSummarySortDirection('desc');
+                    }
+                  }}
+                  style={[styles.summaryMetricColumn, styles.summarySortButton]}
+                  testID={`player-summary-sort-${column.metric}`}
+                >
+                  <Text numberOfLines={2} style={[styles.summaryTableHeading, { color: sorted ? colors.primary : colors.mutedForeground }]}>
+                    {column.label}
+                  </Text>
+                  {sorted ? (
+                    <Feather name={summarySortDirection === 'desc' ? 'arrow-down' : 'arrow-up'} size={11} color={colors.primary} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          {visibleSummaryRows.length ? visibleSummaryRows.map((row) => (
+            <View key={row.id} style={[styles.summaryTableRow, { borderBottomColor: colors.border }]}
+              testID={`player-summary-row-${row.id}`}>
+              <View style={styles.summaryPlayerColumn}>
+                {row.jerseyNumber ? (
+                  <Text style={[styles.summaryJersey, { color: colors.primary }]}>{`#${row.jerseyNumber}`}</Text>
+                ) : null}
+                <View style={styles.summaryPlayerCopy}>
+                  <Text numberOfLines={1} style={[styles.summaryPlayerName, { color: colors.foreground }]}>{row.name}</Text>
+                  <Text numberOfLines={1} style={[styles.summaryPlayerPosition, { color: colors.mutedForeground }]}>
+                    {[...(positionGroupsByIdentity.get(row.id) ?? [])].join(' · ') || '—'}
+                  </Text>
+                </View>
+              </View>
+              {summaryColumns.map((column) => {
+                const value = column.metric === 'apps'
+                  ? String(row.apps)
+                  : formatPlayerStatMetricValue(
+                      getReportMetricValue(row.stats, column.metric),
+                      column.metric,
+                      metricAttempts(row.stats, column.metric),
+                    );
+                return (
+                  <Text
+                    key={`${row.id}-${column.metric}-${column.label}`}
+                    numberOfLines={1}
+                    style={[styles.summaryMetricColumn, styles.summaryTableValue, { color: colors.foreground }]}
+                  >
+                    {value}
+                  </Text>
+                );
+              })}
+            </View>
+          )) : (
+            <Text style={[styles.summaryEmptyText, { color: colors.mutedForeground }]}>
+              No player stats match these filters yet.
+            </Text>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
   const renderMatchComparison = () => matchTeamStats ? (
     <View
       style={[compactCardStyle(styles.matchComparisonCard), { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -1361,9 +1581,9 @@ export default function PlayerStatsScreen() {
               onPress={() => setHelp({
                 title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
                 text: scope === 'club'
-                  ? 'Choose Total, By Team, By Player, or By Match to compare stats across your club.'
+                  ? 'Choose Total, By Team, By Player, By Match, or Summary to compare player stats across your club.'
                   : scope === 'team'
-                    ? 'Choose Total for the team summary or By Player to rank the team’s players.'
+                    ? 'Choose Total for team totals, By Player to rank one stat, or Summary for a player-by-player table.'
                     : scope === 'match'
                       ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
                       : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
@@ -1400,6 +1620,118 @@ export default function PlayerStatsScreen() {
                   </View>
                 );
               })}
+            </View>
+          ) : null}
+
+          {(scope === 'club' || scope === 'team') && subview === 'summary' ? (
+            <View style={styles.playerSummaryControls} testID="player-summary-controls">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryCategoryRow}>
+                {SUMMARY_CATEGORIES.map((category) => {
+                  const selected = summaryCategory === category.id;
+                  const palette = submenuChoicePalette(colors, selected);
+                  return (
+                    <Pressable
+                      key={category.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      aria-pressed={selected}
+                      onPress={() => {
+                        setSummaryCategory(category.id);
+                        const firstSort = category.id === 'summary'
+                          ? 'goals' as const
+                          : SUMMARY_COLUMNS[category.id][0].metric;
+                        setSummarySortMetric(firstSort);
+                        setSummarySortDirection('desc');
+                      }}
+                      style={[
+                        styles.summaryCategoryButton,
+                        {
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
+                        },
+                      ]}
+                      testID={`player-summary-category-${category.id}`}
+                    >
+                      <Text style={[styles.summaryCategoryText, { color: palette.textColor }]}>{category.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryFilterRow}>
+                {([
+                  { id: 'overall', label: 'Overall' },
+                  { id: 'home', label: 'Home' },
+                  { id: 'away', label: 'Away' },
+                ] as const).map((option) => {
+                  const selected = summarySide === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      aria-pressed={selected}
+                      onPress={() => setSummarySide(option.id)}
+                      style={[
+                        styles.summaryFilterChip,
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      ]}
+                      testID={`player-summary-side-${option.id}`}
+                    >
+                      <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>{option.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryFilterRow}>
+                <Text style={[styles.summaryFilterLabel, { color: colors.mutedForeground }]}>Minimum Apps</Text>
+                {[0, 1, 3, 5].map((minimum) => {
+                  const selected = summaryMinimumApps === minimum;
+                  const palette = submenuChoicePalette(colors, selected);
+                  return (
+                    <Pressable
+                      key={minimum}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Minimum ${minimum} apps`}
+                      accessibilityState={{ selected }}
+                      aria-pressed={selected}
+                      onPress={() => setSummaryMinimumApps(minimum)}
+                      style={[
+                        styles.summaryFilterChip,
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      ]}
+                      testID={`player-summary-min-apps-${minimum}`}
+                    >
+                      <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
+                        {minimum === 0 ? 'Any' : `${minimum}+`}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                {(() => {
+                  const palette = submenuChoicePalette(colors, summaryAllPlayers);
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={summaryAllPlayers ? 'Showing all players' : 'Showing players with stats'}
+                      accessibilityState={{ selected: summaryAllPlayers }}
+                      aria-pressed={summaryAllPlayers}
+                      onPress={() => setSummaryAllPlayers((value) => !value)}
+                      style={[
+                        styles.summaryFilterChip,
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      ]}
+                      testID="player-summary-all-players"
+                    >
+                      <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
+                        {summaryAllPlayers ? 'All Players' : 'With Stats'}
+                      </Text>
+                    </Pressable>
+                  );
+                })()}
+              </ScrollView>
             </View>
           ) : null}
 
@@ -1467,7 +1799,9 @@ export default function PlayerStatsScreen() {
                       testID={`stats-subview-${scope}-${option.id}`}
                     >
                       <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                        {option.id === 'total' ? 'Total' : `By ${option.label}`}
+                        {option.id === 'total' || option.id === 'summary'
+                          ? option.label
+                          : `By ${option.label}`}
                       </Text>
                     </Pressable>
                   );
@@ -1541,6 +1875,7 @@ export default function PlayerStatsScreen() {
                         )}
                       </>
                     ) : null}
+                    {subview === 'summary' ? renderPlayerSummary() : null}
                     {scope === 'club' && subview === 'team' ? renderStatRows(
                       `Teams · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
                       clubTeamRows,
@@ -1879,6 +2214,14 @@ const styles = StyleSheet.create({
   statsFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
+  playerSummaryControls: { gap: 6 },
+  summaryCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4 },
+  summaryCategoryButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center' },
+  summaryCategoryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  summaryFilterRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 4 },
+  summaryFilterChip: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  summaryFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  summaryFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, marginRight: 2 },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
@@ -1899,6 +2242,22 @@ const styles = StyleSheet.create({
   statListValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   statGroupGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   statSubsectionWide: { width: '48.5%' },
+  playerSummaryCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
+  summaryHeader: { gap: 2 },
+  summaryTableScroll: { paddingRight: 2 },
+  summaryTable: { minWidth: '100%' },
+  summaryTableRow: { minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },
+  summaryTableHeader: { minHeight: 42 },
+  summaryPlayerColumn: { width: 152, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  summaryTableHeading: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  summaryMetricColumn: { width: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  summarySortButton: { minHeight: 42, flexDirection: 'row', gap: 2 },
+  summaryTableValue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, fontVariant: ['tabular-nums'], textAlign: 'center' },
+  summaryJersey: { minWidth: 27, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  summaryPlayerCopy: { flex: 1, minWidth: 0, gap: 1 },
+  summaryPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  summaryPlayerPosition: { fontSize: TEXT_SIZE.caption },
+  summaryEmptyText: { minHeight: 54, textAlignVertical: 'center', paddingHorizontal: 8, fontSize: TEXT_SIZE.small },
   matchComparisonCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
   matchComparisonRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1 },
   matchComparisonHeader: { minHeight: 32, borderTopWidth: 0, borderBottomWidth: 1 },

@@ -588,6 +588,11 @@ async function runBrowserTest(origin) {
   });
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').innerText`),
+    /Breakdown[\s\S]*Summary/,
+    'the Team report opens on the new Summary view by default',
+  );
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   await clickTestId('stats-scope-match');
@@ -664,6 +669,27 @@ async function runBrowserTest(origin) {
     'keeper correction does not rewrite substitution history');
   assert.equal(keeperReviewIntegrity.pairedShotKeeper, undefined,
     'assigning a goal leaves its paired shot record untouched');
+
+  await clickTestId('stats-menu-scope');
+  await clickTestId('stats-scope-team');
+  await clickTestId('stats-menu-view');
+  await clickTestId('stats-subview-team-summary');
+  await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
+    'the Summary table provides sortable stat columns');
+  assert.ok(await evaluate(`document.querySelectorAll('[data-testid^="player-summary-row-"]').length > 0`),
+    'the Summary table includes players from the selected team season');
+  await clickTestId('player-summary-category-defensive');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-tackles"]')`),
+    'the Defensive category switches the table to defensive stats');
+  await clickTestId('player-summary-side-away');
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="player-summary-side-away"]').getAttribute('aria-pressed')`),
+    'true',
+    'the Summary supports filtering matches by home or away side',
+  );
+  await clickTestId('player-summary-min-apps-1');
+  await clickTestId('player-summary-all-players');
 }
 
 async function cleanup() {
@@ -694,7 +720,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: browser Game Day flow, keeper correction persistence, and Settings navigation.');
+    console.log('PASS: browser Game Day flow, keeper correction persistence, player summary, and Settings navigation.');
   } finally {
     await cleanup();
   }
