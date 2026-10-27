@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
@@ -259,6 +259,8 @@ function getPositionGroups(player: Player): Set<string> {
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
+  const { width: viewportWidth } = useWindowDimensions();
+  const useWideStatGrid = viewportWidth >= 720;
   const compactCardStyle = useCompactCardStyle();
   const buttonSpacing = useSquadButtonSpacing();
   const insets = useSafeAreaInsets();
@@ -1005,52 +1007,58 @@ export default function PlayerStatsScreen() {
   ) => (
     <View style={[compactCardStyle(styles.metricListCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-      {PLAYER_STAT_GROUPS.map((group) => {
-        const expanded = expandedStatGroups[group.label] === true;
-        return (
-          <View
-            key={group.label}
-            style={[styles.statSubsection, { backgroundColor: colors.background, borderColor: colors.border }]}
-            testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
-          >
-            <SubsectionHeader
-              title={group.label}
-              expanded={expanded}
-              onPress={() => setExpandedStatGroups((previous) => ({
-                ...previous,
-                [group.label]: !expanded,
-              }))}
-              testID={`${testID}-group-toggle-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
-            />
-            {expanded ? (
-              <View style={styles.statGroupRows}>
-                {group.label === 'Scoring' ? (
-                  <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                    Accuracy = shots on target ÷ shots. Goal conversion = goals ÷ shots. Goals per shot on target = goals ÷ shots on target.
-                  </Text>
-                ) : null}
-                {group.label === 'Goalkeeping' ? (
-                  <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-                    Save percentage = saves ÷ shots on target against.
-                  </Text>
-                ) : null}
-                {group.keys.map((key) => {
-                  const metric = PLAYER_STAT_METRICS.find((item) => item.key === key);
-                  if (!metric) return null;
-                  return (
-                    <View key={metric.key} style={[styles.statListRow, { borderTopColor: colors.border }]}>
-                      <Text style={[styles.statListLabel, { color: colors.foreground }]}>{titleCaseHeader(metric.label)}</Text>
-                      <Text style={[styles.statListValue, { color: colors.primary }]}>
-                        {formatPlayerStatMetricValue(getReportMetricValue(values, metric.key), metric.key, metricAttempts(values, metric.key))}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
+      <View style={useWideStatGrid ? styles.statGroupGrid : undefined}>
+        {PLAYER_STAT_GROUPS.map((group) => {
+          const expanded = expandedStatGroups[group.label] === true;
+          return (
+            <View
+              key={group.label}
+              style={[
+                styles.statSubsection,
+                useWideStatGrid && styles.statSubsectionWide,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+              testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
+            >
+              <SubsectionHeader
+                title={group.label}
+                expanded={expanded}
+                onPress={() => setExpandedStatGroups((previous) => ({
+                  ...previous,
+                  [group.label]: !expanded,
+                }))}
+                testID={`${testID}-group-toggle-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
+              />
+              {expanded ? (
+                <View style={styles.statGroupRows}>
+                  {group.label === 'Scoring' ? (
+                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+                      Accuracy = shots on target ÷ shots. Goal conversion = goals ÷ shots. Goals per shot on target = goals ÷ shots on target.
+                    </Text>
+                  ) : null}
+                  {group.label === 'Goalkeeping' ? (
+                    <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
+                      Save percentage = saves ÷ shots on target against.
+                    </Text>
+                  ) : null}
+                  {group.keys.map((key) => {
+                    const metric = PLAYER_STAT_METRICS.find((item) => item.key === key);
+                    if (!metric) return null;
+                    return (
+                      <View key={metric.key} style={[styles.statListRow, { borderTopColor: colors.border }]}>
+                        <Text style={[styles.statListLabel, { color: colors.foreground }]}>{titleCaseHeader(metric.label)}</Text>
+                        <Text style={[styles.statListValue, { color: colors.primary }]}>
+                          {formatPlayerStatMetricValue(getReportMetricValue(values, metric.key), metric.key, metricAttempts(values, metric.key))}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
       {renderUnassignedGoalkeeping(unassignedGoalkeeping, `${testID}-unassigned-goalkeeper`)}
     </View>
   );
@@ -1889,6 +1897,8 @@ const styles = StyleSheet.create({
   statListRow: { minHeight: 31, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   statListLabel: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
   statListValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  statGroupGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  statSubsectionWide: { width: '48.5%' },
   matchComparisonCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
   matchComparisonRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1 },
   matchComparisonHeader: { minHeight: 32, borderTopWidth: 0, borderBottomWidth: 1 },
