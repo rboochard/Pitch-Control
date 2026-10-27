@@ -56,11 +56,11 @@ type PlayerSummaryRow = {
 const EXTRA_METRICS: ExtraMetric[] = ['fouls', 'interceptions', 'yellowCards', 'redCards'];
 const SUMMARY_CATEGORIES: { id: SummaryCategory; label: string }[] = [
   { id: 'summary', label: 'Summary' },
-  { id: 'defensive', label: 'Defensive' },
-  { id: 'offensive', label: 'Offensive' },
+  { id: 'defensive', label: 'Defense' },
+  { id: 'offensive', label: 'Offense' },
   { id: 'passing', label: 'Passing' },
-  { id: 'goalkeeping', label: 'Goalkeeping' },
-  { id: 'detailed', label: 'Detailed' },
+  { id: 'goalkeeping', label: 'GK' },
+  { id: 'detailed', label: 'All Stats' },
 ];
 const SUMMARY_COLUMNS: Record<SummaryCategory, { label: string; metric: SummaryColumnMetric }[]> = {
   summary: [
@@ -120,16 +120,16 @@ const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
     { id: 'match', label: 'Match' },
   ],
   team: [
+    { id: 'summary', label: 'Player Summary' },
     { id: 'total', label: 'Total' },
     { id: 'player', label: 'Player' },
-    { id: 'summary', label: 'Summary' },
   ],
   club: [
+    { id: 'summary', label: 'Player Summary' },
     { id: 'total', label: 'Total' },
     { id: 'team', label: 'Team' },
     { id: 'player', label: 'Player' },
     { id: 'match', label: 'Match' },
-    { id: 'summary', label: 'Summary' },
   ],
 };
 
@@ -663,7 +663,7 @@ export default function PlayerStatsScreen() {
   const activeSubviewLabel = subview === 'total'
     ? 'Total'
     : subview === 'summary'
-      ? 'Summary'
+      ? 'Player Summary'
     : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
   const contextOptions: {
     id: StatsFilter;
@@ -738,6 +738,8 @@ export default function PlayerStatsScreen() {
       icon: 'bar-chart-2',
     });
   }
+  const hasSummaryFilters = (scope === 'club' || scope === 'team') &&
+    subview === 'summary' && !!season && scopeRosters.length > 0;
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
   useEffect(() => {
@@ -1222,18 +1224,6 @@ export default function PlayerStatsScreen() {
       style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
       testID="player-summary-table"
     >
-      <View style={styles.summaryHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-          {scope === 'club' ? 'Club Player Summary' : 'Player Summary'}
-        </Text>
-        <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
-          {visibleSummaryRows.length} players · sorted by {
-            summaryColumns.find((column) => column.metric === summarySortMetric)?.label ??
-            PLAYER_STAT_METRICS.find((metric) => metric.key === summarySortMetric)?.label ??
-            'Goals'
-          }
-        </Text>
-      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
         <View style={styles.summaryTable}>
           <View style={[styles.summaryTableRow, styles.summaryTableHeader, { borderBottomColor: colors.border }]}>
@@ -1531,16 +1521,16 @@ export default function PlayerStatsScreen() {
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
               { id: 'scope', label: 'Report', icon: 'layers' },
-              { id: 'view', label: 'Breakdown', icon: 'sliders' },
+              { id: 'view', label: 'View', icon: 'sliders' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
-              const disabled = menu.id === 'filters' && filterOptions.length === 0;
+              const disabled = menu.id === 'filters' && filterOptions.length === 0 && !hasSummaryFilters;
               const currentValue = menu.id === 'scope'
                 ? SCOPES.find((item) => item.id === scope)?.label ?? 'Team'
                 : menu.id === 'view'
                   ? activeSubviewLabel
-                  : `${filterOptions.length} available`;
+                  : hasSummaryFilters ? 'Summary filters' : `${filterOptions.length} available`;
               return (
                 <Pressable
                   key={menu.id}
@@ -1565,10 +1555,7 @@ export default function PlayerStatsScreen() {
                   testID={`stats-menu-${menu.id}`}
                 >
                   <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
-                  <View style={styles.statsMenuCopy}>
-                    <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.foreground }]}>{menu.label}</Text>
-                    <Text numberOfLines={1} style={[styles.statsMenuValue, { color: colors.mutedForeground }]}>{currentValue}</Text>
-                  </View>
+                  <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.foreground }]}>{menu.label}</Text>
                   <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
                 </Pressable>
               );
@@ -1581,9 +1568,9 @@ export default function PlayerStatsScreen() {
               onPress={() => setHelp({
                 title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
                 text: scope === 'club'
-                  ? 'Choose Total, By Team, By Player, By Match, or Summary to compare player stats across your club.'
+                  ? 'Choose Player Summary, Total, By Team, By Player, or By Match to compare club stats.'
                   : scope === 'team'
-                    ? 'Choose Total for team totals, By Player to rank one stat, or Summary for a player-by-player table.'
+                    ? 'Choose Player Summary for the player table, Total for team totals, or By Player to rank one stat.'
                     : scope === 'match'
                       ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
                       : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
@@ -1656,81 +1643,6 @@ export default function PlayerStatsScreen() {
                     </Pressable>
                   );
                 })}
-              </ScrollView>
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryFilterRow}>
-                {([
-                  { id: 'overall', label: 'Overall' },
-                  { id: 'home', label: 'Home' },
-                  { id: 'away', label: 'Away' },
-                ] as const).map((option) => {
-                  const selected = summarySide === option.id;
-                  const palette = submenuChoicePalette(colors, selected);
-                  return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      aria-pressed={selected}
-                      onPress={() => setSummarySide(option.id)}
-                      style={[
-                        styles.summaryFilterChip,
-                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                      ]}
-                      testID={`player-summary-side-${option.id}`}
-                    >
-                      <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>{option.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.summaryFilterRow}>
-                <Text style={[styles.summaryFilterLabel, { color: colors.mutedForeground }]}>Minimum Apps</Text>
-                {[0, 1, 3, 5].map((minimum) => {
-                  const selected = summaryMinimumApps === minimum;
-                  const palette = submenuChoicePalette(colors, selected);
-                  return (
-                    <Pressable
-                      key={minimum}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Minimum ${minimum} apps`}
-                      accessibilityState={{ selected }}
-                      aria-pressed={selected}
-                      onPress={() => setSummaryMinimumApps(minimum)}
-                      style={[
-                        styles.summaryFilterChip,
-                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                      ]}
-                      testID={`player-summary-min-apps-${minimum}`}
-                    >
-                      <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
-                        {minimum === 0 ? 'Any' : `${minimum}+`}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-                {(() => {
-                  const palette = submenuChoicePalette(colors, summaryAllPlayers);
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={summaryAllPlayers ? 'Showing all players' : 'Showing players with stats'}
-                      accessibilityState={{ selected: summaryAllPlayers }}
-                      aria-pressed={summaryAllPlayers}
-                      onPress={() => setSummaryAllPlayers((value) => !value)}
-                      style={[
-                        styles.summaryFilterChip,
-                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                      ]}
-                      testID="player-summary-all-players"
-                    >
-                      <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
-                        {summaryAllPlayers ? 'All Players' : 'With Stats'}
-                      </Text>
-                    </Pressable>
-                  );
-                })()}
               </ScrollView>
             </View>
           ) : null}
@@ -1812,7 +1724,89 @@ export default function PlayerStatsScreen() {
 
           {expandedMenu === 'filters' ? (
             <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-filter-options">
-              <View style={styles.statsFilterList}>
+              {hasSummaryFilters ? (
+                <View style={styles.summaryFiltersPanel} testID="player-summary-filter-controls">
+                  <View style={styles.summaryFilterGroup}>
+                    <Text style={[styles.summaryFilterLabel, { color: colors.foreground }]}>Venue</Text>
+                    <View style={styles.summaryFilterChoices}>
+                      {([
+                        { id: 'overall', label: 'Overall' },
+                        { id: 'home', label: 'Home' },
+                        { id: 'away', label: 'Away' },
+                      ] as const).map((option) => {
+                        const selected = summarySide === option.id;
+                        const palette = submenuChoicePalette(colors, selected);
+                        return (
+                          <Pressable
+                            key={option.id}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            aria-pressed={selected}
+                            onPress={() => setSummarySide(option.id)}
+                            style={[
+                              styles.summaryFilterChip,
+                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                            ]}
+                            testID={`player-summary-side-${option.id}`}
+                          >
+                            <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>{option.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                  <View style={styles.summaryFilterGroup}>
+                    <Text style={[styles.summaryFilterLabel, { color: colors.foreground }]}>Min Apps</Text>
+                    <View style={styles.summaryFilterChoices}>
+                      {[0, 1, 3, 5].map((minimum) => {
+                        const selected = summaryMinimumApps === minimum;
+                        const palette = submenuChoicePalette(colors, selected);
+                        return (
+                          <Pressable
+                            key={minimum}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Minimum ${minimum} apps`}
+                            accessibilityState={{ selected }}
+                            aria-pressed={selected}
+                            onPress={() => setSummaryMinimumApps(minimum)}
+                            style={[
+                              styles.summaryFilterChip,
+                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                            ]}
+                            testID={`player-summary-min-apps-${minimum}`}
+                          >
+                            <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
+                              {minimum === 0 ? 'Any' : `${minimum}+`}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                      {(() => {
+                        const palette = submenuChoicePalette(colors, summaryAllPlayers);
+                        return (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={summaryAllPlayers ? 'Showing all players' : 'Showing players with stats'}
+                            accessibilityState={{ selected: summaryAllPlayers }}
+                            aria-pressed={summaryAllPlayers}
+                            onPress={() => setSummaryAllPlayers((value) => !value)}
+                            style={[
+                              styles.summaryFilterChip,
+                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                            ]}
+                            testID="player-summary-all-players"
+                          >
+                            <Text style={[styles.summaryFilterText, { color: palette.textColor }]}>
+                              {summaryAllPlayers ? 'All Players' : 'With Stats'}
+                            </Text>
+                          </Pressable>
+                        );
+                      })()}
+                    </View>
+                  </View>
+                </View>
+              ) : null}
+              {filterOptions.length ? <View style={styles.statsFilterList}>
                 {filterOptions.map((option) => {
                   const expanded = expandedFilter === option.id;
                   return (
@@ -1837,7 +1831,7 @@ export default function PlayerStatsScreen() {
                     </View>
                   );
                 })}
-              </View>
+              </View> : null}
             </View>
           ) : null}
 
@@ -2191,37 +2185,37 @@ function InfoButton({ label, onPress, testID }: { label: string; onPress: () => 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: 14 },
+  content: { paddingHorizontal: 16, gap: 9 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  scopeBlock: { gap: 8 },
+  scopeBlock: { gap: 5 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  selectionHelpRow: { height: 24, alignItems: 'flex-end', justifyContent: 'center', marginTop: -5, marginBottom: -5 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 50, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  selectionHelpRow: { height: 18, alignItems: 'flex-end', justifyContent: 'center' },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
-  statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
-  statsMenuLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  statsMenuValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
-  statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 12, gap: 9 },
+  statsMenuLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  contextSelectors: { gap: 6 },
-  statsFilterList: { gap: 6 },
-  statsFilterGroup: { gap: 6 },
-  statsFilterRow: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  contextSelectors: { gap: 4 },
+  statsFilterList: { gap: 5 },
+  statsFilterGroup: { gap: 4 },
+  statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
   statsFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
-  playerSummaryControls: { gap: 6 },
-  summaryCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4 },
-  summaryCategoryButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center' },
+  playerSummaryControls: { gap: 0 },
+  summaryCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingRight: 2 },
+  summaryCategoryButton: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   summaryCategoryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  summaryFilterRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 4 },
-  summaryFilterChip: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  summaryFiltersPanel: { gap: 6 },
+  summaryFilterGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  summaryFilterChoices: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
+  summaryFilterChip: { minHeight: 30, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   summaryFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  summaryFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, marginRight: 2 },
+  summaryFilterLabel: { width: 54, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
@@ -2242,22 +2236,21 @@ const styles = StyleSheet.create({
   statListValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   statGroupGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   statSubsectionWide: { width: '48.5%' },
-  playerSummaryCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
-  summaryHeader: { gap: 2 },
+  playerSummaryCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   summaryTableScroll: { paddingRight: 2 },
   summaryTable: { minWidth: '100%' },
-  summaryTableRow: { minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },
-  summaryTableHeader: { minHeight: 42 },
-  summaryPlayerColumn: { width: 152, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  summaryTableRow: { minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },
+  summaryTableHeader: { minHeight: 34 },
+  summaryPlayerColumn: { width: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
   summaryTableHeading: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  summaryMetricColumn: { width: 60, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  summarySortButton: { minHeight: 42, flexDirection: 'row', gap: 2 },
+  summaryMetricColumn: { width: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  summarySortButton: { minHeight: 34, flexDirection: 'row', gap: 2 },
   summaryTableValue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, fontVariant: ['tabular-nums'], textAlign: 'center' },
-  summaryJersey: { minWidth: 27, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  summaryJersey: { minWidth: 24, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   summaryPlayerCopy: { flex: 1, minWidth: 0, gap: 1 },
   summaryPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   summaryPlayerPosition: { fontSize: TEXT_SIZE.caption },
-  summaryEmptyText: { minHeight: 54, textAlignVertical: 'center', paddingHorizontal: 8, fontSize: TEXT_SIZE.small },
+  summaryEmptyText: { minHeight: 40, textAlignVertical: 'center', paddingHorizontal: 6, fontSize: TEXT_SIZE.small },
   matchComparisonCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
   matchComparisonRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1 },
   matchComparisonHeader: { minHeight: 32, borderTopWidth: 0, borderBottomWidth: 1 },

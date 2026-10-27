@@ -19,7 +19,7 @@ You can also ask to compare two patterns:
 | ID | Pattern | What It Looks Like / Does | Current Reference |
 |---|---|---|---|
 | **PC-01** | Screen Header | Small app name, large page title, optional context subtitle, and a right-side action. Keep the title and settings placement consistent across pages. | `components/ScreenHeader.tsx`; used by Roster, Stats, Teams, and Lineup |
-| **PC-02** | Page Toolbar | One horizontal row of equally sized compact controls. Each has a left icon, a short label with its current value beneath it when useful, and a right chevron. Expanded controls use the theme’s selected surface and border. | Roster → Search / Sort / Display (`roster-search-toggle`, `roster-sort-toggle`, `roster-display-toggle`); Stats → Report / Breakdown / Filters (`stats-controls`, `stats-menu-scope`, `stats-menu-view`, `stats-menu-filters`) |
+| **PC-02** | Page Toolbar | One horizontal row of equally sized compact controls. Each has a left icon, a short label, and a right chevron. Show the selected choice inside its expanded panel rather than adding a second label line when the page needs denser controls. | Roster → Search / Sort / Display (`roster-search-toggle`, `roster-sort-toggle`, `roster-display-toggle`); Stats → Report / View / Filters (`stats-controls`, `stats-menu-scope`, `stats-menu-view`, `stats-menu-filters`) |
 | **PC-03** | Disclosure Row | A bordered row with the setting name on the left, current value on the right, and a small up/down chevron. Tapping opens only that setting’s choices below it. | Lineup → Formation (`formation-base-toggle`, `formation-variation-toggle`); Roster → Display (`roster-display-section-*`); Stats → Context (`stats-context-*`) and Filters (`stats-filter-*`) |
 | **PC-04** | Choice Chip | Compact, content-sized selection button. Selected choices use the theme primary color; unselected choices use a visible outlined surface. | Shared `submenuChoicePalette()`; examples include `formation-family-*`, `tactic-attack-*`, `roster-rating-visibility-*`, and `stats-scope-*` |
 | **PC-05** | Control Panel | Bordered card surface around the choices opened by a toolbar or disclosure row. Use the same theme card and border colors; avoid adding a second title when the parent control already names the section. | Roster → Sort / Display; Stats → Scope / View / Filters |
@@ -61,6 +61,7 @@ For nested surfaces, use `card` for the outer content card and `background` for 
 - Use PC-12 for app popouts; center the dialog, round all corners, and avoid bottom-sheet handles.
 - Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
 - Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
+- For Stats Player Summary, keep stat categories in one compact horizontal row and put venue, appearance, and player-inclusion choices inside the Filters panel.
 - Use **PC-11** for named content groups; reserve compact disclosure-row typography for settings controls.
 - Preserve each page’s behavior and data. Reuse the pattern’s appearance and interaction, not its unrelated business logic.
 - Prefer a single disclosure level. Avoid placing a second expandable menu inside an already expanded menu unless the content requires it.

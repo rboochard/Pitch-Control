@@ -589,23 +589,23 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
   assert.match(
-    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').innerText`),
-    /Breakdown[\s\S]*Summary/,
-    'the Team report opens on the new Summary view by default',
+    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
+    /View, Player Summary/,
+    'the Team report opens on the Player Summary view by default',
   );
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
   assert.match(
-    await evaluate(`document.querySelector('[data-testid="stats-menu-scope"]').innerText`),
-    /Report[\s\S]*Match/,
-    'the first Stats control names the report and shows its current scope',
+    await evaluate(`document.querySelector('[data-testid="stats-menu-scope"]').getAttribute('aria-label')`),
+    /Report, Match/,
+    'the Report control exposes the current scope to assistive technology',
   );
   assert.match(
-    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').innerText`),
-    /Breakdown[\s\S]*Total/,
-    'the second Stats control names the breakdown and shows its current selection',
+    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
+    /View, Total/,
+    'the View control exposes the current breakdown to assistive technology',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');
@@ -682,6 +682,7 @@ async function runBrowserTest(origin) {
   await clickTestId('player-summary-category-defensive');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-tackles"]')`),
     'the Defensive category switches the table to defensive stats');
+  await clickTestId('stats-menu-filters');
   await clickTestId('player-summary-side-away');
   assert.equal(
     await evaluate(`document.querySelector('[data-testid="player-summary-side-away"]').getAttribute('aria-pressed')`),
