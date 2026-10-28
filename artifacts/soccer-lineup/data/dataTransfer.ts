@@ -592,7 +592,7 @@ function backupSettingValueLabel(value: unknown): string {
 
 function backupSettingsRecords(data: Record<string, unknown>) {
   const legacyButtonStyle = data.buttonStyle;
-  const settings = {
+  const settings: Record<string, unknown> = {
     ...data,
     buttonShape: normalizeAppButtonShape(data.buttonShape, legacyButtonStyle),
     buttonTexture: normalizeAppButtonTexture(data.buttonTexture, legacyButtonStyle),

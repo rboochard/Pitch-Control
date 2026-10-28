@@ -36,7 +36,7 @@ export const DEFAULT_APP_BUTTON_SHAPE: AppButtonShape = 'theme';
 export const BUTTON_TEXTURE_OPTIONS = [
   { id: 'flat', label: 'Flat' },
   { id: 'soft', label: 'Soft Lift' },
-  { id: 'raised', label: 'Raised Gloss' },
+  { id: 'raised', label: 'Bubble' },
 ] as const;
 export type AppButtonTexture = (typeof BUTTON_TEXTURE_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_TEXTURE: AppButtonTexture = 'flat';

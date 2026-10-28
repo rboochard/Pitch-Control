@@ -1817,7 +1817,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_TEXTURE_OPTIONS.map(({ id, label }) => [id, label]))),
-  [['flat', 'Flat'], ['soft', 'Soft Lift'], ['raised', 'Raised Gloss']],
+  [['flat', 'Flat'], ['soft', 'Soft Lift'], ['raised', 'Bubble']],
   'button surface textures are stable',
 );
 assert.deepEqual(

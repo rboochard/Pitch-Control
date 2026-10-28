@@ -8,3 +8,9 @@ Keep three independent controls: Text size changes typography; Button size chang
 **Why:** The user wants tighter controls without shrinking text, chose a separate app-wide scale, and confirmed Compact should affect content cards. Repeated feedback shows aggressive padding reduction makes box headers and card content feel cramped.
 
 **How to apply:** Route shared controls, text, icons, player markers, and summary-card containers through the relevant independent preference. For compact card styles, trim only generous padding and retain readable horizontal/vertical insets; do not apply the card floor to small chips or custom dense tables. Preserve a usable press area and leading-icon inset. Keep roster player cards away from the outer edges with ratings on or off. Do not let Button size change text or pitch proportions.
+
+Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
+
+**Why:** The user wants the glossy raised-button look to be configurable as part of the theme, but broad default shape changes could disrupt existing layouts.
+
+**How to apply:** Keep color theme, shape, texture, and outline composable and exportable. The Bubble texture should use theme-colored surfaces with a translucent upper sheen and raised lower edge; do not replace the user's theme palette with a separate blue button skin.

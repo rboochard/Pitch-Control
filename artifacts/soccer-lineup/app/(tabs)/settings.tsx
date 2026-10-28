@@ -439,7 +439,7 @@ export default function SettingsScreen() {
         />
         <PreferenceOptions
           title="Texture"
-          description="Flat has no depth, Soft Lift adds a light shadow, and Raised Gloss adds a glossy top highlight and a lower edge so buttons look physically raised."
+          description="Flat has no depth, Soft Lift adds a light shadow, and Bubble adds a glossy top highlight and lower edge so buttons look physically raised."
           onHelp={showHelp}
           selected={buttonTexture}
           options={BUTTON_TEXTURE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}

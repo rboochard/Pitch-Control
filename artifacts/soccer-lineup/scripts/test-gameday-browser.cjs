@@ -555,7 +555,7 @@ async function runBrowserTest(origin) {
   const boldPreviewWidth = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-appearance-preview"]')).borderTopWidth`);
   assert.equal(boldPreviewWidth, '2px', 'Bold outline is independently adjustable');
 
-  await clickTestId('button-shape-rounded');
+  await clickTestId('button-shape-theme');
   await clickTestId('button-texture-flat');
   await clickTestId('button-outline-theme');
   await clickTestId('settings-category-layout');
