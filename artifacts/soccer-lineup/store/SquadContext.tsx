@@ -99,14 +99,17 @@ import {
 } from '@/data/organizations';
 import {
   DEFAULT_APP_BUTTON_SPACING,
+  DEFAULT_APP_BUTTON_STYLE,
   DEFAULT_APP_TEXT_SIZE,
   DEFAULT_INTERFACE_SCALE,
   DEFAULT_TAB_BAR_SPACING,
   normalizeAppButtonSpacing,
+  normalizeAppButtonStyle,
   normalizeAppTextSize,
   normalizeInterfaceScale,
   normalizeTabBarSpacing,
   type AppButtonSpacing,
+  type AppButtonStyle,
   type AppTextSize,
   type InterfaceScale,
   type TabBarSpacing,
@@ -162,6 +165,7 @@ interface SquadData extends SquadSnapshot {
   modelProfile: TacticalWeightProfile;
   textSize: AppTextSize;
   buttonSpacing: AppButtonSpacing;
+  buttonStyle: AppButtonStyle;
   interfaceScale: InterfaceScale;
   tabBarSpacing: TabBarSpacing;
   dateFormat: AppDateFormat;
@@ -194,6 +198,7 @@ interface SquadContextValue extends SquadData {
   setColorTheme: (colorTheme: ColorThemeId) => void;
   setTextSize: (textSize: AppTextSize) => void;
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
+  setButtonStyle: (style: AppButtonStyle) => void;
   setInterfaceScale: (scale: InterfaceScale) => void;
   setTabBarSpacing: (spacing: TabBarSpacing) => void;
   setDateFormat: (format: AppDateFormat) => void;
@@ -292,6 +297,7 @@ const INITIAL_DATA: SquadData = {
   modelProfile: DEFAULT_WEIGHT_PROFILE,
   textSize: DEFAULT_APP_TEXT_SIZE,
   buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
+  buttonStyle: DEFAULT_APP_BUTTON_STYLE,
   interfaceScale: DEFAULT_INTERFACE_SCALE,
   tabBarSpacing: DEFAULT_TAB_BAR_SPACING,
   dateFormat: 'MDY',
@@ -567,6 +573,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           modelProfile: snapshot.modelProfile,
           textSize: normalizeAppTextSize(saved.textSize),
           buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
+          buttonStyle: normalizeAppButtonStyle(saved.buttonStyle),
           interfaceScale: normalizeInterfaceScale(saved.interfaceScale),
           tabBarSpacing: normalizeTabBarSpacing(saved.tabBarSpacing),
           dateFormat: normalizeDateFormat(saved.dateFormat),
@@ -861,6 +868,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       buttonSpacing: normalizeAppButtonSpacing(buttonSpacing),
+    }));
+  };
+  const setButtonStyle = (buttonStyle: AppButtonStyle) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      buttonStyle: normalizeAppButtonStyle(buttonStyle),
     }));
   };
   const setInterfaceScale = (interfaceScale: InterfaceScale) => {
@@ -1489,6 +1503,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
       textSize: normalizeAppTextSize(saved.textSize),
       buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
+      buttonStyle: normalizeAppButtonStyle(saved.buttonStyle),
       interfaceScale: normalizeInterfaceScale(saved.interfaceScale),
       tabBarSpacing: normalizeTabBarSpacing(saved.tabBarSpacing),
       dateFormat: normalizeDateFormat(saved.dateFormat),
@@ -2550,6 +2565,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setColorTheme,
       setTextSize,
       setButtonSpacing,
+      setButtonStyle,
       setInterfaceScale,
       setTabBarSpacing,
       setDateFormat,
@@ -2623,6 +2639,10 @@ export function useSquadTextSize() {
 
 export function useSquadButtonSpacing() {
   return useContext(SquadContext)?.buttonSpacing ?? DEFAULT_APP_BUTTON_SPACING;
+}
+
+export function useSquadButtonStyle() {
+  return useContext(SquadContext)?.buttonStyle ?? DEFAULT_APP_BUTTON_STYLE;
 }
 
 export function useSquadInterfaceScale() {

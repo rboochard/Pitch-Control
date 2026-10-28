@@ -24,6 +24,14 @@ export const BUTTON_SPACING_OPTIONS = [
 export type AppButtonSpacing = (typeof BUTTON_SPACING_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_SPACING: AppButtonSpacing = 'standard';
 
+export const BUTTON_STYLE_OPTIONS = [
+  { id: 'flat', label: 'Flat' },
+  { id: 'soft-lift', label: 'Soft Lift' },
+  { id: 'raised', label: 'Raised 3D' },
+] as const;
+export type AppButtonStyle = (typeof BUTTON_STYLE_OPTIONS)[number]['id'];
+export const DEFAULT_APP_BUTTON_STYLE: AppButtonStyle = 'flat';
+
 export const TAB_BAR_SPACING_OPTIONS = [
   { id: 'compact', label: 'Compact', extraBottom: 0 },
   { id: 'standard', label: 'Standard', extraBottom: 6 },
@@ -46,6 +54,10 @@ export function getInterfaceScaleFactor(value: InterfaceScale): number {
 
 export function normalizeAppButtonSpacing(value: unknown): AppButtonSpacing {
   return BUTTON_SPACING_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_APP_BUTTON_SPACING;
+}
+
+export function normalizeAppButtonStyle(value: unknown): AppButtonStyle {
+  return BUTTON_STYLE_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_APP_BUTTON_STYLE;
 }
 
 export function normalizeTabBarSpacing(value: unknown): TabBarSpacing {

@@ -20,8 +20,9 @@ import {
   getInterfaceScaleFactor,
   scaleUiLayoutMetrics,
   UI_TEXT_SIZE_OPTIONS,
+  type AppButtonStyle,
 } from '@/constants/uiPreferences';
-import { useSquadButtonSpacing, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
+import { useSquadButtonSpacing, useSquadButtonStyle, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
 function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, textScale: number): TextStyle {
   const flattened = StyleSheet.flatten(style);
   const scaledStyle: TextStyle = flattened ? { ...flattened } : {};
@@ -173,17 +174,53 @@ function getButtonSpacingStyle(
   ];
 }
 
+function getButtonDepthStyle(
+  style: PressableProps['style'],
+  state: PressableStateCallbackType,
+  buttonStyle: AppButtonStyle,
+): StyleProp<ViewStyle> {
+  const original = typeof style === 'function' ? style(state) : style;
+  if (!original || buttonStyle === 'flat') return original;
+
+  const flattened = StyleSheet.flatten(original);
+  const background = flattened?.backgroundColor;
+  if (
+    typeof background !== 'string' ||
+    background === 'transparent' ||
+    flattened?.position === 'absolute' ||
+    (typeof flattened?.height === 'number' && flattened.height >= 80) ||
+    (typeof flattened?.minHeight === 'number' && flattened.minHeight >= 80) ||
+    (typeof flattened?.borderRadius !== 'number' && typeof flattened?.borderRadius !== 'string')
+  ) {
+    return original;
+  }
+
+  const shadow = buttonStyle === 'soft-lift'
+    ? state.pressed
+      ? '0px 1px 2px rgba(0, 0, 0, 0.14)'
+      : '0px 2px 4px rgba(0, 0, 0, 0.22)'
+    : state.pressed
+      ? '0px 1px 0px rgba(0, 0, 0, 0.2)'
+      : '0px 4px 0px rgba(0, 0, 0, 0.28)';
+
+  return [original, { boxShadow: shadow }];
+}
+
 export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
   ({ children, style, ...props }, ref) => {
     const spacing = useSquadButtonSpacing();
+    const buttonStyle = useSquadButtonStyle();
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
     const canExpand = !!option && typeof children !== 'function' && hasTextChild(children);
     const adjustedStyle = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
       const scaledStyle = scalePressableStyle(style, state, interfaceScale);
-      return canExpand && option
-        ? getButtonSpacingStyle(scaledStyle, state, option.extraVertical, option.extraHorizontal)
+      const depthStyle = canExpand
+        ? getButtonDepthStyle(scaledStyle, state, buttonStyle)
         : scaledStyle;
+      return canExpand && option
+        ? getButtonSpacingStyle(depthStyle, state, option.extraVertical, option.extraHorizontal)
+        : depthStyle;
     };
     const scaledChildren: PressableProps['children'] = typeof children === 'function'
       ? (state) => scaleIconChildren(children(state), interfaceScale)

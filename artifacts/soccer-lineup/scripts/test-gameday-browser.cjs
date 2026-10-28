@@ -532,6 +532,12 @@ async function runBrowserTest(origin) {
     'Settings opens in General');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
     'General includes data and backup controls');
+  await clickTestId('button-style-raised');
+  await waitFor('the Raised 3D button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'raised'`);
+  const raisedPreviewShadow = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-size-preview"]')).boxShadow`);
+  assert.notEqual(raisedPreviewShadow, 'none', 'Raised 3D adds a visible shadow to the shared button preview');
+  await clickTestId('button-style-flat');
+  await waitFor('the Flat button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'flat'`);
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,

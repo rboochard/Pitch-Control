@@ -16,6 +16,7 @@ import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/w
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import {
+  BUTTON_STYLE_OPTIONS,
   BUTTON_SPACING_OPTIONS,
   INTERFACE_SCALE_OPTIONS,
   TAB_BAR_SPACING_OPTIONS,
@@ -81,6 +82,8 @@ export default function SettingsScreen() {
     setTextSize,
     buttonSpacing,
     setButtonSpacing,
+    buttonStyle,
+    setButtonStyle,
     interfaceScale,
     setInterfaceScale,
     tabBarSpacing,
@@ -129,6 +132,7 @@ export default function SettingsScreen() {
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
   const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
+  const buttonStyleLabel = BUTTON_STYLE_OPTIONS.find((option) => option.id === buttonStyle)?.label ?? 'Flat';
   const interfaceScaleLabel = INTERFACE_SCALE_OPTIONS.find((option) => option.id === interfaceScale)?.label ?? '100%';
   const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
     ? 'Home / Away'
@@ -428,6 +432,15 @@ export default function SettingsScreen() {
           testID="button-spacing"
         />
         <PreferenceOptions
+          title="Button style"
+          description="Choose the button depth effect. Flat keeps the current appearance; Soft Lift and Raised 3D add a pressable shadow."
+          onHelp={showHelp}
+          selected={buttonStyle}
+          options={BUTTON_STYLE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setButtonStyle}
+          testID="button-style"
+        />
+        <PreferenceOptions
           title="Bottom navigation spacing"
           description="Adjust the space below the tab icons on every screen. Device navigation safe areas stay protected."
           onHelp={showHelp}
@@ -447,7 +460,7 @@ export default function SettingsScreen() {
         />
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
-            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale
+            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {buttonStyleLabel} · {interfaceScaleLabel} scale
           </Text>
           <Pressable
             accessibilityRole="button"

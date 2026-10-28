@@ -211,6 +211,7 @@ const restorePreview = buildBackupRestorePreview(
     }],
     clubs: [{ id: 'club-a', name: 'Northside' }],
     darkMode: true,
+    buttonStyle: 'flat',
   },
   {
     savedTeams: [{
@@ -239,6 +240,7 @@ const restorePreview = buildBackupRestorePreview(
       { id: 'club-b', name: 'Southside' },
     ],
     darkMode: false,
+    buttonStyle: 'raised',
   },
 );
 const previewSection = (name) => restorePreview.sections.find(({ label }) => label === name);
@@ -254,6 +256,8 @@ assert.equal(previewSection('Team events').added.length, 1, 'backup-only match e
 assert.equal(previewSection('Clubs').replaced.length, 1);
 assert.equal(previewSection('Clubs').added.length, 1);
 assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'darkMode'), true);
+assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'buttonStyle'), true,
+  'button appearance preference is included in backup conflict review');
 assert.equal(restorePreview.replaced > 0 && restorePreview.added > 0 && restorePreview.unchanged > 0, true);
 console.log('PASS: full-backup conflict preview distinguishes changed, new, removed and unchanged records by stable IDs.');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
@@ -1772,6 +1776,8 @@ assert.equal(parseDisplayDate('02/30/2026', 'MDY'), null, 'date input rejects im
 console.log('PASS: legacy roster organization migration and strict season date validation.');
 const {
   BUTTON_SPACING_OPTIONS,
+  BUTTON_STYLE_OPTIONS,
+  DEFAULT_APP_BUTTON_STYLE,
   INTERFACE_SCALE_OPTIONS,
   TAB_BAR_SPACING_OPTIONS,
   adjustButtonPadding,
@@ -1780,6 +1786,7 @@ const {
   getTabBarExtraSpacing,
   normalizeInterfaceScale,
   normalizeAppButtonSpacing,
+  normalizeAppButtonStyle,
   normalizeTabBarSpacing,
   preserveReadableCardInsets,
   scaleUiLayoutMetrics,
@@ -1790,6 +1797,14 @@ assert.deepEqual(
   'compact trims excess spacing gently, standard uses base spacing, spacious adds padding',
 );
 assert.equal(normalizeAppButtonSpacing('compact'), 'compact');
+assert.equal(DEFAULT_APP_BUTTON_STYLE, 'flat');
+assert.equal(normalizeAppButtonStyle('raised'), 'raised');
+assert.equal(normalizeAppButtonStyle('unknown'), 'flat');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(BUTTON_STYLE_OPTIONS.map(({ id, label }) => [id, label]))),
+  [['flat', 'Flat'], ['soft-lift', 'Soft Lift'], ['raised', 'Raised 3D']],
+  'button depth options are distinct and flat remains the default',
+);
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop(undefined, true))),
   { top: 7, right: 7, bottom: 7, left: 7 }, 'compact mode preserves a forgiving tap area around smaller controls');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop({ top: 5, bottom: 1, left: 3, right: 4 }, true))),

@@ -566,6 +566,7 @@ const BACKUP_SETTING_LABELS: Record<string, string> = {
   eventPlayerView: 'Event player view',
   textSize: 'Text size',
   buttonSpacing: 'Button spacing',
+  buttonStyle: 'Button style',
   interfaceScale: 'Interface scale',
   tabBarSpacing: 'Tab bar spacing',
   lineupDisplay: 'Lineup display',
