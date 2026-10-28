@@ -1812,7 +1812,7 @@ assert.equal(DEFAULT_APP_BUTTON_TEXTURE, 'flat');
 assert.equal(DEFAULT_APP_BUTTON_OUTLINE, 'theme');
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_SHAPE_OPTIONS.map(({ id, label }) => [id, label]))),
-  [['theme', 'Theme'], ['rounded', 'Rounded'], ['pill', 'Pill'], ['angular', 'Angular']],
+  [['theme', 'Default'], ['rounded', 'Rounded'], ['pill', 'Pill'], ['angular', 'Angular']],
   'button shape options are stable',
 );
 assert.deepEqual(
@@ -1822,7 +1822,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_OUTLINE_OPTIONS.map(({ id, label }) => [id, label]))),
-  [['theme', 'Theme'], ['subtle', 'Subtle'], ['bold', 'Bold'], ['none', 'Off']],
+  [['theme', 'Default'], ['subtle', 'Subtle'], ['bold', 'Bold'], ['none', 'Off']],
   'button outline options are stable',
 );
 assert.equal(normalizeAppButtonShape(undefined, 'bubble'), 'pill', 'legacy Bubble carries forward its pill shape');

@@ -145,9 +145,9 @@ export default function SettingsScreen() {
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
   const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
-  const buttonShapeLabel = BUTTON_SHAPE_OPTIONS.find((option) => option.id === buttonShape)?.label ?? 'Theme';
+  const buttonShapeLabel = BUTTON_SHAPE_OPTIONS.find((option) => option.id === buttonShape)?.label ?? 'Default';
   const buttonTextureLabel = BUTTON_TEXTURE_OPTIONS.find((option) => option.id === buttonTexture)?.label ?? 'Flat';
-  const buttonOutlineLabel = BUTTON_OUTLINE_OPTIONS.find((option) => option.id === buttonOutline)?.label ?? 'Theme';
+  const buttonOutlineLabel = BUTTON_OUTLINE_OPTIONS.find((option) => option.id === buttonOutline)?.label ?? 'Default';
   const interfaceScaleLabel = INTERFACE_SCALE_OPTIONS.find((option) => option.id === interfaceScale)?.label ?? '100%';
   const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
     ? 'Home / Away'

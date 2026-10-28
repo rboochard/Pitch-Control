@@ -25,7 +25,7 @@ export type AppButtonSpacing = (typeof BUTTON_SPACING_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_SPACING: AppButtonSpacing = 'standard';
 
 export const BUTTON_SHAPE_OPTIONS = [
-  { id: 'theme', label: 'Theme' },
+  { id: 'theme', label: 'Default' },
   { id: 'rounded', label: 'Rounded' },
   { id: 'pill', label: 'Pill' },
   { id: 'angular', label: 'Angular' },
@@ -42,7 +42,7 @@ export type AppButtonTexture = (typeof BUTTON_TEXTURE_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_TEXTURE: AppButtonTexture = 'flat';
 
 export const BUTTON_OUTLINE_OPTIONS = [
-  { id: 'theme', label: 'Theme' },
+  { id: 'theme', label: 'Default' },
   { id: 'subtle', label: 'Subtle' },
   { id: 'bold', label: 'Bold' },
   { id: 'none', label: 'Off' },
