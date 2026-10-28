@@ -631,22 +631,22 @@ export default function SettingsScreen() {
         <View style={styles.orientationRow}>
           <View style={styles.settingCopy}>
             <View style={styles.settingTitleRow}>
-              <Text style={[styles.settingTitle, { color: colors.foreground }]}>Field orientation</Text>
+              <Text style={[styles.settingTitle, { color: colors.foreground }]}>Goalkeeper at top</Text>
               <InfoButton label="About field orientation" onPress={() => showHelp(
                 'Field orientation',
-                'Flip the field to place the goalkeeper at the opposite end of the pitch.',
+                'When on, the goalkeeper appears at the top of the pitch. Turn it off to place the goalkeeper at the bottom.',
               )} testID="field-orientation-help" />
             </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Flip field"
-            testID="flip-field"
-            onPress={() => setKeeperAtTop(!keeperAtTop)}
-            style={[styles.flipButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-          >
-            <Text style={[styles.flipButtonText, { color: colors.foreground }]}>Flip field</Text>
-          </Pressable>
+          <Switch
+            accessibilityLabel="Goalkeeper at top"
+            accessibilityHint="Turn on to place the goalkeeper at the top of the pitch."
+            testID="keeper-at-top-toggle"
+            value={keeperAtTop}
+            onValueChange={setKeeperAtTop}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={colors.foreground}
+          />
         </View>
       </SettingsSection>
 
@@ -985,8 +985,6 @@ const styles = StyleSheet.create({
   settingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  flipButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
-  flipButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },

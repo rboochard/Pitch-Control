@@ -615,6 +615,19 @@ async function runBrowserTest(origin) {
     'Team includes position and formation weights');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'data and backups are not grouped under Team');
+  await clickTestId('lineup-settings-toggle');
+  await waitFor('the expanded Lineup settings', `document.querySelector('[data-testid="lineup-settings-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
+  const keeperAtTopSwitch = await evaluate(`(() => {
+    const control = document.querySelector('[data-testid="keeper-at-top-toggle"]');
+    const nodes = control ? [control, ...control.querySelectorAll('*')] : [];
+    const labeledControl = nodes.find((node) => node.getAttribute('aria-label'));
+    return {
+      exists: !!control,
+      label: labeledControl?.getAttribute('aria-label') ?? null,
+    };
+  })()`);
+  assert.equal(keeperAtTopSwitch.exists, true, 'Field orientation uses a visible switch');
+  assert.equal(keeperAtTopSwitch.label, 'Goalkeeper at top', 'the switch label explains what its on state means');
   await clickTestId('settings-category-data');
   await waitFor('the Data & backups section', `!!document.querySelector('[data-testid="data-transfer-settings"]')`);
   assert.equal(await evaluate(`document.querySelector('[data-testid="data-transfer-settings-toggle"]')?.getAttribute('aria-expanded')`),
