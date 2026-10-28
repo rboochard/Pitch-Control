@@ -532,24 +532,61 @@ async function runBrowserTest(origin) {
     'Settings opens in Theme');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="button-appearance-settings"]')`),
     'Theme includes button shape, texture, and outline settings');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="button-appearance-settings-toggle"]')?.getAttribute('aria-expanded')`),
+    'true', 'Theme settings are expanded by default');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'Data and backup controls have their own category');
 
+  const previewBoundsBeforeBubble = await evaluate(`(() => {
+    const rect = document.querySelector('[data-testid="button-appearance-preview"]').getBoundingClientRect();
+    return { width: rect.width, height: rect.height };
+  })()`);
   await clickTestId('button-texture-raised');
   await waitFor('the raised gloss texture', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonTexture === 'raised'`);
   const raisedPreview = await evaluate(`(() => {
     const button = document.querySelector('[data-testid="button-appearance-preview"]');
+    const gloss = button.querySelector('[data-testid="raised-button-gloss"]');
+    const buttonRect = button.getBoundingClientRect();
+    const glossRect = gloss.getBoundingClientRect();
+    const style = getComputedStyle(gloss);
+    const buttonStyle = getComputedStyle(button);
     return {
-      shadow: getComputedStyle(button).boxShadow,
-      gloss: !!button.querySelector('[data-testid="raised-button-gloss"]'),
+      shadow: buttonStyle.boxShadow,
+      gloss: !!gloss,
+      glossPosition: style.position,
+      leftInset: glossRect.left - buttonRect.left,
+      topInset: glossRect.top - buttonRect.top,
+      parentRadius: parseFloat(buttonStyle.borderTopLeftRadius),
+      glossRadius: parseFloat(style.borderTopLeftRadius),
+      width: buttonRect.width,
+      height: buttonRect.height,
     };
   })()`);
-  assert.notEqual(raisedPreview.shadow, 'none', 'Raised Gloss lifts the shared preview above its surface');
-  assert.equal(raisedPreview.gloss, true, 'Raised Gloss adds a non-interactive top sheen');
+  assert.notEqual(raisedPreview.shadow, 'none', 'Bubble lifts the shared preview above its surface');
+  assert.equal(raisedPreview.gloss, true, 'Bubble adds a non-interactive top sheen');
+  assert.equal(raisedPreview.glossPosition, 'absolute', 'the sheen does not occupy layout space');
+  assert.equal(raisedPreview.leftInset, 2, 'the sheen stays inside the button edge');
+  assert.equal(raisedPreview.topInset, 1, 'the sheen stays inside the button edge');
+  assert.equal(raisedPreview.width, previewBoundsBeforeBubble.width, 'Bubble does not change button width');
+  assert.equal(raisedPreview.height, previewBoundsBeforeBubble.height, 'Bubble does not add empty vertical space');
+
+  for (const shape of ['theme', 'rounded', 'pill', 'angular']) {
+    await clickTestId(`button-shape-${shape}`);
+    await waitFor(`the ${shape} shape`, `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonShape === '${shape}'`);
+    const shapePreview = await evaluate(`(() => {
+      const button = document.querySelector('[data-testid="button-appearance-preview"]');
+      const gloss = button.querySelector('[data-testid="raised-button-gloss"]');
+      return {
+        parentRadius: parseFloat(getComputedStyle(button).borderTopLeftRadius),
+        glossRadius: parseFloat(getComputedStyle(gloss).borderTopLeftRadius),
+        hasGloss: !!gloss,
+      };
+    })()`);
+    assert.equal(shapePreview.hasGloss, true, `Bubble appears with the ${shape} shape`);
+    assert.ok(Math.abs(shapePreview.parentRadius - shapePreview.glossRadius - 2) < 0.2,
+      `the sheen corners match the ${shape} button without leaving corner gaps`);
+  }
   await clickTestId('button-shape-pill');
-  await waitFor('the Pill shape', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonShape === 'pill'`);
-  const pillPreviewRadius = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-appearance-preview"]')).borderRadius`);
-  assert.notEqual(pillPreviewRadius, '10px', 'Pill changes the preview shape independently');
   await clickTestId('button-outline-bold');
   await waitFor('the Bold outline', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonOutline === 'bold'`);
   const boldPreviewWidth = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-appearance-preview"]')).borderTopWidth`);
@@ -564,6 +601,8 @@ async function runBrowserTest(origin) {
     'Button appearance belongs to Theme, not Layout');
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
+  assert.equal(await evaluate(`document.querySelector('[data-testid="match-display-settings-toggle"]')?.getAttribute('aria-expanded')`),
+    'true', 'the only Match settings group opens by default');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,
     'switching categories hides the previous settings group');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="lineup-settings"]')`), false,
@@ -578,6 +617,8 @@ async function runBrowserTest(origin) {
     'data and backups are not grouped under Team');
   await clickTestId('settings-category-data');
   await waitFor('the Data & backups section', `!!document.querySelector('[data-testid="data-transfer-settings"]')`);
+  assert.equal(await evaluate(`document.querySelector('[data-testid="data-transfer-settings-toggle"]')?.getAttribute('aria-expanded')`),
+    'true', 'the only Data settings group opens by default');
 
   const keeperReviewSeed = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));

@@ -16,9 +16,9 @@ export type InterfaceScale = (typeof INTERFACE_SCALE_OPTIONS)[number]['id'];
 export const DEFAULT_INTERFACE_SCALE: InterfaceScale = 'standard';
 
 export const BUTTON_SPACING_OPTIONS = [
-  { id: 'compact', label: 'Compact', extraVertical: -3, extraHorizontal: -4 },
-  { id: 'standard', label: 'Standard', extraVertical: 0, extraHorizontal: 0 },
-  { id: 'spacious', label: 'Spacious', extraVertical: 7, extraHorizontal: 5 },
+  { id: 'compact', label: 'Compact', extraVertical: -5, extraHorizontal: -6 },
+  { id: 'standard', label: 'Standard', extraVertical: -3, extraHorizontal: -4 },
+  { id: 'spacious', label: 'Spacious', extraVertical: 0, extraHorizontal: 0 },
 ] as const;
 
 export type AppButtonSpacing = (typeof BUTTON_SPACING_OPTIONS)[number]['id'];

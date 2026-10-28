@@ -214,8 +214,20 @@ function isThemedButtonSurface(
     flattened.backgroundColor !== 'transparent' &&
     flattened.position !== 'absolute' &&
     !(typeof flattened.height === 'number' && flattened.height >= 80) &&
-    !(typeof flattened.minHeight === 'number' && flattened.minHeight >= 80) &&
-    (typeof flattened.borderRadius === 'number' || typeof flattened.borderRadius === 'string');
+    !(typeof flattened.minHeight === 'number' && flattened.minHeight >= 80);
+}
+
+function getGlossCornerRadius(
+  flattened: ViewStyle,
+  appearance: ButtonAppearance,
+  themeRadius: number,
+  side: 'left' | 'right',
+): ViewStyle['borderTopLeftRadius'] {
+  const radius = appearance.shape === 'theme'
+    ? (side === 'left' ? flattened.borderTopLeftRadius : flattened.borderTopRightRadius) ??
+      flattened.borderRadius ?? 0
+    : getButtonShapeRadius(flattened, appearance.shape, themeRadius) ?? 0;
+  return typeof radius === 'number' ? Math.max(0, radius - 2) : radius;
 }
 
 function getButtonAppearanceStyle(
@@ -242,17 +254,10 @@ function getButtonAppearanceStyle(
       }
     : appearance.texture === 'raised'
       ? {
-          borderTopWidth: Math.max(flattened.borderTopWidth ?? flattened.borderWidth ?? 0, 1),
-          borderLeftWidth: Math.max(flattened.borderLeftWidth ?? flattened.borderWidth ?? 0, 1),
-          borderRightWidth: Math.max(flattened.borderRightWidth ?? flattened.borderWidth ?? 0, 1),
-          borderBottomWidth: Math.max(flattened.borderBottomWidth ?? flattened.borderWidth ?? 0, 2),
-          borderTopColor: 'rgba(255, 255, 255, 0.54)',
-          borderLeftColor: 'rgba(255, 255, 255, 0.22)',
-          borderRightColor: 'rgba(0, 0, 0, 0.18)',
-          borderBottomColor: 'rgba(0, 0, 0, 0.38)',
+          position: 'relative',
           boxShadow: state.pressed
             ? '0px 1px 2px rgba(0, 0, 0, 0.18)'
-            : '0px 4px 6px rgba(0, 0, 0, 0.28)',
+            : '0px 2px 0px rgba(0, 0, 0, 0.28), 0px 5px 8px rgba(0, 0, 0, 0.22)',
         }
       : {};
   const outlineStyle: ViewStyle = appearance.outline === 'subtle'
@@ -316,7 +321,9 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
     const appearance = useSquadButtonAppearance();
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
-    const canExpand = !!option && typeof children !== 'function' && hasTextChild(children);
+    const idleState = { pressed: false, hovered: false, focused: false } as PressableStateCallbackType;
+    const unpressedChildren = typeof children === 'function' ? children(idleState) : children;
+    const canExpand = !!option && hasTextChild(unpressedChildren);
     const adjustedStyle = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
       const scaledStyle = scalePressableStyle(style, state, interfaceScale);
       const depthStyle = canExpand
@@ -329,8 +336,17 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
     const scaledChildren: PressableProps['children'] = typeof children === 'function'
       ? (state) => scaleIconChildren(children(state), interfaceScale)
       : scaleIconChildren(children, interfaceScale);
+    const unpressedSurface = StyleSheet.flatten(
+      typeof style === 'function' ? style(idleState) : style,
+    );
     const showRaisedGloss = canExpand && appearance.texture === 'raised' &&
-      isThemedButtonSurface(style, { pressed: false } as PressableStateCallbackType);
+      isThemedButtonSurface(style, idleState);
+    const glossTopLeftRadius = showRaisedGloss && unpressedSurface
+      ? getGlossCornerRadius(unpressedSurface, appearance, colors.radius, 'left')
+      : 0;
+    const glossTopRightRadius = showRaisedGloss && unpressedSurface
+      ? getGlossCornerRadius(unpressedSurface, appearance, colors.radius, 'right')
+      : 0;
     const addGloss = (content: React.ReactNode) => (
       <>
         {showRaisedGloss ? (
@@ -338,8 +354,8 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
             pointerEvents="none"
             testID="raised-button-gloss"
             style={[styles.raisedButtonGloss, {
-              borderTopLeftRadius: appearance.shape === 'pill' ? 100 : 14,
-              borderTopRightRadius: appearance.shape === 'pill' ? 100 : 14,
+              borderTopLeftRadius: glossTopLeftRadius,
+              borderTopRightRadius: glossTopRightRadius,
             }]}
           />
         ) : null}

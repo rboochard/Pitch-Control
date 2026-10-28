@@ -132,11 +132,11 @@ export default function SettingsScreen() {
     appearance: true,
     buttonAppearance: true,
     layout: true,
-    matchDisplay: false,
+    matchDisplay: true,
     lineup: false,
     restartRules: false,
     weights: false,
-    data: shouldExpandData,
+    data: true,
   });
   const settingsScrollRef = useRef<ScrollView>(null);
   const dataSectionY = useRef<number | null>(null);
@@ -145,7 +145,7 @@ export default function SettingsScreen() {
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
   const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
-  const buttonShapeLabel = BUTTON_SHAPE_OPTIONS.find((option) => option.id === buttonShape)?.label ?? 'Rounded';
+  const buttonShapeLabel = BUTTON_SHAPE_OPTIONS.find((option) => option.id === buttonShape)?.label ?? 'Theme';
   const buttonTextureLabel = BUTTON_TEXTURE_OPTIONS.find((option) => option.id === buttonTexture)?.label ?? 'Flat';
   const buttonOutlineLabel = BUTTON_OUTLINE_OPTIONS.find((option) => option.id === buttonOutline)?.label ?? 'Theme';
   const interfaceScaleLabel = INTERFACE_SCALE_OPTIONS.find((option) => option.id === interfaceScale)?.label ?? '100%';
@@ -500,7 +500,7 @@ export default function SettingsScreen() {
         />
         <PreferenceOptions
           title="Button size"
-          description="Adjust spacing around buttons, fields, and content cards independently of interface scale."
+          description="Compact is tighter than before. Standard matches the old Compact size; Spacious matches the old Standard size."
           onHelp={showHelp}
           selected={buttonSpacing}
           options={BUTTON_SPACING_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
@@ -596,15 +596,6 @@ export default function SettingsScreen() {
           options={EVENT_PLAYER_VIEW_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setEventPlayerView}
           testID="event-player-view"
-        />
-        <PreferenceOptions
-          title="Date format"
-          description="Choose how match, season, and other dates appear and how you enter them."
-          onHelp={showHelp}
-          selected={dateFormat}
-          options={DATE_FORMAT_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
-          onChange={setDateFormat}
-          testID="date-format"
         />
         <PreferenceOptions
           title="Date format"

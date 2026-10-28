@@ -3,9 +3,9 @@ name: Compact controls
 description: User intent for reducing whitespace in labeled buttons and input boxes without shrinking their text.
 ---
 
-Keep three independent controls: Text size changes typography; Button size changes whitespace only; Interface scale changes typography, control/card dimensions, icons, and player markers throughout the app. Compact trims generous padding, Standard uses base spacing, and Spacious adds padding. Compact must not make existing card insets feel cramped: preserve up to 12px horizontally and 8px vertically when the base inset allows it. Preserve usable tap dimensions and keep the settings preview responsive.
+Keep three independent controls: Text size changes typography; Button size changes whitespace only; Interface scale changes typography, control/card dimensions, icons, and player markers throughout the app. Compact is tighter than the former Compact; Standard matches the former Compact; Spacious matches the former Standard. Compact must not make existing card insets feel cramped: preserve up to 12px horizontally and 8px vertically when the base inset allows it. Preserve usable tap dimensions and keep the settings preview responsive.
 
-**Why:** The user wants tighter controls without shrinking text, chose a separate app-wide scale, and confirmed Compact should affect content cards. Repeated feedback shows aggressive padding reduction makes box headers and card content feel cramped.
+**Why:** The user wants smaller buttons without shrinking text and asked to shift the size presets down. They chose a separate app-wide scale, and confirmed Compact should affect content cards. Repeated feedback shows aggressive padding reduction makes box headers and card content feel cramped.
 
 **How to apply:** Route shared controls, text, icons, player markers, and summary-card containers through the relevant independent preference. For compact card styles, trim only generous padding and retain readable horizontal/vertical insets; do not apply the card floor to small chips or custom dense tables. Preserve a usable press area and leading-icon inset. Keep roster player cards away from the outer edges with ratings on or off. Do not let Button size change text or pitch proportions.
 

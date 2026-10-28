@@ -1803,8 +1803,8 @@ const {
 } = loadTypeScript('constants/uiPreferences.ts');
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_SPACING_OPTIONS.map(({ id, extraVertical, extraHorizontal }) => [id, extraVertical, extraHorizontal]))),
-  [['compact', -3, -4], ['standard', 0, 0], ['spacious', 7, 5]],
-  'compact trims excess spacing gently, standard uses base spacing, spacious adds padding',
+  [['compact', -5, -6], ['standard', -3, -4], ['spacious', 0, 0]],
+  'button spacing presets shift down one step while preserving their text size',
 );
 assert.equal(normalizeAppButtonSpacing('compact'), 'compact');
 assert.equal(DEFAULT_APP_BUTTON_SHAPE, 'theme');
@@ -1859,6 +1859,11 @@ assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({
 }, -3, -4))), {
   minHeight: 42, minWidth: 60, paddingTop: 5, paddingBottom: 5, paddingLeft: 8, paddingRight: 8,
 });
+assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({
+  minHeight: 48, minWidth: 68, paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
+}, -5, -6))), {
+  minHeight: 38, minWidth: 56, paddingTop: 3, paddingBottom: 3, paddingLeft: 6, paddingRight: 6,
+}, 'the new Compact spacing trims more while keeping touch targets above the minimum');
 assert.deepEqual(JSON.parse(JSON.stringify(preserveReadableCardInsets(
   { paddingTop: 12, paddingBottom: 12, paddingLeft: 12, paddingRight: 12 },
   adjustButtonPadding({ paddingTop: 12, paddingBottom: 12, paddingLeft: 12, paddingRight: 12 }, -3, -4),
