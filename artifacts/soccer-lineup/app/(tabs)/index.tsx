@@ -298,15 +298,6 @@ export default function LineupScreen() {
           })}
         </View>
 
-        <RosterFitPanel
-          key={`roster-fit:${activeTeamId ?? 'no-active-team'}`}
-          expanded={rosterFitExpanded}
-          onExpandedChange={(expanded) => {
-            setRosterFitExpanded(expanded);
-            if (expanded) setActiveControl(null);
-          }}
-        />
-
         {activeControl === 'formation' ? (
           <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
@@ -346,6 +337,15 @@ export default function LineupScreen() {
           />
         ) : null}
         {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
+
+        <RosterFitPanel
+          key={`roster-fit:${activeTeamId ?? 'no-active-team'}`}
+          expanded={rosterFitExpanded}
+          onExpandedChange={(expanded) => {
+            setRosterFitExpanded(expanded);
+            if (expanded) setActiveControl(null);
+          }}
+        />
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
