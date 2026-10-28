@@ -529,13 +529,23 @@ async function runBrowserTest(origin) {
   await clickTestId('open-settings');
   await waitFor('the Settings category buttons', `!!document.querySelector('[data-testid="settings-categories"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`),
-    'Settings opens in General');
-  assert.ok(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
-    'General includes data and backup controls');
+    'Settings opens in Theme');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
+    'Data and backup controls have their own category');
+  await clickTestId('settings-category-layout');
+  await waitFor('the Layout settings section', `!!document.querySelector('[data-testid="layout-settings"]')`);
   await clickTestId('button-style-raised');
   await waitFor('the Raised 3D button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'raised'`);
   const raisedPreviewShadow = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-size-preview"]')).boxShadow`);
   assert.notEqual(raisedPreviewShadow, 'none', 'Raised 3D adds a visible shadow to the shared button preview');
+  await clickTestId('button-style-bubble');
+  await waitFor('the Bubble button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'bubble'`);
+  const bubblePreview = await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="button-size-preview"]'));
+    return { radius: style.borderRadius, shadow: style.boxShadow, topBorder: style.borderTopColor };
+  })()`);
+  assert.notEqual(bubblePreview.radius, '10px', 'Bubble rounds the button beyond the standard radius');
+  assert.notEqual(bubblePreview.shadow, 'none', 'Bubble adds depth to the button preview');
   await clickTestId('button-style-flat');
   await waitFor('the Flat button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'flat'`);
   await clickTestId('settings-category-match');
@@ -552,6 +562,8 @@ async function runBrowserTest(origin) {
     'Team includes position and formation weights');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'data and backups are not grouped under Team');
+  await clickTestId('settings-category-data');
+  await waitFor('the Data & backups section', `!!document.querySelector('[data-testid="data-transfer-settings"]')`);
 
   const keeperReviewSeed = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));

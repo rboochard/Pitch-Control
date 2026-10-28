@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Switch, View, Platform } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Switch, View, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
@@ -43,9 +43,11 @@ function stableJson(value: unknown): string {
 }
 
 const SETTINGS_CATEGORIES = [
-  { id: 'general', label: 'General', icon: 'settings' },
+  { id: 'theme', label: 'Theme', icon: 'sun' },
+  { id: 'layout', label: 'Layout', icon: 'sliders' },
   { id: 'match', label: 'Match', icon: 'calendar' },
   { id: 'team', label: 'Team', icon: 'users' },
+  { id: 'data', label: 'Data', icon: 'archive' },
 ] as const;
 type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number]['id'];
 
@@ -71,6 +73,7 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const narrowScreen = useWindowDimensions().width < 360;
   const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
@@ -116,9 +119,12 @@ export default function SettingsScreen() {
   const [pendingProfile, setPendingProfile] = useState<TacticalWeightProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState<'export' | 'import' | 'remote' | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
-  const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>('general');
+  const [activeSettingsCategory, setActiveSettingsCategory] = useState<SettingsCategory | null>(
+    shouldExpandData ? 'data' : 'theme',
+  );
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
+    layout: true,
     matchDisplay: false,
     lineup: false,
     restartRules: false,
@@ -137,14 +143,14 @@ export default function SettingsScreen() {
   const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
     ? 'Home / Away'
     : `${scoreboardLabelMode === 'us-them' ? 'Us / Them' : 'Team codes'} · Us ${ourScoreSide}`;
-  const matchDisplaySummary = `${scoreboardLabelSummary} · ${eventPlayerView === 'formation' ? 'Formation' : 'List'} picker`;
+  const matchDisplaySummary = `${scoreboardLabelSummary} · ${eventPlayerView === 'formation' ? 'Formation' : 'List'} · ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}`;
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
   useEffect(() => {
     if (shouldExpandData) {
       dataSectionScrollStarted.current = false;
-      setActiveSettingsCategory('general');
+      setActiveSettingsCategory('data');
       setExpandedSections((current) => current.data ? current : { ...current, data: true });
       requestAnimationFrame(() => {
         const offset = dataSectionY.current;
@@ -285,7 +291,7 @@ export default function SettingsScreen() {
         leftAction={<SettingsBackButton returnTo={returnTo} />}
         rightAction={<InfoButton label="About settings" onPress={() => showHelp(
           'Settings',
-          'Choose General, Match, or Team, then expand a section to edit its settings.',
+          'Choose Theme, Layout, Match, Team, or Data. Each section contains related app settings.',
         )} testID="settings-help" />}
       />
 
@@ -330,11 +336,11 @@ export default function SettingsScreen() {
         })}
       </View>
 
-      {activeSettingsCategory === 'general' ? (
+      {activeSettingsCategory === 'theme' ? (
       <>
       <SettingsSection
-        title="Appearance"
-        summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel} · ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}`}
+          title="Color & theme"
+          summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel}`}
         expanded={expandedSections.appearance}
         onToggle={() => toggleSection('appearance')}
         testID="appearance-settings"
@@ -366,7 +372,7 @@ export default function SettingsScreen() {
               'Themes set app-wide accents and status colors. Team jersey colors are set separately for each team.',
             )} testID="color-theme-help" />
           </View>
-          <View style={styles.themeOptions}>
+          <View style={[styles.themeOptions, narrowScreen && styles.themeOptionsNarrow]}>
             {COLOR_THEME_OPTIONS.map((option) => {
               const selected = colorTheme === option.id;
               const preview = getThemePalette(option.id, darkMode);
@@ -380,6 +386,7 @@ export default function SettingsScreen() {
                   onPress={() => setColorTheme(option.id)}
                   style={[
                     styles.themeOption,
+                    narrowScreen && styles.themeOptionNarrow,
                     {
                       backgroundColor: selected ? colors.primarySoft : colors.background,
                       borderColor: selected ? colors.primary : colors.border,
@@ -404,6 +411,19 @@ export default function SettingsScreen() {
             })}
           </View>
         </View>
+      </SettingsSection>
+      </>
+      ) : null}
+
+      {activeSettingsCategory === 'layout' ? (
+      <>
+      <SettingsSection
+        title="Text & controls"
+        summary={`${textSizeLabel} text · ${buttonSpacingLabel} spacing · ${buttonStyleLabel}`}
+        expanded={expandedSections.layout}
+        onToggle={() => toggleSection('layout')}
+        testID="layout-settings"
+      >
         <PreferenceOptions
           title="Text size"
           description="Adjust text throughout the app."
@@ -433,7 +453,7 @@ export default function SettingsScreen() {
         />
         <PreferenceOptions
           title="Button style"
-          description="Choose the button depth effect. Flat keeps the current appearance; Soft Lift and Raised 3D add a pressable shadow."
+          description="Choose the button shape and depth. Bubble adds rounded ends, a light rim, and a soft shadow."
           onHelp={showHelp}
           selected={buttonStyle}
           options={BUTTON_STYLE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
@@ -449,15 +469,6 @@ export default function SettingsScreen() {
           onChange={setTabBarSpacing}
           testID="tab-bar-spacing"
         />
-        <PreferenceOptions
-          title="Date format"
-          description="Choose how dates appear and how you enter them."
-          onHelp={showHelp}
-          selected={dateFormat}
-          options={DATE_FORMAT_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
-          onChange={setDateFormat}
-          testID="date-format"
-        />
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {buttonStyleLabel} · {interfaceScaleLabel} scale
@@ -471,7 +482,12 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </SettingsSection>
-      <View
+      </>
+      ) : null}
+
+      {activeSettingsCategory === 'data' ? (
+      <>
+        <View
         onLayout={(event) => {
           const offset = event.nativeEvent.layout.y;
           dataSectionY.current = offset;
@@ -492,7 +508,7 @@ export default function SettingsScreen() {
         >
           <DataTransferScreen embedded />
         </SettingsSection>
-      </View>
+        </View>
       </>
       ) : null}
 
@@ -533,6 +549,24 @@ export default function SettingsScreen() {
           options={EVENT_PLAYER_VIEW_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
           onChange={setEventPlayerView}
           testID="event-player-view"
+        />
+        <PreferenceOptions
+          title="Date format"
+          description="Choose how match, season, and other dates appear and how you enter them."
+          onHelp={showHelp}
+          selected={dateFormat}
+          options={DATE_FORMAT_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setDateFormat}
+          testID="date-format"
+        />
+        <PreferenceOptions
+          title="Date format"
+          description="Choose how match, season, and other dates appear and how you enter them."
+          onHelp={showHelp}
+          selected={dateFormat}
+          options={DATE_FORMAT_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setDateFormat}
+          testID="date-format"
         />
       </SettingsSection>
       </>
@@ -869,9 +903,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 112, gap: 9 },
-  categoryToolbar: { flexDirection: 'row', gap: 7 },
+  categoryToolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   categoryButton: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '31%',
+    maxWidth: '32%',
     minWidth: 0,
     minHeight: 44,
     flexDirection: 'row',
@@ -891,7 +927,9 @@ const styles = StyleSheet.create({
   sectionContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 9 },
   themeBlock: { gap: 6 },
   themeOptions: { flexDirection: 'row', gap: 6 },
+  themeOptionsNarrow: { flexWrap: 'wrap' },
   themeOption: { flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 3, borderWidth: 1, borderRadius: 10 },
+  themeOptionNarrow: { flexBasis: '48%', maxWidth: '49%' },
   themeSwatches: { flexDirection: 'row', gap: 4 },
   themeSwatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },

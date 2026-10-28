@@ -195,6 +195,34 @@ function getButtonDepthStyle(
     return original;
   }
 
+  if (buttonStyle === 'bubble') {
+    const currentRadius = typeof flattened.borderRadius === 'number' ? flattened.borderRadius : 0;
+    const currentBorderWidth = typeof flattened.borderWidth === 'number' ? flattened.borderWidth : 0;
+    const height = typeof flattened.height === 'number'
+      ? flattened.height
+      : typeof flattened.minHeight === 'number'
+        ? flattened.minHeight
+        : 44;
+    const radius = Math.max(currentRadius, Math.ceil(Math.min(Math.max(height, 40), 64) / 2));
+    return [
+      original,
+      {
+        borderRadius: radius,
+        borderTopWidth: Math.max(typeof flattened.borderTopWidth === 'number' ? flattened.borderTopWidth : currentBorderWidth, 1),
+        borderBottomWidth: Math.max(typeof flattened.borderBottomWidth === 'number' ? flattened.borderBottomWidth : currentBorderWidth, 2),
+        borderLeftWidth: Math.max(typeof flattened.borderLeftWidth === 'number' ? flattened.borderLeftWidth : currentBorderWidth, 1),
+        borderRightWidth: Math.max(typeof flattened.borderRightWidth === 'number' ? flattened.borderRightWidth : currentBorderWidth, 1),
+        borderTopColor: 'rgba(255, 255, 255, 0.42)',
+        borderLeftColor: 'rgba(255, 255, 255, 0.18)',
+        borderBottomColor: 'rgba(0, 0, 0, 0.32)',
+        borderRightColor: 'rgba(0, 0, 0, 0.12)',
+        boxShadow: state.pressed
+          ? '0px 1px 2px rgba(0, 0, 0, 0.18)'
+          : '0px 3px 6px rgba(0, 0, 0, 0.24)',
+      },
+    ];
+  }
+
   const shadow = buttonStyle === 'soft-lift'
     ? state.pressed
       ? '0px 1px 2px rgba(0, 0, 0, 0.14)'

@@ -28,6 +28,7 @@ export const BUTTON_STYLE_OPTIONS = [
   { id: 'flat', label: 'Flat' },
   { id: 'soft-lift', label: 'Soft Lift' },
   { id: 'raised', label: 'Raised 3D' },
+  { id: 'bubble', label: 'Bubble' },
 ] as const;
 export type AppButtonStyle = (typeof BUTTON_STYLE_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_STYLE: AppButtonStyle = 'flat';

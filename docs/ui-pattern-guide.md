@@ -56,7 +56,7 @@ For nested surfaces, use `card` for the outer content card and `background` for 
 
 - Get colors from `useColors()`; do not hard-code a theme color into a control.
 - Use `submenuChoicePalette()` for selected and unselected choices.
-- Button depth is a global style preference, separate from color theme and spacing; shared `AppPressable` supports Flat, Soft Lift, and Raised 3D.
+- Button shape and depth are global style preferences, separate from color theme and spacing; shared `AppPressable` supports Flat, Soft Lift, Raised 3D, and Bubble.
 - Use the type roles above with `TEXT_SIZE` and `TEXT_WEIGHT`; use the existing app text components.
 - Use the reusable `SubsectionHeader` for PC-11 rather than styling section titles separately.
 - Use PC-12 for app popouts; center the dialog, round all corners, and avoid bottom-sheet handles.

@@ -1802,7 +1802,7 @@ assert.equal(normalizeAppButtonStyle('raised'), 'raised');
 assert.equal(normalizeAppButtonStyle('unknown'), 'flat');
 assert.deepEqual(
   JSON.parse(JSON.stringify(BUTTON_STYLE_OPTIONS.map(({ id, label }) => [id, label]))),
-  [['flat', 'Flat'], ['soft-lift', 'Soft Lift'], ['raised', 'Raised 3D']],
+  [['flat', 'Flat'], ['soft-lift', 'Soft Lift'], ['raised', 'Raised 3D'], ['bubble', 'Bubble']],
   'button depth options are distinct and flat remains the default',
 );
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop(undefined, true))),
