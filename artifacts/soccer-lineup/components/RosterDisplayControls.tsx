@@ -273,7 +273,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
   controls: { paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
-  sectionHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 4, borderWidth: 1, borderRadius: 10 },
+  sectionHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
   sectionTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   ratingSettings: { gap: 5 },

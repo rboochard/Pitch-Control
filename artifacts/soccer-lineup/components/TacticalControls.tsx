@@ -171,7 +171,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
 const styles = StyleSheet.create({
   embeddedCard: { marginBottom: 0 },
   menuSections: { marginTop: 9, gap: 6 },
-  disclosureRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 4, minHeight: 42 },
+  disclosureRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44 },
   disclosure: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

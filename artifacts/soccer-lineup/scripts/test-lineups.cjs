@@ -1781,6 +1781,7 @@ const {
   normalizeInterfaceScale,
   normalizeAppButtonSpacing,
   normalizeTabBarSpacing,
+  preserveReadableCardInsets,
   scaleUiLayoutMetrics,
 } = loadTypeScript('constants/uiPreferences.ts');
 assert.deepEqual(
@@ -1818,6 +1819,18 @@ assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({
 }, -3, -4))), {
   minHeight: 42, minWidth: 60, paddingTop: 5, paddingBottom: 5, paddingLeft: 8, paddingRight: 8,
 });
+assert.deepEqual(JSON.parse(JSON.stringify(preserveReadableCardInsets(
+  { paddingTop: 12, paddingBottom: 12, paddingLeft: 12, paddingRight: 12 },
+  adjustButtonPadding({ paddingTop: 12, paddingBottom: 12, paddingLeft: 12, paddingRight: 12 }, -3, -4),
+))), {
+  paddingTop: 9, paddingBottom: 9, paddingLeft: 12, paddingRight: 12,
+}, 'compact cards keep readable side insets while trimming generous vertical padding');
+assert.deepEqual(JSON.parse(JSON.stringify(preserveReadableCardInsets(
+  { paddingTop: 8, paddingBottom: 8, paddingLeft: 16, paddingRight: 16 },
+  adjustButtonPadding({ paddingTop: 8, paddingBottom: 8, paddingLeft: 16, paddingRight: 16 }, -3, -4),
+))), {
+  paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
+}, 'compact mode does not reduce established minimum card insets');
 assert.equal(adjustButtonPadding({ minHeight: 40 }, -3, -4).minHeight, 34,
   'compact visuals shrink while AppPressable preserves the touch target');
 assert.equal(adjustButtonPadding({ height: 54 }, -3, -4).height, 48,

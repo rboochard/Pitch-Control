@@ -81,6 +81,9 @@ export function scaleUiLayoutMetrics<T extends object>(style: T, scale: number):
 }
 
 export interface ButtonPadding {
+  padding?: number;
+  paddingHorizontal?: number;
+  paddingVertical?: number;
   paddingTop?: number;
   paddingBottom?: number;
   paddingLeft?: number;
@@ -145,5 +148,33 @@ export function adjustButtonPadding(
           paddingLeft: clampPadding(base.paddingLeft, horizontal),
           paddingRight: clampPadding(base.paddingRight, horizontal),
         }),
+  };
+}
+
+/**
+ * Compact mode may trim generous card insets, but must not make existing
+ * content padding feel cramped. Preserve at least 12px horizontally and 8px
+ * vertically when the original inset was already that large.
+ */
+export function preserveReadableCardInsets(
+  base: ButtonPadding,
+  adjusted: ButtonPadding,
+): ButtonPadding {
+  const preserve = (original: number | undefined, compact: number | undefined, minimum: number) => {
+    if (typeof original !== 'number' || typeof compact !== 'number') return compact;
+    return Math.max(compact, Math.min(original, minimum));
+  };
+
+  const originalTop = base.paddingTop ?? base.paddingVertical ?? base.padding;
+  const originalBottom = base.paddingBottom ?? base.paddingVertical ?? base.padding;
+  const originalLeft = base.paddingLeft ?? base.paddingHorizontal ?? base.padding;
+  const originalRight = base.paddingRight ?? base.paddingHorizontal ?? base.padding;
+
+  return {
+    ...adjusted,
+    paddingTop: preserve(originalTop, adjusted.paddingTop, 8),
+    paddingBottom: preserve(originalBottom, adjusted.paddingBottom, 8),
+    paddingLeft: preserve(originalLeft, adjusted.paddingLeft, 12),
+    paddingRight: preserve(originalRight, adjusted.paddingRight, 12),
   };
 }

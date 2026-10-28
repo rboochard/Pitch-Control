@@ -1,5 +1,5 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { adjustButtonPadding, BUTTON_SPACING_OPTIONS, getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
+import { adjustButtonPadding, BUTTON_SPACING_OPTIONS, getInterfaceScaleFactor, preserveReadableCardInsets, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
 import { useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
 
 export function useCompactCardStyle() {
@@ -27,18 +27,18 @@ export function useCompactCardStyle() {
       return typeof value === 'number' ? value : 0;
     };
     const scaledFlat = StyleSheet.flatten(scaled);
-    const adjusted = adjustButtonPadding(
-      {
+    const base = {
         height: typeof scaledFlat?.height === 'number' ? scaledFlat.height : undefined,
         minHeight: typeof scaledFlat?.minHeight === 'number' ? scaledFlat.minHeight : undefined,
         paddingTop: numeric(scaledFlat?.paddingTop, scaledFlat?.paddingVertical, scaledFlat?.padding),
         paddingBottom: numeric(scaledFlat?.paddingBottom, scaledFlat?.paddingVertical, scaledFlat?.padding),
         paddingLeft: numeric(scaledFlat?.paddingLeft, scaledFlat?.paddingHorizontal, scaledFlat?.padding),
         paddingRight: numeric(scaledFlat?.paddingRight, scaledFlat?.paddingHorizontal, scaledFlat?.padding),
-      },
-      vertical,
-      horizontal,
-    );
-    return [scaled, adjusted];
+      };
+    const adjusted = adjustButtonPadding(base, vertical, horizontal);
+    const readableInsets = vertical < 0 || horizontal < 0
+      ? preserveReadableCardInsets(base, adjusted)
+      : adjusted;
+    return [scaled, readableInsets];
   };
 }

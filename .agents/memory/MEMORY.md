@@ -8,7 +8,7 @@
 - [Expo ref interoperability](expo-ref-interop.md) — callback adapters avoid incompatible React ref cleanup types across dependency boundaries.
 - [Phase-positioning guides](phase-positioning.md) — use one field-relative coordinate grid; keep age-aware phase guidance aligned with team tactics and lineup.
 - [Lineup presentation](lineup-presentation.md) — nickname-first labels, theme colors, and no player-count rows on Roster or Lineup headers.
-- [Compact controls](compact-controls.md) — the global Button size preference adjusts control and content-card spacing without scaling text.
+- [Compact controls](compact-controls.md) — compact spacing trims generous insets but preserves readable card padding without scaling text.
 - [Roster presentation](roster-presentation.md) — compact rows prefer nickname, with device-wide visibility controls for jersey number, position, and ratings.
 - [VM-loaded test values](vm-test-arrays.md) — values returned by the lineup test loader can fail strict equality across JavaScript realms.
 - [Match event entry](match-event-entry.md) — shots, fouls/cards, and interceptions choose a side; pass, tackle, and keeper-save stats remain ours-only.
