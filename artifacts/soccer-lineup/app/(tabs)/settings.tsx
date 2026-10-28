@@ -16,8 +16,10 @@ import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/w
 import { AGE_WEIGHT_PROFILE_OPTIONS, getAgeWeightProfile } from '@/data/ageWeightProfiles';
 import { SettingsBackButton } from '@/components/SettingsShortcut';
 import {
-  BUTTON_STYLE_OPTIONS,
+  BUTTON_OUTLINE_OPTIONS,
+  BUTTON_SHAPE_OPTIONS,
   BUTTON_SPACING_OPTIONS,
+  BUTTON_TEXTURE_OPTIONS,
   INTERFACE_SCALE_OPTIONS,
   TAB_BAR_SPACING_OPTIONS,
   UI_TEXT_SIZE_OPTIONS,
@@ -85,8 +87,12 @@ export default function SettingsScreen() {
     setTextSize,
     buttonSpacing,
     setButtonSpacing,
-    buttonStyle,
-    setButtonStyle,
+    buttonShape,
+    setButtonShape,
+    buttonTexture,
+    setButtonTexture,
+    buttonOutline,
+    setButtonOutline,
     interfaceScale,
     setInterfaceScale,
     tabBarSpacing,
@@ -124,6 +130,7 @@ export default function SettingsScreen() {
   );
   const [expandedSections, setExpandedSections] = useState({
     appearance: true,
+    buttonAppearance: true,
     layout: true,
     matchDisplay: false,
     lineup: false,
@@ -138,7 +145,9 @@ export default function SettingsScreen() {
   const colorThemeLabel = COLOR_THEME_OPTIONS.find((option) => option.id === colorTheme)?.label ?? 'Field Green';
   const textSizeLabel = UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.label ?? 'Standard';
   const buttonSpacingLabel = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing)?.label ?? 'Standard';
-  const buttonStyleLabel = BUTTON_STYLE_OPTIONS.find((option) => option.id === buttonStyle)?.label ?? 'Flat';
+  const buttonShapeLabel = BUTTON_SHAPE_OPTIONS.find((option) => option.id === buttonShape)?.label ?? 'Rounded';
+  const buttonTextureLabel = BUTTON_TEXTURE_OPTIONS.find((option) => option.id === buttonTexture)?.label ?? 'Flat';
+  const buttonOutlineLabel = BUTTON_OUTLINE_OPTIONS.find((option) => option.id === buttonOutline)?.label ?? 'Theme';
   const interfaceScaleLabel = INTERFACE_SCALE_OPTIONS.find((option) => option.id === interfaceScale)?.label ?? '100%';
   const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
     ? 'Home / Away'
@@ -412,6 +421,53 @@ export default function SettingsScreen() {
           </View>
         </View>
       </SettingsSection>
+      <SettingsSection
+        title="Button appearance"
+        summary={`${buttonShapeLabel} · ${buttonTextureLabel} · ${buttonOutlineLabel} outline`}
+        expanded={expandedSections.buttonAppearance}
+        onToggle={() => toggleSection('buttonAppearance')}
+        testID="button-appearance-settings"
+      >
+        <PreferenceOptions
+          title="Shape"
+          description="Theme keeps each control's designed corners. Rounded standardizes corners, Pill makes capsules, and Angular uses tighter corners."
+          onHelp={showHelp}
+          selected={buttonShape}
+          options={BUTTON_SHAPE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setButtonShape}
+          testID="button-shape"
+        />
+        <PreferenceOptions
+          title="Texture"
+          description="Flat has no depth, Soft Lift adds a light shadow, and Raised Gloss adds a glossy top highlight and a lower edge so buttons look physically raised."
+          onHelp={showHelp}
+          selected={buttonTexture}
+          options={BUTTON_TEXTURE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setButtonTexture}
+          testID="button-texture"
+        />
+        <PreferenceOptions
+          title="Outline"
+          description="Choose the theme default, a subtle edge, a bold contrasting edge, or no outline."
+          onHelp={showHelp}
+          selected={buttonOutline}
+          options={BUTTON_OUTLINE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setButtonOutline}
+          testID="button-outline"
+        />
+        <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
+            Live preview · {buttonShapeLabel} · {buttonTextureLabel} · {buttonOutlineLabel} outline
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.preferencePreviewButton, { backgroundColor: colors.primary }]}
+            testID="button-appearance-preview"
+          >
+            <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Button preview</Text>
+          </Pressable>
+        </View>
+      </SettingsSection>
       </>
       ) : null}
 
@@ -419,7 +475,7 @@ export default function SettingsScreen() {
       <>
       <SettingsSection
         title="Text & controls"
-        summary={`${textSizeLabel} text · ${buttonSpacingLabel} spacing · ${buttonStyleLabel}`}
+        summary={`${textSizeLabel} text · ${buttonSpacingLabel} spacing · ${interfaceScaleLabel} scale`}
         expanded={expandedSections.layout}
         onToggle={() => toggleSection('layout')}
         testID="layout-settings"
@@ -452,15 +508,6 @@ export default function SettingsScreen() {
           testID="button-spacing"
         />
         <PreferenceOptions
-          title="Button style"
-          description="Choose the button shape and depth. Bubble adds rounded ends, a light rim, and a soft shadow."
-          onHelp={showHelp}
-          selected={buttonStyle}
-          options={BUTTON_STYLE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
-          onChange={setButtonStyle}
-          testID="button-style"
-        />
-        <PreferenceOptions
           title="Bottom navigation spacing"
           description="Adjust the space below the tab icons on every screen. Device navigation safe areas stay protected."
           onHelp={showHelp}
@@ -471,7 +518,7 @@ export default function SettingsScreen() {
         />
         <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
-            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {buttonStyleLabel} · {interfaceScaleLabel} scale
+            Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale
           </Text>
           <Pressable
             accessibilityRole="button"

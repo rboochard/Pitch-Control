@@ -99,17 +99,23 @@ import {
 } from '@/data/organizations';
 import {
   DEFAULT_APP_BUTTON_SPACING,
-  DEFAULT_APP_BUTTON_STYLE,
+  DEFAULT_APP_BUTTON_OUTLINE,
+  DEFAULT_APP_BUTTON_SHAPE,
+  DEFAULT_APP_BUTTON_TEXTURE,
   DEFAULT_APP_TEXT_SIZE,
   DEFAULT_INTERFACE_SCALE,
   DEFAULT_TAB_BAR_SPACING,
+  normalizeAppButtonOutline,
+  normalizeAppButtonShape,
   normalizeAppButtonSpacing,
-  normalizeAppButtonStyle,
+  normalizeAppButtonTexture,
   normalizeAppTextSize,
   normalizeInterfaceScale,
   normalizeTabBarSpacing,
+  type AppButtonOutline,
+  type AppButtonShape,
   type AppButtonSpacing,
-  type AppButtonStyle,
+  type AppButtonTexture,
   type AppTextSize,
   type InterfaceScale,
   type TabBarSpacing,
@@ -165,7 +171,9 @@ interface SquadData extends SquadSnapshot {
   modelProfile: TacticalWeightProfile;
   textSize: AppTextSize;
   buttonSpacing: AppButtonSpacing;
-  buttonStyle: AppButtonStyle;
+  buttonShape: AppButtonShape;
+  buttonTexture: AppButtonTexture;
+  buttonOutline: AppButtonOutline;
   interfaceScale: InterfaceScale;
   tabBarSpacing: TabBarSpacing;
   dateFormat: AppDateFormat;
@@ -198,7 +206,9 @@ interface SquadContextValue extends SquadData {
   setColorTheme: (colorTheme: ColorThemeId) => void;
   setTextSize: (textSize: AppTextSize) => void;
   setButtonSpacing: (spacing: AppButtonSpacing) => void;
-  setButtonStyle: (style: AppButtonStyle) => void;
+  setButtonShape: (shape: AppButtonShape) => void;
+  setButtonTexture: (texture: AppButtonTexture) => void;
+  setButtonOutline: (outline: AppButtonOutline) => void;
   setInterfaceScale: (scale: InterfaceScale) => void;
   setTabBarSpacing: (spacing: TabBarSpacing) => void;
   setDateFormat: (format: AppDateFormat) => void;
@@ -297,7 +307,9 @@ const INITIAL_DATA: SquadData = {
   modelProfile: DEFAULT_WEIGHT_PROFILE,
   textSize: DEFAULT_APP_TEXT_SIZE,
   buttonSpacing: DEFAULT_APP_BUTTON_SPACING,
-  buttonStyle: DEFAULT_APP_BUTTON_STYLE,
+  buttonShape: DEFAULT_APP_BUTTON_SHAPE,
+  buttonTexture: DEFAULT_APP_BUTTON_TEXTURE,
+  buttonOutline: DEFAULT_APP_BUTTON_OUTLINE,
   interfaceScale: DEFAULT_INTERFACE_SCALE,
   tabBarSpacing: DEFAULT_TAB_BAR_SPACING,
   dateFormat: 'MDY',
@@ -573,7 +585,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           modelProfile: snapshot.modelProfile,
           textSize: normalizeAppTextSize(saved.textSize),
           buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
-          buttonStyle: normalizeAppButtonStyle(saved.buttonStyle),
+          buttonShape: normalizeAppButtonShape(saved.buttonShape, saved.buttonStyle),
+          buttonTexture: normalizeAppButtonTexture(saved.buttonTexture, saved.buttonStyle),
+          buttonOutline: normalizeAppButtonOutline(saved.buttonOutline, saved.buttonStyle),
           interfaceScale: normalizeInterfaceScale(saved.interfaceScale),
           tabBarSpacing: normalizeTabBarSpacing(saved.tabBarSpacing),
           dateFormat: normalizeDateFormat(saved.dateFormat),
@@ -870,12 +884,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       buttonSpacing: normalizeAppButtonSpacing(buttonSpacing),
     }));
   };
-  const setButtonStyle = (buttonStyle: AppButtonStyle) => {
+  const setButtonShape = (buttonShape: AppButtonShape) => {
     beginEdit();
-    setData((previous) => ({
-      ...previous,
-      buttonStyle: normalizeAppButtonStyle(buttonStyle),
-    }));
+    setData((previous) => ({ ...previous, buttonShape: normalizeAppButtonShape(buttonShape) }));
+  };
+  const setButtonTexture = (buttonTexture: AppButtonTexture) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, buttonTexture: normalizeAppButtonTexture(buttonTexture) }));
+  };
+  const setButtonOutline = (buttonOutline: AppButtonOutline) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, buttonOutline: normalizeAppButtonOutline(buttonOutline) }));
   };
   const setInterfaceScale = (interfaceScale: InterfaceScale) => {
     beginEdit();
@@ -1503,7 +1522,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       rosterDisplay: normalizeRosterDisplay(saved.rosterDisplay),
       textSize: normalizeAppTextSize(saved.textSize),
       buttonSpacing: normalizeAppButtonSpacing(saved.buttonSpacing),
-      buttonStyle: normalizeAppButtonStyle(saved.buttonStyle),
+      buttonShape: normalizeAppButtonShape(saved.buttonShape, saved.buttonStyle),
+      buttonTexture: normalizeAppButtonTexture(saved.buttonTexture, saved.buttonStyle),
+      buttonOutline: normalizeAppButtonOutline(saved.buttonOutline, saved.buttonStyle),
       interfaceScale: normalizeInterfaceScale(saved.interfaceScale),
       tabBarSpacing: normalizeTabBarSpacing(saved.tabBarSpacing),
       dateFormat: normalizeDateFormat(saved.dateFormat),
@@ -2565,7 +2586,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setColorTheme,
       setTextSize,
       setButtonSpacing,
-      setButtonStyle,
+      setButtonShape,
+      setButtonTexture,
+      setButtonOutline,
       setInterfaceScale,
       setTabBarSpacing,
       setDateFormat,
@@ -2641,8 +2664,13 @@ export function useSquadButtonSpacing() {
   return useContext(SquadContext)?.buttonSpacing ?? DEFAULT_APP_BUTTON_SPACING;
 }
 
-export function useSquadButtonStyle() {
-  return useContext(SquadContext)?.buttonStyle ?? DEFAULT_APP_BUTTON_STYLE;
+export function useSquadButtonAppearance() {
+  const context = useContext(SquadContext);
+  return {
+    shape: context?.buttonShape ?? DEFAULT_APP_BUTTON_SHAPE,
+    texture: context?.buttonTexture ?? DEFAULT_APP_BUTTON_TEXTURE,
+    outline: context?.buttonOutline ?? DEFAULT_APP_BUTTON_OUTLINE,
+  };
 }
 
 export function useSquadInterfaceScale() {

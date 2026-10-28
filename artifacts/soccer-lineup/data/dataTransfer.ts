@@ -15,6 +15,11 @@ import {
   type Formation,
   type Player,
 } from './squad';
+import {
+  normalizeAppButtonOutline,
+  normalizeAppButtonShape,
+  normalizeAppButtonTexture,
+} from '@/constants/uiPreferences';
 
 export const TRANSFER_FORMATS = {
   games: 'pitch-control-games',
@@ -566,7 +571,9 @@ const BACKUP_SETTING_LABELS: Record<string, string> = {
   eventPlayerView: 'Event player view',
   textSize: 'Text size',
   buttonSpacing: 'Button spacing',
-  buttonStyle: 'Button style',
+  buttonShape: 'Button shape',
+  buttonTexture: 'Button texture',
+  buttonOutline: 'Button outline',
   interfaceScale: 'Interface scale',
   tabBarSpacing: 'Tab bar spacing',
   lineupDisplay: 'Lineup display',
@@ -584,10 +591,17 @@ function backupSettingValueLabel(value: unknown): string {
 }
 
 function backupSettingsRecords(data: Record<string, unknown>) {
+  const legacyButtonStyle = data.buttonStyle;
+  const settings = {
+    ...data,
+    buttonShape: normalizeAppButtonShape(data.buttonShape, legacyButtonStyle),
+    buttonTexture: normalizeAppButtonTexture(data.buttonTexture, legacyButtonStyle),
+    buttonOutline: normalizeAppButtonOutline(data.buttonOutline, legacyButtonStyle),
+  };
   return Object.entries(BACKUP_SETTING_LABELS).map(([key, label]) => ({
     id: key,
-    value: data[key],
-    _previewLabel: `${label}: ${backupSettingValueLabel(data[key])}`,
+    value: settings[key],
+    _previewLabel: `${label}: ${backupSettingValueLabel(settings[key])}`,
   }));
 }
 

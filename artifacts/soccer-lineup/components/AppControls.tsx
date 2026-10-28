@@ -4,6 +4,7 @@ import {
   Text as NativeText,
   TextInput as NativeTextInput,
   StyleSheet,
+  View,
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
@@ -16,13 +17,16 @@ import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   adjustButtonPadding,
   BUTTON_SPACING_OPTIONS,
+  type AppButtonOutline,
+  type AppButtonShape,
+  type AppButtonTexture,
   expandCompactHitSlop,
   getInterfaceScaleFactor,
   scaleUiLayoutMetrics,
   UI_TEXT_SIZE_OPTIONS,
-  type AppButtonStyle,
 } from '@/constants/uiPreferences';
-import { useSquadButtonSpacing, useSquadButtonStyle, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
+import { useColors } from '@/hooks/useColors';
+import { useSquadButtonAppearance, useSquadButtonSpacing, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
 function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, textScale: number): TextStyle {
   const flattened = StyleSheet.flatten(style);
   const scaledStyle: TextStyle = flattened ? { ...flattened } : {};
@@ -174,77 +178,149 @@ function getButtonSpacingStyle(
   ];
 }
 
-function getButtonDepthStyle(
+type ButtonAppearance = {
+  shape: AppButtonShape;
+  texture: AppButtonTexture;
+  outline: AppButtonOutline;
+};
+
+function getButtonShapeRadius(
+  flattened: ViewStyle,
+  shape: AppButtonShape,
+  themeRadius: number,
+): number | string | undefined {
+  const currentRadius = flattened.borderRadius;
+  const height = typeof flattened.height === 'number'
+    ? flattened.height
+    : typeof flattened.minHeight === 'number'
+      ? flattened.minHeight
+      : 44;
+  if (shape === 'theme') return typeof currentRadius === 'string' || typeof currentRadius === 'number'
+    ? currentRadius
+    : undefined;
+  if (shape === 'rounded') return Math.min(themeRadius, Math.max(6, Math.ceil(height / 3)));
+  if (shape === 'pill') return Math.max(typeof currentRadius === 'number' ? currentRadius : 0, Math.ceil(height / 2));
+  return 7;
+}
+
+function isThemedButtonSurface(
   style: PressableProps['style'],
   state: PressableStateCallbackType,
-  buttonStyle: AppButtonStyle,
+): boolean {
+  const original = typeof style === 'function' ? style(state) : style;
+  const flattened = StyleSheet.flatten(original);
+  return !!flattened &&
+    typeof flattened.backgroundColor === 'string' &&
+    flattened.backgroundColor !== 'transparent' &&
+    flattened.position !== 'absolute' &&
+    !(typeof flattened.height === 'number' && flattened.height >= 80) &&
+    !(typeof flattened.minHeight === 'number' && flattened.minHeight >= 80) &&
+    (typeof flattened.borderRadius === 'number' || typeof flattened.borderRadius === 'string');
+}
+
+function getButtonAppearanceStyle(
+  style: PressableProps['style'],
+  state: PressableStateCallbackType,
+  appearance: ButtonAppearance,
+  themeRadius: number,
+  colors: ReturnType<typeof useColors>,
 ): StyleProp<ViewStyle> {
   const original = typeof style === 'function' ? style(state) : style;
-  if (!original || buttonStyle === 'flat') return original;
+  if (!original) return original;
 
   const flattened = StyleSheet.flatten(original);
-  const background = flattened?.backgroundColor;
-  if (
-    typeof background !== 'string' ||
-    background === 'transparent' ||
-    flattened?.position === 'absolute' ||
-    (typeof flattened?.height === 'number' && flattened.height >= 80) ||
-    (typeof flattened?.minHeight === 'number' && flattened.minHeight >= 80) ||
-    (typeof flattened?.borderRadius !== 'number' && typeof flattened?.borderRadius !== 'string')
-  ) {
-    return original;
-  }
+  if (!flattened || !isThemedButtonSurface(style, state)) return original;
 
-  if (buttonStyle === 'bubble') {
-    const currentRadius = typeof flattened.borderRadius === 'number' ? flattened.borderRadius : 0;
-    const currentBorderWidth = typeof flattened.borderWidth === 'number' ? flattened.borderWidth : 0;
-    const height = typeof flattened.height === 'number'
-      ? flattened.height
-      : typeof flattened.minHeight === 'number'
-        ? flattened.minHeight
-        : 44;
-    const radius = Math.max(currentRadius, Math.ceil(Math.min(Math.max(height, 40), 64) / 2));
-    return [
-      original,
-      {
-        borderRadius: radius,
-        borderTopWidth: Math.max(typeof flattened.borderTopWidth === 'number' ? flattened.borderTopWidth : currentBorderWidth, 1),
-        borderBottomWidth: Math.max(typeof flattened.borderBottomWidth === 'number' ? flattened.borderBottomWidth : currentBorderWidth, 2),
-        borderLeftWidth: Math.max(typeof flattened.borderLeftWidth === 'number' ? flattened.borderLeftWidth : currentBorderWidth, 1),
-        borderRightWidth: Math.max(typeof flattened.borderRightWidth === 'number' ? flattened.borderRightWidth : currentBorderWidth, 1),
-        borderTopColor: 'rgba(255, 255, 255, 0.42)',
-        borderLeftColor: 'rgba(255, 255, 255, 0.18)',
-        borderBottomColor: 'rgba(0, 0, 0, 0.32)',
-        borderRightColor: 'rgba(0, 0, 0, 0.12)',
+  const shapeStyle: ViewStyle = appearance.shape === 'theme'
+    ? {}
+    : { borderRadius: getButtonShapeRadius(flattened, appearance.shape, themeRadius) };
+  const textureStyle: ViewStyle = appearance.texture === 'soft'
+    ? {
         boxShadow: state.pressed
-          ? '0px 1px 2px rgba(0, 0, 0, 0.18)'
-          : '0px 3px 6px rgba(0, 0, 0, 0.24)',
-      },
-    ];
-  }
+          ? '0px 1px 2px rgba(0, 0, 0, 0.14)'
+          : '0px 2px 5px rgba(0, 0, 0, 0.22)',
+      }
+    : appearance.texture === 'raised'
+      ? {
+          borderTopWidth: Math.max(flattened.borderTopWidth ?? flattened.borderWidth ?? 0, 1),
+          borderLeftWidth: Math.max(flattened.borderLeftWidth ?? flattened.borderWidth ?? 0, 1),
+          borderRightWidth: Math.max(flattened.borderRightWidth ?? flattened.borderWidth ?? 0, 1),
+          borderBottomWidth: Math.max(flattened.borderBottomWidth ?? flattened.borderWidth ?? 0, 2),
+          borderTopColor: 'rgba(255, 255, 255, 0.54)',
+          borderLeftColor: 'rgba(255, 255, 255, 0.22)',
+          borderRightColor: 'rgba(0, 0, 0, 0.18)',
+          borderBottomColor: 'rgba(0, 0, 0, 0.38)',
+          boxShadow: state.pressed
+            ? '0px 1px 2px rgba(0, 0, 0, 0.18)'
+            : '0px 4px 6px rgba(0, 0, 0, 0.28)',
+        }
+      : {};
+  const outlineStyle: ViewStyle = appearance.outline === 'subtle'
+    ? {
+        borderWidth: 1,
+        borderTopWidth: 1,
+        borderRightWidth: 1,
+        borderBottomWidth: 1,
+        borderLeftWidth: 1,
+        borderColor: colors.border,
+        borderTopColor: colors.border,
+        borderRightColor: colors.border,
+        borderBottomColor: colors.border,
+        borderLeftColor: colors.border,
+      }
+    : appearance.outline === 'bold'
+      ? {
+          borderWidth: 2,
+          borderTopWidth: 2,
+          borderRightWidth: 2,
+          borderBottomWidth: 2,
+          borderLeftWidth: 2,
+          borderColor: flattened.backgroundColor === colors.primary
+            ? colors.primaryForeground
+            : colors.primary,
+          borderTopColor: flattened.backgroundColor === colors.primary
+            ? colors.primaryForeground
+            : colors.primary,
+          borderRightColor: flattened.backgroundColor === colors.primary
+            ? colors.primaryForeground
+            : colors.primary,
+          borderBottomColor: flattened.backgroundColor === colors.primary
+            ? colors.primaryForeground
+            : colors.primary,
+          borderLeftColor: flattened.backgroundColor === colors.primary
+            ? colors.primaryForeground
+            : colors.primary,
+        }
+      : appearance.outline === 'none'
+        ? {
+            borderWidth: 0,
+            borderTopWidth: 0,
+            borderRightWidth: 0,
+            borderBottomWidth: 0,
+            borderLeftWidth: 0,
+            borderColor: 'transparent',
+            borderTopColor: 'transparent',
+            borderRightColor: 'transparent',
+            borderBottomColor: 'transparent',
+            borderLeftColor: 'transparent',
+          }
+        : {};
 
-  const shadow = buttonStyle === 'soft-lift'
-    ? state.pressed
-      ? '0px 1px 2px rgba(0, 0, 0, 0.14)'
-      : '0px 2px 4px rgba(0, 0, 0, 0.22)'
-    : state.pressed
-      ? '0px 1px 0px rgba(0, 0, 0, 0.2)'
-      : '0px 4px 0px rgba(0, 0, 0, 0.28)';
-
-  return [original, { boxShadow: shadow }];
+  return [original, shapeStyle, textureStyle, outlineStyle];
 }
 
 export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
   ({ children, style, ...props }, ref) => {
+    const colors = useColors();
     const spacing = useSquadButtonSpacing();
-    const buttonStyle = useSquadButtonStyle();
+    const appearance = useSquadButtonAppearance();
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
     const canExpand = !!option && typeof children !== 'function' && hasTextChild(children);
     const adjustedStyle = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
       const scaledStyle = scalePressableStyle(style, state, interfaceScale);
       const depthStyle = canExpand
-        ? getButtonDepthStyle(scaledStyle, state, buttonStyle)
+        ? getButtonAppearanceStyle(scaledStyle, state, appearance, colors.radius, colors)
         : scaledStyle;
       return canExpand && option
         ? getButtonSpacingStyle(depthStyle, state, option.extraVertical, option.extraHorizontal)
@@ -253,6 +329,26 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
     const scaledChildren: PressableProps['children'] = typeof children === 'function'
       ? (state) => scaleIconChildren(children(state), interfaceScale)
       : scaleIconChildren(children, interfaceScale);
+    const showRaisedGloss = canExpand && appearance.texture === 'raised' &&
+      isThemedButtonSurface(style, { pressed: false } as PressableStateCallbackType);
+    const addGloss = (content: React.ReactNode) => (
+      <>
+        {showRaisedGloss ? (
+          <View
+            pointerEvents="none"
+            testID="raised-button-gloss"
+            style={[styles.raisedButtonGloss, {
+              borderTopLeftRadius: appearance.shape === 'pill' ? 100 : 14,
+              borderTopRightRadius: appearance.shape === 'pill' ? 100 : 14,
+            }]}
+          />
+        ) : null}
+        {content}
+      </>
+    );
+    const renderedChildren: PressableProps['children'] = typeof scaledChildren === 'function'
+      ? (state) => addGloss(scaledChildren(state))
+      : addGloss(scaledChildren);
 
     const scaleHitSlop = expandCompactHitSlop(
       props.hitSlop,
@@ -266,9 +362,22 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
         hitSlop={scaleHitSlop}
         style={adjustedStyle}
       >
-        {scaledChildren}
+        {renderedChildren}
       </NativePressable>
     );
   },
 );
 AppPressable.displayName = 'AppPressable';
+
+const styles = StyleSheet.create({
+  raisedButtonGloss: {
+    position: 'absolute',
+    left: 2,
+    right: 2,
+    top: 1,
+    height: '44%',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255, 255, 255, 0.14)',
+  },
+});

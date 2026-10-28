@@ -24,14 +24,38 @@ export const BUTTON_SPACING_OPTIONS = [
 export type AppButtonSpacing = (typeof BUTTON_SPACING_OPTIONS)[number]['id'];
 export const DEFAULT_APP_BUTTON_SPACING: AppButtonSpacing = 'standard';
 
-export const BUTTON_STYLE_OPTIONS = [
-  { id: 'flat', label: 'Flat' },
-  { id: 'soft-lift', label: 'Soft Lift' },
-  { id: 'raised', label: 'Raised 3D' },
-  { id: 'bubble', label: 'Bubble' },
+export const BUTTON_SHAPE_OPTIONS = [
+  { id: 'theme', label: 'Theme' },
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'pill', label: 'Pill' },
+  { id: 'angular', label: 'Angular' },
 ] as const;
-export type AppButtonStyle = (typeof BUTTON_STYLE_OPTIONS)[number]['id'];
-export const DEFAULT_APP_BUTTON_STYLE: AppButtonStyle = 'flat';
+export type AppButtonShape = (typeof BUTTON_SHAPE_OPTIONS)[number]['id'];
+export const DEFAULT_APP_BUTTON_SHAPE: AppButtonShape = 'theme';
+
+export const BUTTON_TEXTURE_OPTIONS = [
+  { id: 'flat', label: 'Flat' },
+  { id: 'soft', label: 'Soft Lift' },
+  { id: 'raised', label: 'Raised Gloss' },
+] as const;
+export type AppButtonTexture = (typeof BUTTON_TEXTURE_OPTIONS)[number]['id'];
+export const DEFAULT_APP_BUTTON_TEXTURE: AppButtonTexture = 'flat';
+
+export const BUTTON_OUTLINE_OPTIONS = [
+  { id: 'theme', label: 'Theme' },
+  { id: 'subtle', label: 'Subtle' },
+  { id: 'bold', label: 'Bold' },
+  { id: 'none', label: 'Off' },
+] as const;
+export type AppButtonOutline = (typeof BUTTON_OUTLINE_OPTIONS)[number]['id'];
+export const DEFAULT_APP_BUTTON_OUTLINE: AppButtonOutline = 'theme';
+
+type LegacyAppButtonStyle = 'flat' | 'soft-lift' | 'raised' | 'bubble';
+function getLegacyButtonStyle(value: unknown): LegacyAppButtonStyle | null {
+  return value === 'flat' || value === 'soft-lift' || value === 'raised' || value === 'bubble'
+    ? value
+    : null;
+}
 
 export const TAB_BAR_SPACING_OPTIONS = [
   { id: 'compact', label: 'Compact', extraBottom: 0 },
@@ -57,8 +81,25 @@ export function normalizeAppButtonSpacing(value: unknown): AppButtonSpacing {
   return BUTTON_SPACING_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_APP_BUTTON_SPACING;
 }
 
-export function normalizeAppButtonStyle(value: unknown): AppButtonStyle {
-  return BUTTON_STYLE_OPTIONS.find((option) => option.id === value)?.id ?? DEFAULT_APP_BUTTON_STYLE;
+export function normalizeAppButtonShape(value: unknown, legacyStyle?: unknown): AppButtonShape {
+  const valid = BUTTON_SHAPE_OPTIONS.find((option) => option.id === value)?.id;
+  if (valid) return valid;
+  return getLegacyButtonStyle(legacyStyle) === 'bubble' ? 'pill' : DEFAULT_APP_BUTTON_SHAPE;
+}
+
+export function normalizeAppButtonTexture(value: unknown, legacyStyle?: unknown): AppButtonTexture {
+  const valid = BUTTON_TEXTURE_OPTIONS.find((option) => option.id === value)?.id;
+  if (valid) return valid;
+  const legacy = getLegacyButtonStyle(legacyStyle);
+  if (legacy === 'soft-lift') return 'soft';
+  if (legacy === 'raised' || legacy === 'bubble') return 'raised';
+  return DEFAULT_APP_BUTTON_TEXTURE;
+}
+
+export function normalizeAppButtonOutline(value: unknown, legacyStyle?: unknown): AppButtonOutline {
+  const valid = BUTTON_OUTLINE_OPTIONS.find((option) => option.id === value)?.id;
+  if (valid) return valid;
+  return getLegacyButtonStyle(legacyStyle) === 'bubble' ? 'bold' : DEFAULT_APP_BUTTON_OUTLINE;
 }
 
 export function normalizeTabBarSpacing(value: unknown): TabBarSpacing {

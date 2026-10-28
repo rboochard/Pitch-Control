@@ -530,24 +530,38 @@ async function runBrowserTest(origin) {
   await waitFor('the Settings category buttons', `!!document.querySelector('[data-testid="settings-categories"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`),
     'Settings opens in Theme');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="button-appearance-settings"]')`),
+    'Theme includes button shape, texture, and outline settings');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'Data and backup controls have their own category');
+
+  await clickTestId('button-texture-raised');
+  await waitFor('the raised gloss texture', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonTexture === 'raised'`);
+  const raisedPreview = await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="button-appearance-preview"]');
+    return {
+      shadow: getComputedStyle(button).boxShadow,
+      gloss: !!button.querySelector('[data-testid="raised-button-gloss"]'),
+    };
+  })()`);
+  assert.notEqual(raisedPreview.shadow, 'none', 'Raised Gloss lifts the shared preview above its surface');
+  assert.equal(raisedPreview.gloss, true, 'Raised Gloss adds a non-interactive top sheen');
+  await clickTestId('button-shape-pill');
+  await waitFor('the Pill shape', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonShape === 'pill'`);
+  const pillPreviewRadius = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-appearance-preview"]')).borderRadius`);
+  assert.notEqual(pillPreviewRadius, '10px', 'Pill changes the preview shape independently');
+  await clickTestId('button-outline-bold');
+  await waitFor('the Bold outline', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonOutline === 'bold'`);
+  const boldPreviewWidth = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-appearance-preview"]')).borderTopWidth`);
+  assert.equal(boldPreviewWidth, '2px', 'Bold outline is independently adjustable');
+
+  await clickTestId('button-shape-rounded');
+  await clickTestId('button-texture-flat');
+  await clickTestId('button-outline-theme');
   await clickTestId('settings-category-layout');
   await waitFor('the Layout settings section', `!!document.querySelector('[data-testid="layout-settings"]')`);
-  await clickTestId('button-style-raised');
-  await waitFor('the Raised 3D button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'raised'`);
-  const raisedPreviewShadow = await evaluate(`getComputedStyle(document.querySelector('[data-testid="button-size-preview"]')).boxShadow`);
-  assert.notEqual(raisedPreviewShadow, 'none', 'Raised 3D adds a visible shadow to the shared button preview');
-  await clickTestId('button-style-bubble');
-  await waitFor('the Bubble button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'bubble'`);
-  const bubblePreview = await evaluate(`(() => {
-    const style = getComputedStyle(document.querySelector('[data-testid="button-size-preview"]'));
-    return { radius: style.borderRadius, shadow: style.boxShadow, topBorder: style.borderTopColor };
-  })()`);
-  assert.notEqual(bubblePreview.radius, '10px', 'Bubble rounds the button beyond the standard radius');
-  assert.notEqual(bubblePreview.shadow, 'none', 'Bubble adds depth to the button preview');
-  await clickTestId('button-style-flat');
-  await waitFor('the Flat button style', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonStyle === 'flat'`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="button-appearance-settings"]')`), false,
+    'Button appearance belongs to Theme, not Layout');
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,

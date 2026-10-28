@@ -211,7 +211,9 @@ const restorePreview = buildBackupRestorePreview(
     }],
     clubs: [{ id: 'club-a', name: 'Northside' }],
     darkMode: true,
-    buttonStyle: 'flat',
+    buttonShape: 'rounded',
+    buttonTexture: 'flat',
+    buttonOutline: 'theme',
   },
   {
     savedTeams: [{
@@ -240,7 +242,9 @@ const restorePreview = buildBackupRestorePreview(
       { id: 'club-b', name: 'Southside' },
     ],
     darkMode: false,
-    buttonStyle: 'raised',
+    buttonShape: 'rounded',
+    buttonTexture: 'raised',
+    buttonOutline: 'bold',
   },
 );
 const previewSection = (name) => restorePreview.sections.find(({ label }) => label === name);
@@ -256,7 +260,7 @@ assert.equal(previewSection('Team events').added.length, 1, 'backup-only match e
 assert.equal(previewSection('Clubs').replaced.length, 1);
 assert.equal(previewSection('Clubs').added.length, 1);
 assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'darkMode'), true);
-assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'buttonStyle'), true,
+assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'buttonTexture'), true,
   'button appearance preference is included in backup conflict review');
 assert.equal(restorePreview.replaced > 0 && restorePreview.added > 0 && restorePreview.unchanged > 0, true);
 console.log('PASS: full-backup conflict preview distinguishes changed, new, removed and unchanged records by stable IDs.');
@@ -1775,9 +1779,13 @@ assert.equal(parseDisplayDate('09/10/2026', 'DMY'), '2026-10-09');
 assert.equal(parseDisplayDate('02/30/2026', 'MDY'), null, 'date input rejects impossible calendar dates');
 console.log('PASS: legacy roster organization migration and strict season date validation.');
 const {
+  BUTTON_OUTLINE_OPTIONS,
+  BUTTON_SHAPE_OPTIONS,
   BUTTON_SPACING_OPTIONS,
-  BUTTON_STYLE_OPTIONS,
-  DEFAULT_APP_BUTTON_STYLE,
+  BUTTON_TEXTURE_OPTIONS,
+  DEFAULT_APP_BUTTON_OUTLINE,
+  DEFAULT_APP_BUTTON_SHAPE,
+  DEFAULT_APP_BUTTON_TEXTURE,
   INTERFACE_SCALE_OPTIONS,
   TAB_BAR_SPACING_OPTIONS,
   adjustButtonPadding,
@@ -1785,8 +1793,10 @@ const {
   getInterfaceScaleFactor,
   getTabBarExtraSpacing,
   normalizeInterfaceScale,
+  normalizeAppButtonOutline,
+  normalizeAppButtonShape,
   normalizeAppButtonSpacing,
-  normalizeAppButtonStyle,
+  normalizeAppButtonTexture,
   normalizeTabBarSpacing,
   preserveReadableCardInsets,
   scaleUiLayoutMetrics,
@@ -1797,14 +1807,29 @@ assert.deepEqual(
   'compact trims excess spacing gently, standard uses base spacing, spacious adds padding',
 );
 assert.equal(normalizeAppButtonSpacing('compact'), 'compact');
-assert.equal(DEFAULT_APP_BUTTON_STYLE, 'flat');
-assert.equal(normalizeAppButtonStyle('raised'), 'raised');
-assert.equal(normalizeAppButtonStyle('unknown'), 'flat');
+assert.equal(DEFAULT_APP_BUTTON_SHAPE, 'theme');
+assert.equal(DEFAULT_APP_BUTTON_TEXTURE, 'flat');
+assert.equal(DEFAULT_APP_BUTTON_OUTLINE, 'theme');
 assert.deepEqual(
-  JSON.parse(JSON.stringify(BUTTON_STYLE_OPTIONS.map(({ id, label }) => [id, label]))),
-  [['flat', 'Flat'], ['soft-lift', 'Soft Lift'], ['raised', 'Raised 3D'], ['bubble', 'Bubble']],
-  'button depth options are distinct and flat remains the default',
+  JSON.parse(JSON.stringify(BUTTON_SHAPE_OPTIONS.map(({ id, label }) => [id, label]))),
+  [['theme', 'Theme'], ['rounded', 'Rounded'], ['pill', 'Pill'], ['angular', 'Angular']],
+  'button shape options are stable',
 );
+assert.deepEqual(
+  JSON.parse(JSON.stringify(BUTTON_TEXTURE_OPTIONS.map(({ id, label }) => [id, label]))),
+  [['flat', 'Flat'], ['soft', 'Soft Lift'], ['raised', 'Raised Gloss']],
+  'button surface textures are stable',
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(BUTTON_OUTLINE_OPTIONS.map(({ id, label }) => [id, label]))),
+  [['theme', 'Theme'], ['subtle', 'Subtle'], ['bold', 'Bold'], ['none', 'Off']],
+  'button outline options are stable',
+);
+assert.equal(normalizeAppButtonShape(undefined, 'bubble'), 'pill', 'legacy Bubble carries forward its pill shape');
+assert.equal(normalizeAppButtonTexture(undefined, 'bubble'), 'raised', 'legacy Bubble carries forward its raised surface');
+assert.equal(normalizeAppButtonOutline(undefined, 'bubble'), 'bold', 'legacy Bubble carries forward its rim');
+assert.equal(normalizeAppButtonTexture(undefined, 'soft-lift'), 'soft', 'legacy Soft Lift maps to the soft texture');
+assert.equal(normalizeAppButtonTexture('invalid', 'raised'), 'raised', 'legacy preferences are only used when no valid new value exists');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop(undefined, true))),
   { top: 7, right: 7, bottom: 7, left: 7 }, 'compact mode preserves a forgiving tap area around smaller controls');
 assert.deepEqual(JSON.parse(JSON.stringify(expandCompactHitSlop({ top: 5, bottom: 1, left: 3, right: 4 }, true))),
