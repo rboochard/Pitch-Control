@@ -140,6 +140,19 @@ class WatchEventQueue(context: Context) {
     }
   }
 
+  fun getButtonAction(keyCode: Int): String? =
+    preferences.getString("button_action_$keyCode", null)
+
+  fun setButtonAction(keyCode: Int, action: String?) {
+    val editor = preferences.edit()
+    if (action.isNullOrBlank()) {
+      editor.remove("button_action_$keyCode")
+    } else {
+      editor.putString("button_action_$keyCode", action)
+    }
+    editor.apply()
+  }
+
   fun retryPendingEvents() {
     val now = SystemClock.elapsedRealtime()
     if (now - lastRetryAtElapsedMs < 5_000L) return

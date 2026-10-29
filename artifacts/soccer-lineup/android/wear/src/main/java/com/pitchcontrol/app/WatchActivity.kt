@@ -1,21 +1,26 @@
 package com.pitchcontrol.app
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.wear.input.WearableButtons
 import java.time.Instant
 import java.util.Locale
 
@@ -30,6 +35,16 @@ private const val WARNING = 0xFF49371F.toInt()
 class WatchActivity : Activity() {
   private val queue by lazy { WatchEventQueue(this) }
   private val handler = Handler(Looper.getMainLooper())
+  private val mappedButtonActions = listOf(
+    "none" to "No action",
+    "match-picker" to "Choose match",
+    "clock" to "Pause / resume clock",
+    "event:goal" to "Start goal",
+    "event:shot" to "Start shot",
+    "event:save" to "Start save",
+    "event:tackle" to "Start tackle",
+    "event:card" to "Start card",
+  )
   private lateinit var scroll: ScrollView
   private lateinit var root: LinearLayout
   private lateinit var teamNameView: TextView
@@ -40,9 +55,15 @@ class WatchActivity : Activity() {
   private lateinit var clockStateView: TextView
   private lateinit var matchPickerButton: TextView
   private lateinit var pendingView: TextView
+  private lateinit var buttonMappingsButton: TextView
   private lateinit var clockButton: TextView
   private val eventButtons = mutableListOf<TextView>()
   private var matchContext: WatchContext? = null
+  private val availableStemCodes: List<Int> by lazy {
+    listOf(KeyEvent.KEYCODE_STEM_1, KeyEvent.KEYCODE_STEM_2).filter { keyCode ->
+      runCatching { WearableButtons.getButtonInfo(this, keyCode) != null }.getOrDefault(false)
+    }
+  }
 
   private val refreshRunnable = object : Runnable {
     override fun run() {
@@ -68,18 +89,34 @@ class WatchActivity : Activity() {
     super.onPause()
   }
 
+  override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+    if (event?.repeatCount == 0 && keyCode in availableStemCodes) {
+      val action = queue.getButtonAction(keyCode)
+      if (!action.isNullOrBlank()) {
+        performMappedAction(action)
+        return true
+      }
+    }
+    return super.onKeyDown(keyCode, event)
+  }
+
   private fun buildUi() {
     scroll = ScrollView(this).apply {
       isFillViewport = true
       clipToPadding = false
-      setPadding(dp(6), dp(6), dp(6), dp(12))
+      setPadding(dp(4), dp(6), dp(4), dp(12))
       setBackgroundColor(BG)
     }
     root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER_HORIZONTAL
-      setPadding(dp(14), dp(10), dp(14), dp(16))
+      setPadding(dp(34), dp(10), dp(34), dp(16))
       setBackgroundColor(BG)
+    }
+    scroll.setOnApplyWindowInsetsListener { _, insets ->
+      val sideInset = if (insets.isRound) dp(34) else dp(18)
+      root.setPadding(sideInset, dp(10), sideInset, dp(16))
+      insets
     }
     scroll.addView(root)
     setContentView(scroll)
@@ -109,20 +146,7 @@ class WatchActivity : Activity() {
     root.addView(clockStateView, matchParentWrap())
     root.addView(space(6))
     clockButton = actionButton("Pause Clock") {
-      val match = matchContext?.match ?: return@actionButton
-      val recordedAt = Instant.now().toString()
-      val isRunning = !match.clockStartedAt.isNullOrBlank()
-      val action = if (isRunning) "pause" else "resume"
-      queue.queueEvent(
-        matchId = match.id,
-        kind = "clock",
-        recordedAt = recordedAt,
-        clockAction = action,
-        clockReason = if (action == "pause") "other" else null,
-      )
-      queue.updateLocalClock(action == "resume", recordedAt, matchId = match.id)
-      refreshContext()
-      toast(if (action == "pause") "Clock stopped" else "Clock resumed")
+      toggleClock()
     }
     root.addView(clockButton, matchParentWrap())
     root.addView(space(8))
@@ -134,6 +158,9 @@ class WatchActivity : Activity() {
     root.addView(space(8))
     pendingView = label("Watch events are saved locally", 10, MUTED, false, Gravity.CENTER)
     root.addView(pendingView, matchParentWrap())
+    root.addView(space(5))
+    buttonMappingsButton = actionButton("Map watch buttons") { showButtonMappings() }
+    root.addView(buttonMappingsButton, matchParentWrap())
   }
 
   private fun addEventGroup(title: String, side: String) {
@@ -203,6 +230,12 @@ class WatchActivity : Activity() {
     } else {
       "$pending event${if (pending == 1) "" else "s"} waiting for phone sync"
     }
+    val mappedButtonCount = availableStemCodes.count { !queue.getButtonAction(it).isNullOrBlank() }
+    buttonMappingsButton.text = if (availableStemCodes.isEmpty()) {
+      "Button mappings unavailable"
+    } else {
+      "Map buttons · $mappedButtonCount/${availableStemCodes.size}"
+    }
     eventButtons.forEach { button ->
       button.isEnabled = inProgress
       button.alpha = if (inProgress) 1f else 0.45f
@@ -238,6 +271,100 @@ class WatchActivity : Activity() {
       refreshContext()
       toast("Match selected")
     }
+  }
+
+  private fun showButtonMappings() {
+    if (availableStemCodes.isEmpty()) {
+      toast("This watch does not expose a remappable button to apps")
+      return
+    }
+    val labels = availableStemCodes.mapIndexed { index, keyCode ->
+      wearableButtonLabel(keyCode, index)
+    }
+    chooseItem("Choose a watch button", labels) { index ->
+      val keyCode = availableStemCodes[index]
+      val currentAction = queue.getButtonAction(keyCode)
+      val actionLabels = mappedButtonActions.map { (id, title) ->
+        val selected = if (id.startsWith("event:")) {
+          currentAction == "us:${id.substringAfter(':')}" ||
+            currentAction == "them:${id.substringAfter(':')}"
+        } else {
+          id == currentAction
+        }
+        if (selected) "$title · Selected" else title
+      }
+      chooseItem("Assign ${labels[index]}", actionLabels) { actionIndex ->
+        val action = mappedButtonActions[actionIndex].first
+        when {
+          action == "none" -> saveButtonMapping(keyCode, null)
+          action.startsWith("event:") -> {
+            val kind = action.substringAfter(':')
+            val currentSide = currentAction?.substringBefore(':')
+              ?.takeIf { it == "us" || it == "them" }
+            val sides = listOf("Us", "Them").map { side ->
+              val value = side.lowercase(Locale.ROOT)
+              if (value == currentSide) "$side · Selected" else side
+            }
+            chooseItem("Choose team", sides) { sideIndex ->
+              val side = if (sideIndex == 0) "us" else "them"
+              saveButtonMapping(keyCode, "$side:$kind")
+            }
+          }
+          else -> saveButtonMapping(keyCode, action)
+        }
+      }
+    }
+  }
+
+  private fun saveButtonMapping(keyCode: Int, action: String?) {
+    queue.setButtonAction(keyCode, action)
+    refreshContext()
+    toast(if (action == null) "Button mapping cleared" else "Button action saved")
+  }
+
+  private fun wearableButtonLabel(keyCode: Int, index: Int): String =
+    runCatching { WearableButtons.getButtonLabel(this, keyCode)?.toString() }
+      .getOrNull()
+      ?.takeIf(String::isNotBlank)
+      ?: "Extra button ${index + 1}"
+
+  private fun performMappedAction(action: String) {
+    when (action) {
+      "match-picker" -> showMatchPicker()
+      "clock" -> toggleClock()
+      else -> {
+        val (side, kind) = action.split(":", limit = 2).let { parts ->
+          if (parts.size == 2) parts[0] to parts[1] else return
+        }
+        if (side !in listOf("us", "them")) return
+        if (matchContext?.match?.isInProgress != true) {
+          toast("Start the match on your phone first")
+          return
+        }
+        if (kind == "card") beginCard(side) else beginEvent(side, kind)
+      }
+    }
+  }
+
+  private fun toggleClock() {
+    val match = matchContext?.match
+    if (match == null || !match.isInProgress) {
+      toast("Start the match on your phone first")
+      return
+    }
+    val recordedAt = Instant.now().toString()
+    val isRunning = !match.clockStartedAt.isNullOrBlank()
+    val action = if (isRunning) "pause" else "resume"
+    queue.queueEvent(
+      matchId = match.id,
+      kind = "clock",
+      recordedAt = recordedAt,
+      clockAction = action,
+      clockReason = if (action == "pause") "other" else null,
+    )
+    queue.updateLocalClock(action == "resume", recordedAt, matchId = match.id)
+    refreshContext()
+    toast(if (action == "pause") "Clock stopped" else "Clock resumed")
   }
 
   private fun beginEvent(side: String, kind: String) {
@@ -599,17 +726,9 @@ class WatchActivity : Activity() {
   private fun chooseSaveStances(callback: (List<String>) -> Unit) {
     val labels = listOf("Standing", "Kneeling", "Jumping", "Diving", "Sliding", "Rolling", "Other")
     val values = listOf("standing", "kneeling", "jumping", "diving", "sliding", "rolling", "other")
-    val checked = BooleanArray(labels.size)
-    AlertDialog.Builder(this)
-      .setTitle("Save movement")
-      .setMultiChoiceItems(labels.toTypedArray(), checked) { _, which, selected ->
-        checked[which] = selected
-      }
-      .setPositiveButton("Done") { _, _ ->
-        callback(values.filterIndexed { index, _ -> checked[index] })
-      }
-      .setNegativeButton("Skip") { _, _ -> callback(emptyList()) }
-      .show()
+    showChoiceDialog("Save movement", labels, allowMultiple = true) { selected ->
+      callback(selected.map(values::get))
+    }
   }
 
   private fun chooseTackleType(callback: (String?) -> Unit) {
@@ -629,15 +748,125 @@ class WatchActivity : Activity() {
   }
 
   private fun chooseItem(title: String, items: List<String>, callback: (Int) -> Unit) {
+    showChoiceDialog(title, items) { selected ->
+      selected.firstOrNull()?.let(callback)
+    }
+  }
+
+  private fun showChoiceDialog(
+    title: String,
+    items: List<String>,
+    allowMultiple: Boolean = false,
+    callback: (List<Int>) -> Unit,
+  ) {
     if (items.isEmpty()) {
       toast("No choices available")
       return
     }
-    AlertDialog.Builder(this)
-      .setTitle(title)
-      .setItems(items.toTypedArray()) { _, which -> callback(which) }
-      .setNegativeButton("Cancel", null)
-      .show()
+    val dialog = Dialog(this)
+    val selected = mutableSetOf<Int>()
+    val screenHeight = resources.displayMetrics.heightPixels
+    val maxPanelHeight = (screenHeight - dp(112)).coerceAtLeast(dp(180))
+    val fixedHeight = if (allowMultiple) dp(132) else dp(92)
+    val desiredPanelHeight = (fixedHeight + items.size * dp(44)).coerceAtMost(maxPanelHeight)
+    val outer = FrameLayout(this).apply {
+      setPadding(dp(42), dp(56), dp(42), dp(56))
+      setBackgroundColor(BG)
+    }
+    val panel = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(10), dp(10), dp(10), dp(10))
+      background = rounded(CARD)
+    }
+    val titleView = label(title, 15, TEXT, true, Gravity.CENTER).apply {
+      maxLines = 2
+    }
+    panel.addView(titleView, matchParentWrap())
+    panel.addView(space(4))
+
+    val options = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+    }
+    items.forEachIndexed { index, item ->
+      val choice = actionButton(item) {}
+      choice.minHeight = dp(38)
+      choice.setOnClickListener {
+        if (allowMultiple) {
+          if (!selected.add(index)) selected.remove(index)
+          updateMultiChoiceButton(choice, item, index in selected)
+        } else {
+          dialog.dismiss()
+          callback(listOf(index))
+        }
+      }
+      if (allowMultiple) updateMultiChoiceButton(choice, item, false)
+      options.addView(
+        choice,
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          dp(40),
+        ).apply { bottomMargin = dp(4) },
+      )
+    }
+    val optionsScroll = ScrollView(this).apply {
+      isFillViewport = false
+      clipToPadding = false
+      setPadding(0, dp(2), 0, dp(2))
+      addView(options, matchParentWrap())
+    }
+    panel.addView(
+      optionsScroll,
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        0,
+        1f,
+      ),
+    )
+
+    val footer = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+    }
+    val primaryLabel = if (allowMultiple) "Done" else "Cancel"
+    val primary = actionButton(primaryLabel) {
+      dialog.dismiss()
+      if (allowMultiple) callback(selected.sorted()) else dialog.cancel()
+    }
+    footer.addView(primary, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+      marginEnd = dp(3)
+    })
+    if (allowMultiple) {
+      val skip = actionButton("Skip") {
+        dialog.dismiss()
+        callback(emptyList())
+      }
+      footer.addView(skip, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+        marginStart = dp(3)
+      })
+    }
+    panel.addView(footer, matchParentWrap())
+
+    outer.addView(
+      panel,
+      FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        desiredPanelHeight,
+        Gravity.CENTER,
+      ),
+    )
+    dialog.setContentView(outer)
+    dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    dialog.show()
+    dialog.window?.setLayout(
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.MATCH_PARENT,
+    )
+  }
+
+  private fun updateMultiChoiceButton(button: TextView, title: String, selected: Boolean) {
+    button.text = if (selected) "✓  $title" else title
+    button.setTextColor(if (selected) BG else TEXT)
+    button.background = rounded(if (selected) GREEN else BUTTON)
   }
 
   private fun enqueue(
