@@ -45,8 +45,8 @@ function WatchIcon() {
           <clipPath id="wearClip"><circle cx="50" cy="50" r="48" /></clipPath>
         </defs>
         <g clipPath="url(#wearClip)">
-          <circle cx="50" cy="50" r="50" fill={palette.ink} />
-          <circle cx="50" cy="50" r="44" fill={palette.cream} />
+          <circle cx="50" cy="50" r="50" fill={palette.green} />
+          <circle cx="50" cy="50" r="47" fill={palette.cream} />
           <g transform="translate(4 4) scale(.92)">
             <ShieldMark wearable />
           </g>
@@ -93,7 +93,7 @@ export function ShieldPitch() {
         .sp-iconStage { height:232px; display:flex; align-items:center; justify-content:center; width:100%; }
         .sp-phoneIcon { width:188px;height:188px;border-radius:42px;background:${palette.cream};display:grid;place-items:center;box-shadow:0 18px 34px rgba(26,48,37,.15),inset 0 0 0 1px rgba(20,43,61,.08); }
         .sp-phoneIcon svg { width:148px;height:154px; }
-        .sp-watchIcon { width:190px;height:190px;border-radius:50%;background:${palette.ink};padding:6px;box-shadow:0 18px 34px rgba(26,48,37,.18); }
+        .sp-watchIcon { width:190px;height:190px;border-radius:50%;background:${palette.green};padding:6px;box-shadow:0 18px 34px rgba(26,48,37,.18); }
         .sp-watchIcon svg { width:100%;height:100%;display:block; }
         .sp-label { font-size:10px; color:${palette.green}; margin:8px 0 7px; }
         .sp-preview h3 { margin:0; font-size:16px; letter-spacing:-.03em; }
@@ -149,7 +149,7 @@ export function ShieldPitch() {
               <div className="sp-iconStage"><WatchIcon /></div>
               <div className="sp-label">Wear OS / launcher</div>
               <h3>Round-mask cut</h3>
-              <p>Same crest, enlarged letters and essential lines</p>
+              <p>Same crest, with a slim green edge instead of a dark rim</p>
             </div>
           </div>
         </section>
