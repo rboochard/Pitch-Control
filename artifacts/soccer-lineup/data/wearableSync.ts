@@ -1,5 +1,12 @@
 export type WearableSide = 'us' | 'them';
-export type WearableEventKind = 'goal' | 'shot' | 'save' | 'tackle' | 'card' | 'clock';
+export type WearableEventKind =
+  | 'goal'
+  | 'shot'
+  | 'save'
+  | 'tackle'
+  | 'card'
+  | 'clock'
+  | 'match-selection';
 export type WearableShotOutcome = 'off-target' | 'saved' | 'goal';
 
 export interface WearableEvent {
@@ -25,7 +32,9 @@ export interface WearableEvent {
   clockReason: 'goal' | 'injury' | 'substitution' | 'other' | null;
 }
 
-const validKinds = new Set<WearableEventKind>(['goal', 'shot', 'save', 'tackle', 'card', 'clock']);
+const validKinds = new Set<WearableEventKind>([
+  'goal', 'shot', 'save', 'tackle', 'card', 'clock', 'match-selection',
+]);
 const validSides = new Set<WearableSide>(['us', 'them']);
 const validGoalTypes = new Set<WearableEvent['goalType']>([
   'corner', 'free-kick', 'header', 'open-play', 'other', 'penalty',
@@ -107,7 +116,10 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     ).slice(0, 7)
     : [];
 
-  if ((kind !== 'clock' && !side) || (kind === 'clock' && !clockAction)) return null;
+  if (
+    (kind !== 'clock' && kind !== 'match-selection' && !side) ||
+    (kind === 'clock' && !clockAction)
+  ) return null;
   if (kind === 'shot' && !outcome) return null;
   if (kind === 'card' && !card) return null;
 

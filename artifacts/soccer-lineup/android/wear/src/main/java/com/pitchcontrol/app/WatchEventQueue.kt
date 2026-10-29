@@ -1,6 +1,7 @@
 package com.pitchcontrol.app
 
 import android.content.Context
+import android.os.SystemClock
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import org.json.JSONArray
@@ -10,6 +11,7 @@ import java.util.UUID
 
 private const val WATCH_STORE = "pitch_control_watch"
 private const val CONTEXT_KEY = "match_context"
+private const val SELECTED_MATCH_KEY = "selected_match_id"
 private const val PENDING_IDS_KEY = "pending_event_ids"
 private const val CONTEXT_PATH = "/pitch-control/context"
 private const val EVENTS_PATH = "/pitch-control/events/"
@@ -23,7 +25,10 @@ data class WatchPlayer(
 
 data class WatchMatch(
   val id: String,
+  val gameNumber: Int,
   val opponentName: String,
+  val date: String,
+  val time: String,
   val status: String,
   val ourScore: Int,
   val theirScore: Int,
@@ -34,29 +39,28 @@ data class WatchMatch(
   val currentKeeperId: String?,
   val opponentRoster: List<String>,
   val periodFormat: String,
+  val players: List<WatchPlayer>,
 )
 
 data class WatchContext(
   val teamName: String,
   val match: WatchMatch?,
   val players: List<WatchPlayer>,
+  val matches: List<WatchMatch>,
 )
 
 class WatchEventQueue(context: Context) {
   private val appContext = context.applicationContext
   private val preferences = appContext.getSharedPreferences(WATCH_STORE, Context.MODE_PRIVATE)
+  private var lastRetryAtElapsedMs = 0L
 
   private fun nullableString(json: JSONObject, key: String): String? =
     (json.opt(key) as? String)?.takeIf(String::isNotBlank)
 
-  fun readContext(): WatchContext? {
-    val raw = preferences.getString(CONTEXT_KEY, null) ?: return null
-    return try {
-      val root = JSONObject(raw)
-      val matchJson = root.optJSONObject("match")
-      val playersJson = root.optJSONArray("players") ?: JSONArray()
-      val players = (0 until playersJson.length()).mapNotNull { index ->
-        val item = playersJson.optJSONObject(index) ?: return@mapNotNull null
+  private fun parsePlayers(playersJson: JSONArray?): List<WatchPlayer> =
+    playersJson?.let { array ->
+      (0 until array.length()).mapNotNull { index ->
+        val item = array.optJSONObject(index) ?: return@mapNotNull null
         val id = item.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
         WatchPlayer(
           id = id,
@@ -65,66 +69,159 @@ class WatchEventQueue(context: Context) {
           isGoalkeeper = item.optBoolean("isGoalkeeper"),
         )
       }
-      val match = matchJson?.let {
-        val opponentsJson = it.optJSONArray("opponentRoster") ?: JSONArray()
-        WatchMatch(
-          id = it.optString("id"),
-          opponentName = it.optString("opponentName", "Opponent"),
-          status = it.optString("status", "scheduled"),
-          ourScore = it.optInt("ourScore"),
-          theirScore = it.optInt("theirScore"),
-          elapsedSeconds = it.optInt("elapsedSeconds"),
-          clockStartedAt = nullableString(it, "clockStartedAt"),
-          clockPauseReason = nullableString(it, "clockPauseReason"),
-          isInProgress = it.optBoolean("isInProgress"),
-          currentKeeperId = nullableString(it, "currentKeeperId"),
-          opponentRoster = (0 until opponentsJson.length()).mapNotNull { index ->
-            opponentsJson.optString(index).takeIf(String::isNotBlank)
-          },
-          periodFormat = it.optString("periodFormat", "halves"),
-        )
+    } ?: emptyList()
+
+  private fun parseMatch(item: JSONObject, fallbackPlayers: List<WatchPlayer>): WatchMatch? {
+    val id = item.optString("id").takeIf(String::isNotBlank) ?: return null
+    val playersJson = item.optJSONArray("players")
+    val players = if (playersJson != null) parsePlayers(playersJson) else fallbackPlayers
+    val opponentsJson = item.optJSONArray("opponentRoster") ?: JSONArray()
+    return WatchMatch(
+      id = id,
+      gameNumber = item.optInt("gameNumber"),
+      opponentName = item.optString("opponentName", "Opponent"),
+      date = item.optString("date"),
+      time = item.optString("time"),
+      status = item.optString("status", "scheduled"),
+      ourScore = item.optInt("ourScore"),
+      theirScore = item.optInt("theirScore"),
+      elapsedSeconds = item.optInt("elapsedSeconds"),
+      clockStartedAt = nullableString(item, "clockStartedAt"),
+      clockPauseReason = nullableString(item, "clockPauseReason"),
+      isInProgress = item.optBoolean("isInProgress"),
+      currentKeeperId = nullableString(item, "currentKeeperId"),
+      opponentRoster = (0 until opponentsJson.length()).mapNotNull { index ->
+        opponentsJson.optString(index).takeIf(String::isNotBlank)
+      },
+      periodFormat = item.optString("periodFormat", "halves"),
+      players = players,
+    )
+  }
+
+  fun readContext(): WatchContext? {
+    val raw = preferences.getString(CONTEXT_KEY, null) ?: return null
+    return try {
+      val root = JSONObject(raw)
+      val defaultPlayers = parsePlayers(root.optJSONArray("players"))
+      val matchesJson = root.optJSONArray("matches")
+      val syncedMatches = matchesJson?.let { array ->
+        (0 until array.length()).mapNotNull { index ->
+          array.optJSONObject(index)?.let { parseMatch(it, defaultPlayers) }
+        }
+      }.orEmpty()
+      val legacyMatch = root.optJSONObject("match")?.let { parseMatch(it, defaultPlayers) }
+      val matches = syncedMatches.ifEmpty { listOfNotNull(legacyMatch) }
+      val savedSelection = preferences.getString(SELECTED_MATCH_KEY, null)
+      val phoneSelection = root.optString("activeMatchId").takeIf {
+        it.isNotBlank() && it != "null"
+      }
+      val match = matches.firstOrNull { it.id == savedSelection }
+        ?: matches.firstOrNull { it.id == phoneSelection }
+        ?: matches.firstOrNull()
+      match?.let {
+        if (savedSelection != it.id) {
+          preferences.edit().putString(SELECTED_MATCH_KEY, it.id).apply()
+        }
       }
       WatchContext(
         teamName = root.optString("teamName", "Our Team"),
         match = match,
-        players = players,
+        players = match?.players ?: defaultPlayers,
+        matches = matches,
       )
     } catch (_: Exception) {
       null
     }
   }
 
+  fun selectMatch(matchId: String) {
+    if (matchId.isNotBlank()) {
+      preferences.edit().putString(SELECTED_MATCH_KEY, matchId).apply()
+    }
+  }
+
+  fun retryPendingEvents() {
+    val now = SystemClock.elapsedRealtime()
+    if (now - lastRetryAtElapsedMs < 5_000L) return
+    lastRetryAtElapsedMs = now
+
+    val pendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())?.toList().orEmpty()
+    pendingIds.forEach { id ->
+      val rawEvent = preferences.getString(id, null) ?: return@forEach
+      publishEvent(id, rawEvent)
+    }
+  }
+
+  private fun publishEvent(id: String, rawEvent: String) {
+    try {
+      val request = PutDataMapRequest.create("$EVENTS_PATH$id").apply {
+        dataMap.putString("payload", rawEvent)
+      }.asPutDataRequest().setUrgent()
+      Wearable.getDataClient(appContext).putDataItem(request)
+    } catch (_: Exception) {
+      // Keep the event locally; retryPendingEvents will try again while the app is open.
+    }
+  }
+
   fun pendingCount(): Int =
     preferences.getStringSet(PENDING_IDS_KEY, emptySet())?.size ?: 0
 
-  fun updateLocalClock(running: Boolean, recordedAt: String, reason: String = "other") {
+  fun updateLocalClock(
+    running: Boolean,
+    recordedAt: String,
+    reason: String = "other",
+    matchId: String? = null,
+  ) {
     val raw = preferences.getString(CONTEXT_KEY, null) ?: return
     try {
       val root = JSONObject(raw)
-      val match = root.optJSONObject("match") ?: return
-      if (running) {
-        match.put("clockStartedAt", recordedAt)
-        match.put("clockPauseReason", JSONObject.NULL)
-      } else {
-        val elapsed = match.optInt("elapsedSeconds")
-        val startedAt = nullableString(match, "clockStartedAt")
-        val eventSeconds = runCatching { Instant.parse(recordedAt).epochSecond }.getOrNull()
-        val startSeconds = startedAt?.let {
-          runCatching { Instant.parse(it).epochSecond }.getOrNull()
+      val selectedId = matchId ?: preferences.getString(SELECTED_MATCH_KEY, null)
+      var updated = false
+      val matches = root.optJSONArray("matches")
+      if (matches != null && !selectedId.isNullOrBlank()) {
+        for (index in 0 until matches.length()) {
+          val item = matches.optJSONObject(index) ?: continue
+          if (item.optString("id") == selectedId) {
+            updateClock(item, running, recordedAt, reason)
+            updated = true
+            break
+          }
         }
-        val additionalSeconds = if (eventSeconds != null && startSeconds != null) {
-          maxOf(0L, eventSeconds - startSeconds).toInt()
-        } else {
-          0
-        }
-        match.put("elapsedSeconds", elapsed + additionalSeconds)
-        match.put("clockStartedAt", JSONObject.NULL)
-        match.put("clockPauseReason", reason)
       }
-      root.put("match", match)
-      preferences.edit().putString(CONTEXT_KEY, root.toString()).apply()
+      val activeMatch = root.optJSONObject("match")
+      if (activeMatch != null && (selectedId.isNullOrBlank() || activeMatch.optString("id") == selectedId)) {
+        updateClock(activeMatch, running, recordedAt, reason)
+        updated = true
+      }
+      if (updated) {
+        root.put("matches", matches)
+        root.put("match", activeMatch)
+        preferences.edit().putString(CONTEXT_KEY, root.toString()).apply()
+      }
     } catch (_: Exception) {
       // Keep the queued event even if the cached clock context is malformed.
+    }
+  }
+
+  private fun updateClock(match: JSONObject, running: Boolean, recordedAt: String, reason: String) {
+    if (running) {
+      match.put("clockStartedAt", recordedAt)
+      match.put("clockPauseReason", JSONObject.NULL)
+    } else {
+      val elapsed = match.optInt("elapsedSeconds")
+      val startedAt = nullableString(match, "clockStartedAt")
+      val eventSeconds = runCatching { Instant.parse(recordedAt).epochSecond }.getOrNull()
+      val startSeconds = startedAt?.let {
+        runCatching { Instant.parse(it).epochSecond }.getOrNull()
+      }
+      val additionalSeconds = if (eventSeconds != null && startSeconds != null) {
+        maxOf(0L, eventSeconds - startSeconds).toInt()
+      } else {
+        0
+      }
+      match.put("elapsedSeconds", elapsed + additionalSeconds)
+      match.put("clockStartedAt", JSONObject.NULL)
+      match.put("clockPauseReason", reason)
     }
   }
 
@@ -183,14 +280,7 @@ class WatchEventQueue(context: Context) {
       .putStringSet(PENDING_IDS_KEY, pendingIds)
       .apply()
 
-    try {
-      val request = PutDataMapRequest.create("$EVENTS_PATH$id").apply {
-        dataMap.putString("payload", rawEvent)
-      }.asPutDataRequest().setUrgent()
-      Wearable.getDataClient(appContext).putDataItem(request)
-    } catch (_: Exception) {
-      // The event stays in local storage and Data Layer delivery can retry later.
-    }
+    publishEvent(id, rawEvent)
     return id
   }
 

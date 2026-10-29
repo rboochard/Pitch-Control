@@ -2280,34 +2280,45 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const teamName = data.teams.find((item) => item.id === data.activeTeamId)?.name
         ?? savedTeam?.name
         ?? 'Our Team';
-      const onField = match ? getMatchOnField(match) : [];
-      const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
-      const availablePlayers = match
-        ? data.players.filter((player) => !match.absentPlayerIds.includes(player.id))
-        : data.players;
-      const context = {
-        version: 1,
-        teamName,
-        match: match ? {
-          id: match.id,
-          opponentName: match.opponentName || 'Opponent',
-          status: match.status,
-          ourScore: match.goals.length,
-          theirScore: match.opponentEvents.filter((event) => event.type === 'goal').length,
-          elapsedSeconds: match.elapsedSeconds,
-          clockStartedAt: match.clockStartedAt,
-          clockPauseReason: match.clockPauseReason,
-          periodFormat: match.periodFormat,
-          isInProgress: isMatchInProgress(match.status),
+      const toWatchMatch = (item: GameDayMatch) => {
+        const onField = getMatchOnField(item);
+        const currentKeeperId = onField.find((entry) => entry.positionCode === 'GK')?.playerId ?? null;
+        const availablePlayers = data.players.filter((player) =>
+          !item.absentPlayerIds.includes(player.id),
+        );
+        return {
+          id: item.id,
+          gameNumber: item.gameNumber,
+          opponentName: item.opponentName || 'Opponent',
+          date: item.date,
+          time: item.time,
+          status: item.status,
+          ourScore: item.goals.length,
+          theirScore: item.opponentEvents.filter((event) => event.type === 'goal').length,
+          elapsedSeconds: item.elapsedSeconds,
+          clockStartedAt: item.clockStartedAt,
+          clockPauseReason: item.clockPauseReason,
+          periodFormat: item.periodFormat,
+          isInProgress: isMatchInProgress(item.status),
           currentKeeperId,
-          opponentRoster: match.opponentRoster ?? [],
-        } : null,
-        players: availablePlayers.map((player) => ({
-          id: player.id,
-          name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
-          isOnField: onField.some((entry) => entry.playerId === player.id),
-          isGoalkeeper: currentKeeperId === player.id,
-        })),
+          opponentRoster: item.opponentRoster ?? [],
+          players: availablePlayers.map((player) => ({
+            id: player.id,
+            name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
+            isOnField: onField.some((entry) => entry.playerId === player.id),
+            isGoalkeeper: currentKeeperId === player.id,
+          })),
+        };
+      };
+      const watchMatches = data.matches.map(toWatchMatch);
+      const selectedWatchMatch = watchMatches.find((item) => item.id === data.activeMatchId) ?? null;
+      const context = {
+        version: 2,
+        teamName,
+        activeMatchId: data.activeMatchId,
+        match: selectedWatchMatch,
+        matches: watchMatches,
+        players: selectedWatchMatch?.players ?? [],
       };
       const json = JSON.stringify(context);
       if (json === wearablePublishedContextRef.current) return;
@@ -2386,6 +2397,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         } else {
           resumeMatchClock(match.id, recordedMs);
         }
+        return null;
+      }
+      if (event.kind === 'match-selection') {
+        selectMatch(match.id);
         return null;
       }
       if (!isMatchInProgress(match.status) && match.status !== 'ended') {
@@ -2554,6 +2569,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     addMatchAction,
     recordOpponentEvent,
     resumeMatchClock,
+    selectMatch,
     stopMatchClock,
   ]);
 

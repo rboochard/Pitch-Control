@@ -2,9 +2,11 @@ package com.pitchcontrol.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -36,6 +38,7 @@ class WatchActivity : Activity() {
   private lateinit var clockView: TextView
   private lateinit var periodView: TextView
   private lateinit var clockStateView: TextView
+  private lateinit var matchPickerButton: TextView
   private lateinit var pendingView: TextView
   private lateinit var clockButton: TextView
   private val eventButtons = mutableListOf<TextView>()
@@ -85,6 +88,9 @@ class WatchActivity : Activity() {
     root.addView(space(5))
     root.addView(label("MATCH", 17, TEXT, true, Gravity.CENTER))
     root.addView(space(4))
+    matchPickerButton = actionButton("Choose a match") { showMatchPicker() }
+    root.addView(matchPickerButton, matchParentWrap())
+    root.addView(space(4))
     teamNameView = label("Our Team", 12, MUTED, true, Gravity.CENTER)
     root.addView(teamNameView)
     scoreView = label("— : —", 31, TEXT, true, Gravity.CENTER)
@@ -114,7 +120,7 @@ class WatchActivity : Activity() {
         clockAction = action,
         clockReason = if (action == "pause") "other" else null,
       )
-      queue.updateLocalClock(action == "resume", recordedAt)
+      queue.updateLocalClock(action == "resume", recordedAt, matchId = match.id)
       refreshContext()
       toast(if (action == "pause") "Clock stopped" else "Clock resumed")
     }
@@ -156,14 +162,22 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshContext() {
+    queue.retryPendingEvents()
     matchContext = queue.readContext()
     val context = matchContext
     val match = context?.match
     teamNameView.text = context?.teamName ?: "Pitch Control"
     opponentNameView.text = match?.opponentName ?: "No active match"
+    matchPickerButton.text = match?.let {
+      val game = if (it.gameNumber > 0) "Game ${it.gameNumber} · " else ""
+      val date = it.date.takeIf(String::isNotBlank)?.let { value -> " · ${value.take(10)}" } ?: ""
+      "$game${it.opponentName}$date"
+    } ?: if (context?.matches.isNullOrEmpty()) "No matches synced" else "Choose a match"
+    matchPickerButton.isEnabled = !context?.matches.isNullOrEmpty()
+    matchPickerButton.alpha = if (matchPickerButton.isEnabled) 1f else 0.6f
     scoreView.text = match?.let { "${it.ourScore}  :  ${it.theirScore}" } ?: "— : —"
     periodView.text = match?.let { statusText(it.status, it.periodFormat) }
-      ?: "Select a match on your phone"
+      ?: "Choose a match from the list"
     clockView.text = match?.let { formatElapsed(it.elapsedSeconds, it.clockStartedAt) } ?: "00:00"
     val inProgress = match?.isInProgress == true
     val isRunning = !match?.clockStartedAt.isNullOrBlank()
@@ -184,9 +198,10 @@ class WatchActivity : Activity() {
     )
     val pending = queue.pendingCount()
     pendingView.text = if (pending == 0) {
-      "Events sync through the paired phone"
+      if (context?.matches.isNullOrEmpty()) "Open Pitch Control on your phone to load matches"
+      else "No events waiting to sync"
     } else {
-      "$pending event${if (pending == 1) "" else "s"} saved · syncs when connected"
+      "$pending event${if (pending == 1) "" else "s"} waiting for phone sync"
     }
     eventButtons.forEach { button ->
       button.isEnabled = inProgress
@@ -194,6 +209,35 @@ class WatchActivity : Activity() {
     }
     clockButton.isEnabled = canControlClock
     clockButton.alpha = if (canControlClock) 1f else 0.45f
+  }
+
+  private fun showMatchPicker() {
+    val matches = matchContext?.matches.orEmpty()
+    if (matches.isEmpty()) {
+      toast("Open Pitch Control on your phone to load matches")
+      return
+    }
+    val options = matches.map { match ->
+      val number = if (match.gameNumber > 0) "Game ${match.gameNumber} · " else ""
+      val date = match.date.takeIf(String::isNotBlank)?.let { " · ${it.take(10)}" } ?: ""
+      val status = when {
+        match.isInProgress -> "In progress"
+        match.status == "ended" -> "Ended"
+        else -> "Scheduled"
+      }
+      "$number${match.opponentName}$date · $status"
+    }
+    chooseItem("Select match", options) { index ->
+      val selected = matches[index]
+      queue.selectMatch(selected.id)
+      queue.queueEvent(
+        matchId = selected.id,
+        kind = "match-selection",
+        recordedAt = Instant.now().toString(),
+      )
+      refreshContext()
+      toast("Match selected")
+    }
   }
 
   private fun beginEvent(side: String, kind: String) {
@@ -642,7 +686,7 @@ class WatchActivity : Activity() {
       tackleType = tackleType,
     )
     if (kind == "goal" || (kind == "shot" && outcome == "goal")) {
-      queue.updateLocalClock(false, recordedAt, "goal")
+      queue.updateLocalClock(false, recordedAt, "goal", match.id)
     }
     refreshContext()
     toast("$kind saved on watch")
@@ -656,7 +700,7 @@ class WatchActivity : Activity() {
       clockAction = "pause",
       clockReason = "goal",
     )
-    queue.updateLocalClock(false, recordedAt, "goal")
+    queue.updateLocalClock(false, recordedAt, "goal", matchId)
     refreshContext()
     toast("Clock stopped · Goal")
   }
@@ -690,9 +734,16 @@ class WatchActivity : Activity() {
       setTextColor(TEXT)
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
+      maxLines = 1
+      ellipsize = android.text.TextUtils.TruncateAt.END
       minHeight = dp(42)
       setPadding(dp(6), dp(4), dp(6), dp(4))
-      background = rounded(BUTTON)
+      background = RippleDrawable(
+        ColorStateList.valueOf(0x6681C997.toInt()),
+        rounded(BUTTON),
+        rounded(Color.WHITE),
+      )
+      elevation = dp(2).toFloat()
       isClickable = true
       isFocusable = true
       setOnClickListener { onClick() }
@@ -731,8 +782,9 @@ class WatchActivity : Activity() {
 
   private fun rounded(color: Int) = GradientDrawable().apply {
     shape = GradientDrawable.RECTANGLE
-    cornerRadius = dp(15).toFloat()
+    cornerRadius = dp(13).toFloat()
     setColor(color)
+    setStroke(dp(1), 0xFF435547.toInt())
   }
 
   private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

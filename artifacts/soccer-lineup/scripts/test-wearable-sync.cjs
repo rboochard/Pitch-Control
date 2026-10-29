@@ -82,9 +82,18 @@ const pause = parseWearableEvent({
 });
 assert.equal(pause.side, null);
 assert.equal(pause.clockAction, "pause");
+
+const matchSelection = parseWearableEvent({
+  id: "match-selection-1",
+  matchId: "match-2",
+  kind: "match-selection",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+});
+assert.equal(matchSelection.matchId, "match-2");
+assert.equal(matchSelection.side, null);
 assert.equal(pause.clockReason, "goal");
 
-console.log("PASS: watch events validate timestamps, team side, event options, and clock commands.");
+console.log("PASS: watch events validate timestamps, event options, clock commands, and match selection.");
 
 for (const moduleName of ["app", "wear"]) {
   const manifest = fs.readFileSync(
