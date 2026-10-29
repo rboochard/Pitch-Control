@@ -85,3 +85,21 @@ assert.equal(pause.clockAction, "pause");
 assert.equal(pause.clockReason, "goal");
 
 console.log("PASS: watch events validate timestamps, team side, event options, and clock commands.");
+
+for (const moduleName of ["app", "wear"]) {
+  const manifest = fs.readFileSync(
+    path.join(__dirname, "..", "android", moduleName, "src", "main", "AndroidManifest.xml"),
+    "utf8",
+  );
+  const serviceName = moduleName === "app" ? "WearableInboxService" : "WatchDataLayerService";
+  const service = manifest.match(
+    new RegExp(`<service\\b[^>]*android:name="\\.${serviceName}"[\\s\\S]*?</service>`),
+  )?.[0];
+  assert.ok(service, `${moduleName}: wearable listener service must remain registered`);
+  assert.ok(!manifest.includes("wearable.BIND_LISTENER"), `${moduleName}: deprecated listener blocks release lint`);
+  assert.ok(service.includes('android:name="com.google.android.gms.wearable.DATA_CHANGED"'));
+  assert.ok(service.includes('android:scheme="wear"'));
+  assert.ok(service.includes('android:host="*"'));
+  assert.ok(service.includes('android:pathPrefix="/pitch-control/"'));
+}
+console.log("PASS: phone and watch manifests use scoped data listeners, including context and event acknowledgements.");
