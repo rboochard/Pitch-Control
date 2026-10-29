@@ -8,9 +8,11 @@ watch first, so a temporary loss of connection does not discard them.
 ## Requirements
 
 - An Android phone with Pitch Control installed.
-- A Wear OS watch paired with that phone using Google's Wear OS app.
+- A Wear OS watch paired with that phone using Galaxy Wearable or the Wear OS
+  phone app.
 - Google Play services enabled on both devices.
-- A match selected and started in Pitch Control before logging watch events.
+- Pitch Control opened on the phone so team/match context is synced. Set up and
+  start the match on the phone, then select that match separately on the watch.
 
 The Data Layer works between Wear OS and Android. It does not sync to an iPhone.
 
@@ -25,31 +27,75 @@ both files to the project root:
 The first build needs internet on the computer to download Gradle and Android
 dependencies. Match use and event logging do not require internet access.
 
-Both apps use the same application ID and debug signing key so the private Wear
-OS Data Layer can recognize the pair. Keep the same project signing key when
-building updates. These APKs are for personal sideloading, not public release.
+Both apps use the same application ID and project debug signing key so the
+private Wear OS Data Layer can recognize the pair. Keep
+`artifacts/soccer-lineup/android/app/debug.keystore` unchanged and build from the
+same project copy for updates. These APKs are for personal sideloading, not
+public release.
 
 ## Install on the phone and watch
 
-1. Install `PitchControl-release.apk` on the Android phone.
-2. Pair the watch in the Wear OS phone app and confirm both devices are signed
-   into Google Play services.
-3. Enable Developer options and Wireless debugging on the watch. On recent
-   watches, this is under **Settings → System → About → Versions**; tap **Build
-   number** repeatedly, then open **Developer options**.
-4. Connect to the watch from a computer with Android platform-tools:
+1. Install `PitchControl-release.apk` on the Android phone. Install the phone
+   APK before opening the watch app.
+2. Pair the watch in the Galaxy Wearable/Wear OS phone app and confirm Google
+   Play services are enabled on both devices.
+3. On the Samsung watch, enable Developer options by opening **Settings →
+   About watch → Software information** and tapping **Software version** several
+   times. Return to Settings, open **Developer options**, and enable
+   **Wireless debugging**. Names can vary slightly by Wear OS version.
+4. For private sideloading, connect the computer and watch to the same trusted
+   Wi-Fi or personal hotspot. Avoid hotel/public Wi-Fi: client isolation may
+   block the connection, and it is not a network to use for debugging.
+5. On the watch's **Wireless debugging** screen, choose **Pair new device**.
+   Open PowerShell on the computer and enter the current pairing address:
 
    ```powershell
-   adb pair WATCH_IP:PAIRING_PORT
-   adb connect WATCH_IP:DEBUG_PORT
-   adb install -r .\PitchControl-WearOS-release.apk
+    $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+    $pairAddress = Read-Host "Enter the IP:port shown on Pair new device"
+    & $adb pair $pairAddress
    ```
 
-   Use the IP address and ports shown on the watch's **Wireless debugging**
-   screen. If you use an Android Studio Wear OS emulator, select the `wear`
-   module and run its release or debug variant on that emulator instead.
-5. Open Pitch Control on the phone, select the team and match, set the lineup,
-   and start the match. Then open Pitch Control on the watch.
+   Enter the pairing code shown on the watch when ADB asks. The pairing port
+   and code are temporary. Do not type the sample words `WATCH_IP` or
+   `PAIRING_PORT`; use the actual values currently displayed on your watch.
+6. Pairing only authenticates the computer; it does not create the install
+   connection. Return to the watch's main **Wireless debugging** screen and
+   read its separate IP address and port. Connect using that current address:
+
+    ```powershell
+    $debugAddress = Read-Host "Enter the IP:port on the main Wireless debugging screen"
+    & $adb connect $debugAddress
+    & $adb devices -l
+    ```
+
+   The watch should appear with status `device`. Use the main-screen debug port
+   here—not the pairing port. IP addresses and ports can change after wireless
+   debugging is restarted or the watch reconnects.
+7. Install the Wear APK from the project root. Replace `C:\PC2` with the
+   folder used for this ZIP:
+
+    ```powershell
+    & $adb -s $debugAddress install -r 'C:\PC2\PitchControl-WearOS-release.apk'
+    ```
+
+8. Open Pitch Control on the phone, select the team and match, set the lineup,
+   and start the match. Open Pitch Control on the watch and use **Choose a
+   match** to select the match there too.
+
+If `adb pair` succeeds but `adb devices` is empty, pairing worked: run
+`adb connect` with the current IP and port from the main Wireless debugging
+screen. If `adb connect` fails, recheck that the watch still shows Wireless
+debugging as enabled and use the current port; do not reuse an old port. If
+there is a `protocol fault`, toggle Wireless debugging off and on, restart ADB
+with `& $adb kill-server` and `& $adb start-server`, then pair again with fresh
+values. A successful `Test-NetConnection` alone does not prove that the port is
+the watch's current ADB debug port. If the devices are on a shared network,
+client isolation may be the cause; use a personal hotspot instead.
+
+Wireless ADB uses an authenticated pairing step and is for installation and
+debugging. Turn Wireless debugging off after sideloading. Normal watch-to-phone
+event sync uses the Wear OS Data Layer over supported local transports; it does
+not require ADB, a public server, or internet access.
 
 ## During a match
 
@@ -69,6 +115,12 @@ building updates. These APKs are for personal sideloading, not public release.
   follow-up choices.
 - Goals stop the match clock. The watch also has Pause Clock and Resume Clock
   controls.
+- **Map watch buttons** lets you assign Wear OS-exposed multifunction buttons
+  to choose a match, pause/resume the clock, or open a goal, shot, save, tackle,
+  or card workflow. The workflow still requires its normal selections before
+  saving; a button press does not silently log an event. Only buttons Wear OS
+  exposes to apps are listed. Assignments work while Pitch Control is in the
+  foreground and cannot override system Power, Home, or Back buttons.
 
 The phone app imports the events into its regular match log. A saved shot and
 the opposing goalkeeper's save are paired; a goal also counts as a shot. If an
@@ -86,5 +138,13 @@ updates with `adb install -r` so the existing app data remains. Do not uninstall
 the watch app while its pending-event count is above zero; uninstalling deletes
 the watch's local queue.
 
-The watch currently follows the phone app's single active match. Choose a
-different match on the phone before recording events for it.
+Build both APKs with the same ZIP using `build-android-apk.cmd`. The files are
+copied to the project root as `PitchControl-release.apk` and
+`PitchControl-WearOS-release.apk`. The detailed Windows/JDK/SDK troubleshooting
+is in [`ANDROID_BUILD.md`](./ANDROID_BUILD.md) and the project-level
+[`Windows APK guide`](../../docs/windows-pitch-control-apk-guide.html).
+
+The phone and watch each choose a match from the synced match list. If a match
+is missing on the watch, open the phone app, make sure its data is loaded, then
+reopen or refresh the watch app. Open the phone app after a queued event needs
+to be imported into the match log.

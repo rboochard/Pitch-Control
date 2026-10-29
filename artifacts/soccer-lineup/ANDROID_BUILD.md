@@ -13,33 +13,79 @@ Android automatic app-data backup is disabled. Use Pitch Control's **Full device
 backup** export and restore to move data or keep a backup. Uninstalling the app
 deletes its local data, so export a backup first.
 
-## Build an installable APK in Android Studio
+## Build installable APKs on Windows
 
-The Android Studio project is `artifacts/soccer-lineup/android`. Open the full
-repository (not just the `android` directory) so Gradle can find the Expo app,
-workspace packages, and installed Node dependencies.
+The recommended method is the repository-root script `build-android-apk.cmd`.
+It builds both the phone app and the Wear OS companion and copies the APKs to the
+project root:
 
-1. On a computer, install Android Studio, its Android SDK, and Node.js with pnpm.
-   Use JDK 17 or 21 for this project; JDK 25 can fail in Android native build
-   steps. The Android Studio bundled JDK is suitable when it is version 17 or 21.
-2. Download or clone the full project and run `pnpm install` from the repository
-   root.
-3. In Android Studio, choose **Open** and select
-   `artifacts/soccer-lineup/android`. Allow Gradle sync to finish.
-4. Build both release APKs. The root `build-android-apk.cmd` does this and copies
-   them to the project root. From Android Studio or the Android directory, run
-   `:app:assembleRelease` for the phone and `:wear:assembleRelease` for the watch.
-5. The installable APK is written to
-   `artifacts/soccer-lineup/android/app/build/outputs/apk/release/app-release.apk`.
-   The Wear OS companion APK is written to
-   `artifacts/soccer-lineup/android/wear/build/outputs/apk/release/wear-release.apk`.
-6. Transfer that APK to the Android device and open it to install. Android may
-   ask you to allow installation from that file source.
+```cmd
+build-android-apk.cmd C:\PC2
+```
+
+Replace `C:\PC2` with the short folder that contains `package.json` and
+`pnpm-workspace.yaml`. You can also double-click the script and enter the project
+root when prompted. Keep the full workspace together; do not extract only the
+`artifacts/soccer-lineup` subfolder.
+
+The script:
+
+1. Checks Node, pnpm, Git Bash, Android SDK components, and a full JDK.
+2. Sets the workspace `nodeLinker: hoisted` setting to avoid Windows CMake path
+   length failures.
+3. Runs dependency installation through Git Bash, since the root preinstall uses
+   `sh` and `rm`.
+4. Opens pnpm's build-script approval prompt if needed. Approve `esbuild` only.
+5. Writes this computer's SDK location to `android/local.properties`.
+6. Builds both release variants and copies them to:
+   - `PitchControl-release.apk`
+   - `PitchControl-WearOS-release.apk`
+
+The project snapshot used Node 24.22.0 and pnpm 12.14.0. Use JDK 21 (preferred)
+or JDK 17; JDK 25 can fail during React Native Prefab/CMake tasks. The builder
+checks the JDK and SDK versions before starting Gradle. Android Studio is needed
+to install SDK components, but the builder runs the release build itself.
+
+Gradle output is saved as `pitch-control-build.log`; dependency output is saved
+as `pnpm-install.log`. A successful build ends with `BUILD SUCCESSFUL` and both
+APK copies in the project root. The release output folders do not exist until
+Gradle has completed successfully.
+
+### Windows issues already handled
+
+- If PowerShell blocks `npm.ps1`, use `npm.cmd` / `pnpm.cmd`; do not change the
+  machine's execution policy just for this project.
+- The root install needs a POSIX shell. The builder uses Git Bash. Running
+  `pnpm install` directly in PowerShell or Command Prompt can report
+  `'sh' is not recognized`.
+- The builder writes `nodeLinker: hoisted` in the root `pnpm-workspace.yaml`.
+  Adding `node-linker=hoisted` to `.npmrc` is not equivalent. `pnpm config get
+  node-linker` may still say `undefined`; that is not a reason to edit the
+  workspace manually.
+- If pnpm reports `ERR_PNPM_IGNORED_BUILDS` for `esbuild`, the builder opens
+  `pnpm approve-builds`; approve `esbuild` only and let installation run again.
+- Keep the extracted project at a short path such as `C:\PC2`. The hoisted
+  layout avoids the very long `.pnpm` CMake object paths that previously failed.
+- If Gradle refers to a stale `node_modules\.pnpm` path after changing linker
+  layout, do not hard-code the old path into `settings.gradle`. Check the app
+  package at `artifacts/soccer-lineup/node_modules/react-native-worklets/android`;
+  only remove generated `node_modules`/Gradle/CMake caches if reinstalling.
+- Set Android Studio's Gradle JDK and terminal `JAVA_HOME` to the same JDK 17 or
+  21. Android Studio's Gradle JDK selection does not set `JAVA_HOME` in another
+  terminal. A toolchain message alone is not failure; check for Gradle's final
+  `BUILD SUCCESSFUL` or `BUILD FAILED`.
+- The builder uses PowerShell to show log tails. Do not use Unix `tail` in
+  Command Prompt; it can produce `'tail' is not recognized`.
+- If the script reports `BUILD FAILED`, read `pitch-control-build.log`. The
+  Gradle deprecation warning is not a failure by itself.
 
 The generated release build currently uses the project's local debug signing
-configuration for personal sideloading. Do not distribute this build. For a
-public release, create and protect a private signing key and configure release
-signing separately.
+configuration for personal sideloading. The phone and watch use the project
+keystore at `artifacts/soccer-lineup/android/app/debug.keystore`; keep that file
+unchanged and build both APKs from the same project copy so updates continue to
+install and the private Wear OS channel remains signed consistently. Do not
+distribute this build. For a public release, create and protect a private
+signing key and configure release signing separately.
 
 The first build needs internet access on the computer to download packages,
 Gradle, and Android SDK components. Once installed, the app's normal features

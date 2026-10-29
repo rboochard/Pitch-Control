@@ -12,6 +12,9 @@ set "CMAKE_VERSION=3.22.1"
 echo.
 echo  Pitch Control - Windows Android APK Builder
 echo  --------------------------------------------
+echo  Builds both the phone APK and the Wear OS APK from one project ZIP.
+echo  Keep this project folder and android\app\debug.keystore for future updates.
+echo  The first build needs internet to download packages and Gradle components.
 echo.
 
 if "%~1"=="" (
@@ -264,7 +267,9 @@ echo Wear OS APK ready: "%WEAR_APK_COPY%"
 echo Full Gradle log: "%BUILD_LOG%"
 echo.
 echo This project uses its debug signing configuration for private sideloading.
-echo Keep the same signing key for updates; export an in-app backup before uninstalling.
+echo Keep android\app\debug.keystore unchanged for updates and phone-watch sync.
+echo Export an in-app backup before uninstalling the phone app.
+echo Use adb install -r to update an installed app without removing its local data.
 goto :done
 
 :fail

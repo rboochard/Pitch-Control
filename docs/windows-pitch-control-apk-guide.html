@@ -32,6 +32,7 @@
     .step { color:var(--accent); font-weight:800; }
     .small { font-size:.9rem; }
     @media print { :root { color-scheme:light; --bg:white; --panel:#f4f6f4; --panel2:#e8eee9; --text:#17231a; --muted:#35473a; --line:#cbd7ce; --accent:#176538; --code:#f3f5f3; } body { background:white; } main { max-width:none; } a { color:#176538; } }
+    @media print { pre { white-space:pre-wrap; overflow-wrap:anywhere; } }
   </style>
 </head>
 <body>
@@ -41,7 +42,7 @@
   <div class="intro">
     <p><strong>Purpose:</strong> Export and install a standalone Android phone app from the Pitch Control source ZIP. This is not the Wear OS companion guide.</p>
     <p>This procedure is based on the build attempts that were actually made. It addresses the Windows shell, pnpm layout, Java, Android SDK, CMake path-length, and log-location issues encountered previously.</p>
-    <p class="small">The versions below describe the project snapshot checked on October 18, 2026. A later ZIP may change Expo, Gradle, SDK, or native dependency versions; use the versions declared by that ZIP rather than upgrading them just to build.</p>
+    <p class="small">The versions below describe the project snapshot checked on October 29, 2026. A later ZIP may change Expo, Gradle, SDK, or native dependency versions; use the versions declared by that ZIP rather than upgrading them just to build.</p>
   </div>
 
   <h2>What You Need</h2>
@@ -97,19 +98,13 @@ npm.cmd install --global pnpm@12.14.0
 pnpm.cmd --version</code></pre>
   <p>Confirm Node reports <code>v24.22.0</code> and pnpm reports <code>12.14.0</code>. If you already installed pnpm and the version is correct, do not reinstall it.</p>
 
-  <h2>Step 3 — Use A Short, Hoisted pnpm Layout</h2>
-  <p>Open the <strong>root</strong> <code>pnpm-workspace.yaml</code> in Notepad. Add this as a top-level YAML setting—no indentation—without deleting or replacing the existing security, packages, catalog, or dependency settings:</p>
-  <pre><code>nodeLinker: hoisted</code></pre>
-  <p>Use the spelling and location above. In the previous attempt, adding <code>node-linker=hoisted</code> to <code>.npmrc</code> did not verify or fix the workspace layout; <code>pnpm config get node-linker</code> continued to print <code>undefined</code>. Check the workspace file itself instead:</p>
-  <pre><code>Select-String -Path .\pnpm-workspace.yaml -Pattern 'nodeLinker'</code></pre>
-  <p>Now open <strong>Git Bash</strong> (not PowerShell or Command Prompt) and install from the workspace root:</p>
-  <pre><code>cd /c/PC2
-pnpm.cmd --version
-pnpm.cmd install --force</code></pre>
-  <p>The root <code>preinstall</code> runs <code>sh -c</code> and <code>rm</code>; that is why PowerShell returned <code>'sh' is not recognized</code>. Git Bash supplies those commands. The first dependency install can take several minutes; registry-delay warnings are not necessarily failures—wait for the final status.</p>
-  <div class="callout warning">
-    <strong>If pnpm reports <code>ERR_PNPM_IGNORED_BUILDS</code> for esbuild:</strong> in Git Bash, run <code>pnpm.cmd approve-builds</code>, approve <code>esbuild</code> only, then run <code>pnpm.cmd install --force</code> again. Do not approve unfamiliar build scripts. The current workspace already lists esbuild in <code>onlyBuiltDependencies</code>; an older ZIP may not.
-  </div>
+  <h2>Step 3 — Use The One-Command APK Builder</h2>
+  <p>For the normal build, you do <strong>not</strong> need to edit <code>pnpm-workspace.yaml</code>, run a separate dependency install, or use Android Studio’s Run button. From the project root, run the included builder:</p>
+  <pre><code>cd C:\PC2
+.\build-android-apk.cmd C:\PC2</code></pre>
+  <p>Replace <code>C:\PC2</code> with the folder that contains <code>package.json</code> and <code>pnpm-workspace.yaml</code>. You can also double-click <code>build-android-apk.cmd</code> and enter that folder when prompted. The builder sets the Windows-safe hoisted pnpm layout, installs dependencies through Git Bash, handles the esbuild approval prompt if needed, writes this computer’s Android SDK path, builds both APKs, and copies them to the project root.</p>
+  <p>The script changes the root <code>pnpm-workspace.yaml</code> by adding or updating the top-level <code>nodeLinker: hoisted</code> setting. This shortens native dependency paths for Windows CMake. Seeing <code>undefined</code> from <code>pnpm config get node-linker</code> is not a reliable check for this workspace setting; the builder updates the correct file directly.</p>
+  <p>Git Bash is required because the root install script uses <code>sh</code> and <code>rm</code>. If the builder reports <code>ERR_PNPM_IGNORED_BUILDS</code>, it opens pnpm’s approval menu; approve <code>esbuild</code> only. Registry-delay warnings may occur on a slow connection; wait for the final install result.</p>
 
   <h3>Check The Worklets Folder In The Right Place</h3>
   <p>With this monorepo, the package may be at the app’s own <code>node_modules</code>, not directly at the workspace root. Check this path in PowerShell:</p>
@@ -156,40 +151,27 @@ Test-Path "$env:JAVA_HOME\bin\java.exe"
 java -version</code></pre>
   <p>The first command should return <code>True</code>. If you use the JDK downloaded under <code>%USERPROFILE%\.gradle\jdks</code>, use the complete JDK folder shown on your computer—not the example username or path.</p>
   <div class="callout">
-    <strong>JDK 17 toolchain message:</strong> Gradle may use a JDK 17 toolchain for a task even while Android Studio runs Gradle with JDK 21. These are different settings. If Android Studio says no toolchain download repository is configured, install a JDK 17 locally through Android Studio and choose the compatible toolchain; do not treat that message as an APK failure unless Gradle ends with <code>BUILD FAILED</code>.
+    <strong>JDK toolchain message:</strong> Gradle may use a JDK 17 toolchain for a task even while Android Studio runs Gradle with JDK 21. These are different settings. Messages such as “the selected Gradle JVM cannot be used” followed by “JDK 17 will be used instead” are not automatically build failures. If Android Studio says no toolchain download repository is configured, install JDK 17 locally through Android Studio and select that installed toolchain. Judge the build by the final Gradle status, not this warning alone.
   </div>
   <div class="callout warning">
     <strong>Avoid JDK 25 for this native build.</strong> A failed build can report <code>WARNING: A restricted method in java.lang.System has been called</code> as the cause of <code>react-native-worklets</code> and <code>react-native-screens</code> CMake/Prefab configuration failures. This matches a reported Android Gradle Prefab failure with JDK 25. Use JDK 21 (preferred) or JDK 17 for both Android Studio’s Gradle JDK and terminal <code>JAVA_HOME</code>. The builder now checks the version and looks for a cached JDK 21/17 before using Android Studio’s bundled runtime.
   </div>
 
-  <h2>Step 6 — Build The Release APK</h2>
-  <p>Use PowerShell. Keep the same window open so its Java and SDK variables remain set:</p>
-  <pre><code>cd C:\PC2\artifacts\soccer-lineup\android
-$env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
-$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-$env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
-
-java -version
-node --version
-.\gradlew.bat --version
-.\gradlew.bat assembleRelease --stacktrace --console=plain *> "$env:TEMP\pitch-control-build.txt"
-if ($LASTEXITCODE -eq 0) {
-  Get-Item .\app\build\outputs\apk\release\app-release.apk
-} else {
-  Get-Content "$env:TEMP\pitch-control-build.txt" -Tail 120
-}</code></pre>
-  <p>Use the JDK path you confirmed in Step 5. The first clean native build can take several minutes; keep the computer awake. An Android Studio <strong>Run</strong> button is not the release APK build. Use <code>assembleRelease</code> or Android Studio’s <strong>Build → Generate Signed Bundle / APK → APK</strong>.</p>
-  <p>The output folder does not exist until Gradle has completed successfully. The expected APK is:</p>
-  <pre><code>C:\PC2\artifacts\soccer-lineup\android\app\build\outputs\apk\release\app-release.apk</code></pre>
-  <p>For an easier-to-find copy:</p>
-  <pre><code>Copy-Item .\app\build\outputs\apk\release\app-release.apk C:\PC2\PitchControl.apk</code></pre>
+  <h2>Step 6 — Build Both APKs</h2>
+  <p>Run <code>build-android-apk.cmd</code> once after the SDK and JDK are ready. It runs both Gradle release tasks and creates these copies in the project root:</p>
+  <pre><code>C:\PC2\PitchControl-release.apk
+C:\PC2\PitchControl-WearOS-release.apk</code></pre>
+  <p>The underlying outputs are under <code>artifacts\soccer-lineup\android\app\build\outputs\apk\release</code> and <code>artifacts\soccer-lineup\android\wear\build\outputs\apk\release</code>. No <code>build</code> folder or APK appears until Gradle succeeds. The first build can take several minutes; keep the computer awake.</p>
+  <p>Gradle output is saved in <code>pitch-control-build.log</code>; dependency output is saved in <code>pnpm-install.log</code>, both in the project root. The builder prints the last 100 Gradle lines if a build fails. To watch the Gradle log live from a separate PowerShell window, use <code>Get-Content -Wait C:\PC2\pitch-control-build.log</code>. Do not use Unix <code>tail</code> in Command Prompt; it is not installed by default.</p>
+  <p>Only use the manual <code>gradlew</code> commands below when diagnosing the builder. Android Studio’s <strong>Run</strong> button launches a development build; it does not create the two release APK copies.</p>
 
   <h2>Step 7 — Install And Preserve Your Data</h2>
-  <p>To install over the existing app using USB debugging:</p>
-  <pre><code>&amp; "$env:ANDROID_HOME\platform-tools\adb.exe" devices
-&amp; "$env:ANDROID_HOME\platform-tools\adb.exe" install -r .\app\build\outputs\apk\release\app-release.apk</code></pre>
-  <p>Alternatively, copy the APK to the phone and open it. Android may ask you to allow installs from that file app.</p>
+  <p>Install the phone APK over USB from the project root:</p>
+  <pre><code>cd C:\PC2
+$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+&amp; $adb devices -l
+&amp; $adb install -r .\PitchControl-release.apk</code></pre>
+  <p>Alternatively, copy <code>PitchControl-release.apk</code> to the phone and open it. Android may ask you to allow installation from that file app. For the watch APK and Samsung Wireless Debugging steps, use the separate <a href="pitch-control-wear-os-companion-guide.html">Wear OS install guide</a>.</p>
   <div class="callout warning">
     <strong>Do not uninstall to fix an update error until you have exported a full backup from Pitch Control.</strong> Android preserves local team and match data when an update uses the same package name (<code>com.pitchcontrol.app</code>) and signing key. If the signing key changes, Android rejects the update; uninstalling first deletes the app’s local data.
   </div>
@@ -217,6 +199,10 @@ if ($LASTEXITCODE -eq 0) {
       <tr><td><code>Deprecated Gradle features</code> warning</td><td>Nonfatal by itself. If the final line is <code>BUILD SUCCESSFUL</code>, the APK build succeeded.</td></tr>
       <tr><td><code>restricted method in java.lang.System</code> reported under Worklets or Screens <code>configureCMakeRelWithDebInfo</code></td><td>Use JDK 21 or 17. With JDK 25, Android Gradle Prefab can treat this warning as a fatal configuration error. The final <code>BUILD FAILED</code> line confirms it is blocking the APK.</td></tr>
       <tr><td>Cannot save build log to the Desktop</td><td>Some Windows profiles do not have a regular Desktop folder. Use <code>$env:TEMP\pitch-control-build.txt</code>.</td></tr>
+      <tr><td><code>'ail' is not recognized</code> or a live-log command fails</td><td>That came from an older log-watching command using Unix tools. Use the current <code>build-android-apk.cmd</code>; it uses PowerShell to show the log and does not require <code>tail</code>.</td></tr>
+      <tr><td>Wireless pairing succeeded but <code>adb devices</code> is empty</td><td>Pairing authenticates the computer but does not open the install connection. In the Wear OS guide, run <code>adb connect</code> with the separate address and port shown on the watch’s main Wireless debugging screen.</td></tr>
+      <tr><td>APK update says the app is incompatible or signature differs</td><td>Do not uninstall before exporting a full backup. Verify that both builds use the same package and signing key; a different key cannot update the installed app in place.</td></tr>
+      <tr><td>A Windows <code>PenIMC_cor3.dll</code> COM-registration dialog appears</td><td>First check whether the builder already printed <code>BUILD SUCCESSFUL</code> and both APK files exist. If so, the Gradle build completed; close the dialog and continue with installation. If Gradle failed, use the Gradle log rather than this Windows dialog to diagnose the build.</td></tr>
     </tbody>
   </table>
 
@@ -229,7 +215,8 @@ if ($LASTEXITCODE -eq 0) {
     <li>Worklets Android directory exists under <code>artifacts/soccer-lineup/node_modules</code>.</li>
     <li>Android SDK 36, Build Tools 36.0.0, NDK 27.1.12297006, CMake 3.22.1, and matching JDK installed.</li>
     <li><code>ANDROID_HOME</code>, <code>JAVA_HOME</code>, and <code>local.properties</code> point to this computer’s actual installations.</li>
-    <li><code>assembleRelease</code> ends with <code>BUILD SUCCESSFUL</code> and the APK exists at the release output path.</li>
+    <li>The builder ends with <code>BUILD SUCCESSFUL</code> and both APK copies exist in the project root.</li>
+    <li>Install the phone and watch APKs from the same build; confirm both apps open before a match.</li>
     <li>Export an in-app backup before any uninstall or signing-key change.</li>
   </ol>
 
