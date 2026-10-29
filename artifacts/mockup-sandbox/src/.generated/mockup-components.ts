@@ -4,5 +4,8 @@ export const modules: ModuleMap = {
   "./components/mockups/goal-entry-types/CompactSelectors.tsx": () => import("../components/mockups/goal-entry-types/CompactSelectors.tsx"),
   "./components/mockups/goal-entry-types/Current.tsx": () => import("../components/mockups/goal-entry-types/Current.tsx"),
   "./components/mockups/goal-entry-types/DirectCards.tsx": () => import("../components/mockups/goal-entry-types/DirectCards.tsx"),
-  "./components/mockups/goal-entry-types/PlaySequence.tsx": () => import("../components/mockups/goal-entry-types/PlaySequence.tsx")
+  "./components/mockups/goal-entry-types/PlaySequence.tsx": () => import("../components/mockups/goal-entry-types/PlaySequence.tsx"),
+  "./components/mockups/pc-icon-concepts/AthleticCrest.tsx": () => import("../components/mockups/pc-icon-concepts/AthleticCrest.tsx"),
+  "./components/mockups/pc-icon-concepts/Roundel.tsx": () => import("../components/mockups/pc-icon-concepts/Roundel.tsx"),
+  "./components/mockups/pc-icon-concepts/ShieldPitch.tsx": () => import("../components/mockups/pc-icon-concepts/ShieldPitch.tsx")
 };
