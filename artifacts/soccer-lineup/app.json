@@ -19,7 +19,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/soccer-tactics-icon-final.png",
-        "backgroundColor": "#f3f5ed"
+        "backgroundColor": "#f5efdc"
       },
       "package": "com.pitchcontrol.app",
       "allowBackup": false,
