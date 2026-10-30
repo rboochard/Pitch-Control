@@ -209,7 +209,7 @@ export function TeamManager({
         ) : null}
       </View>
       {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
-        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Team settings')}</Text>
+        <Text style={[styles.title, { color: colors.foreground, fontSize: 18 }]}>{titleCaseHeader('Team settings')}</Text>
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
