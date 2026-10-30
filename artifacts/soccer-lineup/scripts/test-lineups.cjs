@@ -1845,13 +1845,14 @@ assert.equal(normalizeInterfaceScale('unknown'), 'standard', 'older or invalid p
 assert.equal(getInterfaceScaleFactor('small'), 0.9);
 assert.deepEqual(
   JSON.parse(JSON.stringify(TAB_BAR_SPACING_OPTIONS.map(({ id, extraBottom }) => [id, extraBottom]))),
-  [['compact', 0], ['standard', 6], ['roomy', 14]],
-  'bottom navigation spacing increases predictably while keeping a compact option',
+  [['compact', 6], ['standard', 14], ['roomy', 22]],
+  'bottom navigation spacing shifts up one preset and keeps consistent 8px increments',
 );
 assert.equal(normalizeTabBarSpacing('roomy'), 'roomy');
 assert.equal(normalizeTabBarSpacing('unknown'), 'standard', 'missing or invalid saved spacing uses the improved baseline');
-assert.equal(getTabBarExtraSpacing('compact'), 0);
-assert.equal(getTabBarExtraSpacing('roomy'), 14);
+assert.equal(getTabBarExtraSpacing('compact'), 6);
+assert.equal(getTabBarExtraSpacing('standard'), 14);
+assert.equal(getTabBarExtraSpacing('roomy'), 22);
 assert.deepEqual(JSON.parse(JSON.stringify(scaleUiLayoutMetrics({ width: 48, padding: 10, borderRadius: 8 }, 0.9))),
   { width: 43.2, padding: 9, borderRadius: 7.2 }, 'interface scale adjusts geometry proportionally');
 assert.deepEqual(JSON.parse(JSON.stringify(adjustButtonPadding({

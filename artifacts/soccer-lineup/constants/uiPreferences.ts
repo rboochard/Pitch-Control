@@ -58,9 +58,9 @@ function getLegacyButtonStyle(value: unknown): LegacyAppButtonStyle | null {
 }
 
 export const TAB_BAR_SPACING_OPTIONS = [
-  { id: 'compact', label: 'Compact', extraBottom: 0 },
-  { id: 'standard', label: 'Standard', extraBottom: 6 },
-  { id: 'roomy', label: 'Roomy', extraBottom: 14 },
+  { id: 'compact', label: 'Compact', extraBottom: 6 },
+  { id: 'standard', label: 'Standard', extraBottom: 14 },
+  { id: 'roomy', label: 'Roomy', extraBottom: 22 },
 ] as const;
 export type TabBarSpacing = (typeof TAB_BAR_SPACING_OPTIONS)[number]['id'];
 export const DEFAULT_TAB_BAR_SPACING: TabBarSpacing = 'standard';
@@ -107,7 +107,7 @@ export function normalizeTabBarSpacing(value: unknown): TabBarSpacing {
 }
 
 export function getTabBarExtraSpacing(value: TabBarSpacing): number {
-  return TAB_BAR_SPACING_OPTIONS.find((option) => option.id === value)?.extraBottom ?? 6;
+  return TAB_BAR_SPACING_OPTIONS.find((option) => option.id === value)?.extraBottom ?? 14;
 }
 
 const SCALED_LAYOUT_METRICS = [
