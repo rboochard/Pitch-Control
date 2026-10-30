@@ -2197,7 +2197,7 @@ function InfoButton({ label, onPress, testID }: { label: string; onPress: () => 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: 9 },
+  content: { paddingHorizontal: 16, gap: 14 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
