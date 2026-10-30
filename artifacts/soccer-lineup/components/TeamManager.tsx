@@ -316,7 +316,7 @@ export function TeamManager({
                 onPress={() => setTeamOppositeFootPreference(activeSquad.id, option.id === 'opposite-foot')}
                 style={[styles.ageOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                 testID={`team-auto-fill-${option.id}`}>
-                <Text style={[styles.ageOptionText, { color: palette.textColor }]}>{option.label}</Text>
+                <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: '500' }]}>{option.label}</Text>
               </Pressable>;
             })}
           </View>
