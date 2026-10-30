@@ -1,5 +1,18 @@
 export type ScoreboardLabelMode = 'home-away' | 'us-them' | 'abbreviation';
 export type OurScoreSide = 'left' | 'right';
+export type ScoreboardLayout = 'standard' | 'compact';
+export type ScoreboardQuickStat = 'shots' | 'saves' | 'turnoversLost';
+
+export const SCOREBOARD_LAYOUT_OPTIONS: { id: ScoreboardLayout; label: string }[] = [
+  { id: 'standard', label: 'Standard' },
+  { id: 'compact', label: 'Compact' },
+];
+
+export const SCOREBOARD_QUICK_STAT_OPTIONS: { id: ScoreboardQuickStat; label: string }[] = [
+  { id: 'shots', label: 'Shots' },
+  { id: 'saves', label: 'Saves' },
+  { id: 'turnoversLost', label: 'Turnovers lost' },
+];
 
 export const SCOREBOARD_LABEL_OPTIONS: { id: ScoreboardLabelMode; label: string }[] = [
   { id: 'home-away', label: 'Home / Away' },
@@ -18,6 +31,18 @@ export function normalizeScoreboardLabelMode(value: unknown): ScoreboardLabelMod
 
 export function normalizeOurScoreSide(value: unknown): OurScoreSide {
   return value === 'left' ? 'left' : 'right';
+}
+
+export function normalizeScoreboardLayout(value: unknown): ScoreboardLayout {
+  return value === 'compact' ? 'compact' : 'standard';
+}
+
+export function normalizeScoreboardQuickStats(value: unknown): ScoreboardQuickStat[] {
+  if (!Array.isArray(value)) return [];
+  const allowed = new Set(SCOREBOARD_QUICK_STAT_OPTIONS.map(({ id }) => id));
+  return [...new Set(value.filter((item): item is ScoreboardQuickStat =>
+    typeof item === 'string' && allowed.has(item as ScoreboardQuickStat),
+  ))];
 }
 
 export interface ScoreboardSide {

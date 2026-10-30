@@ -124,9 +124,13 @@ import { normalizeDateFormat, type AppDateFormat } from '@/data/dateFormat';
 import { normalizeClubRestartRules, type ClubRestartRules, type RestartRuleMap } from '@/data/restartRules';
 import {
   normalizeOurScoreSide,
+  normalizeScoreboardLayout,
   normalizeScoreboardLabelMode,
+  normalizeScoreboardQuickStats,
+  type ScoreboardLayout,
   type OurScoreSide,
   type ScoreboardLabelMode,
+  type ScoreboardQuickStat,
 } from '@/data/scoreboardDisplay';
 import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
 import {
@@ -188,6 +192,8 @@ interface SquadData extends SquadSnapshot {
   dateFormat: AppDateFormat;
   scoreboardLabelMode: ScoreboardLabelMode;
   ourScoreSide: OurScoreSide;
+  scoreboardLayout: ScoreboardLayout;
+  scoreboardQuickStats: ScoreboardQuickStat[];
   eventPlayerView: EventPlayerView;
   wearableLayout: WearableLayout;
   clubRestartRules: ClubRestartRules;
@@ -224,6 +230,8 @@ interface SquadContextValue extends SquadData {
   setDateFormat: (format: AppDateFormat) => void;
   setScoreboardLabelMode: (mode: ScoreboardLabelMode) => void;
   setOurScoreSide: (side: OurScoreSide) => void;
+  setScoreboardLayout: (layout: ScoreboardLayout) => void;
+  setScoreboardQuickStats: (stats: ScoreboardQuickStat[]) => void;
   setEventPlayerView: (view: EventPlayerView) => void;
   setWearableLayout: (layout: WearableLayout) => void;
   saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
@@ -326,6 +334,8 @@ const INITIAL_DATA: SquadData = {
   dateFormat: 'MDY',
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
+  scoreboardLayout: 'standard',
+  scoreboardQuickStats: [],
   eventPlayerView: 'formation',
   wearableLayout: DEFAULT_WEARABLE_LAYOUT,
   clubRestartRules: {},
@@ -626,6 +636,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           dateFormat: normalizeDateFormat(saved.dateFormat),
           scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
           ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
+          scoreboardLayout: normalizeScoreboardLayout(saved.scoreboardLayout),
+          scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
           eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
           wearableLayout: normalizeWearableLayout(saved.wearableLayout),
           clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
@@ -963,6 +975,20 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       ourScoreSide: normalizeOurScoreSide(ourScoreSide),
+    }));
+  };
+  const setScoreboardLayout = (scoreboardLayout: ScoreboardLayout) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      scoreboardLayout: normalizeScoreboardLayout(scoreboardLayout),
+    }));
+  };
+  const setScoreboardQuickStats = (scoreboardQuickStats: ScoreboardQuickStat[]) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      scoreboardQuickStats: normalizeScoreboardQuickStats(scoreboardQuickStats),
     }));
   };
   const setEventPlayerView = (eventPlayerView: EventPlayerView) => {
@@ -1574,6 +1600,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       dateFormat: normalizeDateFormat(saved.dateFormat),
       scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
       ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
+      scoreboardLayout: normalizeScoreboardLayout(saved.scoreboardLayout),
+      scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
       eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
       wearableLayout: normalizeWearableLayout(saved.wearableLayout),
       clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
@@ -2663,6 +2691,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setDateFormat,
       setScoreboardLabelMode,
       setOurScoreSide,
+      setScoreboardLayout,
+      setScoreboardQuickStats,
       setEventPlayerView,
       setWearableLayout,
       saveClubRestartRules,

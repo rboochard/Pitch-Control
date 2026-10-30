@@ -366,6 +366,24 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-match-details-done');
 
+  await clickTestId('gameday-menu-display');
+  await waitFor('scoreboard display choices', `!!document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]')`);
+  await waitFor('no optional scoreboard counters by default', `!document.querySelector('[data-testid="gameday-scoreboard-quick-stats"]')`);
+  await clickTestId('gameday-scoreboard-stat-shots');
+  await waitFor('optional shots counter and saved preference', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return !!document.querySelector('[data-testid="gameday-scoreboard-quick-stats"]') &&
+      data.scoreboardQuickStats?.includes('shots');
+  })()`);
+  await clickTestId('gameday-scoreboard-stat-shots');
+  await waitFor('shots counter hidden when deselected', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return !document.querySelector('[data-testid="gameday-scoreboard-quick-stats"]') &&
+      data.scoreboardQuickStats?.length === 0;
+  })()`);
+  await clickTestId('gameday-menu-clock');
+  await waitFor('clock and period controls', `!!document.querySelector('[data-testid="gameday-period-format-halves"]')`);
+
   await clickButtonText('Unavailable');
   await clickTestId('gameday-start-game');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
@@ -680,7 +698,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /View, Player Summary/,
+    /Breakdown, Player Summary/,
     'the Team report opens on the Player Summary view by default',
   );
   await clickTestId('stats-menu-scope');
@@ -705,8 +723,8 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /View, Total/,
-    'the View control exposes the current breakdown to assistive technology',
+    /Breakdown, Total/,
+    'the Breakdown control exposes the current report breakdown to assistive technology',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');

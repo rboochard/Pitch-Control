@@ -129,6 +129,7 @@ const {
 } = loadTypeScript('data/organizations.ts');
 const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
+  normalizeScoreboardLayout, normalizeScoreboardQuickStats,
 } = loadTypeScript('data/scoreboardDisplay.ts');
 const {
   getMatchShotStatsByPlayer,
@@ -211,6 +212,8 @@ const restorePreview = buildBackupRestorePreview(
     }],
     clubs: [{ id: 'club-a', name: 'Northside' }],
     darkMode: true,
+    scoreboardLayout: 'standard',
+    scoreboardQuickStats: [],
     buttonShape: 'rounded',
     buttonTexture: 'flat',
     buttonOutline: 'theme',
@@ -242,6 +245,8 @@ const restorePreview = buildBackupRestorePreview(
       { id: 'club-b', name: 'Southside' },
     ],
     darkMode: false,
+    scoreboardLayout: 'compact',
+    scoreboardQuickStats: ['shots'],
     buttonShape: 'rounded',
     buttonTexture: 'raised',
     buttonOutline: 'bold',
@@ -262,6 +267,10 @@ assert.equal(previewSection('Clubs').added.length, 1);
 assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'darkMode'), true);
 assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'buttonTexture'), true,
   'button appearance preference is included in backup conflict review');
+assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'scoreboardLayout'), true,
+  'scoreboard layout preference is included in backup conflict review');
+assert.equal(previewSection('App settings').replaced.some(({ id }) => id === 'scoreboardQuickStats'), true,
+  'optional scoreboard counters are included in backup conflict review');
 assert.equal(restorePreview.replaced > 0 && restorePreview.added > 0 && restorePreview.unchanged > 0, true);
 console.log('PASS: full-backup conflict preview distinguishes changed, new, removed and unchanged records by stable IDs.');
 const formation = FORMATIONS.find((item) => item.id === '4-3-3');
@@ -400,6 +409,10 @@ assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
 assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
 assert.equal(normalizeOurScoreSide('left'), 'left');
 assert.equal(normalizeOurScoreSide('unknown'), 'right');
+assert.equal(normalizeScoreboardLayout('compact'), 'compact');
+assert.equal(normalizeScoreboardLayout('unknown'), 'standard');
+assert.deepEqual(Array.from(normalizeScoreboardQuickStats(['shots', 'saves', 'shots', 'unknown'])), ['shots', 'saves']);
+assert.deepEqual(Array.from(normalizeScoreboardQuickStats(undefined)), []);
 assert.equal(normalizeEventPlayerView('formation'), 'formation');
 assert.equal(normalizeEventPlayerView('list'), 'list');
 assert.equal(normalizeEventPlayerView(undefined), 'formation');
