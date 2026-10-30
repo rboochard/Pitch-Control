@@ -129,7 +129,9 @@ when the watch and phone reconnect. Open Pitch Control on the phone to apply
 queued events to the match log. Once imported, events are part of the match and
 are included in Pitch Control's normal full backup. The watch's not-yet-synced
 queue is not part of that phone backup, so wait for its queued count to reach
-zero before uninstalling or resetting the watch.
+zero before uninstalling or resetting the watch. The phone acknowledges an
+event to the watch only after the updated match data has been written to local
+storage; if that write fails, the event remains queued for another attempt.
 
 ## Moving or updating the apps
 

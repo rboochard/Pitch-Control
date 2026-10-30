@@ -17,7 +17,10 @@ new Function("exports", "require", "module", outputText)(
   require,
   loaded,
 );
-const { parseWearableEvent } = loaded.exports;
+const {
+  parseWearableEvent,
+  persistBeforeAcknowledgingWearEvent,
+} = loaded.exports;
 
 const shot = parseWearableEvent({
   id: "wear-event-1",
@@ -112,3 +115,32 @@ for (const moduleName of ["app", "wear"]) {
   assert.ok(service.includes('android:pathPrefix="/pitch-control/"'));
 }
 console.log("PASS: phone and watch manifests use scoped data listeners, including context and event acknowledgements.");
+
+async function verifyPersistBeforeAcknowledgement() {
+  const order = [];
+  await persistBeforeAcknowledgingWearEvent(
+    async () => { order.push("persist"); },
+    async () => { order.push("acknowledge"); },
+  );
+  assert.deepEqual(order, ["persist", "acknowledge"]);
+
+  let acknowledgedAfterFailure = false;
+  await assert.rejects(
+    persistBeforeAcknowledgingWearEvent(
+      async () => { throw new Error("storage unavailable"); },
+      async () => { acknowledgedAfterFailure = true; },
+    ),
+    /storage unavailable/,
+  );
+  assert.equal(
+    acknowledgedAfterFailure,
+    false,
+    "phone must retain the watch copy if local persistence fails",
+  );
+  console.log("PASS: the watch event is acknowledged only after phone persistence succeeds.");
+}
+
+verifyPersistBeforeAcknowledgement().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

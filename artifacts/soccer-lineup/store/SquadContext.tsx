@@ -129,7 +129,11 @@ import {
   type ScoreboardLabelMode,
 } from '@/data/scoreboardDisplay';
 import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
-import { parseWearableEvent, type WearableEvent } from '@/data/wearableSync';
+import {
+  parseWearableEvent,
+  persistBeforeAcknowledgingWearEvent,
+  type WearableEvent,
+} from '@/data/wearableSync';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -461,7 +465,9 @@ function mergeCustomFormationRecords(existing: Formation[], incoming: Formation[
 }
 
 export function SquadProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<SquadData>(INITIAL_DATA);
+  const [data, setDataState] = useState<SquadData>(INITIAL_DATA);
+  const dataRef = useRef(data);
+  const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve());
   const wearablePublishedContextRef = useRef('');
   const wearableContextPublishInFlightRef = useRef(false);
   const wearablePollInFlightRef = useRef(false);
@@ -469,6 +475,25 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const storageBlocked = useRef(false);
+
+  const setData = (update: SquadData | ((previous: SquadData) => SquadData)) => {
+    const nextData = typeof update === 'function'
+      ? update(dataRef.current)
+      : update;
+    dataRef.current = nextData;
+    setDataState(nextData);
+  };
+  const persistDataSnapshot = (snapshot: SquadData): Promise<void> => {
+    const serialized = JSON.stringify(snapshot);
+    const write = persistenceQueueRef.current
+      .catch(() => undefined)
+      .then(() => AsyncStorage.setItem(STORAGE_KEY, serialized));
+    persistenceQueueRef.current = write.then(
+      () => undefined,
+      () => undefined,
+    );
+    return write;
+  };
 
   useEffect(() => {
     let active = true;
@@ -612,12 +637,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready || storageBlocked.current) return;
     let active = true;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    if (dataRef.current !== data) return;
+    persistDataSnapshot(data)
       .then(() => {
-        if (active) setStorageError(null);
+        if (active && dataRef.current === data) setStorageError(null);
       })
       .catch(() => {
-        if (active) setStorageError('Changes could not be saved to this device.');
+        if (active && dataRef.current === data) {
+          setStorageError('Changes could not be saved to this device.');
+        }
       });
     return () => {
       active = false;
@@ -2262,7 +2290,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || !ready) return;
+    if (Platform.OS !== 'android' || !ready || storageBlocked.current) return;
     const bridge = NativeModules.PitchControlWearBridge as {
       syncContext?: (json: string) => Promise<void>;
       getPendingEvents?: () => Promise<string>;
@@ -2540,7 +2568,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           wearableProcessingIdsRef.current.add(event.id);
           try {
             const error = importEvent(event);
-            if (!error) await bridge.acknowledgeEvent!(event.id);
+            if (!error) {
+              await persistBeforeAcknowledgingWearEvent(
+                () => persistDataSnapshot(dataRef.current),
+                () => bridge.acknowledgeEvent!(event.id),
+              );
+            }
           } finally {
             wearableProcessingIdsRef.current.delete(event.id);
           }

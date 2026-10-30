@@ -32,6 +32,14 @@ export interface WearableEvent {
   clockReason: 'goal' | 'injury' | 'substitution' | 'other' | null;
 }
 
+export async function persistBeforeAcknowledgingWearEvent(
+  persistLocalChanges: () => Promise<void>,
+  acknowledgeRemoteEvent: () => Promise<void>,
+): Promise<void> {
+  await persistLocalChanges();
+  await acknowledgeRemoteEvent();
+}
+
 const validKinds = new Set<WearableEventKind>([
   'goal', 'shot', 'save', 'tackle', 'card', 'clock', 'match-selection',
 ]);
