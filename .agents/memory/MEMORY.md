@@ -20,3 +20,4 @@
 - [Help control placement](help-control-placement.md) — use a compact “?” trigger inline after its related heading, not a separate help row.
 - [Wear OS wireless ADB install](wear-os-wireless-adb.md) — Pairing authenticates the computer only; connect separately to the watch’s current debug port before installing.
 - [Launcher icon consistency](launcher-icon-consistency.md) — use the same PC shield artwork on phone and Wear OS; don’t add a separate circular badge.
+- [Wear OS layout editing](wear-layout-editing.md) — keep both an in-app editor and a Canvas prototype for adjusting the watch layout.

@@ -47,7 +47,36 @@ data class WatchContext(
   val match: WatchMatch?,
   val players: List<WatchPlayer>,
   val matches: List<WatchMatch>,
+  val layout: WatchLayout = DEFAULT_WATCH_LAYOUT,
 )
+
+data class WatchButtonStyle(
+  val shape: String = "rounded",
+  val size: String = "standard",
+)
+
+data class WatchLayout(
+  val sectionOrder: List<String> = listOf(
+    "match",
+    "scoreboard",
+    "clock",
+    "us-actions",
+    "them-actions",
+    "sync-status",
+    "button-mapping",
+  ),
+  val hiddenSections: Set<String> = emptySet(),
+  val actionOrder: Map<String, List<String>> = mapOf(
+    "us" to listOf("goal", "shot", "save", "tackle", "card"),
+    "them" to listOf("goal", "shot", "save", "tackle", "card"),
+  ),
+  val buttonStyles: Map<String, WatchButtonStyle> = emptyMap(),
+) {
+  fun styleFor(buttonId: String): WatchButtonStyle =
+    buttonStyles[buttonId] ?: WatchButtonStyle()
+}
+
+val DEFAULT_WATCH_LAYOUT = WatchLayout()
 
 class WatchEventQueue(context: Context) {
   private val appContext = context.applicationContext
@@ -98,6 +127,60 @@ class WatchEventQueue(context: Context) {
     )
   }
 
+  private fun parseLayout(json: JSONObject?): WatchLayout {
+    if (json == null) return DEFAULT_WATCH_LAYOUT
+    val validSections = setOf(
+      "match",
+      "scoreboard",
+      "clock",
+      "us-actions",
+      "them-actions",
+      "sync-status",
+      "button-mapping",
+    )
+    val validActions = setOf("goal", "shot", "save", "tackle", "card")
+    val defaultSections = DEFAULT_WATCH_LAYOUT.sectionOrder
+    val savedSections = json.optJSONArray("sectionOrder")?.let { array ->
+      (0 until array.length()).mapNotNull { index ->
+        array.optString(index).takeIf { it in validSections }
+      }
+    }.orEmpty()
+    val sectionOrder = (savedSections + defaultSections).distinct()
+    val hiddenSections = json.optJSONArray("hiddenSections")?.let { array ->
+      (0 until array.length()).mapNotNull { index ->
+        array.optString(index).takeIf { it == "sync-status" || it == "button-mapping" }
+      }.toSet()
+    }.orEmpty()
+    val actionOrder = listOf("us", "them").associateWith { side ->
+      val saved = json.optJSONObject("actionOrder")?.optJSONArray(side)?.let { array ->
+        (0 until array.length()).mapNotNull { index ->
+          array.optString(index).takeIf { it in validActions }
+        }
+      }.orEmpty()
+      (saved + validActionsInDefaultOrder).distinct()
+    }
+    val buttonStyles = mutableMapOf<String, WatchButtonStyle>()
+    json.optJSONObject("buttonStyles")?.let { styles ->
+      val styleIds = listOf("match_picker", "clock_toggle", "button_mapping") +
+        listOf("us", "them").flatMap { side ->
+          validActionsInDefaultOrder.map { kind -> "${side}_${kind}" }
+        }
+      for (id in styleIds) {
+        val rawStyle = styles.optJSONObject(id) ?: continue
+        val shape = rawStyle.optString("shape").takeIf {
+          it in setOf("rounded", "pill", "square")
+        } ?: "rounded"
+        val size = rawStyle.optString("size").takeIf {
+          it in setOf("compact", "standard", "large")
+        } ?: "standard"
+        buttonStyles[id] = WatchButtonStyle(shape, size)
+      }
+    }
+    return WatchLayout(sectionOrder, hiddenSections, actionOrder, buttonStyles)
+  }
+
+  private val validActionsInDefaultOrder = listOf("goal", "shot", "save", "tackle", "card")
+
   fun readContext(): WatchContext? {
     val raw = preferences.getString(CONTEXT_KEY, null) ?: return null
     return try {
@@ -128,6 +211,7 @@ class WatchEventQueue(context: Context) {
         match = match,
         players = match?.players ?: defaultPlayers,
         matches = matches,
+        layout = parseLayout(root.optJSONObject("wearableLayout")),
       )
     } catch (_: Exception) {
       null

@@ -134,6 +134,11 @@ import {
   persistBeforeAcknowledgingWearEvent,
   type WearableEvent,
 } from '@/data/wearableSync';
+import {
+  DEFAULT_WEARABLE_LAYOUT,
+  normalizeWearableLayout,
+  type WearableLayout,
+} from '@/data/wearableLayout';
 
 const STORAGE_KEY = 'soccer-lineup.local-data.v1';
 interface SquadSnapshot extends LineupState {
@@ -184,6 +189,7 @@ interface SquadData extends SquadSnapshot {
   scoreboardLabelMode: ScoreboardLabelMode;
   ourScoreSide: OurScoreSide;
   eventPlayerView: EventPlayerView;
+  wearableLayout: WearableLayout;
   clubRestartRules: ClubRestartRules;
 }
 interface SquadContextValue extends SquadData {
@@ -219,6 +225,7 @@ interface SquadContextValue extends SquadData {
   setScoreboardLabelMode: (mode: ScoreboardLabelMode) => void;
   setOurScoreSide: (side: OurScoreSide) => void;
   setEventPlayerView: (view: EventPlayerView) => void;
+  setWearableLayout: (layout: WearableLayout) => void;
   saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
@@ -320,6 +327,7 @@ const INITIAL_DATA: SquadData = {
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
   eventPlayerView: 'formation',
+  wearableLayout: DEFAULT_WEARABLE_LAYOUT,
   clubRestartRules: {},
 };
 const SquadContext = createContext<SquadContextValue | null>(null);
@@ -619,6 +627,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
           ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
           eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
+          wearableLayout: normalizeWearableLayout(saved.wearableLayout),
           clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
         });
       })
@@ -961,6 +970,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       eventPlayerView: normalizeEventPlayerView(eventPlayerView),
+    }));
+  };
+  const setWearableLayout = (wearableLayout: WearableLayout) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      wearableLayout: normalizeWearableLayout(wearableLayout),
     }));
   };
   const saveClubRestartRules = (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => {
@@ -1559,6 +1575,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
       ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
       eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
+      wearableLayout: normalizeWearableLayout(saved.wearableLayout),
       clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
     });
     if (Platform.OS !== 'web') {
@@ -2341,8 +2358,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const watchMatches = data.matches.map(toWatchMatch);
       const selectedWatchMatch = watchMatches.find((item) => item.id === data.activeMatchId) ?? null;
       const context = {
-        version: 2,
+        version: 3,
         teamName,
+        wearableLayout: data.wearableLayout,
         activeMatchId: data.activeMatchId,
         match: selectedWatchMatch,
         matches: watchMatches,
@@ -2644,6 +2662,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setScoreboardLabelMode,
       setOurScoreSide,
       setEventPlayerView,
+      setWearableLayout,
       saveClubRestartRules,
       setAgeGroup,
       setModelProfile,

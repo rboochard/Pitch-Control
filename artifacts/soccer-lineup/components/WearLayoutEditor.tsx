@@ -1,0 +1,578 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  PanResponder,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { useColors } from '@/hooks/useColors';
+import {
+  DEFAULT_WEARABLE_LAYOUT,
+  WATCH_LAYOUT_SECTIONS,
+  getWatchButtonStyle,
+  type WearableLayout,
+  type WatchActionButtonId,
+  type WatchActionKind,
+  type WatchActionSide,
+  type WatchButtonId,
+  type WatchButtonShape,
+  type WatchButtonSize,
+  type WatchLayoutSectionId,
+} from '@/data/wearableLayout';
+
+type SelectedItem =
+  | { kind: 'section'; id: WatchLayoutSectionId }
+  | { kind: 'action'; id: WatchActionButtonId }
+  | null;
+
+const SHAPES: { id: WatchButtonShape; label: string }[] = [
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'pill', label: 'Pill' },
+  { id: 'square', label: 'Square' },
+];
+
+const SIZES: { id: WatchButtonSize; label: string }[] = [
+  { id: 'compact', label: 'Compact' },
+  { id: 'standard', label: 'Standard' },
+  { id: 'large', label: 'Large' },
+];
+
+const ACTION_LABELS: Record<WatchActionKind, string> = {
+  goal: 'Goal',
+  shot: 'Shot',
+  save: 'Save',
+  tackle: 'Tackle',
+  card: 'Card',
+};
+
+const SECTION_LABELS = Object.fromEntries(
+  WATCH_LAYOUT_SECTIONS.map(({ id, label }) => [id, label]),
+) as Record<WatchLayoutSectionId, string>;
+
+function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || from >= items.length || to >= items.length || from === to) {
+    return items;
+  }
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+function buttonRadius(shape: WatchButtonShape) {
+  if (shape === 'pill') return 999;
+  if (shape === 'square') return 6;
+  return 12;
+}
+
+function MoveHandle({ onMove }: { onMove: (direction: -1 | 1) => void }) {
+  const onMoveRef = useRef(onMove);
+  useEffect(() => {
+    onMoveRef.current = onMove;
+  }, [onMove]);
+  const responder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 8,
+      onPanResponderRelease: (_event, gesture) => {
+        if (Math.abs(gesture.dy) > 18) onMoveRef.current(gesture.dy > 0 ? 1 : -1);
+      },
+    }),
+  ).current;
+  return (
+    <View {...responder.panHandlers} style={styles.dragHandle} accessibilityLabel="Drag to reorder">
+      <Feather name="move" size={15} color="#A2B1A5" />
+    </View>
+  );
+}
+
+export function WearLayoutEditor({
+  value,
+  onChange,
+}: {
+  value: WearableLayout;
+  onChange: (layout: WearableLayout) => void;
+}) {
+  const colors = useColors();
+  const width = useWindowDimensions().width;
+  const previewSize = Math.max(242, Math.min(290, width - 66));
+  const [selected, setSelected] = useState<SelectedItem>({ kind: 'section', id: 'match' });
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const history = useRef<WearableLayout[]>([]);
+  const current = useRef(value);
+
+  useEffect(() => {
+    current.current = value;
+  }, [value]);
+
+  const commit = (next: WearableLayout) => {
+    history.current = [...history.current.slice(-19), current.current];
+    current.current = next;
+    onChange(next);
+    setHistoryVersion((version) => version + 1);
+  };
+
+  const moveSection = (id: WatchLayoutSectionId, direction: -1 | 1) => {
+    const index = value.sectionOrder.indexOf(id);
+    const order = moveItem(value.sectionOrder, index, index + direction);
+    if (order !== value.sectionOrder) commit({ ...value, sectionOrder: order });
+  };
+
+  const moveAction = (side: WatchActionSide, kind: WatchActionKind, direction: -1 | 1) => {
+    const order = value.actionOrder[side];
+    const index = order.indexOf(kind);
+    const nextOrder = moveItem(order, index, index + direction);
+    if (nextOrder !== order) {
+      commit({ ...value, actionOrder: { ...value.actionOrder, [side]: nextOrder } });
+    }
+  };
+
+  const moveSelected = (direction: -1 | 1) => {
+    if (!selected) return;
+    if (selected.kind === 'section') {
+      moveSection(selected.id, direction);
+      return;
+    }
+    const [side, kind] = selected.id.split('_') as [WatchActionSide, WatchActionKind];
+    moveAction(side, kind, direction);
+  };
+
+  const selectedButtonId: WatchButtonId | null =
+    selected?.kind === 'action'
+      ? selected.id
+      : selected?.kind === 'section' && selected.id === 'match'
+        ? 'match_picker'
+        : selected?.kind === 'section' && selected.id === 'clock'
+          ? 'clock_toggle'
+          : selected?.kind === 'section' && selected.id === 'button-mapping'
+            ? 'button_mapping'
+            : null;
+
+  const toggleOptionalSection = (id: 'sync-status' | 'button-mapping') => {
+    const hidden = value.hiddenSections.includes(id);
+    commit({
+      ...value,
+      hiddenSections: hidden
+        ? value.hiddenSections.filter((section) => section !== id)
+        : [...value.hiddenSections, id],
+    });
+  };
+
+  const updateActionStyle = (patch: Partial<{ shape: WatchButtonShape; size: WatchButtonSize }>) => {
+    if (!selectedButtonId) return;
+    const currentStyle = getWatchButtonStyle(value, selectedButtonId);
+    commit({
+      ...value,
+      buttonStyles: {
+        ...value.buttonStyles,
+        [selectedButtonId]: { ...currentStyle, ...patch },
+      },
+    });
+  };
+
+  const undo = () => {
+    const previous = history.current.at(-1);
+    if (!previous) return;
+    history.current = history.current.slice(0, -1);
+    current.current = previous;
+    onChange(previous);
+    setHistoryVersion((version) => version + 1);
+  };
+
+  const reset = () => {
+    commit({
+      ...DEFAULT_WEARABLE_LAYOUT,
+      sectionOrder: [...DEFAULT_WEARABLE_LAYOUT.sectionOrder],
+      hiddenSections: [],
+      actionOrder: {
+        us: [...DEFAULT_WEARABLE_LAYOUT.actionOrder.us],
+        them: [...DEFAULT_WEARABLE_LAYOUT.actionOrder.them],
+      },
+      buttonStyles: {},
+    });
+    setSelected({ kind: 'section', id: 'match' });
+  };
+
+  const isSelected = (item: SelectedItem) =>
+    !!selected && !!item && selected.kind === item.kind && selected.id === item.id;
+
+  const section = (
+    id: WatchLayoutSectionId,
+    content: React.ReactNode,
+  ) => {
+    if (value.hiddenSections.includes(id)) return null;
+    const active = isSelected({ kind: 'section', id });
+    return (
+      <View
+        key={id}
+        style={[
+          styles.previewSection,
+          { borderColor: active ? colors.primary : 'rgba(162,177,165,0.24)' },
+        ]}
+      >
+        <View style={styles.sectionHead}>
+          <MoveHandle onMove={(direction) => moveSection(id, direction)} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSelected({ kind: 'section', id })}
+            style={styles.sectionLabel}
+          >
+            <Text style={[styles.sectionName, { color: active ? colors.primary : '#A2B1A5' }]}>
+              {SECTION_LABELS[id]}
+            </Text>
+          </Pressable>
+        </View>
+        {content}
+      </View>
+    );
+  };
+
+  const renderActionGroup = (side: WatchActionSide) => (
+    <View style={styles.actionGrid}>
+      {value.actionOrder[side].map((kind) => {
+        const id = `${side}_${kind}` as WatchActionButtonId;
+        const itemSelected = isSelected({ kind: 'action', id });
+        const style = getWatchButtonStyle(value, id);
+        const height = style.size === 'compact' ? 28 : style.size === 'large' ? 39 : 33;
+        return (
+          <View key={id} style={styles.actionCell}>
+            <MoveHandle onMove={(direction) => moveAction(side, kind, direction)} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Select ${side} ${ACTION_LABELS[kind]} button`}
+              onPress={() => setSelected({ kind: 'action', id })}
+              style={[
+                styles.eventButton,
+                {
+                  height,
+                  borderRadius: buttonRadius(style.shape),
+                  backgroundColor: itemSelected ? 'rgba(129,201,151,0.18)' : '#26372B',
+                  borderColor: itemSelected ? colors.primary : '#435547',
+                },
+              ]}
+            >
+              <Text numberOfLines={1} style={styles.eventButtonText}>{ACTION_LABELS[kind]}</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  const contentBySection: Record<WatchLayoutSectionId, React.ReactNode> = {
+    match: (
+      <View style={styles.previewMatch}>
+        <Text style={styles.miniLabel}>PITCH CONTROL · MATCH</Text>
+        <Text style={styles.matchButton}>Riverside · 10/26 ⌄</Text>
+      </View>
+    ),
+    scoreboard: (
+      <View style={styles.scoreboard}>
+        <Text style={styles.teamNames}>AYSO 14U Simon　　　 Riverside</Text>
+        <Text style={styles.scoreText}>2 <Text style={styles.scoreMuted}>:</Text> 1</Text>
+      </View>
+    ),
+    clock: (
+      <View style={styles.clockBlock}>
+        <Text style={styles.clockText}>18:42</Text>
+        <Text style={styles.clockPeriod}>1st Half · Clock running</Text>
+        <Text style={styles.clockButton}>Pause Clock</Text>
+      </View>
+    ),
+    'us-actions': (
+      <View style={styles.eventBlock}>
+        <Text style={styles.sideLabel}>US</Text>
+        {renderActionGroup('us')}
+      </View>
+    ),
+    'them-actions': (
+      <View style={styles.eventBlock}>
+        <Text style={styles.sideLabel}>THEM</Text>
+        {renderActionGroup('them')}
+      </View>
+    ),
+    'sync-status': (
+      <Text style={styles.syncStatus}>2 events waiting to sync</Text>
+    ),
+    'button-mapping': (
+      <Text style={styles.mappingButton}>Map watch buttons</Text>
+    ),
+  };
+
+  const visibleSections = value.sectionOrder.filter((id) => !value.hiddenSections.includes(id));
+  const selectedButtonStyle = selectedButtonId
+    ? getWatchButtonStyle(value, selectedButtonId)
+    : null;
+  const selectedName = !selected
+    ? 'Choose an element'
+    : selected.kind === 'section'
+      ? SECTION_LABELS[selected.id]
+      : `${selected.id.startsWith('us_') ? 'Us' : 'Them'} · ${ACTION_LABELS[selected.id.split('_')[1] as WatchActionKind]}`;
+
+  return (
+    <View style={styles.container}>
+      <Text style={[styles.intro, { color: colors.mutedForeground }]}>
+        Tap an item to edit it. Drag its handle or use the arrows to move it. Changes sync to the paired watch.
+      </Text>
+
+      <View style={styles.previewWrap}>
+        <View
+          style={[
+            styles.watchFace,
+            {
+              width: previewSize,
+              height: previewSize,
+              backgroundColor: colors.background,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <ScrollView
+            style={styles.watchScroll}
+            contentContainerStyle={styles.watchContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {visibleSections.map((id) => section(id, contentBySection[id]))}
+          </ScrollView>
+        </View>
+      </View>
+
+      <View style={[styles.editorPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={styles.panelHeader}>
+          <View style={styles.panelTitleBlock}>
+            <Text style={[styles.panelEyebrow, { color: colors.primary }]}>SELECTED ELEMENT</Text>
+            <Text numberOfLines={1} style={[styles.panelTitle, { color: colors.foreground }]}>
+              {selectedName}
+            </Text>
+          </View>
+          <View style={styles.historyButtons}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Undo last layout change"
+              disabled={historyVersion === 0 || history.current.length === 0}
+              onPress={undo}
+              style={[styles.iconButton, { borderColor: colors.border, opacity: history.current.length ? 1 : 0.45 }]}
+            >
+              <Feather name="rotate-ccw" size={15} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={reset}
+              style={[styles.iconButton, { borderColor: colors.border }]}
+            >
+              <Feather name="refresh-ccw" size={15} color={colors.foreground} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.moveRow}>
+          <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Position</Text>
+          <View style={styles.moveActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Move earlier"
+              onPress={() => moveSelected(-1)}
+              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            >
+              <Feather name="arrow-up" size={15} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Move later"
+              onPress={() => moveSelected(1)}
+              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            >
+              <Feather name="arrow-down" size={15} color={colors.foreground} />
+            </Pressable>
+          </View>
+        </View>
+
+        {selectedButtonStyle ? (
+          <>
+            <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button shape</Text>
+            <View style={styles.choiceRow}>
+              {SHAPES.map((shape) => {
+                const active = selectedButtonStyle.shape === shape.id;
+                return (
+                  <Pressable
+                    key={shape.id}
+                    accessibilityRole="button"
+                    onPress={() => updateActionStyle({ shape: shape.id })}
+                    style={[
+                      styles.choice,
+                      {
+                        backgroundColor: active ? colors.primary : colors.secondary,
+                        borderColor: active ? colors.primary : colors.border,
+                        borderRadius: shape.id === 'pill' ? 99 : shape.id === 'square' ? 6 : 12,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.choiceText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                      {shape.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button size</Text>
+            <View style={styles.choiceRow}>
+              {SIZES.map((size) => {
+                const active = selectedButtonStyle.size === size.id;
+                return (
+                  <Pressable
+                    key={size.id}
+                    accessibilityRole="button"
+                    onPress={() => updateActionStyle({ size: size.id })}
+                    style={[
+                      styles.choice,
+                      {
+                        backgroundColor: active ? colors.primary : colors.secondary,
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.choiceText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                      {size.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+      </View>
+
+      <View style={[styles.optionalPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.optionLabel, { color: colors.foreground }]}>Optional controls</Text>
+        {(['sync-status', 'button-mapping'] as const).map((id) => {
+          const hidden = value.hiddenSections.includes(id);
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !hidden }}
+              onPress={() => toggleOptionalSection(id)}
+              style={styles.optionalRow}
+            >
+              <Text style={[styles.optionalText, { color: colors.foreground }]}>{SECTION_LABELS[id]}</Text>
+              <Feather name={hidden ? 'square' : 'check-square'} size={18} color={colors.primary} />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: 12 },
+  intro: { fontSize: 12, lineHeight: 17 },
+  previewWrap: { alignItems: 'center', paddingVertical: 2 },
+  watchFace: {
+    borderWidth: 7,
+    borderRadius: 999,
+    overflow: 'hidden',
+    padding: 10,
+  },
+  watchScroll: { flex: 1, borderRadius: 999 },
+  watchContent: { paddingHorizontal: 13, paddingVertical: 17, gap: 4 },
+  previewSection: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+    marginBottom: 3,
+  },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', minHeight: 18 },
+  dragHandle: { width: 25, height: 23, alignItems: 'center', justifyContent: 'center' },
+  sectionLabel: { flex: 1, paddingVertical: 2 },
+  sectionName: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  previewMatch: { gap: 3, paddingHorizontal: 1 },
+  miniLabel: { color: '#81C997', fontSize: 8, fontWeight: '800', textAlign: 'center' },
+  matchButton: {
+    color: '#F0F4ED',
+    fontSize: 9,
+    fontWeight: '700',
+    textAlign: 'center',
+    backgroundColor: '#26372B',
+    borderRadius: 10,
+    paddingVertical: 5,
+  },
+  scoreboard: { alignItems: 'center', paddingVertical: 2 },
+  teamNames: { color: '#A2B1A5', fontSize: 7, fontWeight: '700', textAlign: 'center' },
+  scoreText: { color: '#F0F4ED', fontSize: 20, fontWeight: '800' },
+  scoreMuted: { color: '#81C997', fontSize: 15 },
+  clockBlock: { alignItems: 'center', gap: 2 },
+  clockText: { color: '#81C997', fontSize: 16, fontWeight: '800' },
+  clockPeriod: { color: '#A2B1A5', fontSize: 8 },
+  clockButton: {
+    overflow: 'hidden',
+    color: '#F0F4ED',
+    backgroundColor: '#26372B',
+    fontSize: 9,
+    fontWeight: '700',
+    textAlign: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginTop: 2,
+  },
+  eventBlock: { gap: 4 },
+  sideLabel: { color: '#A2B1A5', fontSize: 9, fontWeight: '800' },
+  actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'center' },
+  actionCell: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  eventButton: {
+    minWidth: 49,
+    paddingHorizontal: 7,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  eventButtonText: { color: '#F0F4ED', fontSize: 8, fontWeight: '700' },
+  syncStatus: { color: '#A2B1A5', fontSize: 8, textAlign: 'center', paddingVertical: 3 },
+  mappingButton: {
+    color: '#F0F4ED',
+    backgroundColor: '#26372B',
+    borderColor: '#435547',
+    borderWidth: 1,
+    borderRadius: 12,
+    textAlign: 'center',
+    fontSize: 8,
+    fontWeight: '700',
+    paddingVertical: 5,
+  },
+  editorPanel: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
+  panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  panelTitleBlock: { flex: 1, gap: 2 },
+  panelEyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 0.9 },
+  panelTitle: { fontSize: 15, fontWeight: '800' },
+  historyButtons: { flexDirection: 'row', gap: 6 },
+  iconButton: {
+    height: 32,
+    width: 32,
+    borderWidth: 1,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  moveActions: { flexDirection: 'row', gap: 8 },
+  moveButton: {
+    height: 34,
+    width: 46,
+    borderWidth: 1,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionLabel: { fontSize: 12, fontWeight: '700', marginTop: 1 },
+  choiceRow: { flexDirection: 'row', gap: 6 },
+  choice: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 1, paddingHorizontal: 3 },
+  choiceText: { fontSize: 10, fontWeight: '700' },
+  optionalPanel: { borderWidth: 1, borderRadius: 15, padding: 12, gap: 5 },
+  optionalRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  optionalText: { fontSize: 12, fontWeight: '600' },
+});

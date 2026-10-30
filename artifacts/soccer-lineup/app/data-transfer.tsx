@@ -154,6 +154,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     scoreboardLabelMode,
     ourScoreSide,
     eventPlayerView,
+    wearableLayout,
     clubRestartRules,
     addPlayers,
     replaceRoster,
@@ -423,6 +424,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     scoreboardLabelMode,
     ourScoreSide,
     eventPlayerView,
+    wearableLayout,
     clubRestartRules,
   });
 

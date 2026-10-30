@@ -98,6 +98,51 @@ assert.equal(pause.clockReason, "goal");
 
 console.log("PASS: watch events validate timestamps, event options, clock commands, and match selection.");
 
+const layoutSourcePath = path.join(__dirname, "..", "data", "wearableLayout.ts");
+const layoutSource = fs.readFileSync(layoutSourcePath, "utf8");
+const { outputText: layoutOutput } = ts.transpileModule(layoutSource, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+  },
+});
+const layoutModule = { exports: {} };
+new Function("exports", "require", "module", layoutOutput)(
+  layoutModule.exports,
+  require,
+  layoutModule,
+);
+const { normalizeWearableLayout, getWatchButtonStyle } = layoutModule.exports;
+const layout = normalizeWearableLayout({
+  sectionOrder: ["clock", "clock", "unknown", "match"],
+  hiddenSections: ["sync-status", "match", "button-mapping"],
+  actionOrder: {
+    us: ["shot", "shot", "invalid"],
+    them: ["tackle"],
+  },
+  buttonStyles: {
+    us_goal: { shape: "pill", size: "large" },
+    them_shot: { shape: "unexpected", size: "compact" },
+    match_picker: { shape: "square", size: "compact" },
+  },
+});
+assert.deepEqual(layout.sectionOrder.slice(0, 2), ["clock", "match"]);
+assert.deepEqual(layout.hiddenSections, ["sync-status", "button-mapping"]);
+assert.deepEqual(layout.actionOrder.us, ["shot", "goal", "save", "tackle", "card"]);
+assert.deepEqual(layout.actionOrder.them, ["tackle", "goal", "shot", "save", "card"]);
+assert.deepEqual(getWatchButtonStyle(layout, "us_goal"), { shape: "pill", size: "large" });
+assert.deepEqual(getWatchButtonStyle(layout, "them_shot"), { shape: "rounded", size: "compact" });
+assert.deepEqual(getWatchButtonStyle(layout, "match_picker"), { shape: "square", size: "compact" });
+assert.match(
+  fs.readFileSync(path.join(__dirname, "..", "store", "SquadContext.tsx"), "utf8"),
+  /wearableLayout:\s*data\.wearableLayout/,
+);
+assert.match(
+  fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"), "utf8"),
+  /parseLayout\(root\.optJSONObject\("wearableLayout"\)\)/,
+);
+console.log("PASS: watch layout preferences normalize, persist, and reach the Wear OS context.");
+
 for (const moduleName of ["app", "wear"]) {
   const manifest = fs.readFileSync(
     path.join(__dirname, "..", "android", moduleName, "src", "main", "AndroidManifest.xml"),

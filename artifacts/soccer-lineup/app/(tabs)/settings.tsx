@@ -32,6 +32,7 @@ import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
+import { WearLayoutEditor } from '@/components/WearLayoutEditor';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -105,6 +106,8 @@ export default function SettingsScreen() {
     setOurScoreSide,
     eventPlayerView,
     setEventPlayerView,
+    wearableLayout,
+    setWearableLayout,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -137,6 +140,7 @@ export default function SettingsScreen() {
     restartRules: false,
     weights: false,
     data: true,
+    wearLayout: false,
   });
   const settingsScrollRef = useRef<ScrollView>(null);
   const dataSectionY = useRef<number | null>(null);
@@ -528,6 +532,15 @@ export default function SettingsScreen() {
             <Text style={[styles.profileButtonText, { color: colors.primaryForeground }]}>Button preview</Text>
           </Pressable>
         </View>
+      </SettingsSection>
+      <SettingsSection
+        title="Wear OS Layout"
+        summary="Arrange watch controls"
+        expanded={expandedSections.wearLayout}
+        onToggle={() => toggleSection('wearLayout')}
+        testID="wear-layout-settings"
+      >
+        <WearLayoutEditor value={wearableLayout} onChange={setWearableLayout} />
       </SettingsSection>
       </>
       ) : null}

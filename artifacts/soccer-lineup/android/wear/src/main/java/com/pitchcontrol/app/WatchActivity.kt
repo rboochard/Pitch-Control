@@ -59,6 +59,7 @@ class WatchActivity : Activity() {
   private lateinit var clockButton: TextView
   private val eventButtons = mutableListOf<TextView>()
   private var matchContext: WatchContext? = null
+  private var renderedLayout: WatchLayout = DEFAULT_WATCH_LAYOUT
   private val availableStemCodes: List<Int> by lazy {
     listOf(KeyEvent.KEYCODE_STEM_1, KeyEvent.KEYCODE_STEM_2).filter { keyCode ->
       runCatching { WearableButtons.getButtonInfo(this, keyCode) != null }.getOrDefault(false)
@@ -121,76 +122,136 @@ class WatchActivity : Activity() {
     scroll.addView(root)
     setContentView(scroll)
 
-    root.addView(label("PITCH CONTROL", 11, GREEN, true, Gravity.CENTER))
-    root.addView(space(5))
-    root.addView(label("MATCH", 17, TEXT, true, Gravity.CENTER))
-    root.addView(space(4))
-    matchPickerButton = actionButton("Choose a match") { showMatchPicker() }
-    root.addView(matchPickerButton, matchParentWrap())
-    root.addView(space(4))
+    renderLayout(DEFAULT_WATCH_LAYOUT)
+  }
+
+  private fun renderLayout(layout: WatchLayout) {
+    renderedLayout = layout
+    eventButtons.clear()
+    root.removeAllViews()
+
+    val sections = mapOf(
+      "match" to matchSection(),
+      "scoreboard" to scoreboardSection(),
+      "clock" to clockSection(),
+      "us-actions" to eventSection("US", "us", includeHeading = true),
+      "them-actions" to eventSection("THEM", "them"),
+      "sync-status" to syncStatusSection(),
+      "button-mapping" to buttonMappingSection(),
+    )
+
+    var visibleSections = 0
+    layout.sectionOrder.forEach { sectionId ->
+      if (sectionId in layout.hiddenSections) return@forEach
+      val section = sections[sectionId] ?: return@forEach
+      if (visibleSections > 0) root.addView(space(5))
+      root.addView(section, matchParentWrap())
+      visibleSections += 1
+    }
+  }
+
+  private fun sectionColumn(): LinearLayout =
+    LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER_HORIZONTAL
+    }
+
+  private fun matchSection(): LinearLayout = sectionColumn().apply {
+    addView(label("PITCH CONTROL", 11, GREEN, true, Gravity.CENTER))
+    addView(space(5))
+    addView(label("MATCH", 17, TEXT, true, Gravity.CENTER))
+    addView(space(4))
+    matchPickerButton = actionButton(
+      "Choose a match",
+      renderedLayout.styleFor("match_picker"),
+    ) { showMatchPicker() }
+    addView(matchPickerButton, matchParentWrap())
+  }
+
+  private fun scoreboardSection(): LinearLayout = sectionColumn().apply {
     teamNameView = label("Our Team", 12, MUTED, true, Gravity.CENTER)
-    root.addView(teamNameView)
+    addView(teamNameView)
     scoreView = label("— : —", 31, TEXT, true, Gravity.CENTER)
-    root.addView(scoreView)
+    addView(scoreView)
     opponentNameView = label("Opponent", 12, MUTED, true, Gravity.CENTER)
-    root.addView(opponentNameView)
-    root.addView(space(4))
+    addView(opponentNameView)
+  }
+
+  private fun clockSection(): LinearLayout = sectionColumn().apply {
     clockView = label("00:00", 25, GREEN, true, Gravity.CENTER)
-    root.addView(clockView)
+    addView(clockView)
     periodView = label("Select a match on your phone", 11, MUTED, false, Gravity.CENTER)
-    root.addView(periodView)
-    root.addView(space(5))
+    addView(periodView)
+    addView(space(5))
     clockStateView = label("", 11, TEXT, true, Gravity.CENTER).apply {
       setPadding(dp(8), dp(6), dp(8), dp(6))
     }
-    root.addView(clockStateView, matchParentWrap())
-    root.addView(space(6))
-    clockButton = actionButton("Pause Clock") {
-      toggleClock()
+    addView(clockStateView, matchParentWrap())
+    addView(space(5))
+    clockButton = actionButton(
+      "Pause Clock",
+      renderedLayout.styleFor("clock_toggle"),
+    ) { toggleClock() }
+    addView(clockButton, matchParentWrap())
+  }
+
+  private fun eventSection(
+    title: String,
+    side: String,
+    includeHeading: Boolean = false,
+  ): LinearLayout = sectionColumn().apply {
+    if (includeHeading) {
+      addView(label("QUICK EVENTS", 12, GREEN, true, Gravity.START))
+      addView(space(3))
     }
-    root.addView(clockButton, matchParentWrap())
-    root.addView(space(8))
-    root.addView(label("QUICK EVENTS", 12, GREEN, true, Gravity.START))
-    root.addView(space(4))
-    addEventGroup("US", "us")
-    root.addView(space(7))
-    addEventGroup("THEM", "them")
-    root.addView(space(8))
+    addView(label(title, 11, MUTED, true, Gravity.START))
+    addView(space(2))
+    val kinds = renderedLayout.actionOrder[side].orEmpty()
+    kinds.chunked(2).forEach { rowKinds ->
+      val row = LinearLayout(this@WatchActivity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+      }
+      rowKinds.forEachIndexed { index, kind ->
+        val button = eventButton(kind.replaceFirstChar { it.uppercase(Locale.ROOT) }, side, kind) {
+          if (kind == "card") beginCard(side) else beginEvent(side, kind)
+        }
+        val params = if (rowKinds.size == 1) {
+          LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+          )
+        } else {
+          LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            if (index == 0) marginEnd = dp(3) else marginStart = dp(3)
+          }
+        }
+        row.addView(button, params)
+      }
+      addView(row, matchParentWrap())
+      addView(space(2))
+    }
+  }
+
+  private fun syncStatusSection(): LinearLayout = sectionColumn().apply {
     pendingView = label("Watch events are saved locally", 10, MUTED, false, Gravity.CENTER)
-    root.addView(pendingView, matchParentWrap())
-    root.addView(space(5))
-    buttonMappingsButton = actionButton("Map watch buttons") { showButtonMappings() }
-    root.addView(buttonMappingsButton, matchParentWrap())
+    addView(pendingView, matchParentWrap())
   }
 
-  private fun addEventGroup(title: String, side: String) {
-    root.addView(label(title, 11, MUTED, true, Gravity.START))
-    root.addView(space(2))
-    addEventRow("Goal", "Shot", side)
-    addEventRow("Save", "Tackle", side)
-    val card = eventButton("Card") { beginCard(side) }
-    root.addView(card, matchParentWrap())
-  }
-
-  private fun addEventRow(first: String, second: String, side: String) {
-    val row = LinearLayout(this).apply {
-      orientation = LinearLayout.HORIZONTAL
-      gravity = Gravity.CENTER
-    }
-    val firstButton = eventButton(first) { beginEvent(side, first.lowercase(Locale.ROOT)) }
-    val secondButton = eventButton(second) { beginEvent(side, second.lowercase(Locale.ROOT)) }
-    row.addView(firstButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-      marginEnd = dp(3)
-    })
-    row.addView(secondButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-      marginStart = dp(3)
-    })
-    root.addView(row, matchParentWrap())
+  private fun buttonMappingSection(): LinearLayout = sectionColumn().apply {
+    buttonMappingsButton = actionButton(
+      "Map watch buttons",
+      renderedLayout.styleFor("button_mapping"),
+    ) { showButtonMappings() }
+    addView(buttonMappingsButton, matchParentWrap())
   }
 
   private fun refreshContext() {
     queue.retryPendingEvents()
-    matchContext = queue.readContext()
+    val nextContext = queue.readContext()
+    matchContext = nextContext
+    val nextLayout = nextContext?.layout ?: DEFAULT_WATCH_LAYOUT
+    if (nextLayout != renderedLayout) renderLayout(nextLayout)
     val context = matchContext
     val match = context?.match
     teamNameView.text = context?.teamName ?: "Pitch Control"
@@ -950,27 +1011,49 @@ class WatchActivity : Activity() {
     return maxOf(0, match.elapsedSeconds + runningSeconds) / 60
   }
 
-  private fun eventButton(title: String, onClick: () -> Unit): TextView {
-    val view = actionButton(title, onClick)
+  private fun eventButton(
+    title: String,
+    side: String,
+    kind: String,
+    onClick: () -> Unit,
+  ): TextView {
+    val buttonId = "${side}_${kind}"
+    val style = renderedLayout.styleFor(buttonId)
+    val view = actionButton(title, style) { onClick() }
+    view.tag = buttonId
     eventButtons.add(view)
     return view
   }
 
-  private fun actionButton(title: String, onClick: () -> Unit): TextView =
-    TextView(this).apply {
+  private fun actionButton(
+    title: String,
+    style: WatchButtonStyle = WatchButtonStyle(),
+    onClick: () -> Unit,
+  ): TextView {
+    val height = when (style.size) {
+      "compact" -> 36
+      "large" -> 50
+      else -> 42
+    }
+    val textSize = when (style.size) {
+      "compact" -> 12f
+      "large" -> 14f
+      else -> 13f
+    }
+    return TextView(this).apply {
       text = title
-      textSize = 13f
+      textSize = textSize
       setTextColor(TEXT)
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
       maxLines = 1
       ellipsize = android.text.TextUtils.TruncateAt.END
-      minHeight = dp(42)
+      minHeight = dp(height)
       setPadding(dp(6), dp(4), dp(6), dp(4))
       background = RippleDrawable(
         ColorStateList.valueOf(0x6681C997.toInt()),
-        rounded(BUTTON),
-        rounded(Color.WHITE),
+        rounded(BUTTON, style.shape),
+        rounded(Color.WHITE, style.shape),
       )
       elevation = dp(2).toFloat()
       isClickable = true
@@ -978,12 +1061,16 @@ class WatchActivity : Activity() {
       setOnClickListener { onClick() }
       layoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
-        dp(42),
+        dp(height),
       ).apply {
         topMargin = dp(2)
         bottomMargin = dp(2)
       }
     }
+  }
+
+  private fun actionButton(title: String, onClick: () -> Unit): TextView =
+    actionButton(title, WatchButtonStyle(), onClick)
 
   private fun label(
     value: String,
@@ -1009,9 +1096,15 @@ class WatchActivity : Activity() {
     layoutParams = LinearLayout.LayoutParams(1, dp(height))
   }
 
-  private fun rounded(color: Int) = GradientDrawable().apply {
+  private fun rounded(color: Int, shapeName: String = "rounded") = GradientDrawable().apply {
     shape = GradientDrawable.RECTANGLE
-    cornerRadius = dp(13).toFloat()
+    cornerRadius = dp(
+      when (shapeName) {
+        "pill" -> 28
+        "square" -> 5
+        else -> 13
+      },
+    ).toFloat()
     setColor(color)
     setStroke(dp(1), 0xFF435547.toInt())
   }
