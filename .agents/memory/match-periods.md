@@ -5,6 +5,8 @@ description: Match-specific half or quarter formats and their clock behavior.
 
 Each match can use two halves or four quarters. New matches default to halves; coaches choose the format before kickoff. The match clock accumulates active time across periods, and period boundaries are advanced manually so a coach confirms each break and restart. In Game Day, keep the live clock visible, show “Half” or “Quarter” with its period number on separate lines, and expose start/stop controls without labeling breaks as “Interval.”
 
-**Why:** Match period structures vary, so the scoreboard needs to make the current period clear while leaving the coach in control of when play resumes.
+Keep the scoreboard’s current arrangement: clock centered above, team scores on either side, and a compact Shots total directly beneath each side’s score. Use that lower side space instead of moving the clock between the scores.
 
-**How to apply:** Keep the selected format with the match and preserve it through import/export. A manual Stop clock action pauses immediately, with the reason recorded afterward; period breaks stop the clock, and play resumes only when the coach advances the period.
+**Why:** Match period structures vary, so the scoreboard must make the current period clear while leaving the coach in control. The user also preferred the centered-clock layout and shared a scoreboard reference with shot totals below each team score; moving the clock between scores felt less clear.
+
+**How to apply:** Keep the selected format with the match and preserve it through import/export. A manual Stop clock action pauses immediately, with the reason recorded afterward; period breaks stop the clock, and play resumes only when the coach advances the period. Keep future scoreboard refinements within the centered-clock arrangement and use the space below each score for compact team totals.

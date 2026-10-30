@@ -300,6 +300,11 @@ async function runBrowserTest(origin) {
 
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
   await waitFor('the match lineup control', `!!document.querySelector('[data-testid="gameday-lineup-toggle"]')`);
+  await waitFor('shot totals beneath both scoreboard scores', `(() => {
+    const us = document.querySelector('[data-testid="gameday-shots-us"]')?.innerText ?? '';
+    const them = document.querySelector('[data-testid="gameday-shots-them"]')?.innerText ?? '';
+    return us.includes('SHOTS') && us.includes('0') && them.includes('SHOTS') && them.includes('0');
+  })()`);
 
   await clickTestId('gameday-match-picker');
   await clickTestId('manage-match');
