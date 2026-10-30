@@ -240,7 +240,7 @@ export function TeamManager({
               ]}
               testID="age-group-default"
             >
-              <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground }]}>
+              <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground, fontWeight: '500' }]}>
                 Default
               </Text>
             </Pressable>
@@ -263,7 +263,7 @@ export function TeamManager({
                   ]}
                   testID={`age-group-${option.id}`}
                 >
-                  <Text style={[styles.ageOptionText, { color: palette.textColor }]}>
+                  <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: '500' }]}>
                     {option.label}
                   </Text>
                 </Pressable>
