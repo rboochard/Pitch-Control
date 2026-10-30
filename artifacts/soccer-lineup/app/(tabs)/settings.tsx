@@ -9,7 +9,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   compactCategoryButton: { paddingLeft: 14 },
-  categoryButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  categoryButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },

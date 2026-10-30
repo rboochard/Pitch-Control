@@ -11,7 +11,7 @@ import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader'
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { getTeamSeasons } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
@@ -2192,7 +2192,7 @@ const styles = StyleSheet.create({
   statsToolbar: { flexDirection: 'row', gap: 7 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
-  statsMenuLabel: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  statsMenuLabel: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },

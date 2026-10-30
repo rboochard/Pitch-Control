@@ -23,7 +23,7 @@ import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchL
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
@@ -3092,8 +3092,8 @@ const styles = StyleSheet.create({
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   matchPicker: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
-  matchChipTitle: { fontSize: 14, fontWeight: TEXT_WEIGHT.bold },
-  matchChipDate: { fontSize: 12, marginTop: 2 },
+  matchChipTitle: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
+  matchChipDate: { fontSize: TEXT_ROLE_SIZE.metadata, marginTop: 2 },
   scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
   scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClock: { alignItems: 'center', gap: 2 },

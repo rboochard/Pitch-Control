@@ -19,7 +19,7 @@ import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { formationDisplayName } from '@/data/squad';
 import { toPitchScreenPoint } from '@/data/formationLayout';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, PitchMarkings, type PitchSize } from './PitchMarkings';
 
 export function PhaseBoard({
@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
   compactOptions: { marginTop: 4, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
-  optionText: { fontSize: 14, fontWeight: TEXT_WEIGHT.bold },
-  compactOptionText: { fontSize: 14 },
+  optionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
+  compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   compactSummary: { fontSize: 10, lineHeight: 14, marginVertical: 5 },
   pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },

@@ -17,7 +17,7 @@ import {
 } from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
 import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
-import { titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 const COMMON_COLOR_NAMES = ['White', 'Black', 'Blue', 'Red'];
 const COMMON_COLORS = COMMON_COLOR_NAMES
@@ -162,12 +162,12 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
             accessibilityState={{ expanded: open }}
             accessibilityLabel={`${open ? 'Hide' : 'Edit'} team kits`}
             testID="kit-colors-toggle" style={styles.sectionToggle}>
-            <Text style={[styles.title, { color: colors.foreground, fontSize: 14, fontWeight: '700' }]}>Team Kits</Text>
+            <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
           </Pressable>
         ) : (
           <View style={styles.sectionToggle}>
-            <Text style={[styles.title, { color: colors.foreground, fontSize: 14, fontWeight: '700' }]}>Team Kits</Text>
+            <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
           </View>
         )}
         {onHelp ? (

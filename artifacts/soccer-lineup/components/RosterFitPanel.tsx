@@ -9,7 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 const FORMATION_REASONS: Record<string, string> = {
   '4-3-3': 'Three central midfielders support two wingers and a striker.',
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  headerTitle: { fontSize: 14, fontWeight: TEXT_WEIGHT.bold },
+  headerTitle: { fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
   content: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: 12, gap: 8 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },

@@ -21,7 +21,7 @@ import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
 import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   compactRosterToolButton: { paddingLeft: 14 },
-  rosterToolLabel: { flex: 1, minWidth: 0, fontSize: 12, fontWeight: TEXT_WEIGHT.bold },
+  rosterToolLabel: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   toolPanel: {
     borderWidth: 1,
     borderRadius: 13,

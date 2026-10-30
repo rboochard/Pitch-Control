@@ -34,7 +34,7 @@ import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   compactControlToolButton: { paddingLeft: 14 },
-  controlToolText: { fontSize: 12, fontWeight: TEXT_WEIGHT.bold },
+  controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
@@ -661,8 +661,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   autoCopy: { flex: 1 },
-  autoTitle: { fontSize: 14, fontWeight: '800' },
-  autoSubtitle: { fontSize: 12, opacity: 0.82, marginTop: 3 },
+  autoTitle: { fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.heavy },
+  autoSubtitle: { fontSize: TEXT_ROLE_SIZE.metadata, opacity: 0.82, marginTop: 3 },
   addPlayersLink: {
     flexDirection: 'row',
     alignItems: 'center',

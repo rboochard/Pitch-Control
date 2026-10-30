@@ -19,7 +19,7 @@ import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 const formationReasons: Record<string, string> = {
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   controlToolbar: { flexDirection: 'row', gap: 7, marginTop: 14, marginBottom: 12 },
   controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
   compactControlButton: { paddingLeft: 14 },
-  controlButtonText: { flexShrink: 1, fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  controlButtonText: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginTop: 20, marginBottom: 7 },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },

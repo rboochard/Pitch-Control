@@ -10,6 +10,18 @@ export const TEXT_SIZE = {
   page: 26,
 } as const;
 
+/**
+ * Shared sizes for recurring UI roles: compact controls and metadata at 12px,
+ * choices and compact card headings at 14px, and major section headings at 18px.
+ */
+export const TEXT_ROLE_SIZE = {
+  controlLabel: TEXT_SIZE.small,
+  metadata: TEXT_SIZE.small,
+  choiceLabel: TEXT_SIZE.body,
+  cardHeading: TEXT_SIZE.body,
+  sectionHeading: TEXT_SIZE.section,
+} as const;
+
 export const TEXT_WEIGHT = {
   normal: '400',
   medium: '500',

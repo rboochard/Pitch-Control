@@ -9,7 +9,7 @@ import { selectableCardPalette, submenuChoicePalette } from '@/components/submen
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
@@ -209,7 +209,7 @@ export function TeamManager({
         ) : null}
       </View>
       {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
-        <Text style={[styles.title, { color: colors.foreground, fontSize: 18 }]}>{titleCaseHeader('Team settings')}</Text>
+        <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.sectionHeading }]}>{titleCaseHeader('Team settings')}</Text>
         <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
@@ -240,7 +240,7 @@ export function TeamManager({
               ]}
               testID="age-group-default"
             >
-              <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground, fontWeight: '500' }]}>
+              <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground, fontWeight: TEXT_WEIGHT.medium }]}>
                 Default
               </Text>
             </Pressable>
@@ -263,7 +263,7 @@ export function TeamManager({
                   ]}
                   testID={`age-group-${option.id}`}
                 >
-                  <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: '500' }]}>
+                  <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: TEXT_WEIGHT.medium }]}>
                     {option.label}
                   </Text>
                 </Pressable>
@@ -316,7 +316,7 @@ export function TeamManager({
                 onPress={() => setTeamOppositeFootPreference(activeSquad.id, option.id === 'opposite-foot')}
                 style={[styles.ageOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                 testID={`team-auto-fill-${option.id}`}>
-                <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: '500' }]}>{option.label}</Text>
+                <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: TEXT_WEIGHT.medium }]}>{option.label}</Text>
               </Pressable>;
             })}
           </View>
