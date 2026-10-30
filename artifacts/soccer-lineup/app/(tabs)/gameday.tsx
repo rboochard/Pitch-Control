@@ -28,7 +28,6 @@ import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { getFieldKitOptions, type KitChoice } from '@/data/kit';
-import { getMatchTeamStats } from '@/data/playerStats';
 import { FORMATIONS, formationDisplayName } from '@/data/squad';
 import {
   getAvailableMatchPlayers,
@@ -991,7 +990,6 @@ export default function GameDayScreen() {
   const currentMinute = Math.floor(matchSeconds / 60);
   const homeScore = activeMatch?.goals.length ?? 0;
   const awayScore = activeMatch?.opponentEvents.filter((event) => event.type === 'goal').length ?? 0;
-  const matchTeamStats = activeMatch ? getMatchTeamStats(activeMatch) : null;
   const scoreboardSides = getScoreboardSides({
     labelMode: scoreboardLabelMode,
     ourSide: ourScoreSide,
@@ -1494,16 +1492,6 @@ export default function GameDayScreen() {
                 <View style={styles.scoreTeam}>
                   <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[0].label}</Text>
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{scoreboardSides[0].score}</Text>
-                  <View
-                    accessibilityLabel={`${scoreboardSides[0].label} shots ${matchTeamStats?.[scoreboardSides[0].side].shots ?? 0}`}
-                    style={styles.scoreTeamShots}
-                    testID={`gameday-shots-${scoreboardSides[0].side}`}
-                  >
-                    <Text style={[styles.scoreTeamShotsLabel, { color: colors.mutedForeground }]}>SHOTS</Text>
-                    <Text style={[styles.scoreTeamShotsNumber, { color: colors.primary }]}>
-                      {matchTeamStats?.[scoreboardSides[0].side].shots ?? 0}
-                    </Text>
-                  </View>
                 </View>
                 <View style={styles.scorePeriod}>
                   <Text style={[styles.scorePeriodText, { color: colors.mutedForeground }]}>
@@ -1514,16 +1502,6 @@ export default function GameDayScreen() {
                 <View style={styles.scoreTeam}>
                   <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[1].label}</Text>
                   <Text style={[styles.scoreNumber, { color: colors.foreground }]}>{scoreboardSides[1].score}</Text>
-                  <View
-                    accessibilityLabel={`${scoreboardSides[1].label} shots ${matchTeamStats?.[scoreboardSides[1].side].shots ?? 0}`}
-                    style={styles.scoreTeamShots}
-                    testID={`gameday-shots-${scoreboardSides[1].side}`}
-                  >
-                    <Text style={[styles.scoreTeamShotsLabel, { color: colors.mutedForeground }]}>SHOTS</Text>
-                    <Text style={[styles.scoreTeamShotsNumber, { color: colors.primary }]}>
-                      {matchTeamStats?.[scoreboardSides[1].side].shots ?? 0}
-                    </Text>
-                  </View>
                 </View>
               </View>
             </View>
@@ -3177,9 +3155,6 @@ const styles = StyleSheet.create({
   scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
   scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
-  scoreTeamShots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 2 },
-  scoreTeamShotsLabel: { fontSize: 10, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4 },
-  scoreTeamShotsNumber: { fontSize: 17, lineHeight: 20, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },

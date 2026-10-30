@@ -1550,7 +1550,7 @@ export default function PlayerStatsScreen() {
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
               { id: 'scope', label: 'Report', icon: 'layers' },
-              { id: 'view', label: 'View', icon: 'sliders' },
+              { id: 'view', label: 'Breakdown', icon: 'sliders' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
