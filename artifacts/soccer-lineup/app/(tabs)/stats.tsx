@@ -74,6 +74,7 @@ const SUMMARY_COLUMNS: Record<SummaryCategory, { label: string; metric: SummaryC
   defensive: [
     { label: 'Tackles', metric: 'tackles' },
     { label: 'Interceptions', metric: 'interceptions' },
+    { label: 'Turnovers Lost', metric: 'turnoversLost' },
     { label: 'Fouls', metric: 'fouls' },
     { label: 'Yel', metric: 'yellowCards' },
     { label: 'Red', metric: 'redCards' },
@@ -150,6 +151,7 @@ const MATCH_COMPARISON_ROWS: { label: string; metric: StatMetric }[] = [
   { label: 'Saves', metric: 'saves' },
   { label: 'Tackles', metric: 'tackles' },
   { label: 'Interceptions', metric: 'interceptions' },
+  { label: 'Turnovers Lost', metric: 'turnoversLost' },
   { label: 'Fouls', metric: 'fouls' },
   { label: 'Yellow Cards', metric: 'yellowCards' },
   { label: 'Red Cards', metric: 'redCards' },
@@ -170,6 +172,7 @@ function emptyReportValues(): PlayerStatValues & ExtraStats {
     goodPassesMade: 0,
     goodPassesReceived: 0,
     tackles: 0,
+    turnoversLost: 0,
     saves: 0,
     minutesPlayed: 0,
     ...emptyExtraStats(),
@@ -259,6 +262,14 @@ function getMatchReportStats(
       (action.cardRecipientType == null && !!action.card);
     if (cardAssignedToPlayer && action.card === 'yellow') stats.yellowCards += 1;
     if (cardAssignedToPlayer && action.card === 'red') stats.redCards += 1;
+  }
+  for (const event of match.opponentEvents ?? []) {
+    if (
+      (event.type === 'good-tackle' || event.type === 'interception') &&
+      event.turnoverLostPlayerId
+    ) {
+      ensure(event.turnoverLostPlayerId).turnoversLost += 1;
+    }
   }
   for (const [playerId, playerMinutes] of minutes) {
     ensure(playerId).minutesPlayed = playerMinutes;
@@ -1324,11 +1335,13 @@ export default function PlayerStatsScreen() {
             const values: ReportStats = { ...emptyReportValues(), ...matchTeamStats[column.side] };
             return (
               <Text key={column.side} style={[styles.matchComparisonValue, { color: colors.primary }]}>
-                {formatPlayerStatMetricValue(
-                  getReportMetricValue(values, metric),
-                  metric,
-                  metricAttempts(values, metric),
-                )}
+                {metric === 'turnoversLost' && column.side === 'them'
+                  ? '—'
+                  : formatPlayerStatMetricValue(
+                      getReportMetricValue(values, metric),
+                      metric,
+                      metricAttempts(values, metric),
+                    )}
               </Text>
             );
           })}

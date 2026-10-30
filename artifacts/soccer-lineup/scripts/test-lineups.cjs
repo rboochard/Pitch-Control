@@ -1655,7 +1655,7 @@ const eventRichMatch = normalizeGameDayMatches([{
     { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z', goalkeeperPlayerId: 'keeper-a' },
     { id: 'opponent-coach-card', type: 'card', minute: 63, recordedAt: '2026-10-10T13:03:00.000Z', card: 'yellow', cardRecipientType: 'assistant-coach' },
     { id: 'opponent-save', type: 'good-save', minute: 72, recordedAt: '2026-10-10T13:12:00.000Z', playerName: 'Keeper', saveType: 'kick-save', saveStances: ['kneeling', 'rolling', 'invalid'] },
-    { id: 'opponent-tackle', type: 'good-tackle', minute: 78, recordedAt: '2026-10-10T13:18:00.000Z', playerName: 'Opponent', tackleType: 'sliding' },
+    { id: 'opponent-tackle', type: 'good-tackle', minute: 78, recordedAt: '2026-10-10T13:18:00.000Z', playerName: 'Opponent', tackleType: 'sliding', turnoverLostPlayerId: 'player-a', turnoverLostPlayerName: 'A' },
     { id: 'opponent-foul', type: 'foul', minute: 81, recordedAt: '2026-10-10T13:21:00.000Z', playerName: 'Opponent', infractionType: 'other', fouledPlayerName: 'A', restartType: 'direct-free-kick', restartTakerName: 'B', notes: 'Repeated dissent' },
     { id: 'opponent-goal', type: 'shot', minute: 50, recordedAt: '' },
     { id: 'bad-event', type: 'penalty', minute: 51 },
@@ -1683,6 +1683,11 @@ assert.equal(eventRichMatch.opponentEvents[3].saveStances.join(','), 'kneeling,r
 assert.equal(eventRichMatch.actions[0].cardRecipientType, 'coach', 'cards can target an unnamed coach');
 assert.equal(eventRichMatch.actions[1].saveStances.join(','), 'standing,jumping', 'new goalkeeper stances are persisted');
 assert.equal(eventRichMatch.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'manual attribution survives opponent-event normalization');
+assert.equal(eventRichMatch.opponentEvents[4].turnoverLostPlayerId, 'player-a', 'opponent tackles retain the player who lost possession');
+assert.equal(eventRichMatch.opponentEvents[4].turnoverLostPlayerName, 'A');
+assert.equal(getMatchTeamStats(eventRichMatch).us.turnoversLost, 1, 'match team totals count attributed turnovers lost');
+assert.equal(getMatchTeamStats(eventRichMatch).them.turnoversLost, undefined,
+  'the opponent turnover total stays unreported until their lost player is tracked');
 assert.equal(eventRichMatch.actions[1].goalkeeperPlayerId, 'keeper-b', 'manual save attribution survives action normalization');
 assert.equal(eventRichMatch.actions[2].saveStances.join(','), 'diving', 'legacy diving tags migrate to save stances');
 assert.equal(eventRichMatch.actions[3].tackleType, 'standing', 'optional tackle type survives normalization');
@@ -1704,6 +1709,8 @@ assert.equal(persistedMatch.opponentEvents.map((event) => `${event.type}:${event
   'opponent event details survive JSON persistence and normalization');
 assert.equal(persistedMatch.opponentEvents[2].cardRecipientType, 'assistant-coach');
 assert.equal(persistedMatch.opponentEvents[4].tackleType, 'sliding');
+assert.equal(persistedMatch.opponentEvents[4].turnoverLostPlayerId, 'player-a',
+  'turnover attribution survives JSON persistence and normalization');
 assert.equal(persistedMatch.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'opponent keeper corrections survive JSON persistence');
 assert.equal(persistedMatch.actions[1].goalkeeperPlayerId, 'keeper-b', 'save corrections survive JSON persistence');
 const sameInstant = Date.parse('2026-10-10T14:00:00.000Z');
@@ -1940,6 +1947,10 @@ const statsRosterA = {
         { type: 'foul', playerId: seasonPlayer.id, playerName: 'Sam' },
         { type: 'interception', playerId: seasonPlayer.id, playerName: 'Sam' },
       ],
+      opponentEvents: [
+        { id: 'lost-by-tackle', type: 'good-tackle', minute: 13, turnoverLostPlayerId: seasonPlayer.id, turnoverLostPlayerName: 'Sam' },
+        { id: 'lost-by-interception', type: 'interception', minute: 19, turnoverLostPlayerId: seasonPlayer.id, turnoverLostPlayerName: 'Sam' },
+      ],
     },
     {
       id: 'outside-range',
@@ -2004,11 +2015,13 @@ assert.equal(samStats.totals.shots, 6, 'season shots include goals and recorded 
 assert.equal(samStats.totals.shotsOnTarget, 5, 'goals and recorded on-target shots count as on target');
 assert.equal(samStats.totals.goodPassesReceived, 1);
 assert.equal(samStats.totals.tackles, 1);
+assert.equal(samStats.totals.turnoversLost, 2, 'opponent tackles and interceptions add to the selected player’s turnovers lost');
 assert.equal(samStats.totals.saves, 1);
 assert.equal(samStats.rosters.length, 3);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.goals, 2);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.shots, 4,
   'events using a linked player ID remain associated with the roster that owns the match');
+assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.turnoversLost, 2);
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-a').stats.minutesPlayed, 30,
   'minutes from a match lineup are attributed to its owning roster and linked player identity');
 assert.equal(samStats.rosters.find((roster) => roster.rosterId === 'roster-b').stats.goals, 1);
@@ -2153,7 +2166,7 @@ const comparisonStats = getMatchTeamStats({
 assert.deepEqual(
   JSON.parse(JSON.stringify(comparisonStats)),
   {
-    us: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, yellowCards: 1, redCards: 1 },
+    us: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, turnoversLost: 0, yellowCards: 1, redCards: 1 },
     them: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, yellowCards: 1, redCards: 0 },
   },
   'the match comparison counts each goal and same-time shot as one attempt and reports both teams consistently',
@@ -2483,6 +2496,9 @@ assert.equal(eventRoundTrip.opponentEvents[2].cardRecipientType, 'assistant-coac
 assert.equal(eventRoundTrip.actions[4].infractionType, 'goalkeeper-back-pass', 'legacy team foul IDs migrate during match export/import');
 assert.equal(eventRoundTrip.actions[4].notes, 'Keeper handled a back-pass');
 assert.equal(eventRoundTrip.opponentEvents[1].goalkeeperPlayerId, 'keeper-a', 'match transfers preserve opponent keeper corrections');
+assert.equal(eventRoundTrip.opponentEvents[4].turnoverLostPlayerId, 'player-a',
+  'match transfers preserve turnover player references');
+assert.equal(eventRoundTrip.opponentEvents[4].turnoverLostPlayerName, 'A');
 assert.equal(eventRoundTrip.actions[1].goalkeeperPlayerId, 'keeper-b', 'match transfers preserve corrected save attribution');
 assert.equal(eventRoundTrip.opponentEvents[5].infractionType, 'other', 'opponent foul details survive match export/import');
 assert.equal(eventRoundTrip.opponentEvents[5].notes, 'Repeated dissent');
@@ -2518,6 +2534,8 @@ assert.equal(remappedMatch.lineupChanges[0].players[0].playerId, 'local-player-b
 assert.equal(mappedEventMatch.unmatchedPlayerIds.length, 0, 'all player references in match history are included in identity mapping');
 assert.equal(remappedMatch.opponentEvents[1].goalkeeperPlayerId, 'local-keeper-a',
   'opponent keeper corrections map to the destination roster player');
+assert.equal(remappedMatch.opponentEvents[4].turnoverLostPlayerId, 'local-player-a',
+  'turnover player references map to the matching destination roster player');
 assert.equal(remappedMatch.actions[1].goalkeeperPlayerId, 'local-keeper-b',
   'save keeper corrections map to the destination roster player');
 const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
@@ -2594,6 +2612,8 @@ assert.equal(restoredBackupMatch.opponentEvents[5].restartType, 'direct-free-kic
 assert.equal(restoredBackupMatch.opponentEvents[5].restartTakerName, 'B');
 assert.equal(restoredBackupMatch.opponentEvents[5].notes, 'Repeated dissent');
 assert.equal(restoredBackupMatch.opponentEvents[5].recordedAt, '2026-10-10T13:21:00.000Z');
+assert.equal(restoredBackupMatch.opponentEvents[4].turnoverLostPlayerId, 'player-a',
+  'full backup restore preserves the player who lost possession');
 assert.equal(restoredBackupMatch.substitutions[0].playerOnId, 'player-c', 'full backup restore preserves substitutions');
 assert.equal(restoredBackupMatch.kitChoice, 'numbered-4', 'full backup restore preserves the selected numbered kit');
 assert.equal(restoredBackupMatch.teamSide, 'away', 'full backup restore preserves whether our team is Home or Away');
@@ -2630,9 +2650,17 @@ for (const header of [
   'Shooting accuracy (shots on target / shots)',
   'Goal conversion (goals / shots)',
   'Goals per shot on target (goals / shots on target)',
+  'Turnovers lost',
 ]) {
   assert.ok(statsCsv.includes(header), `stats CSV exports ${header}`);
 }
+const statsCsvLines = statsCsv.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+const statsCsvHeaders = statsCsvLines[0].split(',');
+const samStatsSeasonTotal = statsCsvLines.find((line) =>
+  line.includes(',Season total,') && line.includes(',Sam,identity-sam,'));
+assert.ok(samStatsSeasonTotal, 'stats CSV includes the turnover sample player’s season row');
+assert.equal(samStatsSeasonTotal.split(',')[statsCsvHeaders.indexOf('Turnovers lost')], '2',
+  'stats CSV exports calculated turnover totals');
 const shootingStatsCsv = createPlayerStatsCsv(
   [season],
   [{

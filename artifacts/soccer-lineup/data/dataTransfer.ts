@@ -345,6 +345,9 @@ export function mapImportedMatchPlayers(
       })),
       opponentEvents: match.opponentEvents.map((event) => ({
         ...event,
+        ...(event.turnoverLostPlayerId !== undefined
+          ? { turnoverLostPlayerId: mapId(event.turnoverLostPlayerId) }
+          : {}),
         ...(event.goalkeeperPlayerId !== undefined
           ? { goalkeeperPlayerId: mapId(event.goalkeeperPlayerId) }
           : {}),
@@ -661,6 +664,7 @@ const REMAINING_STAT_COLUMNS: (keyof PlayerStatValues)[] = [
   'goodPassesMade',
   'goodPassesReceived',
   'tackles',
+  'turnoversLost',
   'saves',
 ];
 
@@ -707,6 +711,7 @@ export function createPlayerStatsCsv(
     'Key passes made',
     'Key passes received',
     'Tackles',
+    'Turnovers lost',
     'Saves',
     'Save percentage (saves / shots on target against)',
   ]];

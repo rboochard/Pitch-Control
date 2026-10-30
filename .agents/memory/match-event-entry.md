@@ -3,6 +3,12 @@ name: Match event entry
 description: User-approved event routing and goal-entry rules for match tracking.
 ---
 
+Opponent tackles and interceptions should attribute the turnover to the rostered player who lost possession. Count one Turnover Lost for that player in match, season, team, and exported stats; do not count our own tackles or interceptions as turnovers lost. Keep the event and player reference in backups. If no eligible player is available, save the event without inventing an attribution.
+
+**Why:** The user approved this attribution so turnovers are visible in player stats and survive export/import.
+
+**How to apply:** Use the app-wide List/Formation picker for the player who lost the ball on an opponent tackle or interception. Preserve the player ID and name on the match event; exclude unassigned events from per-player counts.
+
 Common match stats use direct, separate controls for our team and the opponent: shot, save, goal, tackle, and card. Do not insert an extra team-selection step. For our events, selecting the player is required; extra details are optional. Opponent attribution is optional because rosters may be incomplete. A goal button is intentional: timestamp and stop the clock at the tap; our scorer is required, while assist and goal type are optional. Less-used fouls and interceptions can retain their detailed team-specific flow; good passes remain ours-only. Fouls also capture the player fouled, awarded restart, and taker; use the recipient team's roster when available, otherwise allow an optional jersey number. Present infraction categories as in-place accordions: Contact & handling, Technical & restart, and Goalkeeper; keep custom Other as a single choice that immediately requests a description. Restart defaults are editable per club and age level because AYSO and GVSA rules can differ. Northland/NUSC and CMFC are GVSA-chartered; AYSO is a separate organization.
 
 Event entry sheets keep the Add action in the top-right header and place event-specific choices before player attribution. Goal entry uses an explicit Add Goal action in the top-right header, with scorer and assist selections shown in the form rather than a separate footer recap. Event player pickers follow the saved app-wide List/Formation setting without showing a local view toggle; Formation is the default and uses the current match formation, including foul victim and restart-taker selection for our match players.

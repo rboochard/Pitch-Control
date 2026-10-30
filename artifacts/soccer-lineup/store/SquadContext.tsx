@@ -2065,7 +2065,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     type: OpponentMatchEvent['type'],
     recordedAt = new Date().toISOString(),
     minute?: number,
-    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'cardRecipientType' | 'saveType' | 'saveStances' | 'tackleType' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
+    details: Partial<Pick<OpponentMatchEvent, 'playerName' | 'infractionType' | 'card' | 'cardRecipientType' | 'saveType' | 'saveStances' | 'tackleType' | 'turnoverLostPlayerId' | 'turnoverLostPlayerName' | 'fouledPlayerName' | 'restartType' | 'restartTakerName' | 'restartTakerNumber' | 'notes' | 'onTarget'>> = {},
     externalId?: string,
     allowClosedMatch = false,
   ) => {
@@ -2088,6 +2088,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       saveType: details.saveType ?? null,
       saveStances: details.saveStances ?? [],
       tackleType: details.tackleType ?? null,
+      turnoverLostPlayerId: details.turnoverLostPlayerId ?? null,
+      turnoverLostPlayerName: details.turnoverLostPlayerName ?? null,
       fouledPlayerName: details.fouledPlayerName ?? null,
       restartType: details.restartType ?? null,
       restartTakerName: details.restartTakerName ?? null,

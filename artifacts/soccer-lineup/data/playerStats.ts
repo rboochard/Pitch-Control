@@ -13,6 +13,7 @@ export interface PlayerStatValues {
   goodPassesMade: number;
   goodPassesReceived: number;
   tackles: number;
+  turnoversLost: number;
   saves: number;
   minutesPlayed: number;
 }
@@ -42,6 +43,7 @@ export const PLAYER_STAT_METRICS: { key: PlayerStatMetric; label: string }[] = [
   { key: 'goodPassesMade', label: 'Key passes made' },
   { key: 'goodPassesReceived', label: 'Key passes received' },
   { key: 'tackles', label: 'Tackles' },
+  { key: 'turnoversLost', label: 'Turnovers lost' },
   { key: 'saves', label: 'Saves' },
   { key: 'fouls', label: 'Fouls' },
   { key: 'interceptions', label: 'Interceptions' },
@@ -56,7 +58,7 @@ export const PLAYER_STAT_GROUPS: { label: string; keys: PlayerStatMetric[] }[] =
     keys: ['goals', 'assists', 'shots', 'shotsOnTarget', 'shootingAccuracy', 'goalConversion', 'goalsPerShotOnTarget'],
   },
   { label: 'Passing', keys: ['goodPassesMade', 'goodPassesReceived'] },
-  { label: 'Defense', keys: ['tackles', 'interceptions', 'fouls', 'yellowCards', 'redCards'] },
+  { label: 'Defense', keys: ['tackles', 'interceptions', 'turnoversLost', 'fouls', 'yellowCards', 'redCards'] },
   { label: 'Goalkeeping', keys: ['shotsFaced', 'saves', 'goalsConceded', 'savePercentage'] },
   { label: 'Playing time', keys: ['minutesPlayed'] },
 ];
@@ -105,6 +107,7 @@ export interface MatchTeamStats {
   tackles: number;
   fouls: number;
   interceptions: number;
+  turnoversLost?: number;
   yellowCards: number;
   redCards: number;
 }
@@ -147,6 +150,9 @@ export function getMatchTeamStats(match: GameDayMatch): { us: MatchTeamStats; th
     tackles: 0,
     fouls: 0,
     interceptions: 0,
+    turnoversLost: (match.opponentEvents ?? []).filter((event) =>
+      (event.type === 'good-tackle' || event.type === 'interception') &&
+      !!event.turnoverLostPlayerId).length,
     yellowCards: 0,
     redCards: 0,
   };
@@ -247,6 +253,7 @@ function emptyStats(): PlayerStatValues {
     goodPassesMade: 0,
     goodPassesReceived: 0,
     tackles: 0,
+    turnoversLost: 0,
     saves: 0,
     minutesPlayed: 0,
   };
@@ -516,6 +523,19 @@ export function getPlayerSeasonStats(
         } else if (action.type === 'good-tackle') {
           const playerId = addEventPlayer(roster, action.playerId, action.playerName ?? 'Unknown player');
           rosterStats.get(roster.id)!.get(playerId)!.tackles += 1;
+        }
+      }
+      for (const event of match.opponentEvents ?? []) {
+        if (
+          (event.type === 'good-tackle' || event.type === 'interception') &&
+          event.turnoverLostPlayerId
+        ) {
+          const playerId = addEventPlayer(
+            roster,
+            event.turnoverLostPlayerId,
+            event.turnoverLostPlayerName ?? 'Unknown player',
+          );
+          rosterStats.get(roster.id)!.get(playerId)!.turnoversLost += 1;
         }
       }
       for (const [playerId, minutes] of getMatchPlayerMinutes(match)) {

@@ -215,6 +215,7 @@ export default function GameDayScreen() {
   const [ourShotPairedToSave, setOurShotPairedToSave] = useState(false);
   const [ourSavePairedToShot, setOurSavePairedToShot] = useState(false);
   const [opponentActionPlayer, setOpponentActionPlayer] = useState<string | null>(null);
+  const [turnoverLostPlayerId, setTurnoverLostPlayerId] = useState<string | null>(null);
   const [opponentInfraction, setOpponentInfraction] = useState<FoulInfractionType | null>(null);
   const [expandedOpponentChoiceId, setExpandedOpponentChoiceId] = useState<string | null>(null);
   const [foulPlayerBenchExpanded, setFoulPlayerBenchExpanded] = useState(false);
@@ -308,7 +309,9 @@ export default function GameDayScreen() {
     if (id === 'restart-taker' || id === 'restart-number') return 'opponent-player';
     if (id === 'shot-target') return 'opponent-player';
     if (id === 'save-type') return 'save-stance';
-    if (id === 'save-stance' || id === 'tackle-type') return 'opponent-player';
+    if (id === 'tackle-type') return 'turnover-lost';
+    if (id === 'turnover-lost') return 'opponent-player';
+    if (id === 'save-stance') return 'opponent-player';
     if (id === 'card-color') return 'card-recipient';
     if (id === 'card-recipient') return optionId === 'coach' ? id : 'opponent-player';
     return null;
@@ -410,6 +413,7 @@ export default function GameDayScreen() {
     setOpponentSaveType(null);
     setOpponentSaveStances([]);
     setOpponentTackleType(null);
+    setTurnoverLostPlayerId(null);
     setOpponentShotTarget(pairing?.shotAlreadySaved ? true : null);
     setOpponentActionNotes('');
     setOpponentNotesExpanded(false);
@@ -474,9 +478,11 @@ export default function GameDayScreen() {
     }
     setOpponentActionPlayer(null);
     setOpponentInfraction(null);
+    setTurnoverLostPlayerId(null);
     setExpandedOpponentChoiceId(pendingSharedAction.type === 'shot' ? 'shot-target'
       : pendingSharedAction.type === 'card' ? 'card-color'
-        : pendingSharedAction.type === 'foul' ? 'infraction' : 'opponent-player');
+        : pendingSharedAction.type === 'foul' ? 'infraction'
+          : pendingSharedAction.type === 'interception' ? 'turnover-lost' : 'opponent-player');
     setOpponentInfractionNotes('');
     setOpponentCard(null);
     setOpponentCardRecipientType(null);
@@ -498,8 +504,24 @@ export default function GameDayScreen() {
     if (pendingSharedAction.type === 'card' && !opponentCard) return;
     if (pendingSharedAction.type === 'card' && !opponentCardRecipientType) return;
     if (pendingSharedAction.type === 'foul' && opponentCard && !opponentCardRecipientType) return;
+    if (
+      (pendingSharedAction.type === 'good-tackle' || pendingSharedAction.type === 'interception') &&
+      eligiblePlayers.length > 0 &&
+      !turnoverLostPlayerId
+    ) return;
+    const turnoverLostPlayer = eligiblePlayers.find((player) => player.id === turnoverLostPlayerId);
     const details = {
       playerName: opponentActionPlayer,
+      turnoverLostPlayerId:
+        pendingSharedAction.type === 'good-tackle' || pendingSharedAction.type === 'interception'
+          ? turnoverLostPlayerId
+          : null,
+      turnoverLostPlayerName:
+        pendingSharedAction.type === 'good-tackle' || pendingSharedAction.type === 'interception'
+          ? turnoverLostPlayer?.nickname.trim() ||
+            [turnoverLostPlayer?.firstName.trim(), turnoverLostPlayer?.lastName.trim()].filter(Boolean).join(' ') ||
+            null
+          : null,
       onTarget: pendingSharedAction.type === 'shot'
         ? opponentShotPairedToSave ? true : opponentShotTarget
         : null,
@@ -618,9 +640,11 @@ export default function GameDayScreen() {
           ]
         : pendingSharedAction?.type === 'good-save'
           ? [{ id: 'save-type', label: 'Technique' }, { id: 'save-stance', label: 'Movement' }, { id: 'opponent-player', label: 'Keeper' }]
-          : pendingSharedAction?.type === 'good-tackle'
-            ? [{ id: 'tackle-type', label: 'Tackle type' }, { id: 'opponent-player', label: 'Player' }]
-            : [{ id: 'opponent-player', label: 'Player' }];
+        : pendingSharedAction?.type === 'good-tackle'
+            ? [{ id: 'tackle-type', label: 'Tackle type' }, ...(eligiblePlayers.length ? [{ id: 'turnover-lost', label: 'Turnover lost by' }] : []), { id: 'opponent-player', label: 'Player' }]
+            : pendingSharedAction?.type === 'interception'
+              ? [...(eligiblePlayers.length ? [{ id: 'turnover-lost', label: 'Turnover lost by' }] : []), { id: 'opponent-player', label: 'Player' }]
+              : [{ id: 'opponent-player', label: 'Player' }];
   const opponentProgressSteps = opponentProgressItems.map(({ label }) => label);
   const opponentActiveProgressId = pendingSharedAction?.type === 'foul'
     ? expandedOpponentChoiceId === 'other-description'
@@ -636,8 +660,10 @@ export default function GameDayScreen() {
   const opponentActionY = (id: string, y: number) => { opponentSectionYs.current[id] = y; };
   const changeOpponentSelection = (anchorId: string, menuId: string | null = anchorId) => {
     setExpandedOpponentChoiceId(menuId ?? anchorId);
-    if (anchorId === 'fouled-player' || anchorId === 'restart-taker') {
-      const selectedPlayerId = anchorId === 'fouled-player' ? foulVictimPlayerId : foulRestartTakerId;
+    if (anchorId === 'fouled-player' || anchorId === 'restart-taker' || anchorId === 'turnover-lost') {
+      const selectedPlayerId = anchorId === 'fouled-player'
+        ? foulVictimPlayerId
+        : anchorId === 'restart-taker' ? foulRestartTakerId : turnoverLostPlayerId;
       const onFieldIds = new Set(goalMatchOnField.map((starter) => starter.playerId));
       setFoulPlayerBenchExpanded(!!selectedPlayerId && !onFieldIds.has(selectedPlayerId));
     } else {
@@ -725,6 +751,17 @@ export default function GameDayScreen() {
         ...(pendingSharedAction?.type === 'good-tackle' ? [
           { id: 'tackle-type', label: 'Tackle type', value: summaryTackleTypeLabel ?? 'Optional', complete: true, optional: true, onChange: () => changeOpponentSelection('tackle-type') },
         ] : []),
+        ...(eligiblePlayers.length && (
+          pendingSharedAction?.type === 'good-tackle' || pendingSharedAction?.type === 'interception'
+        ) ? [
+          {
+            id: 'turnover-lost',
+            label: 'Our player who lost possession',
+            value: playerSummaryName(turnoverLostPlayerId) || 'Choose player',
+            complete: !!turnoverLostPlayerId,
+            onChange: () => changeOpponentSelection('turnover-lost'),
+          },
+        ] : []),
         ...(pendingSharedAction?.type === 'card' && (opponentCardRecipientType === 'coach' || opponentCardRecipientType === 'assistant-coach') ? [] : [
           { id: 'player', label: pendingSharedAction?.type === 'good-save' ? 'Goalkeeper' : 'Opponent player', value: opponentActionPlayer || 'Unassigned', complete: true, optional: true, onChange: () => changeOpponentSelection('opponent-player') },
         ]),
@@ -735,9 +772,13 @@ export default function GameDayScreen() {
       ? !!opponentInfraction && (opponentInfraction !== 'other' || !!opponentInfractionNotes.trim()) &&
         !!foulRestartType && (!opponentCard || !!opponentCardRecipientType) &&
         (!eligiblePlayers.length || (!!foulVictimPlayerId && !!foulRestartTakerId))
-      : true;
+      : (pendingSharedAction?.type === 'good-tackle' || pendingSharedAction?.type === 'interception')
+        ? !eligiblePlayers.length || !!turnoverLostPlayerId
+        : true;
   const opponentAddDisabled = (pendingSharedAction?.type === 'card' && !opponentCard) ||
     (pendingSharedAction?.type === 'card' && !opponentCardRecipientType) ||
+    ((pendingSharedAction?.type === 'good-tackle' || pendingSharedAction?.type === 'interception') &&
+      eligiblePlayers.length > 0 && !turnoverLostPlayerId) ||
     (pendingSharedAction?.type === 'foul' && (
       !opponentInfraction ||
       (opponentInfraction === 'other' && !opponentInfractionNotes.trim()) ||
@@ -757,7 +798,7 @@ export default function GameDayScreen() {
   const foulPickerOnField = goalMatchOnField.filter((starter) =>
     eligiblePlayers.some((player) => player.id === starter.playerId));
   const renderFoulTeamPlayerMenu = (
-    id: 'fouled-player' | 'restart-taker',
+    id: 'fouled-player' | 'restart-taker' | 'turnover-lost',
     label: string,
     selectedId: string | null,
     onSelect: (playerId: string) => void,
@@ -1059,6 +1100,7 @@ export default function GameDayScreen() {
               ? 'Player (unassigned)'
               : '',
           event.type === 'good-tackle' ? TACKLE_TYPE_OPTIONS.find(({ id }) => id === event.tackleType)?.label ?? '' : '',
+          event.turnoverLostPlayerName ? `Turnover lost by: ${event.turnoverLostPlayerName}` : '',
           event.type === 'good-save' ? SAVE_TYPE_OPTIONS.find(({ id }) => id === event.saveType)?.label ?? '' : '',
           event.type === 'good-save'
             ? event.saveStances.map((stance) => SAVE_STANCE_OPTIONS.find(({ id }) => id === stance)?.label ?? '').filter(Boolean).join(' · ')
@@ -2739,6 +2781,14 @@ export default function GameDayScreen() {
                     'Optional',
                   )}
                 </View>
+              ) : null}
+              {(pendingSharedAction?.type === 'good-tackle' || pendingSharedAction?.type === 'interception') && eligiblePlayers.length ? (
+                renderFoulTeamPlayerMenu(
+                  'turnover-lost',
+                  'Our player who lost possession',
+                  turnoverLostPlayerId,
+                  setTurnoverLostPlayerId,
+                )
               ) : null}
               {pendingSharedAction?.type === 'card' ? (
                 <>

@@ -165,6 +165,8 @@ export interface OpponentMatchEvent {
   saveType: SaveType | null;
   saveStances: SaveStance[];
   tackleType: TackleType | null;
+  turnoverLostPlayerId?: string | null;
+  turnoverLostPlayerName?: string | null;
   fouledPlayerName: string | null;
   restartType: RestartType | null;
   restartTakerName: string | null;
@@ -767,6 +769,10 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         tackleType: event.type === 'good-tackle' && typeof event.tackleType === 'string' && validTackleTypes.has(event.tackleType)
           ? event.tackleType as TackleType
           : null,
+        turnoverLostPlayerId: typeof event.turnoverLostPlayerId === 'string' && event.turnoverLostPlayerId
+          ? event.turnoverLostPlayerId
+          : null,
+        turnoverLostPlayerName: cleanText(event.turnoverLostPlayerName, 72) || null,
         fouledPlayerName: cleanText(event.fouledPlayerName, 72) || null,
         restartType: RESTART_OPTIONS.some(({ id }) => id === event.restartType) ? event.restartType : null,
         restartTakerName: cleanText(event.restartTakerName, 72) || null,
