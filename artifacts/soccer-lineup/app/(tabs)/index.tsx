@@ -661,8 +661,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   autoCopy: { flex: 1 },
-  autoTitle: { fontSize: 13, fontWeight: '800' },
-  autoSubtitle: { fontSize: 9, opacity: 0.82, marginTop: 3 },
+  autoTitle: { fontSize: 14, fontWeight: '800' },
+  autoSubtitle: { fontSize: 12, opacity: 0.82, marginTop: 3 },
   addPlayersLink: {
     flexDirection: 'row',
     alignItems: 'center',

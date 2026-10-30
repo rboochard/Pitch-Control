@@ -55,7 +55,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     } else setNotice(null);
   };
   return (
-    <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Manage saved lineups"

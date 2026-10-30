@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  headerTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  headerTitle: { fontSize: 14, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
   content: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: 12, gap: 8 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
