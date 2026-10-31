@@ -22,7 +22,7 @@ import { selectableCardPalette, submenuChoicePalette } from '@/components/submen
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -1417,7 +1417,6 @@ export default function GameDayScreen() {
       >
         <ScreenHeader
           title="Matches"
-          subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
               <Pressable
@@ -1434,6 +1433,9 @@ export default function GameDayScreen() {
             </View>
           }
         />
+        <ScreenContextRow>
+          <TeamContextSwitcher />
+        </ScreenContextRow>
 
         {matches.length ? (
           <Pressable

@@ -7,7 +7,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
-import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -1527,7 +1527,6 @@ export default function PlayerStatsScreen() {
               testID="stats-help"
             />
           }
-          subtitle={<TeamContextSwitcher showStatsShortcut={false} />}
           rightAction={
             <View style={styles.headerActions}>
             {scope === 'player' && identityOptions.length > 1 ? (
@@ -1545,6 +1544,9 @@ export default function PlayerStatsScreen() {
             </View>
           }
         />
+        <ScreenContextRow>
+          <TeamContextSwitcher showStatsShortcut={false} />
+        </ScreenContextRow>
 
         <View style={styles.scopeBlock}>
           <View style={styles.statsToolbar} testID="stats-controls">

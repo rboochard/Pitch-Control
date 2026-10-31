@@ -13,7 +13,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
-import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -227,9 +227,9 @@ export default function RosterScreen() {
             </View>
           }
         />
-        <View style={styles.rosterContextRow}>
+        <ScreenContextRow>
           <TeamContextSwitcher />
-        </View>
+        </ScreenContextRow>
 
         <View style={styles.rosterToolbar}>
           {([
@@ -829,7 +829,6 @@ function PlayerCard({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
-  rosterContextRow: { marginTop: -10 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   addButton: {
     flexDirection: 'row',

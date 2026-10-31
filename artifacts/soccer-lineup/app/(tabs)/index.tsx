@@ -39,7 +39,7 @@ import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function displayName(player: Player) {
   return (
@@ -199,7 +199,6 @@ export default function LineupScreen() {
       >
         <ScreenHeader
           title="Lineup"
-          subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
             <Pressable
@@ -216,6 +215,9 @@ export default function LineupScreen() {
             </View>
           }
         />
+        <ScreenContextRow>
+          <TeamContextSwitcher />
+        </ScreenContextRow>
 
         <LineupManager key={`lineup-manager:${activeTeamId ?? 'current-team'}`} addRequest={addLineupRequest} />
 

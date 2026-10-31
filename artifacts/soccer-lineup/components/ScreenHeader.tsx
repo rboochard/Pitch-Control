@@ -15,6 +15,10 @@ type ScreenHeaderProps = {
   brandOffsetY?: number;
 };
 
+export function ScreenContextRow({ children }: { children: ReactNode }) {
+  return <View style={styles.contextRow}>{children}</View>;
+}
+
 export function screenHeaderTopPadding(safeAreaTop: number): number {
   const safeTop = Platform.OS === 'web' ? 0 : safeAreaTop;
   const defaultTop = Platform.OS === 'web' ? 16 : safeAreaTop + 4;
@@ -81,4 +85,5 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subtitle: { minWidth: 0, marginTop: 5 },
+  contextRow: { width: '100%', marginTop: -10 },
 });

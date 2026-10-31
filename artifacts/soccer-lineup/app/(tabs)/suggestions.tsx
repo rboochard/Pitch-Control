@@ -14,7 +14,7 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
@@ -71,11 +71,16 @@ export default function SuggestionsScreen() {
   if (!ready) return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
   return (
     <>
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{
-      paddingHorizontal: 16,
-      paddingTop: screenHeaderTopPadding(insets.top),
-       paddingBottom: 32 + insets.bottom,
-    }}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={[
+        styles.content,
+        {
+          paddingTop: screenHeaderTopPadding(insets.top),
+          paddingBottom: 32 + insets.bottom,
+        },
+      ]}
+    >
       <ScreenHeader
         title={activeSection === 'players' ? 'Player suggestions' : activeSection === 'formations' ? 'Lineup suggestions' : 'Suggestions'}
         leftAction={
@@ -93,9 +98,11 @@ export default function SuggestionsScreen() {
             <Feather name="arrow-left" size={20} color={colors.foreground} />
           </Pressable>
         }
-        subtitle={<TeamContextSwitcher />}
         rightAction={<SettingsShortcut />}
       />
+      <ScreenContextRow>
+        <TeamContextSwitcher />
+      </ScreenContextRow>
       <View style={styles.controlToolbar}>
         {([
           { id: 'analysis', label: 'Analysis', icon: 'sliders' },
@@ -229,10 +236,11 @@ export default function SuggestionsScreen() {
   );
 }
 const styles = StyleSheet.create({
+  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   note: { flexDirection: 'row', gap: 10, marginTop: 12, padding: 14, borderWidth: 1, borderRadius: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
-  controlToolbar: { flexDirection: 'row', gap: 7, marginTop: SCREEN_STACK_GAP, marginBottom: 12 },
+  controlToolbar: { flexDirection: 'row', gap: 7, marginBottom: 12 },
   controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
   compactControlButton: { paddingLeft: 14 },
   controlButtonText: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
