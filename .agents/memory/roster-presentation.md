@@ -29,11 +29,11 @@ Keep access to player stats from the roster minimal so it does not compete with 
 
 **How to apply:** Prefer a compact, clearly accessible shortcut on the player row; keep the full season and player selectors on the Stats screen.
 
-On the Roster page, keep the Add Player and settings actions on the title row, with the team/season selector on its own row below. Keep that selector content-sized and leave the Stats shortcut beside it, with a tighter but deliberate gap below the page title.
+On the Roster page, keep Add Player and settings on the title row, with the team/season selector on its own row below. Keep the title aligned with the actions, the brand label close to the title, and avoid extra top padding.
 
-**Why:** The user found the full-width selector awkward and asked to keep it compact without crowding out the Stats shortcut.
+**Why:** The user found the full-width selector awkward, the brand/title gap too large, and extra top whitespace distracting.
 
-**How to apply:** Let the selector shrink when its label is long; preserve a fixed-width Stats shortcut and tune the header-to-selector gap independently from the selector-to-toolbar gap.
+**How to apply:** Let the selector shrink when its label is long; preserve a fixed-width Stats shortcut and tune the brand/title and header/selector spacing independently.
 
 Use readable Left foot, Right foot, or Both feet labels instead of cleat icons or unexplained L/R letters. Primary Position and Position Group are independent roster Display choices: primary shows the manually assigned role code; group shows FOR, MID, or DEF based on the most chosen positions, with GK for keepers. The user explicitly chose these uppercase group abbreviations. Position text belongs beside the jersey-number box, not at the far right of the row. Allow the primary position in that box instead, with the jersey number beside it prefixed by #.
 

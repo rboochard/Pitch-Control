@@ -10,7 +10,7 @@ type ScreenHeaderProps = {
   subtitle?: ReactNode;
   leftAction?: ReactNode;
   rightAction?: ReactNode;
-  copyOffsetY?: number;
+  brandOffsetY?: number;
 };
 
 export function screenHeaderTopPadding(safeAreaTop: number): number {
@@ -23,15 +23,23 @@ export function ScreenHeader({
   subtitle,
   leftAction,
   rightAction,
-  copyOffsetY = 0,
+  brandOffsetY = 0,
 }: ScreenHeaderProps) {
   const colors = useColors();
 
   return (
     <View style={styles.row}>
       {leftAction ? <View style={styles.leftAction}>{leftAction}</View> : null}
-      <View style={[styles.copy, copyOffsetY ? { transform: [{ translateY: copyOffsetY }] } : null]}>
-        <Text style={[styles.brand, { color: colors.primary }]}>PITCH CONTROL</Text>
+      <View style={styles.copy}>
+        <Text
+          style={[
+            styles.brand,
+            brandOffsetY ? { transform: [{ translateY: brandOffsetY }] } : null,
+            { color: colors.primary },
+          ]}
+        >
+          PITCH CONTROL
+        </Text>
         <View style={styles.titleLine} testID="screen-header-title-line">
           <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
           {titleAction ? <View style={styles.titleAction}>{titleAction}</View> : null}
