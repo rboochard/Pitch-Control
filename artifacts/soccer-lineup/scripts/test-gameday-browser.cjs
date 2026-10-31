@@ -698,7 +698,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /Breakdown, Player Summary/,
+    /Group, Player Summary/,
     'the Team report opens on the Player Summary view by default',
   );
   await clickTestId('stats-menu-scope');
@@ -723,8 +723,8 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /Breakdown, Total/,
-    'the Breakdown control exposes the current report breakdown to assistive technology',
+    /Group, Total/,
+    'the Group control exposes the current report grouping to assistive technology',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');

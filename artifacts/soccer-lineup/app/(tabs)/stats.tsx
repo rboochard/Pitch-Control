@@ -1549,8 +1549,8 @@ export default function PlayerStatsScreen() {
         <View style={styles.scopeBlock}>
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
-              { id: 'scope', label: 'Report', icon: 'layers' },
-              { id: 'view', label: 'Breakdown', icon: 'sliders' },
+              { id: 'scope', label: 'Report', icon: 'pie-chart' },
+              { id: 'view', label: 'Group', icon: 'columns' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
