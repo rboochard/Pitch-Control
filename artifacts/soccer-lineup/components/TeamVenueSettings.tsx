@@ -4,11 +4,13 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { googleMapsSearchUrl, googleMapsUrlForVenue, type TeamRecord } from '@/data/organizations';
+import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 
 export function TeamVenueSettings({ team }: { team: TeamRecord }) {
   const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
   const { setTeamHomeVenue } = useSquad();
   const [expanded, setExpanded] = useState(false);
   const [address, setAddress] = useState(team.homeVenueAddress);
@@ -40,7 +42,7 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-home-venue">
+    <View style={[compactCardStyle(styles.card), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-home-venue">
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
