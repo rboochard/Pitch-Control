@@ -698,7 +698,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /View, Summary/,
+    /View, Player Summary, Summary/,
     'the Team level opens on the Summary view by default',
   );
   await clickTestId('stats-menu-scope');
@@ -707,12 +707,10 @@ async function runBrowserTest(origin) {
     await evaluate(`(() => {
       const toolbar = document.querySelector('[data-testid="stats-controls"]');
       const panel = document.querySelector('[data-testid="stats-scope-options"]');
-      const summary = document.querySelector('[data-testid="player-summary-controls"]');
-      return !!toolbar && !!panel && !!summary &&
-        !!(toolbar.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        !!(panel.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return !!toolbar && !!panel &&
+        !!(toolbar.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING);
     })()`),
-    'an expanded Level menu appears immediately after its toolbar and before summary controls',
+    'an expanded Level menu appears immediately after its toolbar',
   );
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
@@ -794,11 +792,25 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-menu-view');
   await clickTestId('stats-subview-team-summary');
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-options"]')`),
+    'summary categories are nested in the expanded View menu');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
     'the Summary table provides sortable stat columns');
   assert.ok(await evaluate(`document.querySelectorAll('[data-testid^="player-summary-row-"]').length > 0`),
     'the Summary table includes players from the selected team season');
   await clickTestId('player-summary-category-defensive');
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
+    /View, Player Summary, Defense/,
+    'the collapsed View control reflects the selected summary category',
+  );
+  await clickTestId('stats-menu-view');
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="player-summary-category-defensive"]').getAttribute('aria-pressed')`),
+    'true',
+    'reopening View preserves the selected summary category',
+  );
+  await clickTestId('stats-menu-view');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-tackles"]')`),
     'the Defensive category switches the table to defensive stats');
   await clickTestId('stats-menu-filters');
