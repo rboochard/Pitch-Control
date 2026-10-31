@@ -209,6 +209,7 @@ export default function RosterScreen() {
         <View style={styles.rosterHeaderOffset}>
           <ScreenHeader
             title="Roster"
+            copyOffsetY={6}
             rightAction={
               <View style={styles.headerActions}>
                 <Pressable
