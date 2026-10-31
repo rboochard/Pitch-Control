@@ -208,7 +208,6 @@ export default function RosterScreen() {
       >
         <ScreenHeader
           title="Roster"
-          subtitle={<TeamContextSwitcher />}
           rightAction={
             <View style={styles.headerActions}>
               <Pressable
@@ -228,6 +227,7 @@ export default function RosterScreen() {
             </View>
           }
         />
+        <TeamContextSwitcher />
 
         <View style={styles.rosterToolbar}>
           {([

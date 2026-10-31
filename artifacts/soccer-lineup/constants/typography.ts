@@ -7,7 +7,7 @@ export const TEXT_SIZE = {
   subsection: 16,
   section: 18,
   dialog: 20,
-  page: 26,
+  page: 28,
 } as const;
 
 /**

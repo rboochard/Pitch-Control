@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: TEXT_SIZE.page,
-    lineHeight: 32,
+    lineHeight: 34,
     fontWeight: TEXT_WEIGHT.heavy,
     letterSpacing: -0.5,
     marginTop: 2,
