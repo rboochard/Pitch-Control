@@ -55,28 +55,32 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     } else setNotice(null);
   };
   return (
-      <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
+    <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Manage saved lineups"
         accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}
         testID="lineup-manager-toggle"
-        style={styles.row}
+        style={[
+          styles.selector,
+          {
+            backgroundColor: expanded ? colors.secondary : colors.card,
+            borderColor: expanded ? colors.primary : colors.border,
+          },
+        ]}
       >
         <Feather name="save" size={18} color={colors.primary} />
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: colors.foreground }]}>
-            Lineups · {savedLineups.length} saved
-          </Text>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            {active?.name ?? 'Current draft'}{dirty ? ' · Unsaved changes' : ''}
+          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineups</Text>
+          <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
+            {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
           </Text>
         </View>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
       </Pressable>
       {expanded ? (
-        <View style={styles.details}>
+        <View style={[compactCardStyle(styles.detailsCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
             All lineups share this team’s roster. Add lineup saves a named copy of the current pitch; Update changes the selected saved lineup.
           </Text>
@@ -155,12 +159,14 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 13, borderWidth: 1, borderRadius: 15, gap: 10 },
+  container: { width: '100%', gap: 8 },
+  selector: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  selectorSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 14, marginTop: 2 },
+  detailsCard: { padding: 13, borderWidth: 1, borderRadius: 15, gap: 10 },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
-  details: { gap: 10 },
   input: { borderWidth: 1, borderRadius: 10, height: 44, paddingHorizontal: 12, fontSize: 13 },
   button: { flex: 1, minHeight: 40, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   buttonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },

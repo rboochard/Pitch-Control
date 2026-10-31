@@ -1551,8 +1551,8 @@ export default function PlayerStatsScreen() {
         <View style={styles.scopeBlock}>
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
-              { id: 'scope', label: 'Report', icon: 'pie-chart' },
-              { id: 'view', label: 'Group', icon: 'columns' },
+              { id: 'scope', label: 'Level', icon: 'pie-chart' },
+              { id: 'view', label: 'View', icon: 'columns' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
@@ -1560,8 +1560,14 @@ export default function PlayerStatsScreen() {
               const currentValue = menu.id === 'scope'
                 ? SCOPES.find((item) => item.id === scope)?.label ?? 'Team'
                 : menu.id === 'view'
-                  ? activeSubviewLabel
-                  : hasSummaryFilters ? 'Summary filters' : `${filterOptions.length} available`;
+                  ? subview === 'summary'
+                    ? 'Summary'
+                    : activeSubviewLabel.replace(/^By /, '')
+                  : hasSummaryFilters
+                    ? `${summarySide === 'overall' ? 'All venues' : summarySide === 'home' ? 'Home' : 'Away'} · ${summaryMinimumApps ? `${summaryMinimumApps}+ apps` : 'Any apps'}`
+                    : filterOptions.length
+                      ? filterOptions.map((option) => option.value).join(' · ')
+                      : 'None';
               return (
                 <Pressable
                   key={menu.id}
@@ -1586,7 +1592,10 @@ export default function PlayerStatsScreen() {
                   testID={`stats-menu-${menu.id}`}
                 >
                   <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
-                  <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.foreground }]}>{menu.label}</Text>
+                  <View style={styles.statsMenuCopy}>
+                    <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.mutedForeground }]}>{menu.label}</Text>
+                    <Text numberOfLines={1} style={[styles.statsMenuValue, { color: colors.foreground }]}>{currentValue}</Text>
+                  </View>
                   <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
                 </Pressable>
               );
@@ -2205,9 +2214,11 @@ const styles = StyleSheet.create({
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
-  statsMenuLabel: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
+  statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
+  statsMenuLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 12, fontWeight: TEXT_WEIGHT.semibold },
+  statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
@@ -2220,8 +2231,8 @@ const styles = StyleSheet.create({
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
   playerSummaryControls: { gap: 0 },
-  summaryCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingRight: 2 },
-  summaryCategoryButton: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  summaryCategoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 2 },
+  summaryCategoryButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   summaryCategoryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },

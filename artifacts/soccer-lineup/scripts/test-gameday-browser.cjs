@@ -698,8 +698,8 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /Group, Player Summary/,
-    'the Team report opens on the Player Summary view by default',
+    /View, Summary/,
+    'the Team level opens on the Summary view by default',
   );
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
@@ -712,19 +712,19 @@ async function runBrowserTest(origin) {
         !!(toolbar.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING) &&
         !!(panel.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING);
     })()`),
-    'an expanded Report menu appears immediately after its toolbar and before summary controls',
+    'an expanded Level menu appears immediately after its toolbar and before summary controls',
   );
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-scope"]').getAttribute('aria-label')`),
-    /Report, Match/,
-    'the Report control exposes the current scope to assistive technology',
+    /Level, Match/,
+    'the Level control exposes the current scope to assistive technology',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /Group, Total/,
-    'the Group control exposes the current report grouping to assistive technology',
+    /View, Total/,
+    'the View control exposes the current report view to assistive technology',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');
