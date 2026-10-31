@@ -200,7 +200,7 @@ export default function RosterScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: topInset, paddingBottom: bottomInset },
+          { paddingTop: Math.max(insets.top, topInset - 6), paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -830,7 +830,7 @@ function PlayerCard({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 15 },
-  rosterContextRow: { marginTop: -5 },
+  rosterContextRow: { marginTop: -10 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   addButton: {
     flexDirection: 'row',

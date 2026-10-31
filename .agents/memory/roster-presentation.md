@@ -33,7 +33,7 @@ On the Roster page, keep Add Player and settings on the title row, with the team
 
 **Why:** The user found the full-width selector awkward, the brand/title gap too large, and extra top whitespace distracting.
 
-**How to apply:** Let the selector shrink when its label is long; preserve a fixed-width Stats shortcut and tune the brand/title and header/selector spacing independently.
+**How to apply:** Let the selector shrink when its label is long; preserve a fixed-width Stats shortcut. When reducing top whitespace, move the full header row (including Add Player and settings) upward, then tighten the selector gap; do not offset only the title text.
 
 Use readable Left foot, Right foot, or Both feet labels instead of cleat icons or unexplained L/R letters. Primary Position and Position Group are independent roster Display choices: primary shows the manually assigned role code; group shows FOR, MID, or DEF based on the most chosen positions, with GK for keepers. The user explicitly chose these uppercase group abbreviations. Position text belongs beside the jersey-number box, not at the far right of the row. Allow the primary position in that box instead, with the jersey number beside it prefixed by #.
 
