@@ -39,7 +39,7 @@ import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function displayName(player: Player) {
   return (
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingLabel: { fontSize: 12 },
-  content: { paddingHorizontal: 16, gap: 14 },
+  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,

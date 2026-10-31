@@ -4,6 +4,8 @@ import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
+export const SCREEN_STACK_GAP = 15;
+
 type ScreenHeaderProps = {
   title: string;
   titleAction?: ReactNode;
@@ -14,7 +16,9 @@ type ScreenHeaderProps = {
 };
 
 export function screenHeaderTopPadding(safeAreaTop: number): number {
-  return Platform.OS === 'web' ? 16 : safeAreaTop + 4;
+  const safeTop = Platform.OS === 'web' ? 0 : safeAreaTop;
+  const defaultTop = Platform.OS === 'web' ? 16 : safeAreaTop + 4;
+  return Math.max(safeTop, defaultTop - 6);
 }
 
 export function ScreenHeader({
@@ -23,7 +27,7 @@ export function ScreenHeader({
   subtitle,
   leftAction,
   rightAction,
-  brandOffsetY = 0,
+  brandOffsetY = 4,
 }: ScreenHeaderProps) {
   const colors = useColors();
 
@@ -76,5 +80,5 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     marginTop: 2,
   },
-  subtitle: { minWidth: 0, marginTop: 4 },
+  subtitle: { minWidth: 0, marginTop: 5 },
 });

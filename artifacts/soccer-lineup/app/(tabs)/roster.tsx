@@ -13,7 +13,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
-import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -200,7 +200,7 @@ export default function RosterScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: Math.max(insets.top, topInset - 6), paddingBottom: bottomInset },
+          { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -208,7 +208,6 @@ export default function RosterScreen() {
       >
         <ScreenHeader
           title="Roster"
-          brandOffsetY={4}
           rightAction={
             <View style={styles.headerActions}>
               <Pressable
@@ -829,7 +828,7 @@ function PlayerCard({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: 15 },
+  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   rosterContextRow: { marginTop: -10 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   addButton: {
