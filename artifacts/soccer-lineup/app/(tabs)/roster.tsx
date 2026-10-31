@@ -206,28 +206,32 @@ export default function RosterScreen() {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
-          title="Roster"
-          rightAction={
-            <View style={styles.headerActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add player"
-                 disabled={!ready}
-                onPress={openNewPlayer}
-                style={[styles.addButton, { backgroundColor: colors.primary }]}
-                testID="add-player"
-              >
-                <Feather name="plus" size={19} color={colors.primaryForeground} />
-                <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
-                  Add player
-                </Text>
-              </Pressable>
-            <SettingsShortcut />
-            </View>
-          }
-        />
-        <TeamContextSwitcher />
+        <View style={styles.rosterHeaderOffset}>
+          <ScreenHeader
+            title="Roster"
+            rightAction={
+              <View style={styles.headerActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add player"
+                  disabled={!ready}
+                  onPress={openNewPlayer}
+                  style={[styles.addButton, { backgroundColor: colors.primary }]}
+                  testID="add-player"
+                >
+                  <Feather name="plus" size={19} color={colors.primaryForeground} />
+                  <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
+                    Add player
+                  </Text>
+                </Pressable>
+                <SettingsShortcut />
+              </View>
+            }
+          />
+        </View>
+        <View style={styles.rosterContextRow}>
+          <TeamContextSwitcher />
+        </View>
 
         <View style={styles.rosterToolbar}>
           {([
@@ -827,6 +831,8 @@ function PlayerCard({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 15 },
+  rosterHeaderOffset: { marginTop: 4 },
+  rosterContextRow: { marginTop: -5 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   addButton: {
     flexDirection: 'row',

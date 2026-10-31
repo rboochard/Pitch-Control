@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  contextButtonWithShortcut: { flex: 1, minWidth: 0 },
+  contextButtonWithShortcut: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
   contextButtonStandalone: { alignSelf: 'flex-start' },
   contextButtonCompact: { paddingLeft: 14 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
