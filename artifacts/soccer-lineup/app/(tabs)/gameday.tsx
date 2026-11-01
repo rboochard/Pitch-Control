@@ -281,7 +281,7 @@ export default function GameDayScreen() {
   const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
-  const [activeMatchMenu, setActiveMatchMenu] = useState<'match' | 'clock' | 'display' | null>('clock');
+  const [activeMatchMenu, setActiveMatchMenu] = useState<'match' | 'clock' | 'display' | null>('match');
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
@@ -1396,6 +1396,88 @@ export default function GameDayScreen() {
     );
   };
 
+  const toggleMatchClock = () => {
+    if (!activeMatch) return;
+    if (activeMatch.clockStartedAt) {
+      stopMatchClock(activeMatch.id, 'other');
+      setClockPauseModalVisible(true);
+      return;
+    }
+    if (activeMatch.status === 'scheduled') {
+      setLineupIssue(startMatch(activeMatch.id));
+      return;
+    }
+    if (isMatchClockPeriod(activeMatch.status)) {
+      resumeMatchClock(activeMatch.id);
+    }
+  };
+  const openClockEditor = () => {
+    setClockMinutesDraft(String(Math.floor(matchSeconds / 60)));
+    setClockSecondsDraft(String(matchSeconds % 60).padStart(2, '0'));
+    setClockEditModalVisible(true);
+  };
+  const clockCanToggle = !!activeMatch && (
+    activeMatch.status === 'scheduled' ||
+    isMatchClockPeriod(activeMatch.status)
+  );
+  const renderClockFace = (compact = false) => (
+    <View style={styles.scoreboardClock}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Match time ${matchClock}. ${clockIsRunning ? 'Tap to stop the clock' : activeMatch?.status === 'scheduled' ? 'Tap to start the match' : 'Tap to start the clock'}`}
+        accessibilityState={{ disabled: !clockCanToggle }}
+        disabled={!clockCanToggle}
+        onPress={toggleMatchClock}
+        style={styles.scoreboardClockTap}
+        testID="gameday-clock-toggle"
+      >
+        <Feather
+          name={clockIsRunning ? 'square' : 'play'}
+          size={compact ? 40 : 44}
+          color={colors.primary}
+          style={styles.clockGlyphBackdrop}
+        />
+        <Text style={[
+          styles.matchClock,
+          compact ? styles.matchClockCompact : null,
+          { color: colors.foreground },
+        ]}>{matchClock}</Text>
+      </Pressable>
+      <View
+        accessibilityLabel={clockStateLabel}
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.matchStatusBadge,
+          {
+            backgroundColor: clockStateEmphasized ? colors.primarySoft : colors.secondary,
+            borderColor: clockStateEmphasized ? colors.primary : colors.border,
+          },
+        ]}
+        testID="gameday-clock-status"
+      >
+        <Feather name={clockStateIcon} size={11} color={clockStateEmphasized ? colors.primary : colors.mutedForeground} />
+        <Text numberOfLines={1} style={[styles.matchStatus, { color: clockStateEmphasized ? colors.primary : colors.mutedForeground }]}>
+          {clockStateLabel}
+        </Text>
+      </View>
+    </View>
+  );
+  const renderScoreTeam = (side: typeof scoreboardSides[number], compact = false, raised = false) => (
+    <View key={side.side} style={[
+      styles.scoreTeam,
+      compact ? styles.scoreTeamCompact : null,
+      raised ? styles.raisedScoreTeam : null,
+    ]}>
+      <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{side.label}</Text>
+      <Text style={[
+        styles.scoreNumber,
+        compact ? styles.scoreNumberCompact : null,
+        raised ? styles.raisedScoreNumber : null,
+        { color: colors.foreground },
+      ]}>{side.score}</Text>
+    </View>
+  );
+
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
@@ -1437,26 +1519,24 @@ export default function GameDayScreen() {
           <TeamContextSwitcher />
         </ScreenContextRow>
 
-        {matches.length ? (
+        {matches.length && !activeMatch ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: matchPickerVisible }}
+            accessibilityLabel="Choose a match"
             onPress={() => setMatchPickerVisible(true)}
             style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
             testID="gameday-match-picker"
           >
             <Feather name="calendar" size={17} color={colors.primary} />
             <View style={styles.flex}>
-              <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
-                {activeMatch ? displayMatchName(activeMatch, dateFormat) : 'Choose a match'}
-              </Text>
-              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
-                {activeMatch ? `Match ${activeMatch.gameNumber}` : `${matches.length} matches`}
-              </Text>
+              <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
+              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
             </View>
             <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
           </Pressable>
-        ) : (
+        ) : null}
+
+        {!matches.length ? (
           <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={24} color={colors.primary} />
             <Text style={[styles.cardTitle, { color: colors.foreground }]}>No matches saved</Text>
@@ -1464,82 +1544,61 @@ export default function GameDayScreen() {
               Create a match to save the opponent, formation, and match stats for {activeTeamName}.
             </Text>
           </View>
-        )}
+        ) : null}
 
         {activeMatch ? (
           <>
             <View
               style={[
                 compactCardStyle(styles.scoreboard),
-                scoreboardLayout === 'compact' ? styles.scoreboardCompact : null,
+                scoreboardLayout !== 'standard' ? styles.scoreboardCompact : null,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
               testID="gameday-scoreboard"
             >
-              <View style={[styles.scoreboardClockRow, scoreboardLayout === 'compact' ? styles.scoreboardClockRowCompact : null]}>
-                <View style={styles.scoreboardClock}>
-                  <Text accessibilityLabel={`Match time ${matchClock}, ${clockStateLabel}`}
-                    style={[
-                      styles.matchClock,
-                      scoreboardLayout === 'compact' ? styles.matchClockCompact : null,
-                      { color: colors.foreground },
-                    ]}>{matchClock}</Text>
-                  <View
-                    accessibilityLabel={clockStateLabel}
-                    accessibilityLiveRegion="polite"
-                    style={[
-                      styles.matchStatusBadge,
-                      {
-                        backgroundColor: clockStateEmphasized ? colors.primarySoft : colors.secondary,
-                        borderColor: clockStateEmphasized ? colors.primary : colors.border,
-                      },
-                    ]}
-                    testID="gameday-clock-status"
-                  >
-                    <Feather name={clockStateIcon} size={11} color={clockStateEmphasized ? colors.primary : colors.mutedForeground} />
-                    <Text style={[styles.matchStatus, { color: clockStateEmphasized ? colors.primary : colors.mutedForeground }]}>
-                      {clockStateLabel}
-                    </Text>
+              {scoreboardLayout === 'scores-up' ? (
+                <View style={styles.scoreboardRaisedRow}>
+                  {renderScoreTeam(scoreboardSides[0], true, true)}
+                  <View style={styles.scoreboardRaisedClock}>
+                    {renderClockFace(true)}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Edit match time"
+                      onPress={openClockEditor}
+                      style={[styles.scoreboardRaisedEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID="gameday-edit-clock"
+                    >
+                      <Feather name="edit-2" size={12} color={colors.foreground} />
+                    </Pressable>
                   </View>
+                  {renderScoreTeam(scoreboardSides[1], true, true)}
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit match time"
-                  onPress={() => {
-                    setClockMinutesDraft(String(Math.floor(matchSeconds / 60)));
-                    setClockSecondsDraft(String(matchSeconds % 60).padStart(2, '0'));
-                    setClockEditModalVisible(true);
-                  }}
-                  style={[styles.scoreboardEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="gameday-edit-clock"
-                >
-                  <Feather name="edit-2" size={16} color={colors.foreground} />
-                </Pressable>
-              </View>
-              <View style={styles.scoreboardScore}>
-                <View style={[styles.scoreTeam, scoreboardLayout === 'compact' ? styles.scoreTeamCompact : null]}>
-                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[0].label}</Text>
-                  <Text style={[
-                    styles.scoreNumber,
-                    scoreboardLayout === 'compact' ? styles.scoreNumberCompact : null,
-                    { color: colors.foreground },
-                  ]}>{scoreboardSides[0].score}</Text>
-                </View>
-                <View style={styles.scorePeriod}>
-                  <Text style={[styles.scorePeriodText, { color: colors.mutedForeground }]}>
-                    {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
-                  </Text>
-                  <Text style={[styles.scorePeriodNumber, { color: colors.primary }]}>{getMatchPeriodNumber(activeMatch)}</Text>
-                </View>
-                <View style={[styles.scoreTeam, scoreboardLayout === 'compact' ? styles.scoreTeamCompact : null]}>
-                  <Text style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{scoreboardSides[1].label}</Text>
-                  <Text style={[
-                    styles.scoreNumber,
-                    scoreboardLayout === 'compact' ? styles.scoreNumberCompact : null,
-                    { color: colors.foreground },
-                  ]}>{scoreboardSides[1].score}</Text>
-                </View>
-              </View>
+              ) : (
+                <>
+                  <View style={[styles.scoreboardClockRow, scoreboardLayout === 'compact' ? styles.scoreboardClockRowCompact : null]}>
+                    {renderClockFace(scoreboardLayout === 'compact')}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Edit match time"
+                      onPress={openClockEditor}
+                      style={[styles.scoreboardEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID="gameday-edit-clock"
+                    >
+                      <Feather name="edit-2" size={16} color={colors.foreground} />
+                    </Pressable>
+                  </View>
+                  <View style={styles.scoreboardScore}>
+                    {renderScoreTeam(scoreboardSides[0], scoreboardLayout === 'compact')}
+                    <View style={styles.scorePeriod}>
+                      <Text style={[styles.scorePeriodText, { color: colors.mutedForeground }]}>
+                        {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
+                      </Text>
+                      <Text style={[styles.scorePeriodNumber, { color: colors.primary }]}>{getMatchPeriodNumber(activeMatch)}</Text>
+                    </View>
+                    {renderScoreTeam(scoreboardSides[1], scoreboardLayout === 'compact')}
+                  </View>
+                </>
+              )}
               {scoreboardQuickStats.length && matchTeamStats ? (
                 <View
                   style={[styles.scoreboardQuickStats, { borderTopColor: colors.border }]}
@@ -1552,12 +1611,15 @@ export default function GameDayScreen() {
                       return value == null ? '—' : String(value);
                     });
                     return (
-                      <View key={stat} style={styles.scoreboardQuickStatRow}>
+                      <View key={stat} style={[styles.scoreboardQuickStatRow, { borderTopColor: colors.border }]}>
+                        <Text style={[styles.scoreboardQuickStatValue, styles.scoreboardQuickStatSideValue, { color: colors.foreground }]}>
+                          {values[0]}
+                        </Text>
                         <Text style={[styles.scoreboardQuickStatLabel, { color: colors.mutedForeground }]}>
                           {option?.label ?? stat}
                         </Text>
-                        <Text style={[styles.scoreboardQuickStatValue, { color: colors.foreground }]}>
-                          {values[0]} – {values[1]}
+                        <Text style={[styles.scoreboardQuickStatValue, styles.scoreboardQuickStatSideValue, { color: colors.foreground }]}>
+                          {values[1]}
                         </Text>
                       </View>
                     );
@@ -1597,103 +1659,61 @@ export default function GameDayScreen() {
             {activeMatchMenu ? (
             <View style={[styles.matchMenuPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {activeMatchMenu === 'match' ? (
-                <View style={styles.matchMenuSummary}>
-                  <View style={styles.flex}>
-                    <Text style={[styles.matchMenuSummaryTitle, { color: colors.foreground }]}>
-                      {activeMatch.opponentName.trim() || 'Opponent TBD'}
-                    </Text>
-                    <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                      {[
-                        activeMatch.teamSide === 'home' ? 'Home' : 'Away',
-                        matchDateLabel(activeMatch.date, dateFormat),
-                        activeMatch.time,
-                        activeMatch.location,
-                      ].filter(Boolean).join(' · ')}
-                    </Text>
-                  </View>
+                <View style={styles.matchMenuMatchOptions}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Edit match details"
-                    onPress={() => {
-                      setMatchDetailsExpanded(true);
-                      setManageMatchVisible(true);
-                    }}
-                    style={[styles.matchMenuEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                    testID="gameday-edit-match-details"
+                    accessibilityState={{ expanded: matchPickerVisible }}
+                    onPress={() => setMatchPickerVisible(true)}
+                    style={[styles.matchPicker, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                    testID="gameday-match-picker"
                   >
-                    <Feather name="edit-2" size={14} color={colors.foreground} />
-                    <Text style={[styles.matchMenuEditText, { color: colors.foreground }]}>Edit</Text>
+                    <Feather name="calendar" size={16} color={colors.primary} />
+                    <View style={styles.flex}>
+                      <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
+                        {displayMatchName(activeMatch, dateFormat)}
+                      </Text>
+                      <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
+                        Match {activeMatch.gameNumber} · {activeMatch.status.replace('-', ' ')}
+                      </Text>
+                    </View>
+                    <Feather name="chevron-down" size={16} color={colors.mutedForeground} />
                   </Pressable>
+                  <View style={styles.matchMenuSummary}>
+                    <Text style={[styles.matchMenuSummaryText, styles.flex, { color: colors.mutedForeground }]}>
+                      {[
+                        activeMatch.teamSide === 'home' ? 'Home' : 'Away',
+                        activeMatch.time,
+                        activeMatch.location,
+                      ].filter(Boolean).join(' · ') || 'Match details not set'}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Manage match details"
+                      onPress={() => {
+                        setMatchDetailsExpanded(true);
+                        setManageMatchVisible(true);
+                      }}
+                      style={[styles.matchMenuEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID="gameday-edit-match-details"
+                    >
+                      <Feather name="edit-2" size={14} color={colors.foreground} />
+                      <Text style={[styles.matchMenuEditText, { color: colors.foreground }]}>Manage</Text>
+                    </Pressable>
+                  </View>
                 </View>
               ) : null}
               {activeMatchMenu === 'clock' ? (
-                <>
-                  <View style={styles.periodSetting}>
-                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Periods</Text>
-                    <View style={styles.periodOptions}>
-                      {MATCH_PERIOD_OPTIONS.map((option) => {
-                        const selected = activeMatch.periodFormat === option.id;
-                        const palette = submenuChoicePalette(colors, selected);
-                        return (
-                          <Pressable
-                            key={option.id}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected, disabled: activeMatch.status !== 'scheduled' }}
-                            disabled={activeMatch.status !== 'scheduled'}
-                            onPress={() => updateCurrentMatch({ periodFormat: option.id })}
-                            style={[
-                              styles.periodOption,
-                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                            ]}
-                            testID={`gameday-period-format-${option.id}`}
-                          >
-                            <Text style={[styles.periodOptionText, { color: palette.textColor }]}>{option.label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                  <View style={styles.clockControlRow}>
-              {activeMatch.status === 'scheduled' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setLineupIssue(startMatch(activeMatch.id))}
-                  style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                  testID="gameday-start-game"
-                >
-                  <Feather name="play" size={15} color={colors.primaryForeground} />
-                  <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start match</Text>
-                </Pressable>
-              ) : null}
-              {isMatchClockPeriod(activeMatch.status) ? (
-                activeMatch.clockStartedAt ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Stop clock"
-                    onPress={() => {
-                      stopMatchClock(activeMatch.id, 'other');
-                      setClockPauseModalVisible(true);
-                    }}
-                    style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                    testID="gameday-stop-clock"
-                  >
-                    <Feather name="pause" size={15} color={colors.foreground} />
-                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Stop clock</Text>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Start clock"
-                    onPress={() => resumeMatchClock(activeMatch.id)}
-                    style={[styles.actionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                    testID="gameday-resume-clock"
-                  >
-                    <Feather name="play" size={15} color={colors.primaryForeground} />
-                    <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>Start clock</Text>
-                  </Pressable>
-                )
-              ) : null}
-              {periodAction ? (
+                <View style={styles.clockMenuContent}>
+                  <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
+                    {activeMatch.status === 'scheduled'
+                      ? 'Tap the time to start the match.'
+                      : activeMatch.status === 'ended'
+                        ? 'Match complete.'
+                        : isMatchClockPeriod(activeMatch.status)
+                          ? 'Tap the time to start or stop the clock.'
+                          : 'Use the period button to resume play.'}
+                  </Text>
+                  {periodAction ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
@@ -1717,8 +1737,7 @@ export default function GameDayScreen() {
                   ]}>{periodAction.label}</Text>
                 </Pressable>
               ) : null}
-            </View>
-                </>
+                </View>
               ) : null}
               {activeMatchMenu === 'display' ? (
                 <View style={styles.matchDisplayOptions}>
@@ -3376,12 +3395,21 @@ const styles = StyleSheet.create({
   scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClockRowCompact: { minHeight: 54 },
   scoreboardClock: { alignItems: 'center', gap: 2 },
+  scoreboardClockTap: { minWidth: 112, minHeight: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  clockGlyphBackdrop: { position: 'absolute', opacity: 0.12 },
   scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   matchClockCompact: { fontSize: 32, lineHeight: 36 },
   matchStatusBadge: { minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderRadius: 999 },
   matchStatus: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.35 },
   scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
+  scoreboardRaisedRow: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  raisedScoreTeam: { flex: 1, minWidth: 0 },
+  raisedScoreNumber: { fontSize: 29, lineHeight: 34 },
+  scoreboardRaisedClock: { flex: 1.7, minWidth: 0, alignItems: 'center', position: 'relative' },
+  raisedMatchClock: { fontSize: 28, lineHeight: 32 },
+  raisedStatusBadge: { maxWidth: '100%', minHeight: 17, paddingHorizontal: 5, gap: 3 },
+  scoreboardRaisedEditButton: { position: 'absolute', right: 0, top: -2, width: 26, height: 26, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
   scoreTeamCompact: { gap: 0 },
   scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
@@ -3390,20 +3418,23 @@ const styles = StyleSheet.create({
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  scoreboardQuickStats: { borderTopWidth: 1, marginTop: 3, paddingTop: 6, gap: 3 },
-  scoreboardQuickStatRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  scoreboardQuickStatLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
+  scoreboardQuickStats: { borderTopWidth: 1, marginTop: 3, paddingTop: 3, gap: 0 },
+  scoreboardQuickStatRow: { minHeight: 24, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
   matchMenuButton: { flex: 1, minWidth: 0, minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   matchMenuButtonText: { flexShrink: 1, fontSize: 11, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuPanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
+  matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   matchMenuSummaryTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchMenuSummaryText: { fontSize: TEXT_SIZE.caption, lineHeight: 17, marginTop: 2 },
   matchMenuEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   matchMenuEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchDisplayOptions: { gap: 10 },
+  clockMenuContent: { gap: 9 },
   matchDisplayGroup: { gap: 5 },
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
