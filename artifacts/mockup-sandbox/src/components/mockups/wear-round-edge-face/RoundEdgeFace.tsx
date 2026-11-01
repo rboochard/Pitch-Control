@@ -251,7 +251,7 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-          left: 9%;
+          left: 4%;
           justify-content: flex-end;
           text-align: right;
           padding-right: 10px;
@@ -259,7 +259,7 @@ export function RoundEdgeFace() {
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-          right: 9%;
+          right: 4%;
           justify-content: flex-start;
           text-align: left;
           padding-left: 10px;
@@ -295,7 +295,7 @@ export function RoundEdgeFace() {
         }
         .ref-quick {
           position: absolute;
-          width: 23%;
+          width: 32%;
           height: 31px;
           padding: 0 8px;
           border: 1px solid rgba(210,232,211,.09);
@@ -311,7 +311,7 @@ export function RoundEdgeFace() {
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
-          left: 15%;
+          left: 4%;
           bottom: 5%;
           transform: none;
           text-align: right;
@@ -330,7 +330,7 @@ export function RoundEdgeFace() {
           display: none;
         }
         .ref-quick.right {
-          right: 15%;
+          right: 4%;
           bottom: 5%;
           transform: none;
           text-align: left;

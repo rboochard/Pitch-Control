@@ -272,7 +272,7 @@ class WatchActivity : Activity() {
       contentDescription = "Substitute players"
       applyCornerButton(this, CornerMark.TOP_LEFT)
     }
-    roundFaceFrame.addView(substitutionButton, roundFrameParams(24, 8, 11, dp(30)))
+    roundFaceFrame.addView(substitutionButton, roundFrameParams(24, 4, 11, dp(30)))
 
     clockButton = roundActionButton("▶", WatchButtonStyle("pill", "compact")) {
       toggleClock()
@@ -281,7 +281,7 @@ class WatchActivity : Activity() {
       contentDescription = "Start clock"
       applyCornerButton(this, CornerMark.TOP_RIGHT)
     }
-    roundFaceFrame.addView(clockButton, roundFrameParams(24, 68, 11, dp(30)))
+    roundFaceFrame.addView(clockButton, roundFrameParams(24, 72, 11, dp(30)))
 
     roundScoreboardRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
@@ -546,11 +546,12 @@ class WatchActivity : Activity() {
       clipChildren = false
       clipToPadding = false
     }
-    val buttonWidth = (roundContentWidthPx() * 0.24f).toInt()
+    val cornerButtonWidth = (roundContentWidthPx() * 0.32f).toInt()
+    val foulButtonWidth = (roundContentWidthPx() * 0.28f).toInt()
     listOf(
-      Triple("KEY PASS", "good-pass", 15) to 6,
-      Triple("FOUL", "foul", 38) to 9,
-      Triple("INT.", "interception", 61) to 6,
+      Triple("KEY PASS", "good-pass", 4) to 6,
+      Triple("FOUL", "foul", 36) to 9,
+      Triple("INT.", "interception", 64) to 6,
     ).forEachIndexed { index, (entry, topDp) ->
       val (title, kind, leftPercent) = entry
       val button = roundActionButton(title, WatchButtonStyle("pill", "compact")) {
@@ -565,7 +566,10 @@ class WatchActivity : Activity() {
       eventButtons.add(button)
       footer.addView(
         button,
-        FrameLayout.LayoutParams(buttonWidth, dp(20)).apply {
+        FrameLayout.LayoutParams(
+          if (index == 1) foulButtonWidth else cornerButtonWidth,
+          dp(20),
+        ).apply {
           leftMargin = (roundContentWidthPx() * leftPercent / 100f).toInt()
           topMargin = dp(topDp)
         },
