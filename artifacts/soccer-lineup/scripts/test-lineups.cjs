@@ -431,7 +431,16 @@ const scoreboardSignature = (labelMode, ourSide) =>
   getScoreboardSides({ ...scoreboardInput, labelMode, ourSide })
     .map(({ side, label, score }) => `${side}:${label}:${score}`)
     .join('|');
-assert.equal(scoreboardSignature('home-away', 'right'), 'us:HOME:3|them:AWAY:2');
+assert.equal(scoreboardSignature('home-away', 'right'), 'them:AWAY:2|us:HOME:3');
+assert.equal(
+  getScoreboardSides({
+    ...scoreboardInput,
+    labelMode: 'home-away',
+    ourSide: 'right',
+    ourTeamSide: 'away',
+  }).map(({ side, label }) => `${side}:${label}`).join('|'),
+  'them:HOME|us:AWAY',
+);
 assert.equal(scoreboardSignature('us-them', 'right'), 'them:THEM:2|us:US:3');
 assert.equal(scoreboardSignature('us-them', 'left'), 'us:US:3|them:THEM:2');
 assert.equal(scoreboardSignature('abbreviation', 'right'), 'them:CMFC:2|us:NUSC:3');

@@ -27,6 +27,8 @@ data class WatchMatch(
   val id: String,
   val gameNumber: Int,
   val opponentName: String,
+  val opponentAbbreviation: String,
+  val teamSide: String,
   val date: String,
   val time: String,
   val status: String,
@@ -47,6 +49,9 @@ data class WatchContext(
   val match: WatchMatch?,
   val players: List<WatchPlayer>,
   val matches: List<WatchMatch>,
+  val teamAbbreviation: String = "",
+  val scoreboardLabelMode: String = "home-away",
+  val ourScoreSide: String = "right",
   val layout: WatchLayout = DEFAULT_WATCH_LAYOUT,
 )
 
@@ -112,6 +117,8 @@ class WatchEventQueue(context: Context) {
       id = id,
       gameNumber = item.optInt("gameNumber"),
       opponentName = item.optString("opponentName", "Opponent"),
+      opponentAbbreviation = item.optString("opponentAbbreviation"),
+      teamSide = item.optString("teamSide", "home").takeIf { it == "away" } ?: "home",
       date = item.optString("date"),
       time = item.optString("time"),
       status = item.optString("status", "scheduled"),
@@ -218,6 +225,11 @@ class WatchEventQueue(context: Context) {
         match = match,
         players = match?.players ?: defaultPlayers,
         matches = matches,
+        teamAbbreviation = root.optString("teamAbbreviation"),
+        scoreboardLabelMode = root.optString("scoreboardLabelMode", "home-away")
+          .takeIf { it in setOf("home-away", "us-them", "abbreviation") } ?: "home-away",
+        ourScoreSide = root.optString("ourScoreSide", "right")
+          .takeIf { it == "left" || it == "right" } ?: "right",
         layout = parseLayout(root.optJSONObject("wearableLayout")),
       )
     } catch (_: Exception) {

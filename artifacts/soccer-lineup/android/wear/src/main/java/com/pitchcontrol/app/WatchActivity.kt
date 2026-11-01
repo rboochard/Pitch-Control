@@ -2,8 +2,12 @@ package com.pitchcontrol.app
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -31,6 +35,51 @@ private const val GREEN = 0xFF81C997.toInt()
 private const val TEXT = 0xFFF0F4ED.toInt()
 private const val MUTED = 0xFFA2B1A5.toInt()
 private const val WARNING = 0xFF49371F.toInt()
+
+private class ArcMatchNameView(context: Context) : View(context) {
+  var text: String = ""
+    set(value) {
+      field = value
+      contentDescription = if (value == "SELECT MATCH") "Choose match" else "Match opponent: $value"
+      invalidate()
+    }
+
+  private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = MUTED
+    textAlign = Paint.Align.CENTER
+    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    textSize = 9f * resources.displayMetrics.density
+  }
+
+  init {
+    isClickable = true
+    isFocusable = true
+  }
+
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val preferredHeight = (24 * resources.displayMetrics.density).toInt()
+    setMeasuredDimension(
+      MeasureSpec.getSize(widthMeasureSpec),
+      resolveSize(preferredHeight, heightMeasureSpec),
+    )
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    super.onDraw(canvas)
+    val value = text.takeIf(String::isNotBlank) ?: return
+    val density = resources.displayMetrics.density
+    val availableWidth = width * 0.68f
+    paint.textSize = 9f * density
+    while (paint.textSize > 7f * density && paint.measureText(value) > availableWidth) {
+      paint.textSize -= 0.5f * density
+    }
+    val path = Path().apply {
+      moveTo(width * 0.16f, height * 0.82f)
+      quadTo(width * 0.5f, -height * 0.48f, width * 0.84f, height * 0.82f)
+    }
+    canvas.drawTextOnPath(value, path, 0f, 0f, paint)
+  }
+}
 
 class WatchActivity : Activity() {
   private val queue by lazy { WatchEventQueue(this) }
@@ -63,8 +112,22 @@ class WatchActivity : Activity() {
   private lateinit var substitutionButton: TextView
   private lateinit var roundUsScoreView: TextView
   private lateinit var roundThemScoreView: TextView
+  private lateinit var roundUsScoreLabelView: TextView
+  private lateinit var roundThemScoreLabelView: TextView
   private lateinit var roundStateView: TextView
+  private lateinit var roundMatchStatusView: TextView
+  private lateinit var roundOpponentArc: ArcMatchNameView
+  private lateinit var roundScoreboardRow: LinearLayout
+  private lateinit var roundCenterScoreColumn: LinearLayout
+  private lateinit var roundUsScoreColumn: LinearLayout
+  private lateinit var roundThemScoreColumn: LinearLayout
+  private lateinit var roundActionColumnsRow: LinearLayout
+  private lateinit var roundUsActionColumn: LinearLayout
+  private lateinit var roundThemActionColumn: LinearLayout
+  private lateinit var roundUsActionLabelView: TextView
+  private lateinit var roundThemActionLabelView: TextView
   private var roundFaceActive = false
+  private var roundUsOnLeft: Boolean? = null
   private val eventButtons = mutableListOf<TextView>()
   private var matchContext: WatchContext? = null
   private var renderedLayout: WatchLayout = DEFAULT_WATCH_LAYOUT
@@ -176,22 +239,24 @@ class WatchActivity : Activity() {
   }
 
   private fun renderRoundFace(layout: WatchLayout) {
-    matchPickerButton = roundActionButton(
-      "Choose match",
-      layout.styleFor("match_picker"),
-    ) { showMatchPicker() }
-    root.addView(matchPickerButton, matchParentWrap())
+    roundOpponentArc = ArcMatchNameView(this).apply {
+      setOnClickListener { showMatchPicker() }
+    }
+    root.addView(roundOpponentArc, matchParentWrap())
+    roundMatchStatusView = label("SELECT MATCH", 8, MUTED, true, Gravity.CENTER)
+    root.addView(roundMatchStatusView, matchParentWrap())
 
-    val scoreboard = LinearLayout(this).apply {
+    roundScoreboardRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
     }
-    val usColumn = sectionColumn().apply {
-      addView(label("US", 8, MUTED, true, Gravity.CENTER))
+    roundUsScoreColumn = sectionColumn().apply {
+      roundUsScoreLabelView = label("US", 8, MUTED, true, Gravity.CENTER)
+      addView(roundUsScoreLabelView)
       roundUsScoreView = label("—", 22, TEXT, true, Gravity.CENTER)
       addView(roundUsScoreView)
     }
-    val centerColumn = sectionColumn().apply {
+    roundCenterScoreColumn = sectionColumn().apply {
       clockView = label("00:00", 20, GREEN, true, Gravity.CENTER)
       addView(clockView)
       periodView = label("Choose match", 8, MUTED, true, Gravity.CENTER)
@@ -199,61 +264,107 @@ class WatchActivity : Activity() {
       roundStateView = label("", 7, MUTED, true, Gravity.CENTER)
       addView(roundStateView)
     }
-    val themColumn = sectionColumn().apply {
-      addView(label("THEM", 8, MUTED, true, Gravity.CENTER))
+    roundThemScoreColumn = sectionColumn().apply {
+      roundThemScoreLabelView = label("THEM", 8, MUTED, true, Gravity.CENTER)
+      addView(roundThemScoreLabelView)
       roundThemScoreView = label("—", 22, TEXT, true, Gravity.CENTER)
       addView(roundThemScoreView)
     }
-    scoreboard.addView(usColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    scoreboard.addView(centerColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.45f))
-    scoreboard.addView(themColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-    root.addView(scoreboard, matchParentWrap())
+    root.addView(roundScoreboardRow, matchParentWrap())
+
+    roundActionColumnsRow = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+    }
+    roundUsActionColumn = sectionColumn().apply {
+      roundUsActionLabelView = label("US", 8, GREEN, true, Gravity.CENTER)
+      addView(roundUsActionLabelView)
+      layout.actionOrder["us"].orEmpty().forEach { kind ->
+        addView(eventButton(
+          kind.replaceFirstChar { it.uppercase(Locale.ROOT) },
+          "us",
+          kind,
+          compactFace = true,
+        ) { beginEvent("us", kind) }, matchParentWrap())
+      }
+    }
+    roundThemActionColumn = sectionColumn().apply {
+      roundThemActionLabelView = label("THEM", 8, GREEN, true, Gravity.CENTER)
+      addView(roundThemActionLabelView)
+      layout.actionOrder["them"].orEmpty().forEach { kind ->
+        addView(eventButton(
+          kind.replaceFirstChar { it.uppercase(Locale.ROOT) },
+          "them",
+          kind,
+          compactFace = true,
+        ) { beginEvent("them", kind) }, matchParentWrap())
+      }
+    }
+    root.addView(roundActionColumnsRow, matchParentWrap())
 
     val matchControls = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
     }
-    substitutionButton = roundActionButton("↔ Sub", WatchButtonStyle("pill", "compact")) {
+    substitutionButton = roundActionButton("↔ SUB", WatchButtonStyle("pill", "compact")) {
       beginSubstitution()
     }
-    clockButton = roundActionButton("■ Stop", layout.styleFor("clock_toggle")) { toggleClock() }
-    matchControls.addView(substitutionButton, LinearLayout.LayoutParams(0, dp(22), 1f).apply {
+    clockButton = roundActionButton("■ STOP", layout.styleFor("clock_toggle")) { toggleClock() }
+    matchControls.addView(substitutionButton, LinearLayout.LayoutParams(0, dp(26), 1f).apply {
       marginEnd = dp(3)
     })
-    matchControls.addView(clockButton, LinearLayout.LayoutParams(0, dp(22), 1f).apply {
+    matchControls.addView(clockButton, LinearLayout.LayoutParams(0, dp(26), 1f).apply {
       marginStart = dp(3)
     })
     root.addView(matchControls, matchParentWrap())
-
-    val actionColumns = LinearLayout(this).apply {
-      orientation = LinearLayout.HORIZONTAL
-      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-    }
-    listOf("us" to "US", "them" to "THEM").forEachIndexed { index, (side, title) ->
-      val column = sectionColumn().apply {
-        addView(label(title, 8, GREEN, true, Gravity.CENTER))
-        layout.actionOrder[side].orEmpty().forEach { kind ->
-          val button = eventButton(
-            kind.replaceFirstChar { it.uppercase(Locale.ROOT) },
-            side,
-            kind,
-            compactFace = true,
-          ) {
-            beginEvent(side, kind)
-          }
-          addView(button, matchParentWrap())
-        }
-      }
-      val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-      if (index == 0) params.marginEnd = dp(4) else params.marginStart = dp(4)
-      actionColumns.addView(column, params)
-    }
-    root.addView(actionColumns, matchParentWrap())
-
-    root.addView(quickActionsSection(), matchParentWrap())
+    root.addView(quickActionsSection(compactFace = true), matchParentWrap())
 
     pendingView = label("", 7, MUTED, false, Gravity.CENTER)
     if ("sync-status" !in layout.hiddenSections) root.addView(pendingView, matchParentWrap())
+    updateRoundSideOrder(matchContext, matchContext?.match)
+  }
+
+  private fun updateRoundSideOrder(context: WatchContext?, match: WatchMatch?) {
+    val usOnLeft = context?.ourScoreSide == "left"
+    if (roundUsOnLeft == usOnLeft &&
+      roundScoreboardRow.childCount == 3 &&
+      roundActionColumnsRow.childCount == 2
+    ) return
+
+    roundUsOnLeft = usOnLeft
+    roundScoreboardRow.removeAllViews()
+    roundActionColumnsRow.removeAllViews()
+    val leftScoreColumn = if (usOnLeft) roundUsScoreColumn else roundThemScoreColumn
+    val rightScoreColumn = if (usOnLeft) roundThemScoreColumn else roundUsScoreColumn
+    val leftActionColumn = if (usOnLeft) roundUsActionColumn else roundThemActionColumn
+    val rightActionColumn = if (usOnLeft) roundThemActionColumn else roundUsActionColumn
+    roundScoreboardRow.addView(leftScoreColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    roundScoreboardRow.addView(roundCenterScoreColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.35f))
+    roundScoreboardRow.addView(rightScoreColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    roundActionColumnsRow.addView(leftActionColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+      marginEnd = dp(4)
+    })
+    roundActionColumnsRow.addView(rightActionColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+      marginStart = dp(4)
+    })
+  }
+
+  private fun labelForSide(side: String, context: WatchContext?, match: WatchMatch?): String {
+    val mode = context?.scoreboardLabelMode ?: "home-away"
+    val isUs = side == "us"
+    return when (mode) {
+      "us-them" -> if (isUs) "US" else "THEM"
+      "abbreviation" -> {
+        val abbreviation = if (isUs) context?.teamAbbreviation else match?.opponentAbbreviation
+        abbreviation?.uppercase(Locale.ROOT)?.takeIf { Regex("^[A-Z0-9]{3,4}$").matches(it) }
+          ?: if (isUs) "US" else "THEM"
+      }
+      else -> {
+        val usIsHome = match?.teamSide != "away"
+        val thisSideIsHome = if (isUs) usIsHome else !usIsHome
+        if (thisSideIsHome) "HOME" else "AWAY"
+      }
+    }
   }
 
   private fun sectionColumn(): LinearLayout =
@@ -314,7 +425,7 @@ class WatchActivity : Activity() {
     return row
   }
 
-  private fun quickActionsSection(): LinearLayout {
+  private fun quickActionsSection(compactFace: Boolean = false): LinearLayout {
     val row = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
@@ -322,14 +433,17 @@ class WatchActivity : Activity() {
     listOf(
       "KEY PASS" to "good-pass",
       "FOUL" to "foul",
-      "INTERCEPTION" to "interception",
+      "INT." to "interception",
     ).forEachIndexed { index, (title, kind) ->
-      val button = actionButton(title, WatchButtonStyle("pill", "compact")) {
-        beginQuickAction(kind)
+      val style = WatchButtonStyle("pill", "compact")
+      val button = if (compactFace) {
+        roundActionButton(title, style) { beginQuickAction(kind) }
+      } else {
+        actionButton(title, style) { beginQuickAction(kind) }
       }
       button.tag = "quick_$kind"
       eventButtons.add(button)
-      row.addView(button, LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+      row.addView(button, LinearLayout.LayoutParams(0, dp(if (compactFace) 28 else 34), 1f).apply {
         if (index > 0) marginStart = dp(3)
         if (index < 2) marginEnd = dp(3)
       })
@@ -457,12 +571,23 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshRoundFace(context: WatchContext?, match: WatchMatch?) {
-    matchPickerButton.text = match?.let {
-      val date = it.date.takeIf(String::isNotBlank)?.let { value -> " · ${value.take(10)}" } ?: ""
-      "vs. ${it.opponentName}$date"
-    } ?: if (context?.matches.isNullOrEmpty()) "Open Pitch Control on phone" else "Choose a match"
-    matchPickerButton.isEnabled = !context?.matches.isNullOrEmpty()
-    matchPickerButton.alpha = if (matchPickerButton.isEnabled) 1f else 0.6f
+    roundOpponentArc.text = match?.opponentName?.uppercase(Locale.ROOT) ?: "SELECT MATCH"
+    roundOpponentArc.isEnabled = !context?.matches.isNullOrEmpty()
+    roundOpponentArc.alpha = if (roundOpponentArc.isEnabled) 1f else 0.6f
+    roundMatchStatusView.text = when {
+      match == null -> "SELECT MATCH"
+      match.status == "scheduled" -> "MATCH SCHEDULED"
+      match.status == "halftime" -> "HALF TIME"
+      match.status == "quarter-break" || match.status == "three-quarter-break" -> "QUARTER BREAK"
+      match.status == "ended" -> "FULL TIME"
+      else -> "LIVE MATCH"
+    }
+    roundMatchStatusView.setTextColor(if (match?.isInProgress == true) GREEN else MUTED)
+    roundUsScoreLabelView.text = labelForSide("us", context, match)
+    roundThemScoreLabelView.text = labelForSide("them", context, match)
+    roundUsActionLabelView.text = roundUsScoreLabelView.text
+    roundThemActionLabelView.text = roundThemScoreLabelView.text
+    updateRoundSideOrder(context, match)
     roundUsScoreView.text = match?.ourScore?.toString() ?: "—"
     roundThemScoreView.text = match?.theirScore?.toString() ?: "—"
     clockView.text = match?.let { formatElapsed(it.elapsedSeconds, it.clockStartedAt) } ?: "00:00"

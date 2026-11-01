@@ -2428,7 +2428,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const savedTeam = data.savedTeams.find((item) =>
         item.id === data.activeTeamId || item.teamId === data.activeTeamId,
       );
-      const teamName = data.teams.find((item) => item.id === data.activeTeamId)?.name
+      const activeTeam = data.teams.find((item) => item.id === data.activeTeamId);
+      const teamName = activeTeam?.name
         ?? savedTeam?.name
         ?? 'Our Team';
       const toWatchMatch = (item: GameDayMatch) => {
@@ -2441,6 +2442,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           id: item.id,
           gameNumber: item.gameNumber,
           opponentName: item.opponentName || 'Opponent',
+          opponentAbbreviation: item.opponentAbbreviation,
+          teamSide: item.teamSide,
           date: item.date,
           time: item.time,
           status: item.status,
@@ -2466,6 +2469,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const context = {
         version: 3,
         teamName,
+        teamAbbreviation: activeTeam?.abbreviation ?? '',
+        scoreboardLabelMode: data.scoreboardLabelMode,
+        ourScoreSide: data.ourScoreSide,
         wearableLayout: data.wearableLayout,
         activeMatchId: data.activeMatchId,
         match: selectedWatchMatch,

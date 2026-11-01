@@ -63,6 +63,7 @@ export function getScoreboardSides({
   ourSide,
   ourAbbreviation,
   opponentAbbreviation,
+  ourTeamSide,
   ourScore,
   opponentScore,
 }: {
@@ -70,30 +71,25 @@ export function getScoreboardSides({
   ourSide: OurScoreSide;
   ourAbbreviation: string;
   opponentAbbreviation: string;
+  ourTeamSide?: 'home' | 'away';
   ourScore: number;
   opponentScore: number;
 }): [ScoreboardSide, ScoreboardSide] {
+  const ourTeamIsHome = ourTeamSide !== 'away';
   const us: ScoreboardSide = {
     side: 'us',
     label: labelMode === 'abbreviation' && /^[A-Z0-9]{3,4}$/.test(ourAbbreviation)
       ? ourAbbreviation
-      : 'US',
+      : labelMode === 'home-away' ? (ourTeamIsHome ? 'HOME' : 'AWAY') : 'US',
     score: ourScore,
   };
   const them: ScoreboardSide = {
     side: 'them',
     label: labelMode === 'abbreviation' && /^[A-Z0-9]{3,4}$/.test(opponentAbbreviation)
       ? opponentAbbreviation
-      : 'THEM',
+      : labelMode === 'home-away' ? (ourTeamIsHome ? 'AWAY' : 'HOME') : 'THEM',
     score: opponentScore,
   };
-
-  if (labelMode === 'home-away') {
-    return [
-      { ...us, label: 'HOME' },
-      { ...them, label: 'AWAY' },
-    ];
-  }
 
   return ourSide === 'right' ? [them, us] : [us, them];
 }

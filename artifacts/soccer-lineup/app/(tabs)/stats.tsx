@@ -493,17 +493,11 @@ export default function PlayerStatsScreen() {
     ourSide: ourScoreSide,
     ourAbbreviation: activeTeam?.abbreviation ?? '',
     opponentAbbreviation: selectedMatch.opponentAbbreviation,
+    ourTeamSide: selectedMatch.teamSide,
     ourScore: matchScore[0],
     opponentScore: matchScore[1],
   }) : [];
-  const matchComparisonColumns = selectedMatch
-    ? scoreboardSides.map((side) => ({
-        ...side,
-        label: scoreboardLabelMode === 'home-away'
-          ? side.side === (selectedMatch.teamSide === 'away' ? 'them' : 'us') ? 'HOME' : 'AWAY'
-          : side.label,
-      }))
-    : [];
+  const matchComparisonColumns = scoreboardSides;
   const matchTeamStats = useMemo(
     () => selectedMatch ? getMatchTeamStats(selectedMatch) : null,
     [selectedMatch],

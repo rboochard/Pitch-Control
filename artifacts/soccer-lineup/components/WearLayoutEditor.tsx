@@ -10,6 +10,11 @@ import { Feather } from '@expo/vector-icons';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import {
+  getScoreboardSides,
+  type OurScoreSide,
+  type ScoreboardLabelMode,
+} from '@/data/scoreboardDisplay';
+import {
   DEFAULT_WEARABLE_LAYOUT,
   WATCH_LAYOUT_SECTIONS,
   getWatchButtonStyle,
@@ -97,9 +102,17 @@ function MoveHandle({ onMove }: { onMove: (direction: -1 | 1) => void }) {
 export function WearLayoutEditor({
   value,
   onChange,
+  scoreboardLabelMode = 'home-away',
+  ourScoreSide = 'right',
+  teamAbbreviation = '',
+  opponentAbbreviation = 'ERFC',
 }: {
   value: WearableLayout;
   onChange: (layout: WearableLayout) => void;
+  scoreboardLabelMode?: ScoreboardLabelMode;
+  ourScoreSide?: OurScoreSide;
+  teamAbbreviation?: string;
+  opponentAbbreviation?: string;
 }) {
   const colors = useColors();
   const width = useWindowDimensions().width;
@@ -109,6 +122,19 @@ export function WearLayoutEditor({
   const [historyVersion, setHistoryVersion] = useState(0);
   const history = useRef<WearableLayout[]>([]);
   const current = useRef(value);
+  const previewSides = getScoreboardSides({
+    labelMode: scoreboardLabelMode,
+    ourSide: ourScoreSide,
+    ourAbbreviation: teamAbbreviation,
+    opponentAbbreviation,
+    ourTeamSide: 'home',
+    ourScore: 2,
+    opponentScore: 1,
+  });
+  const previewSideLabel = (side: WatchActionSide) =>
+    previewSides.find((item) => item.side === side)?.label ?? (side === 'us' ? 'US' : 'THEM');
+  const roundActionSides: WatchActionSide[] =
+    ourScoreSide === 'left' ? ['us', 'them'] : ['them', 'us'];
 
   useEffect(() => {
     current.current = value;
@@ -311,16 +337,16 @@ export function WearLayoutEditor({
         testID="wear-layout-round-scoreboard"
       >
         <View style={styles.roundScoreSide}>
-          <Text style={styles.roundSideName}>US</Text>
-          <Text style={styles.roundScore}>2</Text>
+          <Text style={styles.roundSideName}>{previewSides[0]?.label ?? 'THEM'}</Text>
+          <Text style={styles.roundScore}>{previewSides[0]?.score ?? 1}</Text>
         </View>
         <View style={styles.roundClock}>
           <Text style={styles.roundClockText}>18:42</Text>
           <Text style={styles.roundPeriod}>1ST HALF</Text>
         </View>
         <View style={styles.roundScoreSide}>
-          <Text style={styles.roundSideName}>THEM</Text>
-          <Text style={styles.roundScore}>1</Text>
+          <Text style={styles.roundSideName}>{previewSides[1]?.label ?? 'US'}</Text>
+          <Text style={styles.roundScore}>{previewSides[1]?.score ?? 2}</Text>
         </View>
       </Pressable>
       <View style={styles.roundControls} testID="wear-layout-round-clock-control">
@@ -340,9 +366,9 @@ export function WearLayoutEditor({
         </Pressable>
       </View>
       <View style={styles.roundActionColumns}>
-        {(['us', 'them'] as const).map((side) => (
+        {roundActionSides.map((side) => (
           <View key={side} style={styles.roundActionColumn}>
-            <Text style={styles.roundActionTitle}>{side === 'us' ? 'US' : 'THEM'}</Text>
+            <Text style={styles.roundActionTitle}>{previewSideLabel(side)}</Text>
             {value.actionOrder[side].map((kind) => renderRoundAction(side, kind))}
           </View>
         ))}

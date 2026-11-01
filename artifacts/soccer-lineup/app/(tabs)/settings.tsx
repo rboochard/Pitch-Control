@@ -153,9 +153,11 @@ export default function SettingsScreen() {
   const buttonTextureLabel = BUTTON_TEXTURE_OPTIONS.find((option) => option.id === buttonTexture)?.label ?? 'Flat';
   const buttonOutlineLabel = BUTTON_OUTLINE_OPTIONS.find((option) => option.id === buttonOutline)?.label ?? 'Default';
   const interfaceScaleLabel = INTERFACE_SCALE_OPTIONS.find((option) => option.id === interfaceScale)?.label ?? '100%';
-  const scoreboardLabelSummary = scoreboardLabelMode === 'home-away'
-    ? 'Home / Away'
-    : `${scoreboardLabelMode === 'us-them' ? 'Us / Them' : 'Team codes'} · Us ${ourScoreSide}`;
+  const scoreboardLabelSummary = `${
+    scoreboardLabelMode === 'home-away'
+      ? 'Home / Away'
+      : scoreboardLabelMode === 'us-them' ? 'Us / Them' : 'Team codes'
+  } · Us ${ourScoreSide}`;
   const matchDisplaySummary = `${scoreboardLabelSummary} · ${eventPlayerView === 'formation' ? 'Formation' : 'List'} · ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}`;
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
@@ -540,7 +542,13 @@ export default function SettingsScreen() {
         onToggle={() => toggleSection('wearLayout')}
         testID="wear-layout-settings"
       >
-        <WearLayoutEditor value={wearableLayout} onChange={setWearableLayout} />
+        <WearLayoutEditor
+          value={wearableLayout}
+          onChange={setWearableLayout}
+          scoreboardLabelMode={scoreboardLabelMode}
+          ourScoreSide={ourScoreSide}
+          teamAbbreviation={teams.find((team) => team.id === activeTeamId)?.abbreviation ?? ''}
+        />
       </SettingsSection>
       </>
       ) : null}
@@ -590,17 +598,15 @@ export default function SettingsScreen() {
           onChange={setScoreboardLabelMode}
           testID="scoreboard-label-mode"
         />
-        {scoreboardLabelMode !== 'home-away' ? (
-          <PreferenceOptions
-            title="Your team’s side"
-            description="Keep your score and event buttons together on this side."
-            onHelp={showHelp}
-            selected={ourScoreSide}
-            options={SCOREBOARD_SIDE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
-            onChange={setOurScoreSide}
-            testID="scoreboard-our-side"
-          />
-        ) : null}
+        <PreferenceOptions
+          title="Your team’s side"
+          description="Keep your score and event buttons together on this side; the other team goes opposite."
+          onHelp={showHelp}
+          selected={ourScoreSide}
+          options={SCOREBOARD_SIDE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setOurScoreSide}
+          testID="scoreboard-our-side"
+        />
         <PreferenceOptions
           title="Default event player view"
           description="Choose whether event player selection opens as a list or the match formation."

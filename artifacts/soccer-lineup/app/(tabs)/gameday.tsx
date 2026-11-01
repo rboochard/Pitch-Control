@@ -1076,6 +1076,7 @@ export default function GameDayScreen() {
     ourSide: ourScoreSide,
     ourAbbreviation: activeSquad?.abbreviation || generateTeamAbbreviation(activeSquad?.name ?? ''),
     opponentAbbreviation: activeMatch?.opponentAbbreviation ?? '',
+    ourTeamSide: activeMatch?.teamSide ?? 'home',
     ourScore: homeScore,
     opponentScore: awayScore,
   });
