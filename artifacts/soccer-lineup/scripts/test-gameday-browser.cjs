@@ -299,7 +299,7 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/gameday` });
 
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
-  await waitFor('the match lineup control', `!!document.querySelector('[data-testid="gameday-lineup-toggle"]')`);
+  await waitFor('the default Events tab controls', `!!document.querySelector('[data-testid="gameday-us-shot"]')`);
 
   await clickTestId('gameday-match-picker');
   await clickTestId('manage-match');
@@ -366,10 +366,11 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-match-details-done');
 
+  await clickTestId('gameday-menu-display');
   await clickTestId('gameday-display-toggle');
-  await waitFor('default Standard layout and display choices open under the menu row', `(() => {
+  await waitFor('default Standard layout and display choices open under Display', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
-    const menu = document.querySelector('[data-testid="gameday-menu-match"]');
+    const menu = document.querySelector('[data-testid="gameday-menu-display"]');
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     return data.scoreboardLayout === 'scores-up' &&
@@ -410,14 +411,29 @@ async function runBrowserTest(origin) {
       data.scoreboardQuickStats?.length === 0;
   })()`);
   await clickTestId('gameday-menu-lineup');
-  await waitFor('lineup menu replaces the Clock menu', `!!document.querySelector('[data-testid="gameday-set-lineup-menu"]') &&
-    !document.querySelector('[data-testid="gameday-menu-clock"]')`);
-  await clickTestId('gameday-menu-match');
+  await waitFor('Lineup opens the lineup details directly', `(() => {
+    const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
+    return !!panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
+      !!panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
+      !!panel?.querySelector('[data-testid="gameday-start-game"]') &&
+      !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
+  })()`);
+  await clickTestId('gameday-menu-events');
+  await waitFor('Events opens the event controls and event log directly', `(() => {
+    const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
+    return !!panel?.querySelector('[data-testid="gameday-us-shot"]') &&
+      !!panel?.querySelector('[data-testid="gameday-them-shot"]') &&
+      !!panel?.querySelector('[data-testid="gameday-event-log-toggle"]') &&
+      !panel?.querySelector('[data-testid="gameday-event-controls-menu"]') &&
+      !document.querySelector('[data-testid="gameday-menu-match"]');
+  })()`);
   await waitFor('clock action is integrated with the match time', `!!document.querySelector('[data-testid="gameday-clock-action"]') &&
     !!document.querySelector('[data-testid="gameday-match-time"]') &&
     !document.querySelector('[data-testid="gameday-period-format-halves"]')`);
 
+  await clickTestId('gameday-menu-lineup');
   await clickButtonText('Unavailable');
+  await clickTestId('gameday-menu-events');
   await clickTestId('gameday-clock-action');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
   await clickTestId('gameday-clock-action');
@@ -515,10 +531,12 @@ async function runBrowserTest(origin) {
   assert.match(eventLogText, /Late shoulder check/, 'custom Other descriptions appear in the event log');
   assert.match(eventLogText, /Repeated dissent/, 'opponent custom Other descriptions appear in the event log');
 
+  await clickTestId('gameday-menu-lineup');
   let pageText = await getPageText();
   assert.match(pageText, /Starter · ST · \d+ min/, 'the visible on-field lineup includes the starter');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
 
+  await clickTestId('gameday-menu-events');
   await clickTestId('gameday-us-goal');
   await waitFor('the goal player picker', `!!document.querySelector('[data-testid="goal-modal-close"]')`);
   pageText = await getPageText();
@@ -533,6 +551,7 @@ async function runBrowserTest(origin) {
   await setInput('gameday-clock-seconds', '00');
   await clickTestId('gameday-clock-save');
   await waitFor('the paused first-half clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
+  await clickTestId('gameday-menu-lineup');
   await clickTestId('gameday-next-period');
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   assert.ok((await getPageText()).includes('Start second half'), 'the game-day screen offers the second-half restart at halftime');

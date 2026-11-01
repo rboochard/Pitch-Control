@@ -281,13 +281,11 @@ export default function GameDayScreen() {
   const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
-  const [activeMatchMenu, setActiveMatchMenu] = useState<'match' | 'lineup' | 'events' | null>('match');
+  const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>('events');
   const [scoreboardDisplayExpanded, setScoreboardDisplayExpanded] = useState(false);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
-  const [eventSectionY, setEventSectionY] = useState(0);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
-  const [lineupSectionY, setLineupSectionY] = useState(0);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
   const [lineupIssue, setLineupIssue] = useState<string | null>(null);
@@ -1184,7 +1182,7 @@ export default function GameDayScreen() {
   const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
   const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
   const eventLogSection = activeMatch ? (
-    <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[styles.eventLogInline, { borderTopColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: eventLogExpanded }}
@@ -1350,10 +1348,6 @@ export default function GameDayScreen() {
     router.push({ pathname: '/', params: { matchSetup: activeMatch.id } });
   };
 
-  const jumpToMatchSection = (y: number) => {
-    scrollRef.current?.scrollTo({ y, animated: true });
-  };
-
   const addOpponentPlayer = () => {
     const name = opponentPlayerDraft.trim().slice(0, 48);
     if (!name || !activeMatch) return;
@@ -1411,7 +1405,9 @@ export default function GameDayScreen() {
     if (!activeMatch) return;
     if (activeMatch.clockStartedAt) return;
     if (activeMatch.status === 'scheduled') {
-      setLineupIssue(startMatch(activeMatch.id));
+      const issue = startMatch(activeMatch.id);
+      setLineupIssue(issue);
+      if (issue) setActiveMatchMenu('lineup');
       return;
     }
     if (isMatchClockPeriod(activeMatch.status)) {
@@ -1578,6 +1574,293 @@ export default function GameDayScreen() {
       ]}>{side.score}</Text>
     </View>
   );
+  const renderEventTrackingContent = () => activeMatch ? (
+    <View style={styles.eventTrackingContent}>
+      <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
+      <View style={styles.eventTeamsRow}>
+        {scoreboardSides.map(({ side, label }) => (
+          <View key={side} style={styles.eventTeamGroup}>
+            <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
+            <View style={styles.eventQuickGrid}>
+              {([
+                ['shot', 'Shot', 'target'],
+                ['good-save', 'Save', 'shield'],
+                ['goal', 'Goal', 'award'],
+                ['good-tackle', 'Tackle', 'check-circle'],
+                ['card', 'Card', 'alert-triangle'],
+              ] as const).map(([type, title, icon]) => (
+                <Pressable
+                  key={`${side}-${type}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label} ${title}`}
+                  onPress={() => {
+                    if (side === 'us') {
+                      if (type === 'goal') beginOurGoal();
+                      else beginOurQuickAction(type);
+                    } else if (type === 'goal') {
+                      const moment = captureEventMoment();
+                      stopMatchClock(activeMatch.id, 'goal');
+                      recordOpponentEvent(activeMatch.id, 'shot', moment.recordedAt, moment.minute, { onTarget: true });
+                      recordOpponentEvent(activeMatch.id, 'goal', moment.recordedAt, moment.minute);
+                    } else {
+                      beginOpponentQuickAction(type);
+                    }
+                  }}
+                  style={[styles.quickEventButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID={`gameday-${side}-${type}`}
+                >
+                  <Feather name={icon} size={17} color={colors.primary} />
+                  <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+      <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Other Events</Text>
+      {([
+        ['good-pass', 'foul', 'interception'],
+      ] as const).map((row, rowIndex) => (
+        <View key={rowIndex} style={styles.eventActionRow}>
+          {row.map((actionId) => {
+            const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
+            const asksTeam = ['foul', 'interception'].includes(option.id);
+            const icon = option.id === 'good-pass'
+              ? <Feather name="corner-up-right" size={18} color={colors.primary} />
+              : option.id === 'foul'
+                ? <Feather name="alert-triangle" size={18} color={colors.primary} />
+                : <Feather name="shield" size={18} color={colors.primary} />;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                onPress={() => {
+                  if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
+                  else {
+                    setActionRecordedAt(captureEventMoment().recordedAt);
+                    setActionType(option.id);
+                  }
+                }}
+                style={[styles.trackingButton, styles.eventActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID={`gameday-add-${option.id}`}
+              >
+                {icon}
+                <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+      {eventLogSection}
+    </View>
+  ) : null;
+  const renderLineupContent = () => activeMatch ? (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: lineupSectionExpanded }}
+        onPress={() => setLineupSectionExpanded((expanded) => !expanded)}
+        style={styles.sectionToggle}
+        testID="gameday-lineup-toggle"
+      >
+        <View style={styles.flex}>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Lineup & Substitutions</Text>
+          <Text style={[styles.body, { color: colors.mutedForeground }]}>
+            {activeMatch.status === 'scheduled'
+              ? 'Absences and starting lineup'
+              : `${onField.length} on field · ${activeMatch.substitutions.length} substitutions · ${currentMinute} min`}
+          </Text>
+        </View>
+        <Feather name={lineupSectionExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {lineupSectionExpanded ? (
+        <>
+          <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
+          {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
+          {activeMatch.status === 'scheduled' ? (
+            <>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
+              <View style={styles.rosterChips}>
+                {players.map((player) => {
+                  const absent = activeMatch.absentPlayerIds.includes(player.id);
+                  const name = player.nickname || player.firstName || player.lastName || 'Player';
+                  return (
+                    <Pressable
+                      key={player.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: absent }}
+                      onPress={() => updateCurrentMatch({
+                        absentPlayerIds: absent
+                          ? activeMatch.absentPlayerIds.filter((id) => id !== player.id)
+                          : [...activeMatch.absentPlayerIds, player.id],
+                      })}
+                      style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
+                    >
+                      <Text style={[styles.rosterChipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
+                        {absent ? '× ' : ''}{name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting Lineup</Text>
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                Choose any available roster player for each game position. These changes stay with this match and won’t change the saved team lineup.
+              </Text>
+              <View style={styles.rosterChips}>
+                {matchLineupSlots.map((slot) => {
+                  const playerId = matchStarterAssignments[slot.id];
+                  const player = players.find((candidate) => candidate.id === playerId);
+                  const selected = starterSlotEditing === slot.id;
+                  const name = player
+                    ? player.nickname || player.firstName || player.lastName || 'Player'
+                    : 'Choose player';
+                  return (
+                    <View key={slot.id} style={styles.starterSlotWrap}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={`${slot.code} position, ${name}`}
+                        onPress={() => setStarterSlotEditing(selected ? null : slot.id)}
+                        style={[styles.rosterChip, { backgroundColor: selected ? colors.primarySoft : colors.background, borderColor: selected ? colors.primary : colors.border }]}
+                        testID={`gameday-starter-slot-${slot.id}`}
+                      >
+                        <Text style={[styles.rosterChipText, { color: colors.foreground }]}>
+                          {slot.code} · {name}
+                        </Text>
+                      </Pressable>
+                      {player ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Clear ${slot.code} starter`}
+                          onPress={() => clearMatchStarter(slot.id)}
+                          style={styles.clearStarterButton}
+                          testID={`gameday-clear-starter-${slot.id}`}
+                        >
+                          <Feather name="x" size={15} color={colors.mutedForeground} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+              {starterSlotEditing && matchLineupSlots.some((slot) => slot.id === starterSlotEditing) ? (
+                <>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
+                    Choose a player for {matchLineupSlots.find((slot) => slot.id === starterSlotEditing)?.code}
+                  </Text>
+                  <View style={styles.rosterChips}>
+                    {eligiblePlayers.map((player) => {
+                      const selected = matchStarterAssignments[starterSlotEditing] === player.id;
+                      const name = player.nickname || player.firstName || player.lastName || 'Player';
+                      return (
+                        <Pressable
+                          key={player.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          onPress={() => assignMatchStarter(starterSlotEditing, player.id)}
+                          style={[styles.rosterChip, { backgroundColor: selected ? colors.primarySoft : colors.background, borderColor: selected ? colors.primary : colors.border }]}
+                          testID={`gameday-starter-player-${player.id}`}
+                        >
+                          <Text style={[styles.rosterChipText, { color: colors.foreground }]}>
+                            {selected ? '✓ ' : ''}{name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : null}
+              {startingLineupPreview.length === 0 ? (
+                <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                  Assign at least one available player before starting the match.
+                </Text>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={openLineupForMatch}
+                style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
+                testID="gameday-set-lineup"
+              >
+                <Feather name="layout" size={16} color={colors.primary} />
+                <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set Lineup</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={startingLineupPreview.length === 0}
+                onPress={() => setLineupIssue(startMatch(activeMatch.id))}
+                style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12, opacity: startingLineupPreview.length === 0 ? 0.5 : 1 }]}
+                testID="gameday-start-game"
+              >
+                <Feather name="play" size={16} color={colors.primaryForeground} />
+                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start Match</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              {periodAction ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
+                  style={[
+                    styles.actionButton,
+                    {
+                      backgroundColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.secondary,
+                      borderColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID="gameday-next-period"
+                >
+                  {isMatchClockPeriod(periodAction.status) ? (
+                    <Feather name="play" size={15} color={colors.primaryForeground} />
+                  ) : null}
+                  <Text style={[
+                    styles.actionButtonText,
+                    { color: isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground },
+                  ]}>{periodAction.label}</Text>
+                </Pressable>
+              ) : null}
+              {activeMatch.status !== 'ended' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Make substitutions"
+                  onPress={() => setSubstitutionModalVisible(true)}
+                  style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="gameday-open-substitutions"
+                >
+                  <Feather name="repeat" size={16} color={colors.primary} />
+                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
+                </Pressable>
+              ) : null}
+              {activeMatch.status === 'ended' ? (
+                <>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting Lineup</Text>
+                  {activeMatch.startingLineup.map((entry) => (
+                    <Text key={`starter-${entry.slotId}`} style={[styles.body, { color: colors.foreground }]}>
+                      {entry.playerName} · {entry.positionCode}
+                    </Text>
+                  ))}
+                </>
+              ) : null}
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the Field</Text>
+              {onField.map((entry) => (
+                <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
+                  {entry.playerName} · {entry.positionCode} · {playerMinutes.get(entry.playerId) ?? 0} min
+                </Text>
+              ))}
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes Played</Text>
+              {matchParticipants.map((participant) => (
+                <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
+                  {participant.name} · {playerMinutes.get(participant.id) ?? 0} min
+                </Text>
+              ))}
+            </>
+          )}
+        </>
+      ) : null}
+    </>
+  ) : null;
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
@@ -1671,9 +1954,9 @@ export default function GameDayScreen() {
           <>
             <View style={styles.matchMenuRow}>
               {([
-                ['match', 'Match', 'calendar'],
                 ['lineup', 'Lineup', 'users'],
                 ['events', 'Events', 'activity'],
+                ['display', 'Display', 'sliders'],
               ] as const).map(([id, label, icon]) => {
                 const selected = activeMatchMenu === id;
                 const palette = submenuChoicePalette(colors, selected);
@@ -1702,54 +1985,10 @@ export default function GameDayScreen() {
               style={[styles.matchMenuPanel, { backgroundColor: colors.card, borderColor: colors.border }]}
               testID="gameday-menu-panel"
             >
-              {activeMatchMenu === 'match' ? (
-                <View style={styles.matchMenuMatchOptions}>
-                  <View style={styles.matchMenuSummary}>
-                    <Text style={[styles.matchMenuSummaryText, styles.flex, { color: colors.mutedForeground }]}>
-                      {[
-                        activeMatch.teamSide === 'home' ? 'Home' : 'Away',
-                        activeMatch.time,
-                        activeMatch.location,
-                      ].filter(Boolean).join(' · ') || 'Match details not set'}
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Manage match details"
-                      onPress={() => {
-                        setMatchDetailsExpanded(true);
-                        setManageMatchVisible(true);
-                      }}
-                      style={[styles.matchMenuEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                      testID="gameday-edit-match-details"
-                    >
-                      <Feather name="edit-2" size={14} color={colors.foreground} />
-                      <Text style={[styles.matchMenuEditText, { color: colors.foreground }]}>Manage</Text>
-                    </Pressable>
-                  </View>
-                  {periodAction ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
-                      style={[
-                        styles.actionButton,
-                        {
-                          backgroundColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.secondary,
-                          borderColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.border,
-                        },
-                      ]}
-                      testID="gameday-next-period"
-                    >
-                      <Feather
-                        name={periodAction.status === 'ended' ? 'check' : isMatchClockPeriod(periodAction.status) ? 'play' : 'pause'}
-                        size={15}
-                        color={isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground}
-                      />
-                      <Text style={[
-                        styles.actionButtonText,
-                        { color: isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground },
-                      ]}>{periodAction.label}</Text>
-                    </Pressable>
-                  ) : null}
+              {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
+              {activeMatchMenu === 'events' ? renderEventTrackingContent() : null}
+              {activeMatchMenu === 'display' ? (
+                <>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: scoreboardDisplayExpanded }}
@@ -1758,7 +1997,7 @@ export default function GameDayScreen() {
                     testID="gameday-display-toggle"
                   >
                     <View style={styles.flex}>
-                      <Text style={[styles.matchMenuButtonText, { color: colors.foreground }]}>Scoreboard display</Text>
+                      <Text style={[styles.matchMenuButtonText, { color: colors.foreground }]}>Scoreboard Display</Text>
                     </View>
                     <Feather
                       name={scoreboardDisplayExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1766,76 +2005,7 @@ export default function GameDayScreen() {
                       color={colors.mutedForeground}
                     />
                   </Pressable>
-                </View>
-              ) : null}
-              {activeMatchMenu === 'lineup' ? (
-                <View style={styles.clockMenuContent}>
-                  <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                    {activeMatch.status === 'scheduled'
-                      ? `${startingLineupPreview.length} starting players selected for this match.`
-                      : activeMatch.status === 'ended'
-                        ? 'Match complete. Review the recorded lineup and player minutes below.'
-                        : `${onField.length} players on the field · ${activeMatch.substitutions.length} substitutions recorded.`}
-                  </Text>
-                  <View style={styles.actionButtons}>
-                    {activeMatch.status === 'scheduled' ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={openLineupForMatch}
-                        style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                        testID="gameday-set-lineup-menu"
-                      >
-                        <Feather name="layout" size={15} color={colors.primary} />
-                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set lineup</Text>
-                      </Pressable>
-                    ) : null}
-                    {activeMatch.status !== 'scheduled' && activeMatch.status !== 'ended' ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => setSubstitutionModalVisible(true)}
-                        style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                        testID="gameday-substitution-menu"
-                      >
-                        <Feather name="repeat" size={15} color={colors.primary} />
-                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
-                      </Pressable>
-                    ) : null}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: lineupSectionExpanded }}
-                      onPress={() => {
-                        setLineupSectionExpanded(true);
-                        jumpToMatchSection(lineupSectionY);
-                      }}
-                      style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                      testID="gameday-lineup-details-toggle"
-                    >
-                      <Feather name="list" size={15} color={colors.primary} />
-                      <Text style={[styles.actionButtonText, { color: colors.foreground }]}>
-                        Lineup details
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ) : null}
-              {activeMatchMenu === 'events' ? (
-                <View style={styles.clockMenuContent}>
-                  <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                    {activeMatch.goals.length + activeMatch.actions.length + activeMatch.opponentEvents.length} events recorded.
-                    {' '}Use the event buttons just below the scoreboard; the latest log entry appears first.
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => jumpToMatchSection(eventSectionY)}
-                    style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                    testID="gameday-event-controls-menu"
-                  >
-                    <Feather name="activity" size={15} color={colors.primary} />
-                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Go to event buttons</Text>
-                  </Pressable>
-                </View>
-              ) : null}
-              {activeMatchMenu === 'match' && scoreboardDisplayExpanded ? (
+                  {scoreboardDisplayExpanded ? (
                 <View style={styles.matchDisplayOptions}>
                   <View style={styles.matchDisplayGroup}>
                     <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Layout</Text>
@@ -1940,110 +2110,12 @@ export default function GameDayScreen() {
                     </View>
                   </View>
                 </View>
+                  ) : null}
+                </>
               ) : null}
             </View>
             ) : null}
-            {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
             {renderScoreboard()}
-
-            <View
-              onLayout={(event) => setEventSectionY(event.nativeEvent.layout.y)}
-              style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}
-            >
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track events</Text>
-              <View style={styles.eventTeamsRow}>
-                {scoreboardSides.map(({ side, label }) => (
-                  <View key={side} style={styles.eventTeamGroup}>
-                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
-                    <View style={styles.eventQuickGrid}>
-                    {([
-                      ['shot', 'Shot', 'target'],
-                      ['good-save', 'Save', 'shield'],
-                      ['goal', 'Goal', 'award'],
-                      ['good-tackle', 'Tackle', 'check-circle'],
-                      ['card', 'Card', 'alert-triangle'],
-                    ] as const).map(([type, title, icon]) => (
-                      <Pressable
-                        key={`${side}-${type}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${label} ${title}`}
-                        onPress={() => {
-                          if (side === 'us') {
-                            if (type === 'goal') beginOurGoal();
-                            else beginOurQuickAction(type);
-                          } else if (type === 'goal') {
-                            const moment = captureEventMoment();
-                            stopMatchClock(activeMatch.id, 'goal');
-                            recordOpponentEvent(activeMatch.id, 'shot', moment.recordedAt, moment.minute, { onTarget: true });
-                            recordOpponentEvent(activeMatch.id, 'goal', moment.recordedAt, moment.minute);
-                          } else {
-                            beginOpponentQuickAction(type);
-                          }
-                        }}
-                        style={[styles.quickEventButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                        testID={`gameday-${side}-${type}`}
-                      >
-                        <Feather name={icon} size={17} color={colors.primary} />
-                        <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
-                      </Pressable>
-                    ))}
-                    </View>
-                  </View>
-                ))}
-              </View>
-              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Other events</Text>
-              {([
-                ['good-pass', 'foul', 'interception'],
-              ] as const).map((row, rowIndex) => (
-                <View key={rowIndex} style={styles.eventActionRow}>
-                  {row.map((actionId) => {
-                    const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
-                    const asksTeam = ['foul', 'interception'].includes(option.id);
-                    const icon = option.id === 'good-pass'
-                      ? <Feather name="corner-up-right" size={18} color={colors.primary} />
-                      : option.id === 'shot'
-                        ? <MaterialCommunityIcons name="soccer" size={18} color={colors.primary} />
-                        : option.id === 'foul'
-                          ? <Feather name="alert-triangle" size={18} color={colors.primary} />
-                          : option.id === 'interception'
-                            ? <Feather name="shield" size={18} color={colors.primary} />
-                            : <Feather name="check-circle" size={18} color={colors.primary} />;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={option.label}
-                        onPress={() => {
-                          if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
-                          else {
-                            setActionRecordedAt(captureEventMoment().recordedAt);
-                            setActionType(option.id);
-                          }
-                        }}
-                        style={[styles.trackingButton, styles.eventActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                        testID={`gameday-add-${option.id}`}
-                      >
-                        {icon}
-                        <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ))}
-            </View>
-            {isMatchInProgress(activeMatch.status) ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Make substitutions"
-                onPress={() => setSubstitutionModalVisible(true)}
-                style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="gameday-open-substitutions"
-              >
-                <Feather name="repeat" size={16} color={colors.primary} />
-                <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
-              </Pressable>
-            ) : null}
-            {eventLogSection}
 
             <Modal
               visible={manageMatchVisible}
@@ -2065,10 +2137,7 @@ export default function GameDayScreen() {
                     style={styles.manageMatchScroll}
                     contentContainerStyle={styles.manageMatchContent}
                   >
-               <View
-                 onLayout={(event) => setLineupSectionY(event.nativeEvent.layout.y)}
-                 style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}
-               >
+                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: matchDetailsExpanded }}
@@ -2499,201 +2568,6 @@ export default function GameDayScreen() {
                   </>) : null}
               </View>
               ) : null) : null}
-              {activeMatch ? (
-              <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: lineupSectionExpanded }}
-                  onPress={() => setLineupSectionExpanded((expanded) => !expanded)}
-                  style={styles.sectionToggle}
-                  testID="gameday-lineup-toggle"
-                >
-                  <View style={styles.flex}>
-                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>Lineup & substitutions</Text>
-                    <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                      {activeMatch!.status === 'scheduled'
-                        ? 'Absences and starting lineup'
-                        : `${onField.length} on field · ${activeMatch!.substitutions.length} substitutions · ${currentMinute} min`}
-                    </Text>
-                  </View>
-                  <Feather name={lineupSectionExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-                </Pressable>
-                {lineupSectionExpanded ? (
-                  <MatchLineupPlanner key={activeMatch!.id} match={activeMatch!} seconds={matchSeconds} openRequest={planOpenRequest} />
-                ) : null}
-                {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
-                {lineupSectionExpanded ? (
-                  activeMatch!.status === 'scheduled' ? (
-                    <>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
-                      <View style={styles.rosterChips}>
-                        {players.map((player) => {
-                          const absent = activeMatch!.absentPlayerIds.includes(player.id);
-                          const name = player.nickname || player.firstName || player.lastName || 'Player';
-                          return (
-                            <Pressable
-                              key={player.id}
-                              accessibilityRole="button"
-                              accessibilityState={{ selected: absent }}
-                              onPress={() => updateCurrentMatch({
-                                absentPlayerIds: absent
-                                  ? activeMatch!.absentPlayerIds.filter((id) => id !== player.id)
-                                  : [...activeMatch!.absentPlayerIds, player.id],
-                              })}
-                              style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
-                            >
-                              <Text style={[styles.rosterChipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
-                                {absent ? '× ' : ''}{name}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting lineup</Text>
-                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                        Choose any available roster player for each game position. These changes stay with this match and won’t change the saved team lineup.
-                      </Text>
-                      <View style={styles.rosterChips}>
-                        {matchLineupSlots.map((slot) => {
-                          const playerId = matchStarterAssignments[slot.id];
-                          const player = players.find((candidate) => candidate.id === playerId);
-                          const selected = starterSlotEditing === slot.id;
-                          const name = player
-                            ? player.nickname || player.firstName || player.lastName || 'Player'
-                            : 'Choose player';
-                          return (
-                            <View key={slot.id} style={styles.starterSlotWrap}>
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityState={{ selected }}
-                                accessibilityLabel={`${slot.code} position, ${name}`}
-                                onPress={() => setStarterSlotEditing(selected ? null : slot.id)}
-                                style={[styles.rosterChip, { backgroundColor: selected ? colors.primarySoft : colors.background, borderColor: selected ? colors.primary : colors.border }]}
-                                testID={`gameday-starter-slot-${slot.id}`}
-                              >
-                                <Text style={[styles.rosterChipText, { color: colors.foreground }]}>
-                                  {slot.code} · {name}
-                                </Text>
-                              </Pressable>
-                              {player ? (
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`Clear ${slot.code} starter`}
-                                  onPress={() => clearMatchStarter(slot.id)}
-                                  style={styles.clearStarterButton}
-                                  testID={`gameday-clear-starter-${slot.id}`}
-                                >
-                                  <Feather name="x" size={15} color={colors.mutedForeground} />
-                                </Pressable>
-                              ) : null}
-                            </View>
-                          );
-                        })}
-                      </View>
-                      {starterSlotEditing && matchLineupSlots.some((slot) => slot.id === starterSlotEditing) ? (
-                        <>
-                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
-                            Choose a player for {matchLineupSlots.find((slot) => slot.id === starterSlotEditing)?.code}
-                          </Text>
-                          <View style={styles.rosterChips}>
-                            {eligiblePlayers.map((player) => {
-                              const selected = matchStarterAssignments[starterSlotEditing] === player.id;
-                              const name = player.nickname || player.firstName || player.lastName || 'Player';
-                              return (
-                                <Pressable
-                                  key={player.id}
-                                  accessibilityRole="button"
-                                  accessibilityState={{ selected }}
-                                  onPress={() => assignMatchStarter(starterSlotEditing, player.id)}
-                                  style={[styles.rosterChip, { backgroundColor: selected ? colors.primarySoft : colors.background, borderColor: selected ? colors.primary : colors.border }]}
-                                  testID={`gameday-starter-player-${player.id}`}
-                                >
-                                  <Text style={[styles.rosterChipText, { color: colors.foreground }]}>
-                                    {selected ? '✓ ' : ''}{name}
-                                  </Text>
-                                </Pressable>
-                              );
-                            })}
-                          </View>
-                        </>
-                      ) : null}
-                      {startingLineupPreview.length === 0 ? (
-                        <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                          Assign at least one available player before starting the match.
-                        </Text>
-                      ) : null}
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={openLineupForMatch}
-                        style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 10 }]}
-                        testID="gameday-set-lineup"
-                      >
-                        <Feather name="layout" size={16} color={colors.primary} />
-                        <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set lineup</Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        disabled={startingLineupPreview.length === 0}
-                        onPress={() => setLineupIssue(startMatch(activeMatch!.id))}
-                        style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12, opacity: startingLineupPreview.length === 0 ? 0.5 : 1 }]}
-                        testID="gameday-start-game"
-                      >
-                        <Feather name="play" size={16} color={colors.primaryForeground} />
-                        <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start match</Text>
-                      </Pressable>
-                    </>
-                  ) : (
-                    <>
-                      <View style={styles.actionButtons}>
-                        {periodAction ? (
-                          <Pressable
-                            onPress={() => setMatchStatus(activeMatch!.id, periodAction!.status)}
-                            style={[
-                              styles.actionButton,
-                              {
-                                backgroundColor: isMatchClockPeriod(periodAction!.status) ? colors.primary : colors.secondary,
-                                borderColor: isMatchClockPeriod(periodAction!.status) ? colors.primary : colors.border,
-                              },
-                            ]}
-                            testID="gameday-next-period"
-                          >
-                            {isMatchClockPeriod(periodAction!.status) ? (
-                              <Feather name="play" size={15} color={colors.primaryForeground} />
-                            ) : null}
-                            <Text style={[
-                              styles.actionButtonText,
-                              { color: isMatchClockPeriod(periodAction!.status) ? colors.primaryForeground : colors.foreground },
-                            ]}>{periodAction!.label}</Text>
-                          </Pressable>
-                        ) : null}
-                      </View>
-                      {activeMatch!.status === 'ended' ? (
-                        <>
-                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting lineup</Text>
-                          {activeMatch!.startingLineup.map((entry) => (
-                            <Text key={`starter-${entry.slotId}`} style={[styles.body, { color: colors.foreground }]}>
-                              {entry.playerName} · {entry.positionCode}
-                            </Text>
-                          ))}
-                        </>
-                      ) : null}
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the field</Text>
-                      {onField.map((entry) => (
-                        <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
-                          {entry.playerName} · {entry.positionCode} · {playerMinutes.get(entry.playerId) ?? 0} min
-                        </Text>
-                      ))}
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes played</Text>
-                      {matchParticipants.map((participant) => (
-                        <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
-                          {participant.name} · {playerMinutes.get(participant.id) ?? 0} min
-                        </Text>
-                      ))}
-                    </>
-                  )
-                ) : null}
-              </View>
-              ) : null}
           </>
         ) : null}
       </KeyboardAwareScrollViewCompat>
@@ -3543,6 +3417,8 @@ const styles = StyleSheet.create({
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  eventTrackingContent: { gap: 9 },
+  eventLogInline: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginTop: 6, gap: 8 },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
