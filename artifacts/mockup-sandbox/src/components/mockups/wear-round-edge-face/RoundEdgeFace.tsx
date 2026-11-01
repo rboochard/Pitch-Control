@@ -209,8 +209,8 @@ export function RoundEdgeFace() {
           white-space: nowrap;
           pointer-events: none;
         }
-        .ref-side.them .ref-side-label { left: 0; }
-        .ref-side.us .ref-side-label { right: 0; }
+        .ref-side.them .ref-side-label { left: 8%; }
+        .ref-side.us .ref-side-label { right: 8%; }
          .ref-side.them .ref-event:nth-of-type(1) { top: 23%; left: -3%; width: 49%; --label-x: 60%; }
          .ref-side.them .ref-event:nth-of-type(2) { top: 37%; left: -3%; width: 49%; --label-x: 36%; }
          .ref-side.them .ref-event:nth-of-type(3) { top: 51%; left: -3%; width: 49%; --label-x: 36%; }
