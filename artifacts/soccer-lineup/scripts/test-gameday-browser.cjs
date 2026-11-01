@@ -55,7 +55,7 @@ const testData = {
     actions: [],
     absentPlayerIds: [],
     lineupFormationId: '4-3-3',
-    starterAssignments: { st: 'starter', lw: 'unavailable' },
+    starterAssignments: {},
     status: 'scheduled',
     elapsedSeconds: 0,
     clockStartedAt: null,
@@ -366,15 +366,16 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-match-details-done');
 
-  await clickTestId('gameday-menu-display');
-  await waitFor('default Standard layout and display choices', `(() => {
+  await clickTestId('gameday-display-toggle');
+  await waitFor('default Standard layout and display choices open under the menu row', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const menu = document.querySelector('[data-testid="gameday-menu-match"]');
+    const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     return data.scoreboardLayout === 'scores-up' &&
       !!document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
-      !!menu && !!scoreboard &&
-      menu.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
+      !!menu && !!panel && !!scoreboard &&
+      panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
   })()`);
   await clickTestId('gameday-scoreboard-layout-scores-up');
   await waitFor('scores-up view hides the period label while keeping the clock and scores', `(() => {
@@ -382,7 +383,7 @@ async function runBrowserTest(origin) {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return data.scoreboardLayout === 'scores-up' &&
       !!scoreboard?.querySelector('[data-testid="gameday-match-time"]') &&
-      !scoreboard?.querySelector('[data-testid="gameday-clock-toggle"]') &&
+      !!scoreboard?.querySelector('[data-testid="gameday-clock-action"]') &&
       !/\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
   })()`);
   await clickTestId('gameday-scoreboard-layout-standard');
@@ -408,19 +409,21 @@ async function runBrowserTest(origin) {
     return !document.querySelector('[data-testid="gameday-scoreboard-quick-stats"]') &&
       data.scoreboardQuickStats?.length === 0;
   })()`);
-  await clickTestId('gameday-menu-clock');
-  await waitFor('separate play and stop controls with period selection removed', `!!document.querySelector('[data-testid="gameday-clock-play"]') &&
-    !!document.querySelector('[data-testid="gameday-clock-stop"]') &&
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('lineup menu replaces the Clock menu', `!!document.querySelector('[data-testid="gameday-set-lineup-menu"]') &&
+    !document.querySelector('[data-testid="gameday-menu-clock"]')`);
+  await clickTestId('gameday-menu-match');
+  await waitFor('clock action is integrated with the match time', `!!document.querySelector('[data-testid="gameday-clock-action"]') &&
     !!document.querySelector('[data-testid="gameday-match-time"]') &&
     !document.querySelector('[data-testid="gameday-period-format-halves"]')`);
 
   await clickButtonText('Unavailable');
-  await clickTestId('gameday-clock-play');
+  await clickTestId('gameday-clock-action');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
-  await clickTestId('gameday-clock-stop');
+  await clickTestId('gameday-clock-action');
   await waitFor('the stop button pauses the clock immediately', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
   await clickTestId('gameday-clock-reason-injury');
-  await clickTestId('gameday-clock-play');
+  await clickTestId('gameday-clock-action');
   await waitFor('the play button resumes the clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
 
   const recordFoul = async ({ side, category, infraction, description }) => {
