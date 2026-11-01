@@ -14,7 +14,7 @@ import { useSquad } from '@/store/SquadContext';
 export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match: GameDayMatch; seconds: number; openRequest?: number }) {
   const colors = useColors();
   const { savedLineups, addMatchLineupPlan, removeMatchLineupPlan, applyMatchLineupPlan } = useSquad();
-  const [expanded, setExpanded] = useState(match.status === 'scheduled');
+  const [expanded, setExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [snapshotId, setSnapshotId] = useState<string | null>(null);
   const [lineupId, setLineupId] = useState('@draft');

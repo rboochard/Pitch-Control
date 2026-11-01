@@ -1,11 +1,24 @@
 type SubmenuColors = {
   background: string;
+  card: string;
   foreground: string;
   primary: string;
   primaryForeground: string;
   primarySoft: string;
+  secondary: string;
   border: string;
+  mutedForeground: string;
 };
+
+export function submenuTogglePalette(colors: SubmenuColors, expanded: boolean) {
+  return {
+    backgroundColor: expanded ? colors.secondary : colors.card,
+    borderColor: expanded ? colors.primary : colors.border,
+    iconColor: expanded ? colors.primary : colors.mutedForeground,
+    textColor: colors.foreground,
+    chevronColor: colors.mutedForeground,
+  };
+}
 
 export function submenuChoicePalette(colors: SubmenuColors, selected: boolean) {
   return selected

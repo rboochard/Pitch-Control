@@ -17,7 +17,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPaddin
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -238,6 +238,7 @@ export default function RosterScreen() {
             { id: 'display', label: 'Display', icon: 'eye' },
           ] as const).map((tool) => {
             const expanded = activeTool === tool.id;
+            const palette = submenuTogglePalette(colors, expanded);
             const summary = tool.id === 'sort'
               ? `, ${sortSummary}`
               : tool.id === 'search' && search
@@ -255,8 +256,8 @@ export default function RosterScreen() {
                   styles.rosterToolButton,
                   buttonSpacing === 'compact' && styles.compactRosterToolButton,
                   {
-                    backgroundColor: expanded ? colors.secondary : colors.card,
-                    borderColor: expanded ? colors.primary : colors.border,
+                    backgroundColor: palette.backgroundColor,
+                    borderColor: palette.borderColor,
                   },
                 ]}
                 testID={`roster-${tool.id}-toggle`}
@@ -264,18 +265,18 @@ export default function RosterScreen() {
                 <Feather
                   name={tool.icon}
                   size={15}
-                  color={expanded ? colors.primary : colors.mutedForeground}
+                  color={palette.iconColor}
                 />
                 <Text
                   numberOfLines={1}
-                  style={[styles.rosterToolLabel, { color: colors.foreground }]}
+                  style={[styles.rosterToolLabel, { color: palette.textColor }]}
                 >
                   {tool.label}
                 </Text>
                 <Feather
                   name={expanded ? 'chevron-up' : 'chevron-down'}
                   size={14}
-                  color={colors.mutedForeground}
+                  color={palette.chevronColor}
                 />
               </Pressable>
             );

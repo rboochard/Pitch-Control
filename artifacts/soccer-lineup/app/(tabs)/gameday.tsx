@@ -18,7 +18,7 @@ import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoic
 import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
-import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -293,7 +293,6 @@ export default function GameDayScreen() {
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
-  const lineupSectionExpanded = true;
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -1725,25 +1724,8 @@ export default function GameDayScreen() {
   ) : null;
   const renderLineupContent = () => activeMatch ? (
     <>
-      <View
-        style={styles.sectionToggle}
-        testID="gameday-lineup-toggle"
-      >
-        <View style={styles.flex}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match Lineup</Text>
-          <Text style={[styles.body, { color: colors.mutedForeground }]}>
-            {activeMatch.status === 'scheduled'
-              ? 'Absences and starting lineup'
-              : `${onField.length} on field · ${activeMatch.substitutions.length} substitutions · ${currentMinute} min`}
-          </Text>
-        </View>
-        <Feather name="users" size={17} color={colors.mutedForeground} />
-      </View>
-      {lineupSectionExpanded ? (
-        <>
-          <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
-          {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
-          {activeMatch.status === 'scheduled' ? (
+      {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
+      {activeMatch.status === 'scheduled' ? (
             <>
               <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Unavailable</Text>
               <View style={styles.rosterChips}>
@@ -1877,9 +1859,8 @@ export default function GameDayScreen() {
                 </Text>
               ))}
             </>
-          )}
-        </>
-      ) : null}
+      )}
+      <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
     </>
   ) : null;
   if (!ready) {
@@ -1980,7 +1961,7 @@ export default function GameDayScreen() {
                 ['display', 'Display', 'sliders'],
               ] as const).map(([id, label, icon]) => {
                 const selected = activeMatchMenu === id;
-                const palette = submenuChoicePalette(colors, selected);
+                const palette = submenuTogglePalette(colors, selected);
                 return (
                   <Pressable
                     key={id}
@@ -1990,13 +1971,16 @@ export default function GameDayScreen() {
                     onPress={() => setActiveMatchMenu(selected ? null : id)}
                     style={[
                       styles.matchMenuButton,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      {
+                        backgroundColor: palette.backgroundColor,
+                        borderColor: palette.borderColor,
+                      },
                     ]}
                     testID={`gameday-menu-${id}`}
                   >
-                    <Feather name={icon} size={14} color={palette.textColor} />
+                    <Feather name={icon} size={15} color={palette.iconColor} />
                     <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
-                    <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.textColor} />
+                    <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
                   </Pressable>
                 );
               })}
@@ -3426,8 +3410,8 @@ const styles = StyleSheet.create({
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
-  matchMenuButton: { flex: 1, minWidth: 0, minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  matchMenuButtonText: { flexShrink: 1, fontSize: 11, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  matchMenuButtonText: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuPanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },

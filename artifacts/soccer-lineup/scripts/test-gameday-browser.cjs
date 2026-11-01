@@ -420,10 +420,10 @@ async function runBrowserTest(origin) {
       data.scoreboardQuickStats?.length === 0;
   })()`);
   await clickTestId('gameday-menu-lineup');
-  await waitFor('Lineup opens the lineup details directly', `(() => {
+  await waitFor('Lineup opens directly into its match plan', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
-    return !!panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
-      !!panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
+    return !!panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
+      !panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
       !panel?.querySelector('[data-testid="gameday-start-game"]') &&
       !!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
