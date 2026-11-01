@@ -127,7 +127,7 @@ export function RoundEdgeFace() {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-           padding: 4px;
+           padding: 2px;
           border: 1px solid rgba(155,214,169,.18);
           border-radius: 50%;
           background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
@@ -331,7 +331,7 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-           .ref-center { padding: 3px; }
+           .ref-center { padding: 1.5px; }
            .ref-clock { font-size: clamp(40px, 12vw, 48px); }
            .ref-score { font-size: clamp(34px, 10vw, 42px); }
            .ref-quick { height: 12%; padding: 0 3px; }
