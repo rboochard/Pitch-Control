@@ -334,7 +334,7 @@ const INITIAL_DATA: SquadData = {
   dateFormat: 'MDY',
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
-  scoreboardLayout: 'standard',
+  scoreboardLayout: 'scores-up',
   scoreboardQuickStats: [],
   eventPlayerView: 'formation',
   wearableLayout: DEFAULT_WEARABLE_LAYOUT,

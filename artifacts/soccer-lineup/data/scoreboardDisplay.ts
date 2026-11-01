@@ -4,9 +4,9 @@ export type ScoreboardLayout = 'standard' | 'compact' | 'scores-up';
 export type ScoreboardQuickStat = 'shots' | 'saves' | 'turnoversLost';
 
 export const SCOREBOARD_LAYOUT_OPTIONS: { id: ScoreboardLayout; label: string }[] = [
-  { id: 'standard', label: 'Standard' },
+  { id: 'scores-up', label: 'Standard' },
+  { id: 'standard', label: 'Large' },
   { id: 'compact', label: 'Compact' },
-  { id: 'scores-up', label: 'Scores up' },
 ];
 
 export const SCOREBOARD_QUICK_STAT_OPTIONS: { id: ScoreboardQuickStat; label: string }[] = [
@@ -35,7 +35,9 @@ export function normalizeOurScoreSide(value: unknown): OurScoreSide {
 }
 
 export function normalizeScoreboardLayout(value: unknown): ScoreboardLayout {
-  return value === 'compact' || value === 'scores-up' ? value : 'standard';
+  return value === 'compact' || value === 'scores-up' || value === 'standard'
+    ? value
+    : 'scores-up';
 }
 
 export function normalizeScoreboardQuickStats(value: unknown): ScoreboardQuickStat[] {

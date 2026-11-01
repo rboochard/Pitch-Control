@@ -367,16 +367,33 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-match-details-done');
 
   await clickTestId('gameday-menu-display');
-  await waitFor('scoreboard display choices', `!!document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]')`);
+  await waitFor('default Standard layout and display choices', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const menu = document.querySelector('[data-testid="gameday-menu-match"]');
+    const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
+    return data.scoreboardLayout === 'scores-up' &&
+      !!document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
+      !!menu && !!scoreboard &&
+      menu.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
+  })()`);
   await clickTestId('gameday-scoreboard-layout-scores-up');
   await waitFor('scores-up view hides the period label while keeping the clock and scores', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return data.scoreboardLayout === 'scores-up' &&
-      !!scoreboard?.querySelector('[data-testid="gameday-clock-toggle"]') &&
+      !!scoreboard?.querySelector('[data-testid="gameday-match-time"]') &&
+      !scoreboard?.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !/\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
   })()`);
   await clickTestId('gameday-scoreboard-layout-standard');
+  await waitFor('Large retains the former period-centered layout', `(() => {
+    const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const largeOption = document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]');
+    return data.scoreboardLayout === 'standard' &&
+      largeOption?.innerText.includes('Large') &&
+      /\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
+  })()`);
   await waitFor('no optional scoreboard counters by default', `!document.querySelector('[data-testid="gameday-scoreboard-quick-stats"]')`);
   await clickTestId('gameday-scoreboard-stat-shots');
   await waitFor('optional shots counter and saved preference', `(() => {
@@ -392,17 +409,19 @@ async function runBrowserTest(origin) {
       data.scoreboardQuickStats?.length === 0;
   })()`);
   await clickTestId('gameday-menu-clock');
-  await waitFor('clock controls with the period selector removed', `!!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
+  await waitFor('separate play and stop controls with period selection removed', `!!document.querySelector('[data-testid="gameday-clock-play"]') &&
+    !!document.querySelector('[data-testid="gameday-clock-stop"]') &&
+    !!document.querySelector('[data-testid="gameday-match-time"]') &&
     !document.querySelector('[data-testid="gameday-period-format-halves"]')`);
 
   await clickButtonText('Unavailable');
-  await clickTestId('gameday-clock-toggle');
+  await clickTestId('gameday-clock-play');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
-  await clickTestId('gameday-clock-toggle');
-  await waitFor('clock pauses immediately when its time is tapped', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
+  await clickTestId('gameday-clock-stop');
+  await waitFor('the stop button pauses the clock immediately', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
   await clickTestId('gameday-clock-reason-injury');
-  await clickTestId('gameday-clock-toggle');
-  await waitFor('clock resumes by tapping its time', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
+  await clickTestId('gameday-clock-play');
+  await waitFor('the play button resumes the clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
 
   const recordFoul = async ({ side, category, infraction, description }) => {
     const startedAt = Date.now();

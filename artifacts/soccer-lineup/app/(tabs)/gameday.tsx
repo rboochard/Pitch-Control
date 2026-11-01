@@ -1396,13 +1396,9 @@ export default function GameDayScreen() {
     );
   };
 
-  const toggleMatchClock = () => {
+  const startOrResumeMatchClock = () => {
     if (!activeMatch) return;
-    if (activeMatch.clockStartedAt) {
-      stopMatchClock(activeMatch.id, 'other');
-      setClockPauseModalVisible(true);
-      return;
-    }
+    if (activeMatch.clockStartedAt) return;
     if (activeMatch.status === 'scheduled') {
       setLineupIssue(startMatch(activeMatch.id));
       return;
@@ -1411,38 +1407,33 @@ export default function GameDayScreen() {
       resumeMatchClock(activeMatch.id);
     }
   };
+  const pauseMatchClock = () => {
+    if (!activeMatch?.clockStartedAt) return;
+    stopMatchClock(activeMatch.id, 'other');
+    setClockPauseModalVisible(true);
+  };
   const openClockEditor = () => {
     setClockMinutesDraft(String(Math.floor(matchSeconds / 60)));
     setClockSecondsDraft(String(matchSeconds % 60).padStart(2, '0'));
     setClockEditModalVisible(true);
   };
-  const clockCanToggle = !!activeMatch && (
+  const clockCanStart = !!activeMatch && !clockIsRunning && (
     activeMatch.status === 'scheduled' ||
     isMatchClockPeriod(activeMatch.status)
   );
-  const renderClockFace = (compact = false) => (
+  const renderClockFace = (compact = false, raised = false) => (
     <View style={styles.scoreboardClock}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Match time ${matchClock}. ${clockIsRunning ? 'Tap to stop the clock' : activeMatch?.status === 'scheduled' ? 'Tap to start the match' : 'Tap to start the clock'}`}
-        accessibilityState={{ disabled: !clockCanToggle }}
-        disabled={!clockCanToggle}
-        onPress={toggleMatchClock}
-        style={styles.scoreboardClockTap}
-        testID="gameday-clock-toggle"
-      >
-        <Feather
-          name={clockIsRunning ? 'square' : 'play'}
-          size={compact ? 40 : 44}
-          color={colors.primary}
-          style={styles.clockGlyphBackdrop}
-        />
-        <Text style={[
+      <Text
+        accessibilityLabel={`Match time ${matchClock}`}
+        style={[
           styles.matchClock,
           compact ? styles.matchClockCompact : null,
+          raised ? styles.raisedMatchClock : null,
+          raised && compact ? styles.raisedMatchClockCompact : null,
           { color: colors.foreground },
-        ]}>{matchClock}</Text>
-      </Pressable>
+        ]}
+        testID="gameday-match-time"
+      >{matchClock}</Text>
       <View
         accessibilityLabel={clockStateLabel}
         accessibilityLiveRegion="polite"
@@ -1472,11 +1463,58 @@ export default function GameDayScreen() {
       <Text style={[
         styles.scoreNumber,
         compact ? styles.scoreNumberCompact : null,
-        raised ? styles.raisedScoreNumber : null,
+        raised ? (compact ? styles.raisedScoreNumberCompact : styles.raisedScoreNumber) : null,
         { color: colors.foreground },
       ]}>{side.score}</Text>
     </View>
   );
+  const renderClockButtons = (compact = false) => {
+    const buttonStyle = compact ? styles.clockToggleButtonCompact : null;
+    return (
+      <View style={styles.clockToggleRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Stop clock"
+          accessibilityState={{ disabled: !clockIsRunning }}
+          disabled={!clockIsRunning}
+          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+          onPress={pauseMatchClock}
+          style={[
+            styles.clockToggleButton,
+            buttonStyle,
+            {
+              backgroundColor: clockIsRunning ? colors.secondary : colors.background,
+              borderColor: clockIsRunning ? colors.border : colors.border,
+              opacity: clockIsRunning ? 1 : 0.45,
+            },
+          ]}
+          testID="gameday-clock-stop"
+        >
+          <Feather name="square" size={compact ? 13 : 14} color={colors.foreground} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={activeMatch?.status === 'scheduled' ? 'Start match' : 'Start clock'}
+          accessibilityState={{ disabled: !clockCanStart }}
+          disabled={!clockCanStart}
+          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+          onPress={startOrResumeMatchClock}
+          style={[
+            styles.clockToggleButton,
+            buttonStyle,
+            {
+              backgroundColor: clockCanStart ? colors.primarySoft : colors.background,
+              borderColor: clockCanStart ? colors.primary : colors.border,
+              opacity: clockCanStart ? 1 : 0.45,
+            },
+          ]}
+          testID="gameday-clock-play"
+        >
+          <Feather name="play" size={compact ? 14 : 15} color={clockCanStart ? colors.primary : colors.mutedForeground} />
+        </Pressable>
+      </View>
+    );
+  };
 
   if (!ready) {
     return (
@@ -1548,19 +1586,47 @@ export default function GameDayScreen() {
 
         {activeMatch ? (
           <>
+            <View style={styles.matchMenuRow}>
+              {([
+                ['match', 'Match', 'calendar'],
+                ['clock', 'Clock', 'clock'],
+                ['display', 'Display', 'sliders'],
+              ] as const).map(([id, label, icon]) => {
+                const selected = activeMatchMenu === id;
+                const palette = submenuChoicePalette(colors, selected);
+                return (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="button"
+                    accessibilityLabel={id === 'clock' ? 'Clock and periods' : label}
+                    accessibilityState={{ selected, expanded: selected }}
+                    onPress={() => setActiveMatchMenu(selected ? null : id)}
+                    style={[
+                      styles.matchMenuButton,
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]}
+                    testID={`gameday-menu-${id}`}
+                  >
+                    <Feather name={icon} size={14} color={palette.textColor} />
+                    <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
+                    <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.textColor} />
+                  </Pressable>
+                );
+              })}
+            </View>
             <View
               style={[
                 compactCardStyle(styles.scoreboard),
-                scoreboardLayout !== 'standard' ? styles.scoreboardCompact : null,
+                scoreboardLayout === 'compact' ? styles.scoreboardCompact : null,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
               testID="gameday-scoreboard"
             >
               {scoreboardLayout === 'scores-up' ? (
                 <View style={styles.scoreboardRaisedRow}>
-                  {renderScoreTeam(scoreboardSides[0], true, true)}
+                  {renderScoreTeam(scoreboardSides[0], false, true)}
                   <View style={styles.scoreboardRaisedClock}>
-                    {renderClockFace(true)}
+                    {renderClockFace(false, true)}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Edit match time"
@@ -1571,7 +1637,7 @@ export default function GameDayScreen() {
                       <Feather name="edit-2" size={12} color={colors.foreground} />
                     </Pressable>
                   </View>
-                  {renderScoreTeam(scoreboardSides[1], true, true)}
+                  {renderScoreTeam(scoreboardSides[1], false, true)}
                 </View>
               ) : (
                 <>
@@ -1626,36 +1692,9 @@ export default function GameDayScreen() {
                   })}
                 </View>
               ) : null}
+              {renderClockButtons(scoreboardLayout === 'compact')}
             </View>
 
-            <View style={styles.matchMenuRow}>
-              {([
-                ['match', 'Match', 'calendar'],
-                ['clock', 'Clock', 'clock'],
-                ['display', 'Display', 'sliders'],
-              ] as const).map(([id, label, icon]) => {
-                const selected = activeMatchMenu === id;
-                const palette = submenuChoicePalette(colors, selected);
-                return (
-                  <Pressable
-                    key={id}
-                    accessibilityRole="button"
-                    accessibilityLabel={id === 'clock' ? 'Clock and periods' : label}
-                    accessibilityState={{ selected, expanded: selected }}
-                    onPress={() => setActiveMatchMenu(selected ? null : id)}
-                    style={[
-                      styles.matchMenuButton,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                    ]}
-                    testID={`gameday-menu-${id}`}
-                  >
-                    <Feather name={icon} size={14} color={palette.textColor} />
-                    <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
-                    <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.textColor} />
-                  </Pressable>
-                );
-              })}
-            </View>
             {activeMatchMenu ? (
             <View style={[styles.matchMenuPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {activeMatchMenu === 'match' ? (
@@ -1706,11 +1745,11 @@ export default function GameDayScreen() {
                 <View style={styles.clockMenuContent}>
                   <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
                     {activeMatch.status === 'scheduled'
-                      ? 'Tap the time to start the match.'
+                      ? 'Use Play to start the match.'
                       : activeMatch.status === 'ended'
                         ? 'Match complete.'
                         : isMatchClockPeriod(activeMatch.status)
-                          ? 'Tap the time to start or stop the clock.'
+                          ? 'Use Play to resume or Stop to pause the clock.'
                           : 'Use the period button to resume play.'}
                   </Text>
                   {periodAction ? (
@@ -3395,19 +3434,19 @@ const styles = StyleSheet.create({
   scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClockRowCompact: { minHeight: 54 },
   scoreboardClock: { alignItems: 'center', gap: 2 },
-  scoreboardClockTap: { minWidth: 112, minHeight: 44, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  clockGlyphBackdrop: { position: 'absolute', opacity: 0.12 },
   scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   matchClockCompact: { fontSize: 32, lineHeight: 36 },
+  raisedMatchClock: { fontSize: 30, lineHeight: 36 },
+  raisedMatchClockCompact: { fontSize: 26, lineHeight: 30 },
   matchStatusBadge: { minHeight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderRadius: 999 },
   matchStatus: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.35 },
   scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   scoreboardRaisedRow: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 2 },
   raisedScoreTeam: { flex: 1, minWidth: 0 },
-  raisedScoreNumber: { fontSize: 29, lineHeight: 34 },
+  raisedScoreNumber: { fontSize: 34, lineHeight: 40 },
+  raisedScoreNumberCompact: { fontSize: 29, lineHeight: 34 },
   scoreboardRaisedClock: { flex: 1.7, minWidth: 0, alignItems: 'center', position: 'relative' },
-  raisedMatchClock: { fontSize: 28, lineHeight: 32 },
   raisedStatusBadge: { maxWidth: '100%', minHeight: 17, paddingHorizontal: 5, gap: 3 },
   scoreboardRaisedEditButton: { position: 'absolute', right: 0, top: -2, width: 26, height: 26, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
@@ -3423,6 +3462,9 @@ const styles = StyleSheet.create({
   scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
+  clockToggleRow: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 1 },
+  clockToggleButton: { width: 36, height: 32, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  clockToggleButtonCompact: { width: 32, height: 28 },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
   matchMenuButton: { flex: 1, minWidth: 0, minHeight: 40, borderWidth: 1, borderRadius: 11, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   matchMenuButtonText: { flexShrink: 1, fontSize: 11, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
