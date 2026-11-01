@@ -133,7 +133,47 @@ export function RoundEdgeFace() {
           background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
           box-shadow: 0 5px 12px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.06);
           text-align: center;
-          pointer-events: auto;
+        }
+        .ref-clock-control {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+          border: 0;
+          margin: 0;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+          transition: transform .14s ease, opacity .14s ease;
+        }
+        .ref-clock-control:active { transform: scale(.98); }
+        .ref-clock-control:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 8px; }
+        .ref-clock-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 10px;
+          height: 10px;
+          margin-bottom: 3px;
+          opacity: .2;
+          pointer-events: none;
+        }
+        .ref-clock-icon.play {
+          width: 0;
+          height: 0;
+          margin-bottom: 3px;
+          border-top: 5px solid transparent;
+          border-bottom: 5px solid transparent;
+          border-left: 8px solid var(--ink);
+          transform: translateX(1px);
+        }
+        .ref-clock-icon.stop {
+          width: 8px;
+          height: 8px;
+          border-radius: 1px;
+          background: var(--ink);
         }
         .ref-clock {
           color: var(--mint);
@@ -250,27 +290,6 @@ export function RoundEdgeFace() {
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
-        .ref-corner-control.clock {
-           right: 34%;
-           justify-content: center;
-           text-align: center;
-           font-size: 18px;
-          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
-        }
-        .play-glyph {
-          width: 0;
-          height: 0;
-          border-top: 8px solid transparent;
-          border-bottom: 8px solid transparent;
-          border-left: 13px solid #e9f1e7;
-          margin-left: 3px;
-        }
-        .stop-glyph {
-          width: 13px;
-          height: 13px;
-          border-radius: 1px;
-          background: #e9f1e7;
-        }
         .ref-quick:active,
         .ref-quick.middle:active {
           background: #3a5941;
@@ -344,7 +363,7 @@ export function RoundEdgeFace() {
            .ref-quick { height: 12%; padding: 0 3px; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .ref-event, .ref-corner-control, .ref-quick { transition: none; }
+          .ref-event, .ref-corner-control, .ref-quick, .ref-clock-control { transition: none; }
           .ref-toast { animation: none; }
         }
       `}</style>
@@ -366,14 +385,6 @@ export function RoundEdgeFace() {
             >
               <span>Sub</span>
             </button>
-            <button
-              className="ref-corner-control clock"
-              type="button"
-              aria-label={clockRunning ? "Stop clock" : "Start clock"}
-              onClick={() => setClockRunning((running) => !running)}
-            >
-              <span className={clockRunning ? "stop-glyph" : "play-glyph"} aria-hidden="true" />
-            </button>
             <div className="ref-side them" aria-label="Opponent event buttons">
               <span className="ref-side-label">NSFC</span>
               {events.map((kind) => (
@@ -391,7 +402,18 @@ export function RoundEdgeFace() {
               ))}
             </div>
             <div className="ref-center" aria-label="Match clock and score">
-              <div className="ref-clock">12:48</div>
+              <button
+                className="ref-clock-control"
+                type="button"
+                aria-label={clockRunning ? "Stop match clock" : "Start match clock"}
+                onClick={() => setClockRunning((running) => !running)}
+              >
+                <span
+                  className={`ref-clock-icon ${clockRunning ? "stop" : "play"}`}
+                  aria-hidden="true"
+                />
+                <span className="ref-clock">12:48</span>
+              </button>
               <div className="ref-period">{clockRunning ? "1ST HALF · RUNNING" : "1ST HALF · STOPPED"}</div>
               <div className="ref-score"><span>2</span><em>:</em><span>1</span></div>
             </div>
