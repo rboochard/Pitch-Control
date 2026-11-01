@@ -222,9 +222,9 @@ export function RoundEdgeFace() {
         .ref-corner-control {
           position: absolute;
           z-index: 5;
-          top: 14%;
-          width: 26%;
-          height: 12%;
+          top: 17%;
+          width: 24%;
+          height: 10%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
@@ -245,13 +245,13 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           left: 15%;
+           left: 20%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-           right: 15%;
+           right: 20%;
            justify-content: center;
            text-align: center;
            font-size: 20px;
@@ -364,7 +364,7 @@ export function RoundEdgeFace() {
               aria-label="Substitute players"
               onClick={() => record("Match", "Substitution")}
             >
-              <span>SUB</span>
+              <span>Sub</span>
             </button>
             <button
               className="ref-corner-control clock"
