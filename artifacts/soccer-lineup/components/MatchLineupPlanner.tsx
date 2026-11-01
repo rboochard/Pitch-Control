@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
@@ -33,6 +33,8 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
     if (started && timing === 'start') setTiming('minute');
   }, [started, timing]);
   const buttonStyle = { backgroundColor: colors.secondary, borderColor: colors.border };
+  const planTogglePalette = submenuTogglePalette(colors, expanded);
+  const historyTogglePalette = submenuTogglePalette(colors, historyExpanded);
   const badge = (selected: boolean) => {
     const palette = submenuChoicePalette(colors, selected);
     return { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor };
@@ -53,15 +55,16 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
   return (
     <View style={[styles.wrapper, { borderColor: colors.border }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
-        style={styles.heading} testID="match-lineup-plans-toggle">
-        <Feather name="calendar" size={17} color={colors.primary} />
-        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(`Lineup plans · ${plans.length}`)}</Text>
+        style={[styles.heading, { backgroundColor: planTogglePalette.backgroundColor, borderColor: planTogglePalette.borderColor }]}
+        testID="match-lineup-plans-toggle">
+        <Feather name="calendar" size={17} color={planTogglePalette.iconColor} />
+        <Text style={[styles.title, { color: planTogglePalette.textColor }]}>{titleCaseHeader(`Lineup plans · ${plans.length}`)}</Text>
         <HelpTooltip
           title="Match lineup plans"
           message="Plan a saved lineup for kickoff, halftime, or a match minute. Apply a plan only when the change happens; plans do not change players or minutes automatically."
           testID="match-lineup-plans-help"
         />
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={planTogglePalette.chevronColor} />
       </Pressable>
       {expanded ? <View style={styles.details}>
         {!ended ? <>
@@ -121,10 +124,12 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
       </View> : null}
       {history.length ? <>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyExpanded }}
-          onPress={() => setHistoryExpanded(!historyExpanded)} style={styles.heading} testID="match-lineup-history-toggle">
-          <Feather name="clock" size={17} color={colors.primary} />
-          <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(`Lineup history · ${history.length}`)}</Text>
-          <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+          onPress={() => setHistoryExpanded(!historyExpanded)}
+          style={[styles.heading, { backgroundColor: historyTogglePalette.backgroundColor, borderColor: historyTogglePalette.borderColor }]}
+          testID="match-lineup-history-toggle">
+          <Feather name="clock" size={17} color={historyTogglePalette.iconColor} />
+          <Text style={[styles.title, { color: historyTogglePalette.textColor }]}>{titleCaseHeader(`Lineup history · ${history.length}`)}</Text>
+          <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={historyTogglePalette.chevronColor} />
         </Pressable>
         {historyExpanded ? [...history].reverse().map((snapshot) => <View key={snapshot.id} style={[styles.plan, { borderColor: colors.border }]}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: snapshotId === snapshot.id }}
@@ -148,8 +153,8 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
 }
 
 const styles = StyleSheet.create({
-  wrapper: { borderTopWidth: 1, paddingTop: 10, gap: 10 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
+  wrapper: { gap: 7 },
+  heading: { minHeight: 42, borderWidth: 1, borderRadius: 11, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 5 },
   title: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   text: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, flexShrink: 1 },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 18 },

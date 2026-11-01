@@ -141,6 +141,53 @@ function nextPlayingPeriodStatus(status: MatchStatus, periodFormat: GameDayMatch
   return null;
 }
 
+function matchPeriodChoices(periodFormat: GameDayMatch['periodFormat']): { status: MatchStatus; label: string }[] {
+  return periodFormat === 'quarters'
+    ? [
+        { status: 'first-quarter', label: 'Q1' },
+        { status: 'quarter-break', label: 'Q1 Break' },
+        { status: 'second-quarter', label: 'Q2' },
+        { status: 'halftime', label: 'Half time' },
+        { status: 'third-quarter', label: 'Q3' },
+        { status: 'three-quarter-break', label: 'Q3 Break' },
+        { status: 'fourth-quarter', label: 'Q4' },
+        { status: 'ended', label: 'Full time' },
+      ]
+    : [
+        { status: 'first-half', label: '1st Half' },
+        { status: 'halftime', label: 'Half time' },
+        { status: 'second-half', label: '2nd Half' },
+        { status: 'ended', label: 'Full time' },
+      ];
+}
+
+function matchPeriodOptionLabel(status: MatchStatus, periodFormat: GameDayMatch['periodFormat']): string {
+  return matchPeriodChoices(periodFormat).find((option) => option.status === status)?.label ?? 'Not started';
+}
+
+function suggestMatchPeriodForTime(
+  elapsedSeconds: number,
+  periodFormat: GameDayMatch['periodFormat'],
+  halfLengthMinutes: number,
+): MatchStatus {
+  const halfSeconds = Math.max(1, halfLengthMinutes) * 60;
+  if (periodFormat === 'halves') {
+    if (elapsedSeconds < halfSeconds) return 'first-half';
+    if (elapsedSeconds === halfSeconds) return 'halftime';
+    if (elapsedSeconds < halfSeconds * 2) return 'second-half';
+    return 'ended';
+  }
+  const quarterSeconds = Math.max(1, Math.round(halfSeconds / 2));
+  if (elapsedSeconds < quarterSeconds) return 'first-quarter';
+  if (elapsedSeconds === quarterSeconds) return 'quarter-break';
+  if (elapsedSeconds < quarterSeconds * 2) return 'second-quarter';
+  if (elapsedSeconds === quarterSeconds * 2) return 'halftime';
+  if (elapsedSeconds < quarterSeconds * 3) return 'third-quarter';
+  if (elapsedSeconds === quarterSeconds * 3) return 'three-quarter-break';
+  if (elapsedSeconds < quarterSeconds * 4) return 'fourth-quarter';
+  return 'ended';
+}
+
 function actionParticipants(action: GameDayMatch['actions'][number]): string {
   if (action.type === 'good-pass') {
     return `${action.fromPlayerName ?? 'Unknown passer'} → ${action.toPlayerName ?? 'Unknown receiver'}`;
@@ -195,12 +242,16 @@ export default function GameDayScreen() {
     scoreboardLayout,
     scoreboardShowPeriod,
     scoreboardQuickStats,
+    showEventTrackingHeader,
+    centerEventTeamLabels,
     clubRestartRules,
     setScoreboardLabelMode,
     setOurScoreSide,
     setScoreboardLayout,
     setScoreboardShowPeriod,
     setScoreboardQuickStats,
+    setShowEventTrackingHeader,
+    setCenterEventTeamLabels,
     createMatch,
     selectMatch,
     updateMatch,
@@ -208,7 +259,7 @@ export default function GameDayScreen() {
     startMatch,
     stopMatchClock,
     resumeMatchClock,
-    setMatchElapsedSeconds,
+    setMatchClockTimeAndPeriod,
     recordSubstitutions,
     recordMatchLineupEdits,
     applySavedLineupToMatch,
@@ -283,6 +334,7 @@ export default function GameDayScreen() {
   const [clockEditModalVisible, setClockEditModalVisible] = useState(false);
   const [clockMinutesDraft, setClockMinutesDraft] = useState('0');
   const [clockSecondsDraft, setClockSecondsDraft] = useState('00');
+  const [clockPeriodDraft, setClockPeriodDraft] = useState<MatchStatus>('scheduled');
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [formationExpanded, setFormationExpanded] = useState(false);
@@ -293,6 +345,7 @@ export default function GameDayScreen() {
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
+  const [lineupMinutesExpanded, setLineupMinutesExpanded] = useState(false);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -1029,6 +1082,11 @@ export default function GameDayScreen() {
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
   const periodAction = activeMatch ? periodEndAction(activeMatch) : null;
   const teamHalfLengthMinutes = activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(activeRoster?.ageGroup);
+  const clockDraftSeconds = Math.max(0, Number(clockMinutesDraft) || 0) * 60 +
+    Math.max(0, Math.min(59, Number(clockSecondsDraft) || 0));
+  const suggestedClockPeriod = activeMatch && activeMatch.status !== 'scheduled'
+    ? suggestMatchPeriodForTime(clockDraftSeconds, activeMatch.periodFormat, teamHalfLengthMinutes)
+    : null;
   const nextPeriodStatus = activeMatch
     ? nextPlayingPeriodStatus(activeMatch.status, activeMatch.periodFormat)
     : null;
@@ -1196,7 +1254,7 @@ export default function GameDayScreen() {
   const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
   const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
   const eventLogSection = activeMatch ? (
-    <View style={[styles.eventLogInline, { borderTopColor: colors.border }]}>
+    <View style={styles.eventLogInline}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: eventLogExpanded }}
@@ -1438,8 +1496,10 @@ export default function GameDayScreen() {
     setClockPauseModalVisible(true);
   };
   const openClockEditor = () => {
+    if (!activeMatch) return;
     setClockMinutesDraft(String(Math.floor(matchSeconds / 60)));
     setClockSecondsDraft(String(matchSeconds % 60).padStart(2, '0'));
+    setClockPeriodDraft(activeMatch.status);
     setClockEditModalVisible(true);
   };
   const clockCanStart = !!activeMatch && !clockIsRunning && (
@@ -1470,11 +1530,6 @@ export default function GameDayScreen() {
           ]}
           testID="gameday-match-time"
         >{matchClock}</Text>
-        <Feather
-          name={clockIsRunning ? 'square' : clockCanRespond ? 'play' : 'pause'}
-          size={compact ? 12 : 14}
-          color={clockCanRespond ? colors.primary : colors.mutedForeground}
-        />
       </Pressable>
       <View
         accessibilityLabel={clockStateLabel}
@@ -1510,9 +1565,11 @@ export default function GameDayScreen() {
           <View style={styles.scoreboardRaisedClock}>
             {renderClockFace(false, true)}
             {scoreboardShowPeriod && activeMatch ? (
-              <Text style={[styles.scorePeriodInline, { color: colors.mutedForeground }]} testID="gameday-scoreboard-period">
-                {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'} {getMatchPeriodNumber(activeMatch)}
-              </Text>
+              <View style={[styles.scorePeriodInlineBadge, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="gameday-scoreboard-period">
+                <Text style={[styles.scorePeriodInline, { color: colors.foreground }]}>
+                  {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'} {getMatchPeriodNumber(activeMatch)}
+                </Text>
+              </View>
             ) : null}
             <Pressable
               accessibilityRole="button"
@@ -1602,11 +1659,16 @@ export default function GameDayScreen() {
   );
   const renderEventTrackingContent = () => activeMatch ? (
     <View style={[styles.eventTrackingContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
+      {showEventTrackingHeader ? (
+        <Text testID="gameday-track-events-heading" style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
+      ) : null}
       <View style={styles.eventTeamsRow}>
         {scoreboardSides.map(({ side, label }) => (
           <View key={side} style={styles.eventTeamGroup}>
-            <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
+            <Text style={[
+              styles.fieldLabel,
+              { color: colors.foreground, textAlign: centerEventTeamLabels ? 'center' : 'left' },
+            ]} testID={`gameday-event-team-label-${side}`}>{label}</Text>
             <View style={styles.eventQuickGrid}>
               {([
                 ['shot', 'Shot', 'target'],
@@ -1836,28 +1898,42 @@ export default function GameDayScreen() {
             </>
           ) : (
             <>
-              {activeMatch.status === 'ended' ? (
-                <>
-                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting Lineup</Text>
-                  {activeMatch.startingLineup.map((entry) => (
-                    <Text key={`starter-${entry.slotId}`} style={[styles.body, { color: colors.foreground }]}>
-                      {entry.playerName} · {entry.positionCode}
+              <View style={[styles.lineupMinutesPanel, { borderColor: colors.border }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: lineupMinutesExpanded }}
+                  onPress={() => setLineupMinutesExpanded((expanded) => !expanded)}
+                  style={[styles.lineupMinutesToggle, { backgroundColor: colors.secondary }]}
+                  testID="gameday-lineup-minutes-toggle"
+                >
+                  <View style={styles.flex}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Lineup & Minutes</Text>
+                    <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
+                      {onField.length} on field · {matchParticipants.length} players tracked
                     </Text>
-                  ))}
-                </>
-              ) : null}
-              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>On the Field</Text>
-              {onField.map((entry) => (
-                <Text key={entry.slotId} style={[styles.body, { color: colors.foreground }]}>
-                  {entry.playerName} · {entry.positionCode} · {playerMinutes.get(entry.playerId) ?? 0} min
-                </Text>
-              ))}
-              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Minutes Played</Text>
-              {matchParticipants.map((participant) => (
-                <Text key={participant.id} style={[styles.body, { color: colors.mutedForeground }]}>
-                  {participant.name} · {playerMinutes.get(participant.id) ?? 0} min
-                </Text>
-              ))}
+                  </View>
+                  <Feather name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+                </Pressable>
+                {lineupMinutesExpanded ? (
+                  <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
+                    {matchParticipants.map((participant) => {
+                      const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
+                      return (
+                        <View key={participant.id} style={[styles.lineupMinuteRow, { borderBottomColor: colors.border }]}
+                          testID={`gameday-lineup-minute-${participant.id}`}>
+                          <Text style={[styles.lineupMinutePosition, { color: position ? colors.primary : colors.mutedForeground }]}>
+                            {position ?? 'SUB'}
+                          </Text>
+                          <Text numberOfLines={1} style={[styles.lineupMinuteName, { color: colors.foreground }]}>{participant.name}</Text>
+                          <Text style={[styles.lineupMinuteValue, { color: colors.foreground }]}>
+                            {playerMinutes.get(participant.id) ?? 0}′
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
             </>
       )}
       <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
@@ -1994,6 +2070,46 @@ export default function GameDayScreen() {
               {activeMatchMenu === 'events' ? eventLogSection : null}
               {activeMatchMenu === 'display' ? (
                 <View style={styles.matchDisplayOptions}>
+                  <View style={styles.matchDisplayGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Track Events heading</Text>
+                    <View style={styles.matchDisplayChoices}>
+                      {[
+                        { value: true, label: 'Show' },
+                        { value: false, label: 'Hide' },
+                      ].map((option) => {
+                        const selected = showEventTrackingHeader === option.value;
+                        const palette = submenuChoicePalette(colors, selected);
+                        return (
+                          <Pressable key={option.label} accessibilityRole="button" accessibilityState={{ selected }}
+                            onPress={() => setShowEventTrackingHeader(option.value)}
+                            style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                            testID={`gameday-event-header-${option.label.toLowerCase()}`}>
+                            <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                  <View style={styles.matchDisplayGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Event team labels</Text>
+                    <View style={styles.matchDisplayChoices}>
+                      {[
+                        { value: true, label: 'Center' },
+                        { value: false, label: 'Left' },
+                      ].map((option) => {
+                        const selected = centerEventTeamLabels === option.value;
+                        const palette = submenuChoicePalette(colors, selected);
+                        return (
+                          <Pressable key={option.label} accessibilityRole="button" accessibilityState={{ selected }}
+                            onPress={() => setCenterEventTeamLabels(option.value)}
+                            style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                            testID={`gameday-event-labels-${option.label.toLowerCase()}`}>
+                            <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                   <View style={styles.matchDisplayGroup}>
                     <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Layout</Text>
                     <View style={styles.matchDisplayChoices}>
@@ -3309,10 +3425,59 @@ export default function GameDayScreen() {
                 />
               </View>
             </View>
+            {activeMatch?.status !== 'scheduled' && activeMatch ? (
+              <View style={styles.clockPeriodEditor} testID="gameday-clock-period-editor">
+                <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
+                  {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
+                </Text>
+                <View style={styles.clockPeriodChoices}>
+                  {matchPeriodChoices(activeMatch.periodFormat).map((option) => {
+                    const selected = clockPeriodDraft === option.status;
+                    const palette = submenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={option.status}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => setClockPeriodDraft(option.status)}
+                        style={[
+                          styles.clockPeriodChoice,
+                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                        ]}
+                        testID={`gameday-clock-period-${option.status}`}
+                      >
+                        <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {suggestedClockPeriod && suggestedClockPeriod !== clockPeriodDraft ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setClockPeriodDraft(suggestedClockPeriod)}
+                    style={[styles.clockPeriodSuggestion, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
+                    testID="gameday-clock-use-suggested-period"
+                  >
+                    <Feather name="corner-down-right" size={14} color={colors.primary} />
+                    <Text style={[styles.displayChoiceText, { color: colors.primary }]}>
+                      Time suggests {matchPeriodOptionLabel(suggestedClockPeriod, activeMatch.periodFormat)} · Use
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : activeMatch ? (
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>The period is selected when the match starts.</Text>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               onPress={() => {
-                if (activeMatch) setMatchElapsedSeconds(activeMatch.id, 0);
+                if (activeMatch) {
+                  const firstPeriod = activeMatch.status === 'scheduled'
+                    ? 'scheduled'
+                    : activeMatch.periodFormat === 'quarters' ? 'first-quarter' : 'first-half';
+                  setMatchClockTimeAndPeriod(activeMatch.id, 0, firstPeriod);
+                  setClockPeriodDraft(firstPeriod);
+                }
                 setClockMinutesDraft('0');
                 setClockSecondsDraft('00');
                 setClockEditModalVisible(false);
@@ -3337,7 +3502,7 @@ export default function GameDayScreen() {
                   if (activeMatch) {
                     const minutes = Math.max(0, Math.min(1440, Number(clockMinutesDraft) || 0));
                     const seconds = Math.max(0, Math.min(59, Number(clockSecondsDraft) || 0));
-                    setMatchElapsedSeconds(activeMatch.id, minutes * 60 + seconds);
+                    setMatchClockTimeAndPeriod(activeMatch.id, minutes * 60 + seconds, clockPeriodDraft);
                   }
                   setClockEditModalVisible(false);
                 }}
@@ -3401,7 +3566,8 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreNumberCompact: { fontSize: 30, lineHeight: 34 },
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
-  scorePeriodInline: { marginTop: 1, fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  scorePeriodInlineBadge: { minHeight: 28, marginTop: 5, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  scorePeriodInline: { fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   scoreboardQuickStats: { borderTopWidth: 1, marginTop: 3, paddingTop: 3, gap: 0 },
@@ -3428,8 +3594,19 @@ const styles = StyleSheet.create({
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  clockPeriodEditor: { gap: 6 },
+  clockPeriodChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  clockPeriodChoice: { minHeight: 35, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  clockPeriodSuggestion: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   eventTrackingContent: { gap: 9, borderWidth: 1, borderRadius: 14, padding: 11 },
-  eventLogInline: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginTop: 6, gap: 8 },
+  eventLogInline: { gap: 8 },
+  lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 6, gap: 5 },
+  lineupMinutesToggle: { minHeight: 44, borderRadius: 8, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineupMinutesRows: { gap: 0 },
+  lineupMinuteRow: { minHeight: 33, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5 },
+  lineupMinutePosition: { width: 38, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  lineupMinuteName: { flex: 1, fontSize: TEXT_SIZE.small },
+  lineupMinuteValue: { width: 40, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },

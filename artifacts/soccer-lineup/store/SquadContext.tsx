@@ -50,6 +50,7 @@ import {
   getMatchOnField,
   getMatchStartingLineup,
   getNextGameNumber,
+  isMatchClockPeriod,
   isMatchInProgress,
   normalizeActiveMatchId,
   normalizeGameDayMatches,
@@ -196,6 +197,8 @@ interface SquadData extends SquadSnapshot {
   scoreboardLayout: ScoreboardLayout;
   scoreboardShowPeriod: boolean;
   scoreboardQuickStats: ScoreboardQuickStat[];
+  showEventTrackingHeader: boolean;
+  centerEventTeamLabels: boolean;
   eventPlayerView: EventPlayerView;
   wearableLayout: WearableLayout;
   clubRestartRules: ClubRestartRules;
@@ -235,6 +238,8 @@ interface SquadContextValue extends SquadData {
   setScoreboardLayout: (layout: ScoreboardLayout) => void;
   setScoreboardShowPeriod: (show: boolean) => void;
   setScoreboardQuickStats: (stats: ScoreboardQuickStat[]) => void;
+  setShowEventTrackingHeader: (show: boolean) => void;
+  setCenterEventTeamLabels: (center: boolean) => void;
   setEventPlayerView: (view: EventPlayerView) => void;
   setWearableLayout: (layout: WearableLayout) => void;
   saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
@@ -272,6 +277,7 @@ interface SquadContextValue extends SquadData {
     patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments' | 'actions' | 'opponentEvents'>>,
   ) => void;
   setMatchElapsedSeconds: (matchId: string, elapsedSeconds: number) => void;
+  setMatchClockTimeAndPeriod: (matchId: string, elapsedSeconds: number, status: MatchStatus) => void;
   setMatchStatus: (matchId: string, status: MatchStatus, halfLengthMinutes?: number) => void;
   startMatch: (matchId: string) => string | null;
   addMatchLineupPlan: (matchId: string, lineupId: string, timing: MatchLineupPlan['timing'], minute: number) => string | null;
@@ -341,6 +347,8 @@ const INITIAL_DATA: SquadData = {
   scoreboardLayout: 'scores-up',
   scoreboardShowPeriod: false,
   scoreboardQuickStats: [],
+  showEventTrackingHeader: true,
+  centerEventTeamLabels: true,
   eventPlayerView: 'formation',
   wearableLayout: DEFAULT_WEARABLE_LAYOUT,
   clubRestartRules: {},
@@ -646,6 +654,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ? normalizeScoreboardShowPeriod(saved.scoreboardShowPeriod)
             : saved.scoreboardLayout === 'standard',
           scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
+          showEventTrackingHeader: typeof saved.showEventTrackingHeader === 'boolean' ? saved.showEventTrackingHeader : true,
+          centerEventTeamLabels: typeof saved.centerEventTeamLabels === 'boolean' ? saved.centerEventTeamLabels : true,
           eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
           wearableLayout: normalizeWearableLayout(saved.wearableLayout),
           clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
@@ -1012,6 +1022,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       scoreboardQuickStats: normalizeScoreboardQuickStats(scoreboardQuickStats),
     }));
+  };
+  const setShowEventTrackingHeader = (showEventTrackingHeader: boolean) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, showEventTrackingHeader: !!showEventTrackingHeader }));
+  };
+  const setCenterEventTeamLabels = (centerEventTeamLabels: boolean) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, centerEventTeamLabels: !!centerEventTeamLabels }));
   };
   const setEventPlayerView = (eventPlayerView: EventPlayerView) => {
     beginEdit();
@@ -1628,6 +1646,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? normalizeScoreboardShowPeriod(saved.scoreboardShowPeriod)
         : saved.scoreboardLayout === 'standard',
       scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
+      showEventTrackingHeader: typeof saved.showEventTrackingHeader === 'boolean' ? saved.showEventTrackingHeader : true,
+      centerEventTeamLabels: typeof saved.centerEventTeamLabels === 'boolean' ? saved.centerEventTeamLabels : true,
       eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
       wearableLayout: normalizeWearableLayout(saved.wearableLayout),
       clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
@@ -1980,6 +2000,27 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           elapsedSeconds: safeElapsedSeconds,
           clockStartedAt: null,
           clockPauseReason: wasRunning ? 'other' : match.clockPauseReason,
+        };
+      }),
+    }));
+  };
+  const setMatchClockTimeAndPeriod = (matchId: string, elapsedSeconds: number, status: MatchStatus) => {
+    const safeElapsedSeconds = Number.isFinite(elapsedSeconds)
+      ? Math.max(0, Math.min(24 * 60 * 60, Math.floor(elapsedSeconds)))
+      : 0;
+    const now = new Date();
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((match) => {
+        if (match.id !== matchId) return match;
+        const wasRunning = !!match.clockStartedAt;
+        const playing = isMatchClockPeriod(status);
+        return {
+          ...match,
+          elapsedSeconds: safeElapsedSeconds,
+          status,
+          clockStartedAt: null,
+          clockPauseReason: playing ? (wasRunning ? 'other' : match.clockPauseReason) : null,
         };
       }),
     }));
@@ -2726,6 +2767,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setScoreboardLayout,
       setScoreboardShowPeriod,
       setScoreboardQuickStats,
+      setShowEventTrackingHeader,
+      setCenterEventTeamLabels,
       setEventPlayerView,
       setWearableLayout,
       saveClubRestartRules,
@@ -2753,6 +2796,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setMatchStatus,
       startMatch,
       setMatchElapsedSeconds,
+      setMatchClockTimeAndPeriod,
       addMatchLineupPlan,
       removeMatchLineupPlan,
       applyMatchLineupPlan,

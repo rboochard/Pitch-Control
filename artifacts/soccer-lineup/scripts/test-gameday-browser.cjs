@@ -377,6 +377,24 @@ async function runBrowserTest(origin) {
       !!menu && !!panel && !!scoreboard &&
       panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
   })()`);
+  await waitFor('event heading and centered team labels default on', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return data.showEventTrackingHeader === true &&
+      data.centerEventTeamLabels === true &&
+      !!document.querySelector('[data-testid="gameday-track-events-heading"]') &&
+      getComputedStyle(document.querySelector('[data-testid="gameday-event-team-label-us"]')).textAlign === 'center';
+  })()`);
+  await clickTestId('gameday-event-header-hide');
+  await clickTestId('gameday-event-labels-left');
+  await waitFor('event heading can be hidden and team labels aligned left', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return data.showEventTrackingHeader === false &&
+      data.centerEventTeamLabels === false &&
+      !document.querySelector('[data-testid="gameday-track-events-heading"]') &&
+      getComputedStyle(document.querySelector('[data-testid="gameday-event-team-label-us"]')).textAlign === 'left';
+  })()`);
+  await clickTestId('gameday-event-header-show');
+  await clickTestId('gameday-event-labels-center');
   await waitFor('period label is off by default', `!document.querySelector('[data-testid="gameday-scoreboard-period"]')`);
   await clickTestId('gameday-scoreboard-period-toggle');
   await waitFor('period label can be enabled', `(() => {
@@ -543,7 +561,8 @@ async function runBrowserTest(origin) {
 
   await clickTestId('gameday-menu-lineup');
   let pageText = await getPageText();
-  assert.match(pageText, /Starter · ST · \d+ min/, 'the visible on-field lineup includes the starter');
+  assert.match(pageText, /Lineup & Minutes/, 'the match lineup and playing time share one compact disclosure');
+  assert.match(pageText, /\d+ on field · \d+ players tracked/, 'the collapsed lineup summary reports on-field and tracked player counts');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
 
   await clickTestId('gameday-menu-events');
@@ -557,12 +576,14 @@ async function runBrowserTest(origin) {
 
   await clickTestId('gameday-edit-clock');
   await waitFor('the match clock editor', `!!document.querySelector('[data-testid="gameday-clock-minutes"]')`);
-  await setInput('gameday-clock-minutes', '30');
+  await setInput('gameday-clock-minutes', '35');
   await setInput('gameday-clock-seconds', '00');
+  await waitFor('clock editor suggests halftime at the team period boundary', `!!document.querySelector('[data-testid="gameday-clock-period-halftime"]') &&
+    document.querySelector('[data-testid="gameday-clock-use-suggested-period"]')?.innerText.includes('Half time')`);
+  await clickTestId('gameday-clock-use-suggested-period');
   await clickTestId('gameday-clock-save');
-  await waitFor('the paused first-half clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('CLOCK STOPPED')`);
+  await waitFor('manual time edit applies the suggested halftime period', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   await clickTestId('gameday-menu-lineup');
-  await clickTestId('gameday-next-period');
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
@@ -573,10 +594,18 @@ async function runBrowserTest(origin) {
   await clickTestId('sub-out-starter');
   await clickTestId('sub-in-bench');
   await clickTestId('match-substitution-save');
-  await waitFor('the saved halftime substitution', `document.body.innerText.includes('Bench · 0 min')`);
+  await clickTestId('gameday-lineup-minutes-toggle');
+  await waitFor('the saved halftime substitution and compact minutes list', `(() => {
+    const list = document.querySelector('[data-testid="gameday-lineup-minutes-list"]');
+    return !!list && list.innerText.includes('Bench') && list.innerText.includes('0′');
+  })()`);
   pageText = await getPageText();
-  assert.match(pageText, /Starter · 35 min/, 'ending the half advances to the team age default');
-  assert.match(pageText, /Bench · 0 min/, 'the substitute has no minutes before play resumes');
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('[data-testid^="gameday-lineup-minute-"]'))
+    .some((row) => row.innerText.includes('Starter') && row.innerText.includes('35'))`), true,
+  'ending the half advances to the team age default');
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('[data-testid^="gameday-lineup-minute-"]'))
+    .some((row) => row.innerText.includes('Bench') && row.innerText.includes('0'))`), true,
+  'the substitute has no minutes before play resumes');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player remains absent after substitution');
 
   await clickTestId('gameday-clock-toggle');
@@ -591,8 +620,12 @@ async function runBrowserTest(origin) {
   await waitFor('full time', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('FINAL')`);
 
   pageText = await getPageText();
-  assert.match(pageText, /Starter · 35 min/, 'final displayed minutes include the starter’s first-half interval');
-  assert.match(pageText, /Bench · 35 min/, 'final displayed minutes include the substitute’s second-half interval');
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('[data-testid^="gameday-lineup-minute-"]'))
+    .some((row) => row.innerText.includes('Starter') && row.innerText.includes('35'))`), true,
+  'final displayed minutes include the starter’s first-half interval');
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('[data-testid^="gameday-lineup-minute-"]'))
+    .some((row) => row.innerText.includes('Bench') && row.innerText.includes('35'))`), true,
+  'final displayed minutes include the substitute’s second-half interval');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player is absent from the final lineup');
 
   const savedMatch = await evaluate(`(() => {
