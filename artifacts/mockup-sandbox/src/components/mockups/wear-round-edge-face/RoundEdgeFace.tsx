@@ -175,8 +175,8 @@ export function RoundEdgeFace() {
         .ref-side.us { right: 0; }
         .ref-side-label {
           position: absolute;
-          top: 26%;
-          width: 45%;
+          top: 17%;
+          width: 31%;
           color: #c5d4c4;
           font: 700 15px/1 'DM Mono', monospace;
           letter-spacing: .07em;
@@ -188,7 +188,7 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-           height: 10.5%;
+           height: 12%;
            border-radius: 15px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
@@ -211,25 +211,25 @@ export function RoundEdgeFace() {
         }
         .ref-side.them .ref-side-label { left: 0; }
         .ref-side.us .ref-side-label { right: 0; }
-        .ref-side.them .ref-event:nth-of-type(1) { top: 31%; left: -3%; width: 45%; --label-x: 52%; }
-        .ref-side.them .ref-event:nth-of-type(2) { top: 42%; left: -3%; width: 45%; --label-x: 37%; }
-        .ref-side.them .ref-event:nth-of-type(3) { top: 53%; left: -3%; width: 45%; --label-x: 37%; }
-        .ref-side.them .ref-event:nth-of-type(4) { top: 64%; left: -3%; width: 45%; --label-x: 52%; }
-        .ref-side.us .ref-event:nth-of-type(1) { top: 31%; right: -3%; width: 45%; --label-x: 48%; }
-        .ref-side.us .ref-event:nth-of-type(2) { top: 42%; right: -3%; width: 45%; --label-x: 63%; }
-        .ref-side.us .ref-event:nth-of-type(3) { top: 53%; right: -3%; width: 45%; --label-x: 63%; }
-        .ref-side.us .ref-event:nth-of-type(4) { top: 64%; right: -3%; width: 45%; --label-x: 48%; }
+         .ref-side.them .ref-event:nth-of-type(1) { top: 23%; left: -3%; width: 49%; --label-x: 60%; }
+         .ref-side.them .ref-event:nth-of-type(2) { top: 37%; left: -3%; width: 49%; --label-x: 36%; }
+         .ref-side.them .ref-event:nth-of-type(3) { top: 51%; left: -3%; width: 49%; --label-x: 36%; }
+         .ref-side.them .ref-event:nth-of-type(4) { top: 65%; left: -3%; width: 49%; --label-x: 40%; }
+         .ref-side.us .ref-event:nth-of-type(1) { top: 23%; right: -3%; width: 49%; --label-x: 40%; }
+         .ref-side.us .ref-event:nth-of-type(2) { top: 37%; right: -3%; width: 49%; --label-x: 64%; }
+         .ref-side.us .ref-event:nth-of-type(3) { top: 51%; right: -3%; width: 49%; --label-x: 64%; }
+         .ref-side.us .ref-event:nth-of-type(4) { top: 65%; right: -3%; width: 49%; --label-x: 60%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
           top: 14%;
-           width: 14%;
-          height: 9%;
+          width: 16%;
+          height: 10%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
           font: 800 15px/1 'DM Mono', monospace;
-          border-radius: 13px;
+          border-radius: 15px;
           cursor: pointer;
           display: flex;
           align-items: center;
@@ -245,16 +245,16 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           left: 33%;
+           left: 34%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-           right: 33%;
+           right: 34%;
            justify-content: center;
            text-align: center;
-           font-size: 20px;
+           font-size: 18px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .play-glyph {
@@ -292,10 +292,10 @@ export function RoundEdgeFace() {
           height: 44px;
           padding: 0 4px;
           border: 1px solid rgba(210,232,211,.09);
-          border-radius: 13px;
+           border-radius: 15px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 14px/1 'Manrope', sans-serif;
+           font: 700 15px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
