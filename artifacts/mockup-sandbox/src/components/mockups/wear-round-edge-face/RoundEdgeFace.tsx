@@ -332,14 +332,14 @@ export function RoundEdgeFace() {
         }
         .ref-quick.left {
           left: -9%;
-          bottom: -15%;
+          bottom: -17%;
           width: 44%;
-          height: 28%;
+          height: 36%;
           transform: none;
         }
         .ref-quick.left span {
-          left: 94%;
-          top: 4%;
+          left: 80%;
+          top: 7%;
           transform: translate(-50%, 0);
         }
         .ref-quick.middle {
@@ -355,14 +355,14 @@ export function RoundEdgeFace() {
         }
         .ref-quick.right {
           right: -9%;
-          bottom: -15%;
+          bottom: -17%;
           width: 44%;
-          height: 28%;
+          height: 36%;
           transform: none;
         }
         .ref-quick.right span {
-          left: 6%;
-          top: 4%;
+          left: 20%;
+          top: 7%;
           transform: translate(-50%, 0);
         }
         .ref-toast {
