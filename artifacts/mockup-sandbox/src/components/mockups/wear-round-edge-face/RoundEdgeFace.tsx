@@ -262,9 +262,9 @@ export function RoundEdgeFace() {
         .ref-corner-control {
           position: absolute;
           z-index: 5;
-          top: 14%;
-          width: 16%;
-          height: 10%;
+          top: 13%;
+          width: 14%;
+          height: 8%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
@@ -285,7 +285,7 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           left: 34%;
+           left: 43%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
@@ -322,21 +322,48 @@ export function RoundEdgeFace() {
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
+        .ref-quick span {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%);
+          white-space: nowrap;
+          pointer-events: none;
+        }
         .ref-quick.left {
-          left: 20%;
-          bottom: 10%;
+          left: -9%;
+          bottom: -15%;
+          width: 44%;
+          height: 28%;
           transform: none;
+        }
+        .ref-quick.left span {
+          left: 94%;
+          top: 4%;
+          transform: translate(-50%, 0);
         }
         .ref-quick.middle {
-          left: 40.5%;
-          bottom: 10%;
-          width: 19%;
+          left: 39%;
+          bottom: -8%;
+          width: 22%;
+          height: 16%;
           background: linear-gradient(180deg, #2a4031, #203428);
         }
+        .ref-quick.middle span {
+          top: 10%;
+          transform: translate(-50%, 0);
+        }
         .ref-quick.right {
-          right: 20%;
-          bottom: 10%;
+          right: -9%;
+          bottom: -15%;
+          width: 44%;
+          height: 28%;
           transform: none;
+        }
+        .ref-quick.right span {
+          left: 6%;
+          top: 4%;
+          transform: translate(-50%, 0);
         }
         .ref-toast {
           position: absolute;
@@ -426,7 +453,7 @@ export function RoundEdgeFace() {
                   aria-label={kind}
                   onClick={() => record("Match", kind)}
                 >
-                  {kind === "Interception" ? "Int." : kind}
+                  <span>{kind === "Interception" ? "Int." : kind}</span>
                 </button>
               ))}
             </div>
