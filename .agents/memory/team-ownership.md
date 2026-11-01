@@ -99,6 +99,12 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
+Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
+
+**Why:** The user wants the match duration to default from the team’s age group but remain editable per team.
+
+**How to apply:** Preserve the override on the canonical team record and include it in backups. When it is unset, use the selected roster’s age group; changing the roster age should update only the derived default, not an explicit team override.
+
 Use “Add” consistently for player and match creation actions, and show the active team/season context at the top of Teams and Stats. Use “match” terminology in the interface.
 
 **Why:** The user asked for matching Add player/Add match labels, the selected team to be visible on both pages, and match terminology consistent with the sport.

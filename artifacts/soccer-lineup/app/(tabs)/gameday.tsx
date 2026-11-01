@@ -293,7 +293,7 @@ export default function GameDayScreen() {
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
-  const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
+  const lineupSectionExpanded = true;
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -1602,7 +1602,7 @@ export default function GameDayScreen() {
     </View>
   );
   const renderEventTrackingContent = () => activeMatch ? (
-    <View style={styles.eventTrackingContent}>
+    <View style={[styles.eventTrackingContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Text style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
       <View style={styles.eventTeamsRow}>
         {scoreboardSides.map(({ side, label }) => (
@@ -1725,10 +1725,7 @@ export default function GameDayScreen() {
   ) : null;
   const renderLineupContent = () => activeMatch ? (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: lineupSectionExpanded }}
-        onPress={() => setLineupSectionExpanded((expanded) => !expanded)}
+      <View
         style={styles.sectionToggle}
         testID="gameday-lineup-toggle"
       >
@@ -1740,8 +1737,8 @@ export default function GameDayScreen() {
               : `${onField.length} on field · ${activeMatch.substitutions.length} substitutions · ${currentMinute} min`}
           </Text>
         </View>
-        <Feather name={lineupSectionExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
-      </Pressable>
+        <Feather name="users" size={17} color={colors.mutedForeground} />
+      </View>
       {lineupSectionExpanded ? (
         <>
           <MatchLineupPlanner key={activeMatch.id} match={activeMatch} seconds={matchSeconds} openRequest={planOpenRequest} />
@@ -3447,7 +3444,7 @@ const styles = StyleSheet.create({
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  eventTrackingContent: { gap: 9 },
+  eventTrackingContent: { gap: 9, borderWidth: 1, borderRadius: 14, padding: 11 },
   eventLogInline: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, marginTop: 6, gap: 8 },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },

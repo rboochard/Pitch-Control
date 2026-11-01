@@ -424,15 +424,16 @@ async function runBrowserTest(origin) {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
     return !!panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
       !!panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
-      !!panel?.querySelector('[data-testid="gameday-start-game"]') &&
+      !panel?.querySelector('[data-testid="gameday-start-game"]') &&
+      !!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
   })()`);
   await clickTestId('gameday-menu-events');
-  await waitFor('Events opens the event controls and event log directly', `(() => {
+  await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
-    return !!panel?.querySelector('[data-testid="gameday-us-shot"]') &&
-      !!panel?.querySelector('[data-testid="gameday-them-shot"]') &&
-      !!panel?.querySelector('[data-testid="gameday-event-log-toggle"]') &&
+    return !!panel?.querySelector('[data-testid="gameday-event-log-toggle"]') &&
+      !!document.querySelector('[data-testid="gameday-us-shot"]') &&
+      !!document.querySelector('[data-testid="gameday-them-shot"]') &&
       !panel?.querySelector('[data-testid="gameday-event-controls-menu"]') &&
       !document.querySelector('[data-testid="gameday-menu-match"]');
   })()`);
@@ -563,7 +564,7 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-menu-lineup');
   await clickTestId('gameday-next-period');
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
-  assert.ok((await getPageText()).includes('Start second half'), 'the game-day screen offers the second-half restart at halftime');
+  assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
   await clickTestId('gameday-open-substitutions');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
@@ -574,11 +575,11 @@ async function runBrowserTest(origin) {
   await clickTestId('match-substitution-save');
   await waitFor('the saved halftime substitution', `document.body.innerText.includes('Bench · 0 min')`);
   pageText = await getPageText();
-  assert.match(pageText, /Starter · 30 min/, 'the outgoing starter has 30 first-half minutes');
+  assert.match(pageText, /Starter · 35 min/, 'ending the half advances to the team age default');
   assert.match(pageText, /Bench · 0 min/, 'the substitute has no minutes before play resumes');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player remains absent after substitution');
 
-  await clickTestId('gameday-next-period');
+  await clickTestId('gameday-clock-toggle');
   await waitFor('the running second half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
   await clickTestId('gameday-edit-clock');
   await waitFor('the second-half clock editor', `!!document.querySelector('[data-testid="gameday-clock-minutes"]')`);
@@ -590,8 +591,8 @@ async function runBrowserTest(origin) {
   await waitFor('full time', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('FINAL')`);
 
   pageText = await getPageText();
-  assert.match(pageText, /Starter · 30 min/, 'final displayed minutes include the starter’s first-half interval');
-  assert.match(pageText, /Bench · 30 min/, 'final displayed minutes include the substitute’s second-half interval');
+  assert.match(pageText, /Starter · 35 min/, 'final displayed minutes include the starter’s first-half interval');
+  assert.match(pageText, /Bench · 35 min/, 'final displayed minutes include the substitute’s second-half interval');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player is absent from the final lineup');
 
   const savedMatch = await evaluate(`(() => {
@@ -606,8 +607,8 @@ async function runBrowserTest(origin) {
   assert.equal(savedMatch.status, 'ended');
   assert.equal(savedMatch.substitution?.playerOffId, 'starter');
   assert.equal(savedMatch.substitution?.playerOnId, 'bench');
-  assert.equal(savedMatch.substitution?.minute, 30, 'the halftime substitution is recorded at the 30-minute clock value');
-  assert.equal(savedMatch.substitution?.elapsedSeconds, 1800);
+  assert.equal(savedMatch.substitution?.minute, 35, 'the halftime substitution uses the configured half boundary');
+  assert.equal(savedMatch.substitution?.elapsedSeconds, 2100);
   assert.ok(!savedMatch.onField.includes('unavailable'));
 
   await clickTestId('open-settings');
