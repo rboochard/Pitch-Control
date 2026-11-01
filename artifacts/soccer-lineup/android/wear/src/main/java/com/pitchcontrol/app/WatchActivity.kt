@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Outline
+import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
@@ -19,7 +21,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -269,7 +270,7 @@ class WatchActivity : Activity() {
     }.apply {
       textSize = 8.5f
       contentDescription = "Substitute players"
-      applyTriangleClip(this, pointRight = true)
+      applyCornerButton(this, CornerMark.BOTTOM_RIGHT)
     }
     roundFaceFrame.addView(substitutionButton, roundFrameParams(25, 10, 19, dp(28)))
 
@@ -278,7 +279,7 @@ class WatchActivity : Activity() {
     }.apply {
       textSize = 14f
       contentDescription = "Start clock"
-      applyTriangleClip(this, pointRight = false)
+      applyCornerButton(this, CornerMark.BOTTOM_LEFT)
     }
     roundFaceFrame.addView(clockButton, roundFrameParams(25, 65, 19, dp(28)))
 
@@ -556,9 +557,10 @@ class WatchActivity : Activity() {
         beginQuickAction(kind)
       }.apply {
         minHeight = dp(20)
-        if (index == 0) rotation = 8f
-        if (index == 2) rotation = -8f
+        textSize = 7.5f
         tag = "quick_$kind"
+        if (index == 0) applyCornerButton(this, CornerMark.TOP_RIGHT)
+        if (index == 2) applyCornerButton(this, CornerMark.TOP_LEFT)
       }
       eventButtons.add(button)
       footer.addView(
@@ -1679,33 +1681,87 @@ class WatchActivity : Activity() {
     onClick: () -> Unit,
   ): TextView = buildActionButton(title, style, true, onClick)
 
-  private fun applyTriangleClip(button: TextView, pointRight: Boolean) {
-    button.outlineProvider = object : ViewOutlineProvider() {
-      override fun getOutline(view: View, outline: Outline) {
-        val width = view.width.toFloat()
-        val height = view.height.toFloat()
-        val inset = width * 0.28f
-        val path = Path().apply {
-          if (pointRight) {
-            moveTo(0f, 0f)
-            lineTo(width - inset, 0f)
-            lineTo(width, height / 2f)
-            lineTo(width - inset, height)
-            lineTo(0f, height)
-          } else {
-            moveTo(inset, 0f)
-            lineTo(width, 0f)
-            lineTo(width, height)
-            lineTo(inset, height)
-            lineTo(0f, height / 2f)
-          }
-          close()
-        }
-        outline.setConvexPath(path)
-      }
+  private enum class CornerMark { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
+  private fun applyCornerButton(button: TextView, corner: CornerMark) {
+    fun fill(color: Int) = GradientDrawable().apply {
+      shape = GradientDrawable.RECTANGLE
+      cornerRadius = dp(4).toFloat()
+      setColor(color)
     }
-    button.clipToOutline = true
-    button.invalidateOutline()
+    button.clipToOutline = false
+    button.background = RippleDrawable(
+      ColorStateList.valueOf(0x6681C997.toInt()),
+      null,
+      fill(Color.WHITE),
+    )
+    button.elevation = 0f
+    button.foreground = CornerAccentDrawable(
+      GREEN,
+      dp(3).toFloat(),
+      dp(2).toFloat(),
+      corner,
+    )
+  }
+
+  private class CornerAccentDrawable(
+    color: Int,
+    strokeWidth: Float,
+    private val inset: Float,
+    private val corner: CornerMark,
+  ) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      this.color = color
+      style = Paint.Style.STROKE
+      this.strokeWidth = strokeWidth
+      strokeCap = Paint.Cap.ROUND
+      strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun draw(canvas: Canvas) {
+      val rect = bounds
+      val left = rect.left + inset
+      val top = rect.top + inset
+      val right = rect.right - inset
+      val bottom = rect.bottom - inset
+      val path = Path()
+      when (corner) {
+        CornerMark.TOP_LEFT -> {
+          path.moveTo(left, bottom)
+          path.lineTo(left, top)
+          path.lineTo(right, top)
+        }
+        CornerMark.TOP_RIGHT -> {
+          path.moveTo(left, top)
+          path.lineTo(right, top)
+          path.lineTo(right, bottom)
+        }
+        CornerMark.BOTTOM_LEFT -> {
+          path.moveTo(left, top)
+          path.lineTo(left, bottom)
+          path.lineTo(right, bottom)
+        }
+        CornerMark.BOTTOM_RIGHT -> {
+          path.moveTo(right, top)
+          path.lineTo(right, bottom)
+          path.lineTo(left, bottom)
+        }
+      }
+      canvas.drawPath(path, paint)
+    }
+
+    override fun setAlpha(alpha: Int) {
+      paint.alpha = alpha
+      invalidateSelf()
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+      paint.colorFilter = colorFilter
+      invalidateSelf()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
   }
 
   private fun buildActionButton(
