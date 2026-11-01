@@ -285,9 +285,10 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           top: 80%;
-           left: 41%;
-           width: 18%;
+           top: 15%;
+           left: 39%;
+           width: 22%;
+           height: 10%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
@@ -346,7 +347,7 @@ export function RoundEdgeFace() {
         }
         .ref-quick.middle {
           left: 39%;
-          bottom: -8%;
+          bottom: 7%;
           width: 22%;
           height: 16%;
           background: linear-gradient(180deg, #2a4031, #203428);
