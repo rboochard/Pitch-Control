@@ -351,6 +351,10 @@ export function RoundEdgeFace() {
           height: 24%;
           background: linear-gradient(180deg, #2a4031, #203428);
         }
+        .ref-quick.middle span {
+          top: 7%;
+          transform: translate(-50%, 0);
+        }
         .ref-quick.right {
           right: -9%;
           bottom: -17%;
