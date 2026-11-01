@@ -120,23 +120,27 @@ export function RoundEdgeFace() {
           position: absolute;
           z-index: 3;
           top: 15%;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 46%;
+          left: 32%;
+          width: 36%;
+          padding: 7px 4px;
+          border: 1px solid rgba(155,214,169,.18);
+          border-radius: 13px;
+          background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
+          box-shadow: 0 3px 8px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.05);
           text-align: center;
           pointer-events: none;
         }
         .ref-clock {
           color: var(--mint);
-          font: 500 clamp(23px, 7vw, 31px)/1 'DM Mono', monospace;
+          font: 600 clamp(28px, 8.5vw, 36px)/1 'DM Mono', monospace;
           letter-spacing: -.065em;
           font-variant-numeric: tabular-nums;
           text-shadow: 0 0 20px rgba(155,214,169,.1);
         }
         .ref-period {
-          margin-top: 3px;
+          margin-top: 4px;
           color: #9cae9f;
-          font: 500 clamp(7px, 1.9vw, 8px)/1 'DM Mono', monospace;
+          font: 500 clamp(8px, 2vw, 9px)/1 'DM Mono', monospace;
           letter-spacing: .035em;
           white-space: nowrap;
         }
@@ -144,29 +148,29 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 9px;
-          margin-top: 4px;
+          gap: 7px;
+          margin-top: 6px;
           color: var(--ink);
-          font: 700 clamp(19px, 5.7vw, 24px)/1 'Manrope', sans-serif;
+          font: 700 clamp(25px, 7vw, 29px)/1 'Manrope', sans-serif;
           font-variant-numeric: tabular-nums;
         }
         .ref-score em {
           color: #718374;
-          font: 400 13px/1 'DM Mono', monospace;
+          font: 400 15px/1 'DM Mono', monospace;
           font-style: normal;
         }
         .ref-side {
           position: absolute;
           z-index: 4;
-          top: 38%;
-          width: 42%;
+          top: 17%;
+          width: 32%;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 3px;
+          gap: 4px;
         }
-        .ref-side.them { left: -2%; align-items: flex-start; }
-        .ref-side.us { right: -2%; align-items: flex-end; }
+        .ref-side.them { left: 0; align-items: flex-start; }
+        .ref-side.us { right: 0; align-items: flex-end; }
         .ref-side-label {
           width: 100%;
           color: var(--mint);
@@ -178,7 +182,8 @@ export function RoundEdgeFace() {
         .ref-event {
           display: flex;
           align-items: center;
-          height: 34px;
+          height: 37px;
+          border-radius: 13px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
@@ -190,8 +195,6 @@ export function RoundEdgeFace() {
           -webkit-tap-highlight-color: transparent;
         }
         .ref-event:active { transform: scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
-        .ref-side.us .ref-event { border-radius: 10px 16px 16px 10px; }
-        .ref-side.them .ref-event { border-radius: 16px 10px 10px 16px; }
         .ref-side.them .ref-event { justify-content: flex-end; padding-right: 10px; text-align: right; }
         .ref-side.us .ref-event { justify-content: flex-start; padding-left: 10px; text-align: left; }
         .ref-event.ref-goal,
@@ -208,6 +211,7 @@ export function RoundEdgeFace() {
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
           font: 900 10px/1 'DM Mono', monospace;
+          border-radius: 13px;
           cursor: pointer;
           display: flex;
           align-items: center;
@@ -227,7 +231,6 @@ export function RoundEdgeFace() {
           justify-content: flex-end;
           text-align: right;
           padding-right: 10px;
-          border-radius: 3px 13px 13px 8px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
@@ -236,7 +239,6 @@ export function RoundEdgeFace() {
           text-align: left;
           padding-left: 10px;
           font-size: 17px;
-          border-radius: 13px 3px 8px 13px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .play-glyph {
@@ -267,11 +269,14 @@ export function RoundEdgeFace() {
         }
         .ref-quick {
           position: absolute;
-          width: 35%;
-          height: 46px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 31%;
+          height: 40px;
           padding: 0 10px;
           border: 1px solid rgba(210,232,211,.09);
-          border-radius: 24px 10px 4px 19px;
+          border-radius: 13px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
           font: 700 12px/1 'Manrope', sans-serif;
@@ -279,41 +284,24 @@ export function RoundEdgeFace() {
           white-space: nowrap;
           pointer-events: auto;
           -webkit-tap-highlight-color: transparent;
-          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04), inset -2px 0 rgba(155,214,169,.1);
+          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
           left: 1%;
-          bottom: 2%;
+          bottom: 3%;
           transform: none;
-          text-align: right;
-          justify-content: flex-end;
-          border-radius: 27px 10px 5px 22px;
-          clip-path: polygon(0 0, 100% 0, 100% 100%, 14% 100%, 7% 92%, 3% 79%, 0 61%);
-          box-shadow: 0 3px 6px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-quick.middle {
-          left: 37%;
-          bottom: 2%;
-          width: 26%;
-          border-radius: 14px;
-          clip-path: polygon(12% 0, 88% 0, 100% 22%, 100% 78%, 88% 100%, 12% 100%, 0 78%, 0 22%);
+          left: 34.5%;
+          bottom: 3%;
+          width: 31%;
           background: linear-gradient(180deg, #2a4031, #203428);
-          border: 1px solid rgba(210,232,211,.14);
-          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
-        }
-        .ref-quick.middle:before {
-          display: none;
         }
         .ref-quick.right {
           right: 1%;
-          bottom: 2%;
+          bottom: 3%;
           transform: none;
-          text-align: left;
-          justify-content: flex-start;
-          border-radius: 10px 27px 22px 5px;
-          clip-path: polygon(0 0, 100% 0, 100% 61%, 97% 79%, 93% 92%, 86% 100%, 0 100%);
-          box-shadow: 0 3px 6px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .ref-toast {
           position: absolute;
@@ -334,13 +322,13 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-          .ref-side { gap: 3px; top: 38%; width: 42%; }
-          .ref-event { height: 32px; font-size: 11px; }
-          .ref-clock { font-size: clamp(24px, 8vw, 34px); }
-          .ref-quick { height: 42px; font-size: 11px; padding: 0 8px; }
-          .ref-quick.left { left: 1%; bottom: 2%; }
-          .ref-quick.right { right: 1%; bottom: 2%; }
-          .ref-quick.middle { left: 37%; width: 26%; bottom: 2%; }
+          .ref-side { gap: 3px; top: 17%; width: 32%; }
+          .ref-event, .ref-quick { font-size: 12px; }
+          .ref-event { height: 34px; }
+          .ref-clock { font-size: clamp(28px, 9vw, 36px); }
+          .ref-score { font-size: clamp(25px, 7vw, 29px); }
+          .ref-quick { height: 38px; padding: 0 7px; }
+          .ref-quick.middle { left: 34.5%; width: 31%; bottom: 3%; }
         }
         @media (prefers-reduced-motion: reduce) {
           .ref-event, .ref-corner-control, .ref-quick { transition: none; }
@@ -403,7 +391,7 @@ export function RoundEdgeFace() {
                   aria-label={kind}
                   onClick={() => record("Match", kind)}
                 >
-                  {kind === "Interception" ? "INT." : kind === "Pass" ? "PASS" : kind.toUpperCase()}
+                  {kind === "Interception" ? "Int." : kind}
                 </button>
               ))}
             </div>

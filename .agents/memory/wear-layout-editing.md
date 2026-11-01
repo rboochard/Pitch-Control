@@ -9,8 +9,8 @@ Keep both a phone-side editor in Pitch Control and a Canvas prototype for Wear O
 
 **How to apply:** Keep the phone editor as the source of saved, synced layout settings; preserve the compact round face for live match use and Scrollable mode for watch-button mapping; use Canvas for visual exploration and comparison.
 
-Round-face controls should keep the raised theme and inward-facing labels. Omit the redundant LIVE MATCH badge; place clock, period, and score under the arched opponent name; extend side events to the rim; keep Pass, Foul, and INT in one lower row with matching typography.
+Round-face controls should keep the raised theme and one shared rounded-rectangle shape. Omit the redundant LIVE MATCH badge; enlarge the clock and score in a centered panel, with each team’s four event buttons flanking it; keep Pass, Foul, and Int. in one lower row with matching title-case typography.
 
-**Why:** The user wants the clock and score to use the status badge’s space, the four primary events to fill the watch edge, and the lower quick actions to feel like a consistent set.
+**Why:** The user wants a larger central scoreboard surrounded by edge-aligned team controls, while all watch buttons retain the same basic shape and the lower labels avoid all-caps.
 
-**How to apply:** Preserve the tactile fill, border, and depth; keep the top corner controls and team-name arc clear; make the clock-stop reason legible; keep bottom controls edge-hugging and the Pass/Foul/INT labels the same size as the primary event labels.
+**How to apply:** Preserve the tactile fill, border, and depth; keep the top controls and team-name arc clear; make the clock-stop reason legible; place the side event columns around the larger clock/score panel; keep bottom controls edge-aligned and their font size consistent with the team events.
