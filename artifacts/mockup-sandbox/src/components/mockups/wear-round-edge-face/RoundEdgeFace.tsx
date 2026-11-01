@@ -84,7 +84,7 @@ export function RoundEdgeFace() {
           position: relative;
           width: 100%;
           height: 100%;
-          overflow: visible;
+           overflow: hidden;
           border-radius: 50%;
           background:
             radial-gradient(ellipse at 50% 46%, rgba(45,75,54,.35), transparent 54%),
@@ -102,10 +102,10 @@ export function RoundEdgeFace() {
         .ref-opponent-arc {
           position: absolute;
           z-index: 2;
-          top: 2%;
-          left: 5%;
-          width: 90%;
-          height: 15%;
+           top: 1%;
+           left: 12%;
+           width: 76%;
+           height: 14%;
           overflow: visible;
           pointer-events: none;
         }
@@ -118,16 +118,16 @@ export function RoundEdgeFace() {
         }
         .ref-center {
           position: absolute;
-          z-index: 3;
+           z-index: 6;
           top: 20%;
-          left: 26%;
-          width: 48%;
+           left: 24%;
+           width: 52%;
           aspect-ratio: 1;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 10px;
+           padding: 4px;
           border: 1px solid rgba(155,214,169,.18);
           border-radius: 50%;
           background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
@@ -137,13 +137,13 @@ export function RoundEdgeFace() {
         }
         .ref-clock {
           color: var(--mint);
-          font: 600 clamp(32px, 9vw, 40px)/1 'DM Mono', monospace;
-          letter-spacing: -.065em;
+           font: 700 clamp(42px, 12vw, 52px)/1 'DM Mono', monospace;
+           letter-spacing: -.075em;
           font-variant-numeric: tabular-nums;
           text-shadow: 0 0 20px rgba(155,214,169,.1);
         }
         .ref-period {
-          margin-top: 5px;
+           margin-top: 3px;
           color: #9cae9f;
           font: 500 clamp(8px, 2vw, 9px)/1 'DM Mono', monospace;
           letter-spacing: .035em;
@@ -153,72 +153,75 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
-          margin-top: 8px;
+           gap: 5px;
+           margin-top: 4px;
           color: var(--ink);
-          font: 700 clamp(28px, 7.5vw, 32px)/1 'Manrope', sans-serif;
+           font: 700 clamp(36px, 10vw, 44px)/1 'Manrope', sans-serif;
           font-variant-numeric: tabular-nums;
         }
         .ref-score em {
           color: #718374;
-          font: 400 16px/1 'DM Mono', monospace;
+           font: 400 18px/1 'DM Mono', monospace;
           font-style: normal;
         }
         .ref-side {
           position: absolute;
           z-index: 4;
-          top: 20%;
-          width: 27%;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 3px;
+           inset: 0;
+           width: 100%;
+           pointer-events: none;
         }
-        .ref-side.them { left: 0; align-items: flex-start; }
-        .ref-side.us { right: 0; align-items: flex-end; }
+        .ref-side.them { left: 0; }
+        .ref-side.us { right: 0; }
         .ref-side-label {
-          width: 100%;
+           position: absolute;
+           top: 16%;
+           width: 26%;
           color: #c5d4c4;
           font: 700 9px/1 'DM Mono', monospace;
           letter-spacing: .09em;
-          margin-bottom: 1px;
           text-align: center;
+           pointer-events: none;
         }
         .ref-event {
+           position: absolute;
           display: flex;
           align-items: center;
-          height: 35px;
-          width: 100%;
-          border-radius: 13px;
+           justify-content: center;
+           height: 11%;
+           border-radius: 15px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 12px/1 'Manrope', sans-serif;
+           font: 700 13px/1 'Manrope', sans-serif;
           letter-spacing: -.015em;
           cursor: pointer;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
-          --arc-shift: 0;
-          transform: translateX(var(--arc-shift));
-          transition: transform .14s ease, background .14s ease, border-color .14s ease;
+           transition: transform .14s ease, background .14s ease, border-color .14s ease;
           -webkit-tap-highlight-color: transparent;
+           pointer-events: auto;
         }
-        .ref-event:active { transform: translateX(var(--arc-shift)) scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
-        .ref-side.them .ref-event { justify-content: flex-end; padding-right: 10px; text-align: right; }
-        .ref-side.us .ref-event { justify-content: flex-start; padding-left: 10px; text-align: left; }
-        .ref-side.them .ref-event:nth-of-type(1),
-        .ref-side.them .ref-event:nth-of-type(4) { --arc-shift: 10%; }
-        .ref-side.us .ref-event:nth-of-type(1),
-        .ref-side.us .ref-event:nth-of-type(4) { --arc-shift: -10%; }
+        .ref-event:active { transform: scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
+        .ref-side.them .ref-side-label { left: 7%; }
+        .ref-side.us .ref-side-label { right: 7%; }
+        .ref-side.them .ref-event:nth-of-type(1) { top: 22%; left: 7%; width: 26%; }
+        .ref-side.them .ref-event:nth-of-type(2) { top: 34%; left: 2%; width: 24%; }
+        .ref-side.them .ref-event:nth-of-type(3) { top: 46%; left: 0; width: 24%; }
+        .ref-side.them .ref-event:nth-of-type(4) { top: 58%; left: 3%; width: 27%; }
+        .ref-side.us .ref-event:nth-of-type(1) { top: 22%; right: 7%; width: 26%; }
+        .ref-side.us .ref-event:nth-of-type(2) { top: 34%; right: 2%; width: 24%; }
+        .ref-side.us .ref-event:nth-of-type(3) { top: 46%; right: 0; width: 24%; }
+        .ref-side.us .ref-event:nth-of-type(4) { top: 58%; right: 3%; width: 27%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
-          top: 7%;
-          width: 24%;
-          height: 12%;
+           top: 7%;
+           width: 16%;
+           height: 8%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 900 10px/1 'DM Mono', monospace;
+           font: 800 11px/1 'DM Mono', monospace;
           border-radius: 13px;
           cursor: pointer;
           display: flex;
@@ -235,31 +238,29 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-          left: 4%;
-          justify-content: flex-end;
-          text-align: right;
-          padding-right: 10px;
+           left: 14%;
+           justify-content: center;
+           text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-          right: 4%;
-          justify-content: flex-start;
-          text-align: left;
-          padding-left: 10px;
+           right: 14%;
+           justify-content: center;
+           text-align: center;
           font-size: 17px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .play-glyph {
           width: 0;
           height: 0;
-          border-top: 6px solid transparent;
-          border-bottom: 6px solid transparent;
-          border-left: 9px solid #e9f1e7;
+           border-top: 7px solid transparent;
+           border-bottom: 7px solid transparent;
+           border-left: 11px solid #e9f1e7;
           margin-left: 3px;
         }
         .stop-glyph {
-          width: 9px;
-          height: 9px;
+           width: 11px;
+           height: 11px;
           border-radius: 1px;
           background: #e9f1e7;
         }
@@ -280,14 +281,14 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 19%;
-          height: 38px;
-          padding: 0 10px;
+           width: 22%;
+           height: 42px;
+           padding: 0 4px;
           border: 1px solid rgba(210,232,211,.09);
           border-radius: 13px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 12px/1 'Manrope', sans-serif;
+           font: 700 13px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
@@ -296,18 +297,18 @@ export function RoundEdgeFace() {
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
-          left: 18%;
+           left: 15%;
           bottom: 12%;
           transform: none;
         }
         .ref-quick.middle {
-          left: 38%;
+           left: 39%;
           bottom: 12%;
-          width: 24%;
+           width: 22%;
           background: linear-gradient(180deg, #2a4031, #203428);
         }
         .ref-quick.right {
-          right: 18%;
+           right: 15%;
           bottom: 12%;
           transform: none;
         }
@@ -330,16 +331,10 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-          .ref-side { gap: 3px; top: 20%; width: 27%; }
-          .ref-event, .ref-quick { font-size: 12px; }
-          .ref-event { height: 33px; }
-          .ref-center { padding: 8px; }
-          .ref-clock { font-size: clamp(32px, 9vw, 40px); }
-          .ref-score { font-size: clamp(28px, 7.5vw, 32px); }
-          .ref-quick { height: 36px; padding: 0 5px; }
-          .ref-quick.left { left: 18%; bottom: 12%; width: 19%; }
-          .ref-quick.middle { left: 38%; width: 24%; bottom: 12%; }
-          .ref-quick.right { right: 18%; bottom: 12%; width: 19%; }
+           .ref-center { padding: 3px; }
+           .ref-clock { font-size: clamp(40px, 12vw, 48px); }
+           .ref-score { font-size: clamp(34px, 10vw, 42px); }
+           .ref-quick { height: 12%; padding: 0 3px; }
         }
         @media (prefers-reduced-motion: reduce) {
           .ref-event, .ref-corner-control, .ref-quick { transition: none; }
