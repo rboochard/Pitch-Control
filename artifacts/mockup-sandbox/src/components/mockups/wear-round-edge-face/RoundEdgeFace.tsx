@@ -105,7 +105,7 @@ export function RoundEdgeFace() {
           top: 2%;
           left: 5%;
           width: 90%;
-          height: 13%;
+          height: 15%;
           overflow: visible;
           pointer-events: none;
         }
@@ -119,26 +119,31 @@ export function RoundEdgeFace() {
         .ref-center {
           position: absolute;
           z-index: 3;
-          top: 15%;
-          left: 32%;
-          width: 36%;
-          padding: 7px 4px;
+          top: 20%;
+          left: 26%;
+          width: 48%;
+          aspect-ratio: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 10px;
           border: 1px solid rgba(155,214,169,.18);
-          border-radius: 13px;
+          border-radius: 50%;
           background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
-          box-shadow: 0 3px 8px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.05);
+          box-shadow: 0 5px 12px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.06);
           text-align: center;
           pointer-events: none;
         }
         .ref-clock {
           color: var(--mint);
-          font: 600 clamp(28px, 8.5vw, 36px)/1 'DM Mono', monospace;
+          font: 600 clamp(32px, 9vw, 40px)/1 'DM Mono', monospace;
           letter-spacing: -.065em;
           font-variant-numeric: tabular-nums;
           text-shadow: 0 0 20px rgba(155,214,169,.1);
         }
         .ref-period {
-          margin-top: 4px;
+          margin-top: 5px;
           color: #9cae9f;
           font: 500 clamp(8px, 2vw, 9px)/1 'DM Mono', monospace;
           letter-spacing: .035em;
@@ -148,41 +153,42 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 7px;
-          margin-top: 6px;
+          gap: 8px;
+          margin-top: 8px;
           color: var(--ink);
-          font: 700 clamp(25px, 7vw, 29px)/1 'Manrope', sans-serif;
+          font: 700 clamp(28px, 7.5vw, 32px)/1 'Manrope', sans-serif;
           font-variant-numeric: tabular-nums;
         }
         .ref-score em {
           color: #718374;
-          font: 400 15px/1 'DM Mono', monospace;
+          font: 400 16px/1 'DM Mono', monospace;
           font-style: normal;
         }
         .ref-side {
           position: absolute;
           z-index: 4;
-          top: 17%;
-          width: 32%;
+          top: 20%;
+          width: 27%;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 4px;
+          gap: 3px;
         }
         .ref-side.them { left: 0; align-items: flex-start; }
         .ref-side.us { right: 0; align-items: flex-end; }
         .ref-side-label {
           width: 100%;
-          color: var(--mint);
-          font: 700 8px/1 'DM Mono', monospace;
-          letter-spacing: .15em;
-          margin-bottom: 0;
+          color: #c5d4c4;
+          font: 700 9px/1 'DM Mono', monospace;
+          letter-spacing: .09em;
+          margin-bottom: 1px;
           text-align: center;
         }
         .ref-event {
           display: flex;
           align-items: center;
-          height: 37px;
+          height: 35px;
+          width: 100%;
           border-radius: 13px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
@@ -191,16 +197,18 @@ export function RoundEdgeFace() {
           letter-spacing: -.015em;
           cursor: pointer;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
+          --arc-shift: 0;
+          transform: translateX(var(--arc-shift));
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
           -webkit-tap-highlight-color: transparent;
         }
-        .ref-event:active { transform: scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
+        .ref-event:active { transform: translateX(var(--arc-shift)) scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
         .ref-side.them .ref-event { justify-content: flex-end; padding-right: 10px; text-align: right; }
         .ref-side.us .ref-event { justify-content: flex-start; padding-left: 10px; text-align: left; }
-        .ref-event.ref-goal,
-        .ref-event.ref-shot,
-        .ref-event.ref-save,
-        .ref-event.ref-tackle { width: 100%; }
+        .ref-side.them .ref-event:nth-of-type(1),
+        .ref-side.them .ref-event:nth-of-type(4) { --arc-shift: 10%; }
+        .ref-side.us .ref-event:nth-of-type(1),
+        .ref-side.us .ref-event:nth-of-type(4) { --arc-shift: -10%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
@@ -272,8 +280,8 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 31%;
-          height: 40px;
+          width: 19%;
+          height: 38px;
           padding: 0 10px;
           border: 1px solid rgba(210,232,211,.09);
           border-radius: 13px;
@@ -288,19 +296,19 @@ export function RoundEdgeFace() {
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
-          left: 1%;
-          bottom: 3%;
+          left: 18%;
+          bottom: 12%;
           transform: none;
         }
         .ref-quick.middle {
-          left: 34.5%;
-          bottom: 3%;
-          width: 31%;
+          left: 38%;
+          bottom: 12%;
+          width: 24%;
           background: linear-gradient(180deg, #2a4031, #203428);
         }
         .ref-quick.right {
-          right: 1%;
-          bottom: 3%;
+          right: 18%;
+          bottom: 12%;
           transform: none;
         }
         .ref-toast {
@@ -322,13 +330,16 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-          .ref-side { gap: 3px; top: 17%; width: 32%; }
+          .ref-side { gap: 3px; top: 20%; width: 27%; }
           .ref-event, .ref-quick { font-size: 12px; }
-          .ref-event { height: 34px; }
-          .ref-clock { font-size: clamp(28px, 9vw, 36px); }
-          .ref-score { font-size: clamp(25px, 7vw, 29px); }
-          .ref-quick { height: 38px; padding: 0 7px; }
-          .ref-quick.middle { left: 34.5%; width: 31%; bottom: 3%; }
+          .ref-event { height: 33px; }
+          .ref-center { padding: 8px; }
+          .ref-clock { font-size: clamp(32px, 9vw, 40px); }
+          .ref-score { font-size: clamp(28px, 7.5vw, 32px); }
+          .ref-quick { height: 36px; padding: 0 5px; }
+          .ref-quick.left { left: 18%; bottom: 12%; width: 19%; }
+          .ref-quick.middle { left: 38%; width: 24%; bottom: 12%; }
+          .ref-quick.right { right: 18%; bottom: 12%; width: 19%; }
         }
         @media (prefers-reduced-motion: reduce) {
           .ref-event, .ref-corner-control, .ref-quick { transition: none; }

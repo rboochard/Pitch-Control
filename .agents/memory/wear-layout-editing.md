@@ -9,8 +9,8 @@ Keep both a phone-side editor in Pitch Control and a Canvas prototype for Wear O
 
 **How to apply:** Keep the phone editor as the source of saved, synced layout settings; preserve the compact round face for live match use and Scrollable mode for watch-button mapping; use Canvas for visual exploration and comparison.
 
-Round-face controls should keep the raised theme and one shared rounded-rectangle shape. Omit the redundant LIVE MATCH badge; enlarge the clock and score in a centered panel, with each team’s four event buttons flanking it; keep Pass, Foul, and Int. in one lower row with matching title-case typography.
+Round-face controls should keep the raised theme and one shared rounded-rectangle shape. Omit the redundant LIVE MATCH badge; use a large circular clock-and-score panel, keep the opponent name visible above it, and curve the four event buttons along its sides; keep Pass, Foul, and Int. in one bezel-safe lower row with matching title-case typography.
 
-**Why:** The user wants a larger central scoreboard surrounded by edge-aligned team controls, while all watch buttons retain the same basic shape and the lower labels avoid all-caps.
+**Why:** The user wants a larger circular scoreboard, visible team identification, side controls that follow its contour, and lower controls that stay within a round watch face; all buttons retain the same basic shape and title-case labels.
 
-**How to apply:** Preserve the tactile fill, border, and depth; keep the top controls and team-name arc clear; make the clock-stop reason legible; place the side event columns around the larger clock/score panel; keep bottom controls edge-aligned and their font size consistent with the team events.
+**How to apply:** Preserve the tactile fill, border, and depth; keep the opponent-name arc and short team labels clear of the top controls; make the clock-stop reason legible; offset the outer side buttons to follow the center circle; inset the bottom controls enough to avoid clipping at the bezel and match their font size to team events.
