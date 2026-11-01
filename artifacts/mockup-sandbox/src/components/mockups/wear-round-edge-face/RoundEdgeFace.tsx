@@ -222,9 +222,9 @@ export function RoundEdgeFace() {
         .ref-corner-control {
           position: absolute;
           z-index: 5;
-          top: 17%;
-          width: 24%;
-          height: 10%;
+          top: 14%;
+          width: 18%;
+          height: 9%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
@@ -245,13 +245,13 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           left: 20%;
+           left: 24%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-           right: 20%;
+           right: 24%;
            justify-content: center;
            text-align: center;
            font-size: 20px;
