@@ -12,6 +12,7 @@ export type WatchLayoutSectionId = (typeof WATCH_LAYOUT_SECTIONS)[number]['id'];
 export type WatchActionKind = 'goal' | 'shot' | 'save' | 'tackle' | 'card';
 export type WatchActionSide = 'us' | 'them';
 export type WatchActionButtonId = `${WatchActionSide}_${WatchActionKind}`;
+export type WatchScreenMode = 'round' | 'scroll';
 export type WatchButtonId =
   | WatchActionButtonId
   | 'match_picker'
@@ -26,6 +27,7 @@ export interface WatchButtonStyle {
 }
 
 export interface WearableLayout {
+  screenMode: WatchScreenMode;
   sectionOrder: WatchLayoutSectionId[];
   hiddenSections: WatchLayoutSectionId[];
   actionOrder: Record<WatchActionSide, WatchActionKind[]>;
@@ -46,6 +48,7 @@ export const DEFAULT_WATCH_BUTTON_STYLE: WatchButtonStyle = {
 };
 
 export const DEFAULT_WEARABLE_LAYOUT: WearableLayout = {
+  screenMode: 'round',
   sectionOrder: WATCH_LAYOUT_SECTIONS.map(({ id }) => id),
   hiddenSections: [],
   actionOrder: {
@@ -75,6 +78,7 @@ function normalizeActionOrder(value: unknown, side: WatchActionSide): WatchActio
 export function normalizeWearableLayout(value: unknown): WearableLayout {
   if (!isRecord(value)) {
     return {
+      screenMode: 'round',
       sectionOrder: [...DEFAULT_WEARABLE_LAYOUT.sectionOrder],
       hiddenSections: [],
       actionOrder: {
@@ -135,6 +139,7 @@ export function normalizeWearableLayout(value: unknown): WearableLayout {
   }
 
   return {
+    screenMode: value.screenMode === 'scroll' ? 'scroll' : 'round',
     sectionOrder,
     hiddenSections,
     actionOrder: {

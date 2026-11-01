@@ -99,7 +99,10 @@ not require ADB, a public server, or internet access.
 
 ## During a match
 
-- The watch shows the selected match, score, period, and running clock.
+- The default **One Screen** round layout shows the selected match, both scores,
+  period, clock, and event buttons for both teams without scrolling. Choose
+  **Scrollable** in Pitch Control's Wear OS layout editor to restore the
+  scrollable controls and access watch-button mapping from the watch.
 - Event buttons are grouped under **Us** and **Them**: Goal, Shot, Save,
   Tackle, and Card.
 - Player selection for your team lists on-field players first. Absent players

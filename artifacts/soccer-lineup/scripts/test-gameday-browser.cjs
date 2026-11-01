@@ -727,6 +727,14 @@ async function runBrowserTest(origin) {
   await waitFor('the Layout settings section', `!!document.querySelector('[data-testid="layout-settings"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="button-appearance-settings"]')`), false,
     'Button appearance belongs to Theme, not Layout');
+  await clickTestId('wear-layout-settings-toggle');
+  await waitFor('the round watch-face preview', `!!document.querySelector('[data-testid="wear-layout-round-preview"]') &&
+    !!document.querySelector('[data-testid="wear-layout-round-scoreboard"]')`);
+  await clickTestId('wear-layout-mode-scroll');
+  await waitFor('the scrollable watch layout preview', `!!document.querySelector('[data-testid="wear-layout-scroll-preview"]')`);
+  await clickTestId('wear-layout-mode-round');
+  await waitFor('the one-screen layout selection to persist', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .wearableLayout.screenMode === 'round'`);
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
   assert.equal(await evaluate(`document.querySelector('[data-testid="match-display-settings-toggle"]')?.getAttribute('aria-expanded')`),

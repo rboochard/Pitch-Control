@@ -126,6 +126,7 @@ const layout = normalizeWearableLayout({
     match_picker: { shape: "square", size: "compact" },
   },
 });
+assert.equal(layout.screenMode, "round");
 assert.deepEqual(layout.sectionOrder.slice(0, 2), ["clock", "match"]);
 assert.deepEqual(layout.hiddenSections, ["sync-status", "button-mapping"]);
 assert.deepEqual(layout.actionOrder.us, ["shot", "goal", "save", "tackle", "card"]);
@@ -133,6 +134,7 @@ assert.deepEqual(layout.actionOrder.them, ["tackle", "goal", "shot", "save", "ca
 assert.deepEqual(getWatchButtonStyle(layout, "us_goal"), { shape: "pill", size: "large" });
 assert.deepEqual(getWatchButtonStyle(layout, "them_shot"), { shape: "rounded", size: "compact" });
 assert.deepEqual(getWatchButtonStyle(layout, "match_picker"), { shape: "square", size: "compact" });
+assert.equal(normalizeWearableLayout({ screenMode: "scroll" }).screenMode, "scroll");
 assert.match(
   fs.readFileSync(path.join(__dirname, "..", "store", "SquadContext.tsx"), "utf8"),
   /wearableLayout:\s*data\.wearableLayout/,
@@ -141,7 +143,11 @@ assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"), "utf8"),
   /parseLayout\(root\.optJSONObject\("wearableLayout"\)\)/,
 );
-console.log("PASS: watch layout preferences normalize, persist, and reach the Wear OS context.");
+assert.match(
+  fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
+  /renderRoundFace\(layout\)/,
+);
+console.log("PASS: round and scroll watch layouts normalize, persist, and reach the Wear OS screen.");
 
 for (const moduleName of ["app", "wear"]) {
   const manifest = fs.readFileSync(

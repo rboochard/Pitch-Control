@@ -21,6 +21,7 @@ import {
   type WatchButtonShape,
   type WatchButtonSize,
   type WatchLayoutSectionId,
+  type WatchScreenMode,
 } from '@/data/wearableLayout';
 
 type SelectedItem =
@@ -38,6 +39,11 @@ const SIZES: { id: WatchButtonSize; label: string }[] = [
   { id: 'compact', label: 'Compact' },
   { id: 'standard', label: 'Standard' },
   { id: 'large', label: 'Large' },
+];
+
+const SCREEN_MODES: { id: WatchScreenMode; label: string }[] = [
+  { id: 'round', label: 'One Screen' },
+  { id: 'scroll', label: 'Scrollable' },
 ];
 
 const ACTION_LABELS: Record<WatchActionKind, string> = {
@@ -262,6 +268,83 @@ export function WearLayoutEditor({
     </View>
   );
 
+  const renderRoundAction = (side: WatchActionSide, kind: WatchActionKind) => {
+    const id = `${side}_${kind}` as WatchActionButtonId;
+    const selectedAction = isSelected({ kind: 'action', id });
+    const style = getWatchButtonStyle(value, id);
+    const height = style.size === 'compact' ? 20 : style.size === 'large' ? 26 : 23;
+    return (
+      <Pressable
+        key={id}
+        accessibilityRole="button"
+        accessibilityLabel={`Select ${side} ${ACTION_LABELS[kind]} button`}
+        onPress={() => setSelected({ kind: 'action', id })}
+        style={[
+          styles.roundEventButton,
+          {
+            height,
+            borderRadius: buttonRadius(style.shape),
+            borderColor: selectedAction ? colors.primary : '#435547',
+            backgroundColor: selectedAction ? 'rgba(129,201,151,0.22)' : '#26372B',
+          },
+        ]}
+      >
+        <Text numberOfLines={1} style={styles.roundEventButtonText}>{ACTION_LABELS[kind]}</Text>
+      </Pressable>
+    );
+  };
+
+  const renderRoundFacePreview = () => (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setSelected({ kind: 'section', id: 'match' })}
+        style={[styles.roundMatch, { borderColor: isSelected({ kind: 'section', id: 'match' }) ? colors.primary : '#435547' }]}
+        testID="wear-layout-round-match"
+      >
+        <Text numberOfLines={1} style={styles.roundMatchText}>Choose match · East Ridge</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setSelected({ kind: 'section', id: 'scoreboard' })}
+        style={[styles.roundScoreboard, { borderColor: isSelected({ kind: 'section', id: 'scoreboard' }) ? colors.primary : 'transparent' }]}
+        testID="wear-layout-round-scoreboard"
+      >
+        <View style={styles.roundScoreSide}>
+          <Text style={styles.roundSideName}>US</Text>
+          <Text style={styles.roundScore}>2</Text>
+        </View>
+        <View style={styles.roundClock}>
+          <Text style={styles.roundClockText}>18:42</Text>
+          <Text style={styles.roundPeriod}>1ST HALF</Text>
+        </View>
+        <View style={styles.roundScoreSide}>
+          <Text style={styles.roundSideName}>THEM</Text>
+          <Text style={styles.roundScore}>1</Text>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setSelected({ kind: 'section', id: 'clock' })}
+        style={[styles.roundClockButton, { borderColor: isSelected({ kind: 'section', id: 'clock' }) ? colors.primary : '#435547' }]}
+        testID="wear-layout-round-clock-control"
+      >
+        <Text style={styles.roundClockButtonText}>Pause</Text>
+      </Pressable>
+      <View style={styles.roundActionColumns}>
+        {(['us', 'them'] as const).map((side) => (
+          <View key={side} style={styles.roundActionColumn}>
+            <Text style={styles.roundActionTitle}>{side === 'us' ? 'US' : 'THEM'}</Text>
+            {value.actionOrder[side].map((kind) => renderRoundAction(side, kind))}
+          </View>
+        ))}
+      </View>
+      {!value.hiddenSections.includes('sync-status') ? (
+        <Text style={styles.roundSyncStatus}>2 EVENTS WAITING TO SYNC</Text>
+      ) : null}
+    </>
+  );
+
   const contentBySection: Record<WatchLayoutSectionId, React.ReactNode> = {
     match: (
       <View style={styles.previewMatch}>
@@ -306,6 +389,7 @@ export function WearLayoutEditor({
   const selectedButtonStyle = selectedButtonId
     ? getWatchButtonStyle(value, selectedButtonId)
     : null;
+  const canMoveSelected = !!selected && !(value.screenMode === 'round' && selected.kind === 'section');
   const selectedName = !selected
     ? 'Choose an element'
     : selected.kind === 'section'
@@ -315,13 +399,50 @@ export function WearLayoutEditor({
   return (
     <View style={styles.container}>
       <Text style={[styles.intro, { color: colors.mutedForeground }]}>
-        Tap an item to edit it. Drag its handle or use the arrows to move it. Changes sync to the paired watch.
+        {value.screenMode === 'round'
+          ? 'The round face keeps match, score, and clock together with both teams’ event buttons.'
+          : 'Tap an item to edit it. Drag its handle or use the arrows to move it. Changes sync to the paired watch.'}
       </Text>
+
+      <View style={[styles.screenModePanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text style={[styles.modeTitle, { color: colors.foreground }]}>Watch Screen</Text>
+        <View style={styles.screenModeChoices}>
+          {SCREEN_MODES.map((mode) => {
+            const active = value.screenMode === mode.id;
+            return (
+              <Pressable
+                key={mode.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => commit({ ...value, screenMode: mode.id })}
+                style={[
+                  styles.screenModeChoice,
+                  {
+                    backgroundColor: active ? colors.primary : colors.secondary,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`wear-layout-mode-${mode.id}`}
+              >
+                <Text style={[styles.screenModeChoiceText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                  {mode.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {value.screenMode === 'round' ? (
+          <Text style={[styles.modeHint, { color: colors.mutedForeground }]}>
+            Scrollable mode keeps the watch-button mapping controls available on the watch.
+          </Text>
+        ) : null}
+      </View>
 
       <View style={styles.previewWrap}>
         <View
           style={[
             styles.watchFace,
+            value.screenMode === 'round' ? styles.roundFace : null,
             {
               width: previewSize,
               height: previewSize,
@@ -329,14 +450,19 @@ export function WearLayoutEditor({
               borderColor: colors.border,
             },
           ]}
+          testID={value.screenMode === 'round' ? 'wear-layout-round-preview' : 'wear-layout-scroll-preview'}
         >
-          <ScrollView
-            style={styles.watchScroll}
-            contentContainerStyle={styles.watchContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {visibleSections.map((id) => section(id, contentBySection[id]))}
-          </ScrollView>
+          {value.screenMode === 'round' ? (
+            renderRoundFacePreview()
+          ) : (
+            <ScrollView
+              style={styles.watchScroll}
+              contentContainerStyle={styles.watchContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {visibleSections.map((id) => section(id, contentBySection[id]))}
+            </ScrollView>
+          )}
         </View>
       </View>
 
@@ -374,16 +500,18 @@ export function WearLayoutEditor({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Move earlier"
+              disabled={!canMoveSelected}
               onPress={() => moveSelected(-1)}
-              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: canMoveSelected ? 1 : 0.45 }]}
             >
               <Feather name="arrow-up" size={15} color={colors.foreground} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Move later"
+              disabled={!canMoveSelected}
               onPress={() => moveSelected(1)}
-              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: canMoveSelected ? 1 : 0.45 }]}
             >
               <Feather name="arrow-down" size={15} color={colors.foreground} />
             </Pressable>
@@ -470,6 +598,12 @@ export function WearLayoutEditor({
 const styles = StyleSheet.create({
   container: { gap: 12 },
   intro: { fontSize: 12, lineHeight: 17 },
+  screenModePanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 7 },
+  modeTitle: { fontSize: 13, fontWeight: '800' },
+  screenModeChoices: { flexDirection: 'row', gap: 7 },
+  screenModeChoice: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  screenModeChoiceText: { fontSize: 11, fontWeight: '700' },
+  modeHint: { fontSize: 10, lineHeight: 14 },
   previewWrap: { alignItems: 'center', paddingVertical: 2 },
   watchFace: {
     borderWidth: 7,
@@ -477,8 +611,26 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     padding: 10,
   },
+  roundFace: { paddingHorizontal: 15, paddingTop: 21, paddingBottom: 16, justifyContent: 'center', gap: 3 },
   watchScroll: { flex: 1, borderRadius: 999 },
   watchContent: { paddingHorizontal: 13, paddingVertical: 17, gap: 4 },
+  roundMatch: { height: 23, borderWidth: 1, borderRadius: 999, backgroundColor: '#26372B', justifyContent: 'center', paddingHorizontal: 8 },
+  roundMatchText: { color: '#F0F4ED', fontSize: 8, fontWeight: '700', textAlign: 'center' },
+  roundScoreboard: { minHeight: 47, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 3 },
+  roundScoreSide: { flex: 1, alignItems: 'center', gap: 0 },
+  roundSideName: { color: '#A2B1A5', fontSize: 7, fontWeight: '800', letterSpacing: 0.6 },
+  roundScore: { color: '#F0F4ED', fontSize: 17, fontWeight: '800', lineHeight: 20 },
+  roundClock: { flex: 1.55, alignItems: 'center', gap: 0 },
+  roundClockText: { color: '#81C997', fontSize: 17, fontWeight: '800', lineHeight: 20 },
+  roundPeriod: { color: '#A2B1A5', fontSize: 7, fontWeight: '700' },
+  roundClockButton: { height: 20, borderWidth: 1, borderRadius: 8, backgroundColor: '#26372B', justifyContent: 'center', alignItems: 'center' },
+  roundClockButtonText: { color: '#F0F4ED', fontSize: 8, fontWeight: '700' },
+  roundActionColumns: { flexDirection: 'row', gap: 5 },
+  roundActionColumn: { flex: 1, gap: 2 },
+  roundActionTitle: { color: '#81C997', textAlign: 'center', fontSize: 7, fontWeight: '800', letterSpacing: 0.6 },
+  roundEventButton: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  roundEventButtonText: { color: '#F0F4ED', fontSize: 7, fontWeight: '700' },
+  roundSyncStatus: { color: '#A2B1A5', textAlign: 'center', fontSize: 6, fontWeight: '700', letterSpacing: 0.4 },
   previewSection: {
     borderWidth: 1,
     borderRadius: 12,

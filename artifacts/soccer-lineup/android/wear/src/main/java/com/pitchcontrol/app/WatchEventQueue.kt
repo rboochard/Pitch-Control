@@ -71,6 +71,7 @@ data class WatchLayout(
     "them" to listOf("goal", "shot", "save", "tackle", "card"),
   ),
   val buttonStyles: Map<String, WatchButtonStyle> = emptyMap(),
+  val screenMode: String = "round",
 ) {
   fun styleFor(buttonId: String): WatchButtonStyle =
     buttonStyles[buttonId] ?: WatchButtonStyle()
@@ -176,7 +177,9 @@ class WatchEventQueue(context: Context) {
         buttonStyles[id] = WatchButtonStyle(shape, size)
       }
     }
-    return WatchLayout(sectionOrder, hiddenSections, actionOrder, buttonStyles)
+    val screenMode = json.optString("screenMode", "round")
+      .takeIf { it == "round" || it == "scroll" } ?: "round"
+    return WatchLayout(sectionOrder, hiddenSections, actionOrder, buttonStyles, screenMode)
   }
 
   private val validActionsInDefaultOrder = listOf("goal", "shot", "save", "tackle", "card")
