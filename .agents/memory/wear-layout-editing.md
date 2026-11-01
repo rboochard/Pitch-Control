@@ -13,4 +13,4 @@ Round-face edge controls should stay filled and tactile in the existing button s
 
 **Why:** The user clarified that the corner sketch meant buttons that meet the watch edge while retaining the established raised button style.
 
-**How to apply:** Keep the theme fill, border, and depth; use slight corner-profile variations, place controls near the rim without clipping labels, align left-side text right and right-side text left toward the screen center, and match the top and bottom buttons' side margins.
+**How to apply:** Keep the theme fill, border, and depth; use larger, shaped lower-corner controls closer to the rim than the upper controls, keep labels clear and inward-facing, and keep the top team name unobstructed.

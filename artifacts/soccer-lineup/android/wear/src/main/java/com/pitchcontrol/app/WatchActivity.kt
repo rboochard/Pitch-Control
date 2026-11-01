@@ -7,6 +7,7 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Path
@@ -21,6 +22,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -349,7 +351,7 @@ class WatchActivity : Activity() {
       roundQuickActionsSection(),
       FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT,
-        dp(34),
+        dp(44),
         Gravity.BOTTOM,
       ),
     )
@@ -557,8 +559,8 @@ class WatchActivity : Activity() {
       val button = roundActionButton(title, WatchButtonStyle("pill", "compact")) {
         beginQuickAction(kind)
       }.apply {
-        minHeight = dp(20)
-        textSize = 7.5f
+        minHeight = dp(if (index == 1) 20 else 36)
+        textSize = if (index == 1) 7.5f else 8.5f
         tag = "quick_$kind"
         if (index == 0) applyCornerButton(this, CornerMark.BOTTOM_LEFT)
         if (index == 2) applyCornerButton(this, CornerMark.BOTTOM_RIGHT)
@@ -568,7 +570,7 @@ class WatchActivity : Activity() {
         button,
         FrameLayout.LayoutParams(
           if (index == 1) foulButtonWidth else cornerButtonWidth,
-          dp(20),
+          dp(if (index == 1) 20 else 40),
         ).apply {
           leftMargin = (roundContentWidthPx() * leftPercent / 100f).toInt()
           topMargin = dp(topDp)
@@ -1699,12 +1701,12 @@ class WatchActivity : Activity() {
         dp(8).toFloat(), dp(8).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
       )
       CornerMark.BOTTOM_LEFT -> floatArrayOf(
-        dp(13).toFloat(), dp(13).toFloat(), dp(8).toFloat(), dp(8).toFloat(),
-        dp(3).toFloat(), dp(3).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
+        dp(27).toFloat(), dp(27).toFloat(), dp(10).toFloat(), dp(10).toFloat(),
+        dp(5).toFloat(), dp(5).toFloat(), dp(22).toFloat(), dp(22).toFloat(),
       )
       CornerMark.BOTTOM_RIGHT -> floatArrayOf(
-        dp(8).toFloat(), dp(8).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
-        dp(13).toFloat(), dp(13).toFloat(), dp(3).toFloat(), dp(3).toFloat(),
+        dp(10).toFloat(), dp(10).toFloat(), dp(27).toFloat(), dp(27).toFloat(),
+        dp(22).toFloat(), dp(22).toFloat(), dp(5).toFloat(), dp(5).toFloat(),
       )
     }
     val fill = GradientDrawable(
@@ -1737,6 +1739,38 @@ class WatchActivity : Activity() {
       dp(4).toFloat(),
       corner,
     )
+    if (corner == CornerMark.BOTTOM_LEFT || corner == CornerMark.BOTTOM_RIGHT) {
+      button.outlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+          val width = view.width.toFloat()
+          val height = view.height.toFloat()
+          val path = Path().apply {
+            if (corner == CornerMark.BOTTOM_LEFT) {
+              moveTo(0f, 0f)
+              lineTo(width, 0f)
+              lineTo(width, height)
+              lineTo(width * 0.14f, height)
+              lineTo(width * 0.07f, height * 0.92f)
+              lineTo(width * 0.03f, height * 0.79f)
+              lineTo(0f, height * 0.61f)
+            } else {
+              moveTo(0f, 0f)
+              lineTo(width, 0f)
+              lineTo(width, height * 0.61f)
+              lineTo(width * 0.97f, height * 0.79f)
+              lineTo(width * 0.93f, height * 0.92f)
+              lineTo(width * 0.86f, height)
+              lineTo(0f, height)
+            }
+            close()
+          }
+          outline.setConvexPath(path)
+        }
+      }
+      button.clipToOutline = true
+    } else {
+      button.clipToOutline = false
+    }
   }
 
   private class CornerAccentDrawable(

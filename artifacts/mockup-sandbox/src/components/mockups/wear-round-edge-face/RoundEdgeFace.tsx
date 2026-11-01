@@ -295,14 +295,14 @@ export function RoundEdgeFace() {
         }
         .ref-quick {
           position: absolute;
-          width: 32%;
-          height: 31px;
-          padding: 0 8px;
+          width: 36%;
+          height: 43px;
+          padding: 0 13px;
           border: 1px solid rgba(210,232,211,.09);
-          border-radius: 13px 8px 3px 13px;
+          border-radius: 24px 10px 4px 19px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 8.5px/1 'Manrope', sans-serif;
+          font: 800 9px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
@@ -311,16 +311,19 @@ export function RoundEdgeFace() {
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
-          left: 4%;
-          bottom: 5%;
+          left: 2%;
+          bottom: 2%;
           transform: none;
           text-align: right;
-          border-radius: 13px 8px 3px 13px;
+          justify-content: flex-end;
+          border-radius: 27px 10px 5px 22px;
+          clip-path: polygon(0 0, 100% 0, 100% 100%, 14% 100%, 7% 92%, 3% 79%, 0 61%);
+          box-shadow: 0 3px 6px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-quick.middle {
-          left: 36%;
-          bottom: 7%;
-          width: 28%;
+          left: 38%;
+          bottom: 6%;
+          width: 24%;
           border-radius: 999px;
           background: linear-gradient(180deg, #2a4031, #203428);
           border: 1px solid rgba(210,232,211,.14);
@@ -330,12 +333,14 @@ export function RoundEdgeFace() {
           display: none;
         }
         .ref-quick.right {
-          right: 4%;
-          bottom: 5%;
+          right: 2%;
+          bottom: 2%;
           transform: none;
           text-align: left;
-          border-radius: 8px 13px 13px 3px;
-          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04), inset 2px 0 rgba(155,214,169,.1);
+          justify-content: flex-start;
+          border-radius: 10px 27px 22px 5px;
+          clip-path: polygon(0 0, 100% 0, 100% 61%, 97% 79%, 93% 92%, 86% 100%, 0 100%);
+          box-shadow: 0 3px 6px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .ref-toast {
           position: absolute;
@@ -359,7 +364,10 @@ export function RoundEdgeFace() {
           .ref-side { gap: 3px; top: 25%; width: 37%; }
           .ref-event { height: 33px; font-size: 11px; }
           .ref-clock { font-size: clamp(24px, 8vw, 34px); }
-          .ref-quick { height: 29px; }
+          .ref-quick { height: 40px; font-size: 9px; padding: 0 10px; }
+          .ref-quick.left { left: 2%; bottom: 2%; }
+          .ref-quick.right { right: 2%; bottom: 2%; }
+          .ref-quick.middle { left: 38%; width: 24%; bottom: 6%; }
         }
         @media (prefers-reduced-motion: reduce) {
           .ref-event, .ref-corner-control, .ref-quick { transition: none; }
