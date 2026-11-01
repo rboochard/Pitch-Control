@@ -203,6 +203,8 @@ assert.deepEqual(layout.sectionOrder.slice(0, 2), ["clock", "match"]);
 assert.deepEqual(layout.hiddenSections, ["sync-status", "button-mapping"]);
 assert.deepEqual(layout.actionOrder.us, ["shot", "goal", "save", "tackle"]);
 assert.deepEqual(layout.actionOrder.them, ["tackle", "goal", "shot", "save"]);
+assert.ok(!layout.actionOrder.us.includes("card"));
+assert.ok(!layout.actionOrder.them.includes("card"));
 assert.deepEqual(getWatchButtonStyle(layout, "us_goal"), { shape: "pill", size: "large" });
 assert.deepEqual(getWatchButtonStyle(layout, "them_shot"), { shape: "rounded", size: "compact" });
 assert.deepEqual(getWatchButtonStyle(layout, "match_picker"), { shape: "square", size: "compact" });
@@ -219,6 +221,18 @@ assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
   /renderRoundFace\(layout\)/,
 );
+const phoneMatchScreen = fs.readFileSync(
+  path.join(__dirname, "..", "app", "(tabs)", "gameday.tsx"),
+  "utf8",
+);
+const watchScreen = fs.readFileSync(
+  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
+  "utf8",
+);
+assert.doesNotMatch(phoneMatchScreen, /\['card',\s*'Card'/);
+assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
+assert.match(watchScreen, /"↔ Sub"/);
+assert.match(watchScreen, /"KEY PASS" to "good-pass"/);
 console.log("PASS: round and scroll watch layouts normalize, persist, and reach the Wear OS screen.");
 
 for (const moduleName of ["app", "wear"]) {
