@@ -78,6 +78,10 @@ Gradle has completed successfully.
   Command Prompt; it can produce `'tail' is not recognized`.
 - If the script reports `BUILD FAILED`, read `pitch-control-build.log`. The
   Gradle deprecation warning is not a failure by itself.
+- If the log reports `:wear:compileReleaseKotlin` and a Kotlin `e:` diagnostic,
+  that is a source-code compile error, not an Android SDK or JDK setup problem.
+  Use an updated project ZIP containing the source fix; changing Java versions
+  will not resolve a Kotlin compiler error.
 
 The generated release build currently uses the project's local debug signing
 configuration for personal sideloading. The phone and watch use the project

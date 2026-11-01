@@ -1207,7 +1207,7 @@ class WatchActivity : Activity() {
     }
     return TextView(this).apply {
       text = title
-      textSize = textSize
+      this.textSize = textSize
       setTextColor(TEXT)
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
