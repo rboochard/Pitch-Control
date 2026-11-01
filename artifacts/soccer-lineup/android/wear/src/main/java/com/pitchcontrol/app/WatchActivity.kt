@@ -271,7 +271,7 @@ class WatchActivity : Activity() {
       contentDescription = "Substitute players"
       applyTriangleClip(this, pointRight = true)
     }
-    roundFaceFrame.addView(substitutionButton, roundFrameParams(25, 4, 19, dp(28)))
+    roundFaceFrame.addView(substitutionButton, roundFrameParams(25, 10, 19, dp(28)))
 
     clockButton = roundActionButton("▶", WatchButtonStyle("pill", "compact")) {
       toggleClock()
@@ -280,7 +280,7 @@ class WatchActivity : Activity() {
       contentDescription = "Start clock"
       applyTriangleClip(this, pointRight = false)
     }
-    roundFaceFrame.addView(clockButton, roundFrameParams(25, 71, 19, dp(28)))
+    roundFaceFrame.addView(clockButton, roundFrameParams(25, 65, 19, dp(28)))
 
     roundScoreboardRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
@@ -307,14 +307,15 @@ class WatchActivity : Activity() {
     roundUsActionColumn = sectionColumn().apply {
       roundUsActionLabelView = label("US", 8, GREEN, true, Gravity.CENTER)
       addView(roundUsActionLabelView)
-      layout.actionOrder["us"].orEmpty().forEach { kind ->
+      val kinds = layout.actionOrder["us"].orEmpty()
+      kinds.forEachIndexed { index, kind ->
         addView(eventButton(
           kind.replaceFirstChar { it.uppercase(Locale.ROOT) },
           "us",
           kind,
           compactFace = true,
-        ) { beginEvent("us", kind) }, matchParentWrap())
-        addView(View(this@WatchActivity), LinearLayout.LayoutParams(
+        ) { beginEvent("us", kind) }.apply { minHeight = dp(22) }, matchParentWrap())
+        if (index < kinds.lastIndex) addView(View(this@WatchActivity), LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
           dp(1),
         ))
@@ -323,14 +324,15 @@ class WatchActivity : Activity() {
     roundThemActionColumn = sectionColumn().apply {
       roundThemActionLabelView = label("THEM", 8, GREEN, true, Gravity.CENTER)
       addView(roundThemActionLabelView)
-      layout.actionOrder["them"].orEmpty().forEach { kind ->
+      val kinds = layout.actionOrder["them"].orEmpty()
+      kinds.forEachIndexed { index, kind ->
         addView(eventButton(
           kind.replaceFirstChar { it.uppercase(Locale.ROOT) },
           "them",
           kind,
           compactFace = true,
-        ) { beginEvent("them", kind) }, matchParentWrap())
-        addView(View(this@WatchActivity), LinearLayout.LayoutParams(
+        ) { beginEvent("them", kind) }.apply { minHeight = dp(22) }, matchParentWrap())
+        if (index < kinds.lastIndex) addView(View(this@WatchActivity), LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
           dp(1),
         ))
@@ -346,7 +348,7 @@ class WatchActivity : Activity() {
       roundQuickActionsSection(),
       FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT,
-        dp(28),
+        dp(34),
         Gravity.BOTTOM,
       ),
     )
@@ -372,29 +374,42 @@ class WatchActivity : Activity() {
     val rightActionColumn = if (usOnLeft) roundThemActionColumn else roundUsActionColumn
     val leftScoreView = if (usOnLeft) roundUsScoreView else roundThemScoreView
     val rightScoreView = if (usOnLeft) roundThemScoreView else roundUsScoreView
+    alignRoundActionColumn(leftActionColumn, alignToStart = true)
+    alignRoundActionColumn(rightActionColumn, alignToStart = false)
     roundScoreboardRow.addView(leftScoreView, LinearLayout.LayoutParams(0, dp(27), 1f))
     roundScoreboardRow.addView(roundScoreSeparatorView, LinearLayout.LayoutParams(dp(18), dp(27)))
     roundScoreboardRow.addView(rightScoreView, LinearLayout.LayoutParams(0, dp(27), 1f))
 
     val contentWidth = roundContentWidthPx()
+    val sideColumnWidth = (contentWidth * 0.34f).toInt()
     roundActionColumnsRow.addView(
       leftActionColumn,
-      FrameLayout.LayoutParams((contentWidth * 0.35f).toInt(), FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-        leftMargin = 0
-        topMargin = dp(47)
+      FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+        leftMargin = dp(12)
+        topMargin = dp(49)
       },
     )
     roundActionColumnsRow.addView(
       rightActionColumn,
-      FrameLayout.LayoutParams((contentWidth * 0.35f).toInt(), FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-        leftMargin = (contentWidth * 0.65f).toInt()
-        topMargin = dp(47)
+      FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+        leftMargin = contentWidth - dp(12) - sideColumnWidth
+        topMargin = dp(49)
       },
     )
     roundActionColumnsRow.addView(
       roundCenterScoreColumn,
-      roundFrameParams(44, 28, 57, FrameLayout.LayoutParams.WRAP_CONTENT),
+      roundFrameParams(38, 31, 57, FrameLayout.LayoutParams.WRAP_CONTENT),
     )
+  }
+
+  private fun alignRoundActionColumn(column: LinearLayout, alignToStart: Boolean) {
+    for (index in 1 until column.childCount) {
+      val child = column.getChildAt(index)
+      if (child is TextView && child.tag is String) {
+        child.gravity = Gravity.CENTER_VERTICAL or if (alignToStart) Gravity.START else Gravity.END
+        child.setPadding(dp(6), 0, dp(6), 0)
+      }
+    }
   }
 
   private fun roundFaceDiameterDp(): Int {
@@ -530,10 +545,10 @@ class WatchActivity : Activity() {
       clipChildren = false
       clipToPadding = false
     }
-    val buttonWidth = (roundContentWidthPx() * 0.28f).toInt()
+    val buttonWidth = (roundContentWidthPx() * 0.24f).toInt()
     listOf(
-      Triple("KEY PASS", "good-pass", 10) to 0,
-      Triple("FOUL", "foul", 36) to 8,
+      Triple("KEY PASS", "good-pass", 14) to 0,
+      Triple("FOUL", "foul", 38) to 9,
       Triple("INT.", "interception", 62) to 0,
     ).forEachIndexed { index, (entry, topDp) ->
       val (title, kind, leftPercent) = entry

@@ -232,25 +232,58 @@ export function RoundEdgeFace() {
           top: 11%;
           width: 22%;
           height: 10%;
-          border: 1px solid rgba(210,232,211,.14);
-          background: linear-gradient(180deg, #2a4031, #203428);
+          border: 0;
+          background: transparent;
           color: #d9e4d8;
-          font: 800 8px/1 'DM Mono', monospace;
+          font: 900 11px/1 'DM Mono', monospace;
           cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          text-shadow: 0 1px 2px rgba(0,0,0,.8);
+          filter: drop-shadow(0 2px 3px rgba(0,0,0,.24));
           -webkit-tap-highlight-color: transparent;
         }
+        .ref-corner-control:before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          border: 1px solid rgba(210,232,211,.22);
+          background: linear-gradient(180deg, #304a38, #203428);
+        }
         .ref-corner-control.sub {
-          left: 4%;
+          left: 10%;
+        }
+        .ref-corner-control.sub:before {
           clip-path: polygon(0 0, 68% 0, 100% 50%, 68% 100%, 0 100%);
-          padding-right: 8%;
         }
         .ref-corner-control.clock {
-          right: 4%;
-          clip-path: polygon(32% 0, 100% 0, 100% 100%, 32% 100%, 0 50%);
-          font-size: 14px;
-          padding-left: 8%;
+          right: 10%;
+          font-size: 17px;
         }
-        .ref-corner-control:active, .ref-quick:active { background: #3a5941; border-color: rgba(155,214,169,.6); }
+        .ref-corner-control.clock:before {
+          clip-path: polygon(32% 0, 100% 0, 100% 100%, 32% 100%, 0 50%);
+        }
+        .play-glyph {
+          width: 0;
+          height: 0;
+          border-top: 6px solid transparent;
+          border-bottom: 6px solid transparent;
+          border-left: 9px solid #e9f1e7;
+          margin-left: 3px;
+        }
+        .stop-glyph {
+          width: 9px;
+          height: 9px;
+          border-radius: 1px;
+          background: #e9f1e7;
+        }
+        .ref-corner-control:active:before, .ref-quick:active {
+          background: #3a5941;
+          border-color: rgba(155,214,169,.6);
+        }
         .ref-quick-row {
           position: absolute;
           z-index: 5;
@@ -266,7 +299,7 @@ export function RoundEdgeFace() {
           border-radius: 999px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 7.5px/1 'Manrope', sans-serif;
+          font: 700 8.5px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
@@ -332,7 +365,7 @@ export function RoundEdgeFace() {
               aria-label="Substitute players"
               onClick={() => record("Match", "Substitution")}
             >
-              SUB
+              <span>SUB</span>
             </button>
             <button
               className="ref-corner-control clock"
@@ -340,7 +373,7 @@ export function RoundEdgeFace() {
               aria-label={clockRunning ? "Stop clock" : "Start clock"}
               onClick={() => setClockRunning((running) => !running)}
             >
-              {clockRunning ? "■" : "▶"}
+              <span className={clockRunning ? "stop-glyph" : "play-glyph"} aria-hidden="true" />
             </button>
             <div className="ref-side them" aria-label="Opponent event buttons">
               <span className="ref-side-label">NSFC</span>
