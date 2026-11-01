@@ -270,18 +270,18 @@ class WatchActivity : Activity() {
     }.apply {
       textSize = 8.5f
       contentDescription = "Substitute players"
-      applyCornerButton(this, CornerMark.BOTTOM_RIGHT)
+      applyCornerButton(this, CornerMark.TOP_LEFT)
     }
-    roundFaceFrame.addView(substitutionButton, roundFrameParams(25, 10, 19, dp(28)))
+    roundFaceFrame.addView(substitutionButton, roundFrameParams(24, 8, 11, dp(30)))
 
     clockButton = roundActionButton("▶", WatchButtonStyle("pill", "compact")) {
       toggleClock()
     }.apply {
       textSize = 14f
       contentDescription = "Start clock"
-      applyCornerButton(this, CornerMark.BOTTOM_LEFT)
+      applyCornerButton(this, CornerMark.TOP_RIGHT)
     }
-    roundFaceFrame.addView(clockButton, roundFrameParams(25, 65, 19, dp(28)))
+    roundFaceFrame.addView(clockButton, roundFrameParams(24, 68, 11, dp(30)))
 
     roundScoreboardRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
@@ -548,9 +548,9 @@ class WatchActivity : Activity() {
     }
     val buttonWidth = (roundContentWidthPx() * 0.24f).toInt()
     listOf(
-      Triple("KEY PASS", "good-pass", 14) to 0,
+      Triple("KEY PASS", "good-pass", 15) to 6,
       Triple("FOUL", "foul", 38) to 9,
-      Triple("INT.", "interception", 62) to 0,
+      Triple("INT.", "interception", 61) to 6,
     ).forEachIndexed { index, (entry, topDp) ->
       val (title, kind, leftPercent) = entry
       val button = roundActionButton(title, WatchButtonStyle("pill", "compact")) {
@@ -559,8 +559,8 @@ class WatchActivity : Activity() {
         minHeight = dp(20)
         textSize = 7.5f
         tag = "quick_$kind"
-        if (index == 0) applyCornerButton(this, CornerMark.TOP_RIGHT)
-        if (index == 2) applyCornerButton(this, CornerMark.TOP_LEFT)
+        if (index == 0) applyCornerButton(this, CornerMark.BOTTOM_LEFT)
+        if (index == 2) applyCornerButton(this, CornerMark.BOTTOM_RIGHT)
       }
       eventButtons.add(button)
       footer.addView(
@@ -1684,22 +1684,46 @@ class WatchActivity : Activity() {
   private enum class CornerMark { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
   private fun applyCornerButton(button: TextView, corner: CornerMark) {
-    fun fill(color: Int) = GradientDrawable().apply {
-      shape = GradientDrawable.RECTANGLE
-      cornerRadius = dp(4).toFloat()
-      setColor(color)
+    val radii = when (corner) {
+      CornerMark.TOP_LEFT -> floatArrayOf(
+        dp(3).toFloat(), dp(3).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
+        dp(13).toFloat(), dp(13).toFloat(), dp(8).toFloat(), dp(8).toFloat(),
+      )
+      CornerMark.TOP_RIGHT -> floatArrayOf(
+        dp(13).toFloat(), dp(13).toFloat(), dp(3).toFloat(), dp(3).toFloat(),
+        dp(8).toFloat(), dp(8).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
+      )
+      CornerMark.BOTTOM_LEFT -> floatArrayOf(
+        dp(13).toFloat(), dp(13).toFloat(), dp(8).toFloat(), dp(8).toFloat(),
+        dp(3).toFloat(), dp(3).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
+      )
+      CornerMark.BOTTOM_RIGHT -> floatArrayOf(
+        dp(8).toFloat(), dp(8).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
+        dp(13).toFloat(), dp(13).toFloat(), dp(3).toFloat(), dp(3).toFloat(),
+      )
     }
-    button.clipToOutline = false
+    val fill = GradientDrawable(
+      GradientDrawable.Orientation.TOP_BOTTOM,
+      intArrayOf(Color.rgb(42, 64, 49), Color.rgb(32, 52, 40)),
+    ).apply {
+      setCornerRadii(radii)
+      setStroke(dp(1), Color.argb(23, 210, 232, 211))
+    }
+    val mask = GradientDrawable().apply {
+      shape = GradientDrawable.RECTANGLE
+      setCornerRadii(radii)
+      setColor(Color.WHITE)
+    }
     button.background = RippleDrawable(
       ColorStateList.valueOf(0x6681C997.toInt()),
-      null,
-      fill(Color.WHITE),
+      fill,
+      mask,
     )
-    button.elevation = 0f
+    button.elevation = dp(2).toFloat()
     button.foreground = CornerAccentDrawable(
-      GREEN,
-      dp(3).toFloat(),
+      Color.argb(31, 155, 214, 169),
       dp(2).toFloat(),
+      dp(4).toFloat(),
       corner,
     )
   }
@@ -1724,30 +1748,11 @@ class WatchActivity : Activity() {
       val top = rect.top + inset
       val right = rect.right - inset
       val bottom = rect.bottom - inset
-      val path = Path()
-      when (corner) {
-        CornerMark.TOP_LEFT -> {
-          path.moveTo(left, bottom)
-          path.lineTo(left, top)
-          path.lineTo(right, top)
-        }
-        CornerMark.TOP_RIGHT -> {
-          path.moveTo(left, top)
-          path.lineTo(right, top)
-          path.lineTo(right, bottom)
-        }
-        CornerMark.BOTTOM_LEFT -> {
-          path.moveTo(left, top)
-          path.lineTo(left, bottom)
-          path.lineTo(right, bottom)
-        }
-        CornerMark.BOTTOM_RIGHT -> {
-          path.moveTo(right, top)
-          path.lineTo(right, bottom)
-          path.lineTo(left, bottom)
-        }
+      val innerEdgeX = when (corner) {
+        CornerMark.TOP_LEFT, CornerMark.BOTTOM_LEFT -> right
+        CornerMark.TOP_RIGHT, CornerMark.BOTTOM_RIGHT -> left
       }
-      canvas.drawPath(path, paint)
+      canvas.drawLine(innerEdgeX, top, innerEdgeX, bottom, paint)
     }
 
     override fun setAlpha(alpha: Int) {
