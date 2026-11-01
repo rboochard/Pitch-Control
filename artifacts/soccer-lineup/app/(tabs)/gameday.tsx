@@ -699,6 +699,7 @@ export default function GameDayScreen() {
   const startingLineupPreview = activeMatch
     ? getMatchStartingLineup(matchLineupSlots, matchStarterAssignments, players, activeMatch.absentPlayerIds)
     : [];
+  const lineupNeedsSetup = activeMatch?.status === 'scheduled' && startingLineupPreview.length === 0;
   const opponentProgressItems: { id: string; label: string }[] = pendingSharedAction?.type === 'foul'
     ? [
         { id: 'infraction', label: 'Infraction' },
@@ -1401,6 +1402,7 @@ export default function GameDayScreen() {
       lineupFormationId: matchLineupFormation.id,
       starterAssignments: nextAssignments,
     });
+    setLineupIssue(null);
     setStarterSlotEditing(null);
   };
 
@@ -1418,6 +1420,23 @@ export default function GameDayScreen() {
     if (!activeMatch) return;
     selectMatch(activeMatch.id);
     router.push({ pathname: '/', params: { matchSetup: activeMatch.id } });
+  };
+  const focusRequiredMatchLineup = (clearIssue = true) => {
+    if (!activeMatch) return;
+    if (!players.length) {
+      router.push('/roster');
+      return;
+    }
+    if (clearIssue) setLineupIssue(null);
+    setActiveMatchMenu('lineup');
+    const firstOpenOutfieldSlot = matchLineupSlots.find(
+      (slot) => slot.code !== 'GK' && !matchStarterAssignments[slot.id],
+    );
+    const firstOpenSlot = firstOpenOutfieldSlot ??
+      matchLineupSlots.find((slot) => !matchStarterAssignments[slot.id]) ??
+      matchLineupSlots.find((slot) => slot.code !== 'GK') ??
+      matchLineupSlots[0];
+    setStarterSlotEditing(eligiblePlayers.length ? firstOpenSlot?.id ?? null : null);
   };
 
   const addOpponentPlayer = () => {
@@ -1479,7 +1498,7 @@ export default function GameDayScreen() {
     if (activeMatch.status === 'scheduled') {
       const issue = startMatch(activeMatch.id);
       setLineupIssue(issue);
-      if (issue) setActiveMatchMenu('lineup');
+      if (issue && !startingLineupPreview.length) focusRequiredMatchLineup(false);
       return;
     }
     if (nextPeriodStatus) {
@@ -2030,6 +2049,36 @@ export default function GameDayScreen() {
 
         {activeMatch ? (
           <>
+            {lineupNeedsSetup ? (
+              <View
+                style={[styles.requiredSetupCard, { backgroundColor: colors.primarySoft, borderColor: colors.primary }]}
+                testID="gameday-required-lineup"
+              >
+                <Feather name="alert-circle" size={18} color={colors.primary} />
+                <View style={styles.requiredSetupCopy}>
+                  <Text style={[styles.requiredSetupTitle, { color: colors.foreground }]}>Starting lineup required</Text>
+                  <Text style={[styles.requiredSetupText, { color: colors.mutedForeground }]}>
+                    {players.length === 0
+                      ? 'Add a player to this team before starting the match.'
+                      : eligiblePlayers.length === 0
+                        ? 'Mark at least one roster player available for this match.'
+                        : 'Choose at least one available player before starting the clock.'}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={players.length === 0 ? 'Add players to roster' : 'Complete starting lineup'}
+                  onPress={() => focusRequiredMatchLineup()}
+                  style={[styles.requiredSetupButton, { backgroundColor: colors.primary }]}
+                  testID="gameday-fix-required-lineup"
+                >
+                  <Text numberOfLines={1} style={[styles.requiredSetupButtonText, { color: colors.primaryForeground }]}>
+                    {players.length === 0 ? 'Add players' : eligiblePlayers.length === 0 ? 'Review' : 'Choose'}
+                  </Text>
+                  <Feather name="chevron-right" size={15} color={colors.primaryForeground} />
+                </Pressable>
+              </View>
+            ) : null}
             <View style={styles.matchMenuRow}>
               {([
                 ['lineup', 'Lineup', 'users'],
@@ -2037,12 +2086,13 @@ export default function GameDayScreen() {
                 ['display', 'Display', 'sliders'],
               ] as const).map(([id, label, icon]) => {
                 const selected = activeMatchMenu === id;
+                const needsSetup = id === 'lineup' && lineupNeedsSetup;
                 const palette = submenuTogglePalette(colors, selected);
                 return (
                   <Pressable
                     key={id}
                     accessibilityRole="button"
-                    accessibilityLabel={label}
+                    accessibilityLabel={needsSetup ? 'Lineup, starting player required' : label}
                     accessibilityState={{ selected, expanded: selected }}
                     onPress={() => setActiveMatchMenu(selected ? null : id)}
                     style={[
@@ -2056,6 +2106,7 @@ export default function GameDayScreen() {
                   >
                     <Feather name={icon} size={15} color={palette.iconColor} />
                     <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
+                    {needsSetup ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" /> : null}
                     <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
                   </Pressable>
                 );
@@ -3575,6 +3626,12 @@ const styles = StyleSheet.create({
   scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
+  requiredSetupCard: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  requiredSetupCopy: { flex: 1, minWidth: 0, gap: 2 },
+  requiredSetupTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
+  requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
   matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   matchMenuButtonText: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },

@@ -628,6 +628,16 @@ async function runBrowserTest(origin) {
   'final displayed minutes include the substitute’s second-half interval');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player is absent from the final lineup');
 
+  await clickTestId('match-lineup-history-toggle');
+  await clickTestId('view-lineup-history-start');
+  await waitFor('history snapshots show the formation pitch by default', `!!document.querySelector('[data-testid="match-lineup-history-pitch"]') &&
+    !!document.querySelector('[data-testid="match-lineup-history-markings"]')`);
+  await clickTestId('match-lineup-history-view-list');
+  await waitFor('history retains a list option', `!document.querySelector('[data-testid="match-lineup-history-pitch"]') &&
+    !!document.querySelector('[data-testid="match-lineup-history-player-list"]')`);
+  await clickTestId('match-lineup-history-view-formation');
+  await waitFor('history can return to the formation pitch', `!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`);
+
   const savedMatch = await evaluate(`(() => {
     const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const match = saved.matches.find((item) => item.id === saved.activeMatchId);

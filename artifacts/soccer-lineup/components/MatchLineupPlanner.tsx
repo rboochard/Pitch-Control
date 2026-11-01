@@ -10,6 +10,7 @@ import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups
 import type { GameDayMatch } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
+import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
 
 export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match: GameDayMatch; seconds: number; openRequest?: number }) {
   const colors = useColors();
@@ -17,6 +18,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
   const [expanded, setExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [snapshotId, setSnapshotId] = useState<string | null>(null);
+  const [snapshotView, setSnapshotView] = useState<'formation' | 'list'>('formation');
   const [lineupId, setLineupId] = useState('@draft');
   const [timing, setTiming] = useState<MatchLineupPlan['timing']>(match.status === 'scheduled' ? 'start' : 'minute');
   const [minute, setMinute] = useState('20');
@@ -139,12 +141,35 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
           </Pressable>
           {snapshotId === snapshot.id ? <>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>{snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'} · {snapshot.players.length} on field</Text>
-            <View style={styles.positions}>
-              {snapshot.players.map((entry) => <View key={entry.slotId} style={[styles.position, buttonStyle]}>
-                <Text style={[styles.text, { color: colors.primary }]}>{entry.positionCode}</Text>
-                <Text style={[styles.text, { color: colors.foreground }]}>{entry.playerName}</Text>
-              </View>)}
+            <View style={styles.snapshotViewChoices}>
+              {([
+                { id: 'formation', label: 'Formation', icon: 'map' },
+                { id: 'list', label: 'List', icon: 'list' },
+              ] as const).map((option) => {
+                const selected = snapshotView === option.id;
+                const palette = submenuChoicePalette(colors, selected);
+                return (
+                  <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }}
+                    onPress={() => setSnapshotView(option.id)} style={[
+                      styles.snapshotViewChoice,
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]} testID={`match-lineup-history-view-${option.id}`}>
+                    <Feather name={option.icon} size={14} color={selected ? colors.primaryForeground : colors.mutedForeground} />
+                    <Text style={[styles.text, { color: selected ? colors.primaryForeground : colors.foreground }]}>{option.label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
+            {snapshotView === 'formation' ? (
+              <MatchLineupHistoryPitch snapshot={snapshot} />
+            ) : (
+              <View style={styles.positions} testID="match-lineup-history-player-list">
+                {snapshot.players.map((entry) => <View key={entry.slotId} style={[styles.position, buttonStyle]}>
+                  <Text style={[styles.text, { color: colors.primary }]}>{entry.positionCode}</Text>
+                  <Text style={[styles.text, { color: colors.foreground }]}>{entry.playerName}</Text>
+                </View>)}
+              </View>
+            )}
           </> : null}
         </View>) : null}
       </> : null}
@@ -161,6 +186,8 @@ const styles = StyleSheet.create({
   details: { gap: 9 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, alignItems: 'center' },
   choice: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  snapshotViewChoices: { flexDirection: 'row', gap: 6 },
+  snapshotViewChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: TEXT_SIZE.body },
   plan: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 7 },
   positions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
