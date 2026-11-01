@@ -251,14 +251,14 @@ export function RoundEdgeFace() {
         }
         .ref-side.them .ref-side-label { left: 8%; }
         .ref-side.us .ref-side-label { right: 8%; }
-         .ref-side.them .ref-event:nth-of-type(1) { top: 23%; left: -3%; width: 49%; --label-x: 60%; }
+          .ref-side.them .ref-event:nth-of-type(1) { top: 23%; left: -3%; width: 49%; --label-x: 48%; }
          .ref-side.them .ref-event:nth-of-type(2) { top: 37%; left: -3%; width: 49%; --label-x: 36%; }
          .ref-side.them .ref-event:nth-of-type(3) { top: 51%; left: -3%; width: 49%; --label-x: 36%; }
-         .ref-side.them .ref-event:nth-of-type(4) { top: 65%; left: -3%; width: 49%; --label-x: 40%; }
-         .ref-side.us .ref-event:nth-of-type(1) { top: 23%; right: -3%; width: 49%; --label-x: 40%; }
+          .ref-side.them .ref-event:nth-of-type(4) { top: 65%; left: -3%; width: 49%; --label-x: 50%; }
+          .ref-side.us .ref-event:nth-of-type(1) { top: 23%; right: -3%; width: 49%; --label-x: 52%; }
          .ref-side.us .ref-event:nth-of-type(2) { top: 37%; right: -3%; width: 49%; --label-x: 64%; }
          .ref-side.us .ref-event:nth-of-type(3) { top: 51%; right: -3%; width: 49%; --label-x: 64%; }
-         .ref-side.us .ref-event:nth-of-type(4) { top: 65%; right: -3%; width: 49%; --label-x: 60%; }
+          .ref-side.us .ref-event:nth-of-type(4) { top: 65%; right: -3%; width: 49%; --label-x: 50%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
@@ -352,7 +352,7 @@ export function RoundEdgeFace() {
           background: linear-gradient(180deg, #2a4031, #203428);
         }
         .ref-quick.middle span {
-          top: 7%;
+          top: 30%;
           transform: translate(-50%, 0);
         }
         .ref-quick.right {
