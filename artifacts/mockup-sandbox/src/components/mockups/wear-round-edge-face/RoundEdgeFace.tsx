@@ -112,7 +112,7 @@ export function RoundEdgeFace() {
         .ref-opponent-arc svg { width: 100%; height: 100%; overflow: visible; }
         .ref-opponent-arc text {
           fill: #c5d4c4;
-          font: 600 19px 'DM Mono', monospace;
+          font: 700 23px 'DM Mono', monospace;
           letter-spacing: 2px;
           text-transform: uppercase;
         }
@@ -133,7 +133,7 @@ export function RoundEdgeFace() {
           background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
           box-shadow: 0 5px 12px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.06);
           text-align: center;
-          pointer-events: none;
+          pointer-events: auto;
         }
         .ref-clock {
           color: var(--mint);
@@ -169,59 +169,66 @@ export function RoundEdgeFace() {
           z-index: 4;
            inset: 0;
            width: 100%;
-           pointer-events: none;
+          pointer-events: none;
         }
         .ref-side.them { left: 0; }
         .ref-side.us { right: 0; }
         .ref-side-label {
-           position: absolute;
-           top: 16%;
-           width: 26%;
+          position: absolute;
+          top: 26%;
+          width: 42%;
           color: #c5d4c4;
-          font: 700 9px/1 'DM Mono', monospace;
-          letter-spacing: .09em;
+          font: 700 14px/1 'DM Mono', monospace;
+          letter-spacing: .07em;
           text-align: center;
-           pointer-events: none;
+          pointer-events: none;
         }
         .ref-event {
            position: absolute;
           display: flex;
           align-items: center;
-           justify-content: center;
-           height: 11%;
+          justify-content: center;
+          height: 10%;
            border-radius: 15px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-           font: 700 13px/1 'Manrope', sans-serif;
+          font: 700 14px/1 'Manrope', sans-serif;
           letter-spacing: -.015em;
           cursor: pointer;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
            transition: transform .14s ease, background .14s ease, border-color .14s ease;
           -webkit-tap-highlight-color: transparent;
-           pointer-events: auto;
+          pointer-events: auto;
         }
         .ref-event:active { transform: scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
-        .ref-side.them .ref-side-label { left: 7%; }
-        .ref-side.us .ref-side-label { right: 7%; }
-        .ref-side.them .ref-event:nth-of-type(1) { top: 22%; left: 7%; width: 26%; }
-        .ref-side.them .ref-event:nth-of-type(2) { top: 34%; left: 2%; width: 29%; }
-        .ref-side.them .ref-event:nth-of-type(3) { top: 46%; left: 0; width: 28%; }
-        .ref-side.them .ref-event:nth-of-type(4) { top: 58%; left: 3%; width: 29%; }
-        .ref-side.us .ref-event:nth-of-type(1) { top: 22%; right: 7%; width: 26%; }
-        .ref-side.us .ref-event:nth-of-type(2) { top: 34%; right: 2%; width: 29%; }
-        .ref-side.us .ref-event:nth-of-type(3) { top: 46%; right: 0; width: 28%; }
-        .ref-side.us .ref-event:nth-of-type(4) { top: 58%; right: 3%; width: 29%; }
+        .ref-event span {
+          position: absolute;
+          left: var(--label-x, 50%);
+          transform: translateX(-50%);
+          white-space: nowrap;
+          pointer-events: none;
+        }
+        .ref-side.them .ref-side-label { left: 0; }
+        .ref-side.us .ref-side-label { right: 0; }
+        .ref-side.them .ref-event:nth-of-type(1) { top: 31%; left: 0; width: 42%; --label-x: 42%; }
+        .ref-side.them .ref-event:nth-of-type(2) { top: 42%; left: 0; width: 42%; --label-x: 31%; }
+        .ref-side.them .ref-event:nth-of-type(3) { top: 53%; left: 0; width: 42%; --label-x: 34%; }
+        .ref-side.them .ref-event:nth-of-type(4) { top: 64%; left: 0; width: 42%; --label-x: 47%; }
+        .ref-side.us .ref-event:nth-of-type(1) { top: 31%; right: 0; width: 42%; --label-x: 58%; }
+        .ref-side.us .ref-event:nth-of-type(2) { top: 42%; right: 0; width: 42%; --label-x: 69%; }
+        .ref-side.us .ref-event:nth-of-type(3) { top: 53%; right: 0; width: 42%; --label-x: 66%; }
+        .ref-side.us .ref-event:nth-of-type(4) { top: 64%; right: 0; width: 42%; --label-x: 53%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
-           top: 7%;
-           width: 16%;
-           height: 8%;
+          top: 14%;
+          width: 24%;
+          height: 11%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-           font: 800 11px/1 'DM Mono', monospace;
+          font: 800 14px/1 'DM Mono', monospace;
           border-radius: 13px;
           cursor: pointer;
           display: flex;
@@ -238,29 +245,29 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           left: 14%;
+          left: 10%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-           right: 14%;
+          right: 10%;
            justify-content: center;
            text-align: center;
-          font-size: 17px;
+          font-size: 19px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .play-glyph {
           width: 0;
           height: 0;
-           border-top: 7px solid transparent;
-           border-bottom: 7px solid transparent;
-           border-left: 11px solid #e9f1e7;
+          border-top: 8px solid transparent;
+          border-bottom: 8px solid transparent;
+          border-left: 13px solid #e9f1e7;
           margin-left: 3px;
         }
         .stop-glyph {
-           width: 11px;
-           height: 11px;
+          width: 13px;
+          height: 13px;
           border-radius: 1px;
           background: #e9f1e7;
         }
@@ -281,14 +288,14 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-           width: 22%;
-           height: 42px;
-           padding: 0 4px;
+          width: 19%;
+          height: 44px;
+          padding: 0 4px;
           border: 1px solid rgba(210,232,211,.09);
           border-radius: 13px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-           font: 700 13px/1 'Manrope', sans-serif;
+          font: 700 14px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
@@ -297,19 +304,19 @@ export function RoundEdgeFace() {
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
-           left: 15%;
-          bottom: 12%;
+          left: 20%;
+          bottom: 10%;
           transform: none;
         }
         .ref-quick.middle {
-           left: 39%;
-          bottom: 12%;
-           width: 22%;
+          left: 40.5%;
+          bottom: 10%;
+          width: 19%;
           background: linear-gradient(180deg, #2a4031, #203428);
         }
         .ref-quick.right {
-           right: 15%;
-          bottom: 12%;
+          right: 20%;
+          bottom: 10%;
           transform: none;
         }
         .ref-toast {
@@ -371,7 +378,7 @@ export function RoundEdgeFace() {
               <span className="ref-side-label">NSFC</span>
               {events.map((kind) => (
                 <button key={`them-${kind}`} className={`ref-event ref-${kind.toLowerCase()}`} type="button" onClick={() => record("Them", kind)}>
-                  {kind}
+                    <span>{kind}</span>
                 </button>
               ))}
             </div>
@@ -379,7 +386,7 @@ export function RoundEdgeFace() {
               <span className="ref-side-label">NUSC</span>
               {events.map((kind) => (
                 <button key={`us-${kind}`} className={`ref-event ref-${kind.toLowerCase()}`} type="button" onClick={() => record("Us", kind)}>
-                  {kind}
+                    <span>{kind}</span>
                 </button>
               ))}
             </div>
