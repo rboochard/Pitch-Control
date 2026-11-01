@@ -119,9 +119,9 @@ export function RoundEdgeFace() {
         .ref-center {
           position: absolute;
            z-index: 6;
-           top: 24%;
-            left: 28%;
-            width: 44%;
+           top: 26%;
+            left: 26%;
+            width: 48%;
           aspect-ratio: 1;
           display: flex;
           flex-direction: column;
