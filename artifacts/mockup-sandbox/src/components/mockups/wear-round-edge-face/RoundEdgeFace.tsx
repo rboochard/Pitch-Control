@@ -103,8 +103,8 @@ export function RoundEdgeFace() {
           position: absolute;
           z-index: 2;
            top: 1%;
-           left: 12%;
-           width: 76%;
+           left: 6%;
+           width: 88%;
            height: 14%;
           overflow: visible;
           pointer-events: none;
@@ -112,7 +112,7 @@ export function RoundEdgeFace() {
         .ref-opponent-arc svg { width: 100%; height: 100%; overflow: visible; }
         .ref-opponent-arc text {
           fill: #c5d4c4;
-          font: 700 23px 'DM Mono', monospace;
+          font: 700 24px 'DM Mono', monospace;
           letter-spacing: 2px;
           text-transform: uppercase;
         }
@@ -176,9 +176,9 @@ export function RoundEdgeFace() {
         .ref-side-label {
           position: absolute;
           top: 26%;
-          width: 42%;
+          width: 45%;
           color: #c5d4c4;
-          font: 700 14px/1 'DM Mono', monospace;
+          font: 700 15px/1 'DM Mono', monospace;
           letter-spacing: .07em;
           text-align: center;
           pointer-events: none;
@@ -188,12 +188,12 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-          height: 10%;
+           height: 10.5%;
            border-radius: 15px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 14px/1 'Manrope', sans-serif;
+          font: 700 15px/1 'Manrope', sans-serif;
           letter-spacing: -.015em;
           cursor: pointer;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
@@ -211,24 +211,24 @@ export function RoundEdgeFace() {
         }
         .ref-side.them .ref-side-label { left: 0; }
         .ref-side.us .ref-side-label { right: 0; }
-        .ref-side.them .ref-event:nth-of-type(1) { top: 31%; left: 0; width: 42%; --label-x: 42%; }
-        .ref-side.them .ref-event:nth-of-type(2) { top: 42%; left: 0; width: 42%; --label-x: 31%; }
-        .ref-side.them .ref-event:nth-of-type(3) { top: 53%; left: 0; width: 42%; --label-x: 34%; }
-        .ref-side.them .ref-event:nth-of-type(4) { top: 64%; left: 0; width: 42%; --label-x: 47%; }
-        .ref-side.us .ref-event:nth-of-type(1) { top: 31%; right: 0; width: 42%; --label-x: 58%; }
-        .ref-side.us .ref-event:nth-of-type(2) { top: 42%; right: 0; width: 42%; --label-x: 69%; }
-        .ref-side.us .ref-event:nth-of-type(3) { top: 53%; right: 0; width: 42%; --label-x: 66%; }
-        .ref-side.us .ref-event:nth-of-type(4) { top: 64%; right: 0; width: 42%; --label-x: 53%; }
+        .ref-side.them .ref-event:nth-of-type(1) { top: 31%; left: -3%; width: 45%; --label-x: 52%; }
+        .ref-side.them .ref-event:nth-of-type(2) { top: 42%; left: -3%; width: 45%; --label-x: 37%; }
+        .ref-side.them .ref-event:nth-of-type(3) { top: 53%; left: -3%; width: 45%; --label-x: 37%; }
+        .ref-side.them .ref-event:nth-of-type(4) { top: 64%; left: -3%; width: 45%; --label-x: 52%; }
+        .ref-side.us .ref-event:nth-of-type(1) { top: 31%; right: -3%; width: 45%; --label-x: 48%; }
+        .ref-side.us .ref-event:nth-of-type(2) { top: 42%; right: -3%; width: 45%; --label-x: 63%; }
+        .ref-side.us .ref-event:nth-of-type(3) { top: 53%; right: -3%; width: 45%; --label-x: 63%; }
+        .ref-side.us .ref-event:nth-of-type(4) { top: 64%; right: -3%; width: 45%; --label-x: 48%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
           top: 14%;
-          width: 24%;
-          height: 11%;
+          width: 26%;
+          height: 12%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 800 14px/1 'DM Mono', monospace;
+          font: 800 15px/1 'DM Mono', monospace;
           border-radius: 13px;
           cursor: pointer;
           display: flex;
@@ -245,16 +245,16 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-          left: 10%;
+           left: 15%;
            justify-content: center;
            text-align: center;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
-          right: 10%;
+           right: 15%;
            justify-content: center;
            text-align: center;
-          font-size: 19px;
+           font-size: 20px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
         }
         .play-glyph {
