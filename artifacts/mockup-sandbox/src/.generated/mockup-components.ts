@@ -8,5 +8,6 @@ export const modules: ModuleMap = {
   "./components/mockups/pc-icon-concepts/AthleticCrest.tsx": () => import("../components/mockups/pc-icon-concepts/AthleticCrest.tsx"),
   "./components/mockups/pc-icon-concepts/Roundel.tsx": () => import("../components/mockups/pc-icon-concepts/Roundel.tsx"),
   "./components/mockups/pc-icon-concepts/ShieldPitch.tsx": () => import("../components/mockups/pc-icon-concepts/ShieldPitch.tsx"),
+  "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx"),
   "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx")
 };
