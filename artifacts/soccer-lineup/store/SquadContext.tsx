@@ -1860,7 +1860,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const selectedMatch = data.matches.find((item) => item.id === matchId);
     if (!selectedMatch || selectedMatch.status !== 'scheduled') return 'This match has already started.';
     const selectedStart = selectedMatch.lineupPlans?.find((entry) => entry.timing === 'start');
-    if (selectedStart && selectedMatch.starterAssignments === null) {
+    const hasStarterAssignments = Object.values(selectedMatch.starterAssignments ?? {}).some(Boolean);
+    if (selectedStart && !hasStarterAssignments) {
       const error = validateMatchLineup(selectedStart, selectedMatch, data.players);
       if (error) return error;
     }
@@ -1868,16 +1869,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       item.id === (selectedMatch.lineupFormationId ?? selectedStart?.formationId ?? data.formationId),
     ) ?? FORMATIONS[0];
     const selectedSlots = selectedFormation.rows.flatMap((row) => row.slots);
-    const selectedLineup = selectedMatch.starterAssignments !== null
+    const selectedLineup = hasStarterAssignments
       ? getMatchStartingLineup(
           selectedSlots,
-          selectedMatch.starterAssignments,
+          selectedMatch.starterAssignments ?? {},
           data.players,
           selectedMatch.absentPlayerIds,
         )
-      : selectedStart?.players ?? getMatchStartingLineup(
+      : selectedStart?.players.length
+        ? selectedStart.players
+        : getMatchStartingLineup(
           selectedSlots,
-          data.assignments,
+          selectedFormation.id === data.formationId ? data.assignments : {},
           data.players,
           selectedMatch.absentPlayerIds,
         );
@@ -1894,16 +1897,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           item.id === (match.lineupFormationId ?? startPlan?.formationId ?? previous.formationId),
         ) ?? formation;
         const matchSlots = matchFormation.rows.flatMap((row) => row.slots);
-        const startingLineup = match.starterAssignments !== null
+        const hasStarterAssignments = Object.values(match.starterAssignments ?? {}).some(Boolean);
+        const startingLineup = hasStarterAssignments
           ? getMatchStartingLineup(
               matchSlots,
-              match.starterAssignments,
+              match.starterAssignments ?? {},
               previous.players,
               match.absentPlayerIds,
             )
-          : startPlan?.players ?? getMatchStartingLineup(
-              slots,
-              previous.assignments,
+          : startPlan?.players.length
+            ? startPlan.players
+            : getMatchStartingLineup(
+              matchSlots,
+              matchFormation.id === previous.formationId ? previous.assignments : {},
               previous.players,
               match.absentPlayerIds,
             );

@@ -281,7 +281,8 @@ export default function GameDayScreen() {
   const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
-  const [activeMatchMenu, setActiveMatchMenu] = useState<'match' | 'clock' | 'display' | null>('match');
+  const [activeMatchMenu, setActiveMatchMenu] = useState<'match' | 'lineup' | 'events' | null>('match');
+  const [scoreboardDisplayExpanded, setScoreboardDisplayExpanded] = useState(false);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
@@ -1421,19 +1422,35 @@ export default function GameDayScreen() {
     activeMatch.status === 'scheduled' ||
     isMatchClockPeriod(activeMatch.status)
   );
+  const clockCanRespond = clockIsRunning || clockCanStart;
   const renderClockFace = (compact = false, raised = false) => (
     <View style={styles.scoreboardClock}>
-      <Text
-        accessibilityLabel={`Match time ${matchClock}`}
-        style={[
-          styles.matchClock,
-          compact ? styles.matchClockCompact : null,
-          raised ? styles.raisedMatchClock : null,
-          raised && compact ? styles.raisedMatchClockCompact : null,
-          { color: colors.foreground },
-        ]}
-        testID="gameday-match-time"
-      >{matchClock}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={clockIsRunning ? 'Stop clock' : activeMatch?.status === 'scheduled' ? 'Start match clock' : 'Start clock'}
+        accessibilityState={{ disabled: !clockCanRespond }}
+        disabled={!clockCanRespond}
+        hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}
+        onPress={clockIsRunning ? pauseMatchClock : startOrResumeMatchClock}
+        style={styles.clockActionButton}
+        testID="gameday-clock-action"
+      >
+        <Text
+          style={[
+            styles.matchClock,
+            compact ? styles.matchClockCompact : null,
+            raised ? styles.raisedMatchClock : null,
+            raised && compact ? styles.raisedMatchClockCompact : null,
+            { color: colors.foreground },
+          ]}
+          testID="gameday-match-time"
+        >{matchClock}</Text>
+        <Feather
+          name={clockIsRunning ? 'square' : clockCanRespond ? 'play' : 'pause'}
+          size={compact ? 12 : 14}
+          color={clockCanRespond ? colors.primary : colors.mutedForeground}
+        />
+      </Pressable>
       <View
         accessibilityLabel={clockStateLabel}
         accessibilityLiveRegion="polite"
@@ -1468,54 +1485,6 @@ export default function GameDayScreen() {
       ]}>{side.score}</Text>
     </View>
   );
-  const renderClockButtons = (compact = false) => {
-    const buttonStyle = compact ? styles.clockToggleButtonCompact : null;
-    return (
-      <View style={styles.clockToggleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Stop clock"
-          accessibilityState={{ disabled: !clockIsRunning }}
-          disabled={!clockIsRunning}
-          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-          onPress={pauseMatchClock}
-          style={[
-            styles.clockToggleButton,
-            buttonStyle,
-            {
-              backgroundColor: clockIsRunning ? colors.secondary : colors.background,
-              borderColor: clockIsRunning ? colors.border : colors.border,
-              opacity: clockIsRunning ? 1 : 0.45,
-            },
-          ]}
-          testID="gameday-clock-stop"
-        >
-          <Feather name="square" size={compact ? 13 : 14} color={colors.foreground} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={activeMatch?.status === 'scheduled' ? 'Start match' : 'Start clock'}
-          accessibilityState={{ disabled: !clockCanStart }}
-          disabled={!clockCanStart}
-          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-          onPress={startOrResumeMatchClock}
-          style={[
-            styles.clockToggleButton,
-            buttonStyle,
-            {
-              backgroundColor: clockCanStart ? colors.primarySoft : colors.background,
-              borderColor: clockCanStart ? colors.primary : colors.border,
-              opacity: clockCanStart ? 1 : 0.45,
-            },
-          ]}
-          testID="gameday-clock-play"
-        >
-          <Feather name="play" size={compact ? 14 : 15} color={clockCanStart ? colors.primary : colors.mutedForeground} />
-        </Pressable>
-      </View>
-    );
-  };
-
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
