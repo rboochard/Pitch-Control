@@ -288,7 +288,7 @@ export function RoundEdgeFace() {
            top: 12%;
            left: 36%;
            width: 28%;
-           height: 8%;
+           height: 9%;
            justify-content: center;
            text-align: center;
         }
