@@ -154,27 +154,31 @@ export function RoundEdgeFace() {
         .ref-side {
           position: absolute;
           z-index: 4;
-          top: 27%;
-          width: 27%;
+          top: 20%;
+          width: 38%;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 7px;
+          gap: 4px;
         }
-        .ref-side.us { left: 3%; }
-        .ref-side.them { right: 3%; }
+        .ref-side.us { left: -3%; align-items: flex-start; }
+        .ref-side.them { right: -3%; align-items: flex-end; }
         .ref-side-label {
+          width: 100%;
           color: var(--mint);
           font: 500 8px/1 'DM Mono', monospace;
           letter-spacing: .15em;
           margin-bottom: 1px;
+          text-align: center;
         }
         .ref-event {
-          height: 29px;
+          display: flex;
+          align-items: center;
+          height: 38px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 600 10px/1 'Manrope', sans-serif;
+          font: 650 11px/1 'Manrope', sans-serif;
           letter-spacing: -.015em;
           cursor: pointer;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
@@ -184,14 +188,13 @@ export function RoundEdgeFace() {
         .ref-event:active { transform: scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
         .ref-side.us .ref-event { border-radius: 9px 14px 14px 9px; }
         .ref-side.them .ref-event { border-radius: 14px 9px 9px 14px; }
-        .ref-event.ref-goal { width: 94%; }
-        .ref-event.ref-shot { width: 82%; }
-        .ref-event.ref-save { width: 100%; }
-        .ref-event.ref-tackle { width: 87%; }
-        .ref-event.ref-card { width: 74%; }
-        .ref-side.us .ref-event.ref-shot, .ref-side.us .ref-event.ref-tackle { align-self: flex-start; }
-        .ref-side.them .ref-event.ref-shot, .ref-side.them .ref-event.ref-tackle { align-self: flex-end; }
-        .ref-side.them .ref-event.ref-save { align-self: flex-end; }
+        .ref-side.us .ref-event { justify-content: flex-end; padding-right: 12px; text-align: right; }
+        .ref-side.them .ref-event { justify-content: flex-start; padding-left: 12px; text-align: left; }
+        .ref-event.ref-goal { width: 76%; }
+        .ref-event.ref-shot { width: 84%; }
+        .ref-event.ref-save { width: 92%; }
+        .ref-event.ref-tackle { width: 96%; }
+        .ref-event.ref-card { width: 100%; }
         .ref-toast {
           position: absolute;
           z-index: 6;
@@ -211,8 +214,8 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-          .ref-side { gap: 6px; top: 27.5%; width: 27%; }
-          .ref-event { height: 27px; font-size: 9px; }
+          .ref-side { gap: 4px; top: 20%; width: 38%; }
+          .ref-event { height: 34px; font-size: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
           .ref-event { transition: none; }
