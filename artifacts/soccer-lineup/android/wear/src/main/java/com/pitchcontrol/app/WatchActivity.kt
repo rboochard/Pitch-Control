@@ -73,14 +73,14 @@ private class ArcMatchNameView(context: Context) : View(context) {
     super.onDraw(canvas)
     val value = text.takeIf(String::isNotBlank) ?: return
     val density = resources.displayMetrics.density
-    val availableWidth = width * 0.52f
-    paint.textSize = 9f * density
-    while (paint.textSize > 7f * density && paint.measureText(value) > availableWidth) {
+    val availableWidth = width * 0.88f
+    paint.textSize = 12f * density
+    while (paint.textSize > 8f * density && paint.measureText(value) > availableWidth) {
       paint.textSize -= 0.5f * density
     }
     val path = Path().apply {
-      moveTo(width * 0.24f, height * 0.82f)
-      quadTo(width * 0.5f, -height * 0.28f, width * 0.76f, height * 0.82f)
+      moveTo(width * 0.06f, height * 0.82f)
+      quadTo(width * 0.5f, -height * 0.48f, width * 0.94f, height * 0.82f)
     }
     canvas.drawTextOnPath(value, path, 0f, 0f, paint)
   }
@@ -124,6 +124,8 @@ class WatchActivity : Activity() {
   private lateinit var roundScoreboardRow: LinearLayout
   private lateinit var roundScoreSeparatorView: TextView
   private lateinit var roundCenterScoreColumn: LinearLayout
+  private lateinit var roundClockControl: LinearLayout
+  private lateinit var roundClockIconView: TextView
   private lateinit var roundActionColumnsRow: FrameLayout
   private lateinit var roundUsActionColumn: LinearLayout
   private lateinit var roundThemActionColumn: LinearLayout
@@ -180,12 +182,14 @@ class WatchActivity : Activity() {
     scroll = ScrollView(this).apply {
       isFillViewport = true
       clipToPadding = false
+      clipChildren = false
       setPadding(dp(4), dp(6), dp(4), dp(12))
       setBackgroundColor(BG)
     }
     root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER_HORIZONTAL
+      clipChildren = false
       setPadding(dp(34), dp(10), dp(34), dp(16))
       setBackgroundColor(BG)
     }
@@ -262,23 +266,27 @@ class WatchActivity : Activity() {
     }
     roundFaceFrame.addView(
       roundOpponentArc,
-      FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(30), Gravity.TOP),
+      FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        dp(roundFaceDiameterDp() * 14 / 100),
+        Gravity.TOP,
+      ),
     )
-    substitutionButton = roundActionButton("SUB", WatchButtonStyle("rounded", "compact")) {
+    substitutionButton = roundActionButton("Sub", WatchButtonStyle("rounded", "compact")) {
       beginSubstitution()
     }.apply {
-      textSize = 10f
+      textSize = 12f
       contentDescription = "Substitute players"
     }
-    roundFaceFrame.addView(substitutionButton, roundFrameParams(22, 2, 4, dp(30)))
-
-    clockButton = roundActionButton("▶", WatchButtonStyle("rounded", "compact")) {
-      toggleClock()
-    }.apply {
-      textSize = 14f
-      contentDescription = "Start clock"
-    }
-    roundFaceFrame.addView(clockButton, roundFrameParams(22, 76, 4, dp(30)))
+    roundFaceFrame.addView(
+      substitutionButton,
+      roundFrameParams(
+        28,
+        36,
+        roundFaceDiameterDp() * 12 / 100,
+        dp(roundFaceDiameterDp() * 9 / 100),
+      ),
+    )
 
     roundScoreboardRow = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
@@ -288,16 +296,37 @@ class WatchActivity : Activity() {
     roundThemScoreView = label("—", 24, TEXT, true, Gravity.CENTER)
     roundScoreSeparatorView = label(":", 18, MUTED, true, Gravity.CENTER)
     roundCenterScoreColumn = sectionColumn().apply {
-      setPadding(dp(7), dp(6), dp(7), dp(6))
+      setPadding(dp(2), dp(2), dp(2), dp(2))
       background = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(CARD)
         setStroke(dp(1), 0x5581C997)
       }
       elevation = dp(3).toFloat()
-      clockView = label("00:00", 32, GREEN, true, Gravity.CENTER)
-      addView(clockView)
-      periodView = label("Choose match", 8, MUTED, true, Gravity.CENTER)
+      roundClockControl = LinearLayout(this@WatchActivity).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        contentDescription = "Start match clock"
+        setOnClickListener {
+          if (isEnabled) toggleClock()
+        }
+      }
+      roundClockIconView = label("■", 8, TEXT, true, Gravity.CENTER).apply {
+        alpha = 0.2f
+      }
+      roundClockControl.addView(
+        roundClockIconView,
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)),
+      )
+      clockView = label("00:00", 28, GREEN, true, Gravity.CENTER)
+      roundClockControl.addView(clockView, matchParentWrap())
+      addView(roundClockControl, matchParentWrap())
+      periodView = label("Choose match", 8, MUTED, true, Gravity.CENTER).apply {
+        setSingleLine(true)
+        ellipsize = android.text.TextUtils.TruncateAt.END
+      }
       addView(periodView)
       addView(roundScoreboardRow, LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -308,8 +337,14 @@ class WatchActivity : Activity() {
     roundThemScoreLabelView = label("THEM", 8, MUTED, true, Gravity.CENTER)
 
     roundUsActionColumn = sectionColumn().apply {
-      roundUsActionLabelView = label("US", 8, GREEN, true, Gravity.CENTER)
-      addView(roundUsActionLabelView)
+      roundUsActionLabelView = label("US", 11, GREEN, true, Gravity.CENTER)
+      addView(
+        roundUsActionLabelView,
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          dp(roundFaceDiameterDp() * 6 / 100),
+        ),
+      )
       val kinds = layout.actionOrder["us"].orEmpty()
       kinds.forEachIndexed { index, kind ->
         addView(eventButton(
@@ -318,18 +353,28 @@ class WatchActivity : Activity() {
           kind,
           compactFace = true,
         ) { beginEvent("us", kind) }.apply {
-          textSize = 10f
-          minHeight = dp(25)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(25)))
+          textSize = 12f
+          minHeight = 0
+          gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          dp(roundFaceDiameterDp() * 12 / 100),
+        ))
         if (index < kinds.lastIndex) addView(View(this@WatchActivity), LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(1),
+          dp(roundFaceDiameterDp() * 2 / 100),
         ))
       }
     }
     roundThemActionColumn = sectionColumn().apply {
-      roundThemActionLabelView = label("THEM", 8, GREEN, true, Gravity.CENTER)
-      addView(roundThemActionLabelView)
+      roundThemActionLabelView = label("THEM", 11, GREEN, true, Gravity.CENTER)
+      addView(
+        roundThemActionLabelView,
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          dp(roundFaceDiameterDp() * 6 / 100),
+        ),
+      )
       val kinds = layout.actionOrder["them"].orEmpty()
       kinds.forEachIndexed { index, kind ->
         addView(eventButton(
@@ -338,12 +383,16 @@ class WatchActivity : Activity() {
           kind,
           compactFace = true,
         ) { beginEvent("them", kind) }.apply {
-          textSize = 10f
-          minHeight = dp(25)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(25)))
+          textSize = 12f
+          minHeight = 0
+          gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          dp(roundFaceDiameterDp() * 12 / 100),
+        ))
         if (index < kinds.lastIndex) addView(View(this@WatchActivity), LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(1),
+          dp(roundFaceDiameterDp() * 2 / 100),
         ))
       }
     }
@@ -360,11 +409,8 @@ class WatchActivity : Activity() {
       roundQuickActionsSection(),
       FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT,
-        dp(24),
-        Gravity.BOTTOM,
-      ).apply {
-        bottomMargin = dp(roundFaceDiameterDp() * 9 / 100)
-      },
+        dp(roundFaceDiameterDp()),
+      ),
     )
 
     pendingView = label("", 6, MUTED, false, Gravity.CENTER)
