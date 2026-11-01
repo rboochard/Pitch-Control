@@ -252,12 +252,17 @@ export function RoundEdgeFace() {
         }
         .ref-corner-control.sub {
           left: 9%;
-          padding-right: 4px;
+          justify-content: flex-end;
+          text-align: right;
+          padding-right: 10px;
           border-radius: 3px 13px 13px 8px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-corner-control.clock {
           right: 9%;
+          justify-content: flex-start;
+          text-align: left;
+          padding-left: 10px;
           font-size: 17px;
           border-radius: 13px 3px 8px 13px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
@@ -309,6 +314,7 @@ export function RoundEdgeFace() {
           left: 15%;
           bottom: 5%;
           transform: none;
+          text-align: right;
           border-radius: 13px 8px 3px 13px;
         }
         .ref-quick.middle {
@@ -327,6 +333,7 @@ export function RoundEdgeFace() {
           right: 15%;
           bottom: 5%;
           transform: none;
+          text-align: left;
           border-radius: 8px 13px 13px 3px;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04), inset 2px 0 rgba(155,214,169,.1);
         }

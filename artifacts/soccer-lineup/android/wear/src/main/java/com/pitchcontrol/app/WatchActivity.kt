@@ -1684,6 +1684,7 @@ class WatchActivity : Activity() {
   private enum class CornerMark { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
   private fun applyCornerButton(button: TextView, corner: CornerMark) {
+    val isLeftSide = corner == CornerMark.TOP_LEFT || corner == CornerMark.BOTTOM_LEFT
     val radii = when (corner) {
       CornerMark.TOP_LEFT -> floatArrayOf(
         dp(3).toFloat(), dp(3).toFloat(), dp(13).toFloat(), dp(13).toFloat(),
@@ -1720,6 +1721,12 @@ class WatchActivity : Activity() {
       mask,
     )
     button.elevation = dp(2).toFloat()
+    button.gravity = Gravity.CENTER_VERTICAL or if (isLeftSide) Gravity.RIGHT else Gravity.LEFT
+    if (isLeftSide) {
+      button.setPadding(dp(2), 0, dp(8), 0)
+    } else {
+      button.setPadding(dp(8), 0, dp(2), 0)
+    }
     button.foreground = CornerAccentDrawable(
       Color.argb(31, 155, 214, 169),
       dp(2).toFloat(),
