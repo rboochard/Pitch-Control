@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-type EventKind = "Goal" | "Shot" | "Save" | "Tackle" | "Key Pass" | "Foul" | "Interception" | "Substitution";
+type EventKind = "Goal" | "Shot" | "Save" | "Tackle" | "Pass" | "Foul" | "Interception" | "Substitution";
 type EventSide = "Us" | "Them" | "Match";
 
 const events: EventKind[] = ["Goal", "Shot", "Save", "Tackle"];
-const quickEvents: EventKind[] = ["Key Pass", "Foul", "Interception"];
+const quickEvents: EventKind[] = ["Pass", "Foul", "Interception"];
 
 export function RoundEdgeFace() {
   const [recorded, setRecorded] = useState<{ side: EventSide; kind: EventKind } | null>(null);
@@ -84,7 +84,7 @@ export function RoundEdgeFace() {
           position: relative;
           width: 100%;
           height: 100%;
-          overflow: hidden;
+          overflow: visible;
           border-radius: 50%;
           background:
             radial-gradient(ellipse at 50% 46%, rgba(45,75,54,.35), transparent 54%),
@@ -116,66 +116,38 @@ export function RoundEdgeFace() {
           letter-spacing: 2px;
           text-transform: uppercase;
         }
-        .ref-live-status {
-          position: absolute;
-          z-index: 2;
-          top: 17%;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 52%;
-          text-align: center;
-          color: var(--mint);
-          font: 700 clamp(7px, 2vw, 8px)/1.2 'DM Mono', monospace;
-          letter-spacing: .14em;
-          white-space: nowrap;
-          text-transform: uppercase;
-        }
-        .ref-live-status:before {
-          content: "";
-          display: inline-block;
-          width: 5px;
-          height: 5px;
-          margin: 0 5px 1px 0;
-          border-radius: 50%;
-          background: var(--mint);
-          box-shadow: 0 0 6px rgba(155,214,169,.75);
-        }
-        .ref-live-status[data-running="false"]:before {
-          background: #c9a96e;
-          box-shadow: none;
-        }
         .ref-center {
           position: absolute;
           z-index: 3;
-          top: 35%;
+          top: 15%;
           left: 50%;
           transform: translateX(-50%);
-          width: 38%;
+          width: 46%;
           text-align: center;
           pointer-events: none;
         }
         .ref-clock {
           color: var(--mint);
-          font: 500 clamp(25px, 8vw, 36px)/1 'DM Mono', monospace;
+          font: 500 clamp(23px, 7vw, 31px)/1 'DM Mono', monospace;
           letter-spacing: -.065em;
           font-variant-numeric: tabular-nums;
           text-shadow: 0 0 20px rgba(155,214,169,.1);
         }
         .ref-period {
-          margin-top: 5px;
+          margin-top: 3px;
           color: #9cae9f;
-          font: 500 clamp(6px, 1.8vw, 8px)/1 'DM Mono', monospace;
-          letter-spacing: .05em;
+          font: 500 clamp(7px, 1.9vw, 8px)/1 'DM Mono', monospace;
+          letter-spacing: .035em;
           white-space: nowrap;
         }
         .ref-score {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 10px;
-          margin-top: 8px;
+          gap: 9px;
+          margin-top: 4px;
           color: var(--ink);
-          font: 700 clamp(20px, 6vw, 26px)/1 'Manrope', sans-serif;
+          font: 700 clamp(19px, 5.7vw, 24px)/1 'Manrope', sans-serif;
           font-variant-numeric: tabular-nums;
         }
         .ref-score em {
@@ -186,15 +158,15 @@ export function RoundEdgeFace() {
         .ref-side {
           position: absolute;
           z-index: 4;
-          top: 25%;
-          width: 37%;
+          top: 38%;
+          width: 42%;
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: 3px;
         }
-        .ref-side.them { left: 0; align-items: flex-start; }
-        .ref-side.us { right: 0; align-items: flex-end; }
+        .ref-side.them { left: -2%; align-items: flex-start; }
+        .ref-side.us { right: -2%; align-items: flex-end; }
         .ref-side-label {
           width: 100%;
           color: var(--mint);
@@ -222,9 +194,9 @@ export function RoundEdgeFace() {
         .ref-side.them .ref-event { border-radius: 16px 10px 10px 16px; }
         .ref-side.them .ref-event { justify-content: flex-end; padding-right: 10px; text-align: right; }
         .ref-side.us .ref-event { justify-content: flex-start; padding-left: 10px; text-align: left; }
-        .ref-event.ref-goal { width: 86%; }
-        .ref-event.ref-shot { width: 92%; }
-        .ref-event.ref-save { width: 96%; }
+        .ref-event.ref-goal,
+        .ref-event.ref-shot,
+        .ref-event.ref-save,
         .ref-event.ref-tackle { width: 100%; }
         .ref-corner-control {
           position: absolute;
@@ -295,14 +267,14 @@ export function RoundEdgeFace() {
         }
         .ref-quick {
           position: absolute;
-          width: 36%;
-          height: 43px;
-          padding: 0 13px;
+          width: 35%;
+          height: 46px;
+          padding: 0 10px;
           border: 1px solid rgba(210,232,211,.09);
           border-radius: 24px 10px 4px 19px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 800 9px/1 'Manrope', sans-serif;
+          font: 700 12px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
@@ -311,7 +283,7 @@ export function RoundEdgeFace() {
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
         .ref-quick.left {
-          left: 2%;
+          left: 1%;
           bottom: 2%;
           transform: none;
           text-align: right;
@@ -321,10 +293,11 @@ export function RoundEdgeFace() {
           box-shadow: 0 3px 6px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
         }
         .ref-quick.middle {
-          left: 38%;
-          bottom: 6%;
-          width: 24%;
-          border-radius: 999px;
+          left: 37%;
+          bottom: 2%;
+          width: 26%;
+          border-radius: 14px;
+          clip-path: polygon(12% 0, 88% 0, 100% 22%, 100% 78%, 88% 100%, 12% 100%, 0 78%, 0 22%);
           background: linear-gradient(180deg, #2a4031, #203428);
           border: 1px solid rgba(210,232,211,.14);
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
@@ -333,7 +306,7 @@ export function RoundEdgeFace() {
           display: none;
         }
         .ref-quick.right {
-          right: 2%;
+          right: 1%;
           bottom: 2%;
           transform: none;
           text-align: left;
@@ -361,13 +334,13 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-          .ref-side { gap: 3px; top: 25%; width: 37%; }
-          .ref-event { height: 33px; font-size: 11px; }
+          .ref-side { gap: 3px; top: 38%; width: 42%; }
+          .ref-event { height: 32px; font-size: 11px; }
           .ref-clock { font-size: clamp(24px, 8vw, 34px); }
-          .ref-quick { height: 40px; font-size: 9px; padding: 0 10px; }
-          .ref-quick.left { left: 2%; bottom: 2%; }
-          .ref-quick.right { right: 2%; bottom: 2%; }
-          .ref-quick.middle { left: 38%; width: 24%; bottom: 6%; }
+          .ref-quick { height: 42px; font-size: 11px; padding: 0 8px; }
+          .ref-quick.left { left: 1%; bottom: 2%; }
+          .ref-quick.right { right: 1%; bottom: 2%; }
+          .ref-quick.middle { left: 37%; width: 26%; bottom: 2%; }
         }
         @media (prefers-reduced-motion: reduce) {
           .ref-event, .ref-corner-control, .ref-quick { transition: none; }
@@ -384,7 +357,6 @@ export function RoundEdgeFace() {
                 <text><textPath href="#opponent-name-arc" startOffset="50%" textAnchor="middle">NORTHSIDE FC</textPath></text>
               </svg>
             </div>
-            <div className="ref-live-status" data-running={clockRunning}>LIVE MATCH</div>
             <button
               className="ref-corner-control sub"
               type="button"
@@ -426,12 +398,12 @@ export function RoundEdgeFace() {
               {quickEvents.map((kind) => (
                 <button
                   key={kind}
-                  className={`ref-quick ${kind === "Key Pass" ? "left" : kind === "Foul" ? "middle" : "right"}`}
+                  className={`ref-quick ${kind === "Pass" ? "left" : kind === "Foul" ? "middle" : "right"}`}
                   type="button"
                   aria-label={kind}
                   onClick={() => record("Match", kind)}
                 >
-                  {kind === "Interception" ? "INT." : kind.toUpperCase()}
+                  {kind === "Interception" ? "INT." : kind === "Pass" ? "PASS" : kind.toUpperCase()}
                 </button>
               ))}
             </div>
