@@ -1,12 +1,14 @@
 import { useState } from "react";
 
-type EventKind = "Goal" | "Shot" | "Save" | "Tackle" | "Card";
-type EventSide = "Us" | "Them";
+type EventKind = "Goal" | "Shot" | "Save" | "Tackle" | "Key Pass" | "Foul" | "Interception" | "Substitution";
+type EventSide = "Us" | "Them" | "Match";
 
-const events: EventKind[] = ["Goal", "Shot", "Save", "Tackle", "Card"];
+const events: EventKind[] = ["Goal", "Shot", "Save", "Tackle"];
+const quickEvents: EventKind[] = ["Key Pass", "Foul", "Interception"];
 
 export function RoundEdgeFace() {
   const [recorded, setRecorded] = useState<{ side: EventSide; kind: EventKind } | null>(null);
+  const [clockRunning, setClockRunning] = useState(true);
 
   const record = (side: EventSide, kind: EventKind) => {
     setRecorded({ side, kind });
@@ -115,10 +117,10 @@ export function RoundEdgeFace() {
         .ref-center {
           position: absolute;
           z-index: 3;
-          top: 32%;
+          top: 31%;
           left: 50%;
           transform: translateX(-50%);
-          width: 44%;
+          width: 40%;
           text-align: center;
           pointer-events: none;
         }
@@ -154,15 +156,15 @@ export function RoundEdgeFace() {
         .ref-side {
           position: absolute;
           z-index: 4;
-          top: 20%;
-          width: 38%;
+          top: 19%;
+          width: 44%;
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: 4px;
         }
-        .ref-side.us { left: -3%; align-items: flex-start; }
-        .ref-side.them { right: -3%; align-items: flex-end; }
+        .ref-side.us { left: -6%; align-items: flex-start; }
+        .ref-side.them { right: -6%; align-items: flex-end; }
         .ref-side-label {
           width: 100%;
           color: var(--mint);
@@ -174,7 +176,7 @@ export function RoundEdgeFace() {
         .ref-event {
           display: flex;
           align-items: center;
-          height: 38px;
+          height: 37px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
@@ -190,16 +192,59 @@ export function RoundEdgeFace() {
         .ref-side.them .ref-event { border-radius: 14px 9px 9px 14px; }
         .ref-side.us .ref-event { justify-content: flex-end; padding-right: 12px; text-align: right; }
         .ref-side.them .ref-event { justify-content: flex-start; padding-left: 12px; text-align: left; }
-        .ref-event.ref-goal { width: 76%; }
-        .ref-event.ref-shot { width: 84%; }
-        .ref-event.ref-save { width: 92%; }
-        .ref-event.ref-tackle { width: 96%; }
-        .ref-event.ref-card { width: 100%; }
+        .ref-event.ref-goal { width: 84%; }
+        .ref-event.ref-shot { width: 90%; }
+        .ref-event.ref-save { width: 96%; }
+        .ref-event.ref-tackle { width: 100%; }
+        .ref-controls {
+          position: absolute;
+          z-index: 5;
+          top: 64%;
+          left: 15%;
+          width: 70%;
+          display: flex;
+          gap: 5px;
+        }
+        .ref-control {
+          flex: 1;
+          height: 28px;
+          border: 1px solid rgba(210,232,211,.14);
+          border-radius: 999px;
+          background: linear-gradient(180deg, #2a4031, #203428);
+          color: #d9e4d8;
+          font: 700 9px/1 'DM Mono', monospace;
+          cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .ref-control:active, .ref-quick:active { background: #3a5941; border-color: rgba(155,214,169,.6); }
+        .ref-quick-row {
+          position: absolute;
+          z-index: 5;
+          left: 4%;
+          bottom: 10%;
+          width: 92%;
+          display: flex;
+          gap: 4px;
+        }
+        .ref-quick {
+          flex: 1;
+          min-width: 0;
+          height: 29px;
+          padding: 0 3px;
+          border: 1px solid rgba(210,232,211,.14);
+          border-radius: 999px;
+          background: linear-gradient(180deg, #2a4031, #203428);
+          color: #e5ede3;
+          font: 700 8px/1 'Manrope', sans-serif;
+          cursor: pointer;
+          white-space: nowrap;
+          -webkit-tap-highlight-color: transparent;
+        }
         .ref-toast {
           position: absolute;
           z-index: 6;
           left: 50%;
-          bottom: 10%;
+          bottom: 3%;
           transform: translateX(-50%);
           padding: 6px 10px;
           border: 1px solid rgba(155,214,169,.22);
@@ -214,7 +259,7 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-          .ref-side { gap: 4px; top: 20%; width: 38%; }
+          .ref-side { gap: 4px; top: 19%; width: 44%; }
           .ref-event { height: 34px; font-size: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -245,8 +290,27 @@ export function RoundEdgeFace() {
             </div>
             <div className="ref-center" aria-label="Match clock and score">
               <div className="ref-clock">12:48</div>
-              <div className="ref-period">1ST HALF · RUNNING</div>
+              <div className="ref-period">{clockRunning ? "1ST HALF · RUNNING" : "1ST HALF · STOPPED"}</div>
               <div className="ref-score"><span>2</span><em>:</em><span>1</span></div>
+            </div>
+            <div className="ref-controls" aria-label="Match controls">
+              <button className="ref-control" type="button" onClick={() => record("Match", "Substitution")}>↔ SUB</button>
+              <button className="ref-control" type="button" onClick={() => setClockRunning((running) => !running)}>
+                {clockRunning ? "■ STOP" : "▶ START"}
+              </button>
+            </div>
+            <div className="ref-quick-row" aria-label="Additional match events">
+              {quickEvents.map((kind) => (
+                <button
+                  key={kind}
+                  className="ref-quick"
+                  type="button"
+                  aria-label={kind}
+                  onClick={() => record("Match", kind)}
+                >
+                  {kind === "Interception" ? "INT." : kind.toUpperCase()}
+                </button>
+              ))}
             </div>
             {recorded && <div className="ref-toast" role="status">{recorded.side} · {recorded.kind} recorded</div>}
           </div>

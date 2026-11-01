@@ -51,7 +51,6 @@ const ACTION_LABELS: Record<WatchActionKind, string> = {
   shot: 'Shot',
   save: 'Save',
   tackle: 'Tackle',
-  card: 'Card',
 };
 
 const SECTION_LABELS = Object.fromEntries(
@@ -106,6 +105,7 @@ export function WearLayoutEditor({
   const width = useWindowDimensions().width;
   const previewSize = Math.max(242, Math.min(290, width - 66));
   const [selected, setSelected] = useState<SelectedItem>({ kind: 'section', id: 'match' });
+  const [clockRunning, setClockRunning] = useState(true);
   const [historyVersion, setHistoryVersion] = useState(0);
   const history = useRef<WearableLayout[]>([]);
   const current = useRef(value);
@@ -323,20 +323,40 @@ export function WearLayoutEditor({
           <Text style={styles.roundScore}>1</Text>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setSelected({ kind: 'section', id: 'clock' })}
-        style={[styles.roundClockButton, { borderColor: isSelected({ kind: 'section', id: 'clock' }) ? colors.primary : '#435547' }]}
-        testID="wear-layout-round-clock-control"
-      >
-        <Text style={styles.roundClockButtonText}>Pause</Text>
-      </Pressable>
+      <View style={styles.roundControls} testID="wear-layout-round-clock-control">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setSelected({ kind: 'section', id: 'match-controls' })}
+          style={[styles.roundClockButton, { borderColor: isSelected({ kind: 'section', id: 'match-controls' }) ? colors.primary : '#435547' }]}
+        >
+          <Text style={styles.roundClockButtonText}>↔ SUB</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setClockRunning((running) => !running)}
+          style={[styles.roundClockButton, { borderColor: isSelected({ kind: 'section', id: 'match-controls' }) ? colors.primary : '#435547' }]}
+        >
+          <Text style={styles.roundClockButtonText}>{clockRunning ? '■ STOP' : '▶ START'}</Text>
+        </Pressable>
+      </View>
       <View style={styles.roundActionColumns}>
         {(['us', 'them'] as const).map((side) => (
           <View key={side} style={styles.roundActionColumn}>
             <Text style={styles.roundActionTitle}>{side === 'us' ? 'US' : 'THEM'}</Text>
             {value.actionOrder[side].map((kind) => renderRoundAction(side, kind))}
           </View>
+        ))}
+      </View>
+      <View style={styles.roundQuickActions}>
+        {['KEY PASS', 'FOUL', 'INT.'].map((title) => (
+          <Pressable
+            key={title}
+            accessibilityRole="button"
+            onPress={() => setSelected({ kind: 'section', id: 'quick-actions' })}
+            style={[styles.roundQuickButton, { borderColor: isSelected({ kind: 'section', id: 'quick-actions' }) ? colors.primary : '#435547' }]}
+          >
+            <Text style={styles.roundEventButtonText}>{title}</Text>
+          </Pressable>
         ))}
       </View>
       {!value.hiddenSections.includes('sync-status') ? (
@@ -362,7 +382,12 @@ export function WearLayoutEditor({
       <View style={styles.clockBlock}>
         <Text style={styles.clockText}>18:42</Text>
         <Text style={styles.clockPeriod}>1st Half · Clock running</Text>
-        <Text style={styles.clockButton}>Pause Clock</Text>
+      </View>
+    ),
+    'match-controls': (
+      <View style={styles.utilityActions}>
+        <Text style={styles.clockButton}>↔ Sub</Text>
+        <Text style={styles.clockButton}>■ Stop</Text>
       </View>
     ),
     'us-actions': (
@@ -375,6 +400,15 @@ export function WearLayoutEditor({
       <View style={styles.eventBlock}>
         <Text style={styles.sideLabel}>THEM</Text>
         {renderActionGroup('them')}
+      </View>
+    ),
+    'quick-actions': (
+      <View style={styles.eventBlock}>
+        <View style={styles.utilityActions}>
+          <Text style={styles.clockButton}>Key Pass</Text>
+          <Text style={styles.clockButton}>Foul</Text>
+          <Text style={styles.clockButton}>Interception</Text>
+        </View>
       </View>
     ),
     'sync-status': (
@@ -623,8 +657,11 @@ const styles = StyleSheet.create({
   roundClock: { flex: 1.55, alignItems: 'center', gap: 0 },
   roundClockText: { color: '#81C997', fontSize: 17, fontWeight: '800', lineHeight: 20 },
   roundPeriod: { color: '#A2B1A5', fontSize: 7, fontWeight: '700' },
-  roundClockButton: { height: 20, borderWidth: 1, borderRadius: 8, backgroundColor: '#26372B', justifyContent: 'center', alignItems: 'center' },
-  roundClockButtonText: { color: '#F0F4ED', fontSize: 8, fontWeight: '700' },
+   roundControls: { position: 'absolute', zIndex: 4, top: '63%', left: '20%', width: '60%', flexDirection: 'row', gap: 4, justifyContent: 'center' },
+   roundClockButton: { flex: 1, borderWidth: 1, borderRadius: 999, backgroundColor: '#26372B', alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
+   roundClockButtonText: { color: '#F0F4ED', fontSize: 7, fontWeight: '700', textAlign: 'center' },
+   roundQuickActions: { position: 'absolute', zIndex: 4, left: '5%', bottom: '11%', width: '90%', flexDirection: 'row', gap: 4 },
+   roundQuickButton: { flex: 1, height: 27, borderWidth: 1, borderRadius: 999, backgroundColor: '#26372B', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   roundActionColumns: { flexDirection: 'row', gap: 5 },
   roundActionColumn: { flex: 1, gap: 2 },
   roundActionTitle: { color: '#81C997', textAlign: 'center', fontSize: 7, fontWeight: '800', letterSpacing: 0.6 },
@@ -672,6 +709,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginTop: 2,
   },
+   utilityActions: { flexDirection: 'row', gap: 4, justifyContent: 'center' },
   eventBlock: { gap: 4 },
   sideLabel: { color: '#A2B1A5', fontSize: 9, fontWeight: '800' },
   actionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'center' },

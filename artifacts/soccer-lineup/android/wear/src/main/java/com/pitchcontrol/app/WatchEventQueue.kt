@@ -60,15 +60,17 @@ data class WatchLayout(
     "match",
     "scoreboard",
     "clock",
+    "match-controls",
     "us-actions",
     "them-actions",
+    "quick-actions",
     "sync-status",
     "button-mapping",
   ),
   val hiddenSections: Set<String> = emptySet(),
   val actionOrder: Map<String, List<String>> = mapOf(
-    "us" to listOf("goal", "shot", "save", "tackle", "card"),
-    "them" to listOf("goal", "shot", "save", "tackle", "card"),
+    "us" to listOf("goal", "shot", "save", "tackle"),
+    "them" to listOf("goal", "shot", "save", "tackle"),
   ),
   val buttonStyles: Map<String, WatchButtonStyle> = emptyMap(),
   val screenMode: String = "round",
@@ -134,12 +136,14 @@ class WatchEventQueue(context: Context) {
       "match",
       "scoreboard",
       "clock",
+      "match-controls",
       "us-actions",
       "them-actions",
+      "quick-actions",
       "sync-status",
       "button-mapping",
     )
-    val validActions = setOf("goal", "shot", "save", "tackle", "card")
+    val validActions = setOf("goal", "shot", "save", "tackle")
     val defaultSections = DEFAULT_WATCH_LAYOUT.sectionOrder
     val savedSections = json.optJSONArray("sectionOrder")?.let { array ->
       (0 until array.length()).mapNotNull { index ->
@@ -182,7 +186,7 @@ class WatchEventQueue(context: Context) {
     return WatchLayout(sectionOrder, hiddenSections, actionOrder, buttonStyles, screenMode)
   }
 
-  private val validActionsInDefaultOrder = listOf("goal", "shot", "save", "tackle", "card")
+   private val validActionsInDefaultOrder = listOf("goal", "shot", "save", "tackle")
 
   fun readContext(): WatchContext? {
     val raw = preferences.getString(CONTEXT_KEY, null) ?: return null
@@ -334,8 +338,14 @@ class WatchEventQueue(context: Context) {
     actorPlayerId: String? = null,
     keeperPlayerId: String? = null,
     assisterPlayerId: String? = null,
+    fromPlayerId: String? = null,
+    toPlayerId: String? = null,
     assistType: String? = null,
     opponentPlayerName: String? = null,
+    infractionType: String? = null,
+    turnoverLostPlayerId: String? = null,
+    playerOffId: String? = null,
+    playerOnId: String? = null,
     outcome: String? = null,
     card: String? = null,
     cardRecipientType: String? = null,
@@ -357,8 +367,14 @@ class WatchEventQueue(context: Context) {
     actorPlayerId?.let { event.put("actorPlayerId", it) }
     keeperPlayerId?.let { event.put("keeperPlayerId", it) }
     assisterPlayerId?.let { event.put("assisterPlayerId", it) }
+    fromPlayerId?.let { event.put("fromPlayerId", it) }
+    toPlayerId?.let { event.put("toPlayerId", it) }
     assistType?.let { event.put("assistType", it) }
     opponentPlayerName?.let { event.put("opponentPlayerName", it) }
+    infractionType?.let { event.put("infractionType", it) }
+    turnoverLostPlayerId?.let { event.put("turnoverLostPlayerId", it) }
+    playerOffId?.let { event.put("playerOffId", it) }
+    playerOnId?.let { event.put("playerOnId", it) }
     outcome?.let { event.put("outcome", it) }
     card?.let { event.put("card", it) }
     cardRecipientType?.let { event.put("cardRecipientType", it) }

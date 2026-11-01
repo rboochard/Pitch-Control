@@ -96,7 +96,79 @@ assert.equal(matchSelection.matchId, "match-2");
 assert.equal(matchSelection.side, null);
 assert.equal(pause.clockReason, "goal");
 
-console.log("PASS: watch events validate timestamps, event options, clock commands, and match selection.");
+const keyPass = parseWearableEvent({
+  id: "key-pass-1",
+  matchId: "match-1",
+  kind: "good-pass",
+  side: "us",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  fromPlayerId: "player-1",
+  toPlayerId: "player-2",
+});
+assert.equal(keyPass.fromPlayerId, "player-1");
+assert.equal(keyPass.toPlayerId, "player-2");
+assert.equal(parseWearableEvent({
+  id: "same-pass-player",
+  matchId: "match-1",
+  kind: "good-pass",
+  side: "us",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  fromPlayerId: "player-1",
+  toPlayerId: "player-1",
+}), null);
+
+const foul = parseWearableEvent({
+  id: "foul-1",
+  matchId: "match-1",
+  kind: "foul",
+  side: "us",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  actorPlayerId: "player-1",
+  infractionType: "push-charge",
+  card: "yellow",
+  cardRecipientType: "coach",
+});
+assert.equal(foul.infractionType, "push-charge");
+assert.equal(foul.cardRecipientType, "coach");
+assert.equal(parseWearableEvent({
+  id: "invalid-foul-card",
+  matchId: "match-1",
+  kind: "foul",
+  side: "us",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  infractionType: "push-charge",
+  card: "red",
+}), null);
+
+const opponentInterception = parseWearableEvent({
+  id: "interception-1",
+  matchId: "match-1",
+  kind: "interception",
+  side: "them",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  turnoverLostPlayerId: "player-2",
+});
+assert.equal(opponentInterception.turnoverLostPlayerId, "player-2");
+assert.equal(parseWearableEvent({
+  id: "interception-no-turnover",
+  matchId: "match-1",
+  kind: "interception",
+  side: "them",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+}), null);
+
+const substitution = parseWearableEvent({
+  id: "sub-1",
+  matchId: "match-1",
+  kind: "substitution",
+  recordedAt: "2026-10-18T12:00:00.000Z",
+  playerOffId: "player-1",
+  playerOnId: "player-2",
+});
+assert.equal(substitution.side, null);
+assert.equal(substitution.playerOffId, "player-1");
+
+console.log("PASS: match, clock, key-pass, foul/card, interception turnover, and substitution events validate.");
 
 const layoutSourcePath = path.join(__dirname, "..", "data", "wearableLayout.ts");
 const layoutSource = fs.readFileSync(layoutSourcePath, "utf8");
@@ -129,8 +201,8 @@ const layout = normalizeWearableLayout({
 assert.equal(layout.screenMode, "round");
 assert.deepEqual(layout.sectionOrder.slice(0, 2), ["clock", "match"]);
 assert.deepEqual(layout.hiddenSections, ["sync-status", "button-mapping"]);
-assert.deepEqual(layout.actionOrder.us, ["shot", "goal", "save", "tackle", "card"]);
-assert.deepEqual(layout.actionOrder.them, ["tackle", "goal", "shot", "save", "card"]);
+assert.deepEqual(layout.actionOrder.us, ["shot", "goal", "save", "tackle"]);
+assert.deepEqual(layout.actionOrder.them, ["tackle", "goal", "shot", "save"]);
 assert.deepEqual(getWatchButtonStyle(layout, "us_goal"), { shape: "pill", size: "large" });
 assert.deepEqual(getWatchButtonStyle(layout, "them_shot"), { shape: "rounded", size: "compact" });
 assert.deepEqual(getWatchButtonStyle(layout, "match_picker"), { shape: "square", size: "compact" });

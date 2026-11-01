@@ -2,14 +2,16 @@ export const WATCH_LAYOUT_SECTIONS = [
   { id: 'match', label: 'Match picker' },
   { id: 'scoreboard', label: 'Scoreboard' },
   { id: 'clock', label: 'Clock' },
+  { id: 'match-controls', label: 'Substitution and clock controls' },
   { id: 'us-actions', label: 'Us events' },
   { id: 'them-actions', label: 'Them events' },
+  { id: 'quick-actions', label: 'Key pass, foul, and interception' },
   { id: 'sync-status', label: 'Sync status' },
   { id: 'button-mapping', label: 'Button mapping' },
 ] as const;
 
 export type WatchLayoutSectionId = (typeof WATCH_LAYOUT_SECTIONS)[number]['id'];
-export type WatchActionKind = 'goal' | 'shot' | 'save' | 'tackle' | 'card';
+export type WatchActionKind = 'goal' | 'shot' | 'save' | 'tackle';
 export type WatchActionSide = 'us' | 'them';
 export type WatchActionButtonId = `${WatchActionSide}_${WatchActionKind}`;
 export type WatchScreenMode = 'round' | 'scroll';
@@ -39,7 +41,6 @@ export const WATCH_ACTION_KINDS: WatchActionKind[] = [
   'shot',
   'save',
   'tackle',
-  'card',
 ];
 
 export const DEFAULT_WATCH_BUTTON_STYLE: WatchButtonStyle = {

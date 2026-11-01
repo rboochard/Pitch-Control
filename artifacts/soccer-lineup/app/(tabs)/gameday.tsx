@@ -1694,7 +1694,6 @@ export default function GameDayScreen() {
                 ['good-save', 'Save', 'shield'],
                 ['goal', 'Goal', 'award'],
                 ['good-tackle', 'Tackle', 'check-circle'],
-                ['card', 'Card', 'alert-triangle'],
               ] as const).map(([type, title, icon]) => (
                 <Pressable
                   key={`${side}-${type}`}

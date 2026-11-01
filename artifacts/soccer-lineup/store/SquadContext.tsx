@@ -286,7 +286,7 @@ interface SquadContextValue extends SquadData {
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
   resumeMatchClock: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
-  recordSubstitutions: (matchId: string, changes: { playerOffId: string; playerOnId: string }[]) => string | null;
+  recordSubstitutions: (matchId: string, changes: { playerOffId: string; playerOnId: string }[], recordedAtMillis?: number, externalId?: string) => string | null;
   recordMatchLineupEdits: (matchId: string, edits: MatchLineupEdit[]) => string | null;
   applySavedLineupToMatch: (matchId: string, lineupId: string) => string | null;
   recordOpponentEvent: (
@@ -2036,6 +2036,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const recordSubstitutions = (
     matchId: string,
     changes: { playerOffId: string; playerOnId: string }[],
+    recordedAtMillis = Date.now(),
+    externalId?: string,
   ): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match) return 'Could not find this match.';
@@ -2044,7 +2046,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }
     if (!changes.length) return 'Add at least one substitution before saving.';
     let currentLineup = getMatchOnField(match).map((entry) => ({ ...entry }));
-    const now = new Date();
+    const now = new Date(recordedAtMillis);
+    if (!Number.isFinite(now.getTime())) return 'The substitution time is invalid.';
     const elapsedSeconds = getMatchElapsedSeconds(match, now.getTime());
     const substitutions: MatchSubstitution[] = [];
     for (const { playerOffId, playerOnId } of changes) {
@@ -2059,7 +2062,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         return `${on.nickname || on.firstName || on.lastName} is already on the field.`;
       }
       substitutions.push({
-        id: createMatchEventId('sub', now.getTime()),
+        id: externalId || createMatchEventId('sub', now.getTime()),
         playerOffId,
         playerOffName: off.nickname || off.firstName || off.lastName,
         playerOnId,
@@ -2492,6 +2495,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       const hasId = (id: string) =>
         match.goals.some((entry) => entry.id === id) ||
         match.actions.some((entry) => entry.id === id) ||
+        match.substitutions.some((entry) => entry.id === id) ||
         match.opponentEvents.some((entry) => entry.id === id);
       const ownPlayer = (id: string | null) => id
         ? data.players.find((player) => player.id === id &&
@@ -2554,6 +2558,75 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       }
       if (!isMatchInProgress(match.status) && match.status !== 'ended') {
         return 'Start the match on the phone before recording watch events.';
+      }
+
+      if (event.kind === 'substitution') {
+        if (!event.playerOffId || !ownPlayer(event.playerOffId)) {
+          return 'Choose an available player leaving the field in the watch app.';
+        }
+        if (!event.playerOnId || !ownPlayer(event.playerOnId)) {
+          return 'Choose an available player entering the match in the watch app.';
+        }
+        return recordSubstitutions(
+          match.id,
+          [{ playerOffId: event.playerOffId, playerOnId: event.playerOnId }],
+          recordedMs,
+          baseId,
+        );
+      }
+
+      if (event.kind === 'good-pass') {
+        const passer = ownPlayer(event.fromPlayerId);
+        const receiver = ownPlayer(event.toPlayerId);
+        if (!passer || !receiver) return 'Choose the passer and receiver from this roster.';
+        if (passer.id === receiver.id) return 'The passer and receiver must be different players.';
+        return hasId(baseId) ? null : addMatchAction(
+          match.id,
+          { type: 'good-pass', fromPlayerId: passer.id, toPlayerId: receiver.id },
+          recordedAt,
+          baseId,
+        );
+      }
+
+      if (event.kind === 'foul') {
+        if (!event.infractionType) return 'Choose the foul or infraction in the watch app.';
+        if (event.card && !event.cardRecipientType) return 'Choose who received the card in the watch app.';
+        if (event.side === 'them') {
+          return addOpponent('foul', baseId, {
+            playerName: event.opponentPlayerName,
+            infractionType: event.infractionType,
+            card: event.card,
+            cardRecipientType: event.cardRecipientType,
+          });
+        }
+        if (!ownPlayer(event.actorPlayerId)) return 'Choose the player who committed the foul.';
+        return hasId(baseId) ? null : addMatchAction(
+          match.id,
+          {
+            type: 'foul',
+            playerId: event.actorPlayerId!,
+            infractionType: event.infractionType,
+            card: event.card,
+            cardRecipientType: event.cardRecipientType,
+          },
+          recordedAt,
+          baseId,
+        );
+      }
+
+      if (event.kind === 'interception') {
+        if (event.side === 'us') {
+          if (!ownPlayer(event.actorPlayerId)) return 'Choose the player who made the interception.';
+          return addAction('interception', baseId, event.actorPlayerId!);
+        }
+        const turnoverPlayer = ownPlayer(event.turnoverLostPlayerId);
+        if (!turnoverPlayer) return 'Choose our player who lost possession in the watch app.';
+        return addOpponent('interception', baseId, {
+          playerName: event.opponentPlayerName,
+          turnoverLostPlayerId: turnoverPlayer.id,
+          turnoverLostPlayerName: turnoverPlayer.nickname.trim() ||
+            turnoverPlayer.firstName.trim() || turnoverPlayer.lastName.trim() || 'Player',
+        });
       }
 
       if (event.kind === 'goal') {

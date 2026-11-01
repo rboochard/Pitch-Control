@@ -38,12 +38,15 @@ class WatchActivity : Activity() {
   private val mappedButtonActions = listOf(
     "none" to "No action",
     "match-picker" to "Choose match",
-    "clock" to "Pause / resume clock",
+    "clock" to "Start / stop clock",
     "event:goal" to "Start goal",
     "event:shot" to "Start shot",
     "event:save" to "Start save",
     "event:tackle" to "Start tackle",
-    "event:card" to "Start card",
+    "foul" to "Start foul / violation",
+    "interception" to "Start interception",
+    "key-pass" to "Start key pass",
+    "substitution" to "Substitute players",
   )
   private lateinit var scroll: ScrollView
   private lateinit var root: LinearLayout
@@ -57,6 +60,7 @@ class WatchActivity : Activity() {
   private lateinit var pendingView: TextView
   private lateinit var buttonMappingsButton: TextView
   private lateinit var clockButton: TextView
+  private lateinit var substitutionButton: TextView
   private lateinit var roundUsScoreView: TextView
   private lateinit var roundThemScoreView: TextView
   private lateinit var roundStateView: TextView
@@ -145,8 +149,10 @@ class WatchActivity : Activity() {
       "match" to matchSection(),
       "scoreboard" to scoreboardSection(),
       "clock" to clockSection(),
+      "match-controls" to matchControlsSection(layout),
       "us-actions" to eventSection("US", "us", includeHeading = true),
       "them-actions" to eventSection("THEM", "them"),
+      "quick-actions" to quickActionsSection(),
       "sync-status" to syncStatusSection(),
       "button-mapping" to buttonMappingSection(),
     )
@@ -203,11 +209,21 @@ class WatchActivity : Activity() {
     scoreboard.addView(themColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     root.addView(scoreboard, matchParentWrap())
 
-    clockButton = roundActionButton(
-      "Pause",
-      layout.styleFor("clock_toggle"),
-    ) { toggleClock() }
-    root.addView(clockButton, matchParentWrap())
+    val matchControls = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+    }
+    substitutionButton = roundActionButton("↔ Sub", WatchButtonStyle("pill", "compact")) {
+      beginSubstitution()
+    }
+    clockButton = roundActionButton("■ Stop", layout.styleFor("clock_toggle")) { toggleClock() }
+    matchControls.addView(substitutionButton, LinearLayout.LayoutParams(0, dp(22), 1f).apply {
+      marginEnd = dp(3)
+    })
+    matchControls.addView(clockButton, LinearLayout.LayoutParams(0, dp(22), 1f).apply {
+      marginStart = dp(3)
+    })
+    root.addView(matchControls, matchParentWrap())
 
     val actionColumns = LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
@@ -223,7 +239,7 @@ class WatchActivity : Activity() {
             kind,
             compactFace = true,
           ) {
-            if (kind == "card") beginCard(side) else beginEvent(side, kind)
+            beginEvent(side, kind)
           }
           addView(button, matchParentWrap())
         }
@@ -233,6 +249,8 @@ class WatchActivity : Activity() {
       actionColumns.addView(column, params)
     }
     root.addView(actionColumns, matchParentWrap())
+
+    root.addView(quickActionsSection(), matchParentWrap())
 
     pendingView = label("", 7, MUTED, false, Gravity.CENTER)
     if ("sync-status" !in layout.hiddenSections) root.addView(pendingView, matchParentWrap())
@@ -276,11 +294,47 @@ class WatchActivity : Activity() {
     }
     addView(clockStateView, matchParentWrap())
     addView(space(5))
-    clockButton = actionButton(
-      "Pause Clock",
-      renderedLayout.styleFor("clock_toggle"),
-    ) { toggleClock() }
-    addView(clockButton, matchParentWrap())
+  }
+
+  private fun matchControlsSection(layout: WatchLayout): LinearLayout {
+    val row = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+    }
+    substitutionButton = actionButton("↔ Sub", WatchButtonStyle("pill", "compact")) {
+      beginSubstitution()
+    }
+    clockButton = actionButton("■ Stop", layout.styleFor("clock_toggle")) { toggleClock() }
+    row.addView(substitutionButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+      marginEnd = dp(4)
+    })
+    row.addView(clockButton, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+      marginStart = dp(4)
+    })
+    return row
+  }
+
+  private fun quickActionsSection(): LinearLayout {
+    val row = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+    }
+    listOf(
+      "KEY PASS" to "good-pass",
+      "FOUL" to "foul",
+      "INTERCEPTION" to "interception",
+    ).forEachIndexed { index, (title, kind) ->
+      val button = actionButton(title, WatchButtonStyle("pill", "compact")) {
+        beginQuickAction(kind)
+      }
+      button.tag = "quick_$kind"
+      eventButtons.add(button)
+      row.addView(button, LinearLayout.LayoutParams(0, dp(34), 1f).apply {
+        if (index > 0) marginStart = dp(3)
+        if (index < 2) marginEnd = dp(3)
+      })
+    }
+    return row
   }
 
   private fun eventSection(
@@ -361,8 +415,8 @@ class WatchActivity : Activity() {
     clockView.text = match?.let { formatElapsed(it.elapsedSeconds, it.clockStartedAt) } ?: "00:00"
     val inProgress = match?.isInProgress == true
     val isRunning = !match?.clockStartedAt.isNullOrBlank()
-    val canControlClock = inProgress && (isRunning || match?.clockPauseReason != null)
-    clockButton.text = if (isRunning) "Pause Clock" else "Resume Clock"
+    val canControlClock = inProgress
+    clockButton.text = if (isRunning) "■ Stop" else "▶ Start"
     clockButton.visibility = if (canControlClock) View.VISIBLE else View.GONE
     clockStateView.visibility = if (match != null) View.VISIBLE else View.GONE
     clockStateView.text = when {
@@ -371,7 +425,9 @@ class WatchActivity : Activity() {
       match?.status == "halftime" -> "HALF TIME"
       match?.status == "quarter-break" || match?.status == "three-quarter-break" -> "QUARTER BREAK"
       match?.status == "ended" -> "MATCH ENDED"
-      else -> "CLOCK RUNNING"
+      inProgress && isRunning -> "CLOCK RUNNING"
+      inProgress -> "CLOCK STOPPED"
+      else -> "START MATCH ON PHONE"
     }
     clockStateView.setBackgroundColor(
       if (match?.clockPauseReason == "goal") WARNING else CARD,
@@ -395,6 +451,9 @@ class WatchActivity : Activity() {
     }
     clockButton.isEnabled = canControlClock
     clockButton.alpha = if (canControlClock) 1f else 0.45f
+    val canSubstitute = inProgress && match?.status != "ended"
+    substitutionButton.isEnabled = canSubstitute
+    substitutionButton.alpha = if (canSubstitute) 1f else 0.45f
   }
 
   private fun refreshRoundFace(context: WatchContext?, match: WatchMatch?) {
@@ -411,8 +470,8 @@ class WatchActivity : Activity() {
     val inProgress = match?.isInProgress == true
     val isRunning = !match?.clockStartedAt.isNullOrBlank()
     val pauseReason = match?.clockPauseReason
-    val canControlClock = inProgress && (isRunning || match?.clockPauseReason != null)
-    clockButton.text = if (isRunning) "Pause" else "Resume"
+    val canControlClock = inProgress
+    clockButton.text = if (isRunning) "■ Stop" else "▶ Start"
     clockButton.visibility = if (canControlClock) View.VISIBLE else View.GONE
     roundStateView.text = when {
       pauseReason == "goal" -> "STOPPED · GOAL"
@@ -420,7 +479,8 @@ class WatchActivity : Activity() {
       match?.status == "halftime" -> "HALF TIME"
       match?.status == "quarter-break" || match?.status == "three-quarter-break" -> "QUARTER BREAK"
       match?.status == "ended" -> "MATCH ENDED"
-      match?.isInProgress == true -> "CLOCK RUNNING"
+      inProgress && isRunning -> "CLOCK RUNNING"
+      inProgress -> "CLOCK STOPPED"
       else -> "START MATCH ON PHONE"
     }
     roundStateView.setTextColor(
@@ -434,6 +494,9 @@ class WatchActivity : Activity() {
     }
     clockButton.isEnabled = canControlClock
     clockButton.alpha = if (canControlClock) 1f else 0.45f
+    val canSubstitute = inProgress && match?.status != "ended"
+    substitutionButton.isEnabled = canSubstitute
+    substitutionButton.alpha = if (canSubstitute) 1f else 0.45f
   }
 
   private fun showMatchPicker() {
@@ -488,7 +551,7 @@ class WatchActivity : Activity() {
       chooseItem("Assign ${labels[index]}", actionLabels) { actionIndex ->
         val action = mappedButtonActions[actionIndex].first
         when {
-          action == "none" -> saveButtonMapping(keyCode, null)
+        action == "none" -> saveButtonMapping(keyCode, null)
           action.startsWith("event:") -> {
             val kind = action.substringAfter(':')
             val currentSide = currentAction?.substringBefore(':')
@@ -502,6 +565,8 @@ class WatchActivity : Activity() {
               saveButtonMapping(keyCode, "$side:$kind")
             }
           }
+          action == "key-pass" -> saveButtonMapping(keyCode, "key-pass")
+          action == "substitution" -> saveButtonMapping(keyCode, "substitution")
           else -> saveButtonMapping(keyCode, action)
         }
       }
@@ -524,6 +589,10 @@ class WatchActivity : Activity() {
     when (action) {
       "match-picker" -> showMatchPicker()
       "clock" -> toggleClock()
+      "key-pass" -> beginQuickAction("good-pass")
+      "foul" -> beginQuickAction("foul")
+      "interception" -> beginQuickAction("interception")
+      "substitution" -> beginSubstitution()
       else -> {
         val (side, kind) = action.split(":", limit = 2).let { parts ->
           if (parts.size == 2) parts[0] to parts[1] else return
@@ -533,7 +602,7 @@ class WatchActivity : Activity() {
           toast("Start the match on your phone first")
           return
         }
-        if (kind == "card") beginCard(side) else beginEvent(side, kind)
+        if (kind == "card") beginQuickAction("foul") else beginEvent(side, kind)
       }
     }
   }
@@ -572,6 +641,184 @@ class WatchActivity : Activity() {
       "shot" -> beginShot(side, recordedAt)
       "save" -> beginSave(side, recordedAt)
       "tackle" -> beginTackle(side, recordedAt)
+    }
+  }
+
+  private fun beginQuickAction(kind: String) {
+    val match = matchContext?.match
+    if (match == null || !match.isInProgress) {
+      toast("Start the match on your phone first")
+      return
+    }
+    val recordedAt = Instant.now().toString()
+    when (kind) {
+      "good-pass" -> beginKeyPass(recordedAt)
+      "foul", "interception" -> chooseItem(
+        if (kind == "foul") "Who committed the foul?" else "Who made the interception?",
+        listOf("Us", "Them"),
+      ) { sideIndex ->
+        val side = if (sideIndex == 0) "us" else "them"
+        if (kind == "foul") beginFoul(side, recordedAt)
+        else beginInterception(side, recordedAt)
+      }
+    }
+  }
+
+  private fun beginKeyPass(recordedAt: String) {
+    val players = matchContext?.players.orEmpty()
+    if (players.size < 2) {
+      toast("A key pass needs two available players")
+      return
+    }
+    chooseOwnPlayer("Key pass · Passer") { passer ->
+      val receivers = players.filter { it.id != passer.id }
+      chooseItem("Key pass · Receiver", receivers.map { it.name }) { index ->
+        enqueue(
+          kind = "good-pass",
+          side = null,
+          recordedAt = recordedAt,
+          fromPlayerId = passer.id,
+          toPlayerId = receivers[index].id,
+        )
+      }
+    }
+  }
+
+  private fun beginFoul(side: String, recordedAt: String) {
+    chooseFoulInfraction { infraction ->
+      if (side == "us") {
+        chooseOwnPlayer("Player who committed it") { player ->
+          chooseOptionalCard { card, recipientType ->
+            enqueue(
+              kind = "foul",
+              side = side,
+              recordedAt = recordedAt,
+              actorPlayerId = player.id,
+              infractionType = infraction,
+              card = card,
+              cardRecipientType = recipientType,
+            )
+          }
+        }
+      } else {
+        chooseOptionalOpponent("Opponent who committed it") { playerName ->
+          chooseOptionalCard { card, recipientType ->
+            enqueue(
+              kind = "foul",
+              side = side,
+              recordedAt = recordedAt,
+              opponentPlayerName = playerName,
+              infractionType = infraction,
+              card = card,
+              cardRecipientType = recipientType,
+            )
+          }
+        }
+      }
+    }
+  }
+
+  private fun chooseFoulInfraction(callback: (String) -> Unit) {
+    val labels = listOf(
+      "Dangerous play",
+      "Double touch",
+      "Goalkeeper back-pass",
+      "Goalkeeper 8-second violation",
+      "Handball",
+      "Illegal throw-in",
+      "Kick / attempted kick",
+      "Offside",
+      "Other",
+      "Push / charge",
+      "Studs-up challenge",
+      "Trip / attempted trip",
+      "Hold / shirt pull",
+    )
+    val values = listOf(
+      "dangerous-play-no-contact",
+      "double-touch",
+      "goalkeeper-back-pass",
+      "goalkeeper-eight-seconds",
+      "handball",
+      "illegal-throw-in",
+      "kick",
+      "offside",
+      "other",
+      "push-charge",
+      "studs-up-challenge",
+      "trip",
+      "hold",
+    )
+    chooseItem("Foul / violation", labels) { index -> callback(values[index]) }
+  }
+
+  private fun chooseOptionalCard(callback: (String?, String?) -> Unit) {
+    chooseItem("Card", listOf("No card", "Yellow", "Red")) { index ->
+      if (index == 0) {
+        callback(null, null)
+      } else {
+        chooseItem("Card recipient", listOf("Player", "Coach", "Assistant coach")) { recipientIndex ->
+          val recipientType = when (recipientIndex) {
+            1 -> "coach"
+            2 -> "assistant-coach"
+            else -> "player"
+          }
+          callback(if (index == 1) "yellow" else "red", recipientType)
+        }
+      }
+    }
+  }
+
+  private fun beginInterception(side: String, recordedAt: String) {
+    if (side == "us") {
+      chooseOwnPlayer("Interceptor") { player ->
+        enqueue(
+          kind = "interception",
+          side = side,
+          recordedAt = recordedAt,
+          actorPlayerId = player.id,
+        )
+      }
+      return
+    }
+    chooseOptionalOpponent("Opponent interceptor") { opponentName ->
+      chooseOwnPlayer("Our player who lost possession") { turnoverPlayer ->
+        enqueue(
+          kind = "interception",
+          side = side,
+          recordedAt = recordedAt,
+          opponentPlayerName = opponentName,
+          turnoverLostPlayerId = turnoverPlayer.id,
+        )
+      }
+    }
+  }
+
+  private fun beginSubstitution() {
+    val match = matchContext?.match
+    val players = matchContext?.players.orEmpty()
+    if (match == null || !match.isInProgress) {
+      toast("Start the match on your phone first")
+      return
+    }
+    val onField = players.filter { it.isOnField }
+    val available = players.filterNot { it.isOnField }
+    if (onField.isEmpty() || available.isEmpty()) {
+      toast("A substitution needs a player on the field and one available")
+      return
+    }
+    val recordedAt = Instant.now().toString()
+    chooseItem("Player leaving", onField.map { it.name }) { offIndex ->
+      val off = onField[offIndex]
+      chooseItem("Player entering", available.map { it.name }) { onIndex ->
+        enqueue(
+          kind = "substitution",
+          side = "us",
+          recordedAt = recordedAt,
+          playerOffId = off.id,
+          playerOnId = available[onIndex].id,
+        )
+      }
     }
   }
 
@@ -1063,13 +1310,19 @@ class WatchActivity : Activity() {
 
   private fun enqueue(
     kind: String,
-    side: String,
+    side: String?,
     recordedAt: String,
     actorPlayerId: String? = null,
     keeperPlayerId: String? = null,
     assisterPlayerId: String? = null,
+    fromPlayerId: String? = null,
+    toPlayerId: String? = null,
     assistType: String? = null,
     opponentPlayerName: String? = null,
+    infractionType: String? = null,
+    turnoverLostPlayerId: String? = null,
+    playerOffId: String? = null,
+    playerOnId: String? = null,
     outcome: String? = null,
     card: String? = null,
     cardRecipientType: String? = null,
@@ -1096,8 +1349,14 @@ class WatchActivity : Activity() {
       actorPlayerId = actorPlayerId,
       keeperPlayerId = keeperPlayerId,
       assisterPlayerId = assisterPlayerId,
+      fromPlayerId = fromPlayerId,
+      toPlayerId = toPlayerId,
       assistType = assistType,
       opponentPlayerName = opponentPlayerName,
+      infractionType = infractionType,
+      turnoverLostPlayerId = turnoverLostPlayerId,
+      playerOffId = playerOffId,
+      playerOnId = playerOnId,
       outcome = outcome,
       card = card,
       cardRecipientType = cardRecipientType,

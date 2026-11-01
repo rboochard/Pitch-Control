@@ -1,3 +1,5 @@
+import type { FoulInfractionType } from './gameday';
+
 export type WearableSide = 'us' | 'them';
 export type WearableEventKind =
   | 'goal'
@@ -5,6 +7,10 @@ export type WearableEventKind =
   | 'save'
   | 'tackle'
   | 'card'
+  | 'good-pass'
+  | 'foul'
+  | 'interception'
+  | 'substitution'
   | 'clock'
   | 'match-selection';
 export type WearableShotOutcome = 'off-target' | 'saved' | 'goal';
@@ -19,8 +25,14 @@ export interface WearableEvent {
   actorPlayerId: string | null;
   keeperPlayerId: string | null;
   assisterPlayerId: string | null;
+  fromPlayerId: string | null;
+  toPlayerId: string | null;
   assistType: 'corner' | 'free-kick' | 'open-play' | 'other' | 'penalty' | 'throw-in' | null;
   opponentPlayerName: string | null;
+  infractionType: FoulInfractionType | null;
+  turnoverLostPlayerId: string | null;
+  playerOffId: string | null;
+  playerOnId: string | null;
   outcome: WearableShotOutcome | null;
   card: 'yellow' | 'red' | null;
   cardRecipientType: 'player' | 'coach' | 'assistant-coach' | null;
@@ -41,9 +53,27 @@ export async function persistBeforeAcknowledgingWearEvent(
 }
 
 const validKinds = new Set<WearableEventKind>([
-  'goal', 'shot', 'save', 'tackle', 'card', 'clock', 'match-selection',
+  'goal', 'shot', 'save', 'tackle', 'card', 'good-pass', 'foul',
+  'interception', 'substitution', 'clock', 'match-selection',
 ]);
 const validSides = new Set<WearableSide>(['us', 'them']);
+const validInfractionTypes = new Set<FoulInfractionType>(
+  [
+    'kick',
+    'trip',
+    'push-charge',
+    'hold',
+    'dangerous-play-no-contact',
+    'studs-up-challenge',
+    'handball',
+    'offside',
+    'illegal-throw-in',
+    'double-touch',
+    'goalkeeper-back-pass',
+    'goalkeeper-eight-seconds',
+    'other',
+  ],
+);
 const validGoalTypes = new Set<WearableEvent['goalType']>([
   'corner', 'free-kick', 'header', 'open-play', 'other', 'penalty',
 ]);
@@ -118,6 +148,9 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
   const tackleType = validTackleTypes.has(candidate.tackleType as WearableEvent['tackleType'])
     ? candidate.tackleType as WearableEvent['tackleType']
     : null;
+  const infractionType = validInfractionTypes.has(candidate.infractionType as FoulInfractionType)
+    ? candidate.infractionType as FoulInfractionType
+    : null;
   const saveStances = Array.isArray(candidate.saveStances)
     ? candidate.saveStances.filter((stance): stance is string =>
       typeof stance === 'string' && stance.length <= 40,
@@ -125,11 +158,26 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     : [];
 
   if (
-    (kind !== 'clock' && kind !== 'match-selection' && !side) ||
+    (!['clock', 'match-selection', 'substitution'].includes(kind) && !side) ||
     (kind === 'clock' && !clockAction)
   ) return null;
   if (kind === 'shot' && !outcome) return null;
   if (kind === 'card' && !card) return null;
+  if (kind === 'good-pass' && (
+    !optionalString(candidate.fromPlayerId, 100) ||
+    !optionalString(candidate.toPlayerId, 100) ||
+    candidate.fromPlayerId === candidate.toPlayerId
+  )) return null;
+  if (kind === 'foul' && !infractionType) return null;
+  if (kind === 'foul' && card && !cardRecipientType) return null;
+  if (kind === 'interception' && side === 'them' && !optionalString(candidate.turnoverLostPlayerId, 100)) {
+    return null;
+  }
+  if (kind === 'substitution' && (
+    !optionalString(candidate.playerOffId, 100) ||
+    !optionalString(candidate.playerOnId, 100) ||
+    candidate.playerOffId === candidate.playerOnId
+  )) return null;
 
   return {
     id: candidate.id.trim(),
@@ -143,8 +191,14 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     actorPlayerId: optionalString(candidate.actorPlayerId, 100),
     keeperPlayerId: optionalString(candidate.keeperPlayerId, 100),
     assisterPlayerId: optionalString(candidate.assisterPlayerId, 100),
+    fromPlayerId: optionalString(candidate.fromPlayerId, 100),
+    toPlayerId: optionalString(candidate.toPlayerId, 100),
     assistType,
     opponentPlayerName: optionalString(candidate.opponentPlayerName, 72),
+    infractionType,
+    turnoverLostPlayerId: optionalString(candidate.turnoverLostPlayerId, 100),
+    playerOffId: optionalString(candidate.playerOffId, 100),
+    playerOnId: optionalString(candidate.playerOnId, 100),
     outcome,
     card,
     cardRecipientType,
