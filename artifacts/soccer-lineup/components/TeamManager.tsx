@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
@@ -15,6 +15,7 @@ import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
+import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 
 const TEAM_HELP = {
   rosters: {
@@ -64,6 +65,7 @@ export function TeamManager({
     deleteTeam,
     setTeamRatingsEnabled,
     setTeamOppositeFootPreference,
+    setTeamHalfLengthMinutes,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
@@ -271,6 +273,63 @@ export function TeamManager({
             })}
           </ScrollView>
         </View>
+        {activeSquad ? (
+          <View
+            key={`${activeSquad.id}:${ageGroup ?? 'default'}:${activeSquad.halfLengthMinutes ?? 'age'}`}
+            style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]}
+            testID="team-period-length"
+          >
+            <View style={styles.settingTitleRow}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Match Period Length</Text>
+              <HelpTooltip
+                title="Match period length"
+                message="Age group supplies the starting value. Change this team setting to match your competition rules. For quarters, each quarter is half the selected half length."
+                testID="team-period-length-help"
+              />
+              <Text style={[styles.selectedSummary, { color: colors.primary }]}>
+                {activeSquad.halfLengthMinutes == null ? `${ageGroup ?? 'Default age'} default` : 'Team setting'}
+              </Text>
+            </View>
+            <View style={styles.periodLengthRow}>
+              <Text style={[styles.body, { color: colors.foreground }]}>Minutes per half</Text>
+              <TextInput
+                accessibilityLabel="Minutes per half"
+                defaultValue={String(activeSquad.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup))}
+                keyboardType="number-pad"
+                maxLength={2}
+                onEndEditing={(event) => {
+                  const text = event.nativeEvent.text.trim();
+                  if (!text) {
+                    setTeamHalfLengthMinutes(activeSquad.id, null);
+                    return;
+                  }
+                  const minutes = Number(text);
+                  if (Number.isInteger(minutes) && minutes >= 5 && minutes <= 60) {
+                    setTeamHalfLengthMinutes(activeSquad.id, minutes);
+                  }
+                }}
+                selectTextOnFocus
+                style={[styles.periodLengthInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                testID="team-period-length-input"
+              />
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>min</Text>
+              {activeSquad.halfLengthMinutes != null ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Use age group default"
+                  onPress={() => setTeamHalfLengthMinutes(activeSquad.id, null)}
+                  style={[styles.resetPeriodLength, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="team-period-length-reset"
+                >
+                  <Feather name="rotate-ccw" size={14} color={colors.primary} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              Age default: {getDefaultHalfLengthMinutes(ageGroup)} minutes per half
+            </Text>
+          </View>
+        ) : null}
         {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
@@ -370,6 +429,10 @@ const styles = StyleSheet.create({
   ageOptions: { flexDirection: 'row', gap: 7, paddingRight: 4 },
   ageOption: { minWidth: 56, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   ageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  periodLengthRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  body: { fontSize: TEXT_SIZE.body },
   actionRow: { flexDirection: 'row', gap: 8 },
   editRoster: { minWidth: 68, minHeight: 42, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   editRosterText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

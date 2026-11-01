@@ -127,6 +127,7 @@ import {
   normalizeScoreboardLayout,
   normalizeScoreboardLabelMode,
   normalizeScoreboardQuickStats,
+  normalizeScoreboardShowPeriod,
   type ScoreboardLayout,
   type OurScoreSide,
   type ScoreboardLabelMode,
@@ -193,6 +194,7 @@ interface SquadData extends SquadSnapshot {
   scoreboardLabelMode: ScoreboardLabelMode;
   ourScoreSide: OurScoreSide;
   scoreboardLayout: ScoreboardLayout;
+  scoreboardShowPeriod: boolean;
   scoreboardQuickStats: ScoreboardQuickStat[];
   eventPlayerView: EventPlayerView;
   wearableLayout: WearableLayout;
@@ -231,6 +233,7 @@ interface SquadContextValue extends SquadData {
   setScoreboardLabelMode: (mode: ScoreboardLabelMode) => void;
   setOurScoreSide: (side: OurScoreSide) => void;
   setScoreboardLayout: (layout: ScoreboardLayout) => void;
+  setScoreboardShowPeriod: (show: boolean) => void;
   setScoreboardQuickStats: (stats: ScoreboardQuickStat[]) => void;
   setEventPlayerView: (view: EventPlayerView) => void;
   setWearableLayout: (layout: WearableLayout) => void;
@@ -240,6 +243,7 @@ interface SquadContextValue extends SquadData {
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   setTeamOppositeFootPreference: (teamId: string, enabled: boolean) => void;
+  setTeamHalfLengthMinutes: (teamId: string, minutes: number | null) => void;
   setTeamHomeVenue: (teamId: string, address: string, mapsUrl: string) => string | null;
   saveOpponent: (input: OpponentInput) => { opponent: OpponentRecord | null; error: string | null };
   loadTeam: (teamId: string) => void;
@@ -268,7 +272,7 @@ interface SquadContextValue extends SquadData {
     patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments' | 'actions' | 'opponentEvents'>>,
   ) => void;
   setMatchElapsedSeconds: (matchId: string, elapsedSeconds: number) => void;
-  setMatchStatus: (matchId: string, status: MatchStatus) => void;
+  setMatchStatus: (matchId: string, status: MatchStatus, halfLengthMinutes?: number) => void;
   startMatch: (matchId: string) => string | null;
   addMatchLineupPlan: (matchId: string, lineupId: string, timing: MatchLineupPlan['timing'], minute: number) => string | null;
   removeMatchLineupPlan: (matchId: string, planId: string) => void;
@@ -335,6 +339,7 @@ const INITIAL_DATA: SquadData = {
   scoreboardLabelMode: 'home-away',
   ourScoreSide: 'right',
   scoreboardLayout: 'scores-up',
+  scoreboardShowPeriod: false,
   scoreboardQuickStats: [],
   eventPlayerView: 'formation',
   wearableLayout: DEFAULT_WEARABLE_LAYOUT,
@@ -637,6 +642,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
           ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
           scoreboardLayout: normalizeScoreboardLayout(saved.scoreboardLayout),
+          scoreboardShowPeriod: typeof saved.scoreboardShowPeriod === 'boolean'
+            ? normalizeScoreboardShowPeriod(saved.scoreboardShowPeriod)
+            : saved.scoreboardLayout === 'standard',
           scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
           eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
           wearableLayout: normalizeWearableLayout(saved.wearableLayout),
@@ -866,6 +874,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         : team),
     }));
   };
+  const setTeamHalfLengthMinutes = (teamId: string, minutes: number | null) => {
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 5 || minutes > 60)) return;
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      teams: previous.teams.map((team) => team.id === teamId
+        ? { ...team, halfLengthMinutes: minutes }
+        : team),
+    }));
+  };
   const setTeamHomeVenue = (teamId: string, address: string, mapsUrl: string): string | null => {
     const normalizedAddress = address.trim().slice(0, 160);
     const normalizedMapsUrl = normalizeGoogleMapsUrl(mapsUrl);
@@ -983,6 +1001,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       scoreboardLayout: normalizeScoreboardLayout(scoreboardLayout),
     }));
+  };
+  const setScoreboardShowPeriod = (scoreboardShowPeriod: boolean) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, scoreboardShowPeriod: !!scoreboardShowPeriod }));
   };
   const setScoreboardQuickStats = (scoreboardQuickStats: ScoreboardQuickStat[]) => {
     beginEdit();
@@ -1152,6 +1174,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         preferOppositeFootForBacks: currentTeam?.preferOppositeFootForBacks ?? false,
         homeVenueAddress: currentTeam?.homeVenueAddress ?? '',
         homeVenueMapsUrl: currentTeam?.homeVenueMapsUrl ?? '',
+        halfLengthMinutes: currentTeam?.halfLengthMinutes ?? null,
       };
       const teams = currentTeam
         ? previous.teams.map((item) => item.id === teamId ? team : item)
@@ -1601,6 +1624,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       scoreboardLabelMode: normalizeScoreboardLabelMode(saved.scoreboardLabelMode),
       ourScoreSide: normalizeOurScoreSide(saved.ourScoreSide),
       scoreboardLayout: normalizeScoreboardLayout(saved.scoreboardLayout),
+      scoreboardShowPeriod: typeof saved.scoreboardShowPeriod === 'boolean'
+        ? normalizeScoreboardShowPeriod(saved.scoreboardShowPeriod)
+        : saved.scoreboardLayout === 'standard',
       scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
       eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
       wearableLayout: normalizeWearableLayout(saved.wearableLayout),
@@ -1920,12 +1946,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return null;
   };
-  const setMatchStatus = (matchId: string, status: MatchStatus) => {
+  const setMatchStatus = (matchId: string, status: MatchStatus, halfLengthMinutes?: number) => {
     const now = new Date();
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((match) =>
-        match.id === matchId ? transitionMatchStatus(match, status, now) : match),
+        match.id === matchId ? transitionMatchStatus(match, status, now, halfLengthMinutes) : match),
     }));
   };
   const stopMatchClock = (
@@ -2698,6 +2724,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setScoreboardLabelMode,
       setOurScoreSide,
       setScoreboardLayout,
+      setScoreboardShowPeriod,
       setScoreboardQuickStats,
       setEventPlayerView,
       setWearableLayout,
@@ -2707,6 +2734,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       saveSeasonRoster,
       setTeamRatingsEnabled,
       setTeamOppositeFootPreference,
+      setTeamHalfLengthMinutes,
       setTeamHomeVenue,
       saveOpponent,
       loadTeam,

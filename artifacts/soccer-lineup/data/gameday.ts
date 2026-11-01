@@ -3,6 +3,21 @@ import { generateTeamAbbreviation, normalizeTeamAbbreviation } from './organizat
 import { getMatchLineupHistory, matchLineupMinutes, normalizeLineupChanges, normalizeLineupPlans,
   type MatchLineupPlan, type MatchLineupChange } from './matchLineups';
 import { normalizeKitChoice, type KitChoice } from './kit';
+import type { TacticalAgeGroup } from './weightProfiles';
+
+const DEFAULT_HALF_LENGTH_MINUTES: Record<TacticalAgeGroup, number> = {
+  '8U': 20,
+  '10U': 25,
+  '12U': 30,
+  '14U': 35,
+  '16U': 40,
+  '18U': 45,
+  '20U': 45,
+};
+
+export function getDefaultHalfLengthMinutes(ageGroup: TacticalAgeGroup | null | undefined): number {
+  return ageGroup ? DEFAULT_HALF_LENGTH_MINUTES[ageGroup] : DEFAULT_HALF_LENGTH_MINUTES['14U'];
+}
 
 export const GOAL_TYPE_OPTIONS = [
   { id: 'corner', label: 'Corner' },
@@ -515,6 +530,7 @@ export function transitionMatchStatus(
   match: GameDayMatch,
   status: MatchStatus,
   now = new Date(),
+  halfLengthMinutes?: number,
 ): GameDayMatch {
   if (match.status === status) return match;
   const allowedTransitions: Partial<Record<MatchStatus, MatchStatus>> = match.periodFormat === 'quarters'
@@ -536,7 +552,24 @@ export function transitionMatchStatus(
       };
   if (allowedTransitions[match.status] !== status) return match;
 
-  const elapsedSeconds = match.status === 'scheduled' ? 0 : getMatchElapsedSeconds(match, now.getTime());
+  let elapsedSeconds = match.status === 'scheduled' ? 0 : getMatchElapsedSeconds(match, now.getTime());
+  if (
+    Number.isFinite(halfLengthMinutes) &&
+    Number(halfLengthMinutes) > 0 &&
+    (status === 'halftime' || status === 'quarter-break' || status === 'three-quarter-break' || status === 'ended')
+  ) {
+    const completedPeriods = match.periodFormat === 'quarters'
+      ? match.status === 'first-quarter' ? 1
+        : match.status === 'second-quarter' ? 2
+          : match.status === 'third-quarter' ? 3
+            : 4
+      : match.status === 'first-half' ? 1 : 2;
+    const periodsPerHalf = match.periodFormat === 'quarters' ? 2 : 1;
+    const boundarySeconds = Math.round(
+      Number(halfLengthMinutes) * 60 * completedPeriods / periodsPerHalf,
+    );
+    elapsedSeconds = Math.max(elapsedSeconds, boundarySeconds);
+  }
   return {
     ...match,
     status,

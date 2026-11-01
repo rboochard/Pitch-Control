@@ -43,6 +43,7 @@ import {
   getMatchPeriodNumber,
   getMatchPlayerMinutes,
   getMatchStartingLineup,
+  getDefaultHalfLengthMinutes,
   isMatchClockPeriod,
   isMatchInProgress,
   CLOCK_PAUSE_REASONS,
@@ -112,25 +113,32 @@ function formatPickerTime(value: Date): string {
   return value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-function nextPeriodAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
+function periodEndAction(match: Pick<GameDayMatch, 'status' | 'periodFormat'>): { status: MatchStatus; label: string } | null {
   if (match.periodFormat === 'quarters') {
     const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = {
       'first-quarter': { status: 'quarter-break', label: 'End 1st quarter' },
-      'quarter-break': { status: 'second-quarter', label: 'Start 2nd quarter' },
-      'second-quarter': { status: 'halftime', label: 'Half time' },
-      halftime: { status: 'third-quarter', label: 'Start 3rd quarter' },
+      'second-quarter': { status: 'halftime', label: 'End 2nd quarter' },
       'third-quarter': { status: 'three-quarter-break', label: 'End 3rd quarter' },
-      'three-quarter-break': { status: 'fourth-quarter', label: 'Start 4th quarter' },
       'fourth-quarter': { status: 'ended', label: 'End match' },
     };
     return actions[match.status] ?? null;
   }
   const actions: Partial<Record<MatchStatus, { status: MatchStatus; label: string }>> = {
-    'first-half': { status: 'halftime', label: 'Half time' },
-    halftime: { status: 'second-half', label: 'Start second half' },
+    'first-half': { status: 'halftime', label: 'End half' },
     'second-half': { status: 'ended', label: 'End match' },
   };
   return actions[match.status] ?? null;
+}
+
+function nextPlayingPeriodStatus(status: MatchStatus, periodFormat: GameDayMatch['periodFormat']): MatchStatus | null {
+  if (periodFormat === 'quarters') {
+    if (status === 'quarter-break') return 'second-quarter';
+    if (status === 'halftime') return 'third-quarter';
+    if (status === 'three-quarter-break') return 'fourth-quarter';
+  } else if (status === 'halftime') {
+    return 'second-half';
+  }
+  return null;
 }
 
 function actionParticipants(action: GameDayMatch['actions'][number]): string {
@@ -185,11 +193,13 @@ export default function GameDayScreen() {
     scoreboardLabelMode,
     ourScoreSide,
     scoreboardLayout,
+    scoreboardShowPeriod,
     scoreboardQuickStats,
     clubRestartRules,
     setScoreboardLabelMode,
     setOurScoreSide,
     setScoreboardLayout,
+    setScoreboardShowPeriod,
     setScoreboardQuickStats,
     createMatch,
     selectMatch,
@@ -281,11 +291,10 @@ export default function GameDayScreen() {
   const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
-  const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>('events');
-  const [scoreboardDisplayExpanded, setScoreboardDisplayExpanded] = useState(false);
+  const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
-  const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [lineupSectionExpanded, setLineupSectionExpanded] = useState(true);
+  const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
   const [lineupIssue, setLineupIssue] = useState<string | null>(null);
@@ -1019,11 +1028,17 @@ export default function GameDayScreen() {
   });
   const matchTeamStats = activeMatch ? getMatchTeamStats(activeMatch) : null;
   const matchClock = `${Math.floor(matchSeconds / 60)}:${String(matchSeconds % 60).padStart(2, '0')}`;
-  const periodAction = activeMatch ? nextPeriodAction(activeMatch) : null;
+  const periodAction = activeMatch ? periodEndAction(activeMatch) : null;
+  const teamHalfLengthMinutes = activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(activeRoster?.ageGroup);
+  const nextPeriodStatus = activeMatch
+    ? nextPlayingPeriodStatus(activeMatch.status, activeMatch.periodFormat)
+    : null;
   const clockStateLabel = activeMatch?.clockPauseReason
     ? `CLOCK STOPPED · ${CLOCK_PAUSE_REASONS.find(({ id }) => id === activeMatch.clockPauseReason)?.label.toUpperCase() ?? 'OTHER'}`
     : activeMatch?.status === 'scheduled' ? 'NOT STARTED'
       : activeMatch?.status === 'ended' ? 'FINAL'
+        : activeMatch?.status === 'halftime' ? 'HALF TIME'
+          : activeMatch?.status === 'quarter-break' || activeMatch?.status === 'three-quarter-break' ? 'PERIOD BREAK'
         : activeMatch && isMatchClockPeriod(activeMatch.status) && activeMatch.clockStartedAt ? 'LIVE' : 'CLOCK STOPPED';
   const clockIsRunning = !!activeMatch?.clockStartedAt;
   const clockStateEmphasized = !!activeMatch?.clockPauseReason ||
@@ -1191,7 +1206,7 @@ export default function GameDayScreen() {
         testID="gameday-event-log-toggle"
       >
         <View style={styles.flex}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Events · {eventTimeline.length}</Text>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Event Log · {eventTimeline.length}</Text>
           <View style={styles.eventCountRow}>
             <Text style={[styles.eventCountLabel, { color: colors.primary }]}>{activeTeamName}: {ourEventCount}</Text>
             <Text style={[styles.eventCountLabel, { color: colors.mutedForeground }]}>
@@ -1410,6 +1425,10 @@ export default function GameDayScreen() {
       if (issue) setActiveMatchMenu('lineup');
       return;
     }
+    if (nextPeriodStatus) {
+      setMatchStatus(activeMatch.id, nextPeriodStatus, teamHalfLengthMinutes);
+      return;
+    }
     if (isMatchClockPeriod(activeMatch.status)) {
       resumeMatchClock(activeMatch.id);
     }
@@ -1426,7 +1445,8 @@ export default function GameDayScreen() {
   };
   const clockCanStart = !!activeMatch && !clockIsRunning && (
     activeMatch.status === 'scheduled' ||
-    isMatchClockPeriod(activeMatch.status)
+    isMatchClockPeriod(activeMatch.status) ||
+    nextPeriodStatus !== null
   );
   const clockCanRespond = clockIsRunning || clockCanStart;
   const renderClockFace = (compact = false, raised = false) => (
@@ -1490,6 +1510,11 @@ export default function GameDayScreen() {
           {renderScoreTeam(scoreboardSides[0], false, true)}
           <View style={styles.scoreboardRaisedClock}>
             {renderClockFace(false, true)}
+            {scoreboardShowPeriod && activeMatch ? (
+              <Text style={[styles.scorePeriodInline, { color: colors.mutedForeground }]} testID="gameday-scoreboard-period">
+                {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'} {getMatchPeriodNumber(activeMatch)}
+              </Text>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Edit match time"
@@ -1518,14 +1543,16 @@ export default function GameDayScreen() {
           </View>
           <View style={styles.scoreboardScore}>
             {renderScoreTeam(scoreboardSides[0], scoreboardLayout === 'compact')}
-            <View style={styles.scorePeriod}>
-              <Text style={[styles.scorePeriodText, { color: colors.mutedForeground }]}>
-                {activeMatch?.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
-              </Text>
-              <Text style={[styles.scorePeriodNumber, { color: colors.primary }]}>
-                {activeMatch ? getMatchPeriodNumber(activeMatch) : ''}
-              </Text>
-            </View>
+            {scoreboardShowPeriod && activeMatch ? (
+              <View style={styles.scorePeriod} testID="gameday-scoreboard-period">
+                <Text style={[styles.scorePeriodText, { color: colors.mutedForeground }]}>
+                  {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'}
+                </Text>
+                <Text style={[styles.scorePeriodNumber, { color: colors.primary }]}>
+                  {getMatchPeriodNumber(activeMatch)}
+                </Text>
+              </View>
+            ) : null}
             {renderScoreTeam(scoreboardSides[1], scoreboardLayout === 'compact')}
           </View>
         </>
@@ -1652,7 +1679,48 @@ export default function GameDayScreen() {
           })}
         </View>
       ))}
-      {eventLogSection}
+    </View>
+  ) : null;
+  const renderMatchControlRow = () => activeMatch ? (
+    <View style={styles.matchControlRow} testID="gameday-match-controls">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Make substitutions"
+        accessibilityState={{ disabled: activeMatch.status === 'scheduled' || activeMatch.status === 'ended' }}
+        disabled={activeMatch.status === 'scheduled' || activeMatch.status === 'ended'}
+        onPress={() => setSubstitutionModalVisible(true)}
+        style={[styles.matchControlButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: activeMatch.status === 'scheduled' || activeMatch.status === 'ended' ? 0.5 : 1 }]}
+        testID="gameday-open-substitutions"
+      >
+        <Feather name="repeat" size={15} color={colors.primary} />
+        <Text style={[styles.matchControlText, { color: colors.foreground }]}>Sub</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={periodAction?.label ?? 'Match period'}
+        accessibilityState={{ disabled: !periodAction }}
+        disabled={!periodAction}
+        onPress={() => periodAction && setMatchStatus(activeMatch.id, periodAction.status, teamHalfLengthMinutes)}
+        style={[styles.matchControlButton, { backgroundColor: periodAction ? colors.secondary : colors.background, borderColor: colors.border, opacity: periodAction ? 1 : 0.55 }]}
+        testID="gameday-next-period"
+      >
+        <Feather name="flag" size={15} color={periodAction ? colors.primary : colors.mutedForeground} />
+        <Text numberOfLines={1} style={[styles.matchControlText, { color: periodAction ? colors.foreground : colors.mutedForeground }]}>
+          {periodAction?.label ?? (activeMatch.status === 'ended' ? 'Full time' : activeMatch.status === 'halftime' ? 'Half time' : 'Period break')}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={clockIsRunning ? 'Stop clock' : 'Start clock'}
+        accessibilityState={{ disabled: !clockCanRespond }}
+        disabled={!clockCanRespond}
+        onPress={clockIsRunning ? pauseMatchClock : startOrResumeMatchClock}
+        style={[styles.matchControlButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: clockCanRespond ? 1 : 0.5 }]}
+        testID="gameday-clock-toggle"
+      >
+        <Feather name={clockIsRunning ? 'square' : 'play'} size={14} color={colors.primary} />
+        <Text style={[styles.matchControlText, { color: colors.foreground }]}>{clockIsRunning ? 'Stop' : 'Start'}</Text>
+      </Pressable>
     </View>
   ) : null;
   const renderLineupContent = () => activeMatch ? (
@@ -1665,7 +1733,7 @@ export default function GameDayScreen() {
         testID="gameday-lineup-toggle"
       >
         <View style={styles.flex}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Lineup & Substitutions</Text>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Match Lineup</Text>
           <Text style={[styles.body, { color: colors.mutedForeground }]}>
             {activeMatch.status === 'scheduled'
               ? 'Absences and starting lineup'
@@ -1786,53 +1854,9 @@ export default function GameDayScreen() {
                 <Feather name="layout" size={16} color={colors.primary} />
                 <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Set Lineup</Text>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={startingLineupPreview.length === 0}
-                onPress={() => setLineupIssue(startMatch(activeMatch.id))}
-                style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12, opacity: startingLineupPreview.length === 0 ? 0.5 : 1 }]}
-                testID="gameday-start-game"
-              >
-                <Feather name="play" size={16} color={colors.primaryForeground} />
-                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Start Match</Text>
-              </Pressable>
             </>
           ) : (
             <>
-              {periodAction ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setMatchStatus(activeMatch.id, periodAction.status)}
-                  style={[
-                    styles.actionButton,
-                    {
-                      backgroundColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.secondary,
-                      borderColor: isMatchClockPeriod(periodAction.status) ? colors.primary : colors.border,
-                    },
-                  ]}
-                  testID="gameday-next-period"
-                >
-                  {isMatchClockPeriod(periodAction.status) ? (
-                    <Feather name="play" size={15} color={colors.primaryForeground} />
-                  ) : null}
-                  <Text style={[
-                    styles.actionButtonText,
-                    { color: isMatchClockPeriod(periodAction.status) ? colors.primaryForeground : colors.foreground },
-                  ]}>{periodAction.label}</Text>
-                </Pressable>
-              ) : null}
-              {activeMatch.status !== 'ended' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Make substitutions"
-                  onPress={() => setSubstitutionModalVisible(true)}
-                  style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="gameday-open-substitutions"
-                >
-                  <Feather name="repeat" size={16} color={colors.primary} />
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Substitution</Text>
-                </Pressable>
-              ) : null}
               {activeMatch.status === 'ended' ? (
                 <>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting Lineup</Text>
@@ -1986,26 +2010,8 @@ export default function GameDayScreen() {
               testID="gameday-menu-panel"
             >
               {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
-              {activeMatchMenu === 'events' ? renderEventTrackingContent() : null}
+              {activeMatchMenu === 'events' ? eventLogSection : null}
               {activeMatchMenu === 'display' ? (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: scoreboardDisplayExpanded }}
-                    onPress={() => setScoreboardDisplayExpanded((expanded) => !expanded)}
-                    style={[styles.sectionToggle, { backgroundColor: colors.background, borderColor: colors.border }]}
-                    testID="gameday-display-toggle"
-                  >
-                    <View style={styles.flex}>
-                      <Text style={[styles.matchMenuButtonText, { color: colors.foreground }]}>Scoreboard Display</Text>
-                    </View>
-                    <Feather
-                      name={scoreboardDisplayExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={16}
-                      color={colors.mutedForeground}
-                    />
-                  </Pressable>
-                  {scoreboardDisplayExpanded ? (
                 <View style={styles.matchDisplayOptions}>
                   <View style={styles.matchDisplayGroup}>
                     <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Layout</Text>
@@ -2109,13 +2115,33 @@ export default function GameDayScreen() {
                       })}
                     </View>
                   </View>
+                  <View style={styles.matchDisplayGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Period label</Text>
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: scoreboardShowPeriod }}
+                      onPress={() => setScoreboardShowPeriod(!scoreboardShowPeriod)}
+                      style={[
+                        styles.displayChoice,
+                        {
+                          backgroundColor: submenuChoicePalette(colors, scoreboardShowPeriod).backgroundColor,
+                          borderColor: submenuChoicePalette(colors, scoreboardShowPeriod).borderColor,
+                        },
+                      ]}
+                      testID="gameday-scoreboard-period-toggle"
+                    >
+                      <Text style={[styles.displayChoiceText, { color: submenuChoicePalette(colors, scoreboardShowPeriod).textColor }]}>
+                        {scoreboardShowPeriod ? 'Showing Half / Quarter' : 'Show Half / Quarter'}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
-                  ) : null}
-                </>
               ) : null}
             </View>
             ) : null}
             {renderScoreboard()}
+            {renderMatchControlRow()}
+            {renderEventTrackingContent()}
 
             <Modal
               visible={manageMatchVisible}
@@ -3394,6 +3420,7 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreNumberCompact: { fontSize: 30, lineHeight: 34 },
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
+  scorePeriodInline: { marginTop: 1, fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   scoreboardQuickStats: { borderTopWidth: 1, marginTop: 3, paddingTop: 3, gap: 0 },
@@ -3412,6 +3439,9 @@ const styles = StyleSheet.create({
   matchMenuEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   matchMenuEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchDisplayOptions: { gap: 10 },
+  matchControlRow: { flexDirection: 'row', gap: 7, marginTop: 2 },
+  matchControlButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  matchControlText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   clockMenuContent: { gap: 9 },
   matchDisplayGroup: { gap: 5 },
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

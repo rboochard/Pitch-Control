@@ -40,6 +40,10 @@ export function normalizeScoreboardLayout(value: unknown): ScoreboardLayout {
     : 'scores-up';
 }
 
+export function normalizeScoreboardShowPeriod(value: unknown): boolean {
+  return value === true;
+}
+
 export function normalizeScoreboardQuickStats(value: unknown): ScoreboardQuickStat[] {
   if (!Array.isArray(value)) return [];
   const allowed = new Set(SCOREBOARD_QUICK_STAT_OPTIONS.map(({ id }) => id));

@@ -44,6 +44,7 @@ const { exportRosterCsv, parseRosterCsv } = loadTypeScript('data/rosterCsv.ts');
 const {
   createMatchEventId,
   createGameDayMatch,
+  getDefaultHalfLengthMinutes,
   setMatchGoalkeeperAttribution,
   MATCH_ACTION_OPTIONS,
   FOUL_INFRACTION_OPTIONS,
@@ -398,11 +399,14 @@ const venueOrganizations = normalizeOrganizationData({
     preferOppositeFootForBacks: true,
     homeVenueAddress: 'Northland Home Field',
     homeVenueMapsUrl: mapLink,
+    halfLengthMinutes: 38,
   }],
   seasons: [],
 }, []);
 assert.equal(venueOrganizations.teams[0].homeVenueAddress, 'Northland Home Field');
 assert.equal(venueOrganizations.teams[0].homeVenueMapsUrl, mapLink);
+assert.equal(venueOrganizations.teams[0].halfLengthMinutes, 38,
+  'team-specific period length survives organization normalization and backup import');
 assert.equal(venueOrganizations.teams[0].preferOppositeFootForBacks, true,
   'team auto-fill preferences survive organization normalization and backup import');
 assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
@@ -410,7 +414,10 @@ assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
 assert.equal(normalizeOurScoreSide('left'), 'left');
 assert.equal(normalizeOurScoreSide('unknown'), 'right');
 assert.equal(normalizeScoreboardLayout('compact'), 'compact');
-assert.equal(normalizeScoreboardLayout('unknown'), 'standard');
+assert.equal(normalizeScoreboardLayout('unknown'), 'scores-up');
+assert.equal(getDefaultHalfLengthMinutes('8U'), 20);
+assert.equal(getDefaultHalfLengthMinutes('14U'), 35);
+assert.equal(getDefaultHalfLengthMinutes(null), 35);
 assert.deepEqual(Array.from(normalizeScoreboardQuickStats(['shots', 'saves', 'shots', 'unknown'])), ['shots', 'saves']);
 assert.deepEqual(Array.from(normalizeScoreboardQuickStats(undefined)), []);
 assert.equal(normalizeEventPlayerView('formation'), 'formation');
@@ -1427,6 +1434,8 @@ assert.equal(getMatchPeriodNumber(halfTime), 1);
 assert.equal(resumeMatchClock(halfTime), halfTime, 'resuming is limited to a paused active half');
 assert.equal(halfTime.elapsedSeconds, 2700);
 assert.equal(halfTime.clockStartedAt, null);
+const timedHalf = transitionMatchStatus(firstHalfStart, 'halftime', new Date('2026-10-10T12:10:00.000Z'), 35);
+assert.equal(timedHalf.elapsedSeconds, 2100, 'ending a half advances to the configured team period length');
 assert.equal(getMatchElapsedSeconds(halfTime, new Date('2026-10-10T12:55:00.000Z').getTime()), 2700,
   'the clock stays paused throughout halftime');
 const halftimeMinutes = getMatchPlayerMinutes({
@@ -1473,6 +1482,8 @@ assert.equal(isMatchInProgress(firstQuarter.status), true);
 const firstQuarterBreak = transitionMatchStatus(firstQuarter, 'quarter-break', new Date('2026-10-10T12:15:00.000Z'));
 assert.equal(firstQuarterBreak.elapsedSeconds, 900);
 assert.equal(firstQuarterBreak.clockStartedAt, null);
+const timedQuarterBreak = transitionMatchStatus(firstQuarter, 'quarter-break', new Date('2026-10-10T12:10:00.000Z'), 35);
+assert.equal(timedQuarterBreak.elapsedSeconds, 1050, 'quarters use half the configured half length');
 assert.equal(getMatchPeriodLabel(firstQuarterBreak), 'Q1 BREAK');
 assert.equal(resumeMatchClock(firstQuarterBreak), firstQuarterBreak, 'the clock stays stopped between quarters');
 const secondQuarter = transitionMatchStatus(firstQuarterBreak, 'second-quarter', new Date('2026-10-10T12:18:00.000Z'));

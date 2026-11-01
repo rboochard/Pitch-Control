@@ -310,21 +310,6 @@ export default function LineupScreen() {
               onChange={setFormation}
               onCustomize={() => setFormationEditorSource(formation)}
             />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setActiveControl(null);
-                setRosterFitExpanded(true);
-              }}
-              style={styles.formationSuggestionLink}
-              testID="lineup-open-roster-fit"
-            >
-              <Feather name="compass" size={16} color={colors.primary} />
-              <Text style={[styles.formationSuggestionText, { color: colors.primary }]}>
-                Open roster fit
-              </Text>
-              <Feather name="arrow-up" size={14} color={colors.primary} />
-            </Pressable>
           </View>
         ) : null}
         {activeControl === 'tactics' ? (
@@ -577,8 +562,6 @@ const styles = StyleSheet.create({
   },
   matchSetupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  formationSuggestionLink: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4 },
-  formationSuggestionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   addLineupButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, height: 41, borderRadius: 12 },
   addLineupText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   controlToolbar: { flexDirection: 'row', gap: 7 },

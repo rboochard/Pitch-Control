@@ -367,8 +367,7 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-match-details-done');
 
   await clickTestId('gameday-menu-display');
-  await clickTestId('gameday-display-toggle');
-  await waitFor('default Standard layout and display choices open under Display', `(() => {
+  await waitFor('display choices open directly under Display', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const menu = document.querySelector('[data-testid="gameday-menu-display"]');
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
@@ -378,6 +377,14 @@ async function runBrowserTest(origin) {
       !!menu && !!panel && !!scoreboard &&
       panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
   })()`);
+  await waitFor('period label is off by default', `!document.querySelector('[data-testid="gameday-scoreboard-period"]')`);
+  await clickTestId('gameday-scoreboard-period-toggle');
+  await waitFor('period label can be enabled', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return data.scoreboardShowPeriod === true &&
+      !!document.querySelector('[data-testid="gameday-scoreboard-period"]');
+  })()`);
+  await clickTestId('gameday-scoreboard-period-toggle');
   await clickTestId('gameday-scoreboard-layout-scores-up');
   await waitFor('scores-up view hides the period label while keeping the clock and scores', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
@@ -385,16 +392,18 @@ async function runBrowserTest(origin) {
     return data.scoreboardLayout === 'scores-up' &&
       !!scoreboard?.querySelector('[data-testid="gameday-match-time"]') &&
       !!scoreboard?.querySelector('[data-testid="gameday-clock-action"]') &&
+      data.scoreboardShowPeriod === false &&
       !/\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
   })()`);
   await clickTestId('gameday-scoreboard-layout-standard');
-  await waitFor('Large retains the former period-centered layout', `(() => {
+  await waitFor('Large retains the clock and scores', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const largeOption = document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]');
     return data.scoreboardLayout === 'standard' &&
       largeOption?.innerText.includes('Large') &&
-      /\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
+      !!scoreboard?.querySelector('[data-testid="gameday-match-time"]') &&
+      !/\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
   })()`);
   await waitFor('no optional scoreboard counters by default', `!document.querySelector('[data-testid="gameday-scoreboard-quick-stats"]')`);
   await clickTestId('gameday-scoreboard-stat-shots');

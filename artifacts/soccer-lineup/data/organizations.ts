@@ -13,6 +13,8 @@ export interface TeamRecord {
   preferOppositeFootForBacks: boolean;
   homeVenueAddress: string;
   homeVenueMapsUrl: string;
+  /** Per-half override; null/undefined uses the current age-group default. */
+  halfLengthMinutes?: number | null;
 }
 
 export interface OpponentRecord {
@@ -244,6 +246,11 @@ function normalizeTeams(value: unknown): TeamRecord[] {
       preferOppositeFootForBacks: raw.preferOppositeFootForBacks === true,
       homeVenueAddress: cleanText(raw.homeVenueAddress, 160),
       homeVenueMapsUrl: normalizeGoogleMapsUrl(raw.homeVenueMapsUrl),
+      halfLengthMinutes: Number.isInteger(raw.halfLengthMinutes) &&
+        (raw.halfLengthMinutes as number) >= 5 &&
+        (raw.halfLengthMinutes as number) <= 60
+        ? raw.halfLengthMinutes as number
+        : null,
     }];
   });
 }
