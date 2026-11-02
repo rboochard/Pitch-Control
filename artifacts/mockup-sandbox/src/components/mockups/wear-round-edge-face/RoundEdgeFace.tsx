@@ -84,7 +84,7 @@ export function RoundEdgeFace() {
           position: relative;
           width: 100%;
           height: 100%;
-           overflow: hidden;
+          overflow: visible;
           border-radius: 50%;
           background:
             radial-gradient(ellipse at 50% 46%, rgba(45,75,54,.35), transparent 54%),
@@ -102,88 +102,48 @@ export function RoundEdgeFace() {
         .ref-opponent-arc {
           position: absolute;
           z-index: 2;
-           top: 1%;
-           left: 6%;
-           width: 88%;
-           height: 14%;
+          top: 2%;
+          left: 5%;
+          width: 90%;
+          height: 15%;
           overflow: visible;
           pointer-events: none;
         }
         .ref-opponent-arc svg { width: 100%; height: 100%; overflow: visible; }
         .ref-opponent-arc text {
           fill: #c5d4c4;
-          font: 700 24px 'DM Mono', monospace;
+          font: 600 19px 'DM Mono', monospace;
           letter-spacing: 2px;
           text-transform: uppercase;
         }
         .ref-center {
           position: absolute;
-           z-index: 6;
-           top: 26%;
-            left: 26%;
-            width: 48%;
+          z-index: 3;
+          top: 20%;
+          left: 26%;
+          width: 48%;
           aspect-ratio: 1;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-           padding: 2px;
+          padding: 10px;
           border: 1px solid rgba(155,214,169,.18);
           border-radius: 50%;
           background: linear-gradient(180deg, rgba(29,48,37,.96), rgba(20,36,27,.96));
           box-shadow: 0 5px 12px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.06);
           text-align: center;
-        }
-        .ref-clock-control {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          padding: 0;
-          border: 0;
-          margin: 0;
-          background: transparent;
-          color: inherit;
-          font: inherit;
-          cursor: pointer;
-          transition: transform .14s ease, opacity .14s ease;
-        }
-        .ref-clock-control:active { transform: scale(.98); }
-        .ref-clock-control:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 8px; }
-        .ref-clock-icon {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 10px;
-          height: 10px;
-          margin-bottom: 3px;
-          opacity: .2;
           pointer-events: none;
-        }
-        .ref-clock-icon.play {
-          width: 0;
-          height: 0;
-          margin-bottom: 3px;
-          border-top: 5px solid transparent;
-          border-bottom: 5px solid transparent;
-          border-left: 8px solid var(--ink);
-          transform: translateX(1px);
-        }
-        .ref-clock-icon.stop {
-          width: 8px;
-          height: 8px;
-          border-radius: 1px;
-          background: var(--ink);
         }
         .ref-clock {
           color: var(--mint);
-           font: 700 clamp(42px, 12vw, 52px)/1 'DM Mono', monospace;
-           letter-spacing: -.075em;
+          font: 600 clamp(32px, 9vw, 40px)/1 'DM Mono', monospace;
+          letter-spacing: -.065em;
           font-variant-numeric: tabular-nums;
           text-shadow: 0 0 20px rgba(155,214,169,.1);
         }
         .ref-period {
-           margin-top: 3px;
+          margin-top: 5px;
           color: #9cae9f;
           font: 500 clamp(8px, 2vw, 9px)/1 'DM Mono', monospace;
           letter-spacing: .035em;
@@ -193,83 +153,73 @@ export function RoundEdgeFace() {
           display: flex;
           align-items: center;
           justify-content: center;
-           gap: 5px;
-           margin-top: 4px;
+          gap: 8px;
+          margin-top: 8px;
           color: var(--ink);
-           font: 700 clamp(36px, 10vw, 44px)/1 'Manrope', sans-serif;
+          font: 700 clamp(28px, 7.5vw, 32px)/1 'Manrope', sans-serif;
           font-variant-numeric: tabular-nums;
         }
         .ref-score em {
           color: #718374;
-           font: 400 18px/1 'DM Mono', monospace;
+          font: 400 16px/1 'DM Mono', monospace;
           font-style: normal;
         }
         .ref-side {
           position: absolute;
           z-index: 4;
-           inset: 0;
-           width: 100%;
-          pointer-events: none;
+          top: 20%;
+          width: 27%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
         }
-        .ref-side.them { left: 0; }
-        .ref-side.us { right: 0; }
+        .ref-side.them { left: 0; align-items: flex-start; }
+        .ref-side.us { right: 0; align-items: flex-end; }
         .ref-side-label {
-          position: absolute;
-          top: 17%;
-          width: 31%;
+          width: 100%;
           color: #c5d4c4;
-          font: 700 15px/1 'DM Mono', monospace;
-          letter-spacing: .07em;
+          font: 700 9px/1 'DM Mono', monospace;
+          letter-spacing: .09em;
+          margin-bottom: 1px;
           text-align: center;
-          pointer-events: none;
         }
         .ref-event {
-           position: absolute;
           display: flex;
           align-items: center;
-          justify-content: center;
-           height: 12%;
-           border-radius: 15px;
+          height: 35px;
+          width: 100%;
+          border-radius: 13px;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 700 15px/1 'Manrope', sans-serif;
+          font: 700 12px/1 'Manrope', sans-serif;
           letter-spacing: -.015em;
           cursor: pointer;
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
-           transition: transform .14s ease, background .14s ease, border-color .14s ease;
+          --arc-shift: 0;
+          transform: translateX(var(--arc-shift));
+          transition: transform .14s ease, background .14s ease, border-color .14s ease;
           -webkit-tap-highlight-color: transparent;
-          pointer-events: auto;
         }
-        .ref-event:active { transform: scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
-        .ref-event span {
-          position: absolute;
-          left: var(--label-x, 50%);
-          transform: translateX(-50%);
-          white-space: nowrap;
-          pointer-events: none;
-        }
-        .ref-side.them .ref-side-label { left: 8%; }
-        .ref-side.us .ref-side-label { right: 8%; }
-          .ref-side.them .ref-event:nth-of-type(1) { top: 23%; left: -3%; width: 49%; --label-x: 48%; }
-         .ref-side.them .ref-event:nth-of-type(2) { top: 37%; left: -3%; width: 49%; --label-x: 36%; }
-         .ref-side.them .ref-event:nth-of-type(3) { top: 51%; left: -3%; width: 49%; --label-x: 36%; }
-          .ref-side.them .ref-event:nth-of-type(4) { top: 65%; left: -3%; width: 49%; --label-x: 50%; }
-          .ref-side.us .ref-event:nth-of-type(1) { top: 23%; right: -3%; width: 49%; --label-x: 52%; }
-         .ref-side.us .ref-event:nth-of-type(2) { top: 37%; right: -3%; width: 49%; --label-x: 64%; }
-         .ref-side.us .ref-event:nth-of-type(3) { top: 51%; right: -3%; width: 49%; --label-x: 64%; }
-          .ref-side.us .ref-event:nth-of-type(4) { top: 65%; right: -3%; width: 49%; --label-x: 50%; }
+        .ref-event:active { transform: translateX(var(--arc-shift)) scale(.94); background: #3a5941; border-color: rgba(155,214,169,.45); }
+        .ref-side.them .ref-event { justify-content: flex-end; padding-right: 10px; text-align: right; }
+        .ref-side.us .ref-event { justify-content: flex-start; padding-left: 10px; text-align: left; }
+        .ref-side.them .ref-event:nth-of-type(1),
+        .ref-side.them .ref-event:nth-of-type(4) { --arc-shift: 6%; }
+        .ref-side.us .ref-event:nth-of-type(1),
+        .ref-side.us .ref-event:nth-of-type(4) { --arc-shift: -6%; }
         .ref-corner-control {
           position: absolute;
           z-index: 5;
-          top: 13%;
-          width: 14%;
-          height: 8%;
+          top: 7%;
+          width: 24%;
+          height: 12%;
           border: 1px solid rgba(210,232,211,.09);
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-          font: 800 15px/1 'DM Mono', monospace;
-          border-radius: 15px;
+          font: 900 10px/1 'DM Mono', monospace;
+          border-radius: 13px;
           cursor: pointer;
           display: flex;
           align-items: center;
@@ -285,12 +235,33 @@ export function RoundEdgeFace() {
           border-color: rgba(155,214,169,.45);
         }
         .ref-corner-control.sub {
-           top: 12%;
-           left: 36%;
-           width: 28%;
-           height: 9%;
-           justify-content: center;
-           text-align: center;
+          left: 4%;
+          justify-content: flex-end;
+          text-align: right;
+          padding-right: 10px;
+          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset -2px 0 rgba(155,214,169,.12);
+        }
+        .ref-corner-control.clock {
+          right: 4%;
+          justify-content: flex-start;
+          text-align: left;
+          padding-left: 10px;
+          font-size: 17px;
+          box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.06), inset 2px 0 rgba(155,214,169,.12);
+        }
+        .play-glyph {
+          width: 0;
+          height: 0;
+          border-top: 6px solid transparent;
+          border-bottom: 6px solid transparent;
+          border-left: 9px solid #e9f1e7;
+          margin-left: 3px;
+        }
+        .stop-glyph {
+          width: 9px;
+          height: 9px;
+          border-radius: 1px;
+          background: #e9f1e7;
         }
         .ref-quick:active,
         .ref-quick.middle:active {
@@ -310,13 +281,13 @@ export function RoundEdgeFace() {
           align-items: center;
           justify-content: center;
           width: 19%;
-          height: 44px;
-          padding: 0 4px;
+          height: 38px;
+          padding: 0 10px;
           border: 1px solid rgba(210,232,211,.09);
-           border-radius: 15px;
+          border-radius: 13px;
           background: linear-gradient(180deg, #2a4031, #203428);
           color: #e5ede3;
-           font: 700 15px/1 'Manrope', sans-serif;
+          font: 700 12px/1 'Manrope', sans-serif;
           cursor: pointer;
           white-space: nowrap;
           pointer-events: auto;
@@ -324,48 +295,21 @@ export function RoundEdgeFace() {
           box-shadow: 0 2px 4px rgba(0,0,0,.19), inset 0 1px rgba(255,255,255,.04);
           transition: transform .14s ease, background .14s ease, border-color .14s ease;
         }
-        .ref-quick span {
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          transform: translate(-50%, -50%);
-          white-space: nowrap;
-          pointer-events: none;
-        }
         .ref-quick.left {
-          left: -9%;
-          bottom: -17%;
-          width: 44%;
-          height: 36%;
+          left: 18%;
+          bottom: 12%;
           transform: none;
-        }
-        .ref-quick.left span {
-          left: 80%;
-          top: 7%;
-          transform: translate(-50%, 0);
         }
         .ref-quick.middle {
-          left: 39%;
-          bottom: -5%;
-          width: 22%;
-          height: 24%;
+          left: 38%;
+          bottom: 12%;
+          width: 24%;
           background: linear-gradient(180deg, #2a4031, #203428);
         }
-        .ref-quick.middle span {
-          top: 30%;
-          transform: translate(-50%, 0);
-        }
         .ref-quick.right {
-          right: -9%;
-          bottom: -17%;
-          width: 44%;
-          height: 36%;
+          right: 18%;
+          bottom: 12%;
           transform: none;
-        }
-        .ref-quick.right span {
-          left: 20%;
-          top: 7%;
-          transform: translate(-50%, 0);
         }
         .ref-toast {
           position: absolute;
@@ -386,13 +330,19 @@ export function RoundEdgeFace() {
         @media (max-width: 440px) {
           .ref-stage { padding: 25px; }
           .ref-watch { width: min(360px, 86vw); padding: 10px; }
-           .ref-center { padding: 1.5px; }
-           .ref-clock { font-size: clamp(40px, 12vw, 48px); }
-           .ref-score { font-size: clamp(34px, 10vw, 42px); }
-           .ref-quick { height: 12%; padding: 0 3px; }
+          .ref-side { gap: 3px; top: 20%; width: 27%; }
+          .ref-event, .ref-quick { font-size: 12px; }
+          .ref-event { height: 33px; }
+          .ref-center { padding: 8px; }
+          .ref-clock { font-size: clamp(32px, 9vw, 40px); }
+          .ref-score { font-size: clamp(28px, 7.5vw, 32px); }
+          .ref-quick { height: 36px; padding: 0 5px; }
+          .ref-quick.left { left: 18%; bottom: 12%; width: 19%; }
+          .ref-quick.middle { left: 38%; width: 24%; bottom: 12%; }
+          .ref-quick.right { right: 18%; bottom: 12%; width: 19%; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .ref-event, .ref-corner-control, .ref-quick, .ref-clock-control { transition: none; }
+          .ref-event, .ref-corner-control, .ref-quick { transition: none; }
           .ref-toast { animation: none; }
         }
       `}</style>
@@ -412,13 +362,21 @@ export function RoundEdgeFace() {
               aria-label="Substitute players"
               onClick={() => record("Match", "Substitution")}
             >
-              <span>Sub</span>
+              <span>SUB</span>
+            </button>
+            <button
+              className="ref-corner-control clock"
+              type="button"
+              aria-label={clockRunning ? "Stop clock" : "Start clock"}
+              onClick={() => setClockRunning((running) => !running)}
+            >
+              <span className={clockRunning ? "stop-glyph" : "play-glyph"} aria-hidden="true" />
             </button>
             <div className="ref-side them" aria-label="Opponent event buttons">
               <span className="ref-side-label">NSFC</span>
               {events.map((kind) => (
                 <button key={`them-${kind}`} className={`ref-event ref-${kind.toLowerCase()}`} type="button" onClick={() => record("Them", kind)}>
-                    <span>{kind}</span>
+                  {kind}
                 </button>
               ))}
             </div>
@@ -426,23 +384,12 @@ export function RoundEdgeFace() {
               <span className="ref-side-label">NUSC</span>
               {events.map((kind) => (
                 <button key={`us-${kind}`} className={`ref-event ref-${kind.toLowerCase()}`} type="button" onClick={() => record("Us", kind)}>
-                    <span>{kind}</span>
+                  {kind}
                 </button>
               ))}
             </div>
             <div className="ref-center" aria-label="Match clock and score">
-              <button
-                className="ref-clock-control"
-                type="button"
-                aria-label={clockRunning ? "Stop match clock" : "Start match clock"}
-                onClick={() => setClockRunning((running) => !running)}
-              >
-                <span
-                  className={`ref-clock-icon ${clockRunning ? "stop" : "play"}`}
-                  aria-hidden="true"
-                />
-                <span className="ref-clock">12:48</span>
-              </button>
+              <div className="ref-clock">12:48</div>
               <div className="ref-period">{clockRunning ? "1ST HALF · RUNNING" : "1ST HALF · STOPPED"}</div>
               <div className="ref-score"><span>2</span><em>:</em><span>1</span></div>
             </div>
@@ -455,7 +402,7 @@ export function RoundEdgeFace() {
                   aria-label={kind}
                   onClick={() => record("Match", kind)}
                 >
-                  <span>{kind === "Interception" ? "Int." : kind}</span>
+                  {kind === "Interception" ? "Int." : kind}
                 </button>
               ))}
             </div>

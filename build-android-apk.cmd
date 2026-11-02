@@ -57,6 +57,20 @@ if not exist "%ANDROID_DIR%\wear\build.gradle" (
   goto :fail
 )
 
+rem Native CMake compilation for both APKs needs substantial temporary disk space.
+for /f "usebackq delims=" %%F in (`powershell.exe -NoProfile -Command "$root=[System.IO.Path]::GetPathRoot($env:PROJECT_DIR); [math]::Floor(([System.IO.DriveInfo]::new($root)).AvailableFreeSpace / 1GB)"`) do set "PROJECT_FREE_GB=%%F"
+if not defined PROJECT_FREE_GB (
+  echo WARNING: Could not check free space on the project drive.
+) else (
+  echo Free space on the project drive: %PROJECT_FREE_GB% GB
+  if %PROJECT_FREE_GB% LSS 20 (
+    echo WARNING: This build compiles native code for both the phone and Wear OS apps.
+    echo At least 20 GB free is recommended to avoid a mid-build disk-full failure.
+    choice /C YN /M "Continue anyway"
+    if errorlevel 2 goto :fail
+  )
+)
+
 where node >nul 2>nul
 if errorlevel 1 (
   echo ERROR: Node.js was not found on PATH. Install the project-compatible Node.js version and reopen this window.

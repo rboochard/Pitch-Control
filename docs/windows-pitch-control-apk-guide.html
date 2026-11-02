@@ -50,7 +50,7 @@
     <section class="card">
       <h3>Computer And Source</h3>
       <ul>
-        <li>Windows 10 or 11 computer with enough disk space for Android Studio, the SDK, dependencies, and Gradle caches.</li>
+        <li>Windows 10 or 11 computer with enough disk space for Android Studio, the SDK, dependencies, and Gradle caches. Keep at least 20 GB free on the project drive before a native build.</li>
         <li>The complete project ZIP—not just the <code>artifacts/soccer-lineup</code> folder.</li>
         <li>Extract it to a short path such as <code>C:\PC</code> or <code>C:\PC2</code>.</li>
       </ul>
@@ -103,7 +103,7 @@ pnpm.cmd --version</code></pre>
   <pre><code>cd C:\PC2
 .\build-android-apk.cmd C:\PC2</code></pre>
   <p>Replace <code>C:\PC2</code> with the folder that contains <code>package.json</code> and <code>pnpm-workspace.yaml</code>. You can also double-click <code>build-android-apk.cmd</code> and enter that folder when prompted. The builder sets the Windows-safe hoisted pnpm layout, installs dependencies through Git Bash, handles the esbuild approval prompt if needed, writes this computer’s Android SDK path, builds both APKs, and copies them to the project root.</p>
-  <p>The script changes the root <code>pnpm-workspace.yaml</code> by adding or updating the top-level <code>nodeLinker: hoisted</code> setting. This shortens native dependency paths for Windows CMake. Seeing <code>undefined</code> from <code>pnpm config get node-linker</code> is not a reliable check for this workspace setting; the builder updates the correct file directly.</p>
+  <p>The script changes the root <code>pnpm-workspace.yaml</code> by adding or updating the top-level <code>nodeLinker: hoisted</code> setting. This shortens native dependency paths for Windows CMake. Seeing <code>undefined</code> from <code>pnpm config get node-linker</code> is not a reliable check for this workspace setting; the builder updates the correct file directly. It also checks free space on the project drive and warns before continuing below 20 GB; native compilation for both APKs creates large temporary outputs.</p>
   <p>Git Bash is required because the root install script uses <code>sh</code> and <code>rm</code>. If the builder reports <code>ERR_PNPM_IGNORED_BUILDS</code>, it opens pnpm’s approval menu; approve <code>esbuild</code> only. Registry-delay warnings may occur on a slow connection; wait for the final install result.</p>
 
   <h3>Check The Worklets Folder In The Right Place</h3>
@@ -198,6 +198,7 @@ $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
       <tr><td>No <code>build</code> folder or APK yet</td><td>Build output is created only after <code>assembleRelease</code> succeeds. Check the final Gradle status and the log in <code>%TEMP%\pitch-control-build.txt</code>.</td></tr>
       <tr><td><code>Deprecated Gradle features</code> warning</td><td>Nonfatal by itself. If the final line is <code>BUILD SUCCESSFUL</code>, the APK build succeeded.</td></tr>
       <tr><td><code>restricted method in java.lang.System</code> reported under Worklets or Screens <code>configureCMakeRelWithDebInfo</code></td><td>Use JDK 21 or 17. With JDK 25, Android Gradle Prefab can treat this warning as a fatal configuration error. The final <code>BUILD FAILED</code> line confirms it is blocking the APK.</td></tr>
+      <tr><td>Clang reports <code>IO failure on output stream: No space left on device</code></td><td>The project drive ran out of space during native C++ compilation, not a source or NDK error. Free space on the drive containing the project; 20 GB free is recommended, then rerun the same builder. Do not delete source files or <code>android\app\debug.keystore</code>.</td></tr>
       <tr><td>Cannot save build log to the Desktop</td><td>Some Windows profiles do not have a regular Desktop folder. Use <code>$env:TEMP\pitch-control-build.txt</code>.</td></tr>
       <tr><td><code>'ail' is not recognized</code> or a live-log command fails</td><td>That came from an older log-watching command using Unix tools. Use the current <code>build-android-apk.cmd</code>; it uses PowerShell to show the log and does not require <code>tail</code>.</td></tr>
       <tr><td>Wireless pairing succeeded but <code>adb devices</code> is empty</td><td>Pairing authenticates the computer but does not open the install connection. In the Wear OS guide, run <code>adb connect</code> with the separate address and port shown on the watch’s main Wireless debugging screen.</td></tr>

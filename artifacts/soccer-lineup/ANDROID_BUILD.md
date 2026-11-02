@@ -45,6 +45,9 @@ The project snapshot used Node 24.22.0 and pnpm 12.14.0. Use JDK 21 (preferred)
 or JDK 17; JDK 25 can fail during React Native Prefab/CMake tasks. The builder
 checks the JDK and SDK versions before starting Gradle. Android Studio is needed
 to install SDK components, but the builder runs the release build itself.
+Keep at least 20 GB free on the drive containing the project before building;
+the first native build compiles C++ libraries for both apps and creates large
+temporary outputs.
 
 Gradle output is saved as `pitch-control-build.log`; dependency output is saved
 as `pnpm-install.log`. A successful build ends with `BUILD SUCCESSFUL` and both
@@ -78,6 +81,12 @@ Gradle has completed successfully.
   Command Prompt; it can produce `'tail' is not recognized`.
 - If the script reports `BUILD FAILED`, read `pitch-control-build.log`. The
   Gradle deprecation warning is not a failure by itself.
+- If Clang reports `IO failure on output stream: No space left on device`, the
+  Windows drive filled during native compilation. Free disk space on the project
+  drive (20 GB free is recommended) and rerun the same builder. This is not a
+  source-code or NDK configuration failure. Avoid deleting source files or
+  `android/app/debug.keystore`; old generated build folders and unused extracted
+  project copies can be removed if they are no longer needed.
 - If the log reports `:wear:compileReleaseKotlin` and a Kotlin `e:` diagnostic,
   that is a source-code compile error, not an Android SDK or JDK setup problem.
   Use an updated project ZIP containing the source fix; changing Java versions
