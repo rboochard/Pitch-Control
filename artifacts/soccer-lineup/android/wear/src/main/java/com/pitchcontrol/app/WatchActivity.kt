@@ -292,11 +292,11 @@ class WatchActivity : Activity() {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
     }
-    roundUsScoreView = label("—", 24, TEXT, true, Gravity.CENTER)
-    roundThemScoreView = label("—", 24, TEXT, true, Gravity.CENTER)
-    roundScoreSeparatorView = label(":", 18, MUTED, true, Gravity.CENTER)
+    roundUsScoreView = label("—", 18, TEXT, true, Gravity.CENTER)
+    roundThemScoreView = label("—", 18, TEXT, true, Gravity.CENTER)
+    roundScoreSeparatorView = label(":", 14, MUTED, true, Gravity.CENTER)
     roundCenterScoreColumn = sectionColumn().apply {
-      setPadding(dp(2), dp(2), dp(2), dp(2))
+      setPadding(dp(4), dp(4), dp(4), dp(4))
       background = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(CARD)
@@ -314,23 +314,23 @@ class WatchActivity : Activity() {
         }
       }
       roundClockIconView = label("■", 8, TEXT, true, Gravity.CENTER).apply {
-        alpha = 0.2f
+        alpha = 0.38f
       }
       roundClockControl.addView(
         roundClockIconView,
-        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)),
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)),
       )
-      clockView = label("00:00", 28, GREEN, true, Gravity.CENTER)
+      clockView = label("00:00", 24, GREEN, true, Gravity.CENTER)
       roundClockControl.addView(clockView, matchParentWrap())
       addView(roundClockControl, matchParentWrap())
-      periodView = label("Choose match", 8, MUTED, true, Gravity.CENTER).apply {
+      periodView = label("SELECT MATCH", 7, MUTED, true, Gravity.CENTER).apply {
         setSingleLine(true)
         ellipsize = android.text.TextUtils.TruncateAt.END
       }
       addView(periodView)
       addView(roundScoreboardRow, LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
-        dp(32),
+        dp(24),
       ))
     }
     roundUsScoreLabelView = label("US", 8, MUTED, true, Gravity.CENTER)
@@ -436,9 +436,9 @@ class WatchActivity : Activity() {
     val rightScoreView = if (usOnLeft) roundThemScoreView else roundUsScoreView
     alignRoundActionColumn(leftActionColumn, alignToStart = false)
     alignRoundActionColumn(rightActionColumn, alignToStart = true)
-    roundScoreboardRow.addView(leftScoreView, LinearLayout.LayoutParams(0, dp(30), 1f))
-    roundScoreboardRow.addView(roundScoreSeparatorView, LinearLayout.LayoutParams(dp(16), dp(30)))
-    roundScoreboardRow.addView(rightScoreView, LinearLayout.LayoutParams(0, dp(30), 1f))
+    roundScoreboardRow.addView(leftScoreView, LinearLayout.LayoutParams(0, dp(24), 1f))
+    roundScoreboardRow.addView(roundScoreSeparatorView, LinearLayout.LayoutParams(dp(16), dp(24)))
+    roundScoreboardRow.addView(rightScoreView, LinearLayout.LayoutParams(0, dp(24), 1f))
 
     val contentWidth = roundContentWidthPx()
     val sideColumnWidth = (contentWidth * 0.49f).toInt()
@@ -459,10 +459,10 @@ class WatchActivity : Activity() {
     roundActionColumnsRow.addView(
       roundCenterScoreColumn,
       roundFrameParams(
-        48,
-        26,
-        roundFaceDiameterDp() * 26 / 100,
-        dp(roundFaceDiameterDp() * 48 / 100),
+        52,
+        24,
+        roundFaceDiameterDp() * 24 / 100,
+        dp(roundFaceDiameterDp() * 52 / 100),
       ),
     )
   }
@@ -471,19 +471,20 @@ class WatchActivity : Activity() {
     for (index in 1 until column.childCount) {
       val child = column.getChildAt(index)
       if (child is TextView && child.tag is String) {
-        child.gravity = Gravity.CENTER
-        val kind = child.tag as String
-        val isShotOrSave = kind.endsWith("_shot") || kind.endsWith("_save")
-        val outwardTextInset = if (isShotOrSave) {
-          (roundContentWidthPx() * 0.49f * 0.28f).toInt()
+        // Keep labels inside the exposed crescent; the center scoreboard covers
+        // the inner half of each action button on a round screen.
+        child.gravity = if (alignToStart) {
+          Gravity.CENTER_VERTICAL or Gravity.LEFT
         } else {
-          0
+          Gravity.CENTER_VERTICAL or Gravity.RIGHT
         }
+        val innerEdgeInset = (roundContentWidthPx() * 0.22f).toInt() + dp(6)
         if (alignToStart) {
-          child.setPadding(outwardTextInset, 0, 0, 0)
+          child.setPadding(innerEdgeInset, 0, dp(2), 0)
         } else {
-          child.setPadding(0, 0, outwardTextInset, 0)
+          child.setPadding(dp(2), 0, innerEdgeInset, 0)
         }
+        child.textSize = 10f
       }
     }
   }
@@ -811,28 +812,53 @@ class WatchActivity : Activity() {
     val inProgress = match?.isInProgress == true
     val isRunning = !match?.clockStartedAt.isNullOrBlank()
     val pauseReason = match?.clockPauseReason
-    val periodLabel = match?.let { statusText(it.status, it.periodFormat).uppercase(Locale.ROOT) } ?: "SELECT MATCH"
-    periodView.text = when {
-      match == null -> periodLabel
-      match.status == "scheduled" -> "SCHEDULED · START ON PHONE"
-      match.status == "halftime" -> "HALF TIME"
-      match.status == "quarter-break" || match.status == "three-quarter-break" -> "QUARTER BREAK"
-      match.status == "ended" -> "MATCH ENDED"
-      pauseReason != null -> "$periodLabel · STOPPED · ${pauseReason.uppercase(Locale.ROOT)}"
-      inProgress && isRunning -> "$periodLabel · RUNNING"
-      inProgress -> "$periodLabel · STOPPED"
+    val periodLabel = when (match?.status) {
+      null -> "SELECT MATCH"
+      "scheduled" -> "SCHEDULED"
+      "first-half" -> "HALF 1"
+      "halftime" -> "HALF TIME"
+      "second-half" -> "HALF 2"
+      "first-quarter" -> "QTR 1"
+      "quarter-break" -> "QTR BREAK"
+      "second-quarter" -> "QTR 2"
+      "third-quarter" -> "QTR 3"
+      "three-quarter-break" -> "QTR BREAK"
+      "fourth-quarter" -> "QTR 4"
+      "ended" -> "ENDED"
+      else -> if (match?.periodFormat == "quarters") "QUARTER" else "HALF"
+    }
+    val clockState = when {
+      match == null || match.status in setOf("scheduled", "halftime", "quarter-break", "three-quarter-break", "ended") -> ""
+      pauseReason == "goal" -> "GOAL STOP"
+      pauseReason != null -> "STOPPED"
+      isRunning -> "LIVE"
+      inProgress -> "STOPPED"
+      else -> ""
+    }
+    periodView.text = listOf(periodLabel, clockState).filter(String::isNotBlank).joinToString(" · ")
+    periodView.contentDescription = when {
+      match == null -> "No match selected"
+      pauseReason == "goal" -> "$periodLabel, clock stopped after a goal"
+      clockState == "STOPPED" -> "$periodLabel, clock stopped"
+      clockState == "LIVE" -> "$periodLabel, clock running"
       else -> periodLabel
     }
     periodView.setTextColor(if (isRunning) GREEN else MUTED)
     val canControlClock = inProgress
     roundClockIconView.text = if (isRunning) "■" else "▶"
+    roundClockIconView.alpha = if (isRunning) 0.3f else 0.55f
     roundClockIconView.visibility = if (canControlClock) View.VISIBLE else View.INVISIBLE
-    roundClockControl.contentDescription = if (isRunning) "Stop match clock" else "Start match clock"
+    roundClockControl.contentDescription = when {
+      pauseReason == "goal" -> "Start match clock; paused after goal"
+      isRunning -> "Stop match clock"
+      else -> "Start match clock"
+    }
     roundClockControl.isEnabled = canControlClock
     roundClockControl.isClickable = canControlClock
     roundClockControl.isFocusable = canControlClock
     val pending = queue.pendingCount()
-    pendingView.text = if (pending == 0) "SYNCED" else "$pending TO SYNC"
+    pendingView.text = if (pending == 0) "" else "$pending TO SYNC"
+    pendingView.visibility = if (pending == 0) View.GONE else View.VISIBLE
     eventButtons.forEach { button ->
       button.isEnabled = inProgress
       button.alpha = if (inProgress) 1f else 0.45f
@@ -1547,31 +1573,28 @@ class WatchActivity : Activity() {
     }
     val dialog = Dialog(this)
     val selected = mutableSetOf<Int>()
-    val screenHeight = resources.displayMetrics.heightPixels
-    val maxPanelHeight = (screenHeight - dp(112)).coerceAtLeast(dp(180))
-    val fixedHeight = if (allowMultiple) dp(132) else dp(92)
-    val desiredPanelHeight = (fixedHeight + items.size * dp(44)).coerceAtMost(maxPanelHeight)
     val outer = FrameLayout(this).apply {
-      setPadding(dp(42), dp(56), dp(42), dp(56))
+      clipChildren = true
+      setPadding(dp(14), dp(20), dp(14), dp(20))
       setBackgroundColor(BG)
     }
     val panel = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(10), dp(10), dp(10), dp(10))
+      setPadding(dp(8), dp(8), dp(8), dp(8))
       background = rounded(CARD)
     }
     val titleView = label(title, 15, TEXT, true, Gravity.CENTER).apply {
       maxLines = 2
+      setPadding(dp(4), dp(5), dp(4), dp(7))
     }
     panel.addView(titleView, matchParentWrap())
-    panel.addView(space(4))
 
     val options = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
     }
     items.forEachIndexed { index, item ->
       val choice = actionButton(item) {}
-      choice.minHeight = dp(38)
+      choice.minHeight = dp(48)
       choice.setOnClickListener {
         if (allowMultiple) {
           if (!selected.add(index)) selected.remove(index)
@@ -1586,13 +1609,15 @@ class WatchActivity : Activity() {
         choice,
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(40),
+          dp(48),
         ).apply { bottomMargin = dp(4) },
       )
     }
     val optionsScroll = ScrollView(this).apply {
-      isFillViewport = false
+      isFillViewport = true
       clipToPadding = false
+      isVerticalScrollBarEnabled = true
+      overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
       setPadding(0, dp(2), 0, dp(2))
       addView(options, matchParentWrap())
     }
@@ -1609,12 +1634,12 @@ class WatchActivity : Activity() {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
     }
-    val primaryLabel = if (allowMultiple) "Done" else "Cancel"
+    val primaryLabel = if (allowMultiple) "Done" else "Back"
     val primary = actionButton(primaryLabel) {
       dialog.dismiss()
       if (allowMultiple) callback(selected.sorted()) else dialog.cancel()
     }
-    footer.addView(primary, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+    footer.addView(primary, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
       marginEnd = dp(3)
     })
     if (allowMultiple) {
@@ -1622,7 +1647,7 @@ class WatchActivity : Activity() {
         dialog.dismiss()
         callback(emptyList())
       }
-      footer.addView(skip, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+      footer.addView(skip, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
         marginStart = dp(3)
       })
     }
@@ -1632,11 +1657,12 @@ class WatchActivity : Activity() {
       panel,
       FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT,
-        desiredPanelHeight,
+        FrameLayout.LayoutParams.MATCH_PARENT,
         Gravity.CENTER,
       ),
     )
     dialog.setContentView(outer)
+    dialog.setCanceledOnTouchOutside(false)
     dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
     dialog.show()
     dialog.window?.setLayout(
