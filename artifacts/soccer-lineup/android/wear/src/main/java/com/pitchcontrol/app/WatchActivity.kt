@@ -441,19 +441,19 @@ class WatchActivity : Activity() {
     roundScoreboardRow.addView(rightScoreView, LinearLayout.LayoutParams(0, dp(30), 1f))
 
     val contentWidth = roundContentWidthPx()
-    val sideColumnWidth = (contentWidth * 0.27f).toInt()
+    val sideColumnWidth = (contentWidth * 0.49f).toInt()
     roundActionColumnsRow.addView(
       leftActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-        leftMargin = 0
-        topMargin = dp(roundFaceDiameterDp() * 20 / 100)
+        leftMargin = contentWidth * -3 / 100
+        topMargin = dp(roundFaceDiameterDp() * 17 / 100)
       },
     )
     roundActionColumnsRow.addView(
       rightActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-        leftMargin = contentWidth - sideColumnWidth
-        topMargin = dp(roundFaceDiameterDp() * 20 / 100)
+        leftMargin = contentWidth * 54 / 100
+        topMargin = dp(roundFaceDiameterDp() * 17 / 100)
       },
     )
     roundActionColumnsRow.addView(
@@ -461,27 +461,29 @@ class WatchActivity : Activity() {
       roundFrameParams(
         48,
         26,
-        roundFaceDiameterDp() * 20 / 100,
+        roundFaceDiameterDp() * 26 / 100,
         dp(roundFaceDiameterDp() * 48 / 100),
       ),
     )
   }
 
   private fun alignRoundActionColumn(column: LinearLayout, alignToStart: Boolean) {
-    var eventIndex = 0
     for (index in 1 until column.childCount) {
       val child = column.getChildAt(index)
       if (child is TextView && child.tag is String) {
-        child.gravity = Gravity.CENTER_VERTICAL or if (alignToStart) Gravity.START else Gravity.END
-        child.setPadding(dp(5), 0, dp(5), 0)
-        val followsOuterCurve = eventIndex == 0 || eventIndex == 3
-        child.translationX = if (followsOuterCurve) {
-          (if (alignToStart) -dp(roundFaceDiameterDp() * 6 / 100)
-          else dp(roundFaceDiameterDp() * 6 / 100)).toFloat()
+        child.gravity = Gravity.CENTER
+        val kind = child.tag as String
+        val isShotOrSave = kind.endsWith("_shot") || kind.endsWith("_save")
+        val outwardTextInset = if (isShotOrSave) {
+          (roundContentWidthPx() * 0.49f * 0.28f).toInt()
         } else {
-          0f
+          0
         }
-        eventIndex += 1
+        if (alignToStart) {
+          child.setPadding(outwardTextInset, 0, 0, 0)
+        } else {
+          child.setPadding(0, 0, outwardTextInset, 0)
+        }
       }
     }
   }
@@ -620,32 +622,58 @@ class WatchActivity : Activity() {
       clipToPadding = false
     }
     val quickButtonStyle = WatchButtonStyle("rounded", "compact")
-    listOf(
-      Triple("Pass", "good-pass", 18),
-      Triple("Foul", "foul", 38),
-      Triple("Int.", "interception", 63),
-    ).forEach { entry ->
-      val (title, kind, leftPercent) = entry
-      val widthPercent = if (kind == "foul") 0.24f else 0.19f
+    val contentWidth = roundContentWidthPx()
+    val faceHeight = dp(roundFaceDiameterDp())
+
+    fun addButton(
+      title: String,
+      kind: String,
+      leftPercent: Int,
+      widthPercent: Int,
+      heightPercent: Int,
+      labelGravity: Int,
+      horizontalInset: Int,
+      labelTopPercent: Int,
+    ) {
+      val buttonWidth = contentWidth * widthPercent / 100
+      val buttonHeight = faceHeight * heightPercent / 100
       val button = roundActionButton(title, quickButtonStyle) {
         beginQuickAction(kind)
       }.apply {
-        textSize = 10f
-        minHeight = dp(24)
+        textSize = 11f
+        minHeight = 0
+        gravity = labelGravity
+        val horizontalGravity = labelGravity and Gravity.HORIZONTAL_GRAVITY_MASK
+        setPadding(
+          if (horizontalGravity == Gravity.LEFT) horizontalInset else 0,
+          faceHeight * labelTopPercent / 100,
+          if (horizontalGravity == Gravity.RIGHT) horizontalInset else 0,
+          0,
+        )
         tag = "quick_$kind"
       }
       eventButtons.add(button)
       footer.addView(
         button,
-        FrameLayout.LayoutParams(
-          (roundContentWidthPx() * widthPercent).toInt(),
-          dp(24),
-        ).apply {
-          leftMargin = (roundContentWidthPx() * leftPercent / 100f).toInt()
-          topMargin = 0
+        FrameLayout.LayoutParams(buttonWidth, buttonHeight).apply {
+          leftMargin = contentWidth * leftPercent / 100
+          topMargin = faceHeight * 81 / 100
         },
       )
     }
+
+    addButton(
+      "Pass", "good-pass", -9, 44, 36,
+      Gravity.TOP or Gravity.RIGHT, contentWidth * 44 / 100 * 20 / 100, 3,
+    )
+    addButton(
+      "Foul", "foul", 39, 22, 24,
+      Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, 7,
+    )
+    addButton(
+      "Int", "interception", 65, 44, 36,
+      Gravity.TOP or Gravity.LEFT, contentWidth * 44 / 100 * 20 / 100, 3,
+    )
     return footer
   }
 
@@ -797,17 +825,18 @@ class WatchActivity : Activity() {
     }
     periodView.setTextColor(if (isRunning) GREEN else MUTED)
     val canControlClock = inProgress
-    clockButton.text = if (isRunning) "■" else "▶"
-    clockButton.contentDescription = if (isRunning) "Stop clock" else "Start clock"
-    clockButton.visibility = if (canControlClock) View.VISIBLE else View.GONE
+    roundClockIconView.text = if (isRunning) "■" else "▶"
+    roundClockIconView.visibility = if (canControlClock) View.VISIBLE else View.INVISIBLE
+    roundClockControl.contentDescription = if (isRunning) "Stop match clock" else "Start match clock"
+    roundClockControl.isEnabled = canControlClock
+    roundClockControl.isClickable = canControlClock
+    roundClockControl.isFocusable = canControlClock
     val pending = queue.pendingCount()
     pendingView.text = if (pending == 0) "SYNCED" else "$pending TO SYNC"
     eventButtons.forEach { button ->
       button.isEnabled = inProgress
       button.alpha = if (inProgress) 1f else 0.45f
     }
-    clockButton.isEnabled = canControlClock
-    clockButton.alpha = if (canControlClock) 1f else 0.45f
     val canSubstitute = inProgress && match?.status != "ended"
     substitutionButton.isEnabled = canSubstitute
     substitutionButton.alpha = if (canSubstitute) 1f else 0.45f

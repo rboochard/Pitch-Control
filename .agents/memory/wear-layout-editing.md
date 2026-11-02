@@ -9,8 +9,8 @@ Keep both a phone-side editor in Pitch Control and a Canvas prototype for Wear O
 
 **How to apply:** Keep the phone editor as the source of saved, synced layout settings; preserve the compact round face for live match use and Scrollable mode for watch-button mapping; use Canvas for visual exploration and comparison.
 
-Round-face controls should maximize the small display: keep the opponent name visible, let the clock and score fill the circular center with little inset padding, and fit larger centered-label event buttons into the curved space between that circle and the bezel. Keep Pass, Foul, and Int. in a bezel-safe lower row.
+Round-face controls should maximize the small display: keep the opponent name visible, make the clock itself the start/stop tap target with a faint state icon, and let the clock and score fill the circular center. Fit event buttons into the curved space between that circle and the bezel; keep Pass and Int. oversized into the lower bezel area with Foul centered between them.
 
 **Why:** The user wants to maximize usable area on a small round watch, with a readable circular scoreboard and event buttons that follow both the inner circle and outer bezel.
 
-**How to apply:** Preserve the tactile theme; keep the opponent-name arc and short team labels clear; minimize unused padding inside the scoreboard; center button text and shape side buttons to the available curved rails; keep lower controls inside the bezel. Leave other controls unchanged until the user reviews the preview.
+**How to apply:** Preserve the tactile theme; keep the opponent-name arc and short team labels clear; minimize unused padding inside the scoreboard; center event labels in the visible curved rails; let lower Pass/Int buttons extend beyond the circular bounds while keeping their labels in the visible area. Leave other controls unchanged until the user reviews the preview.
