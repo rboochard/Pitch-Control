@@ -77,9 +77,15 @@ try {
   }
 
   $debugAddress = Read-AdbAddress "Enter the current IP:port on the main Wireless debugging screen"
-  Write-Host "Refreshing the ADB connection to $debugAddress..."
-  & $adb disconnect $debugAddress *> $null
+  Write-Host "Connecting ADB to $debugAddress..."
   $connectResult = (& $adb connect $debugAddress 2>&1 | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
+    Write-Host "The first connection attempt failed. Restarting ADB and retrying..."
+    & $adb kill-server 2>&1 | Out-Null
+    & $adb start-server 2>&1 | Out-Null
+    Start-Sleep -Seconds 2
+    $connectResult = (& $adb connect $debugAddress 2>&1 | Out-String).Trim()
+  }
   Write-Host $connectResult
   if ($LASTEXITCODE -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
     throw "Could not connect. On the watch, confirm Wireless debugging is on and use the current main-screen port (not the Pair new device port)."

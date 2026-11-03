@@ -20,7 +20,7 @@
 - [Windows APK JDK selection](windows-apk-jdk.md) — use JDK 17 or 21 for native Android builds; JDK 25 can make Prefab/CMake tasks fail on a restricted-method warning.
 - [Browser test state seeding](browser-test-state-seeding.md) — inject changed localStorage fixtures before app boot; the mounted app can overwrite direct edits during navigation.
 - [Help control placement](help-control-placement.md) — use a compact “?” trigger inline after its related heading, not a separate help row.
-- [Wear OS wireless ADB install](wear-os-wireless-adb.md) — Pairing authenticates the computer only; connect separately to the watch’s current debug port before installing.
+- [Wear OS wireless ADB install](wear-os-wireless-adb.md) — Pairing and connecting are separate; don’t disconnect an address before it is connected, and verify the live device before installing.
 - [Launcher icon consistency](launcher-icon-consistency.md) — use the same PC shield artwork on phone and Wear OS; don’t add a separate circular badge.
 - [Wear OS layout editing](wear-layout-editing.md) — keep the round watch face compact, with a match identifier, larger primary controls, and both layout editors.
 - [Windows APK disk space](windows-apk-disk-space.md) — native phone and Wear OS builds can exhaust the project drive during C++ compilation; check free space before starting.
