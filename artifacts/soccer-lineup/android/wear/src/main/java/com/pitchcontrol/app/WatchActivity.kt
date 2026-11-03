@@ -41,51 +41,6 @@ private const val TEXT = 0xFFF0F4ED.toInt()
 private const val MUTED = 0xFFA2B1A5.toInt()
 private const val WARNING = 0xFF49371F.toInt()
 
-private class ArcMatchNameView(context: Context) : View(context) {
-  var text: String = ""
-    set(value) {
-      field = value
-      contentDescription = if (value == "SELECT MATCH") "Choose match" else "Match opponent: $value"
-      invalidate()
-    }
-
-  private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = MUTED
-    textAlign = Paint.Align.CENTER
-    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    textSize = 9f * resources.displayMetrics.density
-  }
-
-  init {
-    isClickable = true
-    isFocusable = true
-  }
-
-  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-    val preferredHeight = (30 * resources.displayMetrics.density).toInt()
-    setMeasuredDimension(
-      MeasureSpec.getSize(widthMeasureSpec),
-      resolveSize(preferredHeight, heightMeasureSpec),
-    )
-  }
-
-  override fun onDraw(canvas: Canvas) {
-    super.onDraw(canvas)
-    val value = text.takeIf(String::isNotBlank) ?: return
-    val density = resources.displayMetrics.density
-    val availableWidth = width * 0.88f
-    paint.textSize = 12f * density
-    while (paint.textSize > 8f * density && paint.measureText(value) > availableWidth) {
-      paint.textSize -= 0.5f * density
-    }
-    val path = Path().apply {
-      moveTo(width * 0.06f, height * 0.82f)
-      quadTo(width * 0.5f, -height * 0.48f, width * 0.94f, height * 0.82f)
-    }
-    canvas.drawTextOnPath(value, path, 0f, 0f, paint)
-  }
-}
-
 class WatchActivity : Activity() {
   private val queue by lazy { WatchEventQueue(this) }
   private val handler = Handler(Looper.getMainLooper())
@@ -119,7 +74,6 @@ class WatchActivity : Activity() {
   private lateinit var roundThemScoreView: TextView
   private lateinit var roundUsScoreLabelView: TextView
   private lateinit var roundThemScoreLabelView: TextView
-  private lateinit var roundOpponentArc: ArcMatchNameView
   private lateinit var roundFaceFrame: FrameLayout
   private lateinit var roundScoreboardRow: LinearLayout
   private lateinit var roundScoreSeparatorView: TextView
@@ -261,17 +215,6 @@ class WatchActivity : Activity() {
       ),
     )
 
-    roundOpponentArc = ArcMatchNameView(this).apply {
-      setOnClickListener { showMatchPicker() }
-    }
-    roundFaceFrame.addView(
-      roundOpponentArc,
-      FrameLayout.LayoutParams(
-        FrameLayout.LayoutParams.MATCH_PARENT,
-        dp(roundFaceDiameterDp() * 10 / 100),
-        Gravity.TOP,
-      ),
-    )
     substitutionButton = roundActionButton("Sub", WatchButtonStyle("rounded", "compact")) {
       beginSubstitution()
     }.apply {
@@ -283,8 +226,8 @@ class WatchActivity : Activity() {
       roundFrameParams(
         28,
         36,
-        roundFaceDiameterDp() * 12 / 100,
-        dp(roundFaceDiameterDp() * 9 / 100),
+        roundFaceDiameterDp() * 1 / 100,
+        dp(roundFaceDiameterDp() * 8 / 100),
       ),
     )
 
@@ -337,7 +280,12 @@ class WatchActivity : Activity() {
     roundThemScoreLabelView = label("THEM", 8, MUTED, true, Gravity.CENTER)
 
     roundUsActionColumn = sectionColumn().apply {
-      roundUsActionLabelView = label("US", 11, GREEN, true, Gravity.CENTER)
+    roundUsActionLabelView = label("US ▾", 9, GREEN, true, Gravity.CENTER).apply {
+      isClickable = true
+      isFocusable = true
+      contentDescription = "Choose match"
+      setOnClickListener { showMatchPicker() }
+    }
       addView(
         roundUsActionLabelView,
         LinearLayout.LayoutParams(
@@ -367,7 +315,12 @@ class WatchActivity : Activity() {
       }
     }
     roundThemActionColumn = sectionColumn().apply {
-      roundThemActionLabelView = label("THEM", 11, GREEN, true, Gravity.CENTER)
+    roundThemActionLabelView = label("THEM ▾", 9, GREEN, true, Gravity.CENTER).apply {
+      isClickable = true
+      isFocusable = true
+      contentDescription = "Choose match"
+      setOnClickListener { showMatchPicker() }
+    }
       addView(
         roundThemActionLabelView,
         LinearLayout.LayoutParams(
@@ -803,8 +756,13 @@ class WatchActivity : Activity() {
     roundOpponentArc.alpha = if (roundOpponentArc.isEnabled) 1f else 0.6f
     roundUsScoreLabelView.text = labelForSide("us", context, match)
     roundThemScoreLabelView.text = labelForSide("them", context, match)
-    roundUsActionLabelView.text = roundUsScoreLabelView.text
-    roundThemActionLabelView.text = roundThemScoreLabelView.text
+    roundUsActionLabelView.text = "${roundUsScoreLabelView.text} ▾"
+    roundThemActionLabelView.text = "${roundThemScoreLabelView.text} ▾"
+    val canChooseMatch = !context?.matches.isNullOrEmpty()
+    listOf(roundUsActionLabelView, roundThemActionLabelView).forEach { selector ->
+      selector.isEnabled = canChooseMatch
+      selector.alpha = if (canChooseMatch) 1f else 0.55f
+    }
     updateRoundSideOrder(context, match)
     roundUsScoreView.text = match?.ourScore?.toString() ?: "—"
     roundThemScoreView.text = match?.theirScore?.toString() ?: "—"
