@@ -13,6 +13,7 @@ private const val WATCH_STORE = "pitch_control_watch"
 private const val CONTEXT_KEY = "match_context"
 private const val SELECTED_MATCH_KEY = "selected_match_id"
 private const val PENDING_IDS_KEY = "pending_event_ids"
+private const val OPTIMISTIC_GOAL_IDS_KEY = "optimistic_goal_event_ids"
 private const val CONTEXT_PATH = "/pitch-control/context"
 private const val EVENTS_PATH = "/pitch-control/events/"
 
@@ -40,6 +41,7 @@ data class WatchMatch(
   val isInProgress: Boolean,
   val currentKeeperId: String?,
   val opponentRoster: List<String>,
+  val syncedGoalEventIds: Set<String>,
   val periodFormat: String,
   val players: List<WatchPlayer>,
 )
@@ -113,6 +115,11 @@ class WatchEventQueue(context: Context) {
     val playersJson = item.optJSONArray("players")
     val players = if (playersJson != null) parsePlayers(playersJson) else fallbackPlayers
     val opponentsJson = item.optJSONArray("opponentRoster") ?: JSONArray()
+    val syncedGoalEventIds = item.optJSONArray("goalEventIds")?.let { array ->
+      (0 until array.length()).mapNotNull { index ->
+        array.optString(index).takeIf(String::isNotBlank)
+      }.toSet()
+    } ?: emptySet()
     return WatchMatch(
       id = id,
       gameNumber = item.optInt("gameNumber"),
@@ -132,9 +139,65 @@ class WatchEventQueue(context: Context) {
       opponentRoster = (0 until opponentsJson.length()).mapNotNull { index ->
         opponentsJson.optString(index).takeIf(String::isNotBlank)
       },
+      syncedGoalEventIds = syncedGoalEventIds,
       periodFormat = item.optString("periodFormat", "halves"),
       players = players,
     )
+  }
+
+  private fun applyPendingGoalOverlays(matches: List<WatchMatch>): List<WatchMatch> {
+    val optimisticIds = preferences.getStringSet(OPTIMISTIC_GOAL_IDS_KEY, emptySet())
+      ?.toMutableSet() ?: mutableSetOf()
+    if (optimisticIds.isEmpty()) return matches
+
+    val pendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet()) ?: emptySet()
+    val confirmed = mutableSetOf<String>()
+    val removePayloads = mutableSetOf<String>()
+    val ourDeltas = mutableMapOf<String, Int>()
+    val theirDeltas = mutableMapOf<String, Int>()
+
+    optimisticIds.forEach { eventId ->
+      val rawEvent = preferences.getString(eventId, null)
+      if (rawEvent == null) {
+        confirmed.add(eventId)
+        return@forEach
+      }
+      val event = runCatching { JSONObject(rawEvent) }.getOrNull() ?: return@forEach
+      val matchId = event.optString("matchId").takeIf(String::isNotBlank) ?: return@forEach
+      val match = matches.firstOrNull { it.id == matchId } ?: return@forEach
+      val side = event.optString("side")
+      val phoneGoalId = when (side) {
+        "them" -> "wear_${eventId}_goal"
+        "us" -> "wear_$eventId"
+        else -> return@forEach
+      }
+
+      if (phoneGoalId in match.syncedGoalEventIds) {
+        confirmed.add(eventId)
+        if (eventId !in pendingIds) removePayloads.add(eventId)
+      } else if (side == "them") {
+        theirDeltas[matchId] = (theirDeltas[matchId] ?: 0) + 1
+      } else {
+        ourDeltas[matchId] = (ourDeltas[matchId] ?: 0) + 1
+      }
+    }
+
+    if (confirmed.isNotEmpty() || removePayloads.isNotEmpty()) {
+      optimisticIds.removeAll(confirmed)
+      val editor = preferences.edit().putStringSet(OPTIMISTIC_GOAL_IDS_KEY, optimisticIds)
+      removePayloads.forEach(editor::remove)
+      editor.apply()
+    }
+
+    return matches.map { match ->
+      val ourDelta = ourDeltas[match.id] ?: 0
+      val theirDelta = theirDeltas[match.id] ?: 0
+      if (ourDelta == 0 && theirDelta == 0) match
+      else match.copy(
+        ourScore = match.ourScore + ourDelta,
+        theirScore = match.theirScore + theirDelta,
+      )
+    }
   }
 
   private fun parseLayout(json: JSONObject?): WatchLayout {
@@ -207,7 +270,7 @@ class WatchEventQueue(context: Context) {
         }
       }.orEmpty()
       val legacyMatch = root.optJSONObject("match")?.let { parseMatch(it, defaultPlayers) }
-      val matches = syncedMatches.ifEmpty { listOfNotNull(legacyMatch) }
+      val matches = applyPendingGoalOverlays(syncedMatches.ifEmpty { listOfNotNull(legacyMatch) })
       val savedSelection = preferences.getString(SELECTED_MATCH_KEY, null)
       val phoneSelection = root.optString("activeMatchId").takeIf {
         it.isNotBlank() && it != "null"
@@ -405,10 +468,16 @@ class WatchEventQueue(context: Context) {
     val pendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())?.toMutableSet()
       ?: mutableSetOf()
     pendingIds.add(id)
-    preferences.edit()
+    val editor = preferences.edit()
       .putString(id, rawEvent)
       .putStringSet(PENDING_IDS_KEY, pendingIds)
-      .apply()
+    if ((kind == "goal" || (kind == "shot" && outcome == "goal")) && side in listOf("us", "them")) {
+      val optimisticIds = preferences.getStringSet(OPTIMISTIC_GOAL_IDS_KEY, emptySet())
+        ?.toMutableSet() ?: mutableSetOf()
+      optimisticIds.add(id)
+      editor.putStringSet(OPTIMISTIC_GOAL_IDS_KEY, optimisticIds)
+    }
+    editor.apply()
 
     publishEvent(id, rawEvent)
     return id
@@ -420,5 +489,6 @@ class WatchEventQueue(context: Context) {
     const val storeName = WATCH_STORE
     const val contextPreferenceKey = CONTEXT_KEY
     const val pendingIdsPreferenceKey = PENDING_IDS_KEY
+    const val optimisticGoalIdsPreferenceKey = OPTIMISTIC_GOAL_IDS_KEY
   }
 }

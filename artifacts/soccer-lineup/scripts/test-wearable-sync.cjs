@@ -221,11 +221,23 @@ const watchQueue = fs.readFileSync(
   path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"),
   "utf8",
 );
+const phoneContextSource = fs.readFileSync(
+  path.join(__dirname, "..", "store", "SquadContext.tsx"),
+  "utf8",
+);
 assert.match(
   watchQueue,
   /matches\.firstOrNull \{ it\.id == phoneSelection \}\s*\?: matches\.firstOrNull \{ it\.id == savedSelection \}/,
   "the watch must follow the phone's active match when fresh context arrives",
 );
+assert.match(phoneContextSource, /goalEventIds:\s*\[/);
+assert.match(watchQueue, /applyPendingGoalOverlays\(syncedMatches\.ifEmpty/);
+assert.match(watchQueue, /OPTIMISTIC_GOAL_IDS_KEY/);
+const watchListener = fs.readFileSync(
+  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchDataLayerService.kt"),
+  "utf8",
+);
+assert.match(watchListener, /eventId !in optimisticGoalIds/);
 assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
   /renderRoundFace\(layout\)/,

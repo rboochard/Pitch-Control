@@ -28,7 +28,13 @@ class WatchDataLayerService : WearableListenerService() {
           path.startsWith(WatchEventQueue.eventsPathPrefix)
         ) {
           val eventId = path.removePrefix(WatchEventQueue.eventsPathPrefix)
-          preferences.edit().remove(eventId).apply()
+          val optimisticGoalIds = preferences.getStringSet(
+            WatchEventQueue.optimisticGoalIdsPreferenceKey,
+            emptySet(),
+          ) ?: emptySet()
+          if (eventId !in optimisticGoalIds) {
+            preferences.edit().remove(eventId).apply()
+          }
           pendingIds.remove(eventId)
         }
       }

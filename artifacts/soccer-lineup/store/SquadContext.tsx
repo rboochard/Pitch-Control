@@ -2456,6 +2456,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           isInProgress: isMatchInProgress(item.status),
           currentKeeperId,
           opponentRoster: item.opponentRoster ?? [],
+          goalEventIds: [
+            ...item.goals.map((goal) => goal.id),
+            ...item.opponentEvents
+              .filter((event) => event.type === 'goal')
+              .map((event) => event.id),
+          ],
           players: availablePlayers.map((player) => ({
             id: player.id,
             name: player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player',
