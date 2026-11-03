@@ -102,7 +102,8 @@ pnpm.cmd --version</code></pre>
   <p>For the normal build, you do <strong>not</strong> need to edit <code>pnpm-workspace.yaml</code>, run a separate dependency install, or use Android Studio’s Run button. From the project root, run the included builder:</p>
   <pre><code>cd C:\PC2
 .\build-android-apk.cmd C:\PC2</code></pre>
-  <p>Replace <code>C:\PC2</code> with the folder that contains <code>package.json</code> and <code>pnpm-workspace.yaml</code>. You can also double-click <code>build-android-apk.cmd</code> and enter that folder when prompted. The builder sets the Windows-safe hoisted pnpm layout, installs dependencies through Git Bash, handles the esbuild approval prompt if needed, writes this computer’s Android SDK path, builds both APKs, and copies them to the project root.</p>
+  <p>Replace <code>C:\PC2</code> with the folder that contains <code>package.json</code> and <code>pnpm-workspace.yaml</code>. You can also double-click <code>build-android-apk.cmd</code> and enter that folder when prompted. The builder sets the Windows-safe hoisted pnpm layout, installs dependencies through Git Bash, handles the esbuild approval prompt if needed, writes this computer’s Android SDK path, and builds both APKs. It puts the final files in the stable shared folder <code>%USERPROFILE%\PitchControl\APKs</code>, not in every extracted <code>PC#</code> project folder.</p>
+  <p>If you want a different central location, provide it as the second argument: <code>build-android-apk.cmd C:\PC2 D:\Pitch-Control\APKs</code>. Build caches and logs remain in the source project; only the final APKs are centralized.</p>
   <p>The script changes the root <code>pnpm-workspace.yaml</code> by adding or updating the top-level <code>nodeLinker: hoisted</code> setting. This shortens native dependency paths for Windows CMake. Seeing <code>undefined</code> from <code>pnpm config get node-linker</code> is not a reliable check for this workspace setting; the builder updates the correct file directly. It also checks free space on the project drive and warns before continuing below 20 GB; native compilation for both APKs creates large temporary outputs.</p>
   <p>Git Bash is required because the root install script uses <code>sh</code> and <code>rm</code>. If the builder reports <code>ERR_PNPM_IGNORED_BUILDS</code>, it opens pnpm’s approval menu; approve <code>esbuild</code> only. Registry-delay warnings may occur on a slow connection; wait for the final install result.</p>
 
@@ -158,20 +159,21 @@ java -version</code></pre>
   </div>
 
   <h2>Step 6 — Build Both APKs</h2>
-  <p>Run <code>build-android-apk.cmd</code> once after the SDK and JDK are ready. It runs both Gradle release tasks and creates these copies in the project root:</p>
-  <pre><code>C:\PC2\PitchControl-release.apk
-C:\PC2\PitchControl-WearOS-release.apk</code></pre>
+  <p>Run <code>build-android-apk.cmd</code> once after the SDK and JDK are ready. It runs both Gradle release tasks and puts these files in the shared APK folder:</p>
+  <pre><code>%USERPROFILE%\PitchControl\APKs\PitchControl-release.apk
+%USERPROFILE%\PitchControl\APKs\PitchControl-WearOS-release.apk
+%USERPROFILE%\PitchControl\APKs\PitchControl-WearOS-Install.cmd</code></pre>
   <p>The underlying outputs are under <code>artifacts\soccer-lineup\android\app\build\outputs\apk\release</code> and <code>artifacts\soccer-lineup\android\wear\build\outputs\apk\release</code>. No <code>build</code> folder or APK appears until Gradle succeeds. The first build can take several minutes; keep the computer awake.</p>
   <p>Gradle output is saved in <code>pitch-control-build.log</code>; dependency output is saved in <code>pnpm-install.log</code>, both in the project root. The builder prints the last 100 Gradle lines if a build fails. To watch the Gradle log live from a separate PowerShell window, use <code>Get-Content -Wait C:\PC2\pitch-control-build.log</code>. Do not use Unix <code>tail</code> in Command Prompt; it is not installed by default.</p>
   <p>Only use the manual <code>gradlew</code> commands below when diagnosing the builder. Android Studio’s <strong>Run</strong> button launches a development build; it does not create the two release APK copies.</p>
 
   <h2>Step 7 — Install And Preserve Your Data</h2>
-  <p>Install the phone APK over USB from the project root:</p>
-  <pre><code>cd C:\PC2
+  <p>Install the phone APK over USB from the shared folder:</p>
+  <pre><code>$apkFolder = Join-Path $env:USERPROFILE 'PitchControl\APKs'
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 &amp; $adb devices -l
-&amp; $adb install -r .\PitchControl-release.apk</code></pre>
-  <p>Alternatively, copy <code>PitchControl-release.apk</code> to the phone and open it. Android may ask you to allow installation from that file app. For the watch APK and Samsung Wireless Debugging steps, use the separate <a href="pitch-control-wear-os-companion-guide.html">Wear OS install guide</a>.</p>
+&amp; $adb install -r (Join-Path $apkFolder 'PitchControl-release.apk')</code></pre>
+  <p>Alternatively, copy <code>PitchControl-release.apk</code> to the phone and open it. Android may ask you to allow installation from that file app. For the watch, double-click <code>PitchControl-WearOS-Install.cmd</code> in the shared APK folder; it prompts for the current Wireless debugging address, reconnects, verifies the watch, and installs the Wear APK. See the separate <a href="pitch-control-wear-os-companion-guide.html">Wear OS install guide</a>.</p>
   <div class="callout warning">
     <strong>Do not uninstall to fix an update error until you have exported a full backup from Pitch Control.</strong> Android preserves local team and match data when an update uses the same package name (<code>com.pitchcontrol.app</code>) and signing key. If the signing key changes, Android rejects the update; uninstalling first deletes the app’s local data.
   </div>
@@ -216,7 +218,7 @@ $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
     <li>Worklets Android directory exists under <code>artifacts/soccer-lineup/node_modules</code>.</li>
     <li>Android SDK 36, Build Tools 36.0.0, NDK 27.1.12297006, CMake 3.22.1, and matching JDK installed.</li>
     <li><code>ANDROID_HOME</code>, <code>JAVA_HOME</code>, and <code>local.properties</code> point to this computer’s actual installations.</li>
-    <li>The builder ends with <code>BUILD SUCCESSFUL</code> and both APK copies exist in the project root.</li>
+    <li>The builder ends with <code>BUILD SUCCESSFUL</code> and both APKs exist in <code>%USERPROFILE%\PitchControl\APKs</code>.</li>
     <li>Install the phone and watch APKs from the same build; confirm both apps open before a match.</li>
     <li>Export an in-app backup before any uninstall or signing-key change.</li>
   </ol>

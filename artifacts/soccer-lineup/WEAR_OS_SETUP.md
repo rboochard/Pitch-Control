@@ -18,11 +18,16 @@ The Data Layer works between Wear OS and Android. It does not sync to an iPhone.
 
 ## Build the APKs
 
-Use the repository's `build-android-apk.cmd` in Windows. It builds and copies
-both files to the project root:
+Use the repository's `build-android-apk.cmd` in Windows. It builds both apps and
+copies the final APKs into a stable shared folder:
 
-- `PitchControl-release.apk` — install on the phone.
-- `PitchControl-WearOS-release.apk` — install on the watch.
+- `%USERPROFILE%\PitchControl\APKs\PitchControl-release.apk` — install on the phone.
+- `%USERPROFILE%\PitchControl\APKs\PitchControl-WearOS-release.apk` — install on the watch.
+
+The shared location is the same even when each new ZIP is extracted into a
+different folder such as `C:\PC2`, `C:\PC3`, or `C:\PC7`. You can override it by
+passing a second path to the builder, for example
+`build-android-apk.cmd C:\PC2 D:\Pitch-Control\APKs`.
 
 The first build needs internet on the computer to download Gradle and Android
 dependencies. Match use and event logging do not require internet access.
@@ -71,16 +76,26 @@ public release.
    The watch should appear with status `device`. Use the main-screen debug port
    here—not the pairing port. IP addresses and ports can change after wireless
    debugging is restarted or the watch reconnects.
-7. Install the Wear APK from the project root. Replace `C:\PC2` with the
-   folder used for this ZIP:
+7. The next time you install or update the watch app, run
+   `%USERPROFILE%\PitchControl\APKs\PitchControl-WearOS-Install.cmd`. Choose
+   option 1, then paste the current IP:port on the watch's main **Wireless
+   debugging** screen. The helper disconnects a stale session to that address,
+   reconnects, checks that ADB sees the watch, and installs the central Wear APK
+   with `adb install -r` so its existing data remains:
 
     ```powershell
-    & $adb -s $debugAddress install -r 'C:\PC2\PitchControl-WearOS-release.apk'
+    & "$env:USERPROFILE\PitchControl\APKs\PitchControl-WearOS-Install.cmd"
     ```
 
 8. Open Pitch Control on the phone, select the team and match, set the lineup,
    and start the match. Open Pitch Control on the watch and use **Choose a
    match** to select the match there too.
+
+When only the main Wireless debugging port changes, choose option 1 and enter
+the new address; you normally do not need to pair again. Choose option 2 only
+if the watch no longer trusts this computer: it asks for the temporary address
+and code from **Pair new device**, then asks for the separate main-screen debug
+address before installing. The pairing port is not the install port.
 
 If `adb pair` succeeds but `adb devices` is empty, pairing worked: run
 `adb connect` with the current IP and port from the main Wireless debugging
@@ -143,10 +158,10 @@ updates with `adb install -r` so the existing app data remains. Do not uninstall
 the watch app while its pending-event count is above zero; uninstalling deletes
 the watch's local queue.
 
-Build both APKs with the same ZIP using `build-android-apk.cmd`. The files are
-copied to the project root as `PitchControl-release.apk` and
-`PitchControl-WearOS-release.apk`. The detailed Windows/JDK/SDK troubleshooting
-is in [`ANDROID_BUILD.md`](./ANDROID_BUILD.md) and the project-level
+Build both APKs from the same ZIP using `build-android-apk.cmd`. They are copied
+to `%USERPROFILE%\PitchControl\APKs` by default, not into each `PC#` project
+folder. The shared folder also contains the Wear OS install command. The
+detailed Windows/JDK/SDK troubleshooting is in [`ANDROID_BUILD.md`](./ANDROID_BUILD.md) and the project-level
 [`Windows APK guide`](../../docs/windows-pitch-control-apk-guide.html).
 
 The phone and watch each choose a match from the synced match list. If a match

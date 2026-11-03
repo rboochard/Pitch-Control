@@ -1,0 +1,110 @@
+param(
+  [string]$ApkPath
+)
+
+$ErrorActionPreference = "Stop"
+$exitCode = 0
+
+function Find-Adb {
+  $sdkRoots = @(
+    $env:ANDROID_HOME,
+    $env:ANDROID_SDK_ROOT,
+    (Join-Path $env:LOCALAPPDATA "Android\Sdk")
+  ) | Where-Object { $_ } | Select-Object -Unique
+
+  foreach ($sdkRoot in $sdkRoots) {
+    $candidate = Join-Path $sdkRoot "platform-tools\adb.exe"
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+      return $candidate
+    }
+  }
+
+  $command = Get-Command "adb.exe" -ErrorAction SilentlyContinue
+  if ($command) {
+    return $command.Source
+  }
+
+  throw "Android Debug Bridge was not found. Install Android SDK Platform-Tools in Android Studio."
+}
+
+function Read-AdbAddress([string]$Prompt) {
+  $address = (Read-Host $Prompt).Trim()
+  if ($address -notmatch "^(?<host>[^:\s]+):(?<port>\d{1,5})$") {
+    throw "Enter the full current address in IP:port format, for example 192.168.1.20:32851."
+  }
+  $port = [int]$Matches.port
+  if ($port -lt 1 -or $port -gt 65535) {
+    throw "The port must be between 1 and 65535."
+  }
+  return $address
+}
+
+try {
+  $defaultApk = Join-Path $PSScriptRoot "PitchControl-WearOS-release.apk"
+  if (-not $ApkPath) {
+    $ApkPath = $defaultApk
+  }
+  $ApkPath = [System.IO.Path]::GetFullPath($ApkPath)
+  if (-not (Test-Path -LiteralPath $ApkPath -PathType Leaf)) {
+    throw "Wear OS APK not found at '$ApkPath'. Run build-android-apk.cmd first, or pass the APK path to this installer."
+  }
+
+  $adb = Find-Adb
+  Write-Host ""
+  Write-Host "Pitch Control Wear OS installer"
+  Write-Host "APK: $ApkPath"
+  Write-Host "ADB: $adb"
+  Write-Host ""
+  Write-Host "1. Reconnect and install (usual)"
+  Write-Host "2. Pair/re-pair, then connect and install"
+  $mode = (Read-Host "Choose 1 or 2 [1]").Trim()
+  if (-not $mode) { $mode = "1" }
+  if ($mode -notin @("1", "2")) {
+    throw "Choose 1 or 2."
+  }
+
+  if ($mode -eq "2") {
+    $pairAddress = Read-AdbAddress "Enter the temporary IP:port shown on Pair new device"
+    $pairCode = (Read-Host "Enter the pairing code shown on the watch").Trim()
+    if (-not $pairCode) {
+      throw "The pairing code cannot be blank."
+    }
+    Write-Host "Pairing this computer with the watch..."
+    & $adb pair $pairAddress $pairCode
+    if ($LASTEXITCODE -ne 0) {
+      throw "ADB pairing failed. Check the temporary pairing port/code and try again."
+    }
+  }
+
+  $debugAddress = Read-AdbAddress "Enter the current IP:port on the main Wireless debugging screen"
+  Write-Host "Refreshing the ADB connection to $debugAddress..."
+  & $adb disconnect $debugAddress *> $null
+  $connectResult = (& $adb connect $debugAddress 2>&1 | Out-String).Trim()
+  Write-Host $connectResult
+  if ($LASTEXITCODE -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
+    throw "Could not connect. On the watch, confirm Wireless debugging is on and use the current main-screen port (not the Pair new device port)."
+  }
+
+  $deviceState = (& $adb -s $debugAddress get-state 2>&1 | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0 -or $deviceState -ne "device") {
+    throw "ADB connected, but the watch is not ready (state: $deviceState). Check adb devices -l and accept any debugging prompt on the watch."
+  }
+
+  Write-Host "Installing the Wear OS app without removing its saved data..."
+  & $adb -s $debugAddress install -r $ApkPath
+  if ($LASTEXITCODE -ne 0) {
+    throw "Installation failed. Keep the same signing key; if a pending-event queue exists, do not uninstall the watch app."
+  }
+
+  Write-Host ""
+  Write-Host "Install complete. The watch can be disconnected from ADB; normal phone/watch syncing does not require Wireless debugging."
+}
+catch {
+  Write-Host ""
+  Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+  $exitCode = 1
+}
+
+Write-Host ""
+Read-Host "Press Enter to close"
+exit $exitCode

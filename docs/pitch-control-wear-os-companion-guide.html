@@ -103,10 +103,10 @@
   <ol>
     <li>Extract the complete project ZIP to a short Windows path such as <code>C:\PC2</code>.</li>
     <li>Install Git for Windows, Node/pnpm, Android Studio SDK tools, and JDK 17 or 21. Follow the <a href="windows-pitch-control-apk-guide.html">Windows APK build guide</a> for the exact versions and past build errors.</li>
-    <li>From the project root, run <code>build-android-apk.cmd C:\PC2</code>, replacing the path with your actual root. It builds both APKs and copies them to that folder.</li>
+    <li>From the project root, run <code>build-android-apk.cmd C:\PC2</code>, replacing the path with your actual root. It builds both APKs and copies them to <code>%USERPROFILE%\PitchControl\APKs</code>. Use a second argument to choose another central folder.</li>
     <li>Install <code>PitchControl-release.apk</code> on the phone and <code>PitchControl-WearOS-release.apk</code> on the watch. Keep both apps on the same build and signing key.</li>
   </ol>
-  <p>The builder logs dependency installation in <code>pnpm-install.log</code> and Gradle in <code>pitch-control-build.log</code>. Do not use Android Studio’s <strong>Run</strong> button to create release APKs. The builder handles the Windows pnpm linker setting, Git Bash install, local SDK path, esbuild approval prompt, and both Gradle release tasks.</p>
+  <p>The builder logs dependency installation in <code>pnpm-install.log</code> and Gradle in <code>pitch-control-build.log</code>. Do not use Android Studio’s <strong>Run</strong> button to create release APKs. The builder handles the Windows pnpm linker setting, Git Bash install, local SDK path, esbuild approval prompt, and both Gradle release tasks. The central APK folder also includes a reusable watch installer.</p>
 
   <h2>Install On A Samsung Watch With Wireless ADB</h2>
   <ol>
@@ -117,14 +117,11 @@
   <pre><code>$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 $pairAddress = Read-Host "Enter the IP:port shown on Pair new device"
 &amp; $adb pair $pairAddress</code></pre>
-  <p>Pairing proves the computer is trusted, but it does <strong>not</strong> connect it for installation. Return to the watch’s main <strong>Wireless debugging</strong> page. It shows a separate IP address and debug port. Use that address for the next commands:</p>
-  <pre><code>$debugAddress = Read-Host "Enter the IP:port on the main Wireless debugging screen"
-&amp; $adb connect $debugAddress
-&amp; $adb devices -l
-&amp; $adb -s $debugAddress install -r 'C:\PC2\PitchControl-WearOS-release.apk'</code></pre>
-  <p>Replace <code>C:\PC2</code> with the folder containing the current ZIP. Do not type sample placeholders such as <code>WATCH_IP</code>, <code>PAIRING_PORT</code>, or <code>DEBUG_PORT</code>; use the live values shown on the watch. The pairing code and ports can change, and the pairing port is not the debug port.</p>
+  <p>Pairing proves the computer is trusted, but it does <strong>not</strong> connect it for installation. For each install/update, double-click <code>%USERPROFILE%\PitchControl\APKs\PitchControl-WearOS-Install.cmd</code>. Choose option 1 and paste the current IP:port on the watch’s main <strong>Wireless debugging</strong> page. The helper refreshes the ADB connection, checks that the watch is online, then installs the central APK with <code>adb install -r</code>.</p>
+  <p>If the watch no longer trusts the computer, choose option 2 instead. Enter the temporary IP:port and code from <strong>Pair new device</strong>, then enter the separate current debug IP:port from the main Wireless debugging screen. You normally do not need to pair again just because the debug port changed. Never use the pairing port for the install connection.</p>
+  <p>The helper finds ADB from the standard Android SDK location or <code>ANDROID_HOME</code>/<code>ANDROID_SDK_ROOT</code>. It uses a temporary PowerShell execution-policy bypass for this process only; it does not change the computer’s policy.</p>
   <div class="callout warning">
-    <strong>If pairing succeeds but the watch is missing from <code>adb devices</code>:</strong> run <code>adb connect</code> with the separate current port shown on the main Wireless debugging screen. If connection fails, refresh Wireless debugging and use the new values. A shared network may block local connections; try a personal hotspot. After installation, turn Wireless debugging off.
+    <strong>If pairing succeeds but the watch is missing from ADB:</strong> use the installer’s option 1 with the separate current port shown on the main Wireless debugging screen. If connection fails, refresh Wireless debugging and use the new value. A shared network may block local connections; try a personal hotspot. After installation, turn Wireless debugging off.
   </div>
   <div class="callout">
     <strong>ADB is for installation, not match sync.</strong> Normal watch-to-phone sync uses the Wear OS Data Layer between paired devices over supported local transports such as Bluetooth and Wi-Fi. It does not require a public server, open hotel network, or internet connection. Keep the local event queue until the phone acknowledges its contents.

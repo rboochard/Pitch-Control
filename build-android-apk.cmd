@@ -12,7 +12,8 @@ set "CMAKE_VERSION=3.22.1"
 echo.
 echo  Pitch Control - Windows Android APK Builder
 echo  --------------------------------------------
-echo  Builds both the phone APK and the Wear OS APK from one project ZIP.
+echo  Builds phone and Wear OS APKs into one shared folder.
+echo  Default: %%USERPROFILE%%\PitchControl\APKs
 echo  Keep this project folder and android\app\debug.keystore for future updates.
 echo  The first build needs internet to download packages and Gradle components.
 echo.
@@ -29,11 +30,17 @@ if not defined PROJECT_DIR (
 )
 
 for %%I in ("%PROJECT_DIR%") do set "PROJECT_DIR=%%~fI"
+if "%~2"=="" (
+  set "APK_OUTPUT_DIR=%USERPROFILE%\PitchControl\APKs"
+) else (
+  set "APK_OUTPUT_DIR=%~2"
+)
+for %%I in ("%APK_OUTPUT_DIR%") do set "APK_OUTPUT_DIR=%%~fI"
 set "ANDROID_DIR=%PROJECT_DIR%\artifacts\soccer-lineup\android"
 set "APK_SOURCE=%ANDROID_DIR%\app\build\outputs\apk\release\app-release.apk"
-set "APK_COPY=%PROJECT_DIR%\PitchControl-release.apk"
+set "APK_COPY=%APK_OUTPUT_DIR%\PitchControl-release.apk"
 set "WEAR_APK_SOURCE=%ANDROID_DIR%\wear\build\outputs\apk\release\wear-release.apk"
-set "WEAR_APK_COPY=%PROJECT_DIR%\PitchControl-WearOS-release.apk"
+set "WEAR_APK_COPY=%APK_OUTPUT_DIR%\PitchControl-WearOS-release.apk"
 set "BUILD_LOG=%PROJECT_DIR%\pitch-control-build.log"
 set "PNPM_LOG=%PROJECT_DIR%\pnpm-install.log"
 
@@ -54,6 +61,14 @@ if not exist "%ANDROID_DIR%\gradlew.bat" (
 if not exist "%ANDROID_DIR%\wear\build.gradle" (
   echo ERROR: The Wear OS companion module was not found:
   echo "%ANDROID_DIR%\wear\build.gradle"
+  goto :fail
+)
+if not exist "%~dp0install-wearos.ps1" (
+  echo ERROR: The shared Wear OS installer script was not found beside this builder.
+  goto :fail
+)
+if not exist "%~dp0PitchControl-WearOS-Install.cmd" (
+  echo ERROR: The Wear OS install launcher was not found beside this builder.
   goto :fail
 )
 
@@ -169,6 +184,7 @@ java -version
 echo Android SDK: "%ANDROID_HOME%"
 echo Java home:   "%JAVA_HOME%"
 echo Project:     "%PROJECT_DIR%"
+echo APK folder:  "%APK_OUTPUT_DIR%"
 echo.
 
 echo Setting the root pnpm workspace linker to hoisted for the Windows CMake path limit...
@@ -253,9 +269,18 @@ if not exist "%APK_SOURCE%" (
   goto :fail
 )
 
+if not exist "%APK_OUTPUT_DIR%\" (
+  mkdir "%APK_OUTPUT_DIR%"
+  if errorlevel 1 (
+    echo ERROR: Could not create the shared APK folder:
+    echo "%APK_OUTPUT_DIR%"
+    goto :fail
+  )
+)
+
 copy /y "%APK_SOURCE%" "%APK_COPY%" >nul
 if errorlevel 1 (
-  echo ERROR: The APK built, but could not be copied to the project root.
+  echo ERROR: The APK built, but could not be copied to the shared APK folder.
   echo Original APK: "%APK_SOURCE%"
   goto :fail
 )
@@ -269,8 +294,19 @@ if not exist "%WEAR_APK_SOURCE%" (
 
 copy /y "%WEAR_APK_SOURCE%" "%WEAR_APK_COPY%" >nul
 if errorlevel 1 (
-  echo ERROR: The Wear OS APK built, but could not be copied to the project root.
+  echo ERROR: The Wear OS APK built, but could not be copied to the shared APK folder.
   echo Original APK: "%WEAR_APK_SOURCE%"
+  goto :fail
+)
+
+copy /y "%~dp0install-wearos.ps1" "%APK_OUTPUT_DIR%\install-wearos.ps1" >nul
+if errorlevel 1 (
+  echo ERROR: Both APKs built, but the shared Wear OS installer script could not be copied.
+  goto :fail
+)
+copy /y "%~dp0PitchControl-WearOS-Install.cmd" "%APK_OUTPUT_DIR%\PitchControl-WearOS-Install.cmd" >nul
+if errorlevel 1 (
+  echo ERROR: Both APKs built, but the shared Wear OS installer launcher could not be copied.
   goto :fail
 )
 
@@ -278,6 +314,7 @@ echo.
 echo BUILD SUCCESSFUL
 echo Phone APK ready: "%APK_COPY%"
 echo Wear OS APK ready: "%WEAR_APK_COPY%"
+echo Shared install command: "%APK_OUTPUT_DIR%\PitchControl-WearOS-Install.cmd"
 echo Full Gradle log: "%BUILD_LOG%"
 echo.
 echo This project uses its debug signing configuration for private sideloading.

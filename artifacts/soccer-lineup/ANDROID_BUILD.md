@@ -16,8 +16,8 @@ deletes its local data, so export a backup first.
 ## Build installable APKs on Windows
 
 The recommended method is the repository-root script `build-android-apk.cmd`.
-It builds both the phone app and the Wear OS companion and copies the APKs to the
-project root:
+It builds both the phone app and the Wear OS companion and puts the finished APKs
+in one shared folder under your Windows user profile:
 
 ```cmd
 build-android-apk.cmd C:\PC2
@@ -28,6 +28,23 @@ Replace `C:\PC2` with the short folder that contains `package.json` and
 root when prompted. Keep the full workspace together; do not extract only the
 `artifacts/soccer-lineup` subfolder.
 
+By default, the reusable APK folder is
+`%USERPROFILE%\PitchControl\APKs` (for example,
+`C:\Users\YourName\PitchControl\APKs`). This path stays the same when you build
+from `C:\PC2`, `C:\PC3`, or another extracted project folder. To choose a
+different shared location, pass it as the second argument:
+
+```cmd
+build-android-apk.cmd C:\PC2 D:\Pitch-Control\APKs
+```
+
+The central folder contains `PitchControl-release.apk`,
+`PitchControl-WearOS-release.apk`, and the Wear OS install launcher. Gradle's
+intermediate build output and logs remain in each source project so builds can
+reuse their caches; only the final installable APKs are centralized. If an older
+project folder already contains APK copies, you can remove those copies after
+confirming the central ones are present.
+
 The script:
 
 1. Checks Node, pnpm, Git Bash, Android SDK components, and a full JDK.
@@ -37,9 +54,10 @@ The script:
    `sh` and `rm`.
 4. Opens pnpm's build-script approval prompt if needed. Approve `esbuild` only.
 5. Writes this computer's SDK location to `android/local.properties`.
-6. Builds both release variants and copies them to:
+6. Builds both release variants and copies them to the shared APK folder:
    - `PitchControl-release.apk`
    - `PitchControl-WearOS-release.apk`
+    - `PitchControl-WearOS-Install.cmd`
 
 The project snapshot used Node 24.22.0 and pnpm 12.14.0. Use JDK 21 (preferred)
 or JDK 17; JDK 25 can fail during React Native Prefab/CMake tasks. The builder
@@ -50,8 +68,9 @@ the first native build compiles C++ libraries for both apps and creates large
 temporary outputs.
 
 Gradle output is saved as `pitch-control-build.log`; dependency output is saved
-as `pnpm-install.log`. A successful build ends with `BUILD SUCCESSFUL` and both
-APK copies in the project root. The release output folders do not exist until
+as `pnpm-install.log`, both in the project folder. A successful build ends with
+`BUILD SUCCESSFUL` and the APKs in `%USERPROFILE%\PitchControl\APKs` (or the
+custom second-argument folder). The release output folders do not exist until
 Gradle has completed successfully.
 
 ### Windows issues already handled
