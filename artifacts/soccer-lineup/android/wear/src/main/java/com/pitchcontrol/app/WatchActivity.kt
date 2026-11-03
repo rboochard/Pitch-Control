@@ -268,7 +268,7 @@ class WatchActivity : Activity() {
       roundOpponentArc,
       FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT,
-        dp(roundFaceDiameterDp() * 14 / 100),
+        dp(roundFaceDiameterDp() * 10 / 100),
         Gravity.TOP,
       ),
     )
@@ -342,7 +342,7 @@ class WatchActivity : Activity() {
         roundUsActionLabelView,
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 6 / 100),
+          dp(roundFaceDiameterDp() * 5 / 100),
         ),
       )
       val kinds = layout.actionOrder["us"].orEmpty()
@@ -353,16 +353,16 @@ class WatchActivity : Activity() {
           kind,
           compactFace = true,
         ) { beginEvent("us", kind) }.apply {
-          textSize = 12f
+          textSize = 13f
           minHeight = 0
           gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 12 / 100),
+          dp(roundFaceDiameterDp() * 14 / 100),
         ))
         if (index < kinds.lastIndex) addView(View(this@WatchActivity), LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 2 / 100),
+          dp(roundFaceDiameterDp() * 1 / 100),
         ))
       }
     }
@@ -372,7 +372,7 @@ class WatchActivity : Activity() {
         roundThemActionLabelView,
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 6 / 100),
+          dp(roundFaceDiameterDp() * 5 / 100),
         ),
       )
       val kinds = layout.actionOrder["them"].orEmpty()
@@ -383,16 +383,16 @@ class WatchActivity : Activity() {
           kind,
           compactFace = true,
         ) { beginEvent("them", kind) }.apply {
-          textSize = 12f
+          textSize = 13f
           minHeight = 0
           gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 12 / 100),
+          dp(roundFaceDiameterDp() * 14 / 100),
         ))
         if (index < kinds.lastIndex) addView(View(this@WatchActivity), LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 2 / 100),
+          dp(roundFaceDiameterDp() * 1 / 100),
         ))
       }
     }
@@ -446,14 +446,14 @@ class WatchActivity : Activity() {
       leftActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
         leftMargin = contentWidth * -3 / 100
-        topMargin = dp(roundFaceDiameterDp() * 17 / 100)
+        topMargin = dp(roundFaceDiameterDp() * 12 / 100)
       },
     )
     roundActionColumnsRow.addView(
       rightActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
         leftMargin = contentWidth * 54 / 100
-        topMargin = dp(roundFaceDiameterDp() * 17 / 100)
+        topMargin = dp(roundFaceDiameterDp() * 12 / 100)
       },
     )
     roundActionColumnsRow.addView(
@@ -641,7 +641,7 @@ class WatchActivity : Activity() {
       val button = roundActionButton(title, quickButtonStyle) {
         beginQuickAction(kind)
       }.apply {
-        textSize = 11f
+        textSize = 10.5f
         minHeight = 0
         gravity = labelGravity
         val horizontalGravity = labelGravity and Gravity.HORIZONTAL_GRAVITY_MASK
@@ -658,21 +658,21 @@ class WatchActivity : Activity() {
         button,
         FrameLayout.LayoutParams(buttonWidth, buttonHeight).apply {
           leftMargin = contentWidth * leftPercent / 100
-          topMargin = faceHeight * 81 / 100
+          topMargin = faceHeight * 82 / 100
         },
       )
     }
 
     addButton(
-      "Pass", "good-pass", -9, 44, 36,
+      "Pass", "good-pass", -9, 44, 31,
       Gravity.TOP or Gravity.RIGHT, contentWidth * 44 / 100 * 20 / 100, 3,
     )
     addButton(
-      "Foul", "foul", 39, 22, 24,
+      "Foul", "foul", 39, 22, 21,
       Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, 7,
     )
     addButton(
-      "Int", "interception", 65, 44, 36,
+      "Int", "interception", 65, 44, 31,
       Gravity.TOP or Gravity.LEFT, contentWidth * 44 / 100 * 20 / 100, 3,
     )
     return footer
@@ -798,7 +798,7 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshRoundFace(context: WatchContext?, match: WatchMatch?) {
-    roundOpponentArc.text = match?.opponentName?.uppercase(Locale.ROOT) ?: "SELECT MATCH"
+    roundOpponentArc.text = match?.let { "MATCH ${it.gameNumber}" } ?: "SELECT MATCH"
     roundOpponentArc.isEnabled = !context?.matches.isNullOrEmpty()
     roundOpponentArc.alpha = if (roundOpponentArc.isEnabled) 1f else 0.6f
     roundUsScoreLabelView.text = labelForSide("us", context, match)
@@ -814,25 +814,25 @@ class WatchActivity : Activity() {
     val pauseReason = match?.clockPauseReason
     val periodLabel = when (match?.status) {
       null -> "SELECT MATCH"
-      "scheduled" -> "SCHEDULED"
-      "first-half" -> "HALF 1"
-      "halftime" -> "HALF TIME"
-      "second-half" -> "HALF 2"
-      "first-quarter" -> "QTR 1"
-      "quarter-break" -> "QTR BREAK"
-      "second-quarter" -> "QTR 2"
-      "third-quarter" -> "QTR 3"
-      "three-quarter-break" -> "QTR BREAK"
-      "fourth-quarter" -> "QTR 4"
+      "scheduled" -> "READY"
+      "first-half" -> "H1"
+      "halftime" -> "HALF BREAK"
+      "second-half" -> "H2"
+      "first-quarter" -> "Q1"
+      "quarter-break" -> "Q BREAK"
+      "second-quarter" -> "Q2"
+      "third-quarter" -> "Q3"
+      "three-quarter-break" -> "Q BREAK"
+      "fourth-quarter" -> "Q4"
       "ended" -> "ENDED"
       else -> if (match?.periodFormat == "quarters") "QUARTER" else "HALF"
     }
     val clockState = when {
       match == null || match.status in setOf("scheduled", "halftime", "quarter-break", "three-quarter-break", "ended") -> ""
       pauseReason == "goal" -> "GOAL STOP"
-      pauseReason != null -> "STOPPED"
+      pauseReason != null -> "STOP"
       isRunning -> "LIVE"
-      inProgress -> "STOPPED"
+      inProgress -> "STOP"
       else -> ""
     }
     periodView.text = listOf(periodLabel, clockState).filter(String::isNotBlank).joinToString(" · ")
