@@ -254,6 +254,12 @@ assert.doesNotMatch(phoneMatchScreen, /\['card',\s*'Card'/);
 assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
 assert.match(watchScreen, /"↔ Sub"/);
 assert.match(watchScreen, /"KEY PASS" to "good-pass"/);
+assert.doesNotMatch(watchScreen, /ArcMatchNameView|roundOpponentArc/);
+assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
+assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
+assert.match(watchScreen, /contentWidth \* 0\.55f/);
+assert.match(watchScreen, /contentWidth \* -7 \/ 100/);
+assert.match(watchScreen, /val columns = if \(compactChoices && items\.size > 1\) 2 else 1/);
 console.log("PASS: round and scroll watch layouts normalize, persist, and reach the Wear OS screen.");
 
 for (const moduleName of ["app", "wear"]) {

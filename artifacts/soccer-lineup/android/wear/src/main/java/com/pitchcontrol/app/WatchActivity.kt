@@ -193,17 +193,27 @@ class WatchActivity : Activity() {
 
   private fun applyContentInsets() {
     val sideInset = when {
-      roundFaceActive -> dp(8)
+      roundFaceActive -> 0
       roundScreenInsets -> dp(34)
       else -> dp(18)
     }
     val topInset = if (roundFaceActive) 2 else 10
     val bottomInset = if (roundFaceActive) 4 else 16
-    scroll.setPadding(dp(4), dp(if (roundFaceActive) 0 else 6), dp(4), dp(if (roundFaceActive) 0 else 12))
+    val horizontalScrollInset = if (roundFaceActive) 0 else dp(4)
+    scroll.setPadding(
+      horizontalScrollInset,
+      dp(if (roundFaceActive) 0 else 6),
+      horizontalScrollInset,
+      dp(if (roundFaceActive) 0 else 12),
+    )
     root.setPadding(sideInset, dp(topInset), sideInset, dp(bottomInset))
   }
 
   private fun renderRoundFace(layout: WatchLayout) {
+    root.clipChildren = false
+    root.clipToPadding = false
+    scroll.clipChildren = false
+    scroll.clipToPadding = false
     roundFaceFrame = FrameLayout(this)
     roundFaceFrame.clipChildren = false
     roundFaceFrame.clipToPadding = false
@@ -394,19 +404,19 @@ class WatchActivity : Activity() {
     roundScoreboardRow.addView(rightScoreView, LinearLayout.LayoutParams(0, dp(24), 1f))
 
     val contentWidth = roundContentWidthPx()
-    val sideColumnWidth = (contentWidth * 0.49f).toInt()
+    val sideColumnWidth = (contentWidth * 0.55f).toInt()
     roundActionColumnsRow.addView(
       leftActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-        leftMargin = contentWidth * -3 / 100
-        topMargin = dp(roundFaceDiameterDp() * 12 / 100)
+        leftMargin = contentWidth * -7 / 100
+        topMargin = dp(roundFaceDiameterDp() * 10 / 100)
       },
     )
     roundActionColumnsRow.addView(
       rightActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-        leftMargin = contentWidth * 54 / 100
-        topMargin = dp(roundFaceDiameterDp() * 12 / 100)
+        leftMargin = contentWidth * 52 / 100
+        topMargin = dp(roundFaceDiameterDp() * 10 / 100)
       },
     )
     roundActionColumnsRow.addView(
@@ -431,7 +441,7 @@ class WatchActivity : Activity() {
         } else {
           Gravity.CENTER_VERTICAL or Gravity.RIGHT
         }
-        val innerEdgeInset = (roundContentWidthPx() * 0.22f).toInt() + dp(6)
+        val innerEdgeInset = (roundContentWidthPx() * 0.24f).toInt()
         if (alignToStart) {
           child.setPadding(innerEdgeInset, 0, dp(2), 0)
         } else {
@@ -450,7 +460,7 @@ class WatchActivity : Activity() {
   }
 
   private fun roundContentWidthPx(): Int =
-    (resources.displayMetrics.widthPixels - dp(16)).coerceAtLeast(dp(160))
+    resources.displayMetrics.widthPixels.coerceAtLeast(dp(160))
 
   private fun roundFrameParams(
     widthPercent: Int,
@@ -751,9 +761,6 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshRoundFace(context: WatchContext?, match: WatchMatch?) {
-    roundOpponentArc.text = match?.opponentName?.uppercase(Locale.ROOT) ?: "SELECT MATCH"
-    roundOpponentArc.isEnabled = !context?.matches.isNullOrEmpty()
-    roundOpponentArc.alpha = if (roundOpponentArc.isEnabled) 1f else 0.6f
     roundUsScoreLabelView.text = labelForSide("us", context, match)
     roundThemScoreLabelView.text = labelForSide("them", context, match)
     roundUsActionLabelView.text = "${roundUsScoreLabelView.text} ▾"
@@ -1533,42 +1540,67 @@ class WatchActivity : Activity() {
     val selected = mutableSetOf<Int>()
     val outer = FrameLayout(this).apply {
       clipChildren = true
-      setPadding(dp(14), dp(20), dp(14), dp(20))
+      setPadding(dp(6), dp(8), dp(6), dp(8))
       setBackgroundColor(BG)
     }
     val panel = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setPadding(dp(8), dp(8), dp(8), dp(8))
+      setPadding(dp(4), dp(4), dp(4), dp(4))
       background = rounded(CARD)
     }
-    val titleView = label(title, 15, TEXT, true, Gravity.CENTER).apply {
+    val titleView = label(title, 13, TEXT, true, Gravity.CENTER).apply {
       maxLines = 2
-      setPadding(dp(4), dp(5), dp(4), dp(7))
+      setPadding(dp(2), dp(2), dp(2), dp(3))
     }
     panel.addView(titleView, matchParentWrap())
 
     val options = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
     }
-    items.forEachIndexed { index, item ->
-      val choice = actionButton(item) {}
-      choice.minHeight = dp(48)
-      choice.setOnClickListener {
-        if (allowMultiple) {
-          if (!selected.add(index)) selected.remove(index)
-          updateMultiChoiceButton(choice, item, index in selected)
-        } else {
-          dialog.dismiss()
-          callback(listOf(index))
-        }
+    val compactChoices = roundFaceActive
+    val columns = if (compactChoices && items.size > 1) 2 else 1
+    val optionHeight = if (compactChoices) 38 else 48
+    val optionGap = if (compactChoices) 2 else 4
+    items.indices.toList().chunked(columns).forEach { rowIndexes ->
+      val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
       }
-      if (allowMultiple) updateMultiChoiceButton(choice, item, false)
+      rowIndexes.forEachIndexed { columnIndex, index ->
+        val item = items[index]
+        val choice = actionButton(item) {}
+        choice.textSize = if (compactChoices) 11f else 12f
+        choice.maxLines = if (compactChoices) 2 else 1
+        choice.minHeight = dp(optionHeight)
+        choice.setPadding(dp(2), dp(1), dp(2), dp(1))
+        choice.setOnClickListener {
+          if (allowMultiple) {
+            if (!selected.add(index)) selected.remove(index)
+            updateMultiChoiceButton(choice, item, index in selected)
+          } else {
+            dialog.dismiss()
+            callback(listOf(index))
+          }
+        }
+        if (allowMultiple) updateMultiChoiceButton(choice, item, false)
+        row.addView(
+          choice,
+          LinearLayout.LayoutParams(0, dp(optionHeight), 1f).apply {
+            if (columnIndex > 0) marginStart = dp(3)
+          },
+        )
+      }
+      if (rowIndexes.size < columns) {
+        row.addView(View(this), LinearLayout.LayoutParams(0, dp(optionHeight), 1f).apply {
+          marginStart = dp(3)
+        })
+      }
       options.addView(
-        choice,
+        row,
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(48),
-        ).apply { bottomMargin = dp(4) },
+          dp(optionHeight),
+        ).apply { bottomMargin = dp(optionGap) },
       )
     }
     val optionsScroll = ScrollView(this).apply {
@@ -1592,12 +1624,14 @@ class WatchActivity : Activity() {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
     }
+    val footerHeight = if (compactChoices) 38 else 48
     val primaryLabel = if (allowMultiple) "Done" else "Back"
     val primary = actionButton(primaryLabel) {
       dialog.dismiss()
       if (allowMultiple) callback(selected.sorted()) else dialog.cancel()
     }
-    footer.addView(primary, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+    primary.minHeight = dp(footerHeight)
+    footer.addView(primary, LinearLayout.LayoutParams(0, dp(footerHeight), 1f).apply {
       marginEnd = dp(3)
     })
     if (allowMultiple) {
@@ -1605,7 +1639,8 @@ class WatchActivity : Activity() {
         dialog.dismiss()
         callback(emptyList())
       }
-      footer.addView(skip, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+      skip.minHeight = dp(footerHeight)
+      footer.addView(skip, LinearLayout.LayoutParams(0, dp(footerHeight), 1f).apply {
         marginStart = dp(3)
       })
     }
