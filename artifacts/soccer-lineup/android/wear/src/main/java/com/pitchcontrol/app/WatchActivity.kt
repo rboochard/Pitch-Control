@@ -228,16 +228,16 @@ class WatchActivity : Activity() {
     substitutionButton = roundActionButton("Sub", WatchButtonStyle("rounded", "compact")) {
       beginSubstitution()
     }.apply {
-      textSize = 12f
+      textSize = 14f
       contentDescription = "Substitute players"
     }
     roundFaceFrame.addView(
       substitutionButton,
       roundFrameParams(
-        28,
-        36,
-        roundFaceDiameterDp() * 1 / 100,
-        dp(roundFaceDiameterDp() * 8 / 100),
+        38,
+        31,
+        roundFaceDiameterDp() * -2 / 100,
+        dp(roundFaceDiameterDp() * 15 / 100),
       ),
     )
 
@@ -291,6 +291,9 @@ class WatchActivity : Activity() {
 
     roundUsActionColumn = sectionColumn().apply {
     roundUsActionLabelView = label("US ▾", 9, GREEN, true, Gravity.CENTER).apply {
+      textSize = 11f
+      setSingleLine(true)
+      ellipsize = android.text.TextUtils.TruncateAt.END
       isClickable = true
       isFocusable = true
       contentDescription = "Choose match"
@@ -300,7 +303,7 @@ class WatchActivity : Activity() {
         roundUsActionLabelView,
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 5 / 100),
+          dp(roundFaceDiameterDp() * 8 / 100),
         ),
       )
       val kinds = layout.actionOrder["us"].orEmpty()
@@ -326,6 +329,9 @@ class WatchActivity : Activity() {
     }
     roundThemActionColumn = sectionColumn().apply {
     roundThemActionLabelView = label("THEM ▾", 9, GREEN, true, Gravity.CENTER).apply {
+      textSize = 11f
+      setSingleLine(true)
+      ellipsize = android.text.TextUtils.TruncateAt.END
       isClickable = true
       isFocusable = true
       contentDescription = "Choose match"
@@ -335,7 +341,7 @@ class WatchActivity : Activity() {
         roundThemActionLabelView,
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
-          dp(roundFaceDiameterDp() * 5 / 100),
+          dp(roundFaceDiameterDp() * 8 / 100),
         ),
       )
       val kinds = layout.actionOrder["them"].orEmpty()
@@ -409,14 +415,14 @@ class WatchActivity : Activity() {
       leftActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
         leftMargin = contentWidth * -7 / 100
-        topMargin = dp(roundFaceDiameterDp() * 10 / 100)
+        topMargin = dp(roundFaceDiameterDp() * 14 / 100)
       },
     )
     roundActionColumnsRow.addView(
       rightActionColumn,
       FrameLayout.LayoutParams(sideColumnWidth, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
         leftMargin = contentWidth * 52 / 100
-        topMargin = dp(roundFaceDiameterDp() * 10 / 100)
+        topMargin = dp(roundFaceDiameterDp() * 14 / 100)
       },
     )
     roundActionColumnsRow.addView(
@@ -890,11 +896,7 @@ class WatchActivity : Activity() {
             val kind = action.substringAfter(':')
             val currentSide = currentAction?.substringBefore(':')
               ?.takeIf { it == "us" || it == "them" }
-            val sides = listOf("Us", "Them").map { side ->
-              val value = side.lowercase(Locale.ROOT)
-              if (value == currentSide) "$side · Selected" else side
-            }
-            chooseItem("Choose team", sides) { sideIndex ->
+            chooseSide("Choose team", selectedSide = currentSide) { sideIndex ->
               val side = if (sideIndex == 0) "us" else "them"
               saveButtonMapping(keyCode, "$side:$kind")
             }
@@ -987,9 +989,8 @@ class WatchActivity : Activity() {
     val recordedAt = Instant.now().toString()
     when (kind) {
       "good-pass" -> beginKeyPass(recordedAt)
-      "foul", "interception" -> chooseItem(
+      "foul", "interception" -> chooseSide(
         if (kind == "foul") "Who committed the foul?" else "Who made the interception?",
-        listOf("Us", "Them"),
       ) { sideIndex ->
         val side = if (sideIndex == 0) "us" else "them"
         if (kind == "foul") beginFoul(side, recordedAt)
@@ -1524,6 +1525,127 @@ class WatchActivity : Activity() {
     showChoiceDialog(title, items) { selected ->
       selected.firstOrNull()?.let(callback)
     }
+  }
+
+  private fun chooseSide(
+    title: String,
+    selectedSide: String? = null,
+    callback: (Int) -> Unit,
+  ) {
+    if (!roundFaceActive) {
+      chooseItem(title, listOf("Us", "Them"), callback)
+      return
+    }
+
+    val dialog = Dialog(this)
+    val outer = FrameLayout(this).apply {
+      setPadding(dp(6), dp(8), dp(6), dp(8))
+      setBackgroundColor(BG)
+    }
+    val panel = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(dp(5), dp(5), dp(5), dp(5))
+      background = rounded(CARD)
+    }
+    val titleView = TextView(this).apply {
+      text = title
+      textSize = 12f
+      setTextColor(TEXT)
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+      maxLines = 2
+      ellipsize = android.text.TextUtils.TruncateAt.END
+      setPadding(dp(2), dp(2), dp(2), dp(4))
+    }
+    panel.addView(
+      titleView,
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        dp(40),
+      ),
+    )
+
+    val context = matchContext
+    val match = context?.match
+    val sides = listOf("us", "them")
+    val choices = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+    }
+    sides.forEachIndexed { index, side ->
+      val basicName = if (side == "us") "US" else "THEM"
+      val matchLabel = labelForSide(side, context, match)
+      val visibleLabel = if (matchLabel == basicName) {
+        basicName
+      } else {
+        "$basicName\n$matchLabel"
+      }
+      val isSelected = side == selectedSide
+      val choice = actionButton(
+        if (isSelected) "✓ $visibleLabel" else visibleLabel,
+        WatchButtonStyle("rounded", "large"),
+      ) {
+        dialog.dismiss()
+        callback(index)
+      }.apply {
+        textSize = 14f
+        maxLines = 2
+        minHeight = dp(64)
+        contentDescription = if (side == "us") "Our team" else "Other team"
+        if (isSelected) {
+          setTextColor(BG)
+          background = RippleDrawable(
+            ColorStateList.valueOf(0x6681C997.toInt()),
+            rounded(GREEN, "rounded"),
+            rounded(Color.WHITE, "rounded"),
+          )
+        }
+      }
+      choices.addView(
+        choice,
+        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+          if (index > 0) marginStart = dp(5)
+        },
+      )
+    }
+    panel.addView(
+      choices,
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        0,
+        1f,
+      ),
+    )
+
+    val back = actionButton("Back") {
+      dialog.dismiss()
+    }.apply {
+      minHeight = dp(38)
+    }
+    panel.addView(
+      back,
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        dp(38),
+      ).apply { topMargin = dp(4) },
+    )
+
+    outer.addView(
+      panel,
+      FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        Gravity.CENTER,
+      ),
+    )
+    dialog.setContentView(outer)
+    dialog.setCanceledOnTouchOutside(false)
+    dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    dialog.show()
+    dialog.window?.setLayout(
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.MATCH_PARENT,
+    )
   }
 
   private fun showChoiceDialog(

@@ -259,6 +259,11 @@ assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
 assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
 assert.match(watchScreen, /contentWidth \* 0\.55f/);
 assert.match(watchScreen, /contentWidth \* -7 \/ 100/);
+assert.match(watchScreen, /roundFaceDiameterDp\(\) \* 14 \/ 100/);
+assert.match(watchScreen, /roundFaceDiameterDp\(\) \* 8 \/ 100/);
+assert.match(watchScreen, /roundFrameParams\(\s*38,\s*31,\s*roundFaceDiameterDp\(\) \* -2 \/ 100,\s*dp\(roundFaceDiameterDp\(\) \* 15 \/ 100\)/);
+assert.match(watchScreen, /private fun chooseSide\(/);
+assert.match(watchScreen, /choices\.addView\([\s\S]*LinearLayout\.LayoutParams\(0, LinearLayout\.LayoutParams\.MATCH_PARENT, 1f\)/);
 assert.match(watchScreen, /val columns = if \(compactChoices && items\.size > 1\) 2 else 1/);
 console.log("PASS: round and scroll watch layouts normalize, persist, and reach the Wear OS screen.");
 
