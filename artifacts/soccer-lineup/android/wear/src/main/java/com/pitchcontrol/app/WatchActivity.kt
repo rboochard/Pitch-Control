@@ -847,13 +847,17 @@ class WatchActivity : Activity() {
     }
     val options = matches.map { match ->
       val number = if (match.gameNumber > 0) "Game ${match.gameNumber} · " else ""
-      val date = match.date.takeIf(String::isNotBlank)?.let { " · ${it.take(10)}" } ?: ""
       val status = when {
         match.isInProgress -> "In progress"
         match.status == "ended" -> "Ended"
         else -> "Scheduled"
       }
-      "$number${match.opponentName}$date · $status"
+      val details = listOfNotNull(
+        match.date.takeIf(String::isNotBlank)?.take(10),
+        match.time.takeIf(String::isNotBlank),
+        status,
+      ).joinToString(" · ")
+      "$number${match.opponentName}\n$details"
     }
     chooseItem("Select match", options) { index ->
       val selected = matches[index]

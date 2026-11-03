@@ -255,6 +255,8 @@ assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
 assert.match(watchScreen, /"↔ Sub"/);
 assert.match(watchScreen, /"KEY PASS" to "good-pass"/);
 assert.doesNotMatch(watchScreen, /ArcMatchNameView|roundOpponentArc/);
+assert.match(watchScreen, /match\.time\.takeIf\(String::isNotBlank\)/);
+assert.match(watchScreen, /"\$number\$\{match\.opponentName\}\\n\$details"/);
 assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
 assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
 assert.match(watchScreen, /contentWidth \* 0\.55f/);
