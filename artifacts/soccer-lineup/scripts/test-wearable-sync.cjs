@@ -217,6 +217,15 @@ assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"), "utf8"),
   /parseLayout\(root\.optJSONObject\("wearableLayout"\)\)/,
 );
+const watchQueue = fs.readFileSync(
+  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"),
+  "utf8",
+);
+assert.match(
+  watchQueue,
+  /matches\.firstOrNull \{ it\.id == phoneSelection \}\s*\?: matches\.firstOrNull \{ it\.id == savedSelection \}/,
+  "the watch must follow the phone's active match when fresh context arrives",
+);
 assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
   /renderRoundFace\(layout\)/,

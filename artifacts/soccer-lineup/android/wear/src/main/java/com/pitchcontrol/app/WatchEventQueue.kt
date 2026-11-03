@@ -212,8 +212,10 @@ class WatchEventQueue(context: Context) {
       val phoneSelection = root.optString("activeMatchId").takeIf {
         it.isNotBlank() && it != "null"
       }
-      val match = matches.firstOrNull { it.id == savedSelection }
-        ?: matches.firstOrNull { it.id == phoneSelection }
+      // The phone owns the shared active match. A watch-local selection is
+      // retained only until phone context arrives, then updated to match it.
+      val match = matches.firstOrNull { it.id == phoneSelection }
+        ?: matches.firstOrNull { it.id == savedSelection }
         ?: matches.firstOrNull()
       match?.let {
         if (savedSelection != it.id) {

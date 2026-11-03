@@ -798,7 +798,7 @@ class WatchActivity : Activity() {
   }
 
   private fun refreshRoundFace(context: WatchContext?, match: WatchMatch?) {
-    roundOpponentArc.text = match?.let { "MATCH ${it.gameNumber}" } ?: "SELECT MATCH"
+    roundOpponentArc.text = match?.opponentName?.uppercase(Locale.ROOT) ?: "SELECT MATCH"
     roundOpponentArc.isEnabled = !context?.matches.isNullOrEmpty()
     roundOpponentArc.alpha = if (roundOpponentArc.isEnabled) 1f else 0.6f
     roundUsScoreLabelView.text = labelForSide("us", context, match)
