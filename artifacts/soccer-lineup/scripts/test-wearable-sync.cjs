@@ -263,6 +263,20 @@ assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
   /renderRoundFace\(layout\)/,
 );
+const watchActivity = fs.readFileSync(
+  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
+  "utf8",
+);
+assert.match(
+  watchActivity,
+  /System\.currentTimeMillis\(\)\s*-\s*Instant\.parse\(it\)\.toEpochMilli\(\)/,
+  "watch clock uses the same millisecond-precision start-time calculation as the phone",
+);
+assert.match(
+  watchActivity,
+  /handler\.postDelayed\(this,\s*nextClockRefreshDelayMillis\(\)\)/,
+  "watch display refreshes on the next elapsed-second boundary",
+);
 const phoneMatchScreen = fs.readFileSync(
   path.join(__dirname, "..", "app", "(tabs)", "gameday.tsx"),
   "utf8",

@@ -484,6 +484,14 @@ export function getMatchElapsedSeconds(match: GameDayMatch, now = Date.now()): n
     : elapsedSeconds;
 }
 
+export function getMatchClockTickDelayMs(clockStartedAt: string, now = Date.now()): number {
+  const startedAt = new Date(clockStartedAt).getTime();
+  if (!Number.isFinite(startedAt)) return 1000;
+  const elapsedMs = Math.max(0, now - startedAt);
+  const remainderMs = elapsedMs % 1000;
+  return remainderMs === 0 ? 1000 : 1000 - remainderMs;
+}
+
 export function pauseMatchClock(
   match: GameDayMatch,
   reason: ClockPauseReason,

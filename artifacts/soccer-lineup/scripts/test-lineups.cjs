@@ -56,6 +56,7 @@ const {
   TACKLE_TYPE_OPTIONS,
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
+  getMatchClockTickDelayMs,
   getMatchOnField,
   getMatchPeriodNumber,
   getMatchPlayerMinutes,
@@ -1423,6 +1424,21 @@ assert.equal(firstHalfStart.elapsedSeconds, 0);
 assert.equal(firstHalfStart.clockStartedAt, clockStart.toISOString());
 assert.equal(getMatchElapsedSeconds(firstHalfStart, new Date('2026-10-10T12:44:30.000Z').getTime()), 2670,
   'the first-half clock advances while it is running');
+assert.equal(
+  getMatchClockTickDelayMs('2026-10-10T12:00:00.250Z', new Date('2026-10-10T12:00:00.850Z').getTime()),
+  400,
+  'phone clock refresh waits for the next whole elapsed second',
+);
+assert.equal(
+  getMatchClockTickDelayMs('2026-10-10T12:00:00.250Z', new Date('2026-10-10T12:00:01.750Z').getTime()),
+  500,
+  'phone clock refresh stays aligned to the watch start timestamp',
+);
+assert.equal(
+  getMatchClockTickDelayMs('invalid', new Date('2026-10-10T12:00:00.850Z').getTime()),
+  1000,
+  'invalid clock timestamps use a safe one-second refresh',
+);
 const injuryPause = pauseMatchClock(firstHalfStart, 'injury', new Date('2026-10-10T12:10:00.000Z'));
 assert.equal(injuryPause.elapsedSeconds, 600);
 assert.equal(injuryPause.clockStartedAt, null);

@@ -39,6 +39,7 @@ import { getMatchTeamStats } from '@/data/playerStats';
 import {
   getAvailableMatchPlayers,
   getMatchElapsedSeconds,
+  getMatchClockTickDelayMs,
   getMatchOnField,
   getMatchPeriodNumber,
   getMatchPlayerMinutes,
@@ -1072,9 +1073,25 @@ export default function GameDayScreen() {
     );
   };
   useEffect(() => {
-    if (!activeMatch?.clockStartedAt) return;
-    const timer = setInterval(() => setClockTick((tick) => tick + 1), 1000);
-    return () => clearInterval(timer);
+    const clockStartedAt = activeMatch?.clockStartedAt;
+    if (!clockStartedAt) return;
+    const startedAtMs = Date.parse(clockStartedAt);
+    if (!Number.isFinite(startedAtMs)) return;
+
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    const scheduleNextTick = () => {
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        setClockTick((tick) => tick + 1);
+        scheduleNextTick();
+      }, getMatchClockTickDelayMs(clockStartedAt));
+    };
+    scheduleNextTick();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [activeMatch?.clockStartedAt]);
   const matchSeconds = activeMatch ? getMatchElapsedSeconds(activeMatch) : 0;
   const currentMinute = Math.floor(matchSeconds / 60);

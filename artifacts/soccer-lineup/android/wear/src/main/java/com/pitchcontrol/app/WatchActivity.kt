@@ -100,7 +100,7 @@ class WatchActivity : Activity() {
   private val refreshRunnable = object : Runnable {
     override fun run() {
       refreshContext()
-      handler.postDelayed(this, 1000)
+      handler.postDelayed(this, nextClockRefreshDelayMillis())
     }
   }
 
@@ -2176,13 +2176,27 @@ class WatchActivity : Activity() {
   private fun formatElapsed(savedSeconds: Int, startedAt: String?): String {
     val runningSeconds = startedAt?.let {
       try {
-        maxOf(0L, Instant.now().epochSecond - Instant.parse(it).epochSecond).toInt()
+        maxOf(0L, System.currentTimeMillis() - Instant.parse(it).toEpochMilli())
+          .div(1000L)
+          .toInt()
       } catch (_: Exception) {
         0
       }
     } ?: 0
     val total = maxOf(0, savedSeconds + runningSeconds)
     return String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
+  }
+
+  private fun nextClockRefreshDelayMillis(): Long {
+    val startedAt = matchContext?.match?.clockStartedAt ?: return 1000L
+    val startedAtMs = try {
+      Instant.parse(startedAt).toEpochMilli()
+    } catch (_: Exception) {
+      return 1000L
+    }
+    val elapsedMs = maxOf(0L, System.currentTimeMillis() - startedAtMs)
+    val remainderMs = elapsedMs % 1000L
+    return if (remainderMs == 0L) 1000L else 1000L - remainderMs
   }
 
   private fun statusText(status: String, periodFormat: String): String = when (status) {
