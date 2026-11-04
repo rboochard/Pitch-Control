@@ -212,6 +212,7 @@ interface SquadContextValue extends SquadData {
   wearableSyncReviewRequired: boolean;
   wearableSyncReviewItems: WearableSyncIssue[];
   approveWearableSyncReview: (eventIds: string[]) => void;
+  discardWearableSyncReview: (eventIds: string[]) => Promise<number>;
   formation: Formation;
   displayKit: Pick<KitColors, 'outfield' | 'keeper'>;
   addPlayer: (player: Player) => void;
@@ -601,6 +602,71 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     })).catch(() => {
       // Keep the explicit approval for this session; review will be requested again after a restart.
     });
+  };
+  const discardWearableSyncReview = async (eventIds: string[]) => {
+    const bridge = Platform.OS === 'android'
+      ? NativeModules.PitchControlWearBridge as {
+          acknowledgeEvent?: (eventId: string) => Promise<number>;
+        } | undefined
+      : undefined;
+    if (!bridge?.acknowledgeEvent) {
+      throw new Error('Watch queue controls are unavailable on this device.');
+    }
+
+    const reviewableIds = new Set(
+      wearableSyncReviewItems
+        .filter((item) => item.eventId)
+        .map((item) => item.eventId as string),
+    );
+    const uniqueIds = [...new Set(eventIds)].filter((eventId) => reviewableIds.has(eventId));
+    if (uniqueIds.length === 0) return 0;
+
+    const discardedIds: string[] = [];
+    const failures: string[] = [];
+    for (const eventId of uniqueIds) {
+      try {
+        const deletedCount = await bridge.acknowledgeEvent(eventId);
+        if (deletedCount === 0) {
+          throw new Error('No matching queued event was found on the watch.');
+        }
+        discardedIds.push(eventId);
+      } catch (error) {
+        failures.push(error instanceof Error && error.message.trim()
+          ? error.message
+          : 'The watch event could not be removed.');
+      }
+    }
+
+    if (discardedIds.length > 0) {
+      const discarded = new Set(discardedIds);
+      const backlogIds = new Set(wearableReviewBacklogIdsRef.current);
+      const approvedIds = new Set(wearableReviewApprovedIdsRef.current);
+      discardedIds.forEach((eventId) => {
+        backlogIds.delete(eventId);
+        approvedIds.delete(eventId);
+      });
+      wearableReviewBacklogIdsRef.current = backlogIds;
+      wearableReviewApprovedIdsRef.current = approvedIds;
+      const remaining = wearableSyncReviewItems.filter((item) =>
+        !item.eventId || !discarded.has(item.eventId),
+      );
+      setWearableSyncReviewItems(remaining);
+      setWearableSyncReviewRequired(remaining.length > 0);
+      void AsyncStorage.setItem(WEARABLE_SYNC_REVIEW_KEY, JSON.stringify({
+        accepted: wearableSyncReviewAccepted,
+        backlogIds: [...backlogIds],
+        approvedIds: [...approvedIds],
+      })).catch(() => {
+        // Watch-side deletion is complete; a stale review state is harmless and will be reconciled on the next poll.
+      });
+    }
+
+    if (failures.length > 0) {
+      throw new Error(
+        `${discardedIds.length} removed; ${failures.length} could not be removed. ${failures[0]}`,
+      );
+    }
+    return discardedIds.length;
   };
 
   const setData = (update: SquadData | ((previous: SquadData) => SquadData)) => {
@@ -3061,6 +3127,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       wearableSyncReviewRequired,
       wearableSyncReviewItems,
       approveWearableSyncReview,
+      discardWearableSyncReview,
       formation,
       displayKit,
       addPlayer,
@@ -3149,6 +3216,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       wearableSyncReviewRequired,
       wearableSyncReviewItems,
       approveWearableSyncReview,
+      discardWearableSyncReview,
       formation,
     ],
   );

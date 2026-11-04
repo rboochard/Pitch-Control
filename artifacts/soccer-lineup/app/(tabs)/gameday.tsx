@@ -246,6 +246,7 @@ export default function GameDayScreen() {
     wearableSyncReviewRequired,
     wearableSyncReviewItems,
     approveWearableSyncReview,
+    discardWearableSyncReview,
     showEventTrackingHeader,
     centerEventTeamLabels,
     clubRestartRules,
@@ -1936,6 +1937,50 @@ export default function GameDayScreen() {
           {allImportableSelected ? 'Clear selection' : 'Select all importable'}
         </Text>
       </Pressable>
+      {selectedWatchSyncReviewIds.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Discard ${selectedWatchSyncReviewIds.length} selected queued events`}
+          onPress={() => Alert.alert(
+            `Discard ${selectedWatchSyncReviewIds.length} queued event${selectedWatchSyncReviewIds.length === 1 ? '' : 's'}?`,
+            'These events will be permanently removed from the watch and will not be added to match stats.',
+            [
+              { text: 'Keep events', style: 'cancel' },
+              {
+                text: 'Discard',
+                style: 'destructive',
+                onPress: () => {
+                  void discardWearableSyncReview(selectedWatchSyncReviewIds)
+                    .then((discardedCount) => {
+                      setSelectedWatchSyncReviewIds([]);
+                      Alert.alert(
+                        'Queued events discarded',
+                        `${discardedCount} event${discardedCount === 1 ? '' : 's'} removed from the watch.`,
+                      );
+                    })
+                    .catch((error: unknown) => {
+                      Alert.alert(
+                        'Could not discard all events',
+                        error instanceof Error ? error.message : 'The selected events remain queued on the watch.',
+                      );
+                    });
+                },
+              },
+            ],
+          )}
+          style={[
+            styles.watchSyncApprove,
+            styles.watchSyncDiscard,
+            { borderColor: colors.destructive },
+          ]}
+          testID="gameday-watch-sync-discard"
+        >
+          <Feather name="trash-2" size={15} color={colors.destructive} />
+          <Text style={[styles.watchSyncApproveText, { color: colors.destructive }]}>
+            Discard {selectedWatchSyncReviewIds.length} selected
+          </Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         onPress={() => {
@@ -3871,7 +3916,8 @@ const styles = StyleSheet.create({
   watchSyncReviewTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   watchSyncSelect: { width: 26, height: 26, borderWidth: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   watchSyncSelectText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 18 },
-  watchSyncApprove: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  watchSyncApprove: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  watchSyncDiscard: { backgroundColor: 'transparent' },
   watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },
   lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 6, gap: 5 },
