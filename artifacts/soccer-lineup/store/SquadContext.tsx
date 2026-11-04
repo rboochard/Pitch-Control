@@ -136,8 +136,8 @@ import {
 } from '@/data/scoreboardDisplay';
 import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
 import {
+  applyWearableEventOnce,
   parseWearableInboxPayload,
-  persistBeforeAcknowledgingWearEvent,
   summarizeWearableEvent,
   type WearableEvent,
   type WearableSyncIssue,
@@ -211,7 +211,7 @@ interface SquadContextValue extends SquadData {
   wearableSyncIssues: WearableSyncIssue[];
   wearableSyncReviewRequired: boolean;
   wearableSyncReviewItems: WearableSyncIssue[];
-  approveWearableSyncReview: () => void;
+  approveWearableSyncReview: (eventIds: string[]) => void;
   formation: Formation;
   displayKit: Pick<KitColors, 'outfield' | 'keeper'>;
   addPlayer: (player: Player) => void;
@@ -359,7 +359,8 @@ const INITIAL_DATA: SquadData = {
   wearableLayout: DEFAULT_WEARABLE_LAYOUT,
   clubRestartRules: {},
 };
-const WEARABLE_SYNC_REVIEW_KEY = '@pitch-control/wearable-sync-review-complete-v1';
+const WEARABLE_SYNC_REVIEW_KEY = '@pitch-control/wearable-sync-review-state-v3';
+const WEARABLE_PROCESSED_EVENTS_KEY = '@pitch-control/wearable-processed-events-v1';
 const SquadContext = createContext<SquadContextValue | null>(null);
 
 function isPositionCode(value: unknown): value is PositionCode {
@@ -510,6 +511,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const wearableContextPublishInFlightRef = useRef(false);
   const wearablePollInFlightRef = useRef(false);
   const wearableProcessingIdsRef = useRef(new Set<string>());
+  const wearableProcessedEventIdsRef = useRef(new Set<string>());
+  const wearableReviewBacklogIdsRef = useRef(new Set<string>());
+  const wearableReviewApprovedIdsRef = useRef(new Set<string>());
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [wearableSyncIssues, setWearableSyncIssues] = useState<WearableSyncIssue[]>([]);
@@ -521,10 +525,41 @@ export function SquadProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void AsyncStorage.getItem(WEARABLE_SYNC_REVIEW_KEY)
-      .then((value) => {
+    void Promise.all([
+      AsyncStorage.getItem(WEARABLE_SYNC_REVIEW_KEY),
+      AsyncStorage.getItem(WEARABLE_PROCESSED_EVENTS_KEY),
+    ])
+      .then(([reviewValue, processedValue]) => {
         if (!active) return;
-        setWearableSyncReviewAccepted(value === 'true');
+        if (reviewValue) {
+          const savedReview: unknown = JSON.parse(reviewValue);
+          if (savedReview && typeof savedReview === 'object') {
+            const review = savedReview as {
+              accepted?: unknown;
+              backlogIds?: unknown;
+              approvedIds?: unknown;
+            };
+            wearableReviewBacklogIdsRef.current = new Set(
+              Array.isArray(review.backlogIds)
+                ? review.backlogIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+                : [],
+            );
+            wearableReviewApprovedIdsRef.current = new Set(
+              Array.isArray(review.approvedIds)
+                ? review.approvedIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+                : [],
+            );
+            setWearableSyncReviewAccepted(review.accepted === true);
+          }
+        }
+        if (processedValue) {
+          const ids: unknown = JSON.parse(processedValue);
+          if (Array.isArray(ids)) {
+            wearableProcessedEventIdsRef.current = new Set(
+              ids.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(-5000),
+            );
+          }
+        }
         setWearableSyncReviewReady(true);
       })
       .catch(() => {
@@ -537,11 +572,33 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const approveWearableSyncReview = () => {
+  const approveWearableSyncReview = (eventIds: string[]) => {
+    const currentImportableIds = new Set(
+      wearableSyncReviewItems
+        .filter((item) => item.canImport && item.eventId)
+        .map((item) => item.eventId as string),
+    );
+    const backlogIds = new Set(wearableReviewBacklogIdsRef.current);
+    wearableSyncReviewItems.forEach((item) => {
+      if (item.canImport && item.eventId) backlogIds.add(item.eventId);
+    });
+    const approvedIds = new Set(wearableReviewApprovedIdsRef.current);
+    eventIds.forEach((eventId) => {
+      if (currentImportableIds.has(eventId)) approvedIds.add(eventId);
+    });
+    wearableReviewBacklogIdsRef.current = backlogIds;
+    wearableReviewApprovedIdsRef.current = approvedIds;
+    const skippedItems = wearableSyncReviewItems.filter((item) =>
+      item.canImport && item.eventId && !approvedIds.has(item.eventId),
+    );
     setWearableSyncReviewAccepted(true);
-    setWearableSyncReviewRequired(false);
-    setWearableSyncReviewItems([]);
-    void AsyncStorage.setItem(WEARABLE_SYNC_REVIEW_KEY, 'true').catch(() => {
+    setWearableSyncReviewRequired(skippedItems.length > 0);
+    setWearableSyncReviewItems(skippedItems);
+    void AsyncStorage.setItem(WEARABLE_SYNC_REVIEW_KEY, JSON.stringify({
+      accepted: true,
+      backlogIds: [...backlogIds],
+      approvedIds: [...approvedIds],
+    })).catch(() => {
       // Keep the explicit approval for this session; review will be requested again after a restart.
     });
   };
@@ -2456,7 +2513,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const bridge = NativeModules.PitchControlWearBridge as {
       syncContext?: (json: string) => Promise<void>;
       getPendingEvents?: () => Promise<string>;
-      acknowledgeEvent?: (eventId: string) => Promise<void>;
+      acknowledgeEvent?: (eventId: string) => Promise<number>;
     } | undefined;
     if (!bridge?.syncContext || !bridge.getPendingEvents || !bridge.acknowledgeEvent) return;
 
@@ -2793,6 +2850,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return 'This watch event type is not supported.';
     };
 
+    const persistWearableEventReceipt = async (eventId: string) => {
+      const nextIds = new Set(wearableProcessedEventIdsRef.current);
+      nextIds.add(eventId);
+      const boundedIds = [...nextIds].slice(-5000);
+      wearableProcessedEventIdsRef.current = new Set(boundedIds);
+      await AsyncStorage.setItem(WEARABLE_PROCESSED_EVENTS_KEY, JSON.stringify(boundedIds));
+    };
+
     const poll = async () => {
       if (!wearableSyncReviewReady || wearablePollInFlightRef.current) return;
       wearablePollInFlightRef.current = true;
@@ -2800,7 +2865,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         const raw = await bridge.getPendingEvents!();
         const parsedInbox = parseWearableInboxPayload(raw);
         const reviewItems = [
-          ...parsedInbox.issues,
+          ...parsedInbox.issues.map((issue) => ({ ...issue, canImport: false })),
           ...parsedInbox.events.map((event): WearableSyncIssue => {
             const match = data.matches.find((item) => item.id === event.matchId);
             const needsStartedMatch = event.kind !== 'clock' && event.kind !== 'match-selection';
@@ -2816,6 +2881,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               matchId: event.matchId,
               recordedAt: event.recordedAt,
               reason,
+              canImport: true,
               summary: summarizeWearableEvent(event, (playerId) => {
                 const player = data.players.find((item) => item.id === playerId);
                 return player
@@ -2836,10 +2902,39 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           setWearableSyncIssues([]);
           return;
         }
-        setWearableSyncReviewRequired(false);
-        setWearableSyncReviewItems([]);
+        const skippedBacklogEvents = parsedInbox.events.filter((event) =>
+          wearableReviewBacklogIdsRef.current.has(event.id) &&
+          !wearableReviewApprovedIdsRef.current.has(event.id),
+        );
+        const skippedItems: WearableSyncIssue[] = skippedBacklogEvents.map((event) => {
+          const match = data.matches.find((item) => item.id === event.matchId);
+          return {
+            key: event.id,
+            eventId: event.id,
+            kind: event.kind,
+            matchId: event.matchId,
+            recordedAt: event.recordedAt,
+            reason: 'Left queued during review. Select it if you want to import it.',
+            canImport: true,
+            summary: summarizeWearableEvent(event, (playerId) => {
+              const player = data.players.find((item) => item.id === playerId);
+              return player
+                ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
+                : 'Unknown player';
+            }),
+          };
+        });
+        setWearableSyncReviewRequired(skippedItems.length > 0);
+        setWearableSyncReviewItems((previous) =>
+          JSON.stringify(previous) === JSON.stringify(skippedItems) ? previous : skippedItems,
+        );
         const issues = [...parsedInbox.issues];
-        const events = parsedInbox.events.sort((left, right) =>
+        const events = parsedInbox.events
+          .filter((event) =>
+            !wearableReviewBacklogIdsRef.current.has(event.id) ||
+            wearableReviewApprovedIdsRef.current.has(event.id),
+          )
+          .sort((left, right) =>
             Date.parse(left.recordedAt) - Date.parse(right.recordedAt) ||
             left.id.localeCompare(right.id),
           );
@@ -2847,39 +2942,54 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           if (cancelled) break;
           if (wearableProcessingIdsRef.current.has(event.id)) continue;
           wearableProcessingIdsRef.current.add(event.id);
+          const wasAlreadyApplied = wearableProcessedEventIdsRef.current.has(event.id);
           try {
-            const error = importEvent(event);
-            if (error) {
-              issues.push({
-                key: event.id,
-                eventId: event.id,
-                kind: event.kind,
-                matchId: event.matchId,
-                recordedAt: event.recordedAt,
-                reason: error,
-                summary: summarizeWearableEvent(event, (playerId) => {
-                  const player = data.players.find((item) => item.id === playerId);
-                  return player
-                    ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
-                    : 'Unknown player';
-                }),
-              });
-              continue;
+            if (!wasAlreadyApplied) {
+              const error = importEvent(event);
+              if (error) {
+                issues.push({
+                  key: event.id,
+                  eventId: event.id,
+                  kind: event.kind,
+                  matchId: event.matchId,
+                  recordedAt: event.recordedAt,
+                  reason: error,
+                  summary: summarizeWearableEvent(event, (playerId) => {
+                    const player = data.players.find((item) => item.id === playerId);
+                    return player
+                      ? player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player'
+                      : 'Unknown player';
+                  }),
+                });
+                continue;
+              }
             }
-            await persistBeforeAcknowledgingWearEvent(
+            await applyWearableEventOnce(
+              event.id,
+              wearableProcessedEventIdsRef.current,
               () => persistDataSnapshot(dataRef.current),
-              () => bridge.acknowledgeEvent!(event.id),
+              () => persistWearableEventReceipt(event.id),
+              async () => {
+                const deletedCount = await bridge.acknowledgeEvent!(event.id);
+                if (deletedCount === 0) {
+                  throw new Error('Android found no matching watch event to remove.');
+                }
+              },
             );
           } catch (error) {
+            const savedButNotAcknowledged =
+              wasAlreadyApplied || wearableProcessedEventIdsRef.current.has(event.id);
             issues.push({
               key: event.id,
               eventId: event.id,
               kind: event.kind,
               matchId: event.matchId,
               recordedAt: event.recordedAt,
-              reason: error instanceof Error && error.message.trim()
-                ? `The phone could not save this event: ${error.message}`
-                : 'The phone could not save or acknowledge this event.',
+              reason: savedButNotAcknowledged
+                ? `The phone saved this event but could not clear it from the watch queue${error instanceof Error && error.message.trim() ? `: ${error.message}` : '.'}`
+                : error instanceof Error && error.message.trim()
+                  ? `The phone could not save this event: ${error.message}`
+                  : 'The phone could not save this event.',
               summary: summarizeWearableEvent(event, (playerId) => {
                 const player = data.players.find((item) => item.id === playerId);
                 return player

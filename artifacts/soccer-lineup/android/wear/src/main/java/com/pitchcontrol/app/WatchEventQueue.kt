@@ -13,6 +13,7 @@ private const val WATCH_STORE = "pitch_control_watch"
 private const val CONTEXT_KEY = "match_context"
 private const val SELECTED_MATCH_KEY = "selected_match_id"
 private const val PENDING_IDS_KEY = "pending_event_ids"
+private const val PUBLISHED_IDS_KEY = "published_event_ids"
 private const val OPTIMISTIC_GOAL_IDS_KEY = "optimistic_goal_event_ids"
 private const val CONTEXT_PATH = "/pitch-control/context"
 private const val EVENTS_PATH = "/pitch-control/events/"
@@ -91,7 +92,7 @@ val DEFAULT_WATCH_LAYOUT = WatchLayout()
 class WatchEventQueue(context: Context) {
   private val appContext = context.applicationContext
   private val preferences = appContext.getSharedPreferences(WATCH_STORE, Context.MODE_PRIVATE)
-  private var lastRetryAtElapsedMs = 0L
+  private var lastRetryAtElapsedMs = SystemClock.elapsedRealtime()
 
   private fun nullableString(json: JSONObject, key: String): String? =
     (json.opt(key) as? String)?.takeIf(String::isNotBlank)
@@ -323,11 +324,15 @@ class WatchEventQueue(context: Context) {
 
   fun retryPendingEvents() {
     val now = SystemClock.elapsedRealtime()
-    if (now - lastRetryAtElapsedMs < 5_000L) return
+    if (now - lastRetryAtElapsedMs < 15_000L) return
+    val publishedIds = preferences.getStringSet(PUBLISHED_IDS_KEY, emptySet())?.toSet().orEmpty()
+    val retryIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())
+      ?.filterNot { it in publishedIds }
+      .orEmpty()
+    if (retryIds.isEmpty()) return
     lastRetryAtElapsedMs = now
 
-    val pendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())?.toList().orEmpty()
-    pendingIds.forEach { id ->
+    retryIds.forEach { id ->
       val rawEvent = preferences.getString(id, null) ?: return@forEach
       publishEvent(id, rawEvent)
     }
@@ -339,6 +344,19 @@ class WatchEventQueue(context: Context) {
         dataMap.putString("payload", rawEvent)
       }.asPutDataRequest().setUrgent()
       Wearable.getDataClient(appContext).putDataItem(request)
+        .addOnSuccessListener {
+          val currentPendingIds = preferences.getStringSet(PENDING_IDS_KEY, emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+          if (id in currentPendingIds) {
+            val publishedIds = preferences.getStringSet(PUBLISHED_IDS_KEY, emptySet())
+              ?.toMutableSet() ?: mutableSetOf()
+            publishedIds.add(id)
+            preferences.edit().putStringSet(PUBLISHED_IDS_KEY, publishedIds).apply()
+          }
+        }
+        .addOnFailureListener {
+          // Leave the ID unmarked so the retry loop can try it again after its backoff.
+        }
     } catch (_: Exception) {
       // Keep the event locally; retryPendingEvents will try again while the app is open.
     }

@@ -353,6 +353,7 @@ export default function GameDayScreen() {
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
   const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
   const [allWatchSyncReviewVisible, setAllWatchSyncReviewVisible] = useState(false);
+  const [selectedWatchSyncReviewIds, setSelectedWatchSyncReviewIds] = useState<string[]>([]);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -1837,7 +1838,14 @@ export default function GameDayScreen() {
       ) : null}
     </View>
   ) : null;
-  const renderWearableSyncReview = () => wearableSyncReviewRequired ? (
+  const renderWearableSyncReview = () => {
+    if (!wearableSyncReviewRequired) return null;
+    const importableIds = wearableSyncReviewItems
+      .filter((issue) => issue.canImport && issue.eventId)
+      .map((issue) => issue.eventId as string);
+    const allImportableSelected = importableIds.length > 0 &&
+      importableIds.every((id) => selectedWatchSyncReviewIds.includes(id));
+    return (
     <View
       style={[styles.watchSyncCard, { backgroundColor: colors.card, borderColor: colors.border }]}
       testID="gameday-watch-sync-review"
@@ -1846,7 +1854,7 @@ export default function GameDayScreen() {
         Review {wearableSyncReviewItems.length} queued watch events
       </Text>
       <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
-        Nothing has been imported. Check each event and its match before approving.
+        Choose which older events to import. Unchecked events stay on the watch; new events sync automatically.
       </Text>
       <View style={styles.watchSyncIssues}>
         {(allWatchSyncReviewVisible ? wearableSyncReviewItems : wearableSyncReviewItems.slice(0, 5)).map((issue) => {
@@ -1864,11 +1872,37 @@ export default function GameDayScreen() {
           const eventTime = issue.recordedAt && Number.isFinite(Date.parse(issue.recordedAt))
             ? formatDateTime(issue.recordedAt, dateFormat)
             : null;
+          const selected = issue.eventId !== null &&
+            selectedWatchSyncReviewIds.includes(issue.eventId);
           return (
             <View key={issue.key} style={[styles.watchSyncIssue, { borderTopColor: colors.border }]}>
-              <Text style={[styles.watchSyncIssueTitle, { color: colors.foreground }]}>
-                {eventLabel}{eventTime ? ` · ${eventTime}` : ''}
-              </Text>
+              <View style={styles.watchSyncReviewTitleRow}>
+                <Text style={[styles.watchSyncIssueTitle, { color: colors.foreground, flex: 1 }]}>
+                  {eventLabel}{eventTime ? ` · ${eventTime}` : ''}
+                </Text>
+                {issue.canImport && issue.eventId ? (
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={`${selected ? 'Remove' : 'Select'} ${eventLabel} for import`}
+                    onPress={() => setSelectedWatchSyncReviewIds((current) =>
+                      selected
+                        ? current.filter((id) => id !== issue.eventId)
+                        : [...current, issue.eventId as string],
+                    )}
+                    style={[
+                      styles.watchSyncSelect,
+                      { borderColor: selected ? colors.primary : colors.border },
+                      selected ? { backgroundColor: colors.primary } : null,
+                    ]}
+                  >
+                    <Text style={[
+                      styles.watchSyncSelectText,
+                      { color: selected ? colors.primaryForeground : colors.foreground },
+                    ]}>{selected ? '✓' : ''}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               {issue.summary ? (
                 <Text style={[styles.watchSyncReason, { color: colors.foreground }]}>{issue.summary}</Text>
               ) : null}
@@ -1891,21 +1925,41 @@ export default function GameDayScreen() {
           </Pressable>
         ) : null}
       </View>
-      <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
-        Approving imports events that the phone can accept. Events with issues will remain queued.
-      </Text>
       <Pressable
         accessibilityRole="button"
-        onPress={approveWearableSyncReview}
-        style={[styles.watchSyncApprove, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+        onPress={() => setSelectedWatchSyncReviewIds((current) =>
+          allImportableSelected ? [] : importableIds,
+        )}
+        style={styles.watchSyncMore}
+      >
+        <Text style={[styles.watchSyncMoreText, { color: colors.primary }]}>
+          {allImportableSelected ? 'Clear selection' : 'Select all importable'}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          approveWearableSyncReview(selectedWatchSyncReviewIds);
+          setSelectedWatchSyncReviewIds([]);
+        }}
+        style={[
+          styles.watchSyncApprove,
+          {
+            backgroundColor: colors.primary,
+            borderColor: colors.primary,
+          },
+        ]}
         testID="gameday-watch-sync-approve"
       >
         <Text style={[styles.watchSyncApproveText, { color: colors.primaryForeground }]}>
-          Approve and import valid events
+          {selectedWatchSyncReviewIds.length > 0
+            ? `Import ${selectedWatchSyncReviewIds.length} selected and continue sync`
+            : 'Leave queued and continue sync'}
         </Text>
       </Pressable>
     </View>
-  ) : null;
+    );
+  };
   const renderMatchControlRow = () => activeMatch ? (
     <View style={styles.matchControlRow} testID="gameday-match-controls">
       <Pressable
@@ -3814,6 +3868,9 @@ const styles = StyleSheet.create({
   watchSyncReason: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   watchSyncMore: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
   watchSyncMoreText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  watchSyncReviewTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  watchSyncSelect: { width: 26, height: 26, borderWidth: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  watchSyncSelectText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 18 },
   watchSyncApprove: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },

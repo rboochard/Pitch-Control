@@ -52,6 +52,7 @@ export interface WearableSyncIssue {
   recordedAt: string | null;
   reason: string;
   summary?: string | null;
+  canImport?: boolean;
 }
 
 export interface ParsedWearableInbox {
@@ -61,9 +62,24 @@ export interface ParsedWearableInbox {
 
 export async function persistBeforeAcknowledgingWearEvent(
   persistLocalChanges: () => Promise<void>,
-  acknowledgeRemoteEvent: () => Promise<void>,
+  acknowledgeRemoteEvent: () => Promise<unknown>,
 ): Promise<void> {
   await persistLocalChanges();
+  await acknowledgeRemoteEvent();
+}
+
+export async function applyWearableEventOnce(
+  eventId: string,
+  appliedEventIds: Set<string>,
+  persistLocalChanges: () => Promise<void>,
+  persistReceipt: () => Promise<void>,
+  acknowledgeRemoteEvent: () => Promise<unknown>,
+): Promise<void> {
+  if (!appliedEventIds.has(eventId)) {
+    await persistLocalChanges();
+    appliedEventIds.add(eventId);
+    await persistReceipt();
+  }
   await acknowledgeRemoteEvent();
 }
 

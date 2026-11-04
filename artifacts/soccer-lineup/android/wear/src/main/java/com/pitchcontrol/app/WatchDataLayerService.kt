@@ -12,6 +12,10 @@ class WatchDataLayerService : WearableListenerService() {
       WatchEventQueue.pendingIdsPreferenceKey,
       emptySet(),
     )?.toMutableSet() ?: mutableSetOf()
+    val publishedIds = preferences.getStringSet(
+      WatchEventQueue.publishedIdsPreferenceKey,
+      emptySet(),
+    )?.toMutableSet() ?: mutableSetOf()
 
     try {
       for (event in events) {
@@ -36,11 +40,13 @@ class WatchDataLayerService : WearableListenerService() {
             preferences.edit().remove(eventId).apply()
           }
           pendingIds.remove(eventId)
+          publishedIds.remove(eventId)
         }
       }
     } finally {
       preferences.edit()
         .putStringSet(WatchEventQueue.pendingIdsPreferenceKey, pendingIds)
+        .putStringSet(WatchEventQueue.publishedIdsPreferenceKey, publishedIds)
         .apply()
       events.release()
     }

@@ -20,6 +20,7 @@ new Function("exports", "require", "module", outputText)(
 const {
   parseWearableEvent,
   parseWearableInboxPayload,
+  applyWearableEventOnce,
   persistBeforeAcknowledgingWearEvent,
 } = loaded.exports;
 
@@ -248,6 +249,8 @@ assert.match(
   "the watch must follow the phone's active match when fresh context arrives",
 );
 assert.match(phoneContextSource, /goalEventIds:\s*\[/);
+assert.match(watchQueue, /filterNot \{ it in publishedIds \}/);
+assert.match(watchQueue, /addOnSuccessListener/);
 assert.match(watchQueue, /applyPendingGoalOverlays\(syncedMatches\.ifEmpty/);
 assert.match(watchQueue, /OPTIMISTIC_GOAL_IDS_KEY/);
 const watchListener = fs.readFileSync(
@@ -255,6 +258,7 @@ const watchListener = fs.readFileSync(
   "utf8",
 );
 assert.match(watchListener, /eventId !in optimisticGoalIds/);
+assert.match(watchListener, /publishedIds\.remove\(eventId\)/);
 assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
   /renderRoundFace\(layout\)/,
@@ -271,6 +275,10 @@ const squadContext = fs.readFileSync(
   path.join(__dirname, "..", "store", "SquadContext.tsx"),
   "utf8",
 );
+const phoneBridge = fs.readFileSync(
+  path.join(__dirname, "..", "android", "app", "src", "main", "java", "com", "pitchcontrol", "app", "PitchControlWearBridge.kt"),
+  "utf8",
+);
 assert.doesNotMatch(phoneMatchScreen, /\['card',\s*'Card'/);
 assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
 assert.match(watchScreen, /"↔ Sub"/);
@@ -279,7 +287,10 @@ assert.doesNotMatch(watchScreen, /ArcMatchNameView|roundOpponentArc/);
 assert.match(watchScreen, /match\.time\.takeIf\(String::isNotBlank\)/);
 assert.match(watchScreen, /"\$number\$\{match\.opponentName\}\\n\$details"/);
 assert.match(squadContext, /parseWearableInboxPayload\(raw\)/);
+assert.match(squadContext, /applyWearableEventOnce\(/);
 assert.match(phoneMatchScreen, /gameday-watch-sync-issues/);
+assert.match(phoneBridge, /DataClient\.FILTER_LITERAL/);
+assert.match(phoneBridge, /deletedCount == 0 && wasTrackedLocally/);
 assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
 assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
 assert.match(watchScreen, /contentWidth \* 0\.55f/);
@@ -331,7 +342,24 @@ async function verifyPersistBeforeAcknowledgement() {
     false,
     "phone must retain the watch copy if local persistence fails",
   );
+  const appliedIds = new Set();
+  let persistCount = 0;
+  let receiptCount = 0;
+  let ackCount = 0;
+  const applyAndAck = () => applyWearableEventOnce(
+    "clock-event-1",
+    appliedIds,
+    async () => { persistCount += 1; },
+    async () => { receiptCount += 1; },
+    async () => { ackCount += 1; },
+  );
+  await applyAndAck();
+  await applyAndAck();
+  assert.equal(persistCount, 1, "an unacknowledged event must not be applied twice");
+  assert.equal(receiptCount, 1, "the durable receipt is written once");
+  assert.equal(ackCount, 2, "the phone should retry the watch acknowledgement");
   console.log("PASS: the watch event is acknowledged only after phone persistence succeeds.");
+  console.log("PASS: unacknowledged events are not re-applied while acknowledgement retries.");
 }
 
 verifyPersistBeforeAcknowledgement().catch((error) => {

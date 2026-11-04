@@ -70,21 +70,28 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
     val preferences = reactApplicationContext.getSharedPreferences(WATCH_PREFS, 0)
     val eventIds = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())?.toMutableSet()
       ?: mutableSetOf()
-    if (!eventIds.contains(eventId)) {
-      promise.resolve(null)
-      return
-    }
+    val wasTrackedLocally = eventIds.contains(eventId)
 
     val eventPath = "$WATCH_EVENTS_PREFIX$eventId"
     Wearable.getDataClient(reactApplicationContext)
-      .deleteDataItems(Uri.parse("wear://*$eventPath"), DataClient.FILTER_PREFIX)
-      .addOnSuccessListener {
-        eventIds.remove(eventId)
+      .deleteDataItems(Uri.parse("wear://*$eventPath"), DataClient.FILTER_LITERAL)
+      .addOnSuccessListener { result ->
+        val deletedCount = result.numDeletedItems
+        if (deletedCount == 0 && wasTrackedLocally) {
+          promise.reject(
+            "WEAR_ACK_NOT_FOUND",
+            "Android found no matching watch event to remove.",
+          )
+          return@addOnSuccessListener
+        }
+        val latestEventIds = preferences.getStringSet(WATCH_EVENTS_KEY, emptySet())
+          ?.toMutableSet() ?: mutableSetOf()
+        latestEventIds.remove(eventId)
         preferences.edit()
           .remove(eventId)
-          .putStringSet(WATCH_EVENTS_KEY, eventIds)
+          .putStringSet(WATCH_EVENTS_KEY, latestEventIds)
           .apply()
-        promise.resolve(null)
+        promise.resolve(deletedCount)
       }
       .addOnFailureListener { error -> promise.reject("WEAR_ACK_FAILED", error) }
   }
