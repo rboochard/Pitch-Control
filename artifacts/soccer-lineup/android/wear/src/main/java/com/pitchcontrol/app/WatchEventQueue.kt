@@ -507,6 +507,7 @@ class WatchEventQueue(context: Context) {
     const val storeName = WATCH_STORE
     const val contextPreferenceKey = CONTEXT_KEY
     const val pendingIdsPreferenceKey = PENDING_IDS_KEY
+    const val publishedIdsPreferenceKey = PUBLISHED_IDS_KEY
     const val optimisticGoalIdsPreferenceKey = OPTIMISTIC_GOAL_IDS_KEY
   }
 }
