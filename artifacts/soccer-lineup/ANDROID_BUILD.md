@@ -5,9 +5,30 @@ are stored on the device. The Android app bundles its JavaScript and fonts into
 the APK; it does not need a running Replit server or Metro to use the installed
 app.
 
-The only network-dependent action in the app is loading a tactical weight profile
-from a remote URL. That action is optional. Importing a profile JSON file works
-offline.
+The installed phone app does not contact Replit or need a server to start. Its
+core match, roster, lineup, settings, and statistics workflows use local storage.
+Fonts and app code are bundled in the APK. Optional connected actions are loading
+a tactical weight profile from a URL and opening a Google Maps link/search; both
+can be skipped, and a profile can instead be imported from a local JSON file.
+
+The Wear OS companion queues events on the watch and uses the paired devices'
+local Wear OS Data Layer connection to transfer them. It does not require general
+internet access, but it does need the phone and watch paired and able to connect
+over Bluetooth or another supported local transport. If disconnected, watch
+events stay queued until the devices reconnect.
+
+## Quick offline check
+
+1. Install and open the release APK once, then turn off Wi-Fi and mobile data.
+2. Force-close and reopen Pitch Control. Open Teams, Lineup, Match, and Stats;
+   create or edit a match and record an event.
+3. Close and reopen the app. Confirm the match, event, and score remain saved.
+4. Try a local backup export/import. Do not use the remote profile or Maps
+   buttons for this check; those are optional online conveniences.
+5. To test watch syncing offline, keep the devices paired and Bluetooth enabled.
+   Record a watch event while connected, then confirm it appears on the phone.
+   If the local connection is unavailable, confirm the watch keeps the event
+   queued and sends it after reconnecting.
 
 Android automatic app-data backup is disabled. Use Pitch Control's **Full device
 backup** export and restore to move data or keep a backup. Uninstalling the app
