@@ -51,6 +51,7 @@ export interface WearableSyncIssue {
   matchId: string | null;
   recordedAt: string | null;
   reason: string;
+  summary?: string | null;
 }
 
 export interface ParsedWearableInbox {
@@ -239,6 +240,7 @@ export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
         matchId: null,
         recordedAt: null,
         reason: 'The phone could not read the watch event inbox.',
+        summary: null,
       }],
     };
   }
@@ -253,6 +255,7 @@ export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
         matchId: null,
         recordedAt: null,
         reason: 'The phone received an unexpected watch inbox format.',
+        summary: null,
       }],
     };
   }
@@ -273,6 +276,7 @@ export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
           matchId: null,
           recordedAt: null,
           reason: 'This queued event has unreadable data and was left untouched.',
+          summary: null,
         });
         return;
       }
@@ -298,8 +302,43 @@ export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
       matchId,
       recordedAt,
       reason: 'This queued event is incomplete or unsupported by this app version.',
+      summary: null,
     });
   });
 
   return { events, issues };
+}
+
+export function summarizeWearableEvent(
+  event: WearableEvent,
+  playerName: (playerId: string) => string = (playerId) => playerId,
+): string {
+  const side = event.side === 'us' ? 'Us' : event.side === 'them' ? 'Them' : '';
+  const name = (playerId: string | null) => playerId ? playerName(playerId) : '';
+  const subject = (text: string) => side ? `${side} ${text}` : text;
+
+  switch (event.kind) {
+    case 'goal':
+      return `${subject('goal')}${name(event.actorPlayerId) ? ` · ${name(event.actorPlayerId)}` : ''}${name(event.assisterPlayerId) ? ` · assist ${name(event.assisterPlayerId)}` : ''}`;
+    case 'shot':
+      return `${subject('shot')} · ${event.outcome ?? 'outcome not set'}${name(event.actorPlayerId) ? ` · ${name(event.actorPlayerId)}` : ''}`;
+    case 'save':
+      return `${subject('save')}${name(event.keeperPlayerId) ? ` · ${name(event.keeperPlayerId)}` : ''}${event.saveType ? ` · ${event.saveType}` : ''}`;
+    case 'tackle':
+      return `${subject('tackle')}${name(event.actorPlayerId) ? ` · ${name(event.actorPlayerId)}` : ''}${event.tackleType ? ` · ${event.tackleType}` : ''}`;
+    case 'card':
+      return `${subject(`${event.card ?? 'unknown'} card`)}${name(event.actorPlayerId) ? ` · ${name(event.actorPlayerId)}` : ''}`;
+    case 'good-pass':
+      return `Key pass · ${name(event.fromPlayerId)} → ${name(event.toPlayerId)}`;
+    case 'foul':
+      return `${subject('foul')} · ${event.infractionType ?? 'type not set'}`;
+    case 'interception':
+      return `${subject('interception')}${name(event.turnoverLostPlayerId) ? ` · lost by ${name(event.turnoverLostPlayerId)}` : ''}`;
+    case 'substitution':
+      return `Substitution · ${name(event.playerOffId)} off · ${name(event.playerOnId)} on`;
+    case 'clock':
+      return `Clock · ${event.clockAction === 'pause' ? 'stopped' : 'started'}`;
+    case 'match-selection':
+      return 'Match selection';
+  }
 }
