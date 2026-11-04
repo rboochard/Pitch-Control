@@ -79,9 +79,10 @@ public release.
 7. The next time you install or update the watch app, run
    `%USERPROFILE%\PitchControl\APKs\PitchControl-WearOS-Install.cmd`. Choose
    option 1, then paste the current IP:port on the watch's main **Wireless
-   debugging** screen. The helper disconnects a stale session to that address,
-   reconnects, checks that ADB sees the watch, and installs the central Wear APK
-   with `adb install -r` so its existing data remains:
+   debugging** screen. The helper starts the ADB server before pairing or
+   connecting, reconnects, checks that ADB sees the watch, and installs the
+   central Wear APK with `adb install -r` so its existing data remains. If the
+   first connection attempt fails, it restarts ADB and retries:
 
     ```powershell
     & "$env:USERPROFILE\PitchControl\APKs\PitchControl-WearOS-Install.cmd"

@@ -55,6 +55,16 @@ try {
   Write-Host "APK: $ApkPath"
   Write-Host "ADB: $adb"
   Write-Host ""
+  Write-Host "Starting the ADB server..."
+  $serverStartResult = (& $adb start-server 2>&1 | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0) {
+    throw "Could not start the ADB server. Close other ADB tools and try again."
+  }
+  if ($serverStartResult) {
+    Write-Host $serverStartResult
+  }
+  Write-Host "ADB server is ready."
+  Write-Host ""
   Write-Host "1. Reconnect and install (usual)"
   Write-Host "2. Pair/re-pair, then connect and install"
   $mode = (Read-Host "Choose 1 or 2 [1]").Trim()
