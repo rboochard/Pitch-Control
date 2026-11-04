@@ -816,7 +816,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /View, Player Summary, Summary/,
+    /View, Player Summary/,
     'the Team level opens on the Summary view by default',
   );
   await clickTestId('stats-menu-scope');
@@ -908,6 +908,11 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-menu-scope');
   await clickTestId('stats-scope-team');
   await clickTestId('stats-menu-view');
+  assert.deepEqual(
+    await evaluate(`Array.from(document.querySelectorAll('[data-testid^="stats-subview-team-"]')).map((option) => option.innerText.trim())`),
+    ['Player Summary', 'Total', 'By Player'],
+    'the Team View menu contains Player Summary, Total, and By Player',
+  );
   await clickTestId('stats-subview-team-summary');
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-options"]')`),
@@ -920,22 +925,51 @@ async function runBrowserTest(origin) {
     'the Summary table provides sortable stat columns');
   assert.ok(await evaluate(`document.querySelectorAll('[data-testid^="player-summary-row-"]').length > 0`),
     'the Summary table includes players from the selected team season');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-choices"]')`), false,
+    'the Summary category dropdown starts collapsed');
+  await clickTestId('player-summary-category-dropdown');
+  await waitFor('Summary category choices', `!!document.querySelector('[data-testid="player-summary-category-choices"]')`);
+  assert.deepEqual(
+    await evaluate(`Array.from(document.querySelectorAll('[data-testid="player-summary-category-choices"] button')).map((option) => option.innerText.trim())`),
+    ['Summary', 'Def.', 'Off.', 'Pass', 'GK', 'All'],
+    'category choices use compact labels',
+  );
   await clickTestId('player-summary-category-defensive');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-choices"]')`), false,
+    'choosing a category closes its dropdown');
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /View, Player Summary, Defense/,
-    'the collapsed View control reflects the selected summary category',
+    /View, Player Summary/,
+    'the View control remains on Player Summary rather than showing its category',
   );
-  await clickTestId('stats-menu-view');
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').innerText`),
+    /View\s+Player Summary/,
+    'the View control displays Player Summary as its selected view',
+  );
   assert.equal(
-    await evaluate(`document.querySelector('[data-testid="player-summary-category-defensive"]').getAttribute('aria-pressed')`),
-    'true',
-    'reopening View preserves the selected summary category',
+    await evaluate(`document.querySelector('[data-testid="player-summary-category-dropdown"]').getAttribute('aria-label')`),
+    'Summary category: Defense',
+    'the category dropdown shows the selected category',
   );
-  await clickTestId('stats-menu-view');
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="player-summary-category-dropdown"]').innerText`),
+    /Def\./,
+    'the selected category uses its compact label',
+  );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-tackles"]')`),
     'the Defensive category switches the table to defensive stats');
   await clickTestId('stats-menu-filters');
+  assert.ok(await evaluate(`(() => {
+    const panel = document.querySelector('[data-testid="player-summary-filter-controls"]');
+    return panel?.innerText.includes('Minimum Appearances') &&
+      panel?.innerText.includes('Include zero-stat players');
+  })()`), 'summary filter controls use clear, stable labels');
+  assert.equal(
+    await evaluate(`getComputedStyle(document.querySelector('[data-testid="player-summary-side-overall"]').firstElementChild).fontSize`),
+    '14px',
+    'summary filter choices use the shared choice font size',
+  );
   await clickTestId('player-summary-side-away');
   assert.equal(
     await evaluate(`document.querySelector('[data-testid="player-summary-side-away"]').getAttribute('aria-pressed')`),
@@ -943,7 +977,13 @@ async function runBrowserTest(origin) {
     'the Summary supports filtering matches by home or away side',
   );
   await clickTestId('player-summary-min-apps-1');
+  const playerInclusionLabel = await evaluate(`document.querySelector('[data-testid="player-summary-all-players"]').innerText`);
   await clickTestId('player-summary-all-players');
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="player-summary-all-players"]').innerText`),
+    playerInclusionLabel,
+    'the player inclusion toggle keeps its label stable when selected',
+  );
 }
 
 async function cleanup() {
