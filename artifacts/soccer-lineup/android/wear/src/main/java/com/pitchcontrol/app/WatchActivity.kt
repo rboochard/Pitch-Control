@@ -447,7 +447,14 @@ class WatchActivity : Activity() {
         } else {
           Gravity.CENTER_VERTICAL or Gravity.RIGHT
         }
-        val innerEdgeInset = (roundContentWidthPx() * 0.24f).toInt()
+        val actionId = child.tag as? String
+        val isShotOrSave = actionId?.endsWith("_shot") == true ||
+          actionId?.endsWith("_save") == true
+        // The clock circle covers the inner part of these buttons. Shift Shot
+        // and Save labels outward so they center in the exposed button area.
+        val innerEdgeInset = (
+          roundContentWidthPx() * if (isShotOrSave) 0.30f else 0.24f
+        ).toInt()
         if (alignToStart) {
           child.setPadding(innerEdgeInset, 0, dp(2), 0)
         } else {
