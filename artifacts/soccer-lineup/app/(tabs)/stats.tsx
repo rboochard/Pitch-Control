@@ -1273,6 +1273,39 @@ export default function PlayerStatsScreen() {
       style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
       testID="player-summary-table"
     >
+      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Player Summary</Text>
+      <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
+        {SUMMARY_CATEGORIES.map((category) => {
+          const selected = summaryCategory === category.id;
+          const palette = submenuChoicePalette(colors, selected);
+          return (
+            <Pressable
+              key={category.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              aria-pressed={selected}
+              onPress={() => {
+                setSummaryCategory(category.id);
+                const firstSort = category.id === 'summary'
+                  ? 'goals' as const
+                  : SUMMARY_COLUMNS[category.id][0].metric;
+                setSummarySortMetric(firstSort);
+                setSummarySortDirection('desc');
+              }}
+              style={[
+                styles.summaryCategoryChip,
+                {
+                  backgroundColor: palette.backgroundColor,
+                  borderColor: palette.borderColor,
+                },
+              ]}
+              testID={`player-summary-category-${category.id}`}
+            >
+              <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{category.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
         <View style={styles.summaryTable}>
           <View style={[styles.summaryTableRow, styles.summaryTableHeader, { borderBottomColor: colors.border }]}>
@@ -1588,7 +1621,7 @@ export default function PlayerStatsScreen() {
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
               { id: 'scope', label: 'Level', icon: 'pie-chart' },
-              { id: 'view', label: 'View', icon: 'columns' },
+              { id: 'view', label: 'View', icon: 'sliders' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
@@ -1688,11 +1721,7 @@ export default function PlayerStatsScreen() {
                       aria-pressed={selected}
                       onPress={() => {
                         setSubviews((previous) => ({ ...previous, [scope]: option.id }));
-                        setExpandedMenu(
-                          option.id === 'summary' && (scope === 'club' || scope === 'team')
-                            ? 'view'
-                            : null,
-                        );
+                        setExpandedMenu(null);
                         setExpandedFilter(null);
                       }}
                       style={[
@@ -1713,44 +1742,6 @@ export default function PlayerStatsScreen() {
                   );
                 })}
               </View>
-              {(scope === 'club' || scope === 'team') && subview === 'summary' ? (
-                <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
-                  <Text style={[styles.summaryCategoryLabel, { color: colors.mutedForeground }]}>Columns</Text>
-                  <View style={styles.statsChoiceGrid}>
-                    {SUMMARY_CATEGORIES.map((category) => {
-                      const selected = summaryCategory === category.id;
-                      const palette = submenuChoicePalette(colors, selected);
-                      return (
-                        <Pressable
-                          key={category.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          aria-pressed={selected}
-                          onPress={() => {
-                            setSummaryCategory(category.id);
-                            const firstSort = category.id === 'summary'
-                              ? 'goals' as const
-                              : SUMMARY_COLUMNS[category.id][0].metric;
-                            setSummarySortMetric(firstSort);
-                            setSummarySortDirection('desc');
-                            setExpandedMenu(null);
-                          }}
-                          style={[
-                            styles.statsChoiceButton,
-                            {
-                              backgroundColor: palette.backgroundColor,
-                              borderColor: palette.borderColor,
-                            },
-                          ]}
-                          testID={`player-summary-category-${category.id}`}
-                        >
-                          <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{category.label}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
             </View>
           ) : null}
 
@@ -2271,8 +2262,8 @@ const styles = StyleSheet.create({
   statsFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
-  summaryCategoryGroup: { gap: 4, paddingTop: 2 },
-  summaryCategoryLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
+  summaryCategoryGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, paddingBottom: 3 },
+  summaryCategoryChip: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { alignItems: 'stretch', gap: 4 },
   summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },

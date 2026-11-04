@@ -911,7 +911,11 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-subview-team-summary');
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-options"]')`),
-    'summary categories are nested in the expanded View menu');
+    'summary categories appear in the Player Summary card');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="player-summary-category-options"]')`),
+    'summary categories are grouped with the table they control');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-subviews"]')`), false,
+    'choosing Player Summary closes the View menu');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
     'the Summary table provides sortable stat columns');
   assert.ok(await evaluate(`document.querySelectorAll('[data-testid^="player-summary-row-"]').length > 0`),
