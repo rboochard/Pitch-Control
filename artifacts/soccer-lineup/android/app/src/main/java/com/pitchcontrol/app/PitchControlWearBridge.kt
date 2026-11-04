@@ -76,7 +76,7 @@ class PitchControlWearBridge(context: ReactApplicationContext) :
     Wearable.getDataClient(reactApplicationContext)
       .deleteDataItems(Uri.parse("wear://*$eventPath"), DataClient.FILTER_LITERAL)
       .addOnSuccessListener { result ->
-        val deletedCount = result.numDeletedItems
+        val deletedCount = result
         if (deletedCount == 0 && wasTrackedLocally) {
           promise.reject(
             "WEAR_ACK_NOT_FOUND",
