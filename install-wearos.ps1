@@ -39,6 +39,73 @@ function Read-AdbAddress([string]$Prompt) {
   return $address
 }
 
+function Test-IPv4Address([string]$Address) {
+  try {
+    $parsed = [System.Net.IPAddress]::Parse($Address)
+    return (
+      $parsed.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and
+      $parsed.ToString() -eq $Address
+    )
+  } catch {
+    return $false
+  }
+}
+
+function Read-WatchHost {
+  $configDirectory = Join-Path $env:LOCALAPPDATA "PitchControl"
+  $configPath = Join-Path $configDirectory "wear-watch-ip.txt"
+  $savedHost = "192.168.182.227"
+
+  if (Test-Path -LiteralPath $configPath -PathType Leaf) {
+    $configuredHost = (Get-Content -LiteralPath $configPath -Raw).Trim()
+    if (Test-IPv4Address $configuredHost) {
+      $savedHost = $configuredHost
+    } else {
+      Write-Host "Saved watch IP is invalid; using the default IP."
+    }
+  }
+
+  Write-Host ""
+  Write-Host "Saved watch IP: $savedHost"
+  Write-Host "1. Use saved IP"
+  Write-Host "2. Change and save IP"
+  $choice = (Read-Host "Choose 1 or 2 [1]").Trim()
+  if (-not $choice) { $choice = "1" }
+
+  if ($choice -eq "1") {
+    return $savedHost
+  }
+  if ($choice -ne "2") {
+    throw "Choose 1 or 2."
+  }
+
+  do {
+    $newHost = (Read-Host "Enter the watch IP address").Trim()
+    if (-not (Test-IPv4Address $newHost)) {
+      Write-Host "Enter a valid IPv4 address, such as 192.168.182.227." -ForegroundColor Yellow
+    }
+  } while (-not (Test-IPv4Address $newHost))
+
+  if (-not (Test-Path -LiteralPath $configDirectory -PathType Container)) {
+    New-Item -ItemType Directory -Path $configDirectory -Force | Out-Null
+  }
+  [System.IO.File]::WriteAllText($configPath, $newHost)
+  Write-Host "Saved watch IP for next time."
+  return $newHost
+}
+
+function Read-AdbPort([string]$Prompt) {
+  do {
+    $portText = (Read-Host $Prompt).Trim()
+    $port = 0
+    $validPort = [int]::TryParse($portText, [ref]$port) -and $port -ge 1 -and $port -le 65535
+    if (-not $validPort) {
+      Write-Host "Enter a port number between 1 and 65535." -ForegroundColor Yellow
+    }
+  } while (-not $validPort)
+  return $port
+}
+
 try {
   $defaultApk = Join-Path $PSScriptRoot "PitchControl-WearOS-release.apk"
   if (-not $ApkPath) {
@@ -86,7 +153,9 @@ try {
     }
   }
 
-  $debugAddress = Read-AdbAddress "Enter the current IP:port on the main Wireless debugging screen"
+  $debugHost = Read-WatchHost
+  $debugPort = Read-AdbPort "Enter the current port on the main Wireless debugging screen"
+  $debugAddress = "{0}:{1}" -f $debugHost, $debugPort
   Write-Host "Connecting ADB to $debugAddress..."
   $connectResult = (& $adb connect $debugAddress 2>&1 | Out-String).Trim()
   if ($LASTEXITCODE -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
