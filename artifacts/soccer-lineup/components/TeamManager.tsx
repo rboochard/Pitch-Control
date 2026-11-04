@@ -68,6 +68,7 @@ export function TeamManager({
     setTeamHalfLengthMinutes,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
+  const [agePickerOpen, setAgePickerOpen] = useState(false);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
@@ -119,6 +120,7 @@ export function TeamManager({
   };
   const helpContent = help ? TEAM_HELP[help] : null;
   const selectedAgeProfile = AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup);
+  const selectedAgeGroupLabel = selectedAgeProfile?.label ?? 'Default';
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
     : helpContent?.text;
@@ -224,54 +226,75 @@ export function TeamManager({
               message={`${selectedAgeProfile?.description ?? 'Use the default age profile.'} This profile applies only to this season roster.`}
               testID="team-age-help"
             />
-            <Text style={[styles.selectedSummary, { color: colors.primary }]}>
-              {AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup)?.label ?? 'Default'}
-            </Text>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.ageOptions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: ageGroup === null }}
-              onPress={() => setAgeGroup(null)}
-              style={[
-                styles.ageOption,
-                {
-                  backgroundColor: submenuChoicePalette(colors, ageGroup === null).backgroundColor,
-                  borderColor: submenuChoicePalette(colors, ageGroup === null).borderColor,
-                },
-              ]}
-              testID="age-group-default"
-            >
-              <Text style={[styles.ageOptionText, { color: ageGroup === null ? colors.primaryForeground : colors.foreground, fontWeight: TEXT_WEIGHT.medium }]}>
-                Default
-              </Text>
-            </Pressable>
-            {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
-              const selected = ageGroup === option.id;
-              const palette = submenuChoicePalette(colors, selected);
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${option.label}: ${option.description}`}
-                  accessibilityState={{ selected }}
-                  onPress={() => setAgeGroup(option.id)}
-                  style={[
-                    styles.ageOption,
-                    {
-                      backgroundColor: palette.backgroundColor,
-                      borderColor: palette.borderColor,
-                    },
-                  ]}
-                  testID={`age-group-${option.id}`}
-                >
-                  <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: TEXT_WEIGHT.medium }]}>
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Age group: ${selectedAgeGroupLabel}`}
+            accessibilityState={{ expanded: agePickerOpen }}
+            aria-expanded={agePickerOpen}
+            onPress={() => setAgePickerOpen((open) => !open)}
+            style={[styles.agePickerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            testID="age-group-picker-toggle"
+          >
+            <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
+              {selectedAgeGroupLabel}
+            </Text>
+            <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+          </Pressable>
+          {agePickerOpen ? (
+            <View style={[styles.agePickerOptions, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: ageGroup === null }}
+                onPress={() => {
+                  setAgeGroup(null);
+                  setAgePickerOpen(false);
+                }}
+                style={[
+                  styles.agePickerOption,
+                  {
+                    backgroundColor: submenuChoicePalette(colors, ageGroup === null).backgroundColor,
+                    borderColor: submenuChoicePalette(colors, ageGroup === null).borderColor,
+                  },
+                ]}
+                testID="age-group-default"
+              >
+                <Text style={[styles.agePickerOptionText, { color: submenuChoicePalette(colors, ageGroup === null).textColor }]}>
+                  Default
+                </Text>
+                {ageGroup === null ? <Feather name="check" size={16} color={colors.primaryForeground} /> : null}
+              </Pressable>
+              {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
+                const selected = ageGroup === option.id;
+                const palette = submenuChoicePalette(colors, selected);
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${option.label}: ${option.description}`}
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setAgeGroup(option.id);
+                      setAgePickerOpen(false);
+                    }}
+                    style={[
+                      styles.agePickerOption,
+                      {
+                        backgroundColor: palette.backgroundColor,
+                        borderColor: palette.borderColor,
+                      },
+                    ]}
+                    testID={`age-group-${option.id}`}
+                  >
+                    <Text style={[styles.agePickerOptionText, { color: palette.textColor }]}>
+                      {option.label}
+                    </Text>
+                    {selected ? <Feather name="check" size={16} color={colors.primaryForeground} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </View>
         {activeSquad ? (
           <View
@@ -363,7 +386,7 @@ export function TeamManager({
               {activeSquad.preferOppositeFootForBacks ? 'Opposite foot' : 'Same-side foot'}
             </Text>
           </View>
-          <View style={styles.ageOptions}>
+          <View style={styles.autoFillOptions}>
             {[
               { id: 'same-side', label: 'Same-side foot', selected: !activeSquad.preferOppositeFootForBacks },
               { id: 'opposite-foot', label: 'Opposite foot', selected: activeSquad.preferOppositeFootForBacks },
@@ -373,9 +396,9 @@ export function TeamManager({
                 accessibilityState={{ selected: option.selected }}
                 aria-pressed={option.selected}
                 onPress={() => setTeamOppositeFootPreference(activeSquad.id, option.id === 'opposite-foot')}
-                style={[styles.ageOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                style={[styles.autoFillOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                 testID={`team-auto-fill-${option.id}`}>
-                <Text style={[styles.ageOptionText, { color: palette.textColor, fontWeight: TEXT_WEIGHT.medium }]}>{option.label}</Text>
+                <Text style={[styles.autoFillOptionText, { color: palette.textColor, fontWeight: TEXT_WEIGHT.medium }]}>{option.label}</Text>
               </Pressable>;
             })}
           </View>
@@ -426,9 +449,14 @@ const styles = StyleSheet.create({
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   selectedSummary: { marginLeft: 'auto', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  ageOptions: { flexDirection: 'row', gap: 7, paddingRight: 4 },
-  ageOption: { minWidth: 56, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
-  ageOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  agePickerButton: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  agePickerButtonText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.medium },
+  agePickerOptions: { borderWidth: 1, borderRadius: 10, padding: 6, gap: 5 },
+  agePickerOption: { minHeight: 38, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  agePickerOptionText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.medium },
+  autoFillOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  autoFillOption: { flexGrow: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
+  autoFillOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
   periodLengthRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
