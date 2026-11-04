@@ -108,6 +108,9 @@ export default function SettingsScreen() {
     setEventPlayerView,
     wearableLayout,
     setWearableLayout,
+    wearableSyncPaused,
+    wearableSyncSettingsReady,
+    setWearableSyncPaused,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -574,6 +577,35 @@ export default function SettingsScreen() {
           onToggle={() => toggleSection('data')}
           testID="data-transfer-settings"
         >
+          <View style={styles.settingRow} testID="watch-sync-settings">
+            <View style={styles.settingCopy}>
+              <View style={styles.settingTitleRow}>
+                <Text style={[styles.settingTitle, { color: colors.foreground }]}>
+                  Pause Automatic Event Import
+                </Text>
+                <InfoButton label="About watch event import" onPress={() => showHelp(
+                  'Watch event import',
+                  'When paused, events remain safely queued on the watch and are not imported to the phone. Match, score, and lineup updates can still be sent to the watch. Resume automatic import to process queued events.',
+                )} testID="watch-event-import-help" />
+              </View>
+              <Text style={[styles.description, { color: colors.mutedForeground }]}>
+                {wearableSyncPaused
+                  ? 'Paused. Queued events will import after you resume.'
+                  : 'Turn this on to stop automatic importing. Queued events are kept.'}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Pause automatic watch event import"
+              accessibilityHint="Queued watch events are kept and can be imported after resuming."
+              accessibilityState={{ checked: wearableSyncPaused, disabled: !wearableSyncSettingsReady }}
+              testID="pause-watch-event-import-toggle"
+              value={wearableSyncPaused}
+              onValueChange={setWearableSyncPaused}
+              disabled={!wearableSyncSettingsReady}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={colors.foreground}
+            />
+          </View>
           <DataTransferScreen embedded />
         </SettingsSection>
         </View>

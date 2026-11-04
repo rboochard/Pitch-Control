@@ -208,6 +208,9 @@ interface SquadData extends SquadSnapshot {
 interface SquadContextValue extends SquadData {
   ready: boolean;
   storageError: string | null;
+  wearableSyncPaused: boolean;
+  wearableSyncSettingsReady: boolean;
+  setWearableSyncPaused: (paused: boolean) => void;
   wearableSyncIssues: WearableSyncIssue[];
   wearableSyncReviewRequired: boolean;
   wearableSyncReviewItems: WearableSyncIssue[];
@@ -362,6 +365,7 @@ const INITIAL_DATA: SquadData = {
 };
 const WEARABLE_SYNC_REVIEW_KEY = '@pitch-control/wearable-sync-review-state-v3';
 const WEARABLE_PROCESSED_EVENTS_KEY = '@pitch-control/wearable-processed-events-v1';
+const WEARABLE_AUTO_IMPORT_PAUSED_KEY = '@pitch-control/wearable-auto-import-paused-v1';
 const SquadContext = createContext<SquadContextValue | null>(null);
 
 function isPositionCode(value: unknown): value is PositionCode {
@@ -520,6 +524,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const [wearableSyncIssues, setWearableSyncIssues] = useState<WearableSyncIssue[]>([]);
   const [wearableSyncReviewReady, setWearableSyncReviewReady] = useState(false);
   const [wearableSyncReviewAccepted, setWearableSyncReviewAccepted] = useState(false);
+  const [wearableSyncPaused, setWearableSyncPausedState] = useState(false);
+  const [wearableSyncSettingsReady, setWearableSyncSettingsReady] = useState(false);
   const [wearableSyncReviewRequired, setWearableSyncReviewRequired] = useState(false);
   const [wearableSyncReviewItems, setWearableSyncReviewItems] = useState<WearableSyncIssue[]>([]);
   const storageBlocked = useRef(false);
@@ -529,8 +535,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     void Promise.all([
       AsyncStorage.getItem(WEARABLE_SYNC_REVIEW_KEY),
       AsyncStorage.getItem(WEARABLE_PROCESSED_EVENTS_KEY),
+      AsyncStorage.getItem(WEARABLE_AUTO_IMPORT_PAUSED_KEY),
     ])
-      .then(([reviewValue, processedValue]) => {
+      .then(([reviewValue, processedValue, pausedValue]) => {
         if (!active) return;
         if (reviewValue) {
           const savedReview: unknown = JSON.parse(reviewValue);
@@ -561,17 +568,28 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             );
           }
         }
+        setWearableSyncPausedState(pausedValue === 'true');
+        setWearableSyncSettingsReady(true);
         setWearableSyncReviewReady(true);
       })
       .catch(() => {
         if (!active) return;
         setWearableSyncReviewAccepted(false);
+        setWearableSyncPausedState(false);
+        setWearableSyncSettingsReady(true);
         setWearableSyncReviewReady(true);
       });
     return () => {
       active = false;
     };
   }, []);
+
+  const setWearableSyncPaused = (paused: boolean) => {
+    setWearableSyncPausedState(paused);
+    void AsyncStorage.setItem(WEARABLE_AUTO_IMPORT_PAUSED_KEY, String(paused)).catch(() => {
+      // Keep the setting for this session; it will default to active after a storage failure.
+    });
+  };
 
   const approveWearableSyncReview = (eventIds: string[]) => {
     const currentImportableIds = new Set(
@@ -2925,10 +2943,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     };
 
     const poll = async () => {
-      if (!wearableSyncReviewReady || wearablePollInFlightRef.current) return;
+      if (
+        wearableSyncPaused ||
+        !wearableSyncReviewReady ||
+        wearablePollInFlightRef.current
+      ) return;
       wearablePollInFlightRef.current = true;
       try {
         const raw = await bridge.getPendingEvents!();
+        if (cancelled || wearableSyncPaused) return;
         const parsedInbox = parseWearableInboxPayload(raw);
         const reviewItems = [
           ...parsedInbox.issues.map((issue) => ({ ...issue, canImport: false })),
@@ -3005,7 +3028,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             left.id.localeCompare(right.id),
           );
         for (const event of events) {
-          if (cancelled) break;
+          if (cancelled || wearableSyncPaused) break;
           if (wearableProcessingIdsRef.current.has(event.id)) continue;
           wearableProcessingIdsRef.current.add(event.id);
           const wasAlreadyApplied = wearableProcessedEventIdsRef.current.has(event.id);
@@ -3093,17 +3116,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     };
 
     void publishContext();
-    void poll();
+    if (!wearableSyncPaused) void poll();
+    const intervalMs = wearableSyncPaused ? 30_000 : 1_500;
     const timer = setInterval(() => {
       void publishContext();
-      void poll();
-    }, 1500);
+      if (!wearableSyncPaused) void poll();
+    }, intervalMs);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
   }, [
     ready,
+    wearableSyncPaused,
     wearableSyncReviewReady,
     wearableSyncReviewAccepted,
     data,
@@ -3123,6 +3148,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...data,
       ready,
       storageError,
+      wearableSyncPaused,
+      wearableSyncSettingsReady,
+      setWearableSyncPaused,
       wearableSyncIssues,
       wearableSyncReviewRequired,
       wearableSyncReviewItems,
@@ -3212,6 +3240,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       data,
       ready,
       storageError,
+      wearableSyncPaused,
+      wearableSyncSettingsReady,
       wearableSyncIssues,
       wearableSyncReviewRequired,
       wearableSyncReviewItems,

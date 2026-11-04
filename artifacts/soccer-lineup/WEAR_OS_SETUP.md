@@ -155,6 +155,11 @@ zero before uninstalling or resetting the watch. The phone acknowledges an
 event to the watch only after the updated match data has been written to local
 storage; if that write fails, the event remains queued for another attempt.
 
+To pause automatic phone-side importing, open **Settings → Data → Data &
+backups** and enable **Pause Automatic Event Import**. New watch events remain
+queued and are not removed. Match context can still be sent to the watch. Turn
+the switch off to resume importing the queued events.
+
 ## Moving or updating the apps
 
 Keep the phone and watch apps on the same build version and signing key. Install

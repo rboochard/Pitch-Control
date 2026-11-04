@@ -1,6 +1,6 @@
 ---
 name: Supported platforms
-description: Browser delivery now and future Android intent for Pitch Control.
+description: Android-first Pitch Control with offline workflows and Chrome support.
 ---
 
 Android is the priority platform, and Pitch Control’s core workflows must run locally without an internet connection. Keep Chrome support, too, and preserve the Expo/React Native implementation across both platforms.
@@ -8,12 +8,6 @@ Android is the priority platform, and Pitch Control’s core workflows must run 
 **Why:** The user said Android is the priority and wants the app to run locally without requiring internet.
 
 **How to apply:** Reuse the same app screens and on-device data model for web and Android. Do not add mandatory server or network dependencies. Any online convenience, such as loading a remote weight profile, must remain optional; file import should continue to work offline.
-
-Wear OS companion development is deferred; keep current work focused on the main Pitch Control app.
-
-**Why:** The user is unsure about building the watch app and asked to focus on the main app.
-
-**How to apply:** Do not add watch-specific features unless the user brings the companion app back into scope.
 
 Keep visible, legible text labels alongside the bottom navigation icons.
 
