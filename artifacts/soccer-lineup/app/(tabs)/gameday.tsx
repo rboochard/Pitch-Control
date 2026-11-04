@@ -243,6 +243,9 @@ export default function GameDayScreen() {
     scoreboardShowPeriod,
     scoreboardQuickStats,
     wearableSyncIssues,
+    wearableSyncReviewRequired,
+    wearableSyncReviewItems,
+    approveWearableSyncReview,
     showEventTrackingHeader,
     centerEventTeamLabels,
     clubRestartRules,
@@ -349,6 +352,7 @@ export default function GameDayScreen() {
   const [lineupMinutesExpanded, setLineupMinutesExpanded] = useState(false);
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
   const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
+  const [allWatchSyncReviewVisible, setAllWatchSyncReviewVisible] = useState(false);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -1833,6 +1837,75 @@ export default function GameDayScreen() {
       ) : null}
     </View>
   ) : null;
+  const renderWearableSyncReview = () => wearableSyncReviewRequired ? (
+    <View
+      style={[styles.watchSyncCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      testID="gameday-watch-sync-review"
+    >
+      <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
+        Review {wearableSyncReviewItems.length} queued watch events
+      </Text>
+      <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
+        Nothing has been imported. Check each event and its match before approving.
+      </Text>
+      <View style={styles.watchSyncIssues}>
+        {(allWatchSyncReviewVisible ? wearableSyncReviewItems : wearableSyncReviewItems.slice(0, 5)).map((issue) => {
+          const issueMatch = issue.matchId
+            ? matches.find((match) => match.id === issue.matchId)
+            : null;
+          const matchLabel = issueMatch
+            ? `${issueMatch.opponentName.trim() || 'Opponent'} · ${issueMatch.status.replace(/-/g, ' ')}`
+            : issue.matchId
+              ? `Match not found on phone · ${issue.matchId.slice(0, 8)}`
+              : 'Match not identified';
+          const eventLabel = issue.kind === 'good-pass'
+            ? 'Key pass'
+            : issue.kind.replace(/-/g, ' ');
+          const eventTime = issue.recordedAt && Number.isFinite(Date.parse(issue.recordedAt))
+            ? formatDateTime(issue.recordedAt, dateFormat)
+            : null;
+          return (
+            <View key={issue.key} style={[styles.watchSyncIssue, { borderTopColor: colors.border }]}>
+              <Text style={[styles.watchSyncIssueTitle, { color: colors.foreground }]}>
+                {eventLabel}{eventTime ? ` · ${eventTime}` : ''}
+              </Text>
+              {issue.summary ? (
+                <Text style={[styles.watchSyncReason, { color: colors.foreground }]}>{issue.summary}</Text>
+              ) : null}
+              <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>For: {matchLabel}</Text>
+              <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>{issue.reason}</Text>
+            </View>
+          );
+        })}
+        {wearableSyncReviewItems.length > 5 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAllWatchSyncReviewVisible((visible) => !visible)}
+            style={styles.watchSyncMore}
+          >
+            <Text style={[styles.watchSyncMoreText, { color: colors.primary }]}>
+              {allWatchSyncReviewVisible
+                ? 'Show fewer events'
+                : `Show all ${wearableSyncReviewItems.length} events`}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
+        Approving imports events that the phone can accept. Events with issues will remain queued.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={approveWearableSyncReview}
+        style={[styles.watchSyncApprove, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+        testID="gameday-watch-sync-approve"
+      >
+        <Text style={[styles.watchSyncApproveText, { color: colors.primaryForeground }]}>
+          Approve and import valid events
+        </Text>
+      </Pressable>
+    </View>
+  ) : null;
   const renderMatchControlRow = () => activeMatch ? (
     <View style={styles.matchControlRow} testID="gameday-match-controls">
       <Pressable
@@ -2362,6 +2435,7 @@ export default function GameDayScreen() {
             {renderScoreboard()}
             {renderMatchControlRow()}
             {renderEventTrackingContent()}
+            {renderWearableSyncReview()}
             {renderWearableSyncIssues()}
 
             <Modal
@@ -3740,6 +3814,8 @@ const styles = StyleSheet.create({
   watchSyncReason: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   watchSyncMore: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
   watchSyncMoreText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  watchSyncApprove: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },
   lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 6, gap: 5 },
   lineupMinutesToggle: { minHeight: 44, borderRadius: 8, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
