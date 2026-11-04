@@ -672,6 +672,44 @@ const REMAINING_STAT_COLUMNS: (keyof PlayerStatValues)[] = [
   'turnoversLost',
   'saves',
 ];
+type ExtraPlayerStat = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
+type ExtraPlayerStats = Record<ExtraPlayerStat, number>;
+
+function collectSeasonExtraPlayerStats(
+  season: SeasonRecord,
+  rosters: Pick<PlayerStatsRoster, 'id' | 'players' | 'matches'>[],
+): Map<string, ExtraPlayerStats> {
+  const byRosterIdentity = new Map<string, ExtraPlayerStats>();
+  const add = (
+    roster: Pick<PlayerStatsRoster, 'id' | 'players'>,
+    playerId: string | null | undefined,
+    metric: ExtraPlayerStat,
+  ) => {
+    if (!playerId) return;
+    const player = roster.players.find((candidate) => candidate.id === playerId);
+    const identityId = player?.identityId || playerId;
+    const key = `${roster.id}:${identityId}`;
+    if (!byRosterIdentity.has(key)) {
+      byRosterIdentity.set(key, { fouls: 0, interceptions: 0, yellowCards: 0, redCards: 0 });
+    }
+    byRosterIdentity.get(key)![metric] += 1;
+  };
+
+  for (const roster of rosters) {
+    for (const match of roster.matches) {
+      if (match.date < season.startDate || match.date > season.endDate) continue;
+      for (const action of match.actions) {
+        if (action.type === 'foul') add(roster, action.playerId, 'fouls');
+        if (action.type === 'interception') add(roster, action.playerId, 'interceptions');
+        const cardAssignedToPlayer = action.cardRecipientType === 'player' ||
+          (action.cardRecipientType == null && !!action.playerId && !!action.card);
+        if (cardAssignedToPlayer && action.card === 'yellow') add(roster, action.playerId, 'yellowCards');
+        if (cardAssignedToPlayer && action.card === 'red') add(roster, action.playerId, 'redCards');
+      }
+    }
+  }
+  return byRosterIdentity;
+}
 
 function csvPercentage(
   stats: PlayerStatValues,
@@ -718,6 +756,11 @@ export function createPlayerStatsCsv(
     'Tackles',
     'Turnovers lost',
     'Saves',
+    'Fouls',
+    'Interceptions',
+    'Yellow cards',
+    'Red cards',
+    'Minutes played',
     'Save percentage (saves / shots on target against)',
   ]];
 
@@ -740,12 +783,29 @@ export function createPlayerStatsCsv(
         };
       });
     const seasonStats = getPlayerSeasonStats(season, seasonRosters);
+    const extraStats = collectSeasonExtraPlayerStats(season, seasonRosters);
     for (const player of seasonStats) {
+      const totalExtras = player.rosters.reduce<ExtraPlayerStats>(
+        (total, rosterStats) => {
+          const extras = extraStats.get(`${rosterStats.rosterId}:${player.identityId}`);
+          if (extras) {
+            total.fouls += extras.fouls;
+            total.interceptions += extras.interceptions;
+            total.yellowCards += extras.yellowCards;
+            total.redCards += extras.redCards;
+          }
+          return total;
+        },
+        { fouls: 0, interceptions: 0, yellowCards: 0, redCards: 0 },
+      );
       for (const rosterStats of player.rosters) {
         const roster = seasonRosters.find((item) => item.id === rosterStats.rosterId);
         const sourceRoster = savedTeams.find((item) => item.id === rosterStats.rosterId);
         const club = sourceRoster ? clubs.find((item) => item.id === sourceRoster.clubId) : undefined;
         const team = sourceRoster ? teams.find((item) => item.id === sourceRoster.teamId) : undefined;
+        const rosterExtras = extraStats.get(`${rosterStats.rosterId}:${player.identityId}`) ?? {
+          fouls: 0, interceptions: 0, yellowCards: 0, redCards: 0,
+        };
         rows.push([
           season.name,
           season.startDate,
@@ -762,6 +822,11 @@ export function createPlayerStatsCsv(
           csvPercentage(rosterStats.stats, 'goalConversion'),
           csvPercentage(rosterStats.stats, 'goalsPerShotOnTarget'),
           ...REMAINING_STAT_COLUMNS.map((key) => rosterStats.stats[key]),
+          rosterExtras.fouls,
+          rosterExtras.interceptions,
+          rosterExtras.yellowCards,
+          rosterExtras.redCards,
+          rosterStats.stats.minutesPlayed,
           csvPercentage(rosterStats.stats, 'savePercentage'),
         ]);
       }
@@ -776,11 +841,16 @@ export function createPlayerStatsCsv(
         player.playerName,
         player.identityId,
         player.jerseyNumber,
-          ...BASE_SCORING_COLUMNS.map((key) => player.totals[key]),
-          csvPercentage(player.totals, 'shootingAccuracy'),
-          csvPercentage(player.totals, 'goalConversion'),
-          csvPercentage(player.totals, 'goalsPerShotOnTarget'),
-          ...REMAINING_STAT_COLUMNS.map((key) => player.totals[key]),
+        ...BASE_SCORING_COLUMNS.map((key) => player.totals[key]),
+        csvPercentage(player.totals, 'shootingAccuracy'),
+        csvPercentage(player.totals, 'goalConversion'),
+        csvPercentage(player.totals, 'goalsPerShotOnTarget'),
+        ...REMAINING_STAT_COLUMNS.map((key) => player.totals[key]),
+        totalExtras.fouls,
+        totalExtras.interceptions,
+        totalExtras.yellowCards,
+        totalExtras.redCards,
+        player.totals.minutesPlayed,
         csvPercentage(player.totals, 'savePercentage'),
       ]);
     }

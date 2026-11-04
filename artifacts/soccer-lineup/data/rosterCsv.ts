@@ -11,7 +11,7 @@ import {
 
 interface CsvColumn {
   header: string;
-  field?: 'id' | 'firstName' | 'lastName' | 'nickname' | 'jerseyNumber'
+  field?: 'id' | 'identityId' | 'firstName' | 'lastName' | 'nickname' | 'jerseyNumber'
     | 'leftFoot' | 'rightFoot' | 'yearsExperience' | 'goalkeeper'
     | 'preferredPositions' | 'coachPositions' | 'primaryPosition';
   rating?: AttributeKey;
@@ -19,6 +19,7 @@ interface CsvColumn {
 
 const PLAYER_COLUMNS: CsvColumn[] = [
   { header: 'ID', field: 'id' },
+  { header: 'Identity ID', field: 'identityId' },
   { header: 'First Name', field: 'firstName' },
   { header: 'Last Name', field: 'lastName' },
   { header: 'Nickname', field: 'nickname' },
@@ -166,6 +167,7 @@ export function parseRosterCsv(csv: string): Player[] {
   const headerIndexes = new Map(headers.map((header, index) => [header, index]));
   const fieldAliases: Record<NonNullable<CsvColumn['field']>, string[]> = {
     id: ['id', 'playerid'],
+    identityId: ['identityid', 'playeridentityid', 'linkedplayerid'],
     firstName: ['firstname', 'first'],
     lastName: ['lastname', 'last', 'surname'],
     nickname: ['nickname', 'nameused'],
@@ -217,6 +219,7 @@ export function parseRosterCsv(csv: string): Player[] {
   return records.slice(1).map((record, index) => {
     const rowNumber = index + 2;
     const player = createPlayer(readField(record, 'id') || undefined);
+    player.identityId = readField(record, 'identityId') || player.id;
     player.firstName = readField(record, 'firstName');
     player.lastName = readField(record, 'lastName');
     player.nickname = readField(record, 'nickname');

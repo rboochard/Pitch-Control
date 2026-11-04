@@ -1344,6 +1344,7 @@ console.log('PASS: roster sorting by first/last name and rating group averages o
 
 const footedForCsv = {
   ...createPlayer('footed-csv'),
+  identityId: 'linked-footed-identity',
   firstName: 'Taylor',
   leftFoot: true,
   yearsExperience: 12,
@@ -1352,10 +1353,14 @@ const csvRoundTrip = parseRosterCsv(exportRosterCsv([footedForCsv]))[0];
 assert.equal(csvRoundTrip.leftFoot, true);
 assert.equal(csvRoundTrip.rightFoot, false);
 assert.equal(csvRoundTrip.yearsExperience, 12);
+assert.equal(csvRoundTrip.identityId, 'linked-footed-identity',
+  'roster CSV preserves a shared player identity across team rosters');
 const legacyCsvImport = parseRosterCsv('First Name,Goalkeeper Eligible\nLegacy,false\n')[0];
 assert.equal(legacyCsvImport.leftFoot, false, 'older CSV files default missing foot information to false');
 assert.equal(legacyCsvImport.yearsExperience, null, 'older CSV files leave experience unknown');
-console.log('PASS: foot preference and experience survive CSV export/import; older files keep safe defaults.');
+assert.equal(legacyCsvImport.identityId, legacyCsvImport.id,
+  'older CSV files without identity IDs keep the player ID as their identity');
+console.log('PASS: player identity, foot preference, and experience survive CSV round trips; older files keep safe defaults.');
 
 const createdMatch = createGameDayMatch(new Date(2026, 9, 9, 12));
 assert.match(createdMatch.id, /^match_/);
@@ -1995,6 +2000,7 @@ const statsRosterA = {
         { type: 'shot', playerId: seasonPlayer.id, playerName: 'Sam' },
         { type: 'foul', playerId: seasonPlayer.id, playerName: 'Sam' },
         { type: 'interception', playerId: seasonPlayer.id, playerName: 'Sam' },
+        { type: 'card', playerId: seasonPlayer.id, card: 'yellow', cardRecipientType: 'player' },
       ],
       opponentEvents: [
         { id: 'lost-by-tackle', type: 'good-tackle', minute: 13, turnoverLostPlayerId: seasonPlayer.id, turnoverLostPlayerName: 'Sam' },
@@ -2669,6 +2675,48 @@ assert.equal(restoredBackupMatch.teamSide, 'away', 'full backup restore preserve
 assert.equal(restoredBackupMatch.locationMapsUrl, mapLink, 'full backups retain match venue links');
 assert.equal(restoredBackupMatch.location, exportedOpponent.venueAddress, 'full backups retain match venue snapshots');
 assert.equal(restoredSavedRosterMatch.lineupChanges[0].players[0].playerId, 'player-b', 'saved season rosters retain match lineup history in backups');
+const dataTransferScreenSource = fs.readFileSync(
+  path.resolve(__dirname, '../app/data-transfer.tsx'),
+  'utf8',
+);
+const backupDataBlock = dataTransferScreenSource.match(/const makeBackupData = \(\) => \(\{([\s\S]*?)\n\s*\}\);/);
+assert.ok(backupDataBlock, 'the full backup snapshot builder is present');
+const backupDataKeys = [
+  'players', 'formationId', 'tactics', 'phases', 'kit', 'ageGroup', 'modelProfile',
+  'assignments', 'keeperAtTop', 'savedLineups', 'customFormations', 'activeLineupId',
+  'matches', 'opponents', 'nextGameNumber', 'activeMatchId', 'savedTeams', 'activeTeamId',
+  'clubs', 'teams', 'seasons', 'darkMode', 'colorTheme', 'appearanceVersion',
+  'kitPaletteVersion', 'lineupDisplay', 'rosterDisplay', 'textSize', 'buttonSpacing',
+  'buttonShape', 'buttonTexture', 'buttonOutline', 'interfaceScale', 'tabBarSpacing',
+  'dateFormat', 'scoreboardLabelMode', 'ourScoreSide', 'scoreboardLayout',
+  'scoreboardShowPeriod', 'scoreboardQuickStats', 'showEventTrackingHeader',
+  'centerEventTeamLabels', 'eventPlayerView', 'wearableLayout', 'clubRestartRules',
+];
+for (const setting of backupDataKeys) {
+  assert.match(backupDataBlock[1], new RegExp(`\\b${setting}\\b`),
+    `full backup includes ${setting}`);
+}
+const squadContextSource = fs.readFileSync(
+  path.resolve(__dirname, '../store/SquadContext.tsx'),
+  'utf8',
+);
+const restoreBlock = squadContextSource.match(
+  /const restoreBackup = \(backup: unknown\) => \{[\s\S]*?setData\(\{([\s\S]*?)\n\s*\}\);/,
+);
+assert.ok(restoreBlock, 'the full backup restore data object is present');
+for (const setting of [
+  'tabBarSpacing',
+  'scoreboardLayout',
+  'scoreboardShowPeriod',
+  'scoreboardQuickStats',
+  'showEventTrackingHeader',
+  'centerEventTeamLabels',
+]) {
+  assert.match(restoreBlock[1], new RegExp(`\\b${setting}\\s*:`),
+    `full backup restore applies the ${setting} preference`);
+}
+assert.match(dataTransferScreenSource, /modalActionButton:\s*\{\s*width:\s*'100%'.*flexGrow:\s*0/,
+  'import confirmation actions do not expand to fill the dialog vertically');
 const statsRosterRecordA = {
   ...statsRosterA,
   name: 'Fall roster',
@@ -2700,6 +2748,11 @@ for (const header of [
   'Goal conversion (goals / shots)',
   'Goals per shot on target (goals / shots on target)',
   'Turnovers lost',
+  'Fouls',
+  'Interceptions',
+  'Yellow cards',
+  'Red cards',
+  'Minutes played',
 ]) {
   assert.ok(statsCsv.includes(header), `stats CSV exports ${header}`);
 }
@@ -2710,6 +2763,14 @@ const samStatsSeasonTotal = statsCsvLines.find((line) =>
 assert.ok(samStatsSeasonTotal, 'stats CSV includes the turnover sample player’s season row');
 assert.equal(samStatsSeasonTotal.split(',')[statsCsvHeaders.indexOf('Turnovers lost')], '2',
   'stats CSV exports calculated turnover totals');
+const samRosterStatsLine = statsCsvLines.find((line) =>
+  line.includes(',Roster,') && line.includes(',U10 Blue,') && line.includes(',Sam,identity-sam,'));
+assert.ok(samRosterStatsLine, 'stats CSV includes the player’s roster-specific row');
+const samRosterStatsCells = samRosterStatsLine.split(',');
+assert.equal(samRosterStatsCells[statsCsvHeaders.indexOf('Fouls')], '1');
+assert.equal(samRosterStatsCells[statsCsvHeaders.indexOf('Interceptions')], '1');
+assert.equal(samRosterStatsCells[statsCsvHeaders.indexOf('Yellow cards')], '1',
+  'player-assigned cards are included in the stats CSV');
 const shootingStatsCsv = createPlayerStatsCsv(
   [season],
   [{

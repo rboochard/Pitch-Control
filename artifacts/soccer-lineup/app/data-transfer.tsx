@@ -150,9 +150,15 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     buttonTexture,
     buttonOutline,
     interfaceScale,
+    tabBarSpacing,
     dateFormat,
     scoreboardLabelMode,
     ourScoreSide,
+    scoreboardLayout,
+    scoreboardShowPeriod,
+    scoreboardQuickStats,
+    showEventTrackingHeader,
+    centerEventTeamLabels,
     eventPlayerView,
     wearableLayout,
     clubRestartRules,
@@ -383,7 +389,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     statsCsv,
     'text/csv',
     'public.comma-separated-values-text',
-    'Player stats exported as CSV. The file includes roster rows and season totals.',
+    'Player stats report exported as CSV. Use Match JSON or a full backup to transfer event history.',
   );
 
   const makeBackupData = () => ({
@@ -420,9 +426,15 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     buttonTexture,
     buttonOutline,
     interfaceScale,
+    tabBarSpacing,
     dateFormat,
     scoreboardLabelMode,
     ourScoreSide,
+    scoreboardLayout,
+    scoreboardShowPeriod,
+    scoreboardQuickStats,
+    showEventTrackingHeader,
+    centerEventTeamLabels,
     eventPlayerView,
     wearableLayout,
     clubRestartRules,
@@ -567,7 +579,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         <TransferSection
           title="Matches & stats"
           description={matches.length
-            ? 'A match file includes opponent, date, lineup, goals, assists, passes, tackles, saves, timestamps, and notes. Imports add matches to the selected saved season roster.'
+            ? 'Match files include the saved match details, lineup history, and all recorded events with their details, timestamps, and notes. Imports add matches to the selected saved season roster.'
             : 'No match history is saved in this roster yet. Match files include event details and recalculate stats when imported.'}
           icon="calendar"
         >
@@ -591,7 +603,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Player stats report"
-          description="Export player totals by roster and season, plus season totals. To import stats, import the match JSON above; stats are recalculated from its dated events."
+          description="Export all tracked player totals by roster and season, plus season totals. This CSV is a report, not a backup; import Match JSON or restore a full backup to transfer event history."
           icon="bar-chart-2"
         >
           <TransferButton
@@ -647,7 +659,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Full device backup"
-          description="A complete backup includes the current roster, saved seasons, matches, lineups, tactics, and app settings. Restoring replaces all local data."
+          description="Includes saved rosters, seasons, matches, events, lineups, and app settings. Sync and approve watch events first; pending events still on the watch are not included. Restoring replaces all local data."
           icon="archive"
         >
           <TransferButton
@@ -686,6 +698,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             <TransferButton
               label="Add players"
               icon="user-plus"
+              modalAction
               disabled={!pendingPlayers?.length}
               onPress={addImportedPlayers}
               testID="add-imported-players"
@@ -697,6 +710,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
               label="Replace roster"
               icon="refresh-cw"
               destructive
+              modalAction
               disabled={!pendingPlayers?.length}
               onPress={replaceImportedRoster}
               testID="replace-imported-roster"
@@ -742,6 +756,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             <TransferButton
               label={pendingMatches?.purpose === 'stats' ? 'Import match and stats' : 'Add matches'}
               icon="check"
+              modalAction
               disabled={false}
               onPress={applyMatchesImport}
               testID="confirm-import-matches"
@@ -814,6 +829,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
               label={busy === 'backup-import' ? 'Restoring…' : 'Continue to replace data'}
               icon="alert-triangle"
               destructive
+              modalAction
               busy={busy === 'backup-import'}
               disabled={!!busy}
               onPress={applyBackupRestore}
@@ -839,6 +855,7 @@ function TransferButton({
   busy,
   disabled,
   destructive,
+  modalAction,
   onPress,
   testID,
 }: {
@@ -847,6 +864,7 @@ function TransferButton({
   busy?: boolean;
   disabled?: boolean;
   destructive?: boolean;
+  modalAction?: boolean;
   onPress: () => void;
   testID?: string;
 }) {
@@ -870,6 +888,7 @@ function TransferButton({
       disabled={disabled || busy}
       style={[
         styles.actionButton,
+        modalAction ? styles.modalActionButton : null,
         {
           backgroundColor: destructive ? colors.warningSurface : colors.secondary,
           borderColor: destructive ? colors.destructive : colors.border,
@@ -894,6 +913,7 @@ const styles = StyleSheet.create({
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actionButton: { minHeight: 44, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
+  modalActionButton: { width: '100%', flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   buttonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, lineHeight: 16, textAlign: 'center' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderWidth: 1, borderRadius: 12 },
   noticeText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 19, fontWeight: TEXT_WEIGHT.semibold },
