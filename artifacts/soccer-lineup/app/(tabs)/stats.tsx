@@ -41,7 +41,7 @@ type StatRow = {
   attempts?: number;
 };
 type StatsMenu = 'scope' | 'view' | 'filters';
-type StatsFilter = 'season' | 'club' | 'position' | 'player' | 'stat' | 'match';
+type StatsFilter = 'season' | 'club' | 'player' | 'stat' | 'match';
 type SummaryCategory = 'summary' | 'defensive' | 'offensive' | 'passing' | 'goalkeeping' | 'detailed';
 type SummarySide = 'overall' | 'home' | 'away';
 type SummaryColumnMetric = StatMetric | 'apps';
@@ -135,7 +135,6 @@ const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
 };
 
 const POSITION_FILTERS = [
-  { id: 'all', label: 'All' },
   { id: 'GK', label: 'GK' },
   { id: 'DEF', label: 'DEF' },
   { id: 'MID', label: 'MID' },
@@ -381,7 +380,7 @@ export default function PlayerStatsScreen() {
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
-  const [selectedPositionGroup, setSelectedPositionGroup] = useState('all');
+  const [selectedPositionGroups, setSelectedPositionGroups] = useState<string[] | null>(null);
   const [summaryCategory, setSummaryCategory] = useState<SummaryCategory>('summary');
   const [summarySide, setSummarySide] = useState<SummarySide>('overall');
   const [summaryMinimumApps, setSummaryMinimumApps] = useState(0);
@@ -571,12 +570,27 @@ export default function PlayerStatsScreen() {
     }
     return groups;
   }, [scope, matchParticipatingPlayers, positionGroupsByIdentity]);
-  const effectivePositionGroup = availablePositionGroups.has(selectedPositionGroup) ? selectedPositionGroup : 'all';
+  const effectiveSelectedPositionGroups = useMemo(
+    () => new Set(
+      selectedPositionGroups === null
+        ? availablePositionGroups
+        : selectedPositionGroups.filter((group) => availablePositionGroups.has(group)),
+    ),
+    [selectedPositionGroups, availablePositionGroups],
+  );
+  const positionSelectionIsAll = availablePositionGroups.size === 0 ||
+    effectiveSelectedPositionGroups.size === 0 ||
+    effectiveSelectedPositionGroups.size === availablePositionGroups.size;
+  const matchesPositionSelection = useMemo(
+    () => (groups?: ReadonlySet<string>) =>
+      positionSelectionIsAll || !!groups && [...groups].some((group) => effectiveSelectedPositionGroups.has(group)),
+    [positionSelectionIsAll, effectiveSelectedPositionGroups],
+  );
   const visiblePlayers = scopedPlayerStats.filter((player) =>
-    effectivePositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(effectivePositionGroup));
+    matchesPositionSelection(positionGroupsByIdentity.get(player.identityId)));
   const selectedPlayer = visiblePlayers.find((player) => player.identityId === selectedIdentityId) ?? visiblePlayers[0] ?? null;
   const matchPositionFiltered = matchParticipatingPlayers.filter((player) =>
-    effectivePositionGroup === 'all' || getPositionGroups(player).has(effectivePositionGroup));
+    matchesPositionSelection(getPositionGroups(player)));
   const matchLeaderboard = matchPositionFiltered
     .map((player) => ({
       id: player.id,
@@ -590,7 +604,7 @@ export default function PlayerStatsScreen() {
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
   const topPlayers = scopedPlayerStats
-    .filter((player) => effectivePositionGroup === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(effectivePositionGroup))
+    .filter((player) => matchesPositionSelection(positionGroupsByIdentity.get(player.identityId)))
     .map((player) => ({
       id: player.identityId,
       name: player.playerName,
@@ -647,10 +661,9 @@ export default function PlayerStatsScreen() {
 
     return [...rows.values()]
       .map(({ appearanceMatchIds, ...row }) => ({ ...row, apps: appearanceMatchIds.size }))
-      .filter((row) => effectivePositionGroup === 'all' ||
-        positionGroupsByIdentity.get(row.id)?.has(effectivePositionGroup))
+      .filter((row) => matchesPositionSelection(positionGroupsByIdentity.get(row.id)))
       .sort((first, second) => first.name.localeCompare(second.name));
-  }, [season, scopedPlayerStats, scopeRosters, summarySide, effectivePositionGroup, positionGroupsByIdentity]);
+  }, [season, scopedPlayerStats, scopeRosters, summarySide, matchesPositionSelection, positionGroupsByIdentity]);
   const summaryColumns = SUMMARY_COLUMNS[summaryCategory];
   const visibleSummaryRows = playerSummaryRows
     .filter((row) => row.apps >= summaryMinimumApps)
@@ -727,14 +740,6 @@ export default function PlayerStatsScreen() {
       : (subview === 'player' || subview === 'summary') &&
         (scope === 'match' ? matchParticipatingPlayers.length > 1 : scopedPlayerStats.length > 1)
   );
-  if (usesPositionFilter) {
-    filterOptions.push({
-      id: 'position',
-      label: 'Position',
-      value: POSITION_FILTERS.find((item) => item.id === effectivePositionGroup)?.label ?? 'All',
-      icon: 'map-pin',
-    });
-  }
   if (subview !== 'total' && subview !== 'summary') {
     filterOptions.push({
       id: 'stat',
@@ -745,6 +750,21 @@ export default function PlayerStatsScreen() {
   }
   const hasSummaryFilters = (scope === 'club' || scope === 'team') &&
     subview === 'summary' && !!season && scopeRosters.length > 0;
+  const positionFilterSummary = usesPositionFilter
+    ? positionSelectionIsAll
+      ? 'All positions'
+      : POSITION_FILTERS
+        .filter((item) => effectiveSelectedPositionGroups.has(item.id))
+        .map((item) => item.label)
+        .join(', ')
+    : null;
+  const summaryFilterValue = [
+    hasSummaryFilters
+      ? `${summarySide === 'overall' ? 'All venues' : summarySide === 'home' ? 'Home' : 'Away'} · ${summaryMinimumApps ? `${summaryMinimumApps}+ apps` : 'Any apps'}`
+      : null,
+    positionFilterSummary,
+    ...filterOptions.map((option) => option.value),
+  ].filter(Boolean).join(' · ');
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
   useEffect(() => {
@@ -961,14 +981,16 @@ export default function PlayerStatsScreen() {
     setScope('team');
     setExpandedMenu(null);
     setExpandedFilter(null);
-    setSelectedPositionGroup('all');
+    setSelectedPositionGroups(null);
   }, [ready, activeTeamId]);
 
   useEffect(() => {
-    if (selectedPositionGroup !== 'all' && !availablePositionGroups.has(selectedPositionGroup)) {
-      setSelectedPositionGroup('all');
+    if (selectedPositionGroups === null) return;
+    const validGroups = selectedPositionGroups.filter((group) => availablePositionGroups.has(group));
+    if (validGroups.length !== selectedPositionGroups.length) {
+      setSelectedPositionGroups(validGroups.length ? validGroups : null);
     }
-  }, [availablePositionGroups, selectedPositionGroup]);
+  }, [availablePositionGroups, selectedPositionGroups]);
 
   useEffect(() => {
     if (requestedSeasonId && validSeasons.some((item) => item.id === requestedSeasonId)) {
@@ -1028,32 +1050,54 @@ export default function PlayerStatsScreen() {
       </ScrollView>
     </View>
   );
-  const positionPicker = (
-    <View style={styles.positionFilters} testID="stats-position-filter">
-      {POSITION_FILTERS.filter((position) =>
-        position.id === 'all' || availablePositionGroups.has(position.id)).map((position) => {
-        const selected = effectivePositionGroup === position.id;
-        const palette = submenuChoicePalette(colors, selected);
-        return (
-          <Pressable key={position.id} accessibilityRole="button" accessibilityState={{ selected }}
-            aria-pressed={selected}
-            onPress={() => {
-              setSelectedPositionGroup(position.id);
-              if (scope === 'player') {
-                const nextPlayer = scopedPlayerStats.find((player) =>
-                  position.id === 'all' || positionGroupsByIdentity.get(player.identityId)?.has(position.id));
-                setSelectedIdentityId(nextPlayer?.identityId ?? null);
-              }
-              setExpandedFilter(null);
-            }}
-            style={[styles.positionFilter, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-            testID={`stats-position-option-${position.id}`}>
-            <Text style={[styles.positionFilterText, { color: palette.textColor }]}>{position.label}</Text>
-          </Pressable>
-        );
-      })}
+  const positionPicker = usesPositionFilter ? (
+    <View style={styles.positionFilterGroup} testID="stats-position-filter">
+      <Text style={[styles.statsFilterLabel, { color: colors.foreground }]}>Positions</Text>
+      <View style={styles.positionFilters}>
+        {POSITION_FILTERS.filter((position) => availablePositionGroups.has(position.id)).map((position) => {
+          const selected = effectiveSelectedPositionGroups.has(position.id) || positionSelectionIsAll;
+          const palette = submenuChoicePalette(colors, selected);
+          return (
+            <Pressable
+              key={position.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${selected ? 'Exclude' : 'Include'} ${position.label} players`}
+              accessibilityState={{ selected, disabled: selected && effectiveSelectedPositionGroups.size <= 1 && !positionSelectionIsAll }}
+              aria-pressed={selected}
+              disabled={selected && effectiveSelectedPositionGroups.size <= 1 && !positionSelectionIsAll}
+              onPress={() => {
+                const updatedGroups = new Set(
+                  positionSelectionIsAll ? availablePositionGroups : effectiveSelectedPositionGroups,
+                );
+                if (updatedGroups.has(position.id)) updatedGroups.delete(position.id);
+                else updatedGroups.add(position.id);
+                const allGroupsSelected = updatedGroups.size === availablePositionGroups.size;
+                setSelectedPositionGroups(allGroupsSelected ? null : [...updatedGroups]);
+                if (scope === 'player') {
+                  const matchesNextSelection = (player: PlayerSeasonStats) => {
+                    const groups = positionGroupsByIdentity.get(player.identityId);
+                    return allGroupsSelected || !!groups && [...groups].some((group) => updatedGroups.has(group));
+                  };
+                  const currentPlayer = scopedPlayerStats.find((player) => player.identityId === selectedIdentityId);
+                  if (!currentPlayer || !matchesNextSelection(currentPlayer)) {
+                    const nextPlayer = scopedPlayerStats.find(matchesNextSelection);
+                    setSelectedIdentityId(nextPlayer?.identityId ?? null);
+                  }
+                }
+              }}
+              style={[
+                styles.positionFilter,
+                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+              ]}
+              testID={`stats-position-option-${position.id}`}
+            >
+              <Text style={[styles.positionFilterText, { color: palette.textColor }]}>{position.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
-  );
+  ) : null;
   const renderUnassignedGoalkeeping = (
     stats?: GoalkeeperMatchStats,
     testID = 'stats-unassigned-goalkeeper',
@@ -1363,7 +1407,7 @@ export default function PlayerStatsScreen() {
                       clearRouteSelection();
                       setSelectedSeasonId(item.id);
                       setSelectedIdentityId(null);
-                      setSelectedPositionGroup('all');
+                      setSelectedPositionGroups(null);
                       setExpandedFilter(null);
                     }}
                     style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
@@ -1393,7 +1437,7 @@ export default function PlayerStatsScreen() {
                     aria-pressed={selected}
                     onPress={() => {
                       setSelectedClubId(club.id);
-                      setSelectedPositionGroup('all');
+                      setSelectedPositionGroups(null);
                       setExpandedFilter(null);
                     }}
                     style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
@@ -1406,8 +1450,6 @@ export default function PlayerStatsScreen() {
             </ScrollView>
           </View>
         );
-      case 'position':
-        return <View style={styles.filterChoicePanel}>{positionPicker}</View>;
       case 'stat':
         return <View style={styles.filterChoicePanel}>{metricPicker}</View>;
       case 'player':
@@ -1466,7 +1508,7 @@ export default function PlayerStatsScreen() {
                     aria-pressed={selected}
                     onPress={() => {
                       setSelectedMatchId(match.id);
-                      setSelectedPositionGroup('all');
+                      setSelectedPositionGroups(null);
                       setLineupDetailsExpanded(false);
                       setExpandedLineupId(null);
                       setExpandedFilter(null);
@@ -1550,18 +1592,15 @@ export default function PlayerStatsScreen() {
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
-              const disabled = menu.id === 'filters' && filterOptions.length === 0 && !hasSummaryFilters;
+              const disabled = menu.id === 'filters' &&
+                filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter;
               const currentValue = menu.id === 'scope'
                 ? SCOPES.find((item) => item.id === scope)?.label ?? 'Team'
                 : menu.id === 'view'
                   ? subview === 'summary'
                     ? SUMMARY_CATEGORIES.find((item) => item.id === summaryCategory)?.label ?? 'Summary'
                     : activeSubviewLabel.replace(/^By /, '')
-                  : hasSummaryFilters
-                    ? `${summarySide === 'overall' ? 'All venues' : summarySide === 'home' ? 'Home' : 'Away'} · ${summaryMinimumApps ? `${summaryMinimumApps}+ apps` : 'Any apps'}`
-                    : filterOptions.length
-                      ? filterOptions.map((option) => option.value).join(' · ')
-                      : 'None';
+                  : summaryFilterValue || 'None';
               return (
                 <Pressable
                   key={menu.id}
@@ -1615,7 +1654,7 @@ export default function PlayerStatsScreen() {
                         setScope(option.id);
                         setExpandedMenu(null);
                         setExpandedFilter(null);
-                        setSelectedPositionGroup('all');
+                        setSelectedPositionGroups(null);
                         if (option.id === 'club') setSelectedClubId(selectedClub?.id ?? null);
                       }}
                       style={[
@@ -1676,7 +1715,7 @@ export default function PlayerStatsScreen() {
               </View>
               {(scope === 'club' || scope === 'team') && subview === 'summary' ? (
                 <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
-                  <Text style={[styles.summaryCategoryLabel, { color: colors.mutedForeground }]}>Category</Text>
+                  <Text style={[styles.summaryCategoryLabel, { color: colors.mutedForeground }]}>Columns</Text>
                   <View style={styles.statsChoiceGrid}>
                     {SUMMARY_CATEGORIES.map((category) => {
                       const selected = summaryCategory === category.id;
@@ -1717,6 +1756,7 @@ export default function PlayerStatsScreen() {
 
           {expandedMenu === 'filters' ? (
             <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-filter-options">
+              {positionPicker}
               {hasSummaryFilters ? (
                 <View style={styles.summaryFiltersPanel} testID="player-summary-filter-controls">
                   <View style={styles.summaryFilterGroup}>
@@ -2218,27 +2258,27 @@ const styles = StyleSheet.create({
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
   statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
-  statsMenuLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 12, fontWeight: TEXT_WEIGHT.semibold },
+  statsMenuLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
-  statsChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
   contextSelectors: { gap: 4 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },
   statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  statsFilterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  statsFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
+  statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
   summaryCategoryGroup: { gap: 4, paddingTop: 2 },
-  summaryCategoryLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  summaryCategoryLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   summaryFilterChoices: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   summaryFilterChip: { minHeight: 30, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  summaryFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  summaryFilterLabel: { width: 54, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  summaryFilterText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.semibold },
+  summaryFilterLabel: { width: 54, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
@@ -2247,9 +2287,10 @@ const styles = StyleSheet.create({
   filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   filterGroup: { gap: 4 },
   metricChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, justifyContent: 'center' },
+  positionFilterGroup: { gap: 4 },
   positionFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   positionFilter: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
-  positionFilterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  positionFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
   leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
   metricListCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 8 },
   statSubsection: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 4 },
