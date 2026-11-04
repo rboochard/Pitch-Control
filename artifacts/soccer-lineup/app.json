@@ -4,7 +4,7 @@
     "slug": "pitchcontrol",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/soccer-tactics-icon-final.png",
+    "icon": "./assets/images/soccer-tactics-icon-phone.png",
     "scheme": "pitchcontrol",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -18,7 +18,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/soccer-tactics-icon-final.png",
+          "foregroundImage": "./assets/images/soccer-tactics-icon-phone.png",
         "backgroundColor": "#f5efdc"
       },
       "package": "com.pitchcontrol.app",

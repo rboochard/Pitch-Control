@@ -4,6 +4,11 @@
     android:viewportWidth="100"
     android:viewportHeight="104">
     <path android:fillColor="#F5EFDC" android:pathData="M0,0h100v104h-100z" />
+    <group
+        android:pivotX="50"
+        android:pivotY="52"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
     <path
         android:fillColor="#F5EFDC"
         android:strokeColor="#142B3D"
@@ -32,4 +37,5 @@
         android:strokeWidth="2.4"
         android:strokeLineCap="round"
         android:pathData="M42,82L58,82" />
+    </group>
 </vector>
