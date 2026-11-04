@@ -19,6 +19,7 @@ new Function("exports", "require", "module", outputText)(
 );
 const {
   parseWearableEvent,
+  parseWearableInboxPayload,
   persistBeforeAcknowledgingWearEvent,
 } = loaded.exports;
 
@@ -42,6 +43,22 @@ assert.equal(shot.assistType, "corner");
 assert.equal(shot.assisterPlayerId, "player-2");
 assert.equal(shot.saveType, "kick-save");
 assert.deepEqual(shot.saveStances, ["diving"]);
+
+const nativeInbox = parseWearableInboxPayload(JSON.stringify([JSON.stringify(shot)]));
+assert.equal(nativeInbox.events.length, 1);
+assert.equal(nativeInbox.events[0].id, shot.id);
+assert.deepEqual(nativeInbox.issues, []);
+const malformedNativeInbox = parseWearableInboxPayload(JSON.stringify([
+  JSON.stringify({
+    id: "malformed-watch-event",
+    matchId: "match-1",
+    kind: "shot",
+    side: "us",
+    recordedAt: "not-a-date",
+  }),
+]));
+assert.equal(malformedNativeInbox.events.length, 0);
+assert.equal(malformedNativeInbox.issues[0].eventId, "malformed-watch-event");
 
 assert.equal(
   parseWearableEvent({
@@ -250,6 +267,10 @@ const watchScreen = fs.readFileSync(
   path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
   "utf8",
 );
+const squadContext = fs.readFileSync(
+  path.join(__dirname, "..", "store", "SquadContext.tsx"),
+  "utf8",
+);
 assert.doesNotMatch(phoneMatchScreen, /\['card',\s*'Card'/);
 assert.doesNotMatch(watchScreen, /"event:card"\s+to/);
 assert.match(watchScreen, /"↔ Sub"/);
@@ -257,6 +278,8 @@ assert.match(watchScreen, /"KEY PASS" to "good-pass"/);
 assert.doesNotMatch(watchScreen, /ArcMatchNameView|roundOpponentArc/);
 assert.match(watchScreen, /match\.time\.takeIf\(String::isNotBlank\)/);
 assert.match(watchScreen, /"\$number\$\{match\.opponentName\}\\n\$details"/);
+assert.match(squadContext, /parseWearableInboxPayload\(raw\)/);
+assert.match(phoneMatchScreen, /gameday-watch-sync-issues/);
 assert.match(watchScreen, /roundUsActionLabelView = label\("US ▾"/);
 assert.match(watchScreen, /setOnClickListener \{ showMatchPicker\(\) \}/);
 assert.match(watchScreen, /contentWidth \* 0\.55f/);

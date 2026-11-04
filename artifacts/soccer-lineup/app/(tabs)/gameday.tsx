@@ -242,6 +242,7 @@ export default function GameDayScreen() {
     scoreboardLayout,
     scoreboardShowPeriod,
     scoreboardQuickStats,
+    wearableSyncIssues,
     showEventTrackingHeader,
     centerEventTeamLabels,
     clubRestartRules,
@@ -346,6 +347,8 @@ export default function GameDayScreen() {
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
   const [lineupMinutesExpanded, setLineupMinutesExpanded] = useState(false);
+  const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
+  const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
   const [matchStatsExpanded, setMatchStatsExpanded] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
   const [dateInputIssue, setDateInputIssue] = useState(false);
@@ -1761,6 +1764,75 @@ export default function GameDayScreen() {
       ))}
     </View>
   ) : null;
+  const renderWearableSyncIssues = () => wearableSyncIssues.length > 0 ? (
+    <View
+      style={[styles.watchSyncCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      testID="gameday-watch-sync-issues"
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: watchSyncExpanded }}
+        onPress={() => setWatchSyncExpanded((expanded) => !expanded)}
+        style={styles.watchSyncHeader}
+      >
+        <View style={styles.watchSyncHeaderText}>
+          <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
+            Watch Sync · {wearableSyncIssues.length} need attention
+          </Text>
+          <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
+            Events are kept on the watch until the phone accepts them.
+          </Text>
+        </View>
+        <Feather name={watchSyncExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      </Pressable>
+      {watchSyncExpanded ? (
+        <View style={styles.watchSyncIssues}>
+          {(allWatchSyncIssuesVisible ? wearableSyncIssues : wearableSyncIssues.slice(0, 5)).map((issue) => {
+            const issueMatch = issue.matchId
+              ? matches.find((match) => match.id === issue.matchId)
+              : null;
+            const matchLabel = issueMatch
+              ? `${issueMatch.opponentName.trim() || 'Opponent'} · ${issueMatch.status.replace(/-/g, ' ')}`
+              : issue.matchId
+                ? `Match not found on phone · ${issue.matchId.slice(0, 8)}`
+                : 'Match not identified';
+            const eventLabel = issue.kind === 'good-pass'
+              ? 'Key pass'
+              : issue.kind.replace(/-/g, ' ');
+            const eventTime = issue.recordedAt && Number.isFinite(Date.parse(issue.recordedAt))
+              ? formatDateTime(issue.recordedAt, dateFormat)
+              : null;
+            return (
+              <View key={issue.key} style={[styles.watchSyncIssue, { borderTopColor: colors.border }]}>
+                <Text style={[styles.watchSyncIssueTitle, { color: colors.foreground }]}>
+                  {eventLabel}{eventTime ? ` · ${eventTime}` : ''}
+                </Text>
+                <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
+                  For: {matchLabel}
+                </Text>
+                <Text style={[styles.watchSyncReason, { color: colors.foreground }]}>
+                  {issue.reason}
+                </Text>
+              </View>
+            );
+          })}
+          {wearableSyncIssues.length > 5 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setAllWatchSyncIssuesVisible((visible) => !visible)}
+              style={styles.watchSyncMore}
+            >
+              <Text style={[styles.watchSyncMoreText, { color: colors.primary }]}>
+                {allWatchSyncIssuesVisible
+                  ? 'Show fewer events'
+                  : `Show all ${wearableSyncIssues.length} events`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  ) : null;
   const renderMatchControlRow = () => activeMatch ? (
     <View style={styles.matchControlRow} testID="gameday-match-controls">
       <Pressable
@@ -2290,6 +2362,7 @@ export default function GameDayScreen() {
             {renderScoreboard()}
             {renderMatchControlRow()}
             {renderEventTrackingContent()}
+            {renderWearableSyncIssues()}
 
             <Modal
               visible={manageMatchVisible}
@@ -3656,6 +3729,17 @@ const styles = StyleSheet.create({
   clockPeriodChoice: { minHeight: 35, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
   clockPeriodSuggestion: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   eventTrackingContent: { gap: 9, borderWidth: 1, borderRadius: 14, padding: 11 },
+  watchSyncCard: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 5 },
+  watchSyncHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  watchSyncHeaderText: { flex: 1, gap: 2 },
+  watchSyncTitle: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
+  watchSyncHint: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  watchSyncIssues: { gap: 0 },
+  watchSyncIssue: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, paddingBottom: 5, gap: 2 },
+  watchSyncIssueTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  watchSyncReason: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
+  watchSyncMore: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
+  watchSyncMoreText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },
   lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 6, gap: 5 },
   lineupMinutesToggle: { minHeight: 44, borderRadius: 8, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },

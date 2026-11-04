@@ -136,9 +136,10 @@ import {
 } from '@/data/scoreboardDisplay';
 import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
 import {
-  parseWearableEvent,
+  parseWearableInboxPayload,
   persistBeforeAcknowledgingWearEvent,
   type WearableEvent,
+  type WearableSyncIssue,
 } from '@/data/wearableSync';
 import {
   DEFAULT_WEARABLE_LAYOUT,
@@ -206,6 +207,7 @@ interface SquadData extends SquadSnapshot {
 interface SquadContextValue extends SquadData {
   ready: boolean;
   storageError: string | null;
+  wearableSyncIssues: WearableSyncIssue[];
   formation: Formation;
   displayKit: Pick<KitColors, 'outfield' | 'keeper'>;
   addPlayer: (player: Player) => void;
@@ -505,6 +507,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const wearableProcessingIdsRef = useRef(new Set<string>());
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [wearableSyncIssues, setWearableSyncIssues] = useState<WearableSyncIssue[]>([]);
   const storageBlocked = useRef(false);
 
   const setData = (update: SquadData | ((previous: SquadData) => SquadData)) => {
@@ -2759,12 +2762,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       wearablePollInFlightRef.current = true;
       try {
         const raw = await bridge.getPendingEvents!();
-        const decoded: unknown = JSON.parse(raw);
-        if (!Array.isArray(decoded)) return;
-        const events = decoded
-          .map(parseWearableEvent)
-          .filter((event): event is WearableEvent => event !== null)
-          .sort((left, right) =>
+        const parsedInbox = parseWearableInboxPayload(raw);
+        const issues = [...parsedInbox.issues];
+        const events = parsedInbox.events.sort((left, right) =>
             Date.parse(left.recordedAt) - Date.parse(right.recordedAt) ||
             left.id.localeCompare(right.id),
           );
@@ -2774,18 +2774,56 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           wearableProcessingIdsRef.current.add(event.id);
           try {
             const error = importEvent(event);
-            if (!error) {
-              await persistBeforeAcknowledgingWearEvent(
-                () => persistDataSnapshot(dataRef.current),
-                () => bridge.acknowledgeEvent!(event.id),
-              );
+            if (error) {
+              issues.push({
+                key: event.id,
+                eventId: event.id,
+                kind: event.kind,
+                matchId: event.matchId,
+                recordedAt: event.recordedAt,
+                reason: error,
+              });
+              continue;
             }
+            await persistBeforeAcknowledgingWearEvent(
+              () => persistDataSnapshot(dataRef.current),
+              () => bridge.acknowledgeEvent!(event.id),
+            );
+          } catch (error) {
+            issues.push({
+              key: event.id,
+              eventId: event.id,
+              kind: event.kind,
+              matchId: event.matchId,
+              recordedAt: event.recordedAt,
+              reason: error instanceof Error && error.message.trim()
+                ? `The phone could not save this event: ${error.message}`
+                : 'The phone could not save or acknowledge this event.',
+            });
           } finally {
             wearableProcessingIdsRef.current.delete(event.id);
           }
         }
-      } catch {
-        // Native sync is optional outside a paired Android/Wear OS installation.
+        const nextIssues = issues.slice(0, 100);
+        setWearableSyncIssues((previous) =>
+          JSON.stringify(previous) === JSON.stringify(nextIssues) ? previous : nextIssues,
+        );
+      } catch (error) {
+        const issue: WearableSyncIssue = {
+          key: 'inbox-read-error',
+          eventId: null,
+          kind: 'Watch inbox',
+          matchId: null,
+          recordedAt: null,
+          reason: error instanceof Error && error.message.trim()
+            ? `The phone could not read watch events: ${error.message}`
+            : 'The phone could not read watch events.',
+        };
+        setWearableSyncIssues((previous) =>
+          previous.length === 1 && previous[0].key === issue.key && previous[0].reason === issue.reason
+            ? previous
+            : [issue],
+        );
       } finally {
         wearablePollInFlightRef.current = false;
       }
@@ -2820,6 +2858,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...data,
       ready,
       storageError,
+      wearableSyncIssues,
       formation,
       displayKit,
       addPlayer,
@@ -2900,7 +2939,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       addMatchAction,
       deleteMatchAction,
     }),
-    [data, ready, storageError, formation],
+    [data, ready, storageError, wearableSyncIssues, formation],
   );
   return <SquadContext.Provider value={value}>{children}</SquadContext.Provider>;
 }

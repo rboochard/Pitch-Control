@@ -44,6 +44,20 @@ export interface WearableEvent {
   clockReason: 'goal' | 'injury' | 'substitution' | 'other' | null;
 }
 
+export interface WearableSyncIssue {
+  key: string;
+  eventId: string | null;
+  kind: string;
+  matchId: string | null;
+  recordedAt: string | null;
+  reason: string;
+}
+
+export interface ParsedWearableInbox {
+  events: WearableEvent[];
+  issues: WearableSyncIssue[];
+}
+
 export async function persistBeforeAcknowledgingWearEvent(
   persistLocalChanges: () => Promise<void>,
   acknowledgeRemoteEvent: () => Promise<void>,
@@ -209,4 +223,83 @@ export function parseWearableEvent(value: unknown): WearableEvent | null {
     clockAction,
     clockReason,
   };
+}
+
+export function parseWearableInboxPayload(raw: string): ParsedWearableInbox {
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(raw);
+  } catch {
+    return {
+      events: [],
+      issues: [{
+        key: 'inbox-payload',
+        eventId: null,
+        kind: 'Unknown event',
+        matchId: null,
+        recordedAt: null,
+        reason: 'The phone could not read the watch event inbox.',
+      }],
+    };
+  }
+
+  if (!Array.isArray(decoded)) {
+    return {
+      events: [],
+      issues: [{
+        key: 'inbox-shape',
+        eventId: null,
+        kind: 'Unknown event',
+        matchId: null,
+        recordedAt: null,
+        reason: 'The phone received an unexpected watch inbox format.',
+      }],
+    };
+  }
+
+  const events: WearableEvent[] = [];
+  const issues: WearableSyncIssue[] = [];
+
+  decoded.forEach((entry, index) => {
+    let payload = entry;
+    if (typeof entry === 'string') {
+      try {
+        payload = JSON.parse(entry) as unknown;
+      } catch {
+        issues.push({
+          key: `invalid-${index}`,
+          eventId: null,
+          kind: 'Unknown event',
+          matchId: null,
+          recordedAt: null,
+          reason: 'This queued event has unreadable data and was left untouched.',
+        });
+        return;
+      }
+    }
+
+    const event = parseWearableEvent(payload);
+    if (event) {
+      events.push(event);
+      return;
+    }
+
+    const candidate = payload && typeof payload === 'object'
+      ? payload as Record<string, unknown>
+      : {};
+    const eventId = typeof candidate.id === 'string' ? candidate.id : null;
+    const kind = typeof candidate.kind === 'string' ? candidate.kind : 'Unknown event';
+    const matchId = typeof candidate.matchId === 'string' ? candidate.matchId : null;
+    const recordedAt = typeof candidate.recordedAt === 'string' ? candidate.recordedAt : null;
+    issues.push({
+      key: eventId ?? `invalid-${index}`,
+      eventId,
+      kind,
+      matchId,
+      recordedAt,
+      reason: 'This queued event is incomplete or unsupported by this app version.',
+    });
+  });
+
+  return { events, issues };
 }
