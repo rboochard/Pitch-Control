@@ -65,8 +65,8 @@ function toScriptString(value) {
     .replaceAll('&', '\\u0026');
 }
 
-function serveManifest(platform, res) {
-  const manifestPath = path.join(STATIC_ROOT, platform, 'manifest.json');
+function serveManifest(platform, res, staticRoot) {
+  const manifestPath = path.join(staticRoot, platform, 'manifest.json');
 
   if (!fs.existsSync(manifestPath)) {
     res.writeHead(404, { 'content-type': 'application/json' });
@@ -136,45 +136,51 @@ function serveStaticFile(urlPath, res, root, fallback = false) {
   return true;
 }
 
-const landingPageTemplate = fs.readFileSync(TEMPLATE_PATH, 'utf-8');
-const appName = getAppName();
+function createServer({
+  staticRoot = STATIC_ROOT,
+  webRoot = WEB_ROOT,
+  requestBasePath = basePath,
+} = {}) {
+  const landingPageTemplate = fs.readFileSync(TEMPLATE_PATH, 'utf-8');
+  const appName = getAppName();
 
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host}`);
-  let pathname = url.pathname;
-  const atNativePrefix = basePath &&
-    (pathname === basePath || pathname.startsWith(`${basePath}/`));
+  return http.createServer((req, res) => {
+    const url = new URL(req.url || '/', `http://${req.headers.host}`);
+    let pathname = url.pathname;
+    const atNativePrefix = requestBasePath &&
+      (pathname === requestBasePath || pathname.startsWith(`${requestBasePath}/`));
 
-  if (atNativePrefix) {
-    pathname = pathname.slice(basePath.length) || '/';
-  }
-
-  if (pathname === '/' || pathname === '/manifest') {
-    const platform = req.headers['expo-platform'];
-    if (platform === 'ios' || platform === 'android') {
-      return serveManifest(platform, res);
+    if (atNativePrefix) {
+      pathname = pathname.slice(requestBasePath.length) || '/';
     }
 
-  }
+    if (pathname === '/' || pathname === '/manifest') {
+      const platform = req.headers['expo-platform'];
+      if (platform === 'ios' || platform === 'android') {
+        return serveManifest(platform, res, staticRoot);
+      }
+    }
 
-  if (pathname === '/expo-go') {
-    return serveLandingPage(req, res, landingPageTemplate, appName);
-  }
+    if (pathname === '/expo-go') {
+      return serveLandingPage(req, res, landingPageTemplate, appName);
+    }
 
-  if (serveStaticFile(pathname, res, STATIC_ROOT)) return;
+    if (serveStaticFile(pathname, res, staticRoot)) return;
 
-  // Keep old shared browser links usable, while the web router uses root URLs.
-  if (atNativePrefix && !req.headers['expo-platform']) {
-    res.writeHead(302, { location: `${pathname}${url.search}` });
-    res.end();
-    return;
-  }
+    // Keep old shared browser links usable, while the web router uses root URLs.
+    if (atNativePrefix && !req.headers['expo-platform']) {
+      res.writeHead(302, { location: `${pathname}${url.search}` });
+      res.end();
+      return;
+    }
 
-  if (serveStaticFile(pathname, res, WEB_ROOT, true)) return;
-  res.writeHead(404);
-  res.end('Not Found');
-});
+    if (serveStaticFile(pathname, res, webRoot, true)) return;
+    res.writeHead(404);
+    res.end('Not Found');
+  });
+}
 
+const server = createServer();
 if (require.main === module) {
   const port = parseInt(process.env.PORT || '3000', 10);
   server.listen(port, '0.0.0.0', () => {
@@ -183,3 +189,4 @@ if (require.main === module) {
 }
 
 module.exports = server;
+module.exports.createServer = createServer;

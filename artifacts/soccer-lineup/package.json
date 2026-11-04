@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:lineups": "node scripts/test-lineups.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
+    "test:bundle-serving": "node scripts/test-bundle-serving.cjs",
     "test:wear-sync": "node scripts/test-wearable-sync.cjs"
   },
   "devDependencies": {
