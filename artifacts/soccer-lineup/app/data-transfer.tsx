@@ -851,7 +851,17 @@ function TransferButton({
   testID?: string;
 }) {
   const colors = useColors();
-  const color = destructive ? colors.destructive : colors.foreground;
+  const isUnavailable = !!disabled && !busy;
+  const color = destructive
+    ? colors.destructive
+    : isUnavailable
+      ? colors.mutedForeground
+      : colors.foreground;
+  const iconColor = destructive
+    ? colors.destructive
+    : isUnavailable
+      ? colors.mutedForeground
+      : colors.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -863,12 +873,11 @@ function TransferButton({
         {
           backgroundColor: destructive ? colors.warningSurface : colors.secondary,
           borderColor: destructive ? colors.destructive : colors.border,
-          opacity: disabled || busy ? 0.55 : 1,
         },
       ]}
       testID={testID}
     >
-      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Feather name={icon} size={15} color={destructive ? colors.destructive : colors.primary} />}
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Feather name={icon} size={15} color={iconColor} />}
       <Text style={[styles.buttonText, { color }]}>{label}</Text>
     </Pressable>
   );
@@ -884,8 +893,8 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  actionButton: { minHeight: 40, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, borderWidth: 1, borderRadius: 10 },
-  buttonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  actionButton: { minHeight: 44, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
+  buttonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, lineHeight: 16, textAlign: 'center' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderWidth: 1, borderRadius: 12 },
   noticeText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 19, fontWeight: TEXT_WEIGHT.semibold },
   modalScrim: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center' },
