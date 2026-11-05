@@ -20,7 +20,6 @@ type Props = {
   seconds: number;
   startingLineup: MatchStarter[];
   onField: MatchStarter[];
-  embedded?: boolean;
   onOpenQueue: () => void;
   onAdd: (playerOffId: string, playerOnId: string, minute: number) => string | null;
   onRemove: (planId: string) => void;
@@ -39,7 +38,6 @@ export function MatchSubstitutionPlanner({
   seconds,
   startingLineup,
   onField,
-  embedded = false,
   onOpenQueue,
   onAdd,
   onRemove,
@@ -170,33 +168,42 @@ export function MatchSubstitutionPlanner({
   };
 
   return (
-    <View style={[
-      embedded ? styles.embedded : styles.card,
-      embedded ? { borderTopColor: colors.border } : { backgroundColor: colors.card, borderColor: colors.border },
-    ]}>
-      <View style={styles.headingRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Substitutions"
-          accessibilityState={{ expanded }}
-          testID="gameday-plan-sub-toggle"
-          onPress={() => {
-            setExpanded((current) => !current);
-            setIssue(null);
-            setNotice(null);
-          }}
-          style={[styles.headingToggle, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-        >
-          <Feather name="repeat" size={15} color={colors.primary} />
+    <View style={expanded
+      ? [styles.card, { backgroundColor: colors.card, borderColor: colors.border }]
+      : styles.collapsedContainer}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
+        accessibilityState={{ expanded }}
+        testID="gameday-plan-sub-toggle"
+        onPress={() => {
+          setExpanded((current) => !current);
+          setIssue(null);
+          setNotice(null);
+        }}
+        style={[
+          expanded ? styles.headingToggle : styles.collapsedToggle,
+          { backgroundColor: colors.secondary, borderColor: colors.border },
+        ]}
+      >
+        <Feather name="repeat" size={15} color={colors.primary} />
+        {expanded ? (
           <View style={styles.headingCopy}>
             <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Subs')}</Text>
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
               {pendingCount ? `${pendingCount} pending` : 'Queue or schedule changes'}
             </Text>
           </View>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-        </Pressable>
-      </View>
+        ) : (
+          <Text style={[styles.collapsedToggleText, { color: colors.foreground }]}>Subs</Text>
+        )}
+        {!expanded && pendingCount > 0 ? (
+          <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
+          </View>
+        ) : null}
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+      </Pressable>
 
       {expanded && inProgress && match.status !== 'ended' ? (
         <Pressable
@@ -400,9 +407,12 @@ export function MatchSubstitutionPlanner({
 
 const styles = {
   card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
-  embedded: { borderTopWidth: 1, marginTop: 8, paddingTop: 12, gap: 10 },
-  headingRow: { gap: 8 },
-  headingToggle: { minHeight: 42, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  collapsedContainer: { alignItems: 'center' as const },
+  collapsedToggle: { minWidth: 116, minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  collapsedToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
+  pendingBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
+  pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
+  headingToggle: { minHeight: 42, width: '100%' as const, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   headingCopy: { flex: 1, gap: 2 },
   queuedChanges: { gap: 5, paddingTop: 2 },
   queuedHeading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

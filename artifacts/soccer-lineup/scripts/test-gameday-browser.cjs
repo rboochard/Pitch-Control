@@ -556,6 +556,13 @@ async function runBrowserTest(origin) {
     return match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
       match.starterAssignments?.st === 'starter';
   })()`);
+  const subsButtonBounds = await evaluate(`(() => {
+    const rect = document.querySelector('[data-testid="gameday-plan-sub-toggle"]')?.getBoundingClientRect();
+    return rect ? { left: rect.left, width: rect.width, height: rect.height, viewportWidth: window.innerWidth } : null;
+  })()`);
+  assert.ok(subsButtonBounds && subsButtonBounds.width <= 180 && subsButtonBounds.height <= 40 &&
+    Math.abs(subsButtonBounds.left + subsButtonBounds.width / 2 - subsButtonBounds.viewportWidth / 2) <= 2,
+  `Subs should be a compact, centered button, got ${JSON.stringify(subsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-toggle');
   await clickTestId('gameday-plan-sub-schedule-toggle');
   await clickTestId('gameday-plan-sub-off-picker');
