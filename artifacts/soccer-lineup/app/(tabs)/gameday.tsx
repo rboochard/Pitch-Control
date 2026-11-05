@@ -2095,14 +2095,24 @@ export default function GameDayScreen() {
                       key={player.id}
                       accessibilityRole="button"
                       accessibilityState={{ selected: absent }}
+                      accessibilityLabel={`${name}, ${absent ? 'unavailable' : 'available'}`}
                       onPress={() => updateCurrentMatch({
                         absentPlayerIds: absent
                           ? activeMatch.absentPlayerIds.filter((id) => id !== player.id)
                           : [...activeMatch.absentPlayerIds, player.id],
                       })}
-                      style={[styles.rosterChip, { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border }]}
+                      style={[
+                        styles.rosterChip,
+                        styles.unavailablePlayerChip,
+                        { backgroundColor: absent ? colors.destructive : colors.background, borderColor: colors.border },
+                      ]}
+                      testID={`gameday-unavailable-player-${player.id}`}
                     >
-                      <Text style={[styles.rosterChipText, { color: absent ? colors.primaryForeground : colors.foreground }]}>
+                      <Text style={[
+                        styles.rosterChipText,
+                        styles.unavailablePlayerChipText,
+                        { color: absent ? colors.primaryForeground : colors.foreground },
+                      ]}>
                         {absent ? '× ' : ''}{name}
                       </Text>
                     </Pressable>
@@ -4115,6 +4125,8 @@ const styles = StyleSheet.create({
   addButton: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   rosterChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 30, paddingVertical: 6, paddingHorizontal: 10 },
+  unavailablePlayerChip: { minHeight: 38, paddingVertical: 8, paddingHorizontal: 12 },
+  unavailablePlayerChipText: { fontSize: TEXT_SIZE.small },
   starterSlotWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   clearStarterButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center' },
   rosterChipText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },

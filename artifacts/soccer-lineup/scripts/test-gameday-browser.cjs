@@ -520,6 +520,10 @@ async function runBrowserTest(origin) {
       !!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
   })()`);
+  const unavailablePlayerHeight = await evaluate(`document.querySelector('[data-testid^="gameday-unavailable-player-"]')
+    ?.getBoundingClientRect().height ?? null`);
+  assert.ok(unavailablePlayerHeight >= 32,
+    `Unavailable player control should be at least 32px tall, got ${unavailablePlayerHeight}`);
   await clickTestId('gameday-menu-events');
   await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
