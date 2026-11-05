@@ -9,7 +9,7 @@ import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
@@ -1278,6 +1278,7 @@ export default function PlayerStatsScreen() {
       )}
     </View>
   );
+  const summaryCategoryPalette = submenuTogglePalette(colors, summaryCategoryExpanded);
   const renderPlayerSummary = () => (
     <View
       style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -1293,15 +1294,15 @@ export default function PlayerStatsScreen() {
           onPress={() => setSummaryCategoryExpanded((expanded) => !expanded)}
           style={[
             styles.summaryCategorySelect,
-            { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+            { backgroundColor: summaryCategoryPalette.backgroundColor, borderColor: summaryCategoryPalette.borderColor },
           ]}
           testID="player-summary-category-dropdown"
         >
           <Text style={[styles.summaryCategoryLabel, { color: colors.foreground }]}>Category</Text>
-          <Text style={[styles.summaryCategoryValue, { color: colors.mutedForeground }]}>
+          <Text style={[styles.summaryCategoryValue, { color: summaryCategoryPalette.textColor }]}>
             {SUMMARY_CATEGORY_SHORT_LABELS[summaryCategory]}
           </Text>
-          <Feather name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+          <Feather name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={summaryCategoryPalette.chevronColor} />
         </Pressable>
         {summaryCategoryExpanded ? (
           <View style={styles.statsChoiceGrid} testID="player-summary-category-choices">
@@ -1879,6 +1880,7 @@ export default function PlayerStatsScreen() {
               {filterOptions.length ? <View style={styles.statsFilterList}>
                 {filterOptions.map((option) => {
                   const expanded = expandedFilter === option.id;
+                  const palette = submenuTogglePalette(colors, expanded);
                   return (
                     <View key={option.id} style={styles.statsFilterGroup}>
                       <Pressable
@@ -1889,13 +1891,13 @@ export default function PlayerStatsScreen() {
                         onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
                         style={[
                           styles.statsFilterRow,
-                          { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                         ]}
                         testID={`stats-filter-${option.id}`}
                       >
                         <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
                         <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
                       </Pressable>
                       {expanded ? renderFilterChoices() : null}
                     </View>
@@ -1909,6 +1911,7 @@ export default function PlayerStatsScreen() {
             <View style={styles.contextSelectors} testID="stats-context-selectors">
               {contextOptions.map((option) => {
                 const expanded = expandedFilter === option.id;
+                const palette = submenuTogglePalette(colors, expanded && option.interactive);
                 return (
                   <View key={option.id} style={styles.statsFilterGroup}>
                     <Pressable
@@ -1920,14 +1923,14 @@ export default function PlayerStatsScreen() {
                       onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
                       style={[
                         styles.statsFilterRow,
-                        { backgroundColor: colors.secondary, borderColor: colors.primarySoft },
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                       ]}
                       testID={`stats-context-${option.id}`}
                     >
-                      <Feather name={option.icon} size={15} color={colors.primary} />
+                      <Feather name={option.icon} size={15} color={palette.iconColor} />
                       <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
                       <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} /> : null}
+                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} /> : null}
                     </Pressable>
                     {expanded ? renderFilterChoices() : null}
                   </View>

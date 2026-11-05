@@ -6,7 +6,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import {
   DEFAULT_FIELD_KIT_COUNT,
   getFieldKitOptions,
@@ -161,9 +161,13 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
           <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}
             accessibilityState={{ expanded: open }}
             accessibilityLabel={`${open ? 'Hide' : 'Edit'} team kits`}
-            testID="kit-colors-toggle" style={styles.sectionToggle}>
+            testID="kit-colors-toggle"
+            style={[
+              styles.sectionToggle,
+              { backgroundColor: submenuTogglePalette(colors, open).backgroundColor, borderColor: submenuTogglePalette(colors, open).borderColor },
+            ]}>
             <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
-            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={submenuTogglePalette(colors, open).chevronColor} />
           </Pressable>
         ) : (
           <View style={styles.sectionToggle}>
@@ -282,10 +286,16 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: moreOpen }} aria-expanded={moreOpen}
         accessibilityLabel={`${moreOpen ? 'Hide' : 'Show'} more ${label.toLowerCase()} colors`}
         onPress={() => setMoreOpen((current) => !current)}
-        style={[styles.moreButton, { backgroundColor: moreOpen ? colors.primary : colors.secondary, borderColor: moreOpen ? colors.primary : colors.border }]}
+        style={[
+          styles.moreButton,
+          {
+            backgroundColor: submenuTogglePalette(colors, moreOpen).backgroundColor,
+            borderColor: submenuTogglePalette(colors, moreOpen).borderColor,
+          },
+        ]}
         testID={`kit-more-${id}`}>
-        <Text style={[styles.moreText, { color: moreOpen ? colors.primaryForeground : colors.foreground }]}>More</Text>
-        <Feather name={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={moreOpen ? colors.primaryForeground : colors.foreground} />
+        <Text style={[styles.moreText, { color: submenuTogglePalette(colors, moreOpen).textColor }]}>More</Text>
+        <Feather name={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={submenuTogglePalette(colors, moreOpen).chevronColor} />
       </Pressable>
     </View>
     {moreOpen ? (

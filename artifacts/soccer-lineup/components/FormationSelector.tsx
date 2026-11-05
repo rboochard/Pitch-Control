@@ -5,7 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function FormationSelector({ formationId, onChange, testPrefix = 'formation', onCustomize }: {
   formationId: string;
@@ -50,14 +50,14 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       aria-expanded={baseExpanded}
       testID={`${testPrefix}-base-toggle`}
       onPress={() => setBaseExpanded((expanded) => !expanded)}
-      style={[styles.disclosure, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+      style={[styles.disclosure, { backgroundColor: submenuTogglePalette(colors, baseExpanded).backgroundColor, borderColor: submenuTogglePalette(colors, baseExpanded).borderColor }]}
     >
       <Text style={[styles.label, { color: colors.foreground }]}>Base formation</Text>
       <View style={styles.disclosureSummary}>
         <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
           {activeFamily?.label ?? activeFormation?.name ?? 'Select formation'}
         </Text>
-        <Feather name={baseExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+        <Feather name={baseExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, baseExpanded).chevronColor} />
       </View>
     </Pressable>
     {baseExpanded && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
@@ -71,14 +71,14 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         aria-expanded={variationExpanded}
         testID={`${testPrefix}-variation-toggle`}
         onPress={() => setVariationExpanded((expanded) => !expanded)}
-        style={[styles.disclosure, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+        style={[styles.disclosure, { backgroundColor: submenuTogglePalette(colors, variationExpanded).backgroundColor, borderColor: submenuTogglePalette(colors, variationExpanded).borderColor }]}
       >
         <Text style={[styles.label, { color: colors.foreground }]}>Variation</Text>
         <View style={styles.disclosureSummary}>
           <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
             {activeVariation?.label ?? 'Select variation'}
           </Text>
-          <Feather name={variationExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+          <Feather name={variationExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, variationExpanded).chevronColor} />
         </View>
       </Pressable>
       {variationExpanded && <View style={styles.choices}>
@@ -109,14 +109,14 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         aria-expanded={customExpanded}
         testID={`${testPrefix}-custom-toggle`}
         onPress={() => setCustomExpanded((expanded) => !expanded)}
-        style={[styles.disclosure, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+        style={[styles.disclosure, { backgroundColor: submenuTogglePalette(colors, customExpanded).backgroundColor, borderColor: submenuTogglePalette(colors, customExpanded).borderColor }]}
       >
         <Text style={[styles.label, { color: colors.foreground }]}>Custom Formations</Text>
         <View style={styles.disclosureSummary}>
           <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
             {activeFormation?.custom ? activeFormation.name : `${customFormations.length} saved`}
           </Text>
-          <Feather name={customExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+          <Feather name={customExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, customExpanded).chevronColor} />
         </View>
       </Pressable>
       {customExpanded && <View style={styles.choices}>

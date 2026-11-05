@@ -6,6 +6,7 @@ import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography'
 import { googleMapsSearchUrl, googleMapsUrlForVenue, type TeamRecord } from '@/data/organizations';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 
 export function TeamVenueSettings({ team }: { team: TeamRecord }) {
@@ -47,17 +48,25 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((current) => !current)}
-        style={styles.header}
+        style={[
+          styles.header,
+          {
+            backgroundColor: submenuTogglePalette(colors, expanded).backgroundColor,
+            borderColor: submenuTogglePalette(colors, expanded).borderColor,
+            borderWidth: 1,
+            borderRadius: 10,
+          },
+        ]}
         testID="team-home-venue-toggle"
       >
-        <Feather name="map-pin" size={17} color={colors.primary} />
+        <Feather name="map-pin" size={17} color={submenuTogglePalette(colors, expanded).iconColor} />
         <View style={styles.copy}>
           <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Home Venue')}</Text>
           <Text style={[styles.summary, { color: colors.mutedForeground }]} numberOfLines={1}>
             {team.homeVenueAddress || 'Set an address or Maps link'}
           </Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, expanded).chevronColor} />
       </Pressable>
       {expanded ? (
         <View style={styles.details}>

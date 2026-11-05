@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -43,6 +43,7 @@ export function EventChoiceMenu({
   const colors = usePitchColors();
   const compactCardStyle = useCompactCardStyle();
   const selectedLabel = options.find((option) => option.id === value)?.label ?? placeholder;
+  const sectionPalette = submenuTogglePalette(colors, expanded);
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -53,14 +54,14 @@ export function EventChoiceMenu({
           accessibilityState={{ expanded }}
           aria-expanded={expanded}
           onPress={() => onToggle(id)}
-          style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+          style={[styles.sectionHeader, { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor }]}
           testID={`${testIDPrefix}-toggle`}
         >
           <Text style={[styles.sectionTitle, { color: colors.foreground }]} numberOfLines={1}>
             {titleCaseHeader(label)}{optional ? <Text style={{ color: colors.mutedForeground }}> · Optional</Text> : null}
           </Text>
           <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{selectedLabel}</Text>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
         </Pressable>
         {expanded ? (
           children ? (

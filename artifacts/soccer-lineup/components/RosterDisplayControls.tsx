@@ -8,7 +8,7 @@ import { CATEGORY_LABELS, type RatingCategory } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 type DisplayOption =
@@ -91,6 +91,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
 
   const sectionHeader = (section: 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
     const expanded = openSection === section;
+    const palette = submenuTogglePalette(colors, expanded);
     return (
       <Pressable
         accessibilityRole="button"
@@ -98,7 +99,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={() => setOpenSection((current) => current === section ? null : section)}
-        style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}
+        style={[styles.sectionHeader, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
         testID={`roster-display-section-${section}`}
       >
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
@@ -110,7 +111,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
           />
         ) : null}
         <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
       </Pressable>
     );
   };

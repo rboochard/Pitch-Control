@@ -8,6 +8,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette } from '@/constants/colors';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -966,6 +967,7 @@ function SettingsSection({
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
+  const palette = submenuTogglePalette(colors, expanded);
   return (
     <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <Pressable
@@ -974,14 +976,21 @@ function SettingsSection({
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={onToggle}
-        style={compactCardStyle(styles.sectionHeader)}
+        style={[
+          compactCardStyle(styles.sectionHeader),
+          {
+            backgroundColor: palette.backgroundColor,
+            borderColor: palette.borderColor,
+            borderWidth: 1,
+          },
+        ]}
         testID={`${testID}-toggle`}
       >
         <View style={styles.sectionHeaderCopy}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
+          <Text style={[styles.sectionTitle, { color: palette.textColor }]}>{titleCaseHeader(title)}</Text>
           <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
       </Pressable>
       {expanded ? <View style={compactCardStyle(styles.sectionContent)}>{children}</View> : null}
     </View>

@@ -11,7 +11,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
@@ -67,15 +67,17 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     ] as const;
     return <View style={[compactCardStyle([styles.card, styles.embeddedCard]), { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.menuSections}>
-        {groups.map((group) => <React.Fragment key={group.id}>
+        {groups.map((group) => {
+          const palette = submenuTogglePalette(colors, sections[group.id]);
+          return <React.Fragment key={group.id}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: sections[group.id] }}
               aria-expanded={sections[group.id]} testID={`lineup-adjust-section-${group.id}`}
               onPress={() => setSections({ ...sections, [group.id]: !sections[group.id] })}
-              style={[styles.disclosureRow, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
-              <Text style={[styles.disclosureLabel, { color: colors.foreground }]}>{group.title}</Text>
+              style={[styles.disclosureRow, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+              <Text style={[styles.disclosureLabel, { color: palette.textColor }]}>{group.title}</Text>
               <HelpTooltip title={group.title} message={group.help} testID={`lineup-adjust-help-${group.id}`} />
               <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>{group.summary}</Text>
-              <Feather name={sections[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+              <Feather name={sections[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
           </Pressable>
           {sections[group.id] && <>
             <View style={styles.menuChoices}>{group.choices.map((choice) => {
@@ -92,12 +94,16 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
             );
             })}</View>
           </>}
-        </React.Fragment>)}
+        </React.Fragment>;
+        })}
       </View>
     </View>;
   }
+  const rootPalette = submenuTogglePalette(colors, open);
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-    <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} testID="tactical-controls-toggle" style={styles.row}>
+    <Pressable accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }}
+      onPress={() => setOpen(!open)} testID="tactical-controls-toggle"
+      style={[styles.row, { backgroundColor: rootPalette.backgroundColor, borderColor: rootPalette.borderColor, borderWidth: 1, borderRadius: 10 }]}>
       <View style={{ flex: 1 }}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Tactical mode')}</Text>
@@ -113,7 +119,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         </View>
         <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.shape} · {active}</Text>
       </View>
-      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={rootPalette.chevronColor} />
     </Pressable>
     {open && <View style={styles.details}>
       {showFormation && <FormationSelector formationId={formation.id} onChange={setFormation} testPrefix="model-formation" />}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import {
@@ -426,13 +427,21 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                       accessibilityState={{ expanded: benchExpanded }}
                       accessibilityLabel={`${onFieldPlayers.length ? 'Bench' : 'Roster'}, ${benchPlayers.length} players`}
                       onPress={() => setBenchExpanded((expanded) => !expanded)}
-                      style={styles.benchHeader}
+                      style={[
+                        styles.benchHeader,
+                        {
+                          backgroundColor: submenuTogglePalette(colors, benchExpanded).backgroundColor,
+                          borderColor: submenuTogglePalette(colors, benchExpanded).borderColor,
+                          borderWidth: 1,
+                          borderRadius: 8,
+                        },
+                      ]}
                       testID="goal-picker-bench-toggle"
                     >
-                      <Text style={[styles.benchTitle, { color: colors.mutedForeground }]}>
+                      <Text style={[styles.benchTitle, { color: submenuTogglePalette(colors, benchExpanded).textColor }]}>
                         {onFieldPlayers.length ? 'Bench' : 'Roster'} · {benchPlayers.length}
                       </Text>
-                      <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                      <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
                     </Pressable>
                     {benchExpanded ? (
                       <View style={styles.formationLinePlayers}>
@@ -460,11 +469,20 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                     accessibilityRole="button"
                     accessibilityState={{ expanded: notesExpanded }}
                     onPress={() => setNotesExpanded((expanded) => !expanded)}
-                    style={styles.notesToggle}
+                    style={[
+                      styles.notesToggle,
+                      {
+                        backgroundColor: submenuTogglePalette(colors, notesExpanded).backgroundColor,
+                        borderColor: submenuTogglePalette(colors, notesExpanded).borderColor,
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        paddingHorizontal: 8,
+                      },
+                    ]}
                     testID="goal-notes-toggle"
                   >
-                    <Text style={[styles.notesLabel, { color: colors.mutedForeground }]}>Add a note · optional</Text>
-                    <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                    <Text style={[styles.notesLabel, { color: submenuTogglePalette(colors, notesExpanded).textColor }]}>Add a note · optional</Text>
+                    <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, notesExpanded).chevronColor} />
                   </Pressable>
                   {notesExpanded ? (
                     <TextInput

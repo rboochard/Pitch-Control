@@ -36,7 +36,7 @@ import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { usePitchColors } from '@/hooks/usePitchColors';
 
@@ -377,11 +377,19 @@ export function MatchActionModal({
                 accessibilityState={{ expanded: benchExpanded }}
                 accessibilityLabel={`Bench, ${benchPlayers.length} players`}
                 onPress={() => setBenchExpanded((expanded) => !expanded)}
-                style={styles.formationGroupHeader}
+                style={[
+                  styles.formationGroupHeader,
+                  {
+                    backgroundColor: submenuTogglePalette(colors, benchExpanded).backgroundColor,
+                    borderColor: submenuTogglePalette(colors, benchExpanded).borderColor,
+                    borderWidth: 1,
+                    borderRadius: 8,
+                  },
+                ]}
                 testID="event-picker-bench-toggle"
               >
-                <Text style={[styles.formationGroupLabel, { color: colors.mutedForeground }]}>Bench · {benchPlayers.length}</Text>
-                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                <Text style={[styles.formationGroupLabel, { color: submenuTogglePalette(colors, benchExpanded).textColor }]}>Bench · {benchPlayers.length}</Text>
+                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
               </Pressable>
               {benchExpanded ? (
                 <View style={styles.formationLinePlayers}>
@@ -529,11 +537,20 @@ export function MatchActionModal({
         accessibilityRole="button"
         accessibilityState={{ expanded: notesExpanded }}
         onPress={() => setNotesExpanded((expanded) => !expanded)}
-        style={styles.notesToggle}
+        style={[
+          styles.notesToggle,
+          {
+            backgroundColor: submenuTogglePalette(colors, notesExpanded).backgroundColor,
+            borderColor: submenuTogglePalette(colors, notesExpanded).borderColor,
+            borderWidth: 1,
+            borderRadius: 8,
+            paddingHorizontal: 8,
+          },
+        ]}
         testID="match-action-notes-toggle"
       >
-        <Text style={[styles.notesLabel, { color: colors.mutedForeground }]}>Add a note · optional</Text>
-        <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+        <Text style={[styles.notesLabel, { color: submenuTogglePalette(colors, notesExpanded).textColor }]}>Add a note · optional</Text>
+        <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, notesExpanded).chevronColor} />
       </Pressable>
       {notesExpanded ? (
         <TextInput

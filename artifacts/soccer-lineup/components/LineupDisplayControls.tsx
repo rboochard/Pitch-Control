@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
@@ -35,17 +35,21 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   ].join(' · ');
   const fieldLabel = lineupDisplay.fieldAppearance === 'theme' ? 'Theme' :
     FIELD_APPEARANCES.find((option) => option.id === lineupDisplay.fieldAppearance)?.label ?? 'Grass';
-  const sectionHeader = (id: 'labels' | 'shape' | 'field', title: string, value: string) => (
-    <Pressable onPress={() => setSections({ ...sections, [id]: !sections[id] })}
-      accessibilityRole="button" accessibilityState={{ expanded: sections[id] }}
-      aria-expanded={sections[id]} testID={`lineup-display-section-${id}`}
-      style={[styles.sectionHeader, { backgroundColor: colors.secondary, borderColor: colors.primarySoft }]}>
-      <Text style={[styles.label, { color: colors.foreground }]}>{title}</Text>
-      <HelpTooltip title={HELP[id].title} message={HELP[id].text} testID={`lineup-display-help-${id}`} />
-      <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{value}</Text>
-      <Feather name={sections[id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-    </Pressable>
-  );
+  const sectionHeader = (id: 'labels' | 'shape' | 'field', title: string, value: string) => {
+    const palette = submenuTogglePalette(colors, sections[id]);
+    return (
+      <Pressable onPress={() => setSections({ ...sections, [id]: !sections[id] })}
+        accessibilityRole="button" accessibilityState={{ expanded: sections[id] }}
+        aria-expanded={sections[id]} testID={`lineup-display-section-${id}`}
+        style={[styles.sectionHeader, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+        <Text style={[styles.label, { color: palette.textColor }]}>{title}</Text>
+        <HelpTooltip title={HELP[id].title} message={HELP[id].text} testID={`lineup-display-help-${id}`} />
+        <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{value}</Text>
+        <Feather name={sections[id] ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
+      </Pressable>
+    );
+  };
+  const headerPalette = submenuTogglePalette(colors, open);
   const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => {
     const palette = submenuChoicePalette(colors, selected);
     return (
@@ -59,13 +63,14 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   };
   return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     {!embedded ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
-      aria-expanded={open} testID="lineup-display-toggle" style={styles.header}>
-      <Feather name="eye" size={18} color={colors.primary} />
+      aria-expanded={open} testID="lineup-display-toggle"
+      style={[styles.header, { backgroundColor: headerPalette.backgroundColor, borderColor: headerPalette.borderColor }]}>
+      <Feather name="eye" size={18} color={headerPalette.iconColor} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Lineup display')}</Text>
         {!open && <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>{summary}</Text>}
       </View>
-      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={headerPalette.chevronColor} />
    </Pressable> : null}
     {(embedded || open) && <View style={styles.sections}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}

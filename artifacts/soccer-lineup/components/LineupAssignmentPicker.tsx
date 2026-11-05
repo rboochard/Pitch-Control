@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { PlayerMarker } from '@/components/KitColors';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -208,13 +209,21 @@ export function LineupAssignmentPicker({
                 accessibilityState={{ expanded: benchExpanded }}
                 accessibilityLabel={`Bench, ${benchPlayers.length} available players`}
                 onPress={() => setBenchExpanded((expanded) => !expanded)}
-                style={styles.benchHeader}
+                style={[
+                  styles.benchHeader,
+                  {
+                    backgroundColor: submenuTogglePalette(colors, benchExpanded).backgroundColor,
+                    borderColor: submenuTogglePalette(colors, benchExpanded).borderColor,
+                    borderWidth: 1,
+                    borderRadius: 8,
+                  },
+                ]}
                 testID="lineup-replacement-bench-toggle"
               >
-                <Text style={[styles.benchTitle, { color: colors.foreground }]}>
+                <Text style={[styles.benchTitle, { color: submenuTogglePalette(colors, benchExpanded).textColor }]}>
                   Bench · {benchPlayers.length}
                 </Text>
-                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
               </Pressable>
               {benchExpanded ? (
                 benchPlayers.length ? (

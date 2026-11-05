@@ -5,7 +5,7 @@ import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 're
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
-import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
@@ -140,8 +140,17 @@ export function TeamManager({
         <View style={styles.managerHeader}>
           <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)}
             accessibilityState={{ expanded }} aria-expanded={expanded}
-            style={styles.managerToggle} testID="team-manager-toggle">
-            <Feather name="folder" size={18} color={colors.primary} />
+            style={[
+              styles.managerToggle,
+              {
+                backgroundColor: submenuTogglePalette(colors, expanded).backgroundColor,
+                borderColor: submenuTogglePalette(colors, expanded).borderColor,
+                borderWidth: 1,
+                borderRadius: 10,
+              },
+            ]}
+            testID="team-manager-toggle">
+            <Feather name="folder" size={18} color={submenuTogglePalette(colors, expanded).iconColor} />
             <View style={styles.copy}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Your teams')}</Text>
@@ -155,7 +164,7 @@ export function TeamManager({
                   : `${savedTeams.length} ${savedTeams.length === 1 ? 'roster' : 'rosters'}`}
               </Text>
             </View>
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, expanded).chevronColor} />
           </Pressable>
         </View>
         {expanded ? (
@@ -233,13 +242,19 @@ export function TeamManager({
             accessibilityState={{ expanded: agePickerOpen }}
             aria-expanded={agePickerOpen}
             onPress={() => setAgePickerOpen((open) => !open)}
-            style={[styles.agePickerButton, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[
+              styles.agePickerButton,
+              {
+                backgroundColor: submenuTogglePalette(colors, agePickerOpen).backgroundColor,
+                borderColor: submenuTogglePalette(colors, agePickerOpen).borderColor,
+              },
+            ]}
             testID="age-group-picker-toggle"
           >
             <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
               {selectedAgeGroupLabel}
             </Text>
-            <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+            <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={submenuTogglePalette(colors, agePickerOpen).chevronColor} />
           </Pressable>
           {agePickerOpen ? (
             <View style={[styles.agePickerOptions, { backgroundColor: colors.card, borderColor: colors.border }]}>
