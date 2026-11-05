@@ -377,6 +377,14 @@ async function runBrowserTest(origin) {
       !!menu && !!panel && !!scoreboard &&
       panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
   })()`);
+  await waitFor('Display settings are grouped by what they change', `(() => {
+    const scoreboard = document.querySelector('[data-testid="gameday-display-scoreboard"]');
+    const trackEvents = document.querySelector('[data-testid="gameday-display-track-events"]');
+    return !!scoreboard?.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
+      !!scoreboard?.querySelector('[data-testid="gameday-scoreboard-period-toggle"]') &&
+      !!trackEvents?.querySelector('[data-testid="gameday-event-header-hide"]') &&
+      !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]');
+  })()`);
   await waitFor('event heading and centered team labels default on', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return data.showEventTrackingHeader === true &&
