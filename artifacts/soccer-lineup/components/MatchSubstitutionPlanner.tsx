@@ -14,6 +14,7 @@ type Props = {
   seconds: number;
   startingLineup: MatchStarter[];
   onField: MatchStarter[];
+  embedded?: boolean;
   onAdd: (playerOffId: string, playerOnId: string, minute: number) => string | null;
   onRemove: (planId: string) => void;
   onApply: (planId: string) => string | null;
@@ -29,6 +30,7 @@ export function MatchSubstitutionPlanner({
   seconds,
   startingLineup,
   onField,
+  embedded = false,
   onAdd,
   onRemove,
   onApply,
@@ -151,7 +153,10 @@ export function MatchSubstitutionPlanner({
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[
+      embedded ? styles.embedded : styles.card,
+      embedded ? { borderTopColor: colors.border } : { backgroundColor: colors.card, borderColor: colors.border },
+    ]}>
       <View style={styles.headingRow}>
         <View style={styles.headingCopy}>
           <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Planned Substitutions')}</Text>
@@ -302,6 +307,7 @@ export function MatchSubstitutionPlanner({
 
 const styles = {
   card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
+  embedded: { borderTopWidth: 1, marginTop: 8, paddingTop: 12, gap: 10 },
   headingRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 10 },
   headingCopy: { flex: 1, gap: 2 },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },

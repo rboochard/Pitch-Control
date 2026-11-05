@@ -2026,21 +2026,6 @@ export default function GameDayScreen() {
     <View style={styles.matchControlRow} testID="gameday-match-controls">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Make substitutions"
-        accessibilityState={{ disabled: activeMatch.status === 'scheduled' || activeMatch.status === 'ended' }}
-        disabled={activeMatch.status === 'scheduled' || activeMatch.status === 'ended'}
-        onPress={() => {
-          setSubstitutionModalInitialMode('current');
-          setSubstitutionModalVisible(true);
-        }}
-        style={[styles.matchControlButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: activeMatch.status === 'scheduled' || activeMatch.status === 'ended' ? 0.5 : 1 }]}
-        testID="gameday-open-substitutions"
-      >
-        <Feather name="repeat" size={15} color={colors.primary} />
-        <Text style={[styles.matchControlText, { color: colors.foreground }]}>Sub</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
         accessibilityLabel={periodAction?.label ?? 'Match period'}
         accessibilityState={{ disabled: !periodAction }}
         disabled={!periodAction}
@@ -2067,6 +2052,10 @@ export default function GameDayScreen() {
       </Pressable>
     </View>
   ) : null;
+  const openSubstitutionEntry = () => {
+    setSubstitutionModalInitialMode('current');
+    setSubstitutionModalVisible(true);
+  };
   const renderLineupContent = () => activeMatch ? (
     <>
       {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
@@ -2219,6 +2208,19 @@ export default function GameDayScreen() {
                   Select or create a lineup with available players before starting the match.
                 </Text>
               ) : null}
+              <MatchSubstitutionPlanner
+                key={`sub-plans-${activeMatch.id}`}
+                match={activeMatch}
+                players={players}
+                seconds={matchSeconds}
+                startingLineup={startingLineupPreview}
+                onField={onField}
+                embedded
+                onAdd={(playerOffId, playerOnId, minute) =>
+                  addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
+                onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
+                onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+              />
             </>
           ) : (
             <>
@@ -2234,7 +2236,7 @@ export default function GameDayScreen() {
                     <View style={styles.flex}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Lineup & Minutes</Text>
                       <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                        {onField.length} on field · {matchParticipants.length} players tracked
+                        {onField.length} on field · {matchParticipants.length} tracked · {(activeMatch.substitutionPlans ?? []).filter((plan) => !plan.appliedAt).length} pending subs
                       </Text>
                     </View>
                     <Feather name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
@@ -2260,41 +2262,63 @@ export default function GameDayScreen() {
                   >
                     <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Browse</Text>
                   </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Make substitutions"
+                    accessibilityState={{ disabled: activeMatch.status === 'ended' }}
+                    disabled={activeMatch.status === 'ended'}
+                    onPress={openSubstitutionEntry}
+                    style={[
+                      styles.startingLineupEditButton,
+                      {
+                        borderColor: colors.border,
+                        backgroundColor: colors.background,
+                        opacity: activeMatch.status === 'ended' ? 0.5 : 1,
+                      },
+                    ]}
+                    testID="gameday-open-substitutions"
+                  >
+                    <Feather name="repeat" size={14} color={colors.primary} />
+                    <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Sub</Text>
+                  </Pressable>
                 </View>
                 {lineupMinutesExpanded ? (
-                  <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
-                    {matchParticipants.map((participant) => {
-                      const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
-                      return (
-                        <View key={participant.id} style={[styles.lineupMinuteRow, { borderBottomColor: colors.border }]}
-                          testID={`gameday-lineup-minute-${participant.id}`}>
-                          <Text style={[styles.lineupMinutePosition, { color: position ? colors.primary : colors.mutedForeground }]}>
-                            {position ?? 'SUB'}
-                          </Text>
-                          <Text numberOfLines={1} style={[styles.lineupMinuteName, { color: colors.foreground }]}>{participant.name}</Text>
-                          <Text style={[styles.lineupMinuteValue, { color: colors.foreground }]}>
-                            {playerMinutes.get(participant.id) ?? 0}′
-                          </Text>
-                        </View>
-                      );
-                    })}
-                  </View>
+                  <>
+                    <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
+                      {matchParticipants.map((participant) => {
+                        const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
+                        return (
+                          <View key={participant.id} style={[styles.lineupMinuteRow, { borderBottomColor: colors.border }]}
+                            testID={`gameday-lineup-minute-${participant.id}`}>
+                            <Text style={[styles.lineupMinutePosition, { color: position ? colors.primary : colors.mutedForeground }]}>
+                              {position ?? 'SUB'}
+                            </Text>
+                            <Text numberOfLines={1} style={[styles.lineupMinuteName, { color: colors.foreground }]}>{participant.name}</Text>
+                            <Text style={[styles.lineupMinuteValue, { color: colors.foreground }]}>
+                              {playerMinutes.get(participant.id) ?? 0}′
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                    <MatchSubstitutionPlanner
+                      key={`sub-plans-${activeMatch.id}`}
+                      match={activeMatch}
+                      players={players}
+                      seconds={matchSeconds}
+                      startingLineup={startingLineupPreview}
+                      onField={onField}
+                      embedded
+                      onAdd={(playerOffId, playerOnId, minute) =>
+                        addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
+                      onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
+                      onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+                    />
+                  </>
                 ) : null}
               </View>
             </>
       )}
-      <MatchSubstitutionPlanner
-        key={`sub-plans-${activeMatch.id}`}
-        match={activeMatch}
-        players={players}
-        seconds={matchSeconds}
-        startingLineup={startingLineupPreview}
-        onField={onField}
-        onAdd={(playerOffId, playerOnId, minute) =>
-          addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
-        onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
-        onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
-      />
       <MatchLineupPlanner
         key={activeMatch.id}
         match={activeMatch}
@@ -3462,9 +3486,16 @@ export default function GameDayScreen() {
           initialMode={substitutionModalInitialMode}
           onClose={() => setSubstitutionModalVisible(false)}
           onSaveChanges={(edits) => recordMatchLineupEdits(activeMatch.id, edits)}
-          onQueueSubstitutions={(changes) => queueMatchSubstitutions(activeMatch.id, changes)}
-          onQueueSavedLineup={(lineupId) =>
-            addMatchLineupPlan(activeMatch.id, lineupId, 'minute', Math.floor(matchSeconds / 60))}
+          onQueueSubstitutions={(changes) => {
+            const error = queueMatchSubstitutions(activeMatch.id, changes);
+            if (!error) setLineupMinutesExpanded(true);
+            return error;
+          }}
+          onQueueSavedLineup={(lineupId) => {
+            const error = addMatchLineupPlan(activeMatch.id, lineupId, 'minute', Math.floor(matchSeconds / 60));
+            if (!error) setLineupMinutesExpanded(true);
+            return error;
+          }}
         />
       ) : null}
       <Modal

@@ -686,9 +686,11 @@ async function runBrowserTest(origin) {
   assert.match(eventLogText, /Repeated dissent/, 'opponent custom Other descriptions appear in the event log');
 
   await clickTestId('gameday-menu-lineup');
+  await waitFor('the in-progress lineup panel', `!!document.querySelector('[data-testid="gameday-lineup-minutes-toggle"]')`);
   let pageText = await getPageText();
   assert.match(pageText, /Lineup & Minutes/, 'the match lineup and playing time share one compact disclosure');
-  assert.match(pageText, /\d+ on field · \d+ players tracked/, 'the collapsed lineup summary reports on-field and tracked player counts');
+  assert.match(pageText, /\d+ on field · \d+ tracked · \d+ pending subs/,
+    'the collapsed lineup summary reports on-field players, tracked players, and pending subs');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
   await clickTestId('gameday-preview-saved-lineups');
   await clickTestId('substitution-saved-lineup-saved-lineup-browser-test');
@@ -721,6 +723,12 @@ async function runBrowserTest(origin) {
   assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
   await clickTestId('gameday-open-substitutions');
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="gameday-open-substitutions"]')
+      ?.parentElement?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]')`),
+    true,
+    'substitution entry is grouped with Lineup & Minutes instead of the clock controls',
+  );
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="sub-in-unavailable"]')`), false,
     'unavailable players are excluded from the substitution bench');
@@ -733,7 +741,6 @@ async function runBrowserTest(origin) {
   const queuedSubId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans.find((plan) => plan.minute === null && !plan.appliedAt).id`);
   await clickTestId(`gameday-plan-sub-apply-${queuedSubId}`);
   await waitFor('the queued substitution is applied only after approval', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutions.length === 1`);
-  await clickTestId('gameday-lineup-minutes-toggle');
   await waitFor('the saved halftime substitution and compact minutes list', `(() => {
     const list = document.querySelector('[data-testid="gameday-lineup-minutes-list"]');
     return !!list && list.innerText.includes('Bench') && list.innerText.includes('0′');
