@@ -15,6 +15,12 @@ For icon-led toolbar controls, keep a small visible gap between the icon and lab
 
 **How to apply:** Use a small consistent gap (currently 6px) across the Stats, Roster, Lineup, Suggestions, and Matches toolbar controls.
 
+Keep the Stats player/match selector section evenly spaced from both the toolbar above and results below; avoid negative-margin adjustments that make spacing change when a selector expands.
+
+**Why:** The user repeatedly noticed uneven Stats spacing around the player selector, including when it is expanded.
+
+**How to apply:** Preserve the same 15px separation above and below the context selector group; keep spacing between selector rows independently compact.
+
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 
 **Why:** The user wants the glossy raised-button look to be configurable as part of the theme, but broad default shape changes could disrupt existing layouts.

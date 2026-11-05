@@ -1659,7 +1659,7 @@ export default function PlayerStatsScreen() {
           <TeamContextSwitcher showStatsShortcut={false} />
         </ScreenContextRow>
 
-        <View style={[styles.scopeBlock, expandedContextPicker && styles.expandedContextPickerScopeBlock]}>
+        <View style={styles.scopeBlock}>
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
               { id: 'scope', label: 'Level', icon: 'pie-chart' },
@@ -2291,7 +2291,6 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
-  expandedContextPickerScopeBlock: { marginBottom: -7 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, position: 'relative', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
   compactStatsMenuButton: { paddingHorizontal: 8 },
@@ -2302,7 +2301,7 @@ const styles = StyleSheet.create({
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  contextSelectors: { marginTop: 4, gap: 4 },
+  contextSelectors: { marginTop: 10, gap: 4 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },
   statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
