@@ -21,11 +21,11 @@ Keep the Stats player/match selector section evenly spaced from both the toolbar
 
 **How to apply:** Preserve the same 15px separation above and below the context selector group; keep spacing between selector rows independently compact.
 
-For shared layout, use a simple 4/8/12/16/24px spacing scale, with 12px between major page sections and the existing compact spacing inside Settings groups. Keep primary controls at 44px and secondary disclosure rows near 38px. Remove additive local margins when the parent already provides section spacing.
+Use the Roster page as the spacing reference: keep about 12px between the header/context/toolbar and the first content section, then tighten repeated rows and content groups to roughly 7–9px. Do not force every gap to the same size. Keep primary controls at 44px and secondary disclosure rows near 38px.
 
-**Why:** The user approved a targeted spacing cleanup after repeated cross-screen inconsistencies, then reported that the revised gaps still felt too large. They want consistent spacing, but tighter than the first pass.
+**Why:** The user prefers the Roster page's hierarchy, where the top controls have slightly more separation than the denser content below. They reported that making every spacing change larger felt too loose.
 
-**How to apply:** Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Prefer shared tokens over one-off gaps, and inspect both expanded and collapsed states before changing surrounding margins.
+**How to apply:** Use a shared 12px top-level separation and smaller internal gaps; avoid additive local margins when a parent already supplies spacing. Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Inspect expanded and collapsed states.
 
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 
