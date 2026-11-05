@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   compactControlToolButton: { paddingLeft: 14 },
-  controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
+  controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },

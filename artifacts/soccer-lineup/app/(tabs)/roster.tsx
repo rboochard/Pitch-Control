@@ -853,7 +853,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   compactRosterToolButton: { paddingLeft: 14 },
-  rosterToolLabel: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
+  rosterToolLabel: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   toolPanel: {
     borderWidth: 1,
     borderRadius: 13,

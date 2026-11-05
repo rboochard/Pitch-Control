@@ -762,7 +762,7 @@ export default function PlayerStatsScreen() {
     subview === 'summary' && !!season && scopeRosters.length > 0;
   const positionFilterSummary = usesPositionFilter
     ? positionSelectionIsAll
-      ? 'All positions'
+      ? 'All Pos'
       : POSITION_FILTERS
         .filter((item) => effectiveSelectedPositionGroups.has(item.id))
         .map((item) => item.label)
@@ -2291,9 +2291,9 @@ const styles = StyleSheet.create({
   statsToolbar: { flexDirection: 'row', gap: 7 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 52, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
-  statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
-  statsMenuLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
-  statsMenuValue: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
+  statsMenuCopy: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
+  statsMenuLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  statsMenuValue: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
