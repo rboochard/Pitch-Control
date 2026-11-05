@@ -21,6 +21,7 @@ type Props = {
   startingLineup: MatchStarter[];
   onField: MatchStarter[];
   embedded?: boolean;
+  onOpenQueue: () => void;
   onAdd: (playerOffId: string, playerOnId: string, minute: number) => string | null;
   onRemove: (planId: string) => void;
   onApply: (planId: string) => string | null;
@@ -39,6 +40,7 @@ export function MatchSubstitutionPlanner({
   startingLineup,
   onField,
   embedded = false,
+  onOpenQueue,
   onAdd,
   onRemove,
   onApply,
@@ -47,6 +49,7 @@ export function MatchSubstitutionPlanner({
 }: Props) {
   const colors = useColors();
   const [expanded, setExpanded] = useState(false);
+  const [scheduleExpanded, setScheduleExpanded] = useState(false);
   const [openPicker, setOpenPicker] = useState<'off' | 'on' | null>(null);
   const [playerOffId, setPlayerOffId] = useState('');
   const [playerOnId, setPlayerOnId] = useState('');
@@ -77,6 +80,8 @@ export function MatchSubstitutionPlanner({
     [plans],
   );
   const orderedEditBatches = useMemo(() => [...editBatches], [editBatches]);
+  const pendingCount = plans.filter((plan) => !plan.appliedAt).length +
+    editBatches.filter((batch) => !batch.appliedAt).length;
 
   const addPlan = () => {
     const minute = Number.parseInt(minuteDraft, 10);
@@ -170,36 +175,45 @@ export function MatchSubstitutionPlanner({
       embedded ? { borderTopColor: colors.border } : { backgroundColor: colors.card, borderColor: colors.border },
     ]}>
       <View style={styles.headingRow}>
-        <View style={styles.headingCopy}>
-          <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Lineup Changes')}</Text>
-          <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-            {plans.filter((plan) => !plan.appliedAt).length +
-              editBatches.filter((batch) => !batch.appliedAt).length} pending
-          </Text>
-        </View>
-        {match.status !== 'ended' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded }}
-            testID="gameday-plan-sub-toggle"
-            onPress={() => {
-              setExpanded((current) => !current);
-              setIssue(null);
-              setNotice(null);
-            }}
-            style={[styles.addButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-          >
-            <Feather name={expanded ? 'minus' : 'plus'} size={16} color={colors.foreground} />
-            <Text style={[styles.addButtonText, { color: colors.foreground }]}>
-              {expanded ? 'Close' : 'Schedule'}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Substitutions"
+          accessibilityState={{ expanded }}
+          testID="gameday-plan-sub-toggle"
+          onPress={() => {
+            setExpanded((current) => !current);
+            setIssue(null);
+            setNotice(null);
+          }}
+          style={[styles.headingToggle, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        >
+          <Feather name="repeat" size={15} color={colors.primary} />
+          <View style={styles.headingCopy}>
+            <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Subs')}</Text>
+            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+              {pendingCount ? `${pendingCount} pending` : 'Queue or schedule changes'}
             </Text>
-          </Pressable>
-        ) : null}
+          </View>
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+        </Pressable>
       </View>
 
-      {editBatches.length ? (
+      {expanded && inProgress && match.status !== 'ended' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Queue substitutions or position swaps"
+          testID="gameday-plan-sub-queue"
+          onPress={onOpenQueue}
+          style={[styles.queueButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+        >
+          <Feather name="repeat" size={15} color={colors.primaryForeground} />
+          <Text style={[styles.queueButtonText, { color: colors.primaryForeground }]}>Queue sub or position swap</Text>
+        </Pressable>
+      ) : null}
+
+      {expanded && editBatches.length ? (
         <View style={styles.queuedChanges}>
-          <Text style={[styles.queuedHeading, { color: colors.mutedForeground }]}>Queued referee-call changes</Text>
+          <Text style={[styles.queuedHeading, { color: colors.mutedForeground }]}>Queued changes</Text>
           {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
             const pending = !batch.appliedAt;
             const summary = batch.edits.map((edit) => edit.kind === 'substitution'
@@ -220,16 +234,16 @@ export function MatchSubstitutionPlanner({
                 {pending && inProgress ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Apply queued lineup changes"
+                    accessibilityLabel="Approve and apply queued lineup changes"
                     testID={`gameday-lineup-edit-batch-apply-${batch.id}`}
                     onPress={() => {
                       const error = onApplyEditBatch(batch.id);
                       setIssue(error);
-                      setNotice(error ? null : 'Queued substitutions and position swaps applied together.');
+                      setNotice(error ? null : 'Queued substitutions and position swaps approved and applied together.');
                     }}
                     style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
                   >
-                    <Text style={[styles.smallActionText, { color: colors.primaryForeground }]}>Apply all</Text>
+                    <Text style={[styles.smallActionText, { color: colors.primaryForeground }]}>Approve</Text>
                   </Pressable>
                 ) : null}
                 {pending ? (
@@ -296,13 +310,27 @@ export function MatchSubstitutionPlanner({
           </View>
         );
       }) : null}
-      {!orderedPlans.length && !orderedEditBatches.length ? (
+      {expanded && !orderedPlans.length && !orderedEditBatches.length ? (
         <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-          No changes queued or scheduled.
+          No subs or lineup changes are queued.
         </Text>
       ) : null}
 
-      {expanded ? (
+      {expanded && match.status !== 'ended' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: scheduleExpanded }}
+          testID="gameday-plan-sub-schedule-toggle"
+          onPress={() => setScheduleExpanded((current) => !current)}
+          style={[styles.scheduleToggle, { backgroundColor: colors.background, borderColor: colors.border }]}
+        >
+          <Feather name="clock" size={15} color={colors.primary} />
+          <Text style={[styles.scheduleToggleText, { color: colors.foreground }]}>Schedule by minute</Text>
+          <Feather name={scheduleExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.mutedForeground} />
+        </Pressable>
+      ) : null}
+
+      {expanded && scheduleExpanded && match.status !== 'ended' ? (
         <View style={[styles.form, { borderTopColor: colors.border }]}>
           {!field.length ? (
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
@@ -373,14 +401,17 @@ export function MatchSubstitutionPlanner({
 const styles = {
   card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
   embedded: { borderTopWidth: 1, marginTop: 8, paddingTop: 12, gap: 10 },
-  headingRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 10 },
+  headingRow: { gap: 8 },
+  headingToggle: { minHeight: 42, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   headingCopy: { flex: 1, gap: 2 },
   queuedChanges: { gap: 5, paddingTop: 2 },
   queuedHeading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  addButton: { minHeight: 38, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
-  addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  queueButton: { minHeight: 40, paddingHorizontal: 11, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 7 },
+  queueButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  scheduleToggle: { minHeight: 38, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },
+  scheduleToggleText: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   planRow: { borderTopWidth: 1, paddingTop: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   planCopy: { flex: 1, gap: 2 },
   planTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },

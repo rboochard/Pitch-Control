@@ -360,6 +360,7 @@ export default function GameDayScreen() {
   const [eventLogExpanded, setEventLogExpanded] = useState(false);
   const [lineupMinutesExpanded, setLineupMinutesExpanded] = useState(false);
   const [lineupHistoryExpanded, setLineupHistoryExpanded] = useState(false);
+  const [liveLineupToolsExpanded, setLiveLineupToolsExpanded] = useState(false);
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
   const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
   const [allWatchSyncReviewVisible, setAllWatchSyncReviewVisible] = useState(false);
@@ -2226,45 +2227,51 @@ export default function GameDayScreen() {
                     {matchLineupFormation.name} · {onField.length} players on field
                   </Text>
                 </View>
+              </View>
+              <View style={[styles.historyDisclosure, { borderColor: colors.border }]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Prepare substitutions or position changes"
-                  accessibilityState={{ disabled: activeMatch.status === 'ended' }}
-                  disabled={activeMatch.status === 'ended'}
-                  onPress={openSubstitutionEntry}
-                  style={[
-                    styles.prepareChangesButton,
-                    { backgroundColor: colors.primary, borderColor: colors.primary, opacity: activeMatch.status === 'ended' ? 0.5 : 1 },
-                  ]}
-                  testID="gameday-open-substitutions"
+                  accessibilityLabel="Lineup tools"
+                  accessibilityState={{ expanded: liveLineupToolsExpanded }}
+                  onPress={() => setLiveLineupToolsExpanded((expanded) => !expanded)}
+                  style={[styles.historyDisclosureToggle, { backgroundColor: colors.secondary }]}
+                  testID="gameday-live-lineup-tools-toggle"
                 >
-                  <Feather name="repeat" size={15} color={colors.primaryForeground} />
-                  <Text style={[styles.startingLineupEditText, { color: colors.primaryForeground }]}>Prepare changes</Text>
+                  <Feather name="users" size={15} color={colors.primary} />
+                  <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
+                    Lineup
+                  </Text>
+                  <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>Manage</Text>
+                  <Feather name={liveLineupToolsExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
                 </Pressable>
+                {liveLineupToolsExpanded ? (
+                  <View style={styles.lineupToolsActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Edit or create saved lineups"
+                      onPress={openLineupForMatch}
+                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.background }]}
+                      testID="gameday-manage-saved-lineups"
+                    >
+                      <Feather name="edit-3" size={14} color={colors.primary} />
+                      <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Edit / Create</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose a saved lineup for this match"
+                      onPress={() => {
+                        setSubstitutionModalInitialMode('saved');
+                        setSubstitutionModalVisible(true);
+                      }}
+                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.background }]}
+                      testID="gameday-use-saved-lineup"
+                    >
+                      <Feather name="folder" size={14} color={colors.primary} />
+                      <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Use saved lineup</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit or create saved lineups"
-                onPress={openLineupForMatch}
-                style={[styles.secondaryLineupAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
-                testID="gameday-manage-saved-lineups"
-              >
-                <Feather name="edit-3" size={14} color={colors.primary} />
-                <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Edit / Create saved lineup</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Choose a saved lineup for this match"
-                onPress={() => {
-                  setSubstitutionModalInitialMode('saved');
-                  setSubstitutionModalVisible(true);
-                }}
-                style={[styles.secondaryLineupAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
-                testID="gameday-use-saved-lineup"
-              >
-                <Feather name="folder" size={14} color={colors.primary} />
-                <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Use saved lineup</Text>
-              </Pressable>
             </>
           )}
           <MatchSubstitutionPlanner
@@ -2275,6 +2282,7 @@ export default function GameDayScreen() {
             startingLineup={startingLineupPreview}
             onField={onField}
             embedded
+            onOpenQueue={openSubstitutionEntry}
             onAdd={(playerOffId, playerOnId, minute) =>
               addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
             onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
@@ -4148,8 +4156,8 @@ const styles = StyleSheet.create({
   lineupMinutesToggleContent: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7 },
   lineupSectionContent: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
   liveLineupStatus: { borderWidth: 1, borderRadius: 11, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  prepareChangesButton: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  secondaryLineupAction: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7 },
+  lineupToolsActions: { flexDirection: 'row', gap: 7, paddingHorizontal: 3, paddingBottom: 3 },
+  lineupToolsAction: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   historyDisclosure: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 7 },
   historyDisclosureToggle: { minHeight: 38, borderRadius: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
   historyDisclosureTitle: { flex: 1 },

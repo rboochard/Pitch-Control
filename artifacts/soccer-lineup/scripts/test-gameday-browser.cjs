@@ -557,6 +557,7 @@ async function runBrowserTest(origin) {
       match.starterAssignments?.st === 'starter';
   })()`);
   await clickTestId('gameday-plan-sub-toggle');
+  await clickTestId('gameday-plan-sub-schedule-toggle');
   await clickTestId('gameday-plan-sub-off-picker');
   await clickTestId('gameday-plan-sub-off-player-starter');
   await clickTestId('gameday-plan-sub-on-picker');
@@ -696,6 +697,7 @@ async function runBrowserTest(origin) {
   assert.match(pageText, /\d+ on field · \d+ pending changes/,
     'the lineup summary reports on-field players and pending changes');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
+  await clickTestId('gameday-live-lineup-tools-toggle');
   await clickTestId('gameday-use-saved-lineup');
   await clickTestId('substitution-saved-lineup-saved-lineup-browser-test');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`), true,
@@ -726,16 +728,17 @@ async function runBrowserTest(origin) {
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
-  await clickTestId('gameday-open-substitutions');
+  await clickTestId('gameday-plan-sub-toggle');
   assert.equal(
     await evaluate(`(() => {
       const section = document.querySelector('[data-testid="gameday-lineup-section"]');
-      return !!section?.contains(document.querySelector('[data-testid="gameday-open-substitutions"]')) &&
+      return !!section?.contains(document.querySelector('[data-testid="gameday-plan-sub-queue"]')) &&
         !!section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]');
     })()`),
     true,
-    'substitution entry is grouped with Lineup & Minutes instead of the clock controls',
+    'the Subs disclosure groups quick queueing with Lineup & Minutes, away from clock controls',
   );
+  await clickTestId('gameday-plan-sub-queue');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="sub-in-unavailable"]')`), false,
     'unavailable players are excluded from the substitution bench');
@@ -757,6 +760,8 @@ async function runBrowserTest(origin) {
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupChanges.length`), 0,
     'queueing the mixed batch does not record the position swap before approval');
   const queuedBatchId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupEditPlans[0].id`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-lineup-edit-batch-apply-${queuedBatchId}"]')`), true,
+    'the queued mixed sub and position-swap batch can be approved from the Subs section');
   await clickTestId(`gameday-lineup-edit-batch-apply-${queuedBatchId}`);
   await waitFor('the queued substitution and position swap apply together', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
