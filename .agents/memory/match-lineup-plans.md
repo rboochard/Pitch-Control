@@ -21,11 +21,11 @@ Live match substitutions can be staged as several field-to-bench swaps before on
 
 **How to apply:** Validate the whole batch against the evolving on-field group, record each swap at the same match time in order, and preserve the current match’s independent lineup history and minutes.
 
-Keep substitution entry and pending substitution approvals together with Lineup & Minutes on the Match screen, not as a separate event action.
+Keep substitution entry and pending approvals in a dedicated Subs disclosure directly on the Match screen below the scoreboard and clock controls, outside the Lineup & Minutes dropdown. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
 
-**Why:** The user prefers substitutions to be part of the lineup workflow rather than a standalone control separated from the process.
+**Why:** The user wants the Subs control immediately accessible without first opening Lineup & Minutes, while keeping saved lineup management and history grouped separately.
 
-**How to apply:** Keep the substitution entry point, pending changes, removal, and referee-call approval within the Match screen’s Lineup & Minutes section. Preserve match snapshots and minutes history.
+**How to apply:** Keep the Subs disclosure collapsed but visible under the scoreboard; it should open quick queued substitutions/position swaps, pending approval/removal, and optional timed plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
 
 The substitution picker accepts either tap order for a field/bench pair and swaps positions when two field players are selected. Position swaps are recorded as lineup snapshots, not substitutions, so they do not interrupt playing-time totals.
 

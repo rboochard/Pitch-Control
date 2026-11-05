@@ -2274,22 +2274,6 @@ export default function GameDayScreen() {
               </View>
             </>
           )}
-          <MatchSubstitutionPlanner
-            key={`sub-plans-${activeMatch.id}`}
-            match={activeMatch}
-            players={players}
-            seconds={matchSeconds}
-            startingLineup={startingLineupPreview}
-            onField={onField}
-            embedded
-            onOpenQueue={openSubstitutionEntry}
-            onAdd={(playerOffId, playerOnId, minute) =>
-              addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
-            onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
-            onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
-            onRemoveEditBatch={(batchId) => removeMatchLineupEditBatch(activeMatch.id, batchId)}
-            onApplyEditBatch={(batchId) => applyMatchLineupEditBatch(activeMatch.id, batchId)}
-          />
           {activeMatch.status !== 'scheduled' ? (
             <View style={[styles.historyDisclosure, { borderColor: colors.border }]}>
               <Pressable
@@ -2747,6 +2731,21 @@ export default function GameDayScreen() {
             ) : null}
             {renderScoreboard()}
             {renderMatchControlRow()}
+            <MatchSubstitutionPlanner
+              key={`sub-plans-${activeMatch.id}`}
+              match={activeMatch}
+              players={players}
+              seconds={matchSeconds}
+              startingLineup={startingLineupPreview}
+              onField={onField}
+              onOpenQueue={openSubstitutionEntry}
+              onAdd={(playerOffId, playerOnId, minute) =>
+                addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
+              onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
+              onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+              onRemoveEditBatch={(batchId) => removeMatchLineupEditBatch(activeMatch.id, batchId)}
+              onApplyEditBatch={(batchId) => applyMatchLineupEditBatch(activeMatch.id, batchId)}
+            />
             {renderEventTrackingContent()}
             {renderWearableSyncReview()}
             {renderWearableSyncIssues()}

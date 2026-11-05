@@ -577,6 +577,7 @@ async function runBrowserTest(origin) {
   await clickTestId(`gameday-plan-sub-remove-${plannedSubstitutionId}`);
   await waitFor('a pending substitution plan can be removed', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .matches.find((item) => item.id === 'match-browser-test').substitutionPlans.length === 0`);
+  await clickTestId('gameday-plan-sub-toggle');
   await clickTestId('gameday-menu-events');
   await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
@@ -732,12 +733,16 @@ async function runBrowserTest(origin) {
   assert.equal(
     await evaluate(`(() => {
       const section = document.querySelector('[data-testid="gameday-lineup-section"]');
-      return !!section?.contains(document.querySelector('[data-testid="gameday-plan-sub-queue"]')) &&
+      const menuPanel = document.querySelector('[data-testid="gameday-menu-panel"]');
+      const subs = document.querySelector('[data-testid="gameday-plan-sub-toggle"]');
+      return !!subs && !section?.contains(subs) && !menuPanel?.contains(subs) &&
         !!section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]');
     })()`),
     true,
-    'the Subs disclosure groups quick queueing with Lineup & Minutes, away from clock controls',
+    'the Subs disclosure is directly on the Match screen, outside the Lineup dropdown',
   );
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-plan-sub-queue"]')`), true,
+    'quick queue entry appears after expanding the independent Subs control');
   await clickTestId('gameday-plan-sub-queue');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="sub-in-unavailable"]')`), false,
