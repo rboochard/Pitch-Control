@@ -695,7 +695,8 @@ async function runBrowserTest(origin) {
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`), true,
     'saved lineups can be previewed from the in-progress Match screen without applying them');
   assert.match(await getPageText(), /Queue/, 'a saved lineup must be queued before it can change the live match');
-  await evaluate(`document.querySelector('[aria-label="Close substitution form"]')?.click()`);
+  await clickAccessibleLabel('Close substitution form');
+  await waitFor('saved-lineup preview closes', `!document.querySelector('[aria-label="Close substitution form"]')`);
 
   await clickTestId('gameday-menu-events');
   await clickTestId('gameday-us-goal');
