@@ -171,7 +171,8 @@ export interface PlannedMatchSubstitution {
   playerOffName: string;
   playerOnId: string;
   playerOnName: string;
-  minute: number;
+  /** Null means the sub is waiting for a referee call rather than a match-minute trigger. */
+  minute: number | null;
   appliedAt: string | null;
 }
 
@@ -795,14 +796,14 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         typeof entry.playerOffId === 'string' && !!entry.playerOffId &&
         typeof entry.playerOnId === 'string' && !!entry.playerOnId &&
         entry.playerOffId !== entry.playerOnId &&
-        Number.isFinite(entry.minute) && entry.minute >= 0 && entry.minute <= 300)
+        (entry.minute === null || (Number.isFinite(entry.minute) && entry.minute >= 0 && entry.minute <= 300)))
       .map((entry) => ({
         id: entry.id,
         playerOffId: entry.playerOffId,
         playerOffName: cleanText(entry.playerOffName, 72),
         playerOnId: entry.playerOnId,
         playerOnName: cleanText(entry.playerOnName, 72),
-        minute: Math.floor(entry.minute),
+        minute: entry.minute === null ? null : Math.floor(entry.minute),
         appliedAt: typeof entry.appliedAt === 'string' &&
           Number.isFinite(Date.parse(entry.appliedAt)) ? entry.appliedAt : null,
       }))

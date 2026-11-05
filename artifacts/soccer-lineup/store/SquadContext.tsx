@@ -298,6 +298,7 @@ interface SquadContextValue extends SquadData {
   removeMatchLineupPlan: (matchId: string, planId: string) => void;
   applyMatchLineupPlan: (matchId: string, planId: string) => string | null;
   addMatchSubstitutionPlan: (matchId: string, playerOffId: string, playerOnId: string, minute: number) => string | null;
+  queueMatchSubstitutions: (matchId: string, changes: { playerOffId: string; playerOnId: string }[]) => string | null;
   removeMatchSubstitutionPlan: (matchId: string, planId: string) => void;
   applyMatchSubstitutionPlan: (matchId: string, planId: string) => string | null;
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
@@ -2074,6 +2075,55 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return null;
   };
+  const queueMatchSubstitutions = (
+    matchId: string,
+    changes: { playerOffId: string; playerOnId: string }[],
+  ): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    if (!match) return 'Could not find this match.';
+    if (!isMatchInProgress(match.status)) return 'Start the match before queueing a referee-call substitution.';
+    if (!changes.length) return 'Choose at least one substitution.';
+
+    const absent = new Set(match.absentPlayerIds);
+    const onField = new Set(getMatchOnField(match).map((entry) => entry.playerId));
+    const playerName = (player: Player) =>
+      player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player';
+    const queued: PlannedMatchSubstitution[] = [];
+
+    for (const change of changes) {
+      if (!change.playerOffId || !change.playerOnId || change.playerOffId === change.playerOnId) {
+        return 'Choose two different players for each substitution.';
+      }
+      const playerOff = data.players.find((player) => player.id === change.playerOffId);
+      const playerOn = data.players.find((player) => player.id === change.playerOnId);
+      if (!playerOff || !playerOn) return 'Choose players on this team roster.';
+      if (absent.has(change.playerOffId) || absent.has(change.playerOnId)) {
+        return 'Unavailable players cannot be used in a substitution.';
+      }
+      if (!onField.has(change.playerOffId)) return `${playerName(playerOff)} is no longer on the field.`;
+      if (onField.has(change.playerOnId)) return `${playerName(playerOn)} is already on the field.`;
+
+      onField.delete(change.playerOffId);
+      onField.add(change.playerOnId);
+      queued.push({
+        id: `subplan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+        playerOffId: change.playerOffId,
+        playerOffName: playerName(playerOff),
+        playerOnId: change.playerOnId,
+        playerOnName: playerName(playerOn),
+        minute: null,
+        appliedAt: null,
+      });
+    }
+
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? { ...item, substitutionPlans: [...(item.substitutionPlans ?? []), ...queued] }
+        : item),
+    }));
+    return null;
+  };
   const removeMatchSubstitutionPlan = (matchId: string, planId: string) => {
     updateSquad((previous) => ({
       ...previous,
@@ -2092,7 +2142,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (!match || !plan) return 'Could not find this planned substitution.';
     if (plan.appliedAt) return 'This substitution was already applied.';
     if (!isMatchInProgress(match.status)) return 'Start the match before applying a planned substitution.';
-    if (getMatchElapsedSeconds(match) < plan.minute * 60) return 'This substitution is not due yet.';
+    if (plan.minute !== null && getMatchElapsedSeconds(match) < plan.minute * 60) {
+      return 'This substitution is not due yet.';
+    }
     const error = recordSubstitution(matchId, plan.playerOffId, plan.playerOnId);
     if (error) return error;
     const appliedAt = new Date().toISOString();
@@ -3323,6 +3375,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       removeMatchLineupPlan,
       applyMatchLineupPlan,
       addMatchSubstitutionPlan,
+      queueMatchSubstitutions,
       removeMatchSubstitutionPlan,
       applyMatchSubstitutionPlan,
       stopMatchClock,

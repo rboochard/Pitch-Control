@@ -273,9 +273,9 @@ export default function GameDayScreen() {
     recordMatchLineupEdits,
     addMatchLineupPlan,
     addMatchSubstitutionPlan,
+    queueMatchSubstitutions,
     removeMatchSubstitutionPlan,
     applyMatchSubstitutionPlan,
-    applySavedLineupToMatch,
     recordOpponentEvent,
     updateOpponentShotTarget,
     deleteOpponentEvent,
@@ -369,6 +369,7 @@ export default function GameDayScreen() {
   const [planOpenRequest, setPlanOpenRequest] = useState(0);
   const [startingLineupPickerExpanded, setStartingLineupPickerExpanded] = useState(false);
   const [substitutionModalVisible, setSubstitutionModalVisible] = useState(false);
+  const [substitutionModalInitialMode, setSubstitutionModalInitialMode] = useState<'current' | 'saved'>('current');
   const [, setClockTick] = useState(0);
 
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
@@ -1428,7 +1429,11 @@ export default function GameDayScreen() {
   const openLineupForMatch = () => {
     if (!activeMatch) return;
     selectMatch(activeMatch.id);
-    router.push({ pathname: '/', params: { matchSetup: activeMatch.id } });
+    if (activeMatch.status === 'scheduled') {
+      router.push({ pathname: '/', params: { matchSetup: activeMatch.id } });
+    } else {
+      router.push('/');
+    }
   };
   const chooseStartingLineup = (lineupId: string) => {
     if (!activeMatch) return;
@@ -2024,7 +2029,10 @@ export default function GameDayScreen() {
         accessibilityLabel="Make substitutions"
         accessibilityState={{ disabled: activeMatch.status === 'scheduled' || activeMatch.status === 'ended' }}
         disabled={activeMatch.status === 'scheduled' || activeMatch.status === 'ended'}
-        onPress={() => setSubstitutionModalVisible(true)}
+        onPress={() => {
+          setSubstitutionModalInitialMode('current');
+          setSubstitutionModalVisible(true);
+        }}
         style={[styles.matchControlButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: activeMatch.status === 'scheduled' || activeMatch.status === 'ended' ? 0.5 : 1 }]}
         testID="gameday-open-substitutions"
       >
@@ -2215,21 +2223,44 @@ export default function GameDayScreen() {
           ) : (
             <>
               <View style={[styles.lineupMinutesPanel, { borderColor: colors.border }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: lineupMinutesExpanded }}
-                  onPress={() => setLineupMinutesExpanded((expanded) => !expanded)}
-                  style={[styles.lineupMinutesToggle, { backgroundColor: colors.secondary }]}
-                  testID="gameday-lineup-minutes-toggle"
-                >
-                  <View style={styles.flex}>
-                    <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Lineup & Minutes</Text>
-                    <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                      {onField.length} on field · {matchParticipants.length} players tracked
-                    </Text>
-                  </View>
-                  <Feather name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
-                </Pressable>
+                <View style={[styles.lineupMinutesToggle, { backgroundColor: colors.secondary }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: lineupMinutesExpanded }}
+                    onPress={() => setLineupMinutesExpanded((expanded) => !expanded)}
+                    style={styles.lineupMinutesToggleContent}
+                    testID="gameday-lineup-minutes-toggle"
+                  >
+                    <View style={styles.flex}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Lineup & Minutes</Text>
+                      <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
+                        {onField.length} on field · {matchParticipants.length} players tracked
+                      </Text>
+                    </View>
+                    <Feather name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit or create saved lineups"
+                    onPress={openLineupForMatch}
+                    style={[styles.startingLineupEditButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                    testID="gameday-manage-saved-lineups"
+                  >
+                    <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Edit</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Preview saved lineups"
+                    onPress={() => {
+                      setSubstitutionModalInitialMode('saved');
+                      setSubstitutionModalVisible(true);
+                    }}
+                    style={[styles.startingLineupEditButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                    testID="gameday-preview-saved-lineups"
+                  >
+                    <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Browse</Text>
+                  </Pressable>
+                </View>
                 {lineupMinutesExpanded ? (
                   <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
                     {matchParticipants.map((participant) => {
@@ -3428,9 +3459,12 @@ export default function GameDayScreen() {
           players={players}
           savedLineups={savedLineups}
           seconds={matchSeconds}
+          initialMode={substitutionModalInitialMode}
           onClose={() => setSubstitutionModalVisible(false)}
           onSaveChanges={(edits) => recordMatchLineupEdits(activeMatch.id, edits)}
-          onApplySavedLineup={(lineupId) => applySavedLineupToMatch(activeMatch.id, lineupId)}
+          onQueueSubstitutions={(changes) => queueMatchSubstitutions(activeMatch.id, changes)}
+          onQueueSavedLineup={(lineupId) =>
+            addMatchLineupPlan(activeMatch.id, lineupId, 'minute', Math.floor(matchSeconds / 60))}
         />
       ) : null}
       <Modal
@@ -4062,6 +4096,7 @@ const styles = StyleSheet.create({
   eventLogInline: { gap: 8 },
   lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 3 },
   lineupMinutesToggle: { minHeight: 38, borderRadius: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  lineupMinutesToggleContent: { flex: 1, minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7 },
   lineupMinutesRows: { gap: 0 },
   lineupMinuteRow: { minHeight: 27, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   lineupMinutePosition: { width: 34, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },

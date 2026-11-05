@@ -60,7 +60,7 @@ export function MatchSubstitutionPlanner({
   const selectedOn = playerById.get(playerOnId);
   const plans = match.substitutionPlans ?? [];
   const orderedPlans = useMemo(
-    () => [...plans].sort((a, b) => a.minute - b.minute),
+    () => [...plans].sort((a, b) => (a.minute ?? -1) - (b.minute ?? -1)),
     [plans],
   );
 
@@ -180,8 +180,8 @@ export function MatchSubstitutionPlanner({
       </View>
 
       {orderedPlans.map((plan: PlannedMatchSubstitution) => {
-        const due = inProgress && seconds >= plan.minute * 60;
-        const status = plan.appliedAt ? 'Applied' : due ? 'Due now' : 'Upcoming';
+        const due = inProgress && (plan.minute === null || seconds >= plan.minute * 60);
+        const status = plan.appliedAt ? 'Applied' : plan.minute === null ? 'Waiting for referee' : due ? 'Due now' : 'Upcoming';
         return (
           <View
             key={plan.id}
@@ -193,7 +193,7 @@ export function MatchSubstitutionPlanner({
                 {plan.playerOffName} → {plan.playerOnName}
               </Text>
               <Text style={[styles.helper, { color: due && !plan.appliedAt ? colors.primary : colors.mutedForeground }]}>
-                {status} · {plan.minute}′
+                {status}{plan.minute === null ? '' : ` · ${plan.minute}′`}
               </Text>
             </View>
             {due && !plan.appliedAt && inProgress ? (
@@ -213,7 +213,9 @@ export function MatchSubstitutionPlanner({
             {!plan.appliedAt ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Remove planned substitution for minute ${plan.minute}`}
+                accessibilityLabel={plan.minute === null
+                  ? 'Remove substitution waiting for referee'
+                  : `Remove planned substitution for minute ${plan.minute}`}
                 testID={`gameday-plan-sub-remove-${plan.id}`}
                 onPress={() => onRemove(plan.id)}
                 style={[styles.removeButton, { borderColor: colors.border }]}

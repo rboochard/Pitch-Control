@@ -690,6 +690,12 @@ async function runBrowserTest(origin) {
   assert.match(pageText, /Lineup & Minutes/, 'the match lineup and playing time share one compact disclosure');
   assert.match(pageText, /\d+ on field · \d+ players tracked/, 'the collapsed lineup summary reports on-field and tracked player counts');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
+  await clickTestId('gameday-preview-saved-lineups');
+  await clickTestId('substitution-saved-lineup-saved-lineup-browser-test');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`), true,
+    'saved lineups can be previewed from the in-progress Match screen without applying them');
+  assert.match(await getPageText(), /Queue/, 'a saved lineup must be queued before it can change the live match');
+  await evaluate(`document.querySelector('[aria-label="Close substitution form"]')?.click()`);
 
   await clickTestId('gameday-menu-events');
   await clickTestId('gameday-us-goal');
@@ -720,6 +726,12 @@ async function runBrowserTest(origin) {
   await clickTestId('sub-out-starter');
   await clickTestId('sub-in-bench');
   await clickTestId('match-substitution-save');
+  await waitFor('the substitution is queued for the referee call', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans?.some((plan) => plan.minute === null && !plan.appliedAt)`);
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutions.length`), 0,
+    'queueing a substitution does not change the live lineup or match history');
+  const queuedSubId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans.find((plan) => plan.minute === null && !plan.appliedAt).id`);
+  await clickTestId(`gameday-plan-sub-apply-${queuedSubId}`);
+  await waitFor('the queued substitution is applied only after approval', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutions.length === 1`);
   await clickTestId('gameday-lineup-minutes-toggle');
   await waitFor('the saved halftime substitution and compact minutes list', `(() => {
     const list = document.querySelector('[data-testid="gameday-lineup-minutes-list"]');

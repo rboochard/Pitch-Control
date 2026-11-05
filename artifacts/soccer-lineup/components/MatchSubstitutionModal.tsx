@@ -13,6 +13,7 @@ import type { SavedLineup } from '@/data/lineups';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
+import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
 
 type SubstitutionMode = 'current' | 'saved';
 type StagedLineupEdit =
@@ -39,9 +40,11 @@ interface MatchSubstitutionModalProps {
   players: Player[];
   savedLineups: SavedLineup[];
   seconds: number;
+  initialMode?: SubstitutionMode;
   onClose: () => void;
   onSaveChanges: (edits: MatchLineupEdit[]) => string | null;
-  onApplySavedLineup: (lineupId: string) => string | null;
+  onQueueSubstitutions: (changes: { playerOffId: string; playerOnId: string }[]) => string | null;
+  onQueueSavedLineup: (lineupId: string) => string | null;
 }
 
 function playerDisplayName(player: Player): string {
@@ -63,9 +66,11 @@ export function MatchSubstitutionModal({
   players,
   savedLineups,
   seconds,
+  initialMode = 'current',
   onClose,
   onSaveChanges,
-  onApplySavedLineup,
+  onQueueSubstitutions,
+  onQueueSavedLineup,
 }: MatchSubstitutionModalProps) {
   const colors = useColors();
   const { displayKit: selectedKit, lineupDisplay, keeperAtTop, formation: teamFormation, darkMode } = useSquad();
@@ -101,18 +106,19 @@ export function MatchSubstitutionModal({
     selectedSnapshot.players.length === baseField.length &&
     selectedSnapshot.players.every((entry) => baseField.some((current) =>
       current.slotId === entry.slotId && current.playerId === entry.playerId));
-  const minuteLabel = `${Math.floor(seconds / 60)}′`;
+  const queueingPlayerSubs = mode === 'current' && staged.length > 0 &&
+    staged.every((edit) => edit.kind === 'substitution');
 
   useEffect(() => {
     if (visible) {
-      setMode('current');
+       setMode(initialMode);
       setDraftField(getMatchOnField(match).filter((entry) => players.some((player) => player.id === entry.playerId)));
       setSelectedPlayerId(null);
       setStaged([]);
       setSelectedLineupId(null);
       setIssue(null);
     }
-  }, [visible, match.id]);
+  }, [visible, match.id, initialMode]);
 
   const handlePlayerTap = (playerId: string) => {
     if (!selectedPlayerId) {
@@ -196,7 +202,7 @@ export function MatchSubstitutionModal({
         setIssue('This saved lineup is already on the field.');
         return;
       }
-      const error = onApplySavedLineup(selectedLineup.id);
+      const error = onQueueSavedLineup(selectedLineup.id);
       if (error) {
         setIssue(error);
         return;
@@ -206,9 +212,22 @@ export function MatchSubstitutionModal({
         setIssue('Add a substitution or position swap first.');
         return;
       }
-      const error = onSaveChanges(staged.map((edit) => edit.kind === 'substitution'
-        ? { kind: edit.kind, playerOffId: edit.playerOffId, playerOnId: edit.playerOnId }
-        : { kind: edit.kind, playerAId: edit.playerAId, playerBId: edit.playerBId }));
+      const substitutions = staged.filter((edit) => edit.kind === 'substitution');
+      const positionSwaps = staged.filter((edit) => edit.kind === 'position-swap');
+      if (substitutions.length && positionSwaps.length) {
+        setIssue('Queue player substitutions separately from position swaps.');
+        return;
+      }
+      const error = substitutions.length
+        ? onQueueSubstitutions(substitutions.map((edit) => ({
+            playerOffId: edit.playerOffId,
+            playerOnId: edit.playerOnId,
+          })))
+        : onSaveChanges(positionSwaps.map((edit) => ({
+            kind: edit.kind,
+            playerAId: edit.playerAId,
+            playerBId: edit.playerBId,
+          })));
       if (error) {
         setIssue(error);
         return;
@@ -315,7 +334,9 @@ export function MatchSubstitutionModal({
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={mode === 'saved' ? 'Apply saved lineup' : `Save ${staged.length} lineup changes`}
+                accessibilityLabel={mode === 'saved' || queueingPlayerSubs
+                  ? mode === 'saved' ? 'Queue saved lineup' : `Queue ${staged.length} substitutions`
+                  : `Save ${staged.length} position changes`}
                 disabled={mode === 'saved'
                   ? !selectedLineup || !!unavailableFromSaved.length || matchesCurrent
                   : !staged.length}
@@ -332,7 +353,7 @@ export function MatchSubstitutionModal({
                 testID="match-substitution-save"
               >
         <Text style={[styles.saveButtonText, { color: colors.primaryForeground }]}>
-          {mode === 'saved' ? 'Apply' : 'Save'}
+          {mode === 'saved' || queueingPlayerSubs ? 'Queue' : 'Save'}
         </Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close substitution form" onPress={onClose} style={styles.closeButton}>
@@ -373,7 +394,7 @@ export function MatchSubstitutionModal({
             {mode === 'current' ? (
               <>
                 <Text style={[styles.instructions, { color: colors.mutedForeground }]}>
-                  Tap any two players in either order. Field and bench swaps make a substitution; two field players swap positions. Save when ready.
+                  Tap a field player and a bench player to queue a substitution for the referee’s call. Position swaps are saved immediately.
                 </Text>
                 <View style={[
                   styles.pitch,
@@ -452,7 +473,7 @@ export function MatchSubstitutionModal({
             ) : (
               <>
                 <Text style={[styles.instructions, { color: colors.mutedForeground }]}>
-                  Choose a saved lineup to apply it to this match at {minuteLabel}. The team’s saved lineup will not be changed.
+                  Preview a saved lineup, then queue it for this match. It will not change the field until you apply the plan.
                 </Text>
                 {savedLineups.length ? (
                   <View style={styles.savedLineups}>
@@ -494,6 +515,11 @@ export function MatchSubstitutionModal({
                         : `${formationDisplayName(selectedSnapshot?.formationId ?? selectedLineup.formationId)} · ${selectedSnapshot?.players.length ?? 0} players`}
                     </Text>
                   </View>
+                ) : null}
+                {selectedSnapshot ? (
+                  <MatchLineupHistoryPitch
+                    snapshot={{ ...selectedSnapshot, id: `preview-${selectedLineupId}`, elapsedSeconds: seconds }}
+                  />
                 ) : null}
                 {unavailableFromSaved.length ? (
                   <Text style={[styles.hint, { color: colors.destructive }]}>
