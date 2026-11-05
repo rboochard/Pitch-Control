@@ -2408,7 +2408,7 @@ const styles = StyleSheet.create({
   rosterMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 7 },
   rosterMetric: { width: '33.333%', alignItems: 'center', gap: 2 },
   rosterMetricValue: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
-  emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 18, padding: 20, gap: 9, marginTop: 4 },
+  emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 18, padding: 20, gap: 9 },
   emptyTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   setupButton: { marginTop: 5, minHeight: 43, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   setupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
