@@ -68,6 +68,7 @@ import {
   type MatchStatus,
   type MatchStarter,
   type MatchSubstitution,
+  type PlannedMatchSubstitution,
   type OpponentMatchEvent,
   type CardRecipientType,
   type SaveStance,
@@ -296,6 +297,9 @@ interface SquadContextValue extends SquadData {
   addMatchLineupPlan: (matchId: string, lineupId: string, timing: MatchLineupPlan['timing'], minute: number) => string | null;
   removeMatchLineupPlan: (matchId: string, planId: string) => void;
   applyMatchLineupPlan: (matchId: string, planId: string) => string | null;
+  addMatchSubstitutionPlan: (matchId: string, playerOffId: string, playerOnId: string, minute: number) => string | null;
+  removeMatchSubstitutionPlan: (matchId: string, planId: string) => void;
+  applyMatchSubstitutionPlan: (matchId: string, planId: string) => string | null;
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
   resumeMatchClock: (matchId: string) => void;
   recordSubstitution: (matchId: string, playerOffId: string, playerOnId: string) => string | null;
@@ -906,6 +910,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         players: change.players.map((player) => ({ ...player })),
       })),
       substitutions: match.substitutions.map((substitution) => ({ ...substitution })),
+      substitutionPlans: match.substitutionPlans?.map((plan) => ({ ...plan })),
       goals: match.goals.map((goal) => ({ ...goal })),
       actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
       opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
@@ -2021,6 +2026,88 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           }
         : match),
     }));
+  const addMatchSubstitutionPlan = (
+    matchId: string,
+    playerOffId: string,
+    playerOnId: string,
+    minute: number,
+  ): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    if (!match) return 'Could not find this match.';
+    if (match.status === 'ended') return 'Substitutions cannot be planned for a finished match.';
+    if (!Number.isInteger(minute) || minute < 0 || minute > 300) return 'Enter a match minute between 0 and 300.';
+    if (!playerOffId || !playerOnId || playerOffId === playerOnId) return 'Choose two different players.';
+
+    const absent = new Set(match.absentPlayerIds);
+    const playerOff = data.players.find((player) => player.id === playerOffId);
+    const playerOn = data.players.find((player) => player.id === playerOnId);
+    if (!playerOff || !playerOn) return 'Choose players on this team roster.';
+    if (absent.has(playerOffId) || absent.has(playerOnId)) return 'Unavailable players cannot be used in a substitution.';
+
+    const startingPlan = match.lineupPlans?.find((plan) => plan.timing === 'start');
+    const fieldPlayerIds = match.status === 'scheduled'
+      ? startingPlan?.players.map((entry) => entry.playerId) ??
+        (match.startingLineup.length
+          ? match.startingLineup.map((entry) => entry.playerId)
+          : Object.values(match.starterAssignments ?? {}).filter(Boolean))
+      : getMatchOnField(match).map((entry) => entry.playerId);
+    const onFieldIds = new Set(fieldPlayerIds);
+    if (!onFieldIds.has(playerOffId)) return 'Choose a player who is in the starting lineup.';
+    if (onFieldIds.has(playerOnId)) return 'Choose a player who is on the bench.';
+
+    const playerName = (player: Player) =>
+      player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player';
+    const plan: PlannedMatchSubstitution = {
+      id: `subplan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+      playerOffId,
+      playerOffName: playerName(playerOff),
+      playerOnId,
+      playerOnName: playerName(playerOn),
+      minute,
+      appliedAt: null,
+    };
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? { ...item, substitutionPlans: [...(item.substitutionPlans ?? []), plan] }
+        : item),
+    }));
+    return null;
+  };
+  const removeMatchSubstitutionPlan = (matchId: string, planId: string) => {
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? {
+            ...item,
+            substitutionPlans: (item.substitutionPlans ?? [])
+              .filter((plan) => plan.id !== planId || !!plan.appliedAt),
+          }
+        : item),
+    }));
+  };
+  const applyMatchSubstitutionPlan = (matchId: string, planId: string): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    const plan = match?.substitutionPlans?.find((item) => item.id === planId);
+    if (!match || !plan) return 'Could not find this planned substitution.';
+    if (plan.appliedAt) return 'This substitution was already applied.';
+    if (!isMatchInProgress(match.status)) return 'Start the match before applying a planned substitution.';
+    if (getMatchElapsedSeconds(match) < plan.minute * 60) return 'This substitution is not due yet.';
+    const error = recordSubstitution(matchId, plan.playerOffId, plan.playerOnId);
+    if (error) return error;
+    const appliedAt = new Date().toISOString();
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? {
+            ...item,
+            substitutionPlans: (item.substitutionPlans ?? []).map((entry) =>
+              entry.id === planId ? { ...entry, appliedAt } : entry),
+          }
+        : item),
+    }));
+    return null;
+  };
   const addMatchLineupPlan = (matchId: string, lineupId: string, timing: MatchLineupPlan['timing'], minute: number): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
     const lineup = lineupId === '@draft' ? {
@@ -3235,6 +3322,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       addMatchLineupPlan,
       removeMatchLineupPlan,
       applyMatchLineupPlan,
+      addMatchSubstitutionPlan,
+      removeMatchSubstitutionPlan,
+      applyMatchSubstitutionPlan,
       stopMatchClock,
       resumeMatchClock,
       recordSubstitution,

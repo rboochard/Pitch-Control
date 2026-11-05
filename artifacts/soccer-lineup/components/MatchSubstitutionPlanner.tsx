@@ -1,0 +1,332 @@
+import { useMemo, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { TextInput, View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { isMatchInProgress, type GameDayMatch, type MatchStarter, type PlannedMatchSubstitution } from '@/data/gameday';
+import type { Player } from '@/data/squad';
+import { useColors } from '@/hooks/useColors';
+
+type Props = {
+  match: GameDayMatch;
+  players: Player[];
+  seconds: number;
+  startingLineup: MatchStarter[];
+  onField: MatchStarter[];
+  onAdd: (playerOffId: string, playerOnId: string, minute: number) => string | null;
+  onRemove: (planId: string) => void;
+  onApply: (planId: string) => string | null;
+};
+
+function playerLabel(player: Player) {
+  return player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player';
+}
+
+export function MatchSubstitutionPlanner({
+  match,
+  players,
+  seconds,
+  startingLineup,
+  onField,
+  onAdd,
+  onRemove,
+  onApply,
+}: Props) {
+  const colors = useColors();
+  const [expanded, setExpanded] = useState(false);
+  const [openPicker, setOpenPicker] = useState<'off' | 'on' | null>(null);
+  const [playerOffId, setPlayerOffId] = useState('');
+  const [playerOnId, setPlayerOnId] = useState('');
+  const [minuteDraft, setMinuteDraft] = useState(String(Math.max(1, Math.floor(seconds / 60) + 5)));
+  const [issue, setIssue] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const inProgress = isMatchInProgress(match.status);
+  const absentIds = useMemo(() => new Set(match.absentPlayerIds), [match.absentPlayerIds]);
+  const field = inProgress ? onField : startingLineup;
+  const fieldIds = useMemo(() => new Set(field.map((entry) => entry.playerId)), [field]);
+  const playerById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
+  const outgoingPlayers = useMemo(
+    () => field.map((entry) => playerById.get(entry.playerId))
+      .filter((player): player is Player => !!player && !absentIds.has(player.id)),
+    [absentIds, field, playerById],
+  );
+  const incomingPlayers = useMemo(
+    () => players.filter((player) => !fieldIds.has(player.id) && !absentIds.has(player.id)),
+    [absentIds, fieldIds, players],
+  );
+  const selectedOff = playerById.get(playerOffId);
+  const selectedOn = playerById.get(playerOnId);
+  const plans = match.substitutionPlans ?? [];
+  const orderedPlans = useMemo(
+    () => [...plans].sort((a, b) => a.minute - b.minute),
+    [plans],
+  );
+
+  const addPlan = () => {
+    const minute = Number.parseInt(minuteDraft, 10);
+    const error = onAdd(playerOffId, playerOnId, minute);
+    if (error) {
+      setIssue(error);
+      setNotice(null);
+      return;
+    }
+    setIssue(null);
+    setNotice(`Substitution planned for minute ${minute}.`);
+    setPlayerOffId('');
+    setPlayerOnId('');
+    setMinuteDraft(String(Math.max(1, Math.floor(seconds / 60) + 5)));
+    setOpenPicker(null);
+  };
+
+  const renderPlayerOptions = (mode: 'off' | 'on') => {
+    const options = mode === 'off' ? outgoingPlayers : incomingPlayers;
+    const selectedId = mode === 'off' ? playerOffId : playerOnId;
+    const setSelectedId = mode === 'off' ? setPlayerOffId : setPlayerOnId;
+    return (
+      <View style={styles.optionGrid}>
+        {options.map((player) => {
+          const selected = selectedId === player.id;
+          const palette = submenuChoicePalette(colors, selected);
+          return (
+            <Pressable
+              key={player.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${mode === 'off' ? 'Player leaving' : 'Player entering'}: ${playerLabel(player)}`}
+              testID={`gameday-plan-sub-${mode}-player-${player.id}`}
+              onPress={() => {
+                setSelectedId(player.id);
+                setOpenPicker(null);
+                setIssue(null);
+              }}
+              style={[
+                styles.choice,
+                {
+                  backgroundColor: palette.backgroundColor,
+                  borderColor: palette.borderColor,
+                },
+              ]}
+            >
+              <Text style={[styles.choiceText, { color: palette.textColor }]}>{playerLabel(player)}</Text>
+            </Pressable>
+          );
+        })}
+        {!options.length ? (
+          <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+            {mode === 'off' ? 'Choose the starting lineup first.' : 'No bench players are available.'}
+          </Text>
+        ) : null}
+      </View>
+    );
+  };
+
+  const renderPlayerPicker = (mode: 'off' | 'on') => {
+    const selected = mode === 'off' ? selectedOff : selectedOn;
+    const title = mode === 'off' ? 'Player Off' : 'Player On';
+    const isOpen = openPicker === mode;
+    const palette = submenuChoicePalette(colors, isOpen);
+    return (
+      <View style={styles.pickerSection}>
+        <Text style={[styles.pickerLabel, { color: colors.mutedForeground }]}>{title}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isOpen }}
+          testID={`gameday-plan-sub-${mode}-picker`}
+          onPress={() => setOpenPicker(isOpen ? null : mode)}
+          style={[
+            styles.pickerButton,
+            { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+          ]}
+        >
+          <Text numberOfLines={1} style={[styles.pickerText, { color: palette.textColor }]}>
+            {selected ? playerLabel(selected) : `Choose ${mode === 'off' ? 'player off' : 'player on'}`}
+          </Text>
+          <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={palette.textColor} />
+        </Pressable>
+        {isOpen ? renderPlayerOptions(mode) : null}
+      </View>
+    );
+  };
+
+  return (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={styles.headingRow}>
+        <View style={styles.headingCopy}>
+          <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Planned Substitutions')}</Text>
+          <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+            {plans.filter((plan) => !plan.appliedAt).length} pending
+          </Text>
+        </View>
+        {match.status !== 'ended' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            testID="gameday-plan-sub-toggle"
+            onPress={() => {
+              setExpanded((current) => !current);
+              setIssue(null);
+              setNotice(null);
+            }}
+            style={[styles.addButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          >
+            <Feather name={expanded ? 'minus' : 'plus'} size={16} color={colors.foreground} />
+            <Text style={[styles.addButtonText, { color: colors.foreground }]}>
+              {expanded ? 'Close' : 'Plan Sub'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {orderedPlans.map((plan: PlannedMatchSubstitution) => {
+        const due = inProgress && seconds >= plan.minute * 60;
+        const status = plan.appliedAt ? 'Applied' : due ? 'Due now' : 'Upcoming';
+        return (
+          <View
+            key={plan.id}
+            testID={`gameday-plan-sub-row-${plan.id}`}
+            style={[styles.planRow, { borderColor: colors.border }]}
+          >
+            <View style={styles.planCopy}>
+              <Text style={[styles.planTitle, { color: colors.foreground }]}>
+                {plan.playerOffName} → {plan.playerOnName}
+              </Text>
+              <Text style={[styles.helper, { color: due && !plan.appliedAt ? colors.primary : colors.mutedForeground }]}>
+                {status} · {plan.minute}′
+              </Text>
+            </View>
+            {due && !plan.appliedAt && inProgress ? (
+              <Pressable
+                accessibilityRole="button"
+                testID={`gameday-plan-sub-apply-${plan.id}`}
+                onPress={() => {
+                  const error = onApply(plan.id);
+                  setIssue(error);
+                  setNotice(error ? null : 'Substitution applied to the match.');
+                }}
+                style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              >
+                <Text style={[styles.smallActionText, { color: colors.primaryForeground }]}>Apply</Text>
+              </Pressable>
+            ) : null}
+            {!plan.appliedAt ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove planned substitution for minute ${plan.minute}`}
+                testID={`gameday-plan-sub-remove-${plan.id}`}
+                onPress={() => onRemove(plan.id)}
+                style={[styles.removeButton, { borderColor: colors.border }]}
+              >
+                <Feather name="x" size={16} color={colors.mutedForeground} />
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
+      {!orderedPlans.length ? (
+        <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+          Plan a player change by match minute. It will wait for you to apply it.
+        </Text>
+      ) : null}
+
+      {expanded ? (
+        <View style={[styles.form, { borderTopColor: colors.border }]}>
+          {!field.length ? (
+            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+              Select a starting lineup before planning a substitution.
+            </Text>
+          ) : (
+            <>
+              <View style={styles.playerRow}>
+                {renderPlayerPicker('off')}
+                {renderPlayerPicker('on')}
+              </View>
+              <View style={styles.minuteRow}>
+                <View style={styles.minuteCopy}>
+                  <Text style={[styles.pickerLabel, { color: colors.foreground }]}>At Match Minute</Text>
+                  <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+                    You’ll confirm the sub when it’s due.
+                  </Text>
+                </View>
+                <View style={[styles.minuteInputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <TextInput
+                    accessibilityLabel="Planned substitution minute"
+                    testID="gameday-plan-sub-minute"
+                    keyboardType="number-pad"
+                    value={minuteDraft}
+                    onChangeText={(value) => {
+                      setMinuteDraft(value.replace(/\D/g, '').slice(0, 3));
+                      setIssue(null);
+                    }}
+                    maxLength={3}
+                    style={[styles.minuteInput, { color: colors.foreground }]}
+                  />
+                  <Text style={[styles.minuteUnit, { color: colors.mutedForeground }]}>min</Text>
+                </View>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                testID="gameday-plan-sub-save"
+                disabled={!playerOffId || !playerOnId || !minuteDraft}
+                onPress={addPlan}
+                style={[
+                  styles.saveButton,
+                  {
+                    backgroundColor: playerOffId && playerOnId && minuteDraft ? colors.primary : colors.secondary,
+                    borderColor: colors.border,
+                    opacity: playerOffId && playerOnId && minuteDraft ? 1 : 0.6,
+                  },
+                ]}
+              >
+                <Feather name="clock" size={16} color={playerOffId && playerOnId && minuteDraft ? colors.primaryForeground : colors.mutedForeground} />
+                <Text style={[
+                  styles.saveButtonText,
+                  { color: playerOffId && playerOnId && minuteDraft ? colors.primaryForeground : colors.mutedForeground },
+                ]}>
+                  Schedule Substitution
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      ) : null}
+
+      {issue ? <Text accessibilityRole="alert" style={[styles.message, { color: colors.destructive }]}>{issue}</Text> : null}
+      {notice ? <Text style={[styles.message, { color: colors.primary }]}>{notice}</Text> : null}
+    </View>
+  );
+}
+
+const styles = {
+  card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
+  headingRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 10 },
+  headingCopy: { flex: 1, gap: 2 },
+  heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  addButton: { minHeight: 38, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  planRow: { borderTopWidth: 1, paddingTop: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  planCopy: { flex: 1, gap: 2 },
+  planTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  smallAction: { minHeight: 34, minWidth: 54, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
+  smallActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  removeButton: { width: 34, height: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
+  form: { borderTopWidth: 1, paddingTop: 10, gap: 10 },
+  playerRow: { flexDirection: 'row' as const, gap: 8 },
+  pickerSection: { flex: 1, gap: 4 },
+  pickerLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  pickerButton: { minHeight: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 6 },
+  pickerText: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.medium },
+  optionGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6, paddingTop: 2 },
+  choice: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center' as const, justifyContent: 'center' as const },
+  choiceText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.medium },
+  minuteRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 12 },
+  minuteCopy: { flex: 1, gap: 2 },
+  minuteInputWrap: { minWidth: 78, height: 42, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4 },
+  minuteInput: { minWidth: 30, padding: 0, textAlign: 'center' as const, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  minuteUnit: { fontSize: TEXT_SIZE.small },
+  saveButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8 },
+  saveButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  message: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+};

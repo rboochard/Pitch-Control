@@ -39,6 +39,15 @@ const testData = {
   ],
   formationId: '4-3-3',
   assignments: { st: 'starter', lw: 'unavailable' },
+  savedLineups: [{
+    id: 'saved-lineup-browser-test',
+    name: 'Browser Starting Lineup',
+    formationId: '4-3-3',
+    assignments: { st: 'starter', lw: 'unavailable' },
+    keeperAtTop: false,
+    updatedAt: '2026-10-17T12:00:00.000Z',
+  }],
+  activeLineupId: 'saved-lineup-browser-test',
   matches: [{
     id: 'match-browser-test',
     gameNumber: 1,
@@ -65,6 +74,7 @@ const testData = {
     lineupPlans: [],
     lineupChanges: [],
     substitutions: [],
+    substitutionPlans: [],
     opponentEvents: [],
   }],
   activeMatchId: 'match-browser-test',
@@ -514,16 +524,53 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-menu-lineup');
   await waitFor('Lineup opens directly into its match plan', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
-    return !!panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
+    return !!panel?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
+      !panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
       !panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
       !panel?.querySelector('[data-testid="gameday-start-game"]') &&
       !!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
   })()`);
-  const unavailablePlayerHeight = await evaluate(`document.querySelector('[data-testid^="gameday-unavailable-player-"]')
-    ?.getBoundingClientRect().height ?? null`);
-  assert.ok(unavailablePlayerHeight >= 32,
-    `Unavailable player control should be at least 32px tall, got ${unavailablePlayerHeight}`);
+  const unavailableHeights = await evaluate(`(() => {
+    const unavailable = document.querySelector('[data-testid^="gameday-unavailable-player-"]');
+    const reference = document.querySelector('[data-testid="gameday-set-lineup"]');
+    return {
+      unavailable: unavailable?.getBoundingClientRect().height ?? null,
+      reference: reference?.getBoundingClientRect().height ?? null,
+    };
+  })()`);
+  assert.ok(unavailableHeights.unavailable >= 30 &&
+    Math.abs(unavailableHeights.unavailable - unavailableHeights.reference) <= 4,
+  `Unavailable player control should match the shared button scale, got ${JSON.stringify(unavailableHeights)}`);
+  await clickTestId('gameday-starting-lineup-toggle');
+  await waitFor('saved lineups appear in the starting lineup selector', `!!document.querySelector('[data-testid="gameday-starting-lineup-option-saved-lineup-browser-test"]')`);
+  await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
+  await waitFor('the selected saved lineup is stored for this match', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
+      match.starterAssignments?.st === 'starter';
+  })()`);
+  await clickTestId('gameday-plan-sub-toggle');
+  await clickTestId('gameday-plan-sub-off-picker');
+  await clickTestId('gameday-plan-sub-off-player-starter');
+  await clickTestId('gameday-plan-sub-on-picker');
+  await clickTestId('gameday-plan-sub-on-player-bench');
+  await setInput('gameday-plan-sub-minute', '10');
+  await clickTestId('gameday-plan-sub-save');
+  await waitFor('a timed substitution plan is saved', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.substitutionPlans?.length === 1 &&
+      match.substitutionPlans[0].playerOffId === 'starter' &&
+      match.substitutionPlans[0].playerOnId === 'bench' &&
+      match.substitutionPlans[0].minute === 10;
+  })()`);
+  const plannedSubstitutionId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .matches.find((item) => item.id === 'match-browser-test').substitutionPlans[0].id`);
+  await clickTestId(`gameday-plan-sub-remove-${plannedSubstitutionId}`);
+  await waitFor('a pending substitution plan can be removed', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .matches.find((item) => item.id === 'match-browser-test').substitutionPlans.length === 0`);
   await clickTestId('gameday-menu-events');
   await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');

@@ -12,7 +12,14 @@ import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
 
-export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match: GameDayMatch; seconds: number; openRequest?: number }) {
+type Props = {
+  match: GameDayMatch;
+  seconds: number;
+  openRequest?: number;
+  allowPlanning?: boolean;
+};
+
+export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlanning = false }: Props) {
   const colors = useColors();
   const { savedLineups, addMatchLineupPlan, removeMatchLineupPlan, applyMatchLineupPlan } = useSquad();
   const [expanded, setExpanded] = useState(false);
@@ -24,7 +31,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
   const [minute, setMinute] = useState('20');
   const [issue, setIssue] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const plans = match.lineupPlans ?? [];
+  const plans = (match.lineupPlans ?? []).filter((plan) => plan.timing !== 'start');
   const history = getMatchLineupHistory(match);
   const started = match.status !== 'scheduled';
   const ended = match.status === 'ended';
@@ -54,22 +61,29 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
     : plan.timing === 'halftime' ? 'Halftime' : `${plan.minute}′`;
   const due = (plan: MatchLineupPlan) => !plan.appliedAt && (plan.timing === 'minute'
     ? seconds >= plan.minute * 60 : plan.timing === 'halftime' && ['halftime', 'second-half', 'third-quarter', 'three-quarter-break', 'fourth-quarter'].includes(match.status));
+  if (!allowPlanning && !plans.length && !history.length) return null;
   return (
     <View style={[styles.wrapper, { borderColor: colors.border }]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
-        style={[styles.heading, { backgroundColor: planTogglePalette.backgroundColor, borderColor: planTogglePalette.borderColor }]}
-        testID="match-lineup-plans-toggle">
-        <Feather name="calendar" size={17} color={planTogglePalette.iconColor} />
-        <Text style={[styles.title, { color: planTogglePalette.textColor }]}>{titleCaseHeader(`Lineup plans · ${plans.length}`)}</Text>
-        <HelpTooltip
-          title="Match lineup plans"
-          message="Plan a saved lineup for kickoff, halftime, or a match minute. Apply a plan only when the change happens; plans do not change players or minutes automatically."
-          testID="match-lineup-plans-help"
-        />
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={planTogglePalette.chevronColor} />
-      </Pressable>
-      {expanded ? <View style={styles.details}>
-        {!ended ? <>
+      {plans.length || allowPlanning ? (
+        <>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
+            style={[styles.heading, { backgroundColor: planTogglePalette.backgroundColor, borderColor: planTogglePalette.borderColor }]}
+            testID="match-lineup-plans-toggle">
+            <Feather name="calendar" size={17} color={planTogglePalette.iconColor} />
+            <Text style={[styles.title, { color: planTogglePalette.textColor }]}>
+              {titleCaseHeader(`${allowPlanning ? 'Lineup Plans' : 'Saved Lineup Plans'} · ${plans.length}`)}
+            </Text>
+            <HelpTooltip
+              title={allowPlanning ? 'Match lineup plans' : 'Saved lineup plans'}
+              message={allowPlanning
+                ? 'Plan a saved lineup for a match minute. Apply it only when the change happens.'
+                : 'These saved lineup plans are kept from earlier matches. Apply or remove them here; new substitutions can be planned above.'}
+              testID="match-lineup-plans-help"
+            />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={planTogglePalette.chevronColor} />
+          </Pressable>
+          {expanded ? <View style={styles.details}>
+        {allowPlanning && !ended ? <>
           <View style={styles.choices}>
             <Pressable onPress={() => setLineupId('@draft')} accessibilityRole="button"
               accessibilityState={{ selected: lineupId === '@draft' }} testID="plan-lineup-draft"
@@ -124,6 +138,8 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0 }: { match:
             </View> : null}
           </View>)}
       </View> : null}
+        </>
+      ) : null}
       {history.length ? <>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyExpanded }}
           onPress={() => setHistoryExpanded(!historyExpanded)}

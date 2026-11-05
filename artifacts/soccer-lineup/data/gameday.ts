@@ -165,6 +165,15 @@ export interface MatchSubstitution {
   recordedAt: string;
   elapsedSeconds?: number;
 }
+export interface PlannedMatchSubstitution {
+  id: string;
+  playerOffId: string;
+  playerOffName: string;
+  playerOnId: string;
+  playerOnName: string;
+  minute: number;
+  appliedAt: string | null;
+}
 
 export interface OpponentMatchEvent {
   id: string;
@@ -266,6 +275,7 @@ export interface GameDayMatch {
   lineupPlans?: MatchLineupPlan[];
   lineupChanges?: MatchLineupChange[];
   substitutions: MatchSubstitution[];
+  substitutionPlans?: PlannedMatchSubstitution[];
   opponentEvents: OpponentMatchEvent[];
 }
 
@@ -441,6 +451,7 @@ export function createGameDayMatch(
     lineupPlans: [],
     lineupChanges: [],
     substitutions: [],
+    substitutionPlans: [],
     opponentEvents: [],
   };
 }
@@ -778,6 +789,26 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       .filter((entry, index, entries) =>
         entries.findIndex((candidate) => candidate.id === entry.id) === index)
     : [];
+  const substitutionPlans = Array.isArray(match.substitutionPlans)
+    ? match.substitutionPlans.filter((entry): entry is PlannedMatchSubstitution =>
+        !!entry && typeof entry.id === 'string' && !!entry.id &&
+        typeof entry.playerOffId === 'string' && !!entry.playerOffId &&
+        typeof entry.playerOnId === 'string' && !!entry.playerOnId &&
+        entry.playerOffId !== entry.playerOnId &&
+        Number.isFinite(entry.minute) && entry.minute >= 0 && entry.minute <= 300)
+      .map((entry) => ({
+        id: entry.id,
+        playerOffId: entry.playerOffId,
+        playerOffName: cleanText(entry.playerOffName, 72),
+        playerOnId: entry.playerOnId,
+        playerOnName: cleanText(entry.playerOnName, 72),
+        minute: Math.floor(entry.minute),
+        appliedAt: typeof entry.appliedAt === 'string' &&
+          Number.isFinite(Date.parse(entry.appliedAt)) ? entry.appliedAt : null,
+      }))
+      .filter((entry, index, entries) =>
+        entries.findIndex((candidate) => candidate.id === entry.id) === index)
+    : [];
   const opponentEvents = Array.isArray(match.opponentEvents)
     ? match.opponentEvents.filter((event): event is OpponentMatchEvent =>
         !!event && typeof event.id === 'string' && !!event.id &&
@@ -884,6 +915,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     lineupPlans: normalizeLineupPlans(match.lineupPlans),
     lineupChanges: normalizeLineupChanges(match.lineupChanges),
     substitutions,
+    substitutionPlans,
     opponentEvents,
   };
 }

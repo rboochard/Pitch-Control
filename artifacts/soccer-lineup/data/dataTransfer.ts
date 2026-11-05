@@ -196,6 +196,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
       ['lineupPlans', normalized.lineupPlans ?? []],
       ['lineupChanges', normalized.lineupChanges ?? []],
       ['substitutions', normalized.substitutions],
+      ['substitutionPlans', normalized.substitutionPlans ?? []],
       ['absentPlayerIds', normalized.absentPlayerIds],
     ];
     return preservedCollections.some(([key, normalizedItems]) => {
@@ -274,6 +275,10 @@ export function mapImportedMatchPlayers(
         if (player.playerId) referencedIds.add(player.playerId);
       }
     }
+    for (const plan of match.substitutionPlans ?? []) {
+      if (plan.playerOffId) referencedIds.add(plan.playerOffId);
+      if (plan.playerOnId) referencedIds.add(plan.playerOnId);
+    }
     for (const substitution of match.substitutions ?? []) {
       if (substitution.playerOffId) referencedIds.add(substitution.playerOffId);
       if (substitution.playerOnId) referencedIds.add(substitution.playerOnId);
@@ -325,6 +330,11 @@ export function mapImportedMatchPlayers(
         ...substitution,
         playerOffId: mapId(substitution.playerOffId) ?? substitution.playerOffId,
         playerOnId: mapId(substitution.playerOnId) ?? substitution.playerOnId,
+      })),
+      substitutionPlans: (match.substitutionPlans ?? []).map((plan) => ({
+        ...plan,
+        playerOffId: mapId(plan.playerOffId) ?? plan.playerOffId,
+        playerOnId: mapId(plan.playerOnId) ?? plan.playerOnId,
       })),
       goals: match.goals.map((goal) => ({
         ...goal,
@@ -634,6 +644,7 @@ export function buildBackupRestorePreview(
     compareBackupRecords('Team events', scopedMatchRecords(existingData, 'actions', 'Event'), scopedMatchRecords(backupData, 'actions', 'Event'), 'Event'),
     compareBackupRecords('Opponent events', scopedMatchRecords(existingData, 'opponentEvents', 'Event'), scopedMatchRecords(backupData, 'opponentEvents', 'Event'), 'Event'),
     compareBackupRecords('Substitutions', scopedMatchRecords(existingData, 'substitutions', 'Substitution'), scopedMatchRecords(backupData, 'substitutions', 'Substitution'), 'Substitution'),
+    compareBackupRecords('Planned substitutions', scopedMatchRecords(existingData, 'substitutionPlans', 'Substitution plan'), scopedMatchRecords(backupData, 'substitutionPlans', 'Substitution plan'), 'Substitution plan'),
     compareBackupRecords('Lineup plans', scopedMatchRecords(existingData, 'lineupPlans', 'Lineup plan'), scopedMatchRecords(backupData, 'lineupPlans', 'Lineup plan'), 'Lineup plan'),
     compareBackupRecords('Lineup changes', scopedMatchRecords(existingData, 'lineupChanges', 'Lineup change'), scopedMatchRecords(backupData, 'lineupChanges', 'Lineup change'), 'Lineup change'),
     compareBackupRecords('Opponents', existingData.opponents, backupData.opponents, 'Opponent'),
