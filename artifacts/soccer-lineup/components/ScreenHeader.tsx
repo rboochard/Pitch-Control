@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
-export const SCREEN_STACK_GAP = 15;
+export const SCREEN_STACK_GAP = 12;
 
 type ScreenHeaderProps = {
   title: string;

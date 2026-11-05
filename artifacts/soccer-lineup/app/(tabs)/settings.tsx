@@ -991,7 +991,7 @@ function SettingsSection({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 12 },
+  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 9 },
   categoryToolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   categoryButton: {
     flexGrow: 1,

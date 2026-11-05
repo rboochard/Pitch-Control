@@ -21,11 +21,11 @@ Keep the Stats player/match selector section evenly spaced from both the toolbar
 
 **How to apply:** Preserve the same 15px separation above and below the context selector group; keep spacing between selector rows independently compact.
 
-For shared layout, use a simple 4/8/12/16/24px spacing scale: 16px between major page sections, 12px for standard Settings groups and standard card insets, and 8px minimum vertical inset inside ordinary content cards. Keep primary controls at 44px and secondary disclosure rows at 40px. Remove additive local margins when the parent already provides section spacing.
+For shared layout, use a simple 4/8/12/16/24px spacing scale, with 12px between major page sections and the existing compact spacing inside Settings groups. Keep primary controls at 44px and secondary disclosure rows near 38px. Remove additive local margins when the parent already provides section spacing.
 
-**Why:** The user approved a targeted spacing cleanup after repeated cross-screen inconsistencies; they want a consistent baseline without making dense data views or match controls wasteful.
+**Why:** The user approved a targeted spacing cleanup after repeated cross-screen inconsistencies, then reported that the revised gaps still felt too large. They want consistent spacing, but tighter than the first pass.
 
-**How to apply:** Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Prefer tokens over one-off gaps, and inspect both expanded and collapsed states before changing surrounding margins.
+**How to apply:** Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Prefer shared tokens over one-off gaps, and inspect both expanded and collapsed states before changing surrounding margins.
 
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 
