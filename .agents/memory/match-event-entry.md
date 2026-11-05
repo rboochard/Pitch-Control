@@ -16,6 +16,12 @@ Opponent tackles and interceptions should attribute the turnover to the rostered
 
 Common match stats use direct, separate controls for our team and the opponent: shot, save, goal, and tackle. Cards are optional details inside the foul workflow, not standalone side buttons. Do not insert an extra team-selection step for these direct controls. For our events, selecting the player is required; extra details are optional. Opponent attribution is optional because rosters may be incomplete. A goal button is intentional: timestamp and stop the clock at the tap; our scorer is required, while assist and goal type are optional. Fouls and interceptions ask which team; good passes remain ours-only. Fouls also capture the player fouled, awarded restart, and taker; use the recipient team's roster when available, otherwise allow an optional jersey number. Present infraction categories as in-place accordions: Contact & handling, Technical & restart, and Goalkeeper; keep custom Other as a single choice that immediately requests a description. Restart defaults are editable per club and age level because AYSO and GVSA rules can differ. Northland/NUSC and CMFC are GVSA-chartered; AYSO is a separate organization.
 
+Label the direct Match action button “Foul” for compactness; preserve the fuller “Foul / violation” wording in detailed event information and infraction choices.
+
+**Why:** The user wants the track-event button shorter and its icon closer to the centered label; the full wording remains useful in detailed context.
+
+**How to apply:** Change only the direct button’s display/accessibility label, not the canonical match-action label or saved event ID.
+
 Event entry sheets keep the Add action in the top-right header and place event-specific choices before player attribution. Goal entry uses an explicit Add Goal action in the top-right header, with scorer and assist selections shown in the form rather than a separate footer recap. Event player pickers follow the saved app-wide List/Formation setting without showing a local view toggle; Formation is the default and uses the current match formation, including foul victim and restart-taker selection for our match players.
 
 Use a single canonical Save event/stat; present it as “Save” in buttons and logs while retaining the existing stored event ID for backup compatibility. Short team, shot-target, and shot-outcome transitions use compact centered dialogs rather than bottom-anchored sheets.

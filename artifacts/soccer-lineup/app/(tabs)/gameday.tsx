@@ -1757,6 +1757,7 @@ export default function GameDayScreen() {
         <View key={rowIndex} style={styles.eventActionRow}>
           {row.map((actionId) => {
             const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
+            const buttonLabel = option.id === 'foul' ? 'Foul' : option.label;
             const asksTeam = ['foul', 'interception'].includes(option.id);
             const icon = option.id === 'good-pass'
               ? <Feather name="corner-up-right" size={18} color={colors.primary} />
@@ -1767,7 +1768,7 @@ export default function GameDayScreen() {
               <Pressable
                 key={option.id}
                 accessibilityRole="button"
-                accessibilityLabel={option.label}
+                accessibilityLabel={buttonLabel}
                 onPress={() => {
                   if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
                   else {
@@ -1779,7 +1780,7 @@ export default function GameDayScreen() {
                 testID={`gameday-add-${option.id}`}
               >
                 {icon}
-                <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{option.label}</Text>
+                <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{buttonLabel}</Text>
               </Pressable>
             );
           })}
