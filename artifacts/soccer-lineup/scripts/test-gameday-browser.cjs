@@ -397,6 +397,7 @@ async function runBrowserTest(origin) {
     const optionStyle = getComputedStyle(option);
     return parseFloat(headingStyle.fontSize) > parseFloat(optionStyle.fontSize) &&
       parseInt(headingStyle.fontWeight, 10) >= 700 &&
+      headingStyle.textAlign === 'center' &&
       headerBackground.backgroundColor !== 'rgba(0, 0, 0, 0)';
   })()`);
   await waitFor('Display choices fill their rows evenly', `(() => {
@@ -414,16 +415,17 @@ async function runBrowserTest(origin) {
       'gameday-scoreboard-stat-saves',
       'gameday-scoreboard-stat-turnoversLost',
     ]);
+    const periodChoices = widths([
+      'gameday-scoreboard-period-toggle',
+      'gameday-scoreboard-period-none',
+    ]);
     const headerChoices = widths(['gameday-event-header-show', 'gameday-event-header-hide']);
     const alignmentChoices = widths(['gameday-event-labels-center', 'gameday-event-labels-left']);
     const period = document.querySelector('[data-testid="gameday-scoreboard-period-toggle"]');
-    const periodHeight = period?.getBoundingClientRect().height ?? 0;
     const layoutButton = document.querySelector('[data-testid="gameday-scoreboard-layout-scores-up"]');
-    const section = document.querySelector('[data-testid="gameday-display-scoreboard"]');
-    return even(layouts) && even(counters) && even(headerChoices) && even(alignmentChoices) &&
-      !!period && !!layoutButton && !!section &&
-      Math.abs(periodHeight - layoutButton.getBoundingClientRect().height) < 2 &&
-      period.getBoundingClientRect().width < section.getBoundingClientRect().width / 2;
+    return even(layouts) && even(counters) && even(periodChoices) && even(headerChoices) && even(alignmentChoices) &&
+      !!period && !!layoutButton &&
+      Math.abs(period.getBoundingClientRect().height - layoutButton.getBoundingClientRect().height) < 2;
   })()`);
   await waitFor('event heading and centered team labels default on', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
@@ -450,7 +452,7 @@ async function runBrowserTest(origin) {
     return data.scoreboardShowPeriod === true &&
       !!document.querySelector('[data-testid="gameday-scoreboard-period"]');
   })()`);
-  await clickTestId('gameday-scoreboard-period-toggle');
+  await clickTestId('gameday-scoreboard-period-none');
   await clickTestId('gameday-scoreboard-layout-scores-up');
   await waitFor('scores-up view hides the period label while keeping the clock and scores', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');

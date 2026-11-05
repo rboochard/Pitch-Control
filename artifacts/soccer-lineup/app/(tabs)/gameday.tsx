@@ -2390,7 +2390,7 @@ export default function GameDayScreen() {
                       style={[styles.displaySectionHeader, { backgroundColor: colors.secondary }]}
                       testID="gameday-display-scoreboard-heading"
                     >
-                      <Text style={[styles.displaySectionTitle, { color: colors.foreground }]}>Scoreboard</Text>
+                      <Text style={[styles.displaySectionTitle, { color: colors.primary }]}>Scoreboard</Text>
                     </View>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
@@ -2469,25 +2469,30 @@ export default function GameDayScreen() {
                       ) : null}
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Period indicator</Text>
-                        <Pressable
-                          accessibilityRole="checkbox"
-                          accessibilityLabel="Show Half / Quarter on scoreboard"
-                          accessibilityState={{ checked: scoreboardShowPeriod }}
-                          onPress={() => setScoreboardShowPeriod(!scoreboardShowPeriod)}
-                          style={[
-                            styles.displayChoice,
-                            styles.displayChoiceCompact,
-                            {
-                              backgroundColor: submenuChoicePalette(colors, scoreboardShowPeriod).backgroundColor,
-                              borderColor: submenuChoicePalette(colors, scoreboardShowPeriod).borderColor,
-                            },
-                          ]}
-                          testID="gameday-scoreboard-period-toggle"
-                        >
-                          <Text style={[styles.displayChoiceText, { color: submenuChoicePalette(colors, scoreboardShowPeriod).textColor }]}>
-                            Half / Quarter
-                          </Text>
-                        </Pressable>
+                        <View style={styles.matchDisplayChoices}>
+                          {[
+                            { value: true, label: 'Half / Quarter', testID: 'gameday-scoreboard-period-toggle' },
+                            { value: false, label: 'None', testID: 'gameday-scoreboard-period-none' },
+                          ].map((option) => {
+                            const selected = scoreboardShowPeriod === option.value;
+                            const palette = submenuChoicePalette(colors, selected);
+                            return (
+                              <Pressable
+                                key={option.label}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                onPress={() => setScoreboardShowPeriod(option.value)}
+                                style={[
+                                  styles.displayChoice,
+                                  { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                ]}
+                                testID={option.testID}
+                              >
+                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
                       </View>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Optional counters</Text>
@@ -2527,7 +2532,7 @@ export default function GameDayScreen() {
                       style={[styles.displaySectionHeader, { backgroundColor: colors.secondary }]}
                       testID="gameday-display-track-events-heading"
                     >
-                      <Text style={[styles.displaySectionTitle, { color: colors.foreground }]}>Track Events</Text>
+                      <Text style={[styles.displaySectionTitle, { color: colors.primary }]}>Track Events</Text>
                     </View>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
@@ -3940,7 +3945,7 @@ const styles = StyleSheet.create({
   displaySection: { gap: 6 },
   displaySectionSeparated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   displaySectionHeader: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 8 },
-  displaySectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  displaySectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   displaySectionContent: { gap: 7 },
   matchControlRow: { flexDirection: 'row', gap: 7, marginTop: 2 },
   matchControlButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
@@ -3949,7 +3954,6 @@ const styles = StyleSheet.create({
   matchDisplayGroup: { gap: 4 },
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { flexGrow: 1, flexBasis: 90, minWidth: 0, minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  displayChoiceCompact: { flexGrow: 0, flexBasis: 'auto', alignSelf: 'flex-start' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   clockPeriodEditor: { gap: 6 },
   clockPeriodChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
