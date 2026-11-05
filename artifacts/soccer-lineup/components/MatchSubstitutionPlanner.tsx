@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { TextInput, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   isMatchInProgress,
@@ -80,6 +80,8 @@ export function MatchSubstitutionPlanner({
   const orderedEditBatches = useMemo(() => [...editBatches], [editBatches]);
   const pendingCount = plans.filter((plan) => !plan.appliedAt).length +
     editBatches.filter((batch) => !batch.appliedAt).length;
+  const sectionPalette = submenuTogglePalette(colors, expanded);
+  const schedulePalette = submenuTogglePalette(colors, scheduleExpanded);
 
   const addPlan = () => {
     const minute = Number.parseInt(minuteDraft, 10);
@@ -143,7 +145,7 @@ export function MatchSubstitutionPlanner({
     const selected = mode === 'off' ? selectedOff : selectedOn;
     const title = mode === 'off' ? 'Off' : 'On';
     const isOpen = openPicker === mode;
-    const palette = submenuChoicePalette(colors, isOpen);
+    const palette = submenuTogglePalette(colors, isOpen);
     return (
       <View style={styles.pickerSection}>
         <Text style={[styles.pickerLabel, { color: colors.mutedForeground }]}>{title}</Text>
@@ -160,7 +162,7 @@ export function MatchSubstitutionPlanner({
           <Text numberOfLines={1} style={[styles.pickerText, { color: palette.textColor }]}>
             {selected ? playerLabel(selected) : 'Select player'}
           </Text>
-          <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={palette.textColor} />
+          <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
         </Pressable>
         {isOpen ? renderPlayerOptions(mode) : null}
       </View>
@@ -179,16 +181,16 @@ export function MatchSubstitutionPlanner({
           setIssue(null);
           setNotice(null);
         }}
-        style={[styles.sectionToggle, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        style={[styles.sectionToggle, { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor }]}
       >
-        <Feather name="repeat" size={15} color={colors.primary} />
-        <Text style={[styles.sectionToggleText, { color: colors.foreground }]}>Subs</Text>
+        <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
+        <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
         {pendingCount > 0 ? (
           <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
             <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
           </View>
         ) : null}
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
       </Pressable>
 
       {expanded ? (
@@ -314,11 +316,11 @@ export function MatchSubstitutionPlanner({
           accessibilityState={{ expanded: scheduleExpanded }}
           testID="gameday-plan-sub-schedule-toggle"
           onPress={() => setScheduleExpanded((current) => !current)}
-          style={[styles.scheduleToggle, { backgroundColor: colors.background, borderColor: colors.border }]}
+          style={[styles.scheduleToggle, { backgroundColor: schedulePalette.backgroundColor, borderColor: schedulePalette.borderColor }]}
         >
-          <Feather name="clock" size={15} color={colors.primary} />
-          <Text style={[styles.scheduleToggleText, { color: colors.foreground }]}>Plan by minute</Text>
-          <Feather name={scheduleExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.mutedForeground} />
+          <Feather name="clock" size={15} color={schedulePalette.iconColor} />
+          <Text style={[styles.scheduleToggleText, { color: schedulePalette.textColor }]}>Plan by minute</Text>
+          <Feather name={scheduleExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={schedulePalette.chevronColor} />
         </Pressable>
       ) : null}
 

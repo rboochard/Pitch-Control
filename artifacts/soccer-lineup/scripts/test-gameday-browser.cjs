@@ -537,6 +537,24 @@ async function runBrowserTest(origin) {
       !!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
   })()`);
+  const lineupExpandedStyles = await evaluate(`(() => {
+    const read = (testId) => {
+      const node = document.querySelector('[data-testid="' + testId + '"]');
+      const style = node ? getComputedStyle(node) : null;
+      return style ? { background: style.backgroundColor, border: style.borderTopColor } : null;
+    };
+    return {
+      menu: read('gameday-menu-lineup'),
+      lineup: read('gameday-lineup-minutes-toggle'),
+      startingLineup: read('gameday-starting-lineup-toggle'),
+    };
+  })()`);
+  assert.ok(lineupExpandedStyles.menu &&
+    lineupExpandedStyles.menu.background === lineupExpandedStyles.lineup?.background &&
+    lineupExpandedStyles.menu.border === lineupExpandedStyles.lineup?.border &&
+    lineupExpandedStyles.menu.background === lineupExpandedStyles.startingLineup?.background &&
+    lineupExpandedStyles.menu.border === lineupExpandedStyles.startingLineup?.border,
+  `Expanded lineup dropdowns should share the top-menu highlight, got ${JSON.stringify(lineupExpandedStyles)}`);
   const unavailableHeights = await evaluate(`(() => {
     const unavailable = document.querySelector('[data-testid^="gameday-unavailable-player-"]');
     const reference = document.querySelector('[data-testid="gameday-starting-lineup-toggle"]');
@@ -565,6 +583,18 @@ async function runBrowserTest(origin) {
     Math.abs(subsButtonBounds.left + subsButtonBounds.width / 2 - subsButtonBounds.viewportWidth / 2) <= 2,
   `Subs should be a centered, full-row button, got ${JSON.stringify(subsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-toggle');
+  const expandedSubsStyles = await evaluate(`(() => {
+    const read = (testId) => {
+      const node = document.querySelector('[data-testid="' + testId + '"]');
+      const style = node ? getComputedStyle(node) : null;
+      return style ? { background: style.backgroundColor, border: style.borderTopColor } : null;
+    };
+    return { menu: read('gameday-menu-lineup'), subs: read('gameday-plan-sub-toggle') };
+  })()`);
+  assert.ok(expandedSubsStyles.menu &&
+    expandedSubsStyles.menu.background === expandedSubsStyles.subs?.background &&
+    expandedSubsStyles.menu.border === expandedSubsStyles.subs?.border,
+  `Expanded Subs dropdown should share the top-menu highlight, got ${JSON.stringify(expandedSubsStyles)}`);
   const expandedSubsButtonBounds = await evaluate(`(() => {
     const rect = document.querySelector('[data-testid="gameday-plan-sub-toggle"]')?.getBoundingClientRect();
     return rect ? { width: rect.width, height: rect.height } : null;
@@ -574,7 +604,31 @@ async function runBrowserTest(origin) {
     Math.abs(expandedSubsButtonBounds.height - subsButtonBounds.height) <= 2,
   `Subs button should keep the same size when expanded, got collapsed=${JSON.stringify(subsButtonBounds)}, expanded=${JSON.stringify(expandedSubsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-schedule-toggle');
+  const expandedScheduleStyles = await evaluate(`(() => {
+    const read = (testId) => {
+      const node = document.querySelector('[data-testid="' + testId + '"]');
+      const style = node ? getComputedStyle(node) : null;
+      return style ? { background: style.backgroundColor, border: style.borderTopColor } : null;
+    };
+    return { menu: read('gameday-menu-lineup'), schedule: read('gameday-plan-sub-schedule-toggle') };
+  })()`);
+  assert.ok(expandedScheduleStyles.menu &&
+    expandedScheduleStyles.menu.background === expandedScheduleStyles.schedule?.background &&
+    expandedScheduleStyles.menu.border === expandedScheduleStyles.schedule?.border,
+  `Expanded schedule dropdown should share the top-menu highlight, got ${JSON.stringify(expandedScheduleStyles)}`);
   await clickTestId('gameday-plan-sub-off-picker');
+  const expandedPlayerPickerStyles = await evaluate(`(() => {
+    const read = (testId) => {
+      const node = document.querySelector('[data-testid="' + testId + '"]');
+      const style = node ? getComputedStyle(node) : null;
+      return style ? { background: style.backgroundColor, border: style.borderTopColor } : null;
+    };
+    return { menu: read('gameday-menu-lineup'), player: read('gameday-plan-sub-off-picker') };
+  })()`);
+  assert.ok(expandedPlayerPickerStyles.menu &&
+    expandedPlayerPickerStyles.menu.background === expandedPlayerPickerStyles.player?.background &&
+    expandedPlayerPickerStyles.menu.border === expandedPlayerPickerStyles.player?.border,
+  `Expanded player picker should share the top-menu highlight, got ${JSON.stringify(expandedPlayerPickerStyles)}`);
   await clickTestId('gameday-plan-sub-off-player-starter');
   await clickTestId('gameday-plan-sub-on-picker');
   await clickTestId('gameday-plan-sub-on-player-bench');

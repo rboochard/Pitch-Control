@@ -1038,13 +1038,25 @@ export default function GameDayScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ expanded: foulPlayerBenchExpanded }}
                 onPress={() => setFoulPlayerBenchExpanded((expanded) => !expanded)}
-                style={styles.foulFormationBenchHeader}
+                style={[
+                  styles.foulFormationBenchHeader,
+                  {
+                    backgroundColor: submenuTogglePalette(colors, foulPlayerBenchExpanded).backgroundColor,
+                    borderColor: submenuTogglePalette(colors, foulPlayerBenchExpanded).borderColor,
+                    borderWidth: 1,
+                    borderRadius: 8,
+                  },
+                ]}
                 testID="opponent-foul-picker-bench-toggle"
               >
                 <Text style={[styles.foulFormationBenchLabel, { color: colors.mutedForeground }]}>
                   Bench · {benchPlayers.length}
                 </Text>
-                <Feather name={foulPlayerBenchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                <Feather
+                  name={foulPlayerBenchExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={submenuTogglePalette(colors, foulPlayerBenchExpanded).chevronColor}
+                />
               </Pressable>
               {foulPlayerBenchExpanded ? (
                 <View style={styles.foulFormationLine}>
@@ -1292,13 +1304,24 @@ export default function GameDayScreen() {
   }, [activeMatch?.actions, activeMatch?.goals, activeMatch?.opponentEvents]);
   const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
   const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
+  const eventLogPalette = submenuTogglePalette(colors, eventLogExpanded);
   const eventLogSection = activeMatch ? (
     <View style={styles.eventLogInline}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: eventLogExpanded }}
         onPress={() => setEventLogExpanded((expanded) => !expanded)}
-        style={styles.sectionToggle}
+        style={[
+          styles.sectionToggle,
+          {
+            backgroundColor: eventLogPalette.backgroundColor,
+            borderColor: eventLogPalette.borderColor,
+            borderWidth: 1,
+            borderRadius: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+          },
+        ]}
         testID="gameday-event-log-toggle"
       >
         <View style={styles.flex}>
@@ -1317,7 +1340,7 @@ export default function GameDayScreen() {
             </Text>
           ) : null}
         </View>
-        <Feather name={eventLogExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+        <Feather name={eventLogExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={eventLogPalette.chevronColor} />
       </Pressable>
       {eventLogExpanded ? (
         <View style={styles.eventList}>
@@ -1791,6 +1814,7 @@ export default function GameDayScreen() {
       ))}
     </View>
   ) : null;
+  const watchSyncPalette = submenuTogglePalette(colors, watchSyncExpanded);
   const renderWearableSyncIssues = () => wearableSyncIssues.length > 0 ? (
     <View
       style={[styles.watchSyncCard, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -1800,7 +1824,16 @@ export default function GameDayScreen() {
         accessibilityRole="button"
         accessibilityState={{ expanded: watchSyncExpanded }}
         onPress={() => setWatchSyncExpanded((expanded) => !expanded)}
-        style={styles.watchSyncHeader}
+        style={[
+          styles.watchSyncHeader,
+          {
+            backgroundColor: watchSyncPalette.backgroundColor,
+            borderColor: watchSyncPalette.borderColor,
+            borderWidth: 1,
+            borderRadius: 10,
+            paddingHorizontal: 8,
+          },
+        ]}
       >
         <View style={styles.watchSyncHeaderText}>
           <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
@@ -1810,7 +1843,7 @@ export default function GameDayScreen() {
             Events are kept on the watch until the phone accepts them.
           </Text>
         </View>
-        <Feather name={watchSyncExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+        <Feather name={watchSyncExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={watchSyncPalette.chevronColor} />
       </Pressable>
       {watchSyncExpanded ? (
         <View style={styles.watchSyncIssues}>
@@ -2067,7 +2100,14 @@ export default function GameDayScreen() {
         accessibilityLabel="Lineup and minutes"
         accessibilityState={{ expanded: lineupMinutesExpanded }}
         onPress={() => setLineupMinutesExpanded((expanded) => !expanded)}
-        style={[styles.lineupMinutesToggle, { backgroundColor: colors.secondary }]}
+        style={[
+          styles.lineupMinutesToggle,
+          {
+            backgroundColor: submenuTogglePalette(colors, lineupMinutesExpanded).backgroundColor,
+            borderColor: submenuTogglePalette(colors, lineupMinutesExpanded).borderColor,
+            borderWidth: 1,
+          },
+        ]}
         testID="gameday-lineup-minutes-toggle"
       >
         <View style={styles.flex}>
@@ -2081,7 +2121,11 @@ export default function GameDayScreen() {
               (activeMatch.lineupEditPlans ?? []).filter((plan) => !plan.appliedAt).length} pending changes
           </Text>
         </View>
-        <Feather name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+        <Feather
+          name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'}
+          size={17}
+          color={submenuTogglePalette(colors, lineupMinutesExpanded).chevronColor}
+        />
       </Pressable>
       {lineupMinutesExpanded ? (
         <View style={styles.lineupSectionContent}>
@@ -2141,7 +2185,13 @@ export default function GameDayScreen() {
                   accessibilityState={{ expanded: startingLineupPickerExpanded }}
                   testID="gameday-starting-lineup-toggle"
                   onPress={() => setStartingLineupPickerExpanded((expanded) => !expanded)}
-                  style={[styles.startingLineupDropdown, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  style={[
+                    styles.startingLineupDropdown,
+                    {
+                      backgroundColor: submenuTogglePalette(colors, startingLineupPickerExpanded).backgroundColor,
+                      borderColor: submenuTogglePalette(colors, startingLineupPickerExpanded).borderColor,
+                    },
+                  ]}
                 >
                   <View style={styles.flex}>
                     <Text numberOfLines={1} style={[styles.startingLineupName, { color: colors.foreground }]}>
@@ -2153,7 +2203,11 @@ export default function GameDayScreen() {
                       {startingLineupPreview.length} players · tap to choose
                     </Text>
                   </View>
-                  <Feather name={startingLineupPickerExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+                  <Feather
+                    name={startingLineupPickerExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={17}
+                    color={submenuTogglePalette(colors, startingLineupPickerExpanded).chevronColor}
+                  />
                 </Pressable>
                 {startingLineupPickerExpanded ? (
                   <View style={styles.startingLineupOptions} testID="gameday-starting-lineup-options">
@@ -2234,15 +2288,26 @@ export default function GameDayScreen() {
                   accessibilityLabel="Lineup tools"
                   accessibilityState={{ expanded: liveLineupToolsExpanded }}
                   onPress={() => setLiveLineupToolsExpanded((expanded) => !expanded)}
-                  style={[styles.historyDisclosureToggle, { backgroundColor: colors.secondary }]}
+                  style={[
+                    styles.historyDisclosureToggle,
+                    {
+                      backgroundColor: submenuTogglePalette(colors, liveLineupToolsExpanded).backgroundColor,
+                      borderColor: submenuTogglePalette(colors, liveLineupToolsExpanded).borderColor,
+                      borderWidth: 1,
+                    },
+                  ]}
                   testID="gameday-live-lineup-tools-toggle"
                 >
-                  <Feather name="users" size={15} color={colors.primary} />
+                  <Feather name="users" size={15} color={submenuTogglePalette(colors, liveLineupToolsExpanded).iconColor} />
                   <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
                     Lineup
                   </Text>
                   <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>Manage</Text>
-                  <Feather name={liveLineupToolsExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                  <Feather
+                    name={liveLineupToolsExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={16}
+                    color={submenuTogglePalette(colors, liveLineupToolsExpanded).chevronColor}
+                  />
                 </Pressable>
                 {liveLineupToolsExpanded ? (
                   <View style={styles.lineupToolsActions}>
@@ -2280,14 +2345,25 @@ export default function GameDayScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ expanded: lineupHistoryExpanded }}
                 onPress={() => setLineupHistoryExpanded((expanded) => !expanded)}
-                style={[styles.historyDisclosureToggle, { backgroundColor: colors.secondary }]}
+                style={[
+                  styles.historyDisclosureToggle,
+                  {
+                    backgroundColor: submenuTogglePalette(colors, lineupHistoryExpanded).backgroundColor,
+                    borderColor: submenuTogglePalette(colors, lineupHistoryExpanded).borderColor,
+                    borderWidth: 1,
+                  },
+                ]}
                 testID="gameday-lineup-history-minutes-toggle"
               >
-                <Feather name="clock" size={15} color={colors.primary} />
+                <Feather name="clock" size={15} color={submenuTogglePalette(colors, lineupHistoryExpanded).iconColor} />
                 <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
                   Minutes & lineup history
                 </Text>
-                <Feather name={lineupHistoryExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                <Feather
+                  name={lineupHistoryExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={submenuTogglePalette(colors, lineupHistoryExpanded).chevronColor}
+                />
               </Pressable>
               {lineupHistoryExpanded ? (
                 <View style={styles.historyDisclosureContent}>
@@ -2775,7 +2851,17 @@ export default function GameDayScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ expanded: matchDetailsExpanded }}
                     onPress={() => setMatchDetailsExpanded((expanded) => !expanded)}
-                    style={styles.sectionToggle}
+                    style={[
+                      styles.sectionToggle,
+                      {
+                        backgroundColor: submenuTogglePalette(colors, matchDetailsExpanded).backgroundColor,
+                        borderColor: submenuTogglePalette(colors, matchDetailsExpanded).borderColor,
+                        borderWidth: 1,
+                        borderRadius: 10,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                      },
+                    ]}
                     testID="match-details-toggle"
                   >
                     <View style={styles.flex}>
@@ -2786,7 +2872,11 @@ export default function GameDayScreen() {
                         </Text>
                       ) : null}
                     </View>
-                    <Feather name={matchDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                    <Feather
+                      name={matchDetailsExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={18}
+                      color={submenuTogglePalette(colors, matchDetailsExpanded).chevronColor}
+                    />
                   </Pressable>
                   {matchDetailsExpanded ? <>
                   <View style={styles.fieldHeadingRow}>
@@ -3016,7 +3106,17 @@ export default function GameDayScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ expanded: formationExpanded }}
                     onPress={() => setFormationExpanded(!formationExpanded)}
-                    style={styles.sectionToggle}
+                    style={[
+                      styles.sectionToggle,
+                      {
+                        backgroundColor: submenuTogglePalette(colors, formationExpanded).backgroundColor,
+                        borderColor: submenuTogglePalette(colors, formationExpanded).borderColor,
+                        borderWidth: 1,
+                        borderRadius: 10,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                      },
+                    ]}
                     testID="gameday-formation-toggle"
                   >
                     <View style={styles.flex}>
@@ -3027,7 +3127,11 @@ export default function GameDayScreen() {
                           : 'Not selected'}
                       </Text>
                     </View>
-                    <Feather name={formationExpanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.mutedForeground} />
+                    <Feather
+                      name={formationExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={20}
+                      color={submenuTogglePalette(colors, formationExpanded).chevronColor}
+                    />
                   </Pressable>
                   {formationExpanded ? (
                     <View style={styles.formationGrid}>
@@ -3822,11 +3926,24 @@ export default function GameDayScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ expanded: opponentNotesExpanded }}
                     onPress={() => setOpponentNotesExpanded((expanded) => !expanded)}
-                    style={styles.notesToggle}
+                    style={[
+                      styles.notesToggle,
+                      {
+                        backgroundColor: submenuTogglePalette(colors, opponentNotesExpanded).backgroundColor,
+                        borderColor: submenuTogglePalette(colors, opponentNotesExpanded).borderColor,
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        paddingHorizontal: 8,
+                      },
+                    ]}
                     testID="opponent-event-notes-toggle"
                   >
-                    <Text style={[styles.optionalNotesLabel, { color: colors.mutedForeground }]}>Add a note · optional</Text>
-                    <Feather name={opponentNotesExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                    <Text style={[styles.optionalNotesLabel, { color: submenuTogglePalette(colors, opponentNotesExpanded).textColor }]}>Add a note · optional</Text>
+                    <Feather
+                      name={opponentNotesExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={16}
+                      color={submenuTogglePalette(colors, opponentNotesExpanded).chevronColor}
+                    />
                   </Pressable>
                   {opponentNotesExpanded ? (
                     <TextInput
