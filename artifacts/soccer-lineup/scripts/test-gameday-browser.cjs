@@ -524,9 +524,11 @@ async function runBrowserTest(origin) {
       data.scoreboardQuickStats?.length === 0;
   })()`);
   await clickTestId('gameday-menu-lineup');
-  await waitFor('Lineup opens directly into its match plan', `(() => {
+  await waitFor('Lineup opens directly into the unified match lineup section', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
-    return !!panel?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
+    const section = panel?.querySelector('[data-testid="gameday-lineup-section"]');
+    return !!section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]') &&
+      !!panel?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
       !!panel?.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
       !!panel?.querySelector('[data-testid="gameday-set-lineup"]') &&
       !panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
@@ -691,10 +693,10 @@ async function runBrowserTest(origin) {
   await waitFor('the in-progress lineup panel', `!!document.querySelector('[data-testid="gameday-lineup-minutes-toggle"]')`);
   let pageText = await getPageText();
   assert.match(pageText, /Lineup & Minutes/, 'the match lineup and playing time share one compact disclosure');
-  assert.match(pageText, /\d+ on field · \d+ tracked · \d+ pending changes/,
-    'the collapsed lineup summary reports on-field players, tracked players, and pending subs');
+  assert.match(pageText, /\d+ on field · \d+ pending changes/,
+    'the lineup summary reports on-field players and pending changes');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
-  await clickTestId('gameday-preview-saved-lineups');
+  await clickTestId('gameday-use-saved-lineup');
   await clickTestId('substitution-saved-lineup-saved-lineup-browser-test');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`), true,
     'saved lineups can be previewed from the in-progress Match screen without applying them');
@@ -726,8 +728,11 @@ async function runBrowserTest(origin) {
 
   await clickTestId('gameday-open-substitutions');
   assert.equal(
-    await evaluate(`!!document.querySelector('[data-testid="gameday-open-substitutions"]')
-      ?.parentElement?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]')`),
+    await evaluate(`(() => {
+      const section = document.querySelector('[data-testid="gameday-lineup-section"]');
+      return !!section?.contains(document.querySelector('[data-testid="gameday-open-substitutions"]')) &&
+        !!section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]');
+    })()`),
     true,
     'substitution entry is grouped with Lineup & Minutes instead of the clock controls',
   );
@@ -766,6 +771,7 @@ async function runBrowserTest(origin) {
       match.lineupChanges[0].players.some((entry) => entry.playerId === 'fieldmate' && entry.positionCode === 'ST') &&
       match.lineupChanges[0].players.some((entry) => entry.playerId === 'bench' && entry.positionCode === 'LW');
   })()`), true, 'the approved batch preserves its substitution and final swapped positions');
+  await clickTestId('gameday-lineup-history-minutes-toggle');
   await waitFor('the saved halftime substitution and compact minutes list', `(() => {
     const list = document.querySelector('[data-testid="gameday-lineup-minutes-list"]');
     return !!list && list.innerText.includes('Bench') && list.innerText.includes('0′');
