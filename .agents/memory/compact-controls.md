@@ -13,7 +13,7 @@ For icon-led toolbar controls, keep a small visible gap between the icon and lab
 
 **Why:** The user repeatedly found zero-gap icon-label pairs too tight and wants toolbar spacing to remain consistent.
 
-**How to apply:** Use a small consistent gap (currently 4px) across the Stats, Roster, Lineup, Suggestions, and Matches toolbar controls.
+**How to apply:** Use a small consistent gap (currently 6px) across the Stats, Roster, Lineup, Suggestions, and Matches toolbar controls.
 
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 

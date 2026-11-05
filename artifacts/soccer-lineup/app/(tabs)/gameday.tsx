@@ -3899,7 +3899,7 @@ const styles = StyleSheet.create({
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
   matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchMenuTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  matchMenuTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   matchMenuButtonText: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuPanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },

@@ -848,7 +848,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
-  rosterToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  rosterToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   compactRosterToolButton: { paddingHorizontal: 6 },
   rosterToolLabel: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   toolPanel: {

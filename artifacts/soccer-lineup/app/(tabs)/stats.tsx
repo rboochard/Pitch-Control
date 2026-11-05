@@ -2296,7 +2296,7 @@ const styles = StyleSheet.create({
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, position: 'relative', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
   compactStatsMenuButton: { paddingHorizontal: 8 },
   statsMenuTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
-  statsMenuCopy: { position: 'absolute', left: 0, right: 21, top: 0, bottom: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  statsMenuCopy: { position: 'absolute', left: 0, right: 21, top: 0, bottom: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   statsMenuValue: { minWidth: 0, flexShrink: 1, fontSize: 11, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
