@@ -525,6 +525,8 @@ async function runBrowserTest(origin) {
   await waitFor('Lineup opens directly into its match plan', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
     return !!panel?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
+      !!panel?.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
+      !!panel?.querySelector('[data-testid="gameday-set-lineup"]') &&
       !panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
       !panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
       !panel?.querySelector('[data-testid="gameday-start-game"]') &&
@@ -533,7 +535,7 @@ async function runBrowserTest(origin) {
   })()`);
   const unavailableHeights = await evaluate(`(() => {
     const unavailable = document.querySelector('[data-testid^="gameday-unavailable-player-"]');
-    const reference = document.querySelector('[data-testid="gameday-set-lineup"]');
+    const reference = document.querySelector('[data-testid="gameday-starting-lineup-toggle"]');
     return {
       unavailable: unavailable?.getBoundingClientRect().height ?? null,
       reference: reference?.getBoundingClientRect().height ?? null,
@@ -542,7 +544,6 @@ async function runBrowserTest(origin) {
   assert.ok(unavailableHeights.unavailable >= 30 &&
     Math.abs(unavailableHeights.unavailable - unavailableHeights.reference) <= 4,
   `Unavailable player control should match the shared button scale, got ${JSON.stringify(unavailableHeights)}`);
-  await clickTestId('gameday-starting-lineup-toggle');
   await waitFor('saved lineups appear in the starting lineup selector', `!!document.querySelector('[data-testid="gameday-starting-lineup-option-saved-lineup-browser-test"]')`);
   await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
   await waitFor('the selected saved lineup is stored for this match', `(() => {

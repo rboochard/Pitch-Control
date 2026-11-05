@@ -695,7 +695,7 @@ export default function GameDayScreen() {
     setMatchDetailsExpanded(!activeMatch?.opponentName.trim());
     setLineupIssue(null);
     setPlanOpenRequest(0);
-    setStartingLineupPickerExpanded(false);
+    setStartingLineupPickerExpanded(activeMatch?.status === 'scheduled');
     setEventLogExpanded(false);
   }, [activeMatch?.id, dateFormat]);
   const eligiblePlayers = activeMatch
@@ -2100,12 +2100,22 @@ export default function GameDayScreen() {
                 })}
               </View>
               <View style={[styles.startingLineupCard, { borderColor: colors.border }]}>
-                <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting Lineup</Text>
-                <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                  Choose one of this team’s saved lineups, or use the current lineup.
-                </Text>
+                <View style={styles.startingLineupHeaderRow}>
+                  <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting Lineup</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit or create a lineup"
+                    onPress={openLineupForMatch}
+                    style={[styles.startingLineupEditButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                    testID="gameday-set-lineup"
+                  >
+                    <Feather name="edit-3" size={14} color={colors.primary} />
+                    <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Edit / Create</Text>
+                  </Pressable>
+                </View>
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel="Choose a saved lineup or the current lineup"
                   accessibilityState={{ expanded: startingLineupPickerExpanded }}
                   testID="gameday-starting-lineup-toggle"
                   onPress={() => setStartingLineupPickerExpanded((expanded) => !expanded)}
@@ -2115,10 +2125,10 @@ export default function GameDayScreen() {
                     <Text numberOfLines={1} style={[styles.startingLineupName, { color: colors.foreground }]}>
                       {savedStartingPlan?.name === 'Current pitch'
                         ? 'Current lineup'
-                        : savedStartingPlan?.name ?? (startingLineupPreview.length ? 'Current match lineup' : 'Choose a lineup')}
+                        : savedStartingPlan?.name ?? (startingLineupPreview.length ? 'Current lineup' : 'Choose a saved lineup')}
                     </Text>
                     <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                      {startingLineupPreview.length} players assigned
+                      {startingLineupPreview.length} players · tap to choose
                     </Text>
                   </View>
                   <Feather
@@ -2189,22 +2199,12 @@ export default function GameDayScreen() {
                       );
                     })}
                     {!savedLineups.length ? (
-                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                        No saved lineups yet. Create one on the Lineup screen.
+                      <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>
+                        No saved lineups yet. Use Edit / Create to build one.
                       </Text>
                     ) : null}
                   </View>
                 ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit or create a lineup"
-                  onPress={openLineupForMatch}
-                  style={[styles.actionButton, { backgroundColor: colors.secondary, borderColor: colors.border, marginTop: 2 }]}
-                  testID="gameday-set-lineup"
-                >
-                  <Feather name="edit-3" size={16} color={colors.primary} />
-                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Edit or Create Lineup</Text>
-                </Pressable>
               </View>
               {startingLineupPreview.length === 0 ? (
                 <Text style={[styles.body, { color: colors.mutedForeground }]}>
@@ -4060,13 +4060,13 @@ const styles = StyleSheet.create({
   watchSyncDiscard: { backgroundColor: 'transparent' },
   watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },
-  lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 6, gap: 5 },
-  lineupMinutesToggle: { minHeight: 44, borderRadius: 8, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineupMinutesPanel: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 3 },
+  lineupMinutesToggle: { minHeight: 38, borderRadius: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
   lineupMinutesRows: { gap: 0 },
-  lineupMinuteRow: { minHeight: 33, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5 },
-  lineupMinutePosition: { width: 38, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  lineupMinuteName: { flex: 1, fontSize: TEXT_SIZE.small },
-  lineupMinuteValue: { width: 40, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  lineupMinuteRow: { minHeight: 27, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  lineupMinutePosition: { width: 34, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  lineupMinuteName: { flex: 1, fontSize: TEXT_SIZE.caption },
+  lineupMinuteValue: { width: 34, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
@@ -4155,12 +4155,15 @@ const styles = StyleSheet.create({
   rosterChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 30, paddingVertical: 6, paddingHorizontal: 10 },
   unavailablePlayerChip: { minHeight: 44, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 12 },
   unavailablePlayerChipText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  startingLineupCard: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
-  startingLineupDropdown: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  startingLineupName: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  startingLineupOptions: { gap: 7 },
-  startingLineupOption: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  startingLineupOptionName: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
+  startingLineupCard: { borderWidth: 1, borderRadius: 14, padding: 9, gap: 6 },
+  startingLineupHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  startingLineupEditButton: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  startingLineupEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  startingLineupDropdown: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  startingLineupName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  startingLineupOptions: { gap: 5 },
+  startingLineupOption: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  startingLineupOptionName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   starterSlotWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   clearStarterButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center' },
   rosterChipText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
