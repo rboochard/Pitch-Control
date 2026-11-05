@@ -128,8 +128,10 @@ export default function SuggestionsScreen() {
               ]}
               testID={`suggestions-section-${section.id}`}
             >
-              <Feather name={section.icon} size={15} color={selected ? colors.primary : colors.mutedForeground} />
-              <Text numberOfLines={1} style={[styles.controlButtonText, text]}>{section.label}</Text>
+              <View style={styles.controlButtonTitleGroup}>
+                <Feather name={section.icon} size={15} color={selected ? colors.primary : colors.mutedForeground} />
+                <Text numberOfLines={1} style={[styles.controlButtonText, text]}>{section.label}</Text>
+              </View>
               <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={13} color={colors.mutedForeground} />
             </Pressable>
           );
@@ -241,7 +243,8 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', gap: 10, marginTop: 12, padding: 14, borderWidth: 1, borderRadius: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   controlToolbar: { flexDirection: 'row', gap: 7, marginBottom: 12 },
-  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
+  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
+  controlButtonTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0 },
   compactControlButton: { paddingHorizontal: 6 },
   controlButtonText: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },

@@ -282,10 +282,12 @@ export default function LineupScreen() {
                 ]}
                 testID={`lineup-control-${control.id}`}
               >
-                <Feather name={control.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
-                <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
-                  {control.label}
-                </Text>
+                <View style={styles.controlToolTitleGroup}>
+                  <Feather name={control.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
+                    {control.label}
+                  </Text>
+                </View>
                 <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
               </Pressable>
             );
@@ -564,11 +566,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 1,
+    gap: 5,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
+  controlToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0 },
   compactControlToolButton: { paddingHorizontal: 6 },
   controlToolText: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },

@@ -262,10 +262,12 @@ export default function RosterScreen() {
                 ]}
                 testID={`roster-${tool.id}-toggle`}
               >
-                <Feather name={tool.icon} size={15} color={palette.iconColor} />
-                <Text numberOfLines={1} style={[styles.rosterToolLabel, { color: palette.textColor }]}>
-                  {tool.label}
-                </Text>
+                  <View style={styles.rosterToolTitleGroup}>
+                    <Feather name={tool.icon} size={15} color={palette.iconColor} />
+                    <Text numberOfLines={1} style={[styles.rosterToolLabel, { color: palette.textColor }]}>
+                      {tool.label}
+                    </Text>
+                  </View>
                 <Feather
                   name={expanded ? 'chevron-up' : 'chevron-down'}
                   size={14}
@@ -841,11 +843,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 1,
+    gap: 5,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
+  rosterToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0 },
   compactRosterToolButton: { paddingHorizontal: 6 },
   rosterToolLabel: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   toolPanel: {
