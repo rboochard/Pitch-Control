@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
-  controlToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0 },
+  controlToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   compactControlToolButton: { paddingHorizontal: 6 },
   controlToolText: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
