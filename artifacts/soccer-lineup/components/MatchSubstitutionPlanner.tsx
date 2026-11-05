@@ -199,10 +199,10 @@ export function MatchSubstitutionPlanner({
           accessibilityLabel="Queue a substitution or position swap"
           testID="gameday-plan-sub-queue"
           onPress={onOpenQueue}
-          style={[styles.queueButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+          style={[styles.queueButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
         >
-          <Feather name="repeat" size={15} color={colors.primaryForeground} />
-          <Text style={[styles.queueButtonText, { color: colors.primaryForeground }]}>Queue Change</Text>
+          <Feather name="repeat" size={15} color={colors.foreground} />
+          <Text style={[styles.queueButtonText, { color: colors.foreground }]}>Queue Change</Text>
         </Pressable>
       ) : null}
 
@@ -235,9 +235,9 @@ export function MatchSubstitutionPlanner({
                       setIssue(error);
                       setNotice(error ? null : 'Changes applied.');
                     }}
-                    style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                    style={[styles.smallAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   >
-                    <Text style={[styles.smallActionText, { color: colors.primaryForeground }]}>Approve</Text>
+                    <Text style={[styles.smallActionText, { color: colors.foreground }]}>Approve</Text>
                   </Pressable>
                 ) : null}
                 {pending ? (
@@ -283,9 +283,9 @@ export function MatchSubstitutionPlanner({
                   setIssue(error);
                   setNotice(error ? null : 'Sub applied.');
                 }}
-                style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                style={[styles.smallAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
               >
-                <Text style={[styles.smallActionText, { color: colors.primaryForeground }]}>Apply</Text>
+                <Text style={[styles.smallActionText, { color: colors.foreground }]}>Apply</Text>
               </Pressable>
             ) : null}
             {!plan.appliedAt ? (
