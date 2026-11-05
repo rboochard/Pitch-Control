@@ -2344,7 +2344,7 @@ export default function GameDayScreen() {
               {([
                 ['lineup', 'Lineup', 'users'],
                 ['events', 'Events', 'activity'],
-                ['display', 'Display', 'sliders'],
+                ['display', 'Display', 'eye'],
               ] as const).map(([id, label, icon]) => {
                 const selected = activeMatchMenu === id;
                 const needsSetup = id === 'lineup' && lineupNeedsSetup;

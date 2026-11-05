@@ -692,6 +692,7 @@ export default function PlayerStatsScreen() {
     : subview === 'summary'
       ? 'Player Summary'
     : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
+  const expandedContextPicker = expandedFilter === 'player' || expandedFilter === 'match';
   const contextOptions: {
     id: StatsFilter;
     label: string;
@@ -1658,11 +1659,11 @@ export default function PlayerStatsScreen() {
           <TeamContextSwitcher showStatsShortcut={false} />
         </ScreenContextRow>
 
-        <View style={styles.scopeBlock}>
+        <View style={[styles.scopeBlock, expandedContextPicker && styles.expandedContextPickerScopeBlock]}>
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
               { id: 'scope', label: 'Level', icon: 'pie-chart' },
-              { id: 'view', label: 'View', icon: 'sliders' },
+              { id: 'view', label: 'View', icon: 'eye' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
@@ -1690,9 +1691,6 @@ export default function PlayerStatsScreen() {
                   style={[
                     styles.statsMenuButton,
                     buttonSpacing === 'compact' && styles.compactStatsMenuButton,
-                    menu.id === 'scope' && styles.statsScopeMenuButton,
-                    menu.id === 'view' && styles.statsViewMenuButton,
-                    menu.id === 'filters' && styles.statsFilterMenuButton,
                     {
                       backgroundColor: expanded ? colors.secondary : colors.card,
                       borderColor: expanded ? colors.primary : colors.border,
@@ -1704,7 +1702,7 @@ export default function PlayerStatsScreen() {
                   <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
                   <View style={styles.statsMenuCopy}>
                     <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.mutedForeground }]}>{menu.label}</Text>
-                    <Text numberOfLines={1} style={[styles.statsMenuValue, { color: colors.foreground }]}>{currentValue}</Text>
+                    <Text numberOfLines={2} style={[styles.statsMenuValue, { color: colors.foreground }]}>{currentValue}</Text>
                   </View>
                   <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
                 </Pressable>
@@ -2289,15 +2287,13 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
+  expandedContextPickerScopeBlock: { marginBottom: -7 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  statsScopeMenuButton: { flex: 0.85 },
-  statsViewMenuButton: { flex: 1.4 },
-  statsFilterMenuButton: { flex: 1.05 },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 52, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 },
   compactStatsMenuButton: { paddingLeft: 14 },
   statsMenuCopy: { flex: 1, minWidth: 0, gap: 1 },
   statsMenuLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
-  statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
+  statsMenuValue: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
@@ -2308,7 +2304,7 @@ const styles = StyleSheet.create({
   statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
   statsFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
-  filterChoicePanel: { paddingTop: 2 },
+  filterChoicePanel: { paddingTop: 4 },
   contextOptionGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   contextGridOption: { flexBasis: '47%', flexGrow: 1, maxWidth: '100%', minWidth: 0 },
   contextMatchOption: { minHeight: 46, paddingVertical: 5 },

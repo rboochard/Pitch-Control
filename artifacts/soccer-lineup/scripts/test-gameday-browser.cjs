@@ -828,6 +828,11 @@ async function runBrowserTest(origin) {
     /View, Player Summary/,
     'the Team level opens on the Summary view by default',
   );
+  const statsMenuWidths = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="stats-menu-"]'))
+    .filter((button) => ['scope', 'view', 'filters'].some((id) => button.dataset.testid === 'stats-menu-' + id))
+    .map((button) => button.getBoundingClientRect().width)`);
+  assert.ok(Math.max(...statsMenuWidths) - Math.min(...statsMenuWidths) < 1,
+    'Stats Level, View, and Filters controls have equal widths');
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   assert.ok(
@@ -870,6 +875,20 @@ async function runBrowserTest(origin) {
     2,
     'the expanded match selector shows every match option',
   );
+  const matchSelectorGaps = await evaluate(`(() => {
+    const trigger = document.querySelector('[data-testid="stats-context-match"]');
+    const grid = document.querySelector('[data-testid="stats-match-options-grid"]');
+    const scope = document.querySelector('[data-testid="stats-controls"]').parentElement;
+    const next = scope.nextElementSibling?.firstElementChild;
+    return {
+      top: grid.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom,
+      bottom: next.getBoundingClientRect().top - scope.getBoundingClientRect().bottom,
+    };
+  })()`);
+  assert.ok(Math.abs(matchSelectorGaps.top - 8) < 1,
+    `the Match choices use the standard gap below their selector (actual: ${matchSelectorGaps.top}px)`);
+  assert.ok(matchSelectorGaps.bottom >= 0 && matchSelectorGaps.bottom <= 10,
+    'the Match choices keep the report below them close and consistently spaced');
   await clickTestId('stats-context-match');
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
@@ -1020,6 +1039,13 @@ async function runBrowserTest(origin) {
     3,
     'the expanded player selector shows every player option',
   );
+  const playerSelectorTopGap = await evaluate(`(() => {
+    const trigger = document.querySelector('[data-testid="stats-context-player"]');
+    const grid = document.querySelector('[data-testid="stats-player-options-grid"]');
+    return grid.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom;
+  })()`);
+  assert.ok(Math.abs(playerSelectorTopGap - 8) < 1,
+    'the Player choices use the same gap below their selector as Match choices');
 }
 
 async function cleanup() {
