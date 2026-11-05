@@ -282,17 +282,11 @@ export default function LineupScreen() {
                 ]}
                 testID={`lineup-control-${control.id}`}
               >
-                <View style={styles.controlToolLeadingIcon}>
-                  <Feather name={control.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
-                </View>
-                <View style={styles.controlToolTextWrap}>
-                  <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
-                    {control.label}
-                  </Text>
-                </View>
-                <View style={styles.controlToolTrailingIcon}>
-                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
-                </View>
+                <Feather name={control.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
+                  {control.label}
+                </Text>
+                <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
               </Pressable>
             );
           })}
@@ -567,16 +561,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 44,
-    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
-  compactControlToolButton: { paddingLeft: 14 },
-  controlToolLeadingIcon: { position: 'absolute', left: 7, top: 0, bottom: 0, justifyContent: 'center' },
-  controlToolTextWrap: { position: 'absolute', left: 24, right: 24, top: 0, bottom: 0, justifyContent: 'center' },
-  controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  controlToolTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
+  compactControlToolButton: { paddingHorizontal: 6 },
+  controlToolText: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
