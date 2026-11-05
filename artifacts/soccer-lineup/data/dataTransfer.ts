@@ -197,6 +197,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
       ['lineupChanges', normalized.lineupChanges ?? []],
       ['substitutions', normalized.substitutions],
       ['substitutionPlans', normalized.substitutionPlans ?? []],
+      ['lineupEditPlans', normalized.lineupEditPlans ?? []],
       ['absentPlayerIds', normalized.absentPlayerIds],
     ];
     return preservedCollections.some(([key, normalizedItems]) => {
@@ -335,6 +336,20 @@ export function mapImportedMatchPlayers(
         ...plan,
         playerOffId: mapId(plan.playerOffId) ?? plan.playerOffId,
         playerOnId: mapId(plan.playerOnId) ?? plan.playerOnId,
+      })),
+      lineupEditPlans: (match.lineupEditPlans ?? []).map((batch) => ({
+        ...batch,
+        edits: batch.edits.map((edit) => edit.kind === 'substitution'
+          ? {
+              ...edit,
+              playerOffId: mapId(edit.playerOffId) ?? edit.playerOffId,
+              playerOnId: mapId(edit.playerOnId) ?? edit.playerOnId,
+            }
+          : {
+              ...edit,
+              playerAId: mapId(edit.playerAId) ?? edit.playerAId,
+              playerBId: mapId(edit.playerBId) ?? edit.playerBId,
+            }),
       })),
       goals: match.goals.map((goal) => ({
         ...goal,
@@ -645,6 +660,7 @@ export function buildBackupRestorePreview(
     compareBackupRecords('Opponent events', scopedMatchRecords(existingData, 'opponentEvents', 'Event'), scopedMatchRecords(backupData, 'opponentEvents', 'Event'), 'Event'),
     compareBackupRecords('Substitutions', scopedMatchRecords(existingData, 'substitutions', 'Substitution'), scopedMatchRecords(backupData, 'substitutions', 'Substitution'), 'Substitution'),
     compareBackupRecords('Planned substitutions', scopedMatchRecords(existingData, 'substitutionPlans', 'Substitution plan'), scopedMatchRecords(backupData, 'substitutionPlans', 'Substitution plan'), 'Substitution plan'),
+    compareBackupRecords('Queued lineup changes', scopedMatchRecords(existingData, 'lineupEditPlans', 'Queued lineup change'), scopedMatchRecords(backupData, 'lineupEditPlans', 'Queued lineup change'), 'Queued lineup change'),
     compareBackupRecords('Lineup plans', scopedMatchRecords(existingData, 'lineupPlans', 'Lineup plan'), scopedMatchRecords(backupData, 'lineupPlans', 'Lineup plan'), 'Lineup plan'),
     compareBackupRecords('Lineup changes', scopedMatchRecords(existingData, 'lineupChanges', 'Lineup change'), scopedMatchRecords(backupData, 'lineupChanges', 'Lineup change'), 'Lineup change'),
     compareBackupRecords('Opponents', existingData.opponents, backupData.opponents, 'Opponent'),

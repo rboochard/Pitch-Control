@@ -270,12 +270,13 @@ export default function GameDayScreen() {
     resumeMatchClock,
     setMatchClockTimeAndPeriod,
     recordSubstitutions,
-    recordMatchLineupEdits,
     addMatchLineupPlan,
     addMatchSubstitutionPlan,
-    queueMatchSubstitutions,
+    queueMatchLineupEditBatch,
     removeMatchSubstitutionPlan,
     applyMatchSubstitutionPlan,
+    removeMatchLineupEditBatch,
+    applyMatchLineupEditBatch,
     recordOpponentEvent,
     updateOpponentShotTarget,
     deleteOpponentEvent,
@@ -2220,6 +2221,8 @@ export default function GameDayScreen() {
                   addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
                 onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
                 onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+                onRemoveEditBatch={(batchId) => removeMatchLineupEditBatch(activeMatch.id, batchId)}
+                onApplyEditBatch={(batchId) => applyMatchLineupEditBatch(activeMatch.id, batchId)}
               />
             </>
           ) : (
@@ -2236,7 +2239,10 @@ export default function GameDayScreen() {
                     <View style={styles.flex}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Lineup & Minutes</Text>
                       <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                        {onField.length} on field · {matchParticipants.length} tracked · {(activeMatch.substitutionPlans ?? []).filter((plan) => !plan.appliedAt).length} pending subs
+                        {onField.length} on field · {matchParticipants.length} tracked · {
+                          (activeMatch.substitutionPlans ?? []).filter((plan) => !plan.appliedAt).length +
+                          (activeMatch.lineupEditPlans ?? []).filter((plan) => !plan.appliedAt).length
+                        } pending changes
                       </Text>
                     </View>
                     <Feather name={lineupMinutesExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
@@ -2313,6 +2319,8 @@ export default function GameDayScreen() {
                         addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
                       onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
                       onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+                      onRemoveEditBatch={(batchId) => removeMatchLineupEditBatch(activeMatch.id, batchId)}
+                      onApplyEditBatch={(batchId) => applyMatchLineupEditBatch(activeMatch.id, batchId)}
                     />
                   </>
                 ) : null}
@@ -3485,9 +3493,8 @@ export default function GameDayScreen() {
           seconds={matchSeconds}
           initialMode={substitutionModalInitialMode}
           onClose={() => setSubstitutionModalVisible(false)}
-          onSaveChanges={(edits) => recordMatchLineupEdits(activeMatch.id, edits)}
-          onQueueSubstitutions={(changes) => {
-            const error = queueMatchSubstitutions(activeMatch.id, changes);
+          onQueueEdits={(edits) => {
+            const error = queueMatchLineupEditBatch(activeMatch.id, edits);
             if (!error) setLineupMinutesExpanded(true);
             return error;
           }}

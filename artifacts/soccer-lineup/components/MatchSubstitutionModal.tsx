@@ -6,7 +6,7 @@ import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollV
 import { PlayerMarker } from '@/components/KitColors';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { getMatchOnField, type GameDayMatch, type MatchStarter } from '@/data/gameday';
+import { getMatchOnField, type GameDayMatch, type MatchStarter, type PlannedMatchLineupEdit } from '@/data/gameday';
 import { formationDisplayName, FORMATIONS, type Formation, type Player } from '@/data/squad';
 import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
 import type { SavedLineup } from '@/data/lineups';
@@ -42,8 +42,7 @@ interface MatchSubstitutionModalProps {
   seconds: number;
   initialMode?: SubstitutionMode;
   onClose: () => void;
-  onSaveChanges: (edits: MatchLineupEdit[]) => string | null;
-  onQueueSubstitutions: (changes: { playerOffId: string; playerOnId: string }[]) => string | null;
+  onQueueEdits: (edits: PlannedMatchLineupEdit[]) => string | null;
   onQueueSavedLineup: (lineupId: string) => string | null;
 }
 
@@ -68,8 +67,7 @@ export function MatchSubstitutionModal({
   seconds,
   initialMode = 'current',
   onClose,
-  onSaveChanges,
-  onQueueSubstitutions,
+  onQueueEdits,
   onQueueSavedLineup,
 }: MatchSubstitutionModalProps) {
   const colors = useColors();
@@ -106,9 +104,6 @@ export function MatchSubstitutionModal({
     selectedSnapshot.players.length === baseField.length &&
     selectedSnapshot.players.every((entry) => baseField.some((current) =>
       current.slotId === entry.slotId && current.playerId === entry.playerId));
-  const queueingPlayerSubs = mode === 'current' && staged.length > 0 &&
-    staged.every((edit) => edit.kind === 'substitution');
-
   useEffect(() => {
     if (visible) {
        setMode(initialMode);
@@ -212,22 +207,21 @@ export function MatchSubstitutionModal({
         setIssue('Add a substitution or position swap first.');
         return;
       }
-      const substitutions = staged.filter((edit) => edit.kind === 'substitution');
-      const positionSwaps = staged.filter((edit) => edit.kind === 'position-swap');
-      if (substitutions.length && positionSwaps.length) {
-        setIssue('Queue player substitutions separately from position swaps.');
-        return;
-      }
-      const error = substitutions.length
-        ? onQueueSubstitutions(substitutions.map((edit) => ({
+      const error = onQueueEdits(staged.map((edit): PlannedMatchLineupEdit => edit.kind === 'substitution'
+        ? {
+            kind: 'substitution',
             playerOffId: edit.playerOffId,
+            playerOffName: edit.playerOffName,
             playerOnId: edit.playerOnId,
-          })))
-        : onSaveChanges(positionSwaps.map((edit) => ({
-            kind: edit.kind,
+            playerOnName: edit.playerOnName,
+          }
+        : {
+            kind: 'position-swap',
             playerAId: edit.playerAId,
+            playerAName: edit.playerAName,
             playerBId: edit.playerBId,
-          })));
+            playerBName: edit.playerBName,
+          }));
       if (error) {
         setIssue(error);
         return;
@@ -334,9 +328,7 @@ export function MatchSubstitutionModal({
             <View style={styles.headerActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={mode === 'saved' || queueingPlayerSubs
-                  ? mode === 'saved' ? 'Queue saved lineup' : `Queue ${staged.length} substitutions`
-                  : `Save ${staged.length} position changes`}
+                accessibilityLabel={mode === 'saved' ? 'Queue saved lineup' : `Queue ${staged.length} lineup changes`}
                 disabled={mode === 'saved'
                   ? !selectedLineup || !!unavailableFromSaved.length || matchesCurrent
                   : !staged.length}
@@ -352,9 +344,7 @@ export function MatchSubstitutionModal({
                 ]}
                 testID="match-substitution-save"
               >
-        <Text style={[styles.saveButtonText, { color: colors.primaryForeground }]}>
-          {mode === 'saved' || queueingPlayerSubs ? 'Queue' : 'Save'}
-        </Text>
+                <Text style={[styles.saveButtonText, { color: colors.primaryForeground }]}>Queue</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Close substitution form" onPress={onClose} style={styles.closeButton}>
                 <Feather name="x" size={22} color={colors.foreground} />
@@ -394,7 +384,7 @@ export function MatchSubstitutionModal({
             {mode === 'current' ? (
               <>
                 <Text style={[styles.instructions, { color: colors.mutedForeground }]}>
-                  Tap a field player and a bench player to queue a substitution for the referee’s call. Position swaps are saved immediately.
+                  Stage substitutions and position swaps in any order, then queue the whole change for one referee approval.
                 </Text>
                 <View style={[
                   styles.pitch,
@@ -436,7 +426,7 @@ export function MatchSubstitutionModal({
 
                 {selectedPlayerId ? (
                   <Text style={[styles.instructions, { color: colors.primary }]}>
-                    Player selected · tap another player to swap.
+                    Player selected · tap a field player to swap positions or a bench player to substitute.
                   </Text>
                 ) : null}
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(`Bench · ${benchPlayers.length}`)}</Text>

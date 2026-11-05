@@ -4,7 +4,13 @@ import { TextInput, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { isMatchInProgress, type GameDayMatch, type MatchStarter, type PlannedMatchSubstitution } from '@/data/gameday';
+import {
+  isMatchInProgress,
+  type GameDayMatch,
+  type MatchStarter,
+  type PlannedMatchLineupEditBatch,
+  type PlannedMatchSubstitution,
+} from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 
@@ -18,6 +24,8 @@ type Props = {
   onAdd: (playerOffId: string, playerOnId: string, minute: number) => string | null;
   onRemove: (planId: string) => void;
   onApply: (planId: string) => string | null;
+  onRemoveEditBatch: (batchId: string) => void;
+  onApplyEditBatch: (batchId: string) => string | null;
 };
 
 function playerLabel(player: Player) {
@@ -34,6 +42,8 @@ export function MatchSubstitutionPlanner({
   onAdd,
   onRemove,
   onApply,
+  onRemoveEditBatch,
+  onApplyEditBatch,
 }: Props) {
   const colors = useColors();
   const [expanded, setExpanded] = useState(false);
@@ -61,10 +71,12 @@ export function MatchSubstitutionPlanner({
   const selectedOff = playerById.get(playerOffId);
   const selectedOn = playerById.get(playerOnId);
   const plans = match.substitutionPlans ?? [];
+  const editBatches = match.lineupEditPlans ?? [];
   const orderedPlans = useMemo(
     () => [...plans].sort((a, b) => (a.minute ?? -1) - (b.minute ?? -1)),
     [plans],
   );
+  const orderedEditBatches = useMemo(() => [...editBatches], [editBatches]);
 
   const addPlan = () => {
     const minute = Number.parseInt(minuteDraft, 10);
@@ -159,9 +171,10 @@ export function MatchSubstitutionPlanner({
     ]}>
       <View style={styles.headingRow}>
         <View style={styles.headingCopy}>
-          <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Planned Substitutions')}</Text>
+          <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Planned Changes')}</Text>
           <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-            {plans.filter((plan) => !plan.appliedAt).length} pending
+            {plans.filter((plan) => !plan.appliedAt).length +
+              editBatches.filter((batch) => !batch.appliedAt).length} pending
           </Text>
         </View>
         {match.status !== 'ended' ? (
@@ -231,9 +244,55 @@ export function MatchSubstitutionPlanner({
           </View>
         );
       })}
-      {!orderedPlans.length ? (
+      {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
+        const pending = !batch.appliedAt;
+        const summary = batch.edits.map((edit) => edit.kind === 'substitution'
+          ? `${edit.playerOffName} → ${edit.playerOnName}`
+          : `${edit.playerAName} ↔ ${edit.playerBName}`).join(' · ');
+        return (
+          <View
+            key={batch.id}
+            testID={`gameday-lineup-edit-batch-${batch.id}`}
+            style={[styles.planRow, { borderColor: colors.border }]}
+          >
+            <View style={styles.planCopy}>
+              <Text style={[styles.planTitle, { color: colors.foreground }]}>
+                {batch.edits.length} change{batch.edits.length === 1 ? '' : 's'} · {batch.appliedAt ? 'Applied' : 'Waiting for referee'}
+              </Text>
+              <Text style={[styles.helper, { color: colors.mutedForeground }]}>{summary}</Text>
+            </View>
+            {pending && inProgress ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Apply queued lineup changes"
+                testID={`gameday-lineup-edit-batch-apply-${batch.id}`}
+                onPress={() => {
+                  const error = onApplyEditBatch(batch.id);
+                  setIssue(error);
+                  setNotice(error ? null : 'Queued substitutions and position swaps applied together.');
+                }}
+                style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              >
+                <Text style={[styles.smallActionText, { color: colors.primaryForeground }]}>Apply all</Text>
+              </Pressable>
+            ) : null}
+            {pending ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Remove queued lineup changes"
+                testID={`gameday-lineup-edit-batch-remove-${batch.id}`}
+                onPress={() => onRemoveEditBatch(batch.id)}
+                style={[styles.removeButton, { borderColor: colors.border }]}
+              >
+                <Feather name="x" size={16} color={colors.mutedForeground} />
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
+      {!orderedPlans.length && !orderedEditBatches.length ? (
         <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-          Plan a player change by match minute. It will wait for you to apply it.
+          Plan a timed substitution, or queue several substitutions and position swaps for one referee approval.
         </Text>
       ) : null}
 

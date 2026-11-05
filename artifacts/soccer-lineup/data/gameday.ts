@@ -175,6 +175,26 @@ export interface PlannedMatchSubstitution {
   minute: number | null;
   appliedAt: string | null;
 }
+export type PlannedMatchLineupEdit =
+  | {
+    kind: 'substitution';
+    playerOffId: string;
+    playerOffName: string;
+    playerOnId: string;
+    playerOnName: string;
+  }
+  | {
+    kind: 'position-swap';
+    playerAId: string;
+    playerAName: string;
+    playerBId: string;
+    playerBName: string;
+  };
+export interface PlannedMatchLineupEditBatch {
+  id: string;
+  edits: PlannedMatchLineupEdit[];
+  appliedAt: string | null;
+}
 
 export interface OpponentMatchEvent {
   id: string;
@@ -277,6 +297,7 @@ export interface GameDayMatch {
   lineupChanges?: MatchLineupChange[];
   substitutions: MatchSubstitution[];
   substitutionPlans?: PlannedMatchSubstitution[];
+  lineupEditPlans?: PlannedMatchLineupEditBatch[];
   opponentEvents: OpponentMatchEvent[];
 }
 
@@ -453,6 +474,7 @@ export function createGameDayMatch(
     lineupChanges: [],
     substitutions: [],
     substitutionPlans: [],
+    lineupEditPlans: [],
     opponentEvents: [],
   };
 }
@@ -810,6 +832,51 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       .filter((entry, index, entries) =>
         entries.findIndex((candidate) => candidate.id === entry.id) === index)
     : [];
+  const lineupEditPlans = Array.isArray(match.lineupEditPlans)
+    ? match.lineupEditPlans.flatMap((value: unknown) => {
+        if (!value || typeof value !== 'object') return [];
+        const entry = value as Partial<PlannedMatchLineupEditBatch>;
+        if (typeof entry.id !== 'string' || !entry.id || !Array.isArray(entry.edits) || !entry.edits.length) return [];
+        const edits: PlannedMatchLineupEdit[] = [];
+        for (const rawEdit of entry.edits) {
+          if (!rawEdit || typeof rawEdit !== 'object') return [];
+          const edit = rawEdit as Partial<PlannedMatchLineupEdit>;
+          if (edit.kind === 'substitution' &&
+            typeof edit.playerOffId === 'string' && !!edit.playerOffId &&
+            typeof edit.playerOnId === 'string' && !!edit.playerOnId &&
+            edit.playerOffId !== edit.playerOnId) {
+            edits.push({
+              kind: 'substitution',
+              playerOffId: edit.playerOffId,
+              playerOffName: cleanText(edit.playerOffName, 72),
+              playerOnId: edit.playerOnId,
+              playerOnName: cleanText(edit.playerOnName, 72),
+            });
+          } else if (edit.kind === 'position-swap' &&
+            typeof edit.playerAId === 'string' && !!edit.playerAId &&
+            typeof edit.playerBId === 'string' && !!edit.playerBId &&
+            edit.playerAId !== edit.playerBId) {
+            edits.push({
+              kind: 'position-swap',
+              playerAId: edit.playerAId,
+              playerAName: cleanText(edit.playerAName, 72),
+              playerBId: edit.playerBId,
+              playerBName: cleanText(edit.playerBName, 72),
+            });
+          } else {
+            return [];
+          }
+        }
+        return [{
+          id: entry.id,
+          edits,
+          appliedAt: typeof entry.appliedAt === 'string' &&
+            Number.isFinite(Date.parse(entry.appliedAt)) ? entry.appliedAt : null,
+        }];
+      })
+      .filter((entry, index, entries) =>
+        entries.findIndex((candidate) => candidate.id === entry.id) === index)
+    : [];
   const opponentEvents = Array.isArray(match.opponentEvents)
     ? match.opponentEvents.filter((event): event is OpponentMatchEvent =>
         !!event && typeof event.id === 'string' && !!event.id &&
@@ -917,6 +984,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
     lineupChanges: normalizeLineupChanges(match.lineupChanges),
     substitutions,
     substitutionPlans,
+    lineupEditPlans,
     opponentEvents,
   };
 }

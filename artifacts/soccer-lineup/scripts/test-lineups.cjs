@@ -1720,6 +1720,26 @@ const eventRichMatch = normalizeGameDayMatches([{
       appliedAt: null,
     },
   ],
+  lineupEditPlans: [{
+    id: 'queued-lineup-change-a',
+    edits: [
+      {
+        kind: 'substitution',
+        playerOffId: 'player-a',
+        playerOffName: 'A',
+        playerOnId: 'player-c',
+        playerOnName: 'C',
+      },
+      {
+        kind: 'position-swap',
+        playerAId: 'player-b',
+        playerAName: 'B',
+        playerBId: 'player-d',
+        playerBName: 'D',
+      },
+    ],
+    appliedAt: null,
+  }],
   opponentEvents: [
     { id: 'opponent-shot', type: 'shot', minute: 12.9, recordedAt: '2026-10-10T12:12:00.000Z' },
     { id: 'opponent-goal', type: 'goal', minute: 47, recordedAt: '2026-10-10T12:47:00.000Z', goalkeeperPlayerId: 'keeper-a' },
@@ -1747,6 +1767,8 @@ assert.equal(eventRichMatch.substitutions.length, 1, 'invalid and duplicate subs
 assert.equal(eventRichMatch.substitutions[0].minute, 30, 'substitution times are normalized to whole minutes');
 assert.equal(eventRichMatch.substitutionPlans.length, 1, 'valid planned substitutions survive normalization');
 assert.equal(eventRichMatch.substitutionPlans[0].minute, 55, 'planned substitution timing survives normalization');
+assert.equal(eventRichMatch.lineupEditPlans.length, 1, 'queued mixed lineup changes survive normalization');
+assert.equal(eventRichMatch.lineupEditPlans[0].edits.length, 2, 'a queued batch retains both its substitution and position swap');
 assert.equal(eventRichMatch.opponentEvents.length, 6, 'valid opponent events persist while duplicate or invalid records are dropped');
 assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal,card,good-save,good-tackle,foul');
 assert.equal(eventRichMatch.opponentEvents[3].saveType, 'kick-save', 'kick-save detail survives event normalization');
@@ -2578,6 +2600,8 @@ assert.equal(eventRoundTrip.opponentEvents[5].notes, 'Repeated dissent');
 assert.equal(eventRoundTrip.substitutions[0].playerOnId, 'player-c', 'substitution history survives match export/import');
 assert.equal(eventRoundTrip.substitutionPlans[0].playerOffId, 'player-a', 'planned substitutions survive match export/import');
 assert.equal(eventRoundTrip.substitutionPlans[0].minute, 55, 'planned substitution timing survives match export/import');
+assert.equal(eventRoundTrip.lineupEditPlans[0].edits[1].playerBId, 'player-d',
+  'queued mixed lineup changes survive match export/import');
 assert.equal(eventRoundTrip.lineupPlans[0].players[0].playerId, 'player-c', 'timed plans survive match export/import');
 assert.equal(eventRoundTrip.lineupChanges[0].players[0].playerId, 'player-b', 'applied lineups survive match export/import');
 assert.throws(() => {
@@ -2606,6 +2630,10 @@ assert.equal(remappedMatch.substitutions[0].playerOffId, 'local-player-a', 'subs
 assert.equal(remappedMatch.substitutions[0].playerOnId, 'local-player-c', 'substitution incoming players map to destination IDs');
 assert.equal(remappedMatch.substitutionPlans[0].playerOffId, 'local-player-a', 'planned outgoing players map to destination IDs');
 assert.equal(remappedMatch.substitutionPlans[0].playerOnId, 'local-player-c', 'planned incoming players map to destination IDs');
+assert.equal(remappedMatch.lineupEditPlans[0].edits[0].playerOffId, 'local-player-a',
+  'queued substitution players map to destination IDs');
+assert.equal(remappedMatch.lineupEditPlans[0].edits[1].playerBId, 'local-player-d',
+  'queued position-swap players map to destination IDs');
 assert.equal(remappedMatch.lineupPlans[0].players[0].playerId, 'local-player-c', 'planned lineup player IDs map to destination players');
 assert.equal(remappedMatch.lineupChanges[0].players[0].playerId, 'local-player-b', 'applied lineup player IDs map to destination players');
 assert.equal(mappedEventMatch.unmatchedPlayerIds.length, 0, 'all player references in match history are included in identity mapping');
@@ -2694,6 +2722,8 @@ assert.equal(restoredBackupMatch.opponentEvents[4].turnoverLostPlayerId, 'player
 assert.equal(restoredBackupMatch.substitutions[0].playerOnId, 'player-c', 'full backup restore preserves substitutions');
 assert.equal(restoredBackupMatch.substitutionPlans[0].playerOnId, 'player-c', 'full backup restore preserves planned substitutions');
 assert.equal(restoredBackupMatch.substitutionPlans[0].minute, 55, 'full backup restore preserves planned substitution timing');
+assert.equal(restoredBackupMatch.lineupEditPlans[0].edits.length, 2,
+  'full backup restore preserves queued substitutions and position swaps as one batch');
 assert.equal(restoredBackupMatch.kitChoice, 'numbered-4', 'full backup restore preserves the selected numbered kit');
 assert.equal(restoredBackupMatch.teamSide, 'away', 'full backup restore preserves whether our team is Home or Away');
 assert.equal(restoredBackupMatch.locationMapsUrl, mapLink, 'full backups retain match venue links');

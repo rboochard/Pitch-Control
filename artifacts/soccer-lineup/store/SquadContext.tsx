@@ -69,6 +69,7 @@ import {
   type MatchStarter,
   type MatchSubstitution,
   type PlannedMatchSubstitution,
+  type PlannedMatchLineupEdit,
   type OpponentMatchEvent,
   type CardRecipientType,
   type SaveStance,
@@ -299,6 +300,9 @@ interface SquadContextValue extends SquadData {
   applyMatchLineupPlan: (matchId: string, planId: string) => string | null;
   addMatchSubstitutionPlan: (matchId: string, playerOffId: string, playerOnId: string, minute: number) => string | null;
   queueMatchSubstitutions: (matchId: string, changes: { playerOffId: string; playerOnId: string }[]) => string | null;
+  queueMatchLineupEditBatch: (matchId: string, edits: MatchLineupEdit[]) => string | null;
+  removeMatchLineupEditBatch: (matchId: string, batchId: string) => void;
+  applyMatchLineupEditBatch: (matchId: string, batchId: string) => string | null;
   removeMatchSubstitutionPlan: (matchId: string, planId: string) => void;
   applyMatchSubstitutionPlan: (matchId: string, planId: string) => string | null;
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
@@ -912,6 +916,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       })),
       substitutions: match.substitutions.map((substitution) => ({ ...substitution })),
       substitutionPlans: match.substitutionPlans?.map((plan) => ({ ...plan })),
+      lineupEditPlans: match.lineupEditPlans?.map((plan) => ({
+        ...plan,
+        edits: plan.edits.map((edit) => ({ ...edit })),
+      })),
       goals: match.goals.map((goal) => ({ ...goal })),
       actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
       opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
@@ -2124,6 +2132,82 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return null;
   };
+  const queueMatchLineupEditBatch = (matchId: string, edits: MatchLineupEdit[]): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    if (!match) return 'Could not find this match.';
+    if (!isMatchInProgress(match.status)) return 'Start the match before queueing a referee-call lineup change.';
+    if (!edits.length) return 'Add a substitution or position swap first.';
+
+    const absent = new Set(match.absentPlayerIds);
+    let currentLineup = getMatchOnField(match).map((entry) => ({ ...entry }));
+    const playerName = (player: Player) =>
+      player.nickname.trim() || player.firstName.trim() || player.lastName.trim() || 'Player';
+    const queuedEdits: PlannedMatchLineupEdit[] = [];
+
+    for (const edit of edits) {
+      if (edit.kind === 'substitution') {
+        const playerOff = data.players.find((player) => player.id === edit.playerOffId);
+        const playerOn = data.players.find((player) => player.id === edit.playerOnId);
+        if (!playerOff || !playerOn) return 'Choose players on this team roster.';
+        if (edit.playerOffId === edit.playerOnId) return 'Choose two different players.';
+        if (absent.has(edit.playerOffId) || absent.has(edit.playerOnId)) {
+          return 'Unavailable players cannot be used in a substitution.';
+        }
+        const outgoing = currentLineup.find((entry) => entry.playerId === edit.playerOffId);
+        if (!outgoing) return `${playerName(playerOff)} is no longer on the field.`;
+        if (currentLineup.some((entry) => entry.playerId === edit.playerOnId)) {
+          return `${playerName(playerOn)} is already on the field.`;
+        }
+        currentLineup = currentLineup.map((entry) => entry.playerId === edit.playerOffId
+          ? { ...entry, playerId: playerOn.id, playerName: playerName(playerOn) }
+          : entry);
+        queuedEdits.push({
+          kind: 'substitution' as const,
+          playerOffId: playerOff.id,
+          playerOffName: playerName(playerOff),
+          playerOnId: playerOn.id,
+          playerOnName: playerName(playerOn),
+        });
+        continue;
+      }
+
+      const playerA = data.players.find((player) => player.id === edit.playerAId);
+      const playerB = data.players.find((player) => player.id === edit.playerBId);
+      if (!playerA || !playerB) return 'Choose players on this team roster.';
+      if (edit.playerAId === edit.playerBId) return 'Choose two different players.';
+      if (absent.has(edit.playerAId) || absent.has(edit.playerBId)) {
+        return 'Unavailable players cannot be used in a position swap.';
+      }
+      const entryA = currentLineup.find((entry) => entry.playerId === edit.playerAId);
+      const entryB = currentLineup.find((entry) => entry.playerId === edit.playerBId);
+      if (!entryA || !entryB) return 'Both players must be on the field to swap positions.';
+      currentLineup = currentLineup.map((entry) => entry.playerId === edit.playerAId
+        ? { ...entry, slotId: entryB.slotId, positionCode: entryB.positionCode }
+        : entry.playerId === edit.playerBId
+          ? { ...entry, slotId: entryA.slotId, positionCode: entryA.positionCode }
+          : entry);
+      queuedEdits.push({
+        kind: 'position-swap' as const,
+        playerAId: playerA.id,
+        playerAName: playerName(playerA),
+        playerBId: playerB.id,
+        playerBName: playerName(playerB),
+      });
+    }
+
+    const batch = {
+      id: `lineupedit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+      edits: queuedEdits,
+      appliedAt: null,
+    };
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? { ...item, lineupEditPlans: [...(item.lineupEditPlans ?? []), batch] }
+        : item),
+    }));
+    return null;
+  };
   const removeMatchSubstitutionPlan = (matchId: string, planId: string) => {
     updateSquad((previous) => ({
       ...previous,
@@ -2132,6 +2216,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ...item,
             substitutionPlans: (item.substitutionPlans ?? [])
               .filter((plan) => plan.id !== planId || !!plan.appliedAt),
+          }
+        : item),
+    }));
+  };
+  const removeMatchLineupEditBatch = (matchId: string, batchId: string) => {
+    updateSquad((previous) => ({
+      ...previous,
+      matches: previous.matches.map((item) => item.id === matchId
+        ? {
+            ...item,
+            lineupEditPlans: (item.lineupEditPlans ?? [])
+              .filter((batch) => batch.id !== batchId || !!batch.appliedAt),
           }
         : item),
     }));
@@ -2418,7 +2514,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   };
   const recordSubstitution = (matchId: string, playerOffId: string, playerOnId: string): string | null =>
     recordSubstitutions(matchId, [{ playerOffId, playerOnId }]);
-  const recordMatchLineupEdits = (matchId: string, edits: MatchLineupEdit[]): string | null => {
+  const recordMatchLineupEdits = (
+    matchId: string,
+    edits: MatchLineupEdit[],
+    appliedBatchId?: string,
+  ): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match) return 'Could not find this match.';
     if (!isMatchInProgress(match.status)) return 'Lineup changes can only be recorded during a match.';
@@ -2491,10 +2591,24 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           ...item,
           substitutions: [...item.substitutions, ...substitutions],
           lineupChanges: [...(item.lineupChanges ?? []), ...lineupChanges],
+          ...(appliedBatchId
+            ? {
+                lineupEditPlans: (item.lineupEditPlans ?? []).map((batch) =>
+                  batch.id === appliedBatchId ? { ...batch, appliedAt: now.toISOString() } : batch),
+              }
+            : {}),
         }
         : item),
     }));
     return null;
+  };
+  const applyMatchLineupEditBatch = (matchId: string, batchId: string): string | null => {
+    const match = data.matches.find((item) => item.id === matchId);
+    const batch = match?.lineupEditPlans?.find((item) => item.id === batchId);
+    if (!match || !batch) return 'Could not find this queued lineup change.';
+    if (batch.appliedAt) return 'This queued lineup change was already applied.';
+    if (!isMatchInProgress(match.status)) return 'Start the match before applying queued lineup changes.';
+    return recordMatchLineupEdits(matchId, batch.edits, batchId);
   };
   const recordOpponentEvent = (
     matchId: string,
@@ -3376,6 +3490,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       applyMatchLineupPlan,
       addMatchSubstitutionPlan,
       queueMatchSubstitutions,
+      queueMatchLineupEditBatch,
+      removeMatchLineupEditBatch,
+      applyMatchLineupEditBatch,
       removeMatchSubstitutionPlan,
       applyMatchSubstitutionPlan,
       stopMatchClock,

@@ -34,16 +34,17 @@ function player(id, nickname) {
 const testData = {
   players: [
     player('starter', 'Starter'),
+    player('fieldmate', 'Fieldmate'),
     player('bench', 'Bench'),
     player('unavailable', 'Unavailable'),
   ],
   formationId: '4-3-3',
-  assignments: { st: 'starter', lw: 'unavailable' },
+  assignments: { st: 'starter', lw: 'fieldmate', rw: 'unavailable' },
   savedLineups: [{
     id: 'saved-lineup-browser-test',
     name: 'Browser Starting Lineup',
     formationId: '4-3-3',
-    assignments: { st: 'starter', lw: 'unavailable' },
+    assignments: { st: 'starter', lw: 'fieldmate', rw: 'unavailable' },
     keeperAtTop: false,
     updatedAt: '2026-10-17T12:00:00.000Z',
   }],
@@ -75,6 +76,7 @@ const testData = {
     lineupChanges: [],
     substitutions: [],
     substitutionPlans: [],
+    lineupEditPlans: [],
     opponentEvents: [],
   }],
   activeMatchId: 'match-browser-test',
@@ -689,7 +691,7 @@ async function runBrowserTest(origin) {
   await waitFor('the in-progress lineup panel', `!!document.querySelector('[data-testid="gameday-lineup-minutes-toggle"]')`);
   let pageText = await getPageText();
   assert.match(pageText, /Lineup & Minutes/, 'the match lineup and playing time share one compact disclosure');
-  assert.match(pageText, /\d+ on field · \d+ tracked · \d+ pending subs/,
+  assert.match(pageText, /\d+ on field · \d+ tracked · \d+ pending changes/,
     'the collapsed lineup summary reports on-field players, tracked players, and pending subs');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
   await clickTestId('gameday-preview-saved-lineups');
@@ -734,13 +736,36 @@ async function runBrowserTest(origin) {
     'unavailable players are excluded from the substitution bench');
   await clickTestId('sub-out-starter');
   await clickTestId('sub-in-bench');
+  await clickTestId('sub-out-fieldmate');
+  await clickTestId('sub-out-bench');
   await clickTestId('match-substitution-save');
-  await waitFor('the substitution is queued for the referee call', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans?.some((plan) => plan.minute === null && !plan.appliedAt)`);
+  await waitFor('the substitution and position swap are queued together', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
+    return match.lineupEditPlans?.length === 1 &&
+      match.lineupEditPlans[0].edits.length === 2 &&
+      match.lineupEditPlans[0].edits[0].kind === 'substitution' &&
+      match.lineupEditPlans[0].edits[1].kind === 'position-swap' &&
+      !match.lineupEditPlans[0].appliedAt;
+  })()`);
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutions.length`), 0,
-    'queueing a substitution does not change the live lineup or match history');
-  const queuedSubId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans.find((plan) => plan.minute === null && !plan.appliedAt).id`);
-  await clickTestId(`gameday-plan-sub-apply-${queuedSubId}`);
-  await waitFor('the queued substitution is applied only after approval', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutions.length === 1`);
+    'queueing the mixed batch does not change the live lineup before approval');
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupChanges.length`), 0,
+    'queueing the mixed batch does not record the position swap before approval');
+  const queuedBatchId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupEditPlans[0].id`);
+  await clickTestId(`gameday-lineup-edit-batch-apply-${queuedBatchId}`);
+  await waitFor('the queued substitution and position swap apply together', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
+    return match.substitutions.length === 1 &&
+      match.lineupChanges.length === 1 &&
+      match.lineupEditPlans[0].appliedAt !== null;
+  })()`);
+  assert.equal(await evaluate(`(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
+    return match.startingLineup.length > 0 && match.substitutions[0].playerOffId === 'starter' &&
+      match.substitutions[0].playerOnId === 'bench' &&
+      match.lineupChanges[0].players.some((entry) => entry.playerId === 'fieldmate' && entry.positionCode === 'ST') &&
+      match.lineupChanges[0].players.some((entry) => entry.playerId === 'bench' && entry.positionCode === 'LW');
+  })()`), true, 'the approved batch preserves its substitution and final swapped positions');
   await waitFor('the saved halftime substitution and compact minutes list', `(() => {
     const list = document.querySelector('[data-testid="gameday-lineup-minutes-list"]');
     return !!list && list.innerText.includes('Bench') && list.innerText.includes('0′');
