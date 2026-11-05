@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { TextInput, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   isMatchInProgress,
   type GameDayMatch,
@@ -168,9 +168,7 @@ export function MatchSubstitutionPlanner({
   };
 
   return (
-    <View style={expanded
-      ? [styles.card, { backgroundColor: colors.card, borderColor: colors.border }]
-      : styles.collapsedContainer}>
+    <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
@@ -181,23 +179,11 @@ export function MatchSubstitutionPlanner({
           setIssue(null);
           setNotice(null);
         }}
-        style={[
-          expanded ? styles.headingToggle : styles.collapsedToggle,
-          { backgroundColor: colors.secondary, borderColor: colors.border },
-        ]}
+        style={[styles.sectionToggle, { backgroundColor: colors.secondary, borderColor: colors.border }]}
       >
         <Feather name="repeat" size={15} color={colors.primary} />
-        {expanded ? (
-          <View style={styles.headingCopy}>
-            <Text style={[styles.heading, { color: colors.foreground }]}>{titleCaseHeader('Subs')}</Text>
-            <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              {pendingCount ? `${pendingCount} pending` : 'Queue or schedule changes'}
-            </Text>
-          </View>
-        ) : (
-          <Text style={[styles.collapsedToggleText, { color: colors.foreground }]}>Subs</Text>
-        )}
-        {!expanded && pendingCount > 0 ? (
+        <Text style={[styles.sectionToggleText, { color: colors.foreground }]}>Subs</Text>
+        {pendingCount > 0 ? (
           <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
             <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
           </View>
@@ -205,6 +191,8 @@ export function MatchSubstitutionPlanner({
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
       </Pressable>
 
+      {expanded ? (
+        <View style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
       {expanded && inProgress && match.status !== 'ended' ? (
         <Pressable
           accessibilityRole="button"
@@ -401,22 +389,21 @@ export function MatchSubstitutionPlanner({
 
       {issue ? <Text accessibilityRole="alert" style={[styles.message, { color: colors.destructive }]}>{issue}</Text> : null}
       {notice ? <Text style={[styles.message, { color: colors.primary }]}>{notice}</Text> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = {
-  card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 10 },
-  collapsedContainer: { alignItems: 'center' as const },
-  collapsedToggle: { minWidth: 116, minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
-  collapsedToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
+  container: { width: '100%' as const, gap: 8 },
+  sectionToggle: { width: '100%' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  sectionToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   pendingBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
   pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
-  headingToggle: { minHeight: 42, width: '100%' as const, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  headingCopy: { flex: 1, gap: 2 },
+  expandedContent: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 10 },
   queuedChanges: { gap: 5, paddingTop: 2 },
   queuedHeading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   queueButton: { minHeight: 40, paddingHorizontal: 11, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 7 },
   queueButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },

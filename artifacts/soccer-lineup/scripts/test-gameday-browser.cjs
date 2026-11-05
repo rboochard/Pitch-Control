@@ -560,10 +560,19 @@ async function runBrowserTest(origin) {
     const rect = document.querySelector('[data-testid="gameday-plan-sub-toggle"]')?.getBoundingClientRect();
     return rect ? { left: rect.left, width: rect.width, height: rect.height, viewportWidth: window.innerWidth } : null;
   })()`);
-  assert.ok(subsButtonBounds && subsButtonBounds.width <= 180 && subsButtonBounds.height <= 40 &&
+  assert.ok(subsButtonBounds && subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8 &&
+    subsButtonBounds.height <= 40 &&
     Math.abs(subsButtonBounds.left + subsButtonBounds.width / 2 - subsButtonBounds.viewportWidth / 2) <= 2,
-  `Subs should be a compact, centered button, got ${JSON.stringify(subsButtonBounds)}`);
+  `Subs should be a centered, full-row button, got ${JSON.stringify(subsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-toggle');
+  const expandedSubsButtonBounds = await evaluate(`(() => {
+    const rect = document.querySelector('[data-testid="gameday-plan-sub-toggle"]')?.getBoundingClientRect();
+    return rect ? { width: rect.width, height: rect.height } : null;
+  })()`);
+  assert.ok(expandedSubsButtonBounds &&
+    Math.abs(expandedSubsButtonBounds.width - subsButtonBounds.width) <= 2 &&
+    Math.abs(expandedSubsButtonBounds.height - subsButtonBounds.height) <= 2,
+  `Subs button should keep the same size when expanded, got collapsed=${JSON.stringify(subsButtonBounds)}, expanded=${JSON.stringify(expandedSubsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-schedule-toggle');
   await clickTestId('gameday-plan-sub-off-picker');
   await clickTestId('gameday-plan-sub-off-player-starter');
