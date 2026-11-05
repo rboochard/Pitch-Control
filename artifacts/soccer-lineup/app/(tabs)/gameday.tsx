@@ -2386,7 +2386,12 @@ export default function GameDayScreen() {
               {activeMatchMenu === 'display' ? (
                 <View style={styles.matchDisplayOptions}>
                   <View style={styles.displaySection} testID="gameday-display-scoreboard">
-                    <Text style={[styles.displaySectionTitle, { color: colors.foreground }]}>Scoreboard</Text>
+                    <View
+                      style={[styles.displaySectionHeader, { backgroundColor: colors.secondary }]}
+                      testID="gameday-display-scoreboard-heading"
+                    >
+                      <Text style={[styles.displaySectionTitle, { color: colors.foreground }]}>Scoreboard</Text>
+                    </View>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Layout</Text>
@@ -2471,6 +2476,7 @@ export default function GameDayScreen() {
                           onPress={() => setScoreboardShowPeriod(!scoreboardShowPeriod)}
                           style={[
                             styles.displayChoice,
+                            styles.displayChoiceCompact,
                             {
                               backgroundColor: submenuChoicePalette(colors, scoreboardShowPeriod).backgroundColor,
                               borderColor: submenuChoicePalette(colors, scoreboardShowPeriod).borderColor,
@@ -2517,7 +2523,12 @@ export default function GameDayScreen() {
                     style={[styles.displaySection, styles.displaySectionSeparated, { borderTopColor: colors.border }]}
                     testID="gameday-display-track-events"
                   >
-                    <Text style={[styles.displaySectionTitle, { color: colors.foreground }]}>Track Events</Text>
+                    <View
+                      style={[styles.displaySectionHeader, { backgroundColor: colors.secondary }]}
+                      testID="gameday-display-track-events-heading"
+                    >
+                      <Text style={[styles.displaySectionTitle, { color: colors.foreground }]}>Track Events</Text>
+                    </View>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Section heading</Text>
@@ -3928,7 +3939,8 @@ const styles = StyleSheet.create({
   matchDisplayOptions: { gap: 8 },
   displaySection: { gap: 6 },
   displaySectionSeparated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  displaySectionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  displaySectionHeader: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 8 },
+  displaySectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   displaySectionContent: { gap: 7 },
   matchControlRow: { flexDirection: 'row', gap: 7, marginTop: 2 },
   matchControlButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
@@ -3937,6 +3949,7 @@ const styles = StyleSheet.create({
   matchDisplayGroup: { gap: 4 },
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { flexGrow: 1, flexBasis: 90, minWidth: 0, minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  displayChoiceCompact: { flexGrow: 0, flexBasis: 'auto', alignSelf: 'flex-start' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   clockPeriodEditor: { gap: 6 },
   clockPeriodChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

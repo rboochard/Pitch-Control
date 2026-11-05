@@ -382,8 +382,22 @@ async function runBrowserTest(origin) {
     const trackEvents = document.querySelector('[data-testid="gameday-display-track-events"]');
     return !!scoreboard?.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
       !!scoreboard?.querySelector('[data-testid="gameday-scoreboard-period-toggle"]') &&
+      !!scoreboard?.querySelector('[data-testid="gameday-display-scoreboard-heading"]') &&
       !!trackEvents?.querySelector('[data-testid="gameday-event-header-hide"]') &&
-      !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]');
+      !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]') &&
+      !!trackEvents?.querySelector('[data-testid="gameday-display-track-events-heading"]');
+  })()`);
+  await waitFor('section headings stand out from option labels', `(() => {
+    const heading = document.querySelector('[data-testid="gameday-display-scoreboard-heading"]');
+    const title = heading?.querySelector('div');
+    const option = document.querySelector('[data-testid="gameday-scoreboard-layout-scores-up"] div');
+    if (!title || !option) return false;
+    const headingStyle = getComputedStyle(title);
+    const headerBackground = getComputedStyle(heading);
+    const optionStyle = getComputedStyle(option);
+    return parseFloat(headingStyle.fontSize) > parseFloat(optionStyle.fontSize) &&
+      parseInt(headingStyle.fontWeight, 10) >= 700 &&
+      headerBackground.backgroundColor !== 'rgba(0, 0, 0, 0)';
   })()`);
   await waitFor('Display choices fill their rows evenly', `(() => {
     const widths = (ids) => ids.map((id) =>
@@ -403,8 +417,13 @@ async function runBrowserTest(origin) {
     const headerChoices = widths(['gameday-event-header-show', 'gameday-event-header-hide']);
     const alignmentChoices = widths(['gameday-event-labels-center', 'gameday-event-labels-left']);
     const period = document.querySelector('[data-testid="gameday-scoreboard-period-toggle"]');
+    const periodHeight = period?.getBoundingClientRect().height ?? 0;
+    const layoutButton = document.querySelector('[data-testid="gameday-scoreboard-layout-scores-up"]');
+    const section = document.querySelector('[data-testid="gameday-display-scoreboard"]');
     return even(layouts) && even(counters) && even(headerChoices) && even(alignmentChoices) &&
-      !!period && Math.abs(period.getBoundingClientRect().width - period.parentElement.getBoundingClientRect().width) < 2;
+      !!period && !!layoutButton && !!section &&
+      Math.abs(periodHeight - layoutButton.getBoundingClientRect().height) < 2 &&
+      period.getBoundingClientRect().width < section.getBoundingClientRect().width / 2;
   })()`);
   await waitFor('event heading and centered team labels default on', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
