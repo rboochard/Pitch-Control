@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', gap: 10, marginTop: 12, padding: 14, borderWidth: 1, borderRadius: 16 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   controlToolbar: { flexDirection: 'row', gap: 7, marginBottom: 12 },
-  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
+  controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
   compactControlButton: { paddingHorizontal: 6 },
   controlButtonText: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },

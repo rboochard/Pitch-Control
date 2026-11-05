@@ -841,7 +841,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 1,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,

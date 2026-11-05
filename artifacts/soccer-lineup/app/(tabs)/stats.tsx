@@ -2297,7 +2297,7 @@ const styles = StyleSheet.create({
   compactStatsMenuButton: { paddingHorizontal: 8 },
   statsMenuTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
   statsMenuCopy: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 22 },
-  statsMenuTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  statsMenuTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1 },
   statsMenuLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   statsMenuValue: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
