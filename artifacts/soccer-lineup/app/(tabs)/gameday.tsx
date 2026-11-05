@@ -2394,7 +2394,7 @@ export default function GameDayScreen() {
                     </View>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Layout</Text>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Layout</Text>
                         <View style={styles.matchDisplayChoices}>
                           {SCOREBOARD_LAYOUT_OPTIONS.map((option) => {
                             const selected = scoreboardLayout === option.id;
@@ -2411,14 +2411,14 @@ export default function GameDayScreen() {
                                 ]}
                                 testID={`gameday-scoreboard-layout-${option.id}`}
                               >
-                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );
                           })}
                         </View>
                       </View>
                       <View style={styles.matchDisplayGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Scoreboard labels</Text>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Scoreboard labels</Text>
                         <View style={styles.matchDisplayChoices}>
                           {SCOREBOARD_LABEL_OPTIONS.map((option) => {
                             const selected = scoreboardLabelMode === option.id;
@@ -2435,7 +2435,7 @@ export default function GameDayScreen() {
                                 ]}
                                 testID={`gameday-scoreboard-label-${option.id}`}
                               >
-                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );
                           })}
@@ -2443,7 +2443,7 @@ export default function GameDayScreen() {
                       </View>
                       {scoreboardLabelMode !== 'home-away' ? (
                         <View style={styles.matchDisplayGroup}>
-                          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Your team’s side</Text>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Your team’s side</Text>
                           <View style={styles.matchDisplayChoices}>
                             {SCOREBOARD_SIDE_OPTIONS.map((option) => {
                               const selected = ourScoreSide === option.id;
@@ -2460,7 +2460,7 @@ export default function GameDayScreen() {
                                   ]}
                                   testID={`gameday-scoreboard-side-${option.id}`}
                                 >
-                                  <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                                 </Pressable>
                               );
                             })}
@@ -2468,7 +2468,7 @@ export default function GameDayScreen() {
                         </View>
                       ) : null}
                       <View style={styles.matchDisplayGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Period indicator</Text>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Period indicator</Text>
                         <View style={styles.matchDisplayChoices}>
                           {[
                             { value: true, label: 'Half / Quarter', testID: 'gameday-scoreboard-period-toggle' },
@@ -2488,14 +2488,14 @@ export default function GameDayScreen() {
                                 ]}
                                 testID={option.testID}
                               >
-                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );
                           })}
                         </View>
                       </View>
                       <View style={styles.matchDisplayGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Optional counters</Text>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Optional counters</Text>
                         <View style={styles.matchDisplayChoices}>
                           {SCOREBOARD_QUICK_STAT_OPTIONS.map((option) => {
                             const selected = scoreboardQuickStats.includes(option.id);
@@ -2516,7 +2516,7 @@ export default function GameDayScreen() {
                                 ]}
                                 testID={`gameday-scoreboard-stat-${option.id}`}
                               >
-                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );
                           })}
@@ -2536,7 +2536,7 @@ export default function GameDayScreen() {
                     </View>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Section heading</Text>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Section heading</Text>
                         <View style={styles.matchDisplayChoices}>
                           {[
                             { value: true, label: 'Show' },
@@ -2550,14 +2550,14 @@ export default function GameDayScreen() {
                                 onPress={() => setShowEventTrackingHeader(option.value)}
                                 style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                                 testID={`gameday-event-header-${option.label.toLowerCase()}`}>
-                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );
                           })}
                         </View>
                       </View>
                       <View style={styles.matchDisplayGroup}>
-                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Team label alignment</Text>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Team label alignment</Text>
                         <View style={styles.matchDisplayChoices}>
                           {[
                             { value: true, label: 'Center' },
@@ -2571,7 +2571,7 @@ export default function GameDayScreen() {
                                 onPress={() => setCenterEventTeamLabels(option.value)}
                                 style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                                 testID={`gameday-event-labels-${option.label.toLowerCase()}`}>
-                                <Text style={[styles.displayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );
                           })}
@@ -3946,6 +3946,7 @@ const styles = StyleSheet.create({
   displaySectionSeparated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   displaySectionHeader: { minHeight: 30, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 8 },
   displaySectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  displayOptionLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, marginTop: 3 },
   displaySectionContent: { gap: 7 },
   matchControlRow: { flexDirection: 'row', gap: 7, marginTop: 2 },
   matchControlButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
@@ -3954,6 +3955,7 @@ const styles = StyleSheet.create({
   matchDisplayGroup: { gap: 4 },
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   displayChoice: { flexGrow: 1, flexBasis: 90, minWidth: 0, minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  matchDisplayChoiceText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   clockPeriodEditor: { gap: 6 },
   clockPeriodChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
