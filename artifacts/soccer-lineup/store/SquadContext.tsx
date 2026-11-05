@@ -135,6 +135,7 @@ import {
   type ScoreboardQuickStat,
 } from '@/data/scoreboardDisplay';
 import { normalizeEventPlayerView, type EventPlayerView } from '@/data/eventPlayerView';
+import { normalizeOtherEventsHeaderMode, type OtherEventsHeaderMode } from '@/data/otherEventsHeader';
 import {
   applyWearableEventOnce,
   parseWearableInboxPayload,
@@ -201,6 +202,7 @@ interface SquadData extends SquadSnapshot {
   scoreboardQuickStats: ScoreboardQuickStat[];
   showEventTrackingHeader: boolean;
   centerEventTeamLabels: boolean;
+  otherEventsHeaderMode: OtherEventsHeaderMode;
   eventPlayerView: EventPlayerView;
   wearableLayout: WearableLayout;
   clubRestartRules: ClubRestartRules;
@@ -250,6 +252,7 @@ interface SquadContextValue extends SquadData {
   setScoreboardQuickStats: (stats: ScoreboardQuickStat[]) => void;
   setShowEventTrackingHeader: (show: boolean) => void;
   setCenterEventTeamLabels: (center: boolean) => void;
+  setOtherEventsHeaderMode: (mode: OtherEventsHeaderMode) => void;
   setEventPlayerView: (view: EventPlayerView) => void;
   setWearableLayout: (layout: WearableLayout) => void;
   saveClubRestartRules: (clubId: string, ageGroups: TacticalAgeGroup[], rules: RestartRuleMap) => void;
@@ -359,6 +362,7 @@ const INITIAL_DATA: SquadData = {
   scoreboardQuickStats: [],
   showEventTrackingHeader: true,
   centerEventTeamLabels: true,
+  otherEventsHeaderMode: 'left',
   eventPlayerView: 'formation',
   wearableLayout: DEFAULT_WEARABLE_LAYOUT,
   clubRestartRules: {},
@@ -836,6 +840,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
           showEventTrackingHeader: typeof saved.showEventTrackingHeader === 'boolean' ? saved.showEventTrackingHeader : true,
           centerEventTeamLabels: typeof saved.centerEventTeamLabels === 'boolean' ? saved.centerEventTeamLabels : true,
+          otherEventsHeaderMode: normalizeOtherEventsHeaderMode(saved.otherEventsHeaderMode),
           eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
           wearableLayout: normalizeWearableLayout(saved.wearableLayout),
           clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
@@ -1210,6 +1215,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const setCenterEventTeamLabels = (centerEventTeamLabels: boolean) => {
     beginEdit();
     setData((previous) => ({ ...previous, centerEventTeamLabels: !!centerEventTeamLabels }));
+  };
+  const setOtherEventsHeaderMode = (otherEventsHeaderMode: OtherEventsHeaderMode) => {
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      otherEventsHeaderMode: normalizeOtherEventsHeaderMode(otherEventsHeaderMode),
+    }));
   };
   const setEventPlayerView = (eventPlayerView: EventPlayerView) => {
     beginEdit();
@@ -1828,6 +1840,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
       showEventTrackingHeader: typeof saved.showEventTrackingHeader === 'boolean' ? saved.showEventTrackingHeader : true,
       centerEventTeamLabels: typeof saved.centerEventTeamLabels === 'boolean' ? saved.centerEventTeamLabels : true,
+      otherEventsHeaderMode: normalizeOtherEventsHeaderMode(saved.otherEventsHeaderMode),
       eventPlayerView: normalizeEventPlayerView(saved.eventPlayerView),
       wearableLayout: normalizeWearableLayout(saved.wearableLayout),
       clubRestartRules: normalizeClubRestartRules(saved.clubRestartRules),
@@ -3190,6 +3203,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setScoreboardQuickStats,
       setShowEventTrackingHeader,
       setCenterEventTeamLabels,
+      setOtherEventsHeaderMode,
       setEventPlayerView,
       setWearableLayout,
       saveClubRestartRules,

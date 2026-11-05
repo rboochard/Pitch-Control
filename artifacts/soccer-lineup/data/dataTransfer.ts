@@ -576,6 +576,7 @@ const BACKUP_SETTING_LABELS: Record<string, string> = {
   scoreboardQuickStats: 'Scoreboard counters',
   showEventTrackingHeader: 'Show Track Events heading',
   centerEventTeamLabels: 'Center event team labels',
+  otherEventsHeaderMode: 'Other Events heading',
   eventPlayerView: 'Event player view',
   wearableLayout: 'Wear OS layout',
   textSize: 'Text size',

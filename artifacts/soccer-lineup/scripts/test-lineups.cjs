@@ -123,6 +123,11 @@ const { titleCaseHeader } = loadTypeScript('constants/typography.ts');
 assert.equal(titleCaseHeader('Age group'), 'Age Group');
 assert.equal(titleCaseHeader('Team’s formation—defense'), 'Team’s Formation—Defense');
 const { normalizeEventPlayerView } = loadTypeScript('data/eventPlayerView.ts');
+const { normalizeOtherEventsHeaderMode } = loadTypeScript('data/otherEventsHeader.ts');
+assert.equal(normalizeOtherEventsHeaderMode('left'), 'left');
+assert.equal(normalizeOtherEventsHeaderMode('center'), 'center');
+assert.equal(normalizeOtherEventsHeaderMode('hidden'), 'hidden');
+assert.equal(normalizeOtherEventsHeaderMode('invalid'), 'left');
 const {
   normalizeOrganizationData, normalizeOpponents, normalizeGoogleMapsUrl,
   googleMapsUrlForVenue, googleMapsSearchUrl, mergeOpponentDirectory,
@@ -2690,7 +2695,7 @@ const backupDataKeys = [
   'buttonShape', 'buttonTexture', 'buttonOutline', 'interfaceScale', 'tabBarSpacing',
   'dateFormat', 'scoreboardLabelMode', 'ourScoreSide', 'scoreboardLayout',
   'scoreboardShowPeriod', 'scoreboardQuickStats', 'showEventTrackingHeader',
-  'centerEventTeamLabels', 'eventPlayerView', 'wearableLayout', 'clubRestartRules',
+  'centerEventTeamLabels', 'otherEventsHeaderMode', 'eventPlayerView', 'wearableLayout', 'clubRestartRules',
 ];
 for (const setting of backupDataKeys) {
   assert.match(backupDataBlock[1], new RegExp(`\\b${setting}\\b`),
@@ -2711,6 +2716,7 @@ for (const setting of [
   'scoreboardQuickStats',
   'showEventTrackingHeader',
   'centerEventTeamLabels',
+  'otherEventsHeaderMode',
 ]) {
   assert.match(restoreBlock[1], new RegExp(`\\b${setting}\\s*:`),
     `full backup restore applies the ${setting} preference`);

@@ -250,6 +250,7 @@ export default function GameDayScreen() {
     discardWearableSyncReview,
     showEventTrackingHeader,
     centerEventTeamLabels,
+    otherEventsHeaderMode,
     clubRestartRules,
     setScoreboardLabelMode,
     setOurScoreSide,
@@ -258,6 +259,7 @@ export default function GameDayScreen() {
     setScoreboardQuickStats,
     setShowEventTrackingHeader,
     setCenterEventTeamLabels,
+    setOtherEventsHeaderMode,
     createMatch,
     selectMatch,
     updateMatch,
@@ -1750,7 +1752,20 @@ export default function GameDayScreen() {
           </View>
         ))}
       </View>
-      <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>Other Events</Text>
+      {otherEventsHeaderMode !== 'hidden' ? (
+        <Text
+          style={[
+            styles.fieldLabel,
+            {
+              color: colors.mutedForeground,
+              textAlign: otherEventsHeaderMode === 'center' ? 'center' : 'left',
+            },
+          ]}
+          testID="gameday-other-events-heading"
+        >
+          Other Events
+        </Text>
+      ) : null}
       {([
         ['good-pass', 'foul', 'interception'],
       ] as const).map((row, rowIndex) => (
@@ -2550,6 +2565,33 @@ export default function GameDayScreen() {
                                 onPress={() => setShowEventTrackingHeader(option.value)}
                                 style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
                                 testID={`gameday-event-header-${option.label.toLowerCase()}`}>
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </View>
+                      <View style={styles.matchDisplayGroup}>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Other Events heading</Text>
+                        <View style={styles.matchDisplayChoices}>
+                          {([
+                            { value: 'left', label: 'Left' },
+                            { value: 'center', label: 'Center' },
+                            { value: 'hidden', label: 'Hide' },
+                          ] as const).map((option) => {
+                            const selected = otherEventsHeaderMode === option.value;
+                            const palette = submenuChoicePalette(colors, selected);
+                            const testValue = option.value === 'hidden' ? 'hide' : option.value;
+                            return (
+                              <Pressable
+                                key={option.value}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                accessibilityLabel={`${option.label} Other Events heading`}
+                                onPress={() => setOtherEventsHeaderMode(option.value)}
+                                style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                                testID={`gameday-other-events-heading-${testValue}`}
+                              >
                                 <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                               </Pressable>
                             );

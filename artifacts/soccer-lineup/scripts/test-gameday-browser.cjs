@@ -431,7 +431,9 @@ async function runBrowserTest(origin) {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return data.showEventTrackingHeader === true &&
       data.centerEventTeamLabels === true &&
+      data.otherEventsHeaderMode === 'left' &&
       !!document.querySelector('[data-testid="gameday-track-events-heading"]') &&
+      getComputedStyle(document.querySelector('[data-testid="gameday-other-events-heading"]')).textAlign === 'left' &&
       getComputedStyle(document.querySelector('[data-testid="gameday-event-team-label-us"]')).textAlign === 'center';
   })()`);
   await clickTestId('gameday-event-header-hide');
@@ -445,6 +447,28 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-event-header-show');
   await clickTestId('gameday-event-labels-center');
+  await clickTestId('gameday-other-events-heading-center');
+  await waitFor('Other Events heading can be centered', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const heading = document.querySelector('[data-testid="gameday-other-events-heading"]');
+    return data.otherEventsHeaderMode === 'center' &&
+      !!heading &&
+      getComputedStyle(heading).textAlign === 'center';
+  })()`);
+  await clickTestId('gameday-other-events-heading-hide');
+  await waitFor('Other Events heading can be hidden', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return data.otherEventsHeaderMode === 'hidden' &&
+      !document.querySelector('[data-testid="gameday-other-events-heading"]');
+  })()`);
+  await clickTestId('gameday-other-events-heading-left');
+  await waitFor('Other Events heading can be restored left-aligned', `(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const heading = document.querySelector('[data-testid="gameday-other-events-heading"]');
+    return data.otherEventsHeaderMode === 'left' &&
+      !!heading &&
+      getComputedStyle(heading).textAlign === 'left';
+  })()`);
   await waitFor('period label is off by default', `!document.querySelector('[data-testid="gameday-scoreboard-period"]')`);
   await clickTestId('gameday-scoreboard-period-toggle');
   await waitFor('period label can be enabled', `(() => {
