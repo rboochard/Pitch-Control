@@ -2302,7 +2302,7 @@ const styles = StyleSheet.create({
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  contextSelectors: { gap: 4 },
+  contextSelectors: { marginTop: 4, gap: 4 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },
   statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
