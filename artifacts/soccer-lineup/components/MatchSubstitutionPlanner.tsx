@@ -132,7 +132,7 @@ export function MatchSubstitutionPlanner({
         })}
         {!options.length ? (
           <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-            {mode === 'off' ? 'Choose the starting lineup first.' : 'No bench players are available.'}
+            {mode === 'off' ? 'Choose a lineup first.' : 'No bench players.'}
           </Text>
         ) : null}
       </View>
@@ -141,7 +141,7 @@ export function MatchSubstitutionPlanner({
 
   const renderPlayerPicker = (mode: 'off' | 'on') => {
     const selected = mode === 'off' ? selectedOff : selectedOn;
-    const title = mode === 'off' ? 'Player Off' : 'Player On';
+    const title = mode === 'off' ? 'Off' : 'On';
     const isOpen = openPicker === mode;
     const palette = submenuChoicePalette(colors, isOpen);
     return (
@@ -158,7 +158,7 @@ export function MatchSubstitutionPlanner({
           ]}
         >
           <Text numberOfLines={1} style={[styles.pickerText, { color: palette.textColor }]}>
-            {selected ? playerLabel(selected) : `Choose ${mode === 'off' ? 'player off' : 'player on'}`}
+            {selected ? playerLabel(selected) : 'Select player'}
           </Text>
           <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={palette.textColor} />
         </Pressable>
@@ -196,19 +196,18 @@ export function MatchSubstitutionPlanner({
       {expanded && inProgress && match.status !== 'ended' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Queue substitutions or position swaps"
+          accessibilityLabel="Queue a substitution or position swap"
           testID="gameday-plan-sub-queue"
           onPress={onOpenQueue}
           style={[styles.queueButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
         >
           <Feather name="repeat" size={15} color={colors.primaryForeground} />
-          <Text style={[styles.queueButtonText, { color: colors.primaryForeground }]}>Queue sub or position swap</Text>
+          <Text style={[styles.queueButtonText, { color: colors.primaryForeground }]}>Queue Change</Text>
         </Pressable>
       ) : null}
 
       {expanded && editBatches.length ? (
         <View style={styles.queuedChanges}>
-          <Text style={[styles.queuedHeading, { color: colors.mutedForeground }]}>Queued changes</Text>
           {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
             const pending = !batch.appliedAt;
             const summary = batch.edits.map((edit) => edit.kind === 'substitution'
@@ -222,7 +221,7 @@ export function MatchSubstitutionPlanner({
               >
                 <View style={styles.planCopy}>
                   <Text style={[styles.planTitle, { color: colors.foreground }]}>
-                    {batch.edits.length} change{batch.edits.length === 1 ? '' : 's'} · {batch.appliedAt ? 'Applied' : 'Waiting for referee'}
+                    {batch.edits.length} change{batch.edits.length === 1 ? '' : 's'} · {batch.appliedAt ? 'Applied' : 'Pending'}
                   </Text>
                   <Text style={[styles.helper, { color: colors.mutedForeground }]}>{summary}</Text>
                 </View>
@@ -234,7 +233,7 @@ export function MatchSubstitutionPlanner({
                     onPress={() => {
                       const error = onApplyEditBatch(batch.id);
                       setIssue(error);
-                      setNotice(error ? null : 'Queued substitutions and position swaps approved and applied together.');
+                      setNotice(error ? null : 'Changes applied.');
                     }}
                     style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
                   >
@@ -260,7 +259,7 @@ export function MatchSubstitutionPlanner({
 
       {expanded ? orderedPlans.map((plan: PlannedMatchSubstitution) => {
         const due = inProgress && (plan.minute === null || seconds >= plan.minute * 60);
-        const status = plan.appliedAt ? 'Applied' : plan.minute === null ? 'Waiting for referee' : due ? 'Due now' : 'Upcoming';
+        const status = plan.appliedAt ? 'Applied' : plan.minute === null ? 'Pending' : due ? 'Ready' : 'Planned';
         return (
           <View
             key={plan.id}
@@ -282,7 +281,7 @@ export function MatchSubstitutionPlanner({
                 onPress={() => {
                   const error = onApply(plan.id);
                   setIssue(error);
-                  setNotice(error ? null : 'Substitution applied to the match.');
+                  setNotice(error ? null : 'Sub applied.');
                 }}
                 style={[styles.smallAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
               >
@@ -306,9 +305,7 @@ export function MatchSubstitutionPlanner({
         );
       }) : null}
       {expanded && !orderedPlans.length && !orderedEditBatches.length ? (
-        <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-          No subs or lineup changes are queued.
-        </Text>
+        <Text style={[styles.helper, { color: colors.mutedForeground }]}>No pending changes.</Text>
       ) : null}
 
       {expanded && match.status !== 'ended' ? (
@@ -320,7 +317,7 @@ export function MatchSubstitutionPlanner({
           style={[styles.scheduleToggle, { backgroundColor: colors.background, borderColor: colors.border }]}
         >
           <Feather name="clock" size={15} color={colors.primary} />
-          <Text style={[styles.scheduleToggleText, { color: colors.foreground }]}>Schedule by minute</Text>
+          <Text style={[styles.scheduleToggleText, { color: colors.foreground }]}>Plan by minute</Text>
           <Feather name={scheduleExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.mutedForeground} />
         </Pressable>
       ) : null}
@@ -329,7 +326,7 @@ export function MatchSubstitutionPlanner({
         <View style={[styles.form, { borderTopColor: colors.border }]}>
           {!field.length ? (
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-              Select a starting lineup before planning a substitution.
+              Choose a lineup first.
             </Text>
           ) : (
             <>
@@ -339,10 +336,7 @@ export function MatchSubstitutionPlanner({
               </View>
               <View style={styles.minuteRow}>
                 <View style={styles.minuteCopy}>
-                  <Text style={[styles.pickerLabel, { color: colors.foreground }]}>At Match Minute</Text>
-                  <Text style={[styles.helper, { color: colors.mutedForeground }]}>
-                    You’ll confirm the sub when it’s due.
-                  </Text>
+                  <Text style={[styles.pickerLabel, { color: colors.foreground }]}>Minute</Text>
                 </View>
                 <View style={[styles.minuteInputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
                   <TextInput
@@ -379,7 +373,7 @@ export function MatchSubstitutionPlanner({
                   styles.saveButtonText,
                   { color: playerOffId && playerOnId && minuteDraft ? colors.primaryForeground : colors.mutedForeground },
                 ]}>
-                  Schedule Substitution
+                  Add to Queue
                 </Text>
               </Pressable>
             </>
@@ -403,7 +397,6 @@ const styles = {
   pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   expandedContent: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 10 },
   queuedChanges: { gap: 5, paddingTop: 2 },
-  queuedHeading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   queueButton: { minHeight: 40, paddingHorizontal: 11, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 7 },
   queueButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
