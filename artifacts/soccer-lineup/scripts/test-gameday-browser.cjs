@@ -793,6 +793,15 @@ async function runBrowserTest(origin) {
     data.clubs = [{ id: 'stats-club', name: 'Browser Test Club', abbreviation: 'BTC' }];
     data.teams = [{ id: 'stats-team', clubId: 'stats-club', name: 'Browser Test Team', abbreviation: 'BTT' }];
     data.seasons = [{ id: 'stats-season', name: 'Browser Test Season', startDate: '2026-10-01', endDate: '2026-10-31' }];
+    const secondMatch = JSON.parse(JSON.stringify(match));
+    secondMatch.id = 'match-browser-test-second';
+    secondMatch.gameNumber = 2;
+    secondMatch.opponentName = 'Second Browser Test FC';
+    secondMatch.date = '2026-10-19';
+    secondMatch.goals = [];
+    secondMatch.actions = [];
+    secondMatch.opponentEvents = [];
+    data.matches = [match, secondMatch];
     data.savedTeams = [{
       id: 'stats-roster',
       name: 'Browser Test Roster',
@@ -800,7 +809,7 @@ async function runBrowserTest(origin) {
       teamId: 'stats-team',
       seasonId: 'stats-season',
       players: data.players,
-      matches: [match],
+      matches: [match, secondMatch],
     }];
     data.activeTeamId = 'stats-roster';
     return { data, original };
@@ -849,6 +858,19 @@ async function runBrowserTest(origin) {
     false,
     'match selection is not hidden inside Filters',
   );
+  await clickTestId('stats-context-match');
+  await waitFor('multi-row Stats match choices', `!!document.querySelector('[data-testid="stats-match-options-grid"]')`);
+  assert.equal(
+    await evaluate(`getComputedStyle(document.querySelector('[data-testid="stats-match-options-grid"]')).flexWrap`),
+    'wrap',
+    'Stats match choices wrap into as many rows as needed',
+  );
+  assert.equal(
+    await evaluate(`document.querySelectorAll('[data-testid^="stats-match-option-"]').length`),
+    2,
+    'the expanded match selector shows every match option',
+  );
+  await clickTestId('stats-context-match');
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
   assert.match(matchComparisonText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion/,
@@ -983,6 +1005,20 @@ async function runBrowserTest(origin) {
     await evaluate(`document.querySelector('[data-testid="player-summary-all-players"]').innerText`),
     playerInclusionLabel,
     'the player inclusion toggle keeps its label stable when selected',
+  );
+  await clickTestId('stats-menu-scope');
+  await clickTestId('stats-scope-player');
+  await clickTestId('stats-context-player');
+  await waitFor('multi-row Stats player choices', `!!document.querySelector('[data-testid="stats-player-options-grid"]')`);
+  assert.equal(
+    await evaluate(`getComputedStyle(document.querySelector('[data-testid="stats-player-options-grid"]')).flexWrap`),
+    'wrap',
+    'Stats player choices wrap into as many rows as needed',
+  );
+  assert.equal(
+    await evaluate(`document.querySelectorAll('[data-testid^="stats-player-option-"]').length`),
+    3,
+    'the expanded player selector shows every player option',
   );
 }
 

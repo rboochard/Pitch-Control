@@ -1523,7 +1523,7 @@ export default function PlayerStatsScreen() {
       case 'player':
         return (
           <View style={styles.filterChoicePanel} testID="stats-player-picker">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <View style={styles.contextOptionGrid} testID="stats-player-options-grid">
               {visiblePlayers.map((player) => {
                 const selected = selectedPlayer?.identityId === player.identityId;
                 const palette = submenuChoicePalette(colors, selected);
@@ -1540,6 +1540,7 @@ export default function PlayerStatsScreen() {
                     }}
                       style={[
                         styles.playerChip,
+                        styles.contextGridOption,
                         {
                           backgroundColor: palette.backgroundColor,
                           borderColor: palette.borderColor,
@@ -1552,19 +1553,19 @@ export default function PlayerStatsScreen() {
                         #{player.jerseyNumber}
                       </Text>
                     ) : null}
-                    <Text style={[styles.chipText, { color: palette.textColor }]}>
+                    <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, styles.contextOptionText, { color: palette.textColor }]}>
                       {player.playerName}
                     </Text>
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
           </View>
         );
       case 'match':
         return (
           <View style={styles.filterChoicePanel} testID="stats-match-picker">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <View style={styles.contextOptionGrid} testID="stats-match-options-grid">
               {matches.map((match) => {
                 const selected = selectedMatch?.id === match.id;
                 const palette = submenuChoicePalette(colors, selected);
@@ -1581,16 +1582,21 @@ export default function PlayerStatsScreen() {
                       setExpandedLineupId(null);
                       setExpandedFilter(null);
                     }}
-                    style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                    style={[
+                      styles.seasonChip,
+                      styles.contextGridOption,
+                      styles.contextMatchOption,
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]}
                     testID={`stats-match-option-${match.id}`}
                   >
-                    <Text style={[styles.chipText, { color: palette.textColor }]} numberOfLines={1}>
+                    <Text style={[styles.chipText, styles.contextOptionText, { color: palette.textColor }]} numberOfLines={2} ellipsizeMode="tail">
                       {match.opponentName.trim() || `Match ${match.gameNumber}`} · {match.date ? formatIsoDate(match.date, dateFormat) : 'No date'}
                     </Text>
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
           </View>
         );
     }
@@ -2303,6 +2309,10 @@ const styles = StyleSheet.create({
   statsFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   statsFilterValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   filterChoicePanel: { paddingTop: 2 },
+  contextOptionGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  contextGridOption: { flexBasis: '47%', flexGrow: 1, maxWidth: '100%', minWidth: 0 },
+  contextMatchOption: { minHeight: 46, paddingVertical: 5 },
+  contextOptionText: { flexShrink: 1 },
   summaryCategoryGroup: { gap: 4, paddingBottom: 3 },
   summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 7 },
   summaryCategoryValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
