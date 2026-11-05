@@ -3936,7 +3936,7 @@ const styles = StyleSheet.create({
   clockMenuContent: { gap: 9 },
   matchDisplayGroup: { gap: 4 },
   matchDisplayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  displayChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  displayChoice: { flexGrow: 1, flexBasis: 90, minWidth: 0, minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   displayChoiceText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   clockPeriodEditor: { gap: 6 },
   clockPeriodChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

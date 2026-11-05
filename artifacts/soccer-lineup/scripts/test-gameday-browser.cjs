@@ -385,6 +385,27 @@ async function runBrowserTest(origin) {
       !!trackEvents?.querySelector('[data-testid="gameday-event-header-hide"]') &&
       !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]');
   })()`);
+  await waitFor('Display choices fill their rows evenly', `(() => {
+    const widths = (ids) => ids.map((id) =>
+      document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().width ?? 0);
+    const even = (values) => values.length > 1 &&
+      Math.max(...values) - Math.min(...values) < 2;
+    const layouts = widths([
+      'gameday-scoreboard-layout-scores-up',
+      'gameday-scoreboard-layout-standard',
+      'gameday-scoreboard-layout-compact',
+    ]);
+    const counters = widths([
+      'gameday-scoreboard-stat-shots',
+      'gameday-scoreboard-stat-saves',
+      'gameday-scoreboard-stat-turnoversLost',
+    ]);
+    const headerChoices = widths(['gameday-event-header-show', 'gameday-event-header-hide']);
+    const alignmentChoices = widths(['gameday-event-labels-center', 'gameday-event-labels-left']);
+    const period = document.querySelector('[data-testid="gameday-scoreboard-period-toggle"]');
+    return even(layouts) && even(counters) && even(headerChoices) && even(alignmentChoices) &&
+      !!period && Math.abs(period.getBoundingClientRect().width - period.parentElement.getBoundingClientRect().width) < 2;
+  })()`);
   await waitFor('event heading and centered team labels default on', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return data.showEventTrackingHeader === true &&
