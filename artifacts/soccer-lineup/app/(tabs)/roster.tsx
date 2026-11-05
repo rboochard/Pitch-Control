@@ -262,22 +262,21 @@ export default function RosterScreen() {
                 ]}
                 testID={`roster-${tool.id}-toggle`}
               >
-                <Feather
-                  name={tool.icon}
-                  size={15}
-                  color={palette.iconColor}
-                />
-                <Text
-                  numberOfLines={1}
-                  style={[styles.rosterToolLabel, { color: palette.textColor }]}
-                >
-                  {tool.label}
-                </Text>
-                <Feather
-                  name={expanded ? 'chevron-up' : 'chevron-down'}
-                  size={14}
-                  color={palette.chevronColor}
-                />
+                <View style={styles.rosterToolLeadingIcon}>
+                  <Feather name={tool.icon} size={15} color={palette.iconColor} />
+                </View>
+                <View style={styles.rosterToolLabelWrap}>
+                  <Text numberOfLines={1} style={[styles.rosterToolLabel, { color: palette.textColor }]}>
+                    {tool.label}
+                  </Text>
+                </View>
+                <View style={styles.rosterToolTrailingIcon}>
+                  <Feather
+                    name={expanded ? 'chevron-up' : 'chevron-down'}
+                    size={14}
+                    color={palette.chevronColor}
+                  />
+                </View>
               </Pressable>
             );
           })}
@@ -845,15 +844,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+    position: 'relative',
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
   compactRosterToolButton: { paddingLeft: 14 },
-  rosterToolLabel: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  rosterToolLeadingIcon: { position: 'absolute', left: 7, top: 0, bottom: 0, justifyContent: 'center' },
+  rosterToolLabelWrap: { position: 'absolute', left: 24, right: 24, top: 0, bottom: 0, justifyContent: 'center' },
+  rosterToolLabel: { width: '100%', minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  rosterToolTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
   toolPanel: {
     borderWidth: 1,
     borderRadius: 13,

@@ -1699,12 +1699,16 @@ export default function PlayerStatsScreen() {
                   ]}
                   testID={`stats-menu-${menu.id}`}
                 >
-                  <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                  <View style={styles.statsMenuLeadingIcon}>
+                    <Feather name={menu.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                  </View>
                   <View style={styles.statsMenuCopy}>
                     <Text numberOfLines={1} style={[styles.statsMenuLabel, { color: colors.mutedForeground }]}>{menu.label}</Text>
                     <Text numberOfLines={2} style={[styles.statsMenuValue, { color: colors.foreground }]}>{currentValue}</Text>
                   </View>
-                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                  <View style={styles.statsMenuTrailingIcon}>
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                  </View>
                 </Pressable>
               );
             })}
@@ -2289,9 +2293,11 @@ const styles = StyleSheet.create({
   scopeBlock: { gap: 5 },
   expandedContextPickerScopeBlock: { marginBottom: -7 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 52, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 52, position: 'relative', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
   compactStatsMenuButton: { paddingLeft: 14 },
-  statsMenuCopy: { flex: 1, minWidth: 0, alignItems: 'center', gap: 1 },
+  statsMenuLeadingIcon: { position: 'absolute', left: 7, top: 0, bottom: 0, justifyContent: 'center' },
+  statsMenuTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
+  statsMenuCopy: { position: 'absolute', left: 24, right: 24, top: 0, bottom: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 1 },
   statsMenuLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   statsMenuValue: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
