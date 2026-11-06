@@ -1623,7 +1623,8 @@ export default function PlayerStatsScreen() {
       >
         <ScreenHeader
           title="Stats"
-          titleAction={
+          rightAction={
+            <View style={styles.headerActions}>
             <InfoButton
               label="About stats"
               onPress={() => setHelp({
@@ -1638,9 +1639,6 @@ export default function PlayerStatsScreen() {
               })}
               testID="stats-help"
             />
-          }
-          rightAction={
-            <View style={styles.headerActions}>
             {scope === 'player' && identityOptions.length > 1 ? (
               <Pressable
                 accessibilityRole="button"

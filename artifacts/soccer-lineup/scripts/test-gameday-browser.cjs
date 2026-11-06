@@ -1077,8 +1077,12 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
   assert.ok(
-    await evaluate(`!!document.querySelector('[data-testid="stats-help"]')?.closest('[data-testid="screen-header-title-line"]')`),
-    'Stats help is inline with the page title rather than on a separate row',
+    await evaluate(`!!document.querySelector('[data-testid="screen-header-actions"] [data-testid="stats-help"]')`),
+    'Stats help sits in the shared right-side header actions',
+  );
+  assert.ok(
+    await evaluate(`!!document.querySelector('[data-testid="screen-header-title"]') && !document.querySelector('[data-testid="screen-header-title"] [data-testid="stats-help"]')`),
+    'Stats title stays bare and matches the other page titles',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),

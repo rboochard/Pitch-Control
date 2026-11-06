@@ -8,7 +8,6 @@ export const SCREEN_STACK_GAP = 12;
 
 type ScreenHeaderProps = {
   title: string;
-  titleAction?: ReactNode;
   subtitle?: ReactNode;
   leftAction?: ReactNode;
   rightAction?: ReactNode;
@@ -27,7 +26,6 @@ export function screenHeaderTopPadding(safeAreaTop: number): number {
 
 export function ScreenHeader({
   title,
-  titleAction,
   subtitle,
   leftAction,
   rightAction,
@@ -48,13 +46,16 @@ export function ScreenHeader({
         >
           PITCH CONTROL
         </Text>
-        <View style={styles.titleLine} testID="screen-header-title-line">
-          <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-          {titleAction ? <View style={styles.titleAction}>{titleAction}</View> : null}
-        </View>
+        <Text style={[styles.title, { color: colors.foreground }]} testID="screen-header-title">
+          {titleCaseHeader(title)}
+        </Text>
         {subtitle ? <View style={styles.subtitle}>{subtitle}</View> : null}
       </View>
-      {rightAction ? <View style={styles.rightAction}>{rightAction}</View> : null}
+      {rightAction ? (
+        <View style={styles.rightAction} testID="screen-header-actions">
+          {rightAction}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -68,8 +69,6 @@ const styles = StyleSheet.create({
   },
   leftAction: { marginTop: 14, flexShrink: 0 },
   copy: { flex: 1, minWidth: 0 },
-  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  titleAction: { alignSelf: 'center', flexShrink: 0 },
   rightAction: { marginTop: 14, flexShrink: 0 },
   brand: {
     fontSize: TEXT_SIZE.caption,
