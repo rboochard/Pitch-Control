@@ -2299,7 +2299,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerActions: { minHeight: 41, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
   reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
