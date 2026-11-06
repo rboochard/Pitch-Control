@@ -2292,7 +2292,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { minHeight: 41, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statsContextRow: { marginTop: -4 },
+  statsContextRow: { marginTop: -7 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
