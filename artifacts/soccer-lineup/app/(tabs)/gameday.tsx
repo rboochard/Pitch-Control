@@ -1908,6 +1908,11 @@ export default function GameDayScreen() {
       <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
         Review {wearableSyncReviewItems.length} queued watch events
       </Text>
+      <EventProgress
+        title="Watch event review"
+        steps={['Review', 'Select', 'Finish']}
+        activeIndex={selectedWatchSyncReviewIds.length > 0 ? 1 : 0}
+      />
       <Text style={[styles.watchSyncHint, { color: colors.mutedForeground }]}>
         Choose which older events to import. Unchecked events stay on the watch; new events sync automatically.
       </Text>
