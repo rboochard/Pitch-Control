@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
@@ -15,8 +15,8 @@ type ScreenHeaderProps = {
   brandOffsetY?: number;
 };
 
-export function ScreenContextRow({ children }: { children: ReactNode }) {
-  return <View style={styles.contextRow}>{children}</View>;
+export function ScreenContextRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.contextRow, style]}>{children}</View>;
 }
 
 export function screenHeaderTopPadding(safeAreaTop: number): number {
