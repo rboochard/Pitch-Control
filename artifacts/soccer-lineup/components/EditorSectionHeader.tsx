@@ -5,15 +5,28 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function EditorSectionHeader({ title, summary, expanded, onPress, testID, help }: {
   title: string; summary: string; expanded: boolean; onPress: () => void; testID: string;
   help?: { title: string; message: string; testID: string };
 }) {
   const colors = useColors();
+  const palette = submenuTogglePalette(colors, expanded);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${title}`}
-      accessibilityState={{ expanded }} aria-expanded={expanded} testID={testID} style={styles.row}>
+      accessibilityState={{ expanded }} aria-expanded={expanded} testID={testID}
+      style={[
+        styles.row,
+        {
+          backgroundColor: palette.backgroundColor,
+          borderColor: palette.borderColor,
+          borderWidth: 1,
+          borderRadius: 9,
+          paddingHorizontal: 12,
+          paddingVertical: 6,
+        },
+      ]}>
       <View style={styles.copy}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
@@ -21,7 +34,7 @@ export function EditorSectionHeader({ title, summary, expanded, onPress, testID,
         </View>
         <Text style={[styles.summary, { color: colors.mutedForeground }]}>{summary}</Text>
       </View>
-      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
+      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={palette.chevronColor} />
     </Pressable>
   );
 }

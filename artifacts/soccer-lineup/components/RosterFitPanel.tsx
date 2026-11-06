@@ -6,6 +6,7 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
@@ -109,9 +110,16 @@ export function RosterFitPanel({
   const darkText = { color: colors.foreground };
   const mutedText = { color: colors.mutedForeground };
   const surface = { backgroundColor: colors.background, borderColor: colors.border };
+  const togglePalette = submenuTogglePalette(colors, expanded);
 
   return (
-    <View style={[styles.container, compactCardStyle(styles.container), { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View
+      style={[
+        styles.container,
+        compactCardStyle(styles.container),
+        { backgroundColor: togglePalette.backgroundColor, borderColor: togglePalette.borderColor },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Roster fit recommendations"
@@ -132,7 +140,7 @@ export function RosterFitPanel({
           </View>
           <Text numberOfLines={1} style={[styles.headerSummary, mutedText]}>{summary}</Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.primary} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={togglePalette.iconColor} />
       </Pressable>
 
       {expanded ? (

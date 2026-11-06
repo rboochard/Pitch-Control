@@ -7,7 +7,7 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
-import { selectableCardPalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsShortcut?: boolean }) {
@@ -30,6 +30,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
     : savedTeams.length
       ? 'Choose a season roster'
       : 'Set up a team and season';
+  const switcherPalette = submenuTogglePalette(colors, visible);
 
   const openSwitcher = () => {
     if (!savedTeams.length) {
@@ -94,19 +95,20 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
             showStatsShortcut && activeRoster ? styles.contextButtonWithShortcut : styles.contextButtonStandalone,
             buttonSpacing === 'compact' && styles.contextButtonCompact,
             {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
+              backgroundColor: switcherPalette.backgroundColor,
+              borderColor: switcherPalette.borderColor,
+              borderWidth: 1,
               opacity: pressed ? 0.84 : 1,
             },
           ]}
           testID="team-context-switcher"
         >
-          <Feather name="folder" size={15} color={colors.primary} />
+          <Feather name="folder" size={15} color={switcherPalette.iconColor} />
           <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
             {title}
           </Text>
           {savedTeams.length ? (
-            <Feather name="chevron-down" size={15} color={colors.mutedForeground} />
+            <Feather name={visible ? 'chevron-up' : 'chevron-down'} size={15} color={switcherPalette.chevronColor} />
           ) : (
             <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
           )}

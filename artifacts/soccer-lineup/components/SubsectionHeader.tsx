@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function SubsectionHeader({ title, testID, expanded, onPress }: {
   title: string;
@@ -12,6 +13,7 @@ export function SubsectionHeader({ title, testID, expanded, onPress }: {
   onPress?: () => void;
 }) {
   const colors = useColors();
+  const palette = onPress ? submenuTogglePalette(colors, Boolean(expanded)) : null;
   const content = (
     <>
       <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
@@ -19,14 +21,18 @@ export function SubsectionHeader({ title, testID, expanded, onPress }: {
         <Feather
           name={expanded ? 'chevron-up' : 'chevron-down'}
           size={18}
-          color={colors.mutedForeground}
+          color={palette?.chevronColor ?? colors.mutedForeground}
         />
       ) : null}
     </>
   );
   const rowStyle = [
     styles.row,
-    { backgroundColor: colors.secondary },
+    {
+      backgroundColor: palette?.backgroundColor ?? colors.secondary,
+      borderColor: palette?.borderColor ?? colors.secondary,
+      borderWidth: onPress ? 1 : 0,
+    },
   ];
 
   if (onPress) {

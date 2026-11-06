@@ -19,6 +19,7 @@ import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
@@ -592,25 +593,41 @@ export function PlayerEditor({
 
             {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
-              .map((category) => (
+              .map((category) => {
+                const expanded = !!categories[category];
+                const palette = submenuTogglePalette(colors, expanded);
+                return (
                 <View
                   key={category}
                   nativeID={`rating-category-${category}`}
-                  style={[styles.ratingGroup, { borderTopColor: colors.border }]}
+                  style={[styles.ratingGroup, { borderTopColor: colors.border, borderTopWidth: expanded ? 0 : 1 }]}
                 >
-                  <Pressable style={styles.categoryHeader} accessibilityRole="button"
-                    accessibilityLabel={`${categories[category] ? 'Collapse' : 'Expand'} ${CATEGORY_LABELS[category]}`}
-                    accessibilityState={{ expanded: !!categories[category] }}
-                    aria-expanded={!!categories[category]}
+                  <Pressable
+                    style={[
+                      styles.categoryHeader,
+                      {
+                        backgroundColor: palette.backgroundColor,
+                        borderColor: palette.borderColor,
+                        borderWidth: 1,
+                        borderRadius: 9,
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${CATEGORY_LABELS[category]}`}
+                    accessibilityState={{ expanded }}
+                    aria-expanded={expanded}
                     testID={`rating-category-toggle-${category}`}
-                    onPress={() => setCategories((previous) => ({ ...previous, [category]: !previous[category] }))}>
-                    <Text style={[styles.categoryName, { color: colors.foreground }]}>
+                    onPress={() => setCategories((previous) => ({ ...previous, [category]: !previous[category] }))}
+                  >
+                    <Text style={[styles.categoryName, { color: palette.textColor }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
                     <RatingBadge value={categoryRatings[category]} />
-                    <Feather name={categories[category] ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
-                  {categories[category] && RATING_ATTRIBUTES[category].map(({ key, label }) => (
+                  {expanded && RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
                     <View style={[styles.attributeRow, {
                       backgroundColor: player.ratings[key] === null
@@ -719,7 +736,8 @@ export function PlayerEditor({
                     </View>
                   ))}
                 </View>
-              ))}
+              );
+              })}
           </View> : null}
 
           <Pressable
@@ -852,10 +870,29 @@ function PositionMatrix({
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
       <View style={styles.positionGrid}>
-        {POSITION_GROUPS.map((group) => <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border }]}>
-          <Pressable accessibilityRole="button" aria-expanded={!!groups[group.id]} testID={`position-group-${group.id}`}
+        {POSITION_GROUPS.map((group) => {
+          const expanded = !!groups[group.id];
+          const palette = submenuTogglePalette(colors, expanded);
+          return (
+          <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border, borderTopWidth: expanded ? 0 : 1 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            aria-expanded={expanded}
+            testID={`position-group-${group.id}`}
             onPress={() => setGroups((previous) => ({ ...previous, [group.id]: !previous[group.id] }))}
-            style={styles.positionGroupHeader}>
+            style={[
+              styles.positionGroupHeader,
+              {
+                backgroundColor: palette.backgroundColor,
+                borderColor: palette.borderColor,
+                borderWidth: 1,
+                borderRadius: 9,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+              },
+            ]}
+          >
             <View style={styles.positionGroupHeading}>
               <Text style={[styles.positionGroupName, { color: colors.foreground }]}>{group.label}</Text>
               {includeRatings ? (
@@ -873,9 +910,9 @@ function PositionMatrix({
                 approximate={groupFits[group.id]?.limited ?? false}
               />
             ) : null}
-            <Feather name={groups[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
           </Pressable>
-        {groups[group.id] && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
+        {expanded && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
           ({ code, label }) => {
             const fit = includeRatings ? getPositionFit(player, code, context) : null;
             return (
@@ -934,7 +971,9 @@ function PositionMatrix({
             );
           },
         )}
-        </View>)}
+        </View>
+        );
+        })}
       </View>
       {includeRatings && detail && <SuitabilityDetails player={player} code={detail} context={context} onClose={() => setDetail(null)} />}
     </View>

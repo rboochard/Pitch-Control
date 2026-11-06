@@ -19,6 +19,7 @@ import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
@@ -110,6 +111,7 @@ export default function SuggestionsScreen() {
           { id: 'players', label: 'Players', icon: 'users' },
         ] as const).map((section) => {
           const selected = activeSection === section.id;
+          const palette = submenuTogglePalette(colors, selected);
           return (
             <Pressable
               key={section.id}
@@ -122,17 +124,17 @@ export default function SuggestionsScreen() {
                 styles.controlButton,
                 buttonSpacing === 'compact' && styles.compactControlButton,
                 {
-                  backgroundColor: selected ? colors.primarySoft : colors.card,
-                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: palette.backgroundColor,
+                  borderColor: palette.borderColor,
                 },
               ]}
               testID={`suggestions-section-${section.id}`}
             >
               <View style={styles.controlButtonTitleGroup}>
-                <Feather name={section.icon} size={15} color={selected ? colors.primary : colors.mutedForeground} />
+                <Feather name={section.icon} size={15} color={palette.iconColor} />
                 <Text numberOfLines={1} style={[styles.controlButtonText, text]}>{section.label}</Text>
               </View>
-              <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={13} color={colors.mutedForeground} />
+              <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={13} color={palette.chevronColor} />
             </Pressable>
           );
         })}
@@ -168,9 +170,19 @@ export default function SuggestionsScreen() {
             </View>
           ) : formations.map((suggestion, index) => {
             const open = expanded === suggestion.formation.id;
+            const palette = submenuTogglePalette(colors, open);
             const missing = suggestion.placements.filter((placement) => !placement.player);
             return (
-              <View key={suggestion.formation.id} style={[compactCardStyle(styles.card), card]}>
+              <View
+                key={suggestion.formation.id}
+                style={[
+                  compactCardStyle(styles.card),
+                  {
+                    backgroundColor: palette.backgroundColor,
+                    borderColor: palette.borderColor,
+                  },
+                ]}
+              >
                 <Pressable accessibilityRole="button" accessibilityLabel={`View ${suggestion.formation.name} suggested placements`}
                   accessibilityState={{ expanded: open }} onPress={() => setExpanded(open ? null : suggestion.formation.id)}
                   testID={`formation-suggestion-${suggestion.formation.id}`} style={styles.row}>
@@ -179,7 +191,7 @@ export default function SuggestionsScreen() {
                     <Text style={[styles.small, { color: colors.primary }]}>{index === 0 ? 'Best rated fit · ' : ''}{suggestion.filled}/11 evaluated</Text>
                   </View>
                   <Text style={[styles.score, { color: colors.primary }]}>{Math.round(suggestion.score)}<Text style={styles.small}>/100</Text></Text>
-                  <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                  <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                 </Pressable>
                 <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id] ?? `Tactical role model for ${formationDisplayName(suggestion.formation.id)}.`}</Text>
                 {(suggestion.filled < 11 || suggestion.coverage < 0.65) && <Text style={[styles.small, muted]}>Provisional: {suggestion.filled < 11 ? 'incomplete rated squad' : 'limited relevant ratings'}.</Text>}
