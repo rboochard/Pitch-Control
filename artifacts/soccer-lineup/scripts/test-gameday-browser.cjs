@@ -1077,12 +1077,17 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
   assert.ok(
-    await evaluate(`!!document.querySelector('[data-testid="screen-header-actions"] [data-testid="stats-help"]')`),
-    'Stats help sits in the shared right-side header actions',
+    await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="stats-help"]')`),
+    'Stats help sits beside the Player Summary report heading',
+  );
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`),
+    /Team · Player Summary/,
+    'the Player Summary heading identifies its report level',
   );
   assert.ok(
-    await evaluate(`!!document.querySelector('[data-testid="screen-header-title"]') && !document.querySelector('[data-testid="screen-header-title"] [data-testid="stats-help"]')`),
-    'Stats title stays bare and matches the other page titles',
+    await evaluate(`!!document.querySelector('[data-testid="screen-header-title"]') && !document.querySelector('[data-testid="screen-header-actions"] [data-testid="stats-help"]')`),
+    'Stats help is not detached in the top-right page actions',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),

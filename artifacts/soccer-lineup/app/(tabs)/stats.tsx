@@ -692,6 +692,30 @@ export default function PlayerStatsScreen() {
     : subview === 'summary'
       ? 'Player Summary'
     : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
+  const activeScopeLabel = SCOPES.find((item) => item.id === scope)?.label ?? 'Stats';
+  const statsHelpText = scope === 'club'
+    ? 'Choose Player Summary, Total, By Team, By Player, or By Match to compare club stats.'
+    : scope === 'team'
+      ? 'Choose Player Summary for the player table, Total for team totals, or By Player to rank one stat.'
+      : scope === 'match'
+        ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
+        : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.';
+  const openStatsHelp = () => setHelp({
+    title: `${activeScopeLabel} · ${activeSubviewLabel}`,
+    text: statsHelpText,
+  });
+  const renderReportTitle = (title: string) => (
+    <View style={styles.reportTitleGroup}>
+      <Text style={[styles.sectionTitle, styles.reportTitleText, { color: colors.foreground }]} numberOfLines={1}>
+        {titleCaseHeader(title)}
+      </Text>
+      <InfoButton
+        label={`About ${activeScopeLabel} ${activeSubviewLabel}`}
+        onPress={openStatsHelp}
+        testID="stats-help"
+      />
+    </View>
+  );
   const expandedContextPicker = expandedFilter === 'player' || expandedFilter === 'match';
   const contextOptions: {
     id: StatsFilter;
@@ -1196,7 +1220,7 @@ export default function PlayerStatsScreen() {
     unassignedGoalkeeping?: GoalkeeperMatchStats,
   ) => (
     <View style={[compactCardStyle(styles.metricListCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
+      {renderReportTitle(title)}
       <View style={useWideStatGrid ? styles.statGroupGrid : undefined}>
         {PLAYER_STAT_GROUPS.map((group) => {
           const expanded = expandedStatGroups[group.label] === true;
@@ -1255,7 +1279,7 @@ export default function PlayerStatsScreen() {
   const renderStatRows = (title: string, rows: StatRow[], emptyText: string, testID: string) => (
     <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
       <View style={styles.leaderboardHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
+        {renderReportTitle(title)}
         <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
       </View>
       {rows.length ? rows.map((row, index) => (
@@ -1284,7 +1308,7 @@ export default function PlayerStatsScreen() {
       style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
       testID="player-summary-table"
     >
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Player Summary</Text>
+      {renderReportTitle(`${activeScopeLabel} · Player Summary`)}
       <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
         <Pressable
           accessibilityRole="button"
@@ -1422,7 +1446,7 @@ export default function PlayerStatsScreen() {
       style={[compactCardStyle(styles.matchComparisonCard), { backgroundColor: colors.card, borderColor: colors.border }]}
       testID="stats-match-comparison"
     >
-      <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Team Comparison</Text>
+      {renderReportTitle('Team Comparison')}
       <View style={[styles.matchComparisonRow, styles.matchComparisonHeader, { borderBottomColor: colors.border }]}>
         <Text style={[styles.matchComparisonStat, { color: colors.mutedForeground }]}>Stat</Text>
         {matchComparisonColumns.map((column) => (
@@ -1625,20 +1649,6 @@ export default function PlayerStatsScreen() {
           title="Stats"
           rightAction={
             <View style={styles.headerActions}>
-            <InfoButton
-              label="About stats"
-              onPress={() => setHelp({
-                title: `${SCOPES.find((item) => item.id === scope)?.label ?? 'Stats'} · ${activeSubviewLabel}`,
-                text: scope === 'club'
-                  ? 'Choose Player Summary, Total, By Team, By Player, or By Match to compare club stats.'
-                  : scope === 'team'
-                    ? 'Choose Player Summary for the player table, Total for team totals, or By Player to rank one stat.'
-                    : scope === 'match'
-                      ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
-                      : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.',
-              })}
-              testID="stats-help"
-            />
             {scope === 'player' && identityOptions.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
@@ -2292,6 +2302,8 @@ const styles = StyleSheet.create({
   headerActions: { minHeight: 41, flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
+  reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  reportTitleText: { flexShrink: 1 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, position: 'relative', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
   compactStatsMenuButton: { paddingHorizontal: 8 },
