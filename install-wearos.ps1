@@ -27,6 +27,25 @@ function Find-Adb {
   throw "Android Debug Bridge was not found. Install Android SDK Platform-Tools in Android Studio."
 }
 
+function Invoke-Adb([string]$AdbPath, [string[]]$Arguments) {
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    # Windows PowerShell can turn native stderr output into a terminating
+    # NativeCommandError when ErrorActionPreference is Stop. ADB commonly
+    # writes harmless startup messages to stderr, so capture both streams
+    # and rely on the process exit code instead.
+    $ErrorActionPreference = "Continue"
+    $output = (& $AdbPath @Arguments 2>&1 | Out-String).Trim()
+    $commandExitCode = $LASTEXITCODE
+    return [pscustomobject]@{
+      Output   = $output
+      ExitCode = $commandExitCode
+    }
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+}
+
 function Read-AdbAddress([string]$Prompt) {
   $address = (Read-Host $Prompt).Trim()
   if ($address -notmatch "^(?<host>[^:\s]+):(?<port>\d{1,5})$") {
@@ -123,12 +142,12 @@ try {
   Write-Host "ADB: $adb"
   Write-Host ""
   Write-Host "Starting the ADB server..."
-  $serverStartResult = (& $adb start-server 2>&1 | Out-String).Trim()
-  if ($LASTEXITCODE -ne 0) {
+  $serverStart = Invoke-Adb -AdbPath $adb -Arguments @("start-server")
+  if ($serverStart.ExitCode -ne 0) {
     throw "Could not start the ADB server. Close other ADB tools and try again."
   }
-  if ($serverStartResult) {
-    Write-Host $serverStartResult
+  if ($serverStart.Output) {
+    Write-Host $serverStart.Output
   }
   Write-Host "ADB server is ready."
   Write-Host ""
@@ -147,8 +166,9 @@ try {
       throw "The pairing code cannot be blank."
     }
     Write-Host "Pairing this computer with the watch..."
-    & $adb pair $pairAddress $pairCode
-    if ($LASTEXITCODE -ne 0) {
+    $pairResult = Invoke-Adb -AdbPath $adb -Arguments @("pair", $pairAddress, $pairCode)
+    if ($pairResult.Output) { Write-Host $pairResult.Output }
+    if ($pairResult.ExitCode -ne 0) {
       throw "ADB pairing failed. Check the temporary pairing port/code and try again."
     }
   }
@@ -157,27 +177,31 @@ try {
   $debugPort = Read-AdbPort "Enter the current port on the main Wireless debugging screen"
   $debugAddress = "{0}:{1}" -f $debugHost, $debugPort
   Write-Host "Connecting ADB to $debugAddress..."
-  $connectResult = (& $adb connect $debugAddress 2>&1 | Out-String).Trim()
-  if ($LASTEXITCODE -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
+  $connect = Invoke-Adb -AdbPath $adb -Arguments @("connect", $debugAddress)
+  $connectResult = $connect.Output
+  if ($connect.ExitCode -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
     Write-Host "The first connection attempt failed. Restarting ADB and retrying..."
-    & $adb kill-server 2>&1 | Out-Null
-    & $adb start-server 2>&1 | Out-Null
+    Invoke-Adb -AdbPath $adb -Arguments @("kill-server") | Out-Null
+    Invoke-Adb -AdbPath $adb -Arguments @("start-server") | Out-Null
     Start-Sleep -Seconds 2
-    $connectResult = (& $adb connect $debugAddress 2>&1 | Out-String).Trim()
+    $connect = Invoke-Adb -AdbPath $adb -Arguments @("connect", $debugAddress)
+    $connectResult = $connect.Output
   }
-  Write-Host $connectResult
-  if ($LASTEXITCODE -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
+  if ($connectResult) { Write-Host $connectResult }
+  if ($connect.ExitCode -ne 0 -or $connectResult -match "(?i)failed to connect|cannot connect") {
     throw "Could not connect. On the watch, confirm Wireless debugging is on and use the current main-screen port (not the Pair new device port)."
   }
 
-  $deviceState = (& $adb -s $debugAddress get-state 2>&1 | Out-String).Trim()
-  if ($LASTEXITCODE -ne 0 -or $deviceState -ne "device") {
+  $stateResult = Invoke-Adb -AdbPath $adb -Arguments @("-s", $debugAddress, "get-state")
+  $deviceState = $stateResult.Output
+  if ($stateResult.ExitCode -ne 0 -or $deviceState -ne "device") {
     throw "ADB connected, but the watch is not ready (state: $deviceState). Check adb devices -l and accept any debugging prompt on the watch."
   }
 
   Write-Host "Installing the Wear OS app without removing its saved data..."
-  & $adb -s $debugAddress install -r $ApkPath
-  if ($LASTEXITCODE -ne 0) {
+  $installResult = Invoke-Adb -AdbPath $adb -Arguments @("-s", $debugAddress, "install", "-r", $ApkPath)
+  if ($installResult.Output) { Write-Host $installResult.Output }
+  if ($installResult.ExitCode -ne 0) {
     throw "Installation failed. Keep the same signing key; if a pending-event queue exists, do not uninstall the watch app."
   }
 
