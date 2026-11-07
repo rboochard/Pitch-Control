@@ -430,7 +430,7 @@ function ColorWheel({ color, onChange }: { color: string; onChange: (hex: string
 const styles = StyleSheet.create({
   kitHeader: { gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  sectionToggle: { flex: 1, minWidth: 0, minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  sectionToggle: { flex: 1, minWidth: 0, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   previewList: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
