@@ -332,8 +332,8 @@ async function runBrowserTest(origin) {
       sameRow: Math.abs(home.top - away.top) < 1,
     };
   })()`);
-  assert.ok(matchManagerLayout.timeDateRatio >= 0.84 && matchManagerLayout.timeDateRatio <= 0.86,
-    `Date and Time should use a 54/46 split: ${JSON.stringify(matchManagerLayout)}`);
+  assert.ok(matchManagerLayout.timeDateRatio >= 0.88 && matchManagerLayout.timeDateRatio <= 0.90,
+    `Date and Time should use a 53/47 split: ${JSON.stringify(matchManagerLayout)}`);
   assert.ok(matchManagerLayout.homeWidth >= 120 && matchManagerLayout.awayWidth >= 120 &&
     matchManagerLayout.sameRow,
   `Home and Away should fit side by side without wrapping: ${JSON.stringify(matchManagerLayout)}`);
