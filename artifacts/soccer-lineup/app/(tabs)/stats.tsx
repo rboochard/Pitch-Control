@@ -1715,11 +1715,11 @@ export default function PlayerStatsScreen() {
                   testID={`stats-menu-${menu.id}`}
                 >
                   <View style={styles.statsMenuCopy}>
-                    <Feather name={menu.icon} size={14} color={expanded ? colors.primary : colors.mutedForeground} />
+                    <Feather name={menu.icon} size={16} color={expanded ? colors.primary : colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.statsMenuValue, { color: colors.foreground }]}>{displayValue}</Text>
                   </View>
                   <View style={styles.statsMenuTrailingIcon}>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
                   </View>
                 </Pressable>
               );
@@ -2305,7 +2305,7 @@ const styles = StyleSheet.create({
   compactStatsMenuButton: { paddingHorizontal: 8 },
   statsMenuTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
   statsMenuCopy: { position: 'absolute', left: 0, right: 21, top: 0, bottom: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  statsMenuValue: { minWidth: 0, flexShrink: 1, fontSize: 11, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  statsMenuValue: { minWidth: 0, flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
