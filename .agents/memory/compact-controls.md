@@ -37,7 +37,7 @@ For three-button toolbar dropdowns, center the icon-and-label pair independently
 
 **Why:** Centering the icon, label, and chevron as one row makes the visible label pair appear left-shifted, especially when button spacing changes.
 
-**How to apply:** Reuse `ToolbarDropdownContent` for the Roster, Lineup, Suggestions, Stats, and Match top toolbars rather than positioning their title groups separately.
+**How to apply:** Reuse `ToolbarDropdownContent` for the Settings categories and the Roster, Lineup, Suggestions, Stats, and Match top toolbars rather than positioning their title groups separately.
 
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 

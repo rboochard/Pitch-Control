@@ -327,6 +327,7 @@ async function runBrowserTest(origin) {
     { route: '/suggestions', buttons: ['suggestions-section-analysis', 'suggestions-section-formations', 'suggestions-section-players'] },
     { route: '/stats', buttons: ['stats-menu-scope', 'stats-menu-view', 'stats-menu-filters'] },
     { route: '/gameday', buttons: ['gameday-menu-lineup', 'gameday-menu-events', 'gameday-menu-display'] },
+    { route: '/settings', buttons: ['settings-category-theme', 'settings-category-layout', 'settings-category-match', 'settings-category-team', 'settings-category-data'] },
   ]) {
     await cdp('Page.navigate', { url: `${origin}${page.route}` });
     await waitFor(`${page.route} toolbar`, `!!document.querySelector('[data-testid="${page.buttons[0]}"]')`);
