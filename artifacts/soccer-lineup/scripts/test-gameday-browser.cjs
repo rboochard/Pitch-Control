@@ -343,22 +343,13 @@ async function runBrowserTest(origin) {
         `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
     }
   }
-  await cdp('Page.navigate', { url: `${origin}/roster` });
-  await waitFor('Roster toolbar at Standard button size', `!!document.querySelector('[data-testid="roster-search-toggle"]')`);
-  const standardToolbarHeight = await evaluate(`document.querySelector('[data-testid="roster-search-toggle"]').getBoundingClientRect().height`);
-  await cdp('Page.navigate', { url: `${origin}/settings` });
-  await waitFor('Settings before button size comparison', `!!document.querySelector('[data-testid="settings-categories"]')`);
+  const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
   await clickTestId('settings-category-layout');
   await clickTestId('button-spacing-spacious');
   await waitFor('Spacious button size is applied', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'spacious'`);
-  await cdp('Page.navigate', { url: `${origin}/roster` });
-  await waitFor('Roster toolbar at Spacious button size', `!!document.querySelector('[data-testid="roster-search-toggle"]')`);
-  const spaciousToolbarHeight = await evaluate(`document.querySelector('[data-testid="roster-search-toggle"]').getBoundingClientRect().height`);
-  assert.ok(spaciousToolbarHeight > standardToolbarHeight,
-    'the global Button size setting still changes toolbar button height');
-  await cdp('Page.navigate', { url: `${origin}/settings` });
-  await waitFor('Settings before restoring Standard button size', `!!document.querySelector('[data-testid="settings-categories"]')`);
-  await clickTestId('settings-category-layout');
+  const spaciousCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
+  assert.ok(spaciousCategoryHeight > standardCategoryHeight,
+    `the global Button size setting still changes toolbar button height (${standardCategoryHeight}px → ${spaciousCategoryHeight}px)`);
   await clickTestId('button-spacing-standard');
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
   await cdp('Page.navigate', { url: `${origin}/gameday` });

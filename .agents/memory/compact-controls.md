@@ -33,11 +33,11 @@ Do not wrap `AppPressable` styles in `useCompactCardStyle`; `AppPressable` alrea
 
 **How to apply:** Before scaling a pressable, check whether its shared component already scales layout metrics. At 90%, verify border radii and outlines against the parent clipping radius.
 
-For three-button toolbar dropdowns, center the icon-and-label pair independently from the trailing chevron using equal-width side slots.
+For toolbar dropdowns, center the icon-and-label pair in the available area before the trailing chevron.
 
-**Why:** Centering the icon, label, and chevron as one row makes the visible label pair appear left-shifted, especially when button spacing changes.
+**Why:** Centering the icon, label, and chevron as one row makes the visible label pair appear left-shifted. A shared child component can also hide its text from `AppPressable` and prevent button-size adjustments.
 
-**How to apply:** Reuse `ToolbarDropdownContent` for the Settings categories and the Roster, Lineup, Suggestions, Stats, and Match top toolbars rather than positioning their title groups separately.
+**How to apply:** Keep the label as an `AppText` descendant in each `AppPressable`, and reserve only the trailing chevron's width on the right. This lets button-size presets continue to adjust padding and height.
 
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 
