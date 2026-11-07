@@ -19,6 +19,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -635,7 +636,7 @@ function PlayerCard({
       style={[
         compactCardStyle(styles.playerCard),
         compact ? { paddingHorizontal: 11 * interfaceScale } : null,
-        { backgroundColor: colors.card, borderColor: colors.border },
+        contentCardPalette(colors),
       ]}
       testID={`player-card-container-${player.id}`}
     >
@@ -753,7 +754,7 @@ function PlayerCard({
       {expanded ? (
         <>
           <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
-          <View style={[playerDetailsStyle, { backgroundColor: colors.secondary }]}>
+          <View style={[playerDetailsStyle, insetSurfacePalette(colors)]}>
             {detailGroups.map((group, groupIndex) => (
               <View
                 key={group.title}

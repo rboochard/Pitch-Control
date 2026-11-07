@@ -20,6 +20,7 @@ import { formationDisplayName } from '@/data/squad';
 import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { contentCardPalette } from '@/components/surfacePalette';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 
@@ -68,7 +69,7 @@ export default function SuggestionsScreen() {
     [players, context.formationId, context.tactics, context.footFitPreferences, modelProfile, includeRatings],
   );
   const text = { color: colors.foreground }, muted = { color: colors.mutedForeground };
-  const card = { backgroundColor: colors.card, borderColor: colors.border };
+  const card = contentCardPalette(colors);
   if (!ready) return <View style={[styles.loading, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
   return (
     <>

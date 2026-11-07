@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
+import { contentCardPalette, insetSurfacePalette } from '../components/surfacePalette.ts';
 
 function rgb(hex) {
   const normalized = hex.replace('#', '');
@@ -27,6 +28,14 @@ const failures = [];
 for (const theme of COLOR_THEME_OPTIONS) {
   for (const darkMode of [false, true]) {
     const palette = getThemePalette(theme.id, darkMode);
+    assert.deepEqual(contentCardPalette(palette), {
+      backgroundColor: palette.card,
+      borderColor: palette.border,
+    }, `${theme.label} ${darkMode ? 'dark' : 'light'} top-level card surface`);
+    assert.deepEqual(insetSurfacePalette(palette), {
+      backgroundColor: palette.background,
+      borderColor: palette.background,
+    }, `${theme.label} ${darkMode ? 'dark' : 'light'} inset surface`);
     const pairs = [
       ['foreground / background', palette.foreground, palette.background],
       ['card foreground / card', palette.cardForeground, palette.card],

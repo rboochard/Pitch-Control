@@ -7,6 +7,7 @@ import { googleMapsSearchUrl, googleMapsUrlForVenue, type TeamRecord } from '@/d
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { insetSurfacePalette } from '@/components/surfacePalette';
 import { useSquad } from '@/store/SquadContext';
 
 export function TeamVenueSettings({ team }: { team: TeamRecord }) {
@@ -43,7 +44,7 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
   };
 
   return (
-    <View style={[compactCardStyle(styles.card), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-home-venue">
+    <View style={[compactCardStyle(styles.card), insetSurfacePalette(colors)]} testID="team-home-venue">
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}

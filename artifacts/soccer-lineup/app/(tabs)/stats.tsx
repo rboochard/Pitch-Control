@@ -10,6 +10,7 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
@@ -1139,7 +1140,7 @@ export default function PlayerStatsScreen() {
     testID = 'stats-unassigned-goalkeeper',
   ) => stats && (stats.shotsFaced > 0 || stats.saves > 0 || stats.goalsConceded > 0) ? (
     <View
-      style={[compactCardStyle(styles.metricListCard), { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[compactCardStyle(styles.metricListCard), contentCardPalette(colors)]}
       testID={testID}
     >
       <Text style={[styles.statListLabel, { color: colors.foreground }]}>Unassigned goalkeeper</Text>
@@ -1150,7 +1151,7 @@ export default function PlayerStatsScreen() {
   ) : null;
   const renderGoalkeeperAttribution = () => (
     <View
-      style={[compactCardStyle(styles.goalkeeperAttributionCard), { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[compactCardStyle(styles.goalkeeperAttributionCard), contentCardPalette(colors)]}
       testID="match-goalkeeper-attribution"
     >
       <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Goalkeeper attribution</Text>
@@ -1221,7 +1222,7 @@ export default function PlayerStatsScreen() {
     testID: string,
     unassignedGoalkeeping?: GoalkeeperMatchStats,
   ) => (
-    <View style={[compactCardStyle(styles.metricListCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
+    <View style={[compactCardStyle(styles.metricListCard), contentCardPalette(colors)]} testID={testID}>
       {renderReportTitle(title)}
       <View style={useWideStatGrid ? styles.statGroupGrid : undefined}>
         {PLAYER_STAT_GROUPS.map((group) => {
@@ -1232,7 +1233,7 @@ export default function PlayerStatsScreen() {
               style={[
                 styles.statSubsection,
                 useWideStatGrid && styles.statSubsectionWide,
-                { backgroundColor: colors.background, borderColor: colors.border },
+                insetSurfacePalette(colors),
               ]}
               testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
             >
@@ -1279,7 +1280,7 @@ export default function PlayerStatsScreen() {
     </View>
   );
   const renderStatRows = (title: string, rows: StatRow[], emptyText: string, testID: string) => (
-    <View style={[compactCardStyle(styles.leaderboardCard), { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
+    <View style={[compactCardStyle(styles.leaderboardCard), contentCardPalette(colors)]} testID={testID}>
       <View style={styles.leaderboardHeader}>
         {renderReportTitle(title)}
         <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>{PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}</Text>
@@ -1306,7 +1307,7 @@ export default function PlayerStatsScreen() {
   );
   const renderPlayerSummary = () => (
     <View
-      style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[compactCardStyle(styles.playerSummaryCard), contentCardPalette(colors)]}
       testID="player-summary-table"
     >
       {renderReportTitle(`${activeScopeLabel} · Player Summary`)}
@@ -1453,7 +1454,7 @@ export default function PlayerStatsScreen() {
   );
   const renderMatchComparison = () => matchTeamStats ? (
     <View
-      style={[compactCardStyle(styles.matchComparisonCard), { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[compactCardStyle(styles.matchComparisonCard), contentCardPalette(colors)]}
       testID="stats-match-comparison"
     >
       {renderReportTitle('Team Comparison')}

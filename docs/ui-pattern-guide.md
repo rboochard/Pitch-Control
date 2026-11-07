@@ -33,6 +33,16 @@ You can also ask to compare two patterns:
 
 ## Type And Color Roles
 
+### Surface hierarchy
+
+- **Page:** use `colors.background`.
+- **Top-level content card:** use `contentCardPalette(colors)` (`colors.card` fill with the normal border).
+- **Nested, non-interactive content:** use `insetSurfacePalette(colors)` (`colors.background` fill with no visible second outline).
+- **Interactive controls:** keep their semantic control palette (`submenuTogglePalette()`, `submenuChoicePalette()`, or `selectableCardPalette()`); do not style them as content surfaces.
+- Preserve borders where they communicate a real boundary, selected state, warning, or action. Use spacing and dividers—not another outlined card—to separate sibling content inside a card.
+
+The shared helpers live in `components/surfacePalette.ts`. Use them when adding or restyling nested content so future pages keep the same hierarchy.
+
 Use the shared `TEXT_SIZE` roles rather than choosing a nearby one-off size:
 
 | Role | Size |

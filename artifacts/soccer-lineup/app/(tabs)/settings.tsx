@@ -9,6 +9,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -464,7 +465,7 @@ export default function SettingsScreen() {
           onChange={setButtonOutline}
           testID="button-outline"
         />
-        <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={[styles.preferencePreview, insetSurfacePalette(colors)]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Live preview · {buttonShapeLabel} · {buttonTextureLabel} · {buttonOutlineLabel} outline
           </Text>
@@ -525,7 +526,7 @@ export default function SettingsScreen() {
           onChange={setTabBarSpacing}
           testID="tab-bar-spacing"
         />
-        <View style={[styles.preferencePreview, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={[styles.preferencePreview, insetSurfacePalette(colors)]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale
           </Text>
@@ -971,7 +972,7 @@ function SettingsSection({
     <View
       style={[
         compactCardStyle(styles.section),
-        { backgroundColor: colors.card, borderColor: colors.border },
+        contentCardPalette(colors),
       ]}
       testID={testID}
     >

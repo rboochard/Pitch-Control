@@ -6,6 +6,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
@@ -155,7 +156,7 @@ export function TeamManager({
   };
   return (
     <View style={styles.manager}>
-      <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]}>
         <View style={styles.managerHeader}>
           <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)}
             accessibilityState={{ expanded }} aria-expanded={expanded}
@@ -250,13 +251,13 @@ export function TeamManager({
           </View>
         ) : null}
       </View>
-      {activeRoster ? <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]} testID="team-settings">
+      {activeRoster ? <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.sectionHeading }]}>{titleCaseHeader('Team settings')}</Text>
-        <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-kits-setting">
+        <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
         {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
-        <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-age-profile">
+        <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
             <HelpTooltip
@@ -343,7 +344,7 @@ export function TeamManager({
         {activeSquad ? (
           <View
             key={`${activeSquad.id}:${ageGroup ?? 'default'}:${activeSquad.halfLengthMinutes ?? 'age'}`}
-            style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]}
+            style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]}
             testID="team-period-length"
           >
             <View style={styles.settingTitleRow}>
@@ -394,7 +395,7 @@ export function TeamManager({
             </Text>
           </View>
         ) : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-rating-setting">
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
               <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Include player ratings')}</Text>
@@ -415,7 +416,7 @@ export function TeamManager({
             />
           </View>
         </View> : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-position-fit-preferences">
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-position-fit-preferences">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Position Fit Preferences')}</Text>
             <HelpTooltip

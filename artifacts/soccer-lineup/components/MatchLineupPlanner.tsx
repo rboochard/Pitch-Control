@@ -9,6 +9,7 @@ import { formationDisplayName } from '@/data/squad';
 import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
 import type { GameDayMatch } from '@/data/gameday';
 import { useColors } from '@/hooks/useColors';
+import { insetSurfacePalette } from '@/components/surfacePalette';
 import { useSquad } from '@/store/SquadContext';
 import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
 
@@ -63,7 +64,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
     ? seconds >= plan.minute * 60 : plan.timing === 'halftime' && ['halftime', 'second-half', 'third-quarter', 'three-quarter-break', 'fourth-quarter'].includes(match.status));
   if (!allowPlanning && !plans.length && !history.length) return null;
   return (
-    <View style={[styles.wrapper, { borderColor: colors.border }]}>
+    <View style={[styles.wrapper, insetSurfacePalette(colors)]}>
       {plans.length || allowPlanning ? (
         <>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
@@ -117,7 +118,13 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
         {issue ? <Text accessibilityRole="alert" style={[styles.hint, { color: colors.destructive }]}>{issue}</Text> : null}
         {notice ? <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.primary }]}>{notice}</Text> : null}
         {[...plans].sort((a, b) => (a.timing === 'start' ? -1 : b.timing === 'start' ? 1 : a.minute - b.minute)).map((plan) =>
-          <View key={plan.id} style={[styles.plan, { borderColor: due(plan) ? colors.primary : colors.border }]}>
+          <View key={plan.id} style={[
+            styles.plan,
+            {
+              backgroundColor: colors.background,
+              borderColor: due(plan) ? colors.primary : colors.background,
+            },
+          ]}>
             <Text style={[styles.text, { color: colors.foreground }]}>{label(plan)} · {plan.name}{plan.appliedAt ? ' · Applied' : due(plan) ? ' · Due' : ''}</Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>{formationDisplayName(plan.formationId)} · {plan.players.length}/11 players · Saved copy</Text>
             {!plan.appliedAt && !ended ? <View style={styles.choices}>
@@ -149,7 +156,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
           <Text style={[styles.title, { color: historyTogglePalette.textColor }]}>{titleCaseHeader(`Lineup history · ${history.length}`)}</Text>
           <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={historyTogglePalette.chevronColor} />
         </Pressable>
-        {historyExpanded ? [...history].reverse().map((snapshot) => <View key={snapshot.id} style={[styles.plan, { borderColor: colors.border }]}>
+        {historyExpanded ? [...history].reverse().map((snapshot) => <View key={snapshot.id} style={[styles.plan, insetSurfacePalette(colors)]}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: snapshotId === snapshot.id }}
             onPress={() => setSnapshotId(snapshotId === snapshot.id ? null : snapshot.id)}
             style={[
@@ -206,7 +213,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 7 },
+  wrapper: { gap: 7, borderWidth: 1, borderRadius: 12, padding: 8 },
   heading: { minHeight: 42, borderWidth: 1, borderRadius: 11, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 5 },
   title: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   text: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, flexShrink: 1 },

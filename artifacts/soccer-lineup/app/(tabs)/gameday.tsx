@@ -21,6 +21,7 @@ import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { contentCardPalette } from '@/components/surfacePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -1620,7 +1621,7 @@ export default function GameDayScreen() {
       style={[
         compactCardStyle(styles.scoreboard),
         scoreboardLayout === 'compact' ? styles.scoreboardCompact : null,
-        { backgroundColor: colors.card, borderColor: colors.border },
+        contentCardPalette(colors),
       ]}
       testID="gameday-scoreboard"
     >
@@ -1723,7 +1724,7 @@ export default function GameDayScreen() {
     </View>
   );
   const renderEventTrackingContent = () => activeMatch ? (
-    <View style={[styles.eventTrackingContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[styles.eventTrackingContent, contentCardPalette(colors)]}>
       {showEventTrackingHeader ? (
         <Text testID="gameday-track-events-heading" style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
       ) : null}
@@ -1823,7 +1824,7 @@ export default function GameDayScreen() {
   const watchSyncPalette = submenuTogglePalette(colors, watchSyncExpanded);
   const renderWearableSyncIssues = () => wearableSyncIssues.length > 0 ? (
     <View
-      style={[styles.watchSyncCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[styles.watchSyncCard, contentCardPalette(colors)]}
       testID="gameday-watch-sync-issues"
     >
       <Pressable
@@ -1908,7 +1909,7 @@ export default function GameDayScreen() {
       importableIds.every((id) => selectedWatchSyncReviewIds.includes(id));
     return (
     <View
-      style={[styles.watchSyncCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[styles.watchSyncCard, contentCardPalette(colors)]}
       testID="gameday-watch-sync-review"
     >
       <Text style={[styles.watchSyncTitle, { color: colors.foreground }]}>
@@ -2105,7 +2106,7 @@ export default function GameDayScreen() {
     setSubstitutionModalVisible(true);
   };
   const renderLineupContent = () => activeMatch ? (
-    <View style={[styles.lineupMinutesPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="gameday-lineup-section">
+    <View style={[styles.lineupMinutesPanel, contentCardPalette(colors)]} testID="gameday-lineup-section">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Lineup and minutes"
@@ -2589,7 +2590,7 @@ export default function GameDayScreen() {
             </View>
             {activeMatchMenu ? (
             <View
-              style={[styles.matchMenuPanel, { backgroundColor: colors.card, borderColor: colors.border }]}
+              style={[styles.matchMenuPanel, contentCardPalette(colors)]}
               testID="gameday-menu-panel"
             >
               {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
