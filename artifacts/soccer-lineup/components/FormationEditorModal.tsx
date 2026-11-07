@@ -8,6 +8,7 @@ import { usePitchColors } from '@/hooks/usePitchColors';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { Formation, FormationSlot } from '@/data/squad';
 import { getFormationSlotCoordinates, toLegacyCustomScreenPoint } from '@/data/formationLayout';
 
@@ -293,7 +294,7 @@ export function FormationEditorModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.62)',
+    backgroundColor: MODAL_SCRIM_COLOR,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,

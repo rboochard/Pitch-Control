@@ -46,7 +46,7 @@ const colors = {
 
     // Destructive actions (delete, error states)
     destructive: '#ef4444',
-    destructiveForeground: '#ffffff',
+    destructiveForeground: '#200606',
 
     // Borders and input outlines
     border: '#dfe5dc',
@@ -238,5 +238,7 @@ export function getThemePalette(theme: ColorThemeId, darkMode: boolean) {
   const mode = darkMode ? 'dark' : 'light';
   return { ...colors[mode], ...themeOverrides[theme][mode] };
 }
+
+export const MODAL_SCRIM_COLOR = 'rgba(0, 0, 0, 0.58)';
 
 export default colors;

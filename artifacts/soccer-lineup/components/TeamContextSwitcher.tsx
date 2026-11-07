@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
@@ -251,7 +252,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 18,
     paddingVertical: 14,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: {
     width: '100%',

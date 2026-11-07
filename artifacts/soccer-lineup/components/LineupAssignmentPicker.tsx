@@ -12,6 +12,7 @@ import { lineupPlayerName } from '@/data/lineupDisplay';
 import { getFormationSlotCoordinates, toPitchScreenPoint } from '@/data/formationLayout';
 import type { FormationSlot, Player } from '@/data/squad';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 
 export function LineupAssignmentPicker({
   slot,
@@ -265,7 +266,7 @@ export function LineupAssignmentPicker({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 12, backgroundColor: 'rgba(0,0,0,0.58)' },
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 12, backgroundColor: MODAL_SCRIM_COLOR },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 20, borderWidth: 1, paddingTop: 12, paddingHorizontal: 13, paddingBottom: 10 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 8 },
   headerCopy: { flex: 1, gap: 2 },

@@ -4,6 +4,7 @@ import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { googleMapsSearchUrl, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
@@ -291,7 +292,7 @@ export function OpponentManagerModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
   card: { width: '100%', maxWidth: 460, maxHeight: '90%', borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleCopy: { flex: 1, gap: 3 },

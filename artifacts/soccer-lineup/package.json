@@ -12,7 +12,8 @@
     "test:lineups": "node scripts/test-lineups.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",
     "test:bundle-serving": "node scripts/test-bundle-serving.cjs",
-    "test:wear-sync": "node scripts/test-wearable-sync.cjs"
+    "test:wear-sync": "node scripts/test-wearable-sync.cjs",
+    "test:theme-contrast": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-theme-contrast.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

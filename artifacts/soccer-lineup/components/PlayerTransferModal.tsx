@@ -7,6 +7,7 @@ import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { type Player } from '@/data/squad';
 import { formatSeasonRosterPath } from '@/data/organizations';
 
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 18,
     paddingVertical: 14,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: { width: '100%', maxWidth: 460, maxHeight: '90%', borderRadius: 22, padding: 20, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },

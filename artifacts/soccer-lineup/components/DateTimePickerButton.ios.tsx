@@ -6,6 +6,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { useColors } from '@/hooks/useColors';
 import type { NativePickerMode } from '@/components/DateTimePicker';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 
 export function DateTimePickerButton({
   value,
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 18,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: {
     width: '100%',

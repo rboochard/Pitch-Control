@@ -22,6 +22,9 @@ import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
+import { CARD_SPACING } from '@/constants/cardSpacing';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = PlayerStatMetric;
@@ -2004,23 +2007,22 @@ export default function PlayerStatsScreen() {
                     ) : null}
                   </>
                 ) : (
-                  <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                    <Feather name={scope === 'club' ? 'briefcase' : 'users'} size={24} color={colors.primary} />
-                    <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-                      {titleCaseHeader(scope === 'club' ? 'No rosters for this club in this season' : 'No roster for this team in this season')}
-                    </Text>
-                  </View>
+                  <EmptyStateCard
+                    icon={scope === 'club' ? 'briefcase' : 'users'}
+                    title={titleCaseHeader(scope === 'club' ? 'No rosters for this club in this season' : 'No roster for this team in this season')}
+                    message="Add a team roster to this season to show its stats."
+                  />
                 )}
               </>
             ) : (
-              <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Feather name="calendar" size={24} color={colors.primary} />
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{titleCaseHeader('Set up a season to see team stats')}</Text>
-                <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
-                  style={[styles.setupButton, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.setupButtonText, { color: colors.primaryForeground }]}>Open team setup</Text>
-                </Pressable>
-              </View>
+              <EmptyStateCard
+                icon="calendar"
+                title={titleCaseHeader('Set up a season to see team stats')}
+                message="Choose a season and add a team roster to start tracking results."
+                actionLabel="Open team setup"
+                actionIcon="arrow-up-right"
+                onAction={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
+              />
             )}
           </>
         ) : null}
@@ -2121,11 +2123,11 @@ export default function PlayerStatsScreen() {
                 ) : null}
               </>
             ) : (
-              <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Feather name="calendar" size={24} color={colors.primary} />
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{titleCaseHeader('No matches yet')}</Text>
-                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>Create a match in Game Day to see its report here.</Text>
-              </View>
+              <EmptyStateCard
+                icon="calendar"
+                title={titleCaseHeader('No matches yet')}
+                message="Create a match in Game Day to see its report here."
+              />
             )}
           </View>
         ) : null}
@@ -2155,36 +2157,30 @@ export default function PlayerStatsScreen() {
                     ) : null}
                   </>
                 ) : (
-                  <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                    <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{titleCaseHeader('No players in this season yet')}</Text>
-                    <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-                      Add players to a roster linked to this season to see their stats.
-                    </Text>
-                  </View>
+                  <EmptyStateCard
+                    icon="users"
+                    title={titleCaseHeader('No players in this season yet')}
+                    message="Add players to a roster linked to this season to see their stats."
+                  />
                 )}
               </>
             ) : (
-              <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Feather name="users" size={24} color={colors.primary} />
-                <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{titleCaseHeader('No rosters for this season')}</Text>
-                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-                  Create or assign a team roster to this season in Roster.
-                </Text>
-              </View>
+              <EmptyStateCard
+                icon="users"
+                title={titleCaseHeader('No rosters for this season')}
+                message="Create or assign a team roster to this season in Roster."
+              />
             )}
           </>
         ) : scope === 'player' ? (
-          <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="calendar" size={24} color={colors.primary} />
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{titleCaseHeader('Set up a season to see player stats')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
-              style={[styles.setupButton, { backgroundColor: colors.primary }]}
-            >
-              <Text style={[styles.setupButtonText, { color: colors.primaryForeground }]}>Open roster setup</Text>
-            </Pressable>
-          </View>
+          <EmptyStateCard
+            icon="calendar"
+            title={titleCaseHeader('Set up a season to see player stats')}
+            message="Choose a season and add players to a team roster to view individual stats."
+            actionLabel="Open roster setup"
+            actionIcon="arrow-up-right"
+            onAction={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
+          />
         ) : null}
       </ScrollView>
 
@@ -2301,7 +2297,7 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  scopeBlock: { gap: 5 },
+  scopeBlock: { gap: 5, marginBottom: -3 },
   reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
@@ -2348,8 +2344,8 @@ const styles = StyleSheet.create({
   positionFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   positionFilter: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   positionFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
-  metricListCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 7 },
+  leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
+  metricListCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
   statSubsection: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 4 },
   statGroupRows: { paddingHorizontal: 8, paddingBottom: 2 },
   statListRow: { minHeight: 31, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
@@ -2372,7 +2368,7 @@ const styles = StyleSheet.create({
   summaryPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   summaryPlayerPosition: { fontSize: TEXT_SIZE.caption },
   summaryEmptyText: { minHeight: 40, textAlignVertical: 'center', paddingHorizontal: 6, fontSize: TEXT_SIZE.small },
-  matchComparisonCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
+  matchComparisonCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
   matchComparisonRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1 },
   matchComparisonHeader: { minHeight: 32, borderTopWidth: 0, borderBottomWidth: 1 },
   matchComparisonStat: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
@@ -2385,7 +2381,7 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 1 },
   rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   matchReport: { gap: 7 },
-  goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 7 },
+  goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
   goalkeeperAttributionRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, flexDirection: 'row', alignItems: 'center', gap: 10 },
   goalkeeperAttributionCopy: { flex: 1, gap: 2 },
   goalkeeperEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
@@ -2414,18 +2410,14 @@ const styles = StyleSheet.create({
   playerJersey: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   flex: { flex: 1 },
   rosterHeading: { marginTop: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rosterCard: { borderWidth: 1, borderRadius: 16, padding: 13, gap: 7 },
+  rosterCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
   rosterCardHeader: { gap: 2 },
   rosterTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   rosterSubtitle: { fontSize: TEXT_SIZE.caption },
   rosterMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 7 },
   rosterMetric: { width: '33.333%', alignItems: 'center', gap: 2 },
   rosterMetricValue: { fontSize: 20, fontWeight: TEXT_WEIGHT.bold },
-  emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 18, padding: 20, gap: 9 },
-  emptyTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  setupButton: { marginTop: 5, minHeight: 43, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  setupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.58)' },
+  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: MODAL_SCRIM_COLOR },
   helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
   helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   helpClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },

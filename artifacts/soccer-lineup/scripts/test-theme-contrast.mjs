@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
+
+function rgb(hex) {
+  const normalized = hex.replace('#', '');
+  assert.match(normalized, /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, `Expected a hex color, got ${hex}`);
+  const expanded = normalized.length === 3
+    ? normalized.split('').map((value) => value + value).join('')
+    : normalized;
+  return [0, 2, 4].map((offset) => Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255);
+}
+
+function luminance(hex) {
+  const channels = rgb(hex).map((channel) => (
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  ));
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+}
+
+function contrastRatio(first, second) {
+  const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+const failures = [];
+for (const theme of COLOR_THEME_OPTIONS) {
+  for (const darkMode of [false, true]) {
+    const palette = getThemePalette(theme.id, darkMode);
+    const pairs = [
+      ['foreground / background', palette.foreground, palette.background],
+      ['card foreground / card', palette.cardForeground, palette.card],
+      ['muted foreground / background', palette.mutedForeground, palette.background],
+      ['muted foreground / card', palette.mutedForeground, palette.card],
+      ['muted foreground / muted surface', palette.mutedForeground, palette.muted],
+      ['primary foreground / primary', palette.primaryForeground, palette.primary],
+      ['secondary foreground / secondary', palette.secondaryForeground, palette.secondary],
+      ['accent foreground / accent', palette.accentForeground, palette.accent],
+      ['destructive foreground / destructive', palette.destructiveForeground, palette.destructive],
+    ];
+
+    for (const [label, foreground, background] of pairs) {
+      const ratio = contrastRatio(foreground, background);
+      if (ratio < 4.5) {
+        failures.push(`${theme.label} ${darkMode ? 'dark' : 'light'} ${label}: ${ratio.toFixed(2)}:1`);
+      }
+    }
+  }
+}
+
+assert.equal(MODAL_SCRIM_COLOR, 'rgba(0, 0, 0, 0.58)', 'Keep all popout overlays on the shared scrim token.');
+const wearEditorSource = readFileSync(new URL('../components/WearLayoutEditor.tsx', import.meta.url), 'utf8');
+assert.doesNotMatch(
+  wearEditorSource,
+  /#[0-9a-f]{3,8}\b|rgba\(/i,
+  'Keep Wear OS preview colors connected to the active theme palette.',
+);
+assert.deepEqual(failures, [], `Theme contrast below 4.5:1:\n${failures.join('\n')}`);
+console.log(`Theme contrast passed for ${COLOR_THEME_OPTIONS.length} themes in light and dark modes.`);

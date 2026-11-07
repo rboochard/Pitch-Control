@@ -5,6 +5,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { generateTeamAbbreviation, seasonNameForStartDate } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 14,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 17, paddingHorizontal: 18, paddingBottom: 22 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

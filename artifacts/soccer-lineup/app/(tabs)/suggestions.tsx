@@ -21,6 +21,7 @@ import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { CARD_SPACING } from '@/constants/cardSpacing';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 const formationReasons: Record<string, string> = {
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 7 },
+  card: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   cardTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
   flex: { flex: 1 },

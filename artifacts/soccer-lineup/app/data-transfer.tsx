@@ -17,6 +17,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organizations';
 import { exportRosterCsv, parseRosterCsv } from '@/data/rosterCsv';
 import {
@@ -688,7 +689,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         animationType="fade"
         onRequestClose={() => { setPendingPlayers(null); setRosterImportIssue(null); }}
       >
-        <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
+        <View style={[styles.modalScrim, { backgroundColor: MODAL_SCRIM_COLOR }]}>
           <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.dialogTitle, { color: colors.foreground }]}>Import roster CSV</Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
@@ -734,7 +735,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         animationType="fade"
         onRequestClose={() => setPendingMatches(null)}
       >
-        <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
+        <View style={[styles.modalScrim, { backgroundColor: MODAL_SCRIM_COLOR }]}>
           <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.dialogTitle, { color: colors.foreground }]}>
               {pendingMatches?.purpose === 'stats' ? 'Import match stats' : 'Import matches'}
@@ -780,7 +781,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         animationType="fade"
         onRequestClose={() => setPendingBackup(null)}
       >
-        <View style={[styles.modalScrim, { backgroundColor: 'rgba(0, 0, 0, 0.58)' }]}>
+        <View style={[styles.modalScrim, { backgroundColor: MODAL_SCRIM_COLOR }]}>
           <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.dialogTitle, { color: colors.foreground }]}>Review Backup Restore</Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>

@@ -19,6 +19,7 @@ import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoic
 import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
+import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -77,6 +78,8 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { getRestartRule } from '@/data/restartRules';
 import { useSquad } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
+import { CARD_SPACING } from '@/constants/cardSpacing';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 
 const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
@@ -2493,13 +2496,12 @@ export default function GameDayScreen() {
         ) : null}
 
         {!matches.length ? (
-          <View style={[compactCardStyle(styles.emptyCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="calendar" size={24} color={colors.primary} />
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>No matches saved</Text>
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>
-              Create a match to save the opponent, formation, and match stats for {activeTeamName}.
-            </Text>
-          </View>
+          <EmptyStateCard
+            icon="calendar"
+            title="No matches saved"
+            message={`Create a match to save the opponent, formation, and match stats for ${activeTeamName}.`}
+            testID="empty-matches"
+          />
         ) : null}
 
         {activeMatch ? (
@@ -4323,12 +4325,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   matchSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
-  quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
+  quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
   quickChoiceCard: { width: '100%', maxWidth: 460, borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
-  clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: 'rgba(0,0,0,0.58)' },
+  clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
   clockEditSheet: { width: '100%', maxWidth: 420, borderWidth: 1, borderRadius: 20, padding: 16, gap: 12 },
   clockEditInputs: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 },
   clockEditField: { width: 100, gap: 6 },
@@ -4346,8 +4348,7 @@ const styles = StyleSheet.create({
   manageMatchText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   manageMatchScroll: { flexGrow: 0, maxHeight: '86%', marginTop: 6 },
   manageMatchContent: { gap: 10, paddingBottom: 10 },
-  emptyCard: { alignItems: 'center', borderWidth: 1, borderRadius: 20, padding: 22, gap: 10 },
-  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
+  card: { borderWidth: 1, borderRadius: 18, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 },
   cardTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   body: { fontSize: TEXT_SIZE.small, lineHeight: 19 },

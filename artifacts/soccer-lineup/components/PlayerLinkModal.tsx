@@ -3,6 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { PlayerIdentityOption } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette } from '@/components/submenuChoicePalette';
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 14,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 24 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },

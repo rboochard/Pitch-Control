@@ -22,6 +22,7 @@ import { EventSelectionSummary } from '@/components/EventSelectionSummary';
 import { useSquad } from '@/store/SquadContext';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 
 type GoalSelectionStage = 'scorer' | 'assist' | 'details';
 
@@ -519,7 +520,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 14,
-    backgroundColor: 'rgba(0, 0, 0, 0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: {
     flex: 1,

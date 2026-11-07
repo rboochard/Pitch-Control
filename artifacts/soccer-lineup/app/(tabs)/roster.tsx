@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
+import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
@@ -456,35 +457,19 @@ export default function RosterScreen() {
             })}
           </View>
         ) : players.length === 0 ? (
-          <View
-            style={[
-                compactCardStyle(styles.emptyCard),
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <View style={[styles.emptyIcon, { backgroundColor: colors.accent }]}>
-              <Feather name="users" size={22} color={colors.accentForeground} />
-            </View>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              Start with your players
-            </Text>
-            <Text style={[styles.emptyCopy, { color: colors.mutedForeground }]}>
-              {includeRatings
+          <EmptyStateCard
+            icon="users"
+            title="Start with your players"
+            message={
+              includeRatings
                 ? 'Add names, positions, and ratings to build a roster you can use for every lineup.'
-                : 'Add names and positions to build a roster you can use for every lineup.'}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={openNewPlayer}
-              style={[styles.emptyAction, { backgroundColor: colors.primary }]}
-              testID="empty-roster-add"
-            >
-              <Feather name="plus" size={17} color={colors.primaryForeground} />
-              <Text style={[styles.emptyActionText, { color: colors.primaryForeground }]}>
-                Add your first player
-              </Text>
-            </Pressable>
-          </View>
+                : 'Add names and positions to build a roster you can use for every lineup.'
+            }
+            actionLabel="Add your first player"
+            onAction={openNewPlayer}
+            actionTestID="empty-roster-add"
+            testID="empty-roster"
+          />
         ) : (
           <View
             style={[
@@ -959,34 +944,6 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   playerActionText: { fontSize: 10, fontWeight: '700' },
-  emptyCard: {
-    minHeight: 265,
-    padding: 23,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  emptyTitle: { fontSize: 18, fontWeight: '800' },
-  emptyCopy: { fontSize: 12, lineHeight: 18, textAlign: 'center', maxWidth: 270, marginTop: 8 },
-  emptyAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    minHeight: 43,
-    paddingHorizontal: 15,
-    borderRadius: 12,
-    marginTop: 19,
-  },
-  emptyActionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   noResults: {
     minHeight: 120,
     borderRadius: 16,

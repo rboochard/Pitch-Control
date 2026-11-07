@@ -35,6 +35,7 @@ import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoic
 import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
@@ -1045,7 +1046,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 14,
-    backgroundColor: 'rgba(0, 0, 0, 0.58)',
+    backgroundColor: MODAL_SCRIM_COLOR,
   },
   sheet: { width: '100%', maxWidth: 520, maxHeight: '90%', borderRadius: 24, borderWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },

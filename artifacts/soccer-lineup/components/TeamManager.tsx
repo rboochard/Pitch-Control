@@ -14,6 +14,9 @@ import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
+import { EmptyStateCard } from './EmptyStateCard';
+import { CARD_SPACING } from '@/constants/cardSpacing';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 
@@ -182,8 +185,17 @@ export function TeamManager({
                 </Pressable>
               ) : null}
             </View>
-            <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
-              {savedTeams.map((roster) => {
+            {savedTeams.length === 0 ? (
+              <EmptyStateCard
+                icon="users"
+                title="No teams yet"
+                message="Add a team to create its first season roster and manage players, lineups, and matches."
+                variant="embedded"
+                testID="empty-teams"
+              />
+            ) : (
+              <ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">
+                {savedTeams.map((roster) => {
                 const selected = roster.id === activeTeamId;
                 const palette = selectableCardPalette(colors, selected);
                 return (
@@ -216,8 +228,9 @@ export function TeamManager({
                     </Pressable>
                   </View>
                 );
-              })}
-            </ScrollView>
+                })}
+              </ScrollView>
+            )}
           </View>
         ) : null}
       </View>
@@ -452,7 +465,7 @@ export function TeamManager({
 
 const styles = StyleSheet.create({
   manager: { gap: 14 },
-  card: { borderWidth: 1, borderRadius: 15, padding: 13, gap: 12 },
+  card: { borderWidth: 1, borderRadius: 15, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   managerHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   managerToggle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -460,7 +473,7 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   details: { gap: 12 },
-  ageCard: { borderWidth: 1, borderRadius: 12, padding: 11, gap: 9 },
+  ageCard: { borderWidth: 1, borderRadius: 12, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   selectedSummary: { marginLeft: 'auto', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -481,7 +494,7 @@ const styles = StyleSheet.create({
   editRosterText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   teamRow: { minHeight: 58, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(0,0,0,0.58)' },
+  helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: MODAL_SCRIM_COLOR },
   helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
   helpHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   helpClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
