@@ -1227,7 +1227,7 @@ async function runBrowserTest(origin) {
     data.activeTeamId = 'stats-roster';
     return { data, original };
   })()`);
-  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+  const teamFixtureScript = await cdp('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/stats` });
@@ -1540,6 +1540,79 @@ async function runBrowserTest(origin) {
     await evaluate(`document.querySelector('[data-testid="team-foot-fit-wingers-left-opposite-side"]').getAttribute('aria-pressed')`),
     'true',
     'selected side preferences are visibly highlighted',
+  );
+
+  await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: teamFixtureScript.identifier });
+  const kitControlMetrics = [];
+  for (const shape of ['theme', 'rounded', 'pill', 'angular']) {
+    for (const buttonSpacing of ['compact', 'standard', 'spacious']) {
+      for (const interfaceScale of ['small', 'standard', 'large']) {
+        await clickTestId('open-settings');
+        await waitFor('Settings categories', `!!document.querySelector('[data-testid="settings-category-theme"]')`);
+        const shapeChoiceVisible = await evaluate(`(() => {
+          const option = document.querySelector('[data-testid="button-shape-${shape}"]');
+          if (!option) return false;
+          const rect = option.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && getComputedStyle(option).visibility !== 'hidden';
+        })()`);
+        if (!shapeChoiceVisible) await clickTestId('settings-category-theme');
+        await waitFor('button shape and layout controls', `!!document.querySelector('[data-testid="button-shape-${shape}"]')`);
+        await clickTestId(`button-shape-${shape}`);
+        await clickTestId('settings-category-layout');
+        await clickTestId(`button-spacing-${buttonSpacing}`);
+        await clickTestId(`interface-scale-${interfaceScale}`);
+        await waitFor('the selected shared button settings to persist', `(() => {
+          const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+          return data.buttonShape === '${shape}' &&
+            data.buttonSpacing === '${buttonSpacing}' &&
+            data.interfaceScale === '${interfaceScale}';
+        })()`);
+
+        await clickTestId('settings-back');
+        await waitFor('the Team Kits dropdown', `!!document.querySelector('[data-testid="kit-colors-toggle"]')`);
+        const metrics = await evaluate(`(() => {
+          const button = document.querySelector('[data-testid="kit-colors-toggle"]');
+          const style = getComputedStyle(button);
+          const rect = button.getBoundingClientRect();
+          return {
+            radius: parseFloat(style.borderTopLeftRadius),
+            height: rect.height,
+            borderWidth: parseFloat(style.borderTopWidth),
+            backgroundColor: style.backgroundColor,
+          };
+        })()`);
+        assert.ok(metrics.radius > 0, `Team Kits has rounded corners for ${shape}/${buttonSpacing}/${interfaceScale}`);
+        assert.ok(metrics.height > 0 && metrics.borderWidth > 0,
+          `Team Kits remains a visible outlined dropdown for ${shape}/${buttonSpacing}/${interfaceScale}`);
+        if (shape === 'theme') {
+          const expectedRadius = 11 * ({ small: 0.9, standard: 1, large: 1.1 }[interfaceScale]);
+          assert.ok(Math.abs(metrics.radius - expectedRadius) < 0.2,
+            `Team Kits keeps the shared ${expectedRadius}px theme radius at ${interfaceScale} scale; found ${JSON.stringify(metrics)}`);
+        }
+        if (shape === 'angular') {
+          assert.ok(metrics.radius <= 8, `Angular corners remain compact for ${buttonSpacing}/${interfaceScale}`);
+        }
+        if (shape === 'pill') {
+          assert.ok(metrics.radius >= metrics.height / 2 - 1,
+            `Pill shape remains capsule-like for ${buttonSpacing}/${interfaceScale}`);
+        }
+        kitControlMetrics.push({ shape, buttonSpacing, interfaceScale, ...metrics });
+      }
+    }
+  }
+  const standardThemeRadii = kitControlMetrics
+    .filter((item) => item.shape === 'theme' && item.interfaceScale === 'standard');
+  const spacingHeights = standardThemeRadii.map((item) => item.height);
+  assert.ok(
+    spacingHeights[0] < spacingHeights[1] && spacingHeights[1] < spacingHeights[2],
+    `Team Kits responds to Compact, Standard, and Spacious button sizes: ${JSON.stringify(spacingHeights)}`,
+  );
+  const themeScaleRadii = kitControlMetrics
+    .filter((item) => item.shape === 'theme' && item.buttonSpacing === 'standard')
+    .map((item) => item.radius);
+  assert.ok(
+    themeScaleRadii[0] < themeScaleRadii[1] && themeScaleRadii[1] < themeScaleRadii[2],
+    `Team Kits radius scales with 90%, 100%, and 110% UI settings: ${JSON.stringify(themeScaleRadii)}`,
   );
 }
 
