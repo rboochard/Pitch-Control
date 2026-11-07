@@ -31,7 +31,7 @@ export function DateTimePickerButton({
 }) {
   const colors = useColors();
   return (
-    <span style={{ position: 'relative', display: 'flex', width: displayValue ? '100%' : 42, height: 42 }}>
+    <span style={{ position: 'relative', display: 'flex', width: displayValue ? '100%' : 44, height: 44 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -84,8 +84,8 @@ export function DateTimePickerButton({
 
 const styles = {
   button: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderWidth: 1,
     borderStyle: 'solid' as const,
     borderRadius: 10,

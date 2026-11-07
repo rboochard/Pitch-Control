@@ -1367,15 +1367,19 @@ assert.equal(legacyCsvImport.identityId, legacyCsvImport.id,
   'older CSV files without identity IDs keep the player ID as their identity');
 console.log('PASS: player identity, foot preference, and experience survive CSV round trips; older files keep safe defaults.');
 
-const createdMatch = createGameDayMatch(new Date(2026, 9, 9, 12));
+const createdMatch = createGameDayMatch(new Date(2026, 9, 9, 13, 21));
 assert.match(createdMatch.id, /^match_/);
 assert.equal(createdMatch.gameNumber, 1);
 assert.equal(createdMatch.date, '2026-10-09', 'new matches use the local calendar date');
+assert.equal(createdMatch.time, '2:00 PM', 'new matches default to the next whole local hour');
 assert.equal(createdMatch.opponentFormationId, '4-3-3');
 assert.equal(createdMatch.teamSide, 'home', 'new matches default to our team playing at home');
 assert.equal(createdMatch.kitChoice, 'home', 'new matches default to the home kit');
 assert.equal(createdMatch.opponentRoster.length, 0);
 assert.equal(createdMatch.actions.length, 0);
+const midnightMatch = createGameDayMatch(new Date(2026, 9, 9, 23, 21));
+assert.equal(midnightMatch.date, '2026-10-10', 'the default date follows a next-hour rollover past midnight');
+assert.equal(midnightMatch.time, '12:00 AM', 'the next-hour default handles midnight rollover');
 const availableRoster = [
   { id: 'available-a', nickname: 'A' },
   { id: 'unavailable', nickname: 'Out' },

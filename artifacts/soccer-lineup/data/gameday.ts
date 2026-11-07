@@ -439,19 +439,33 @@ function localDateValue(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function nextWholeHour(now: Date): Date {
+  const next = new Date(now);
+  next.setHours(next.getHours() + 1, 0, 0, 0);
+  return next;
+}
+
+function localTimeValue(date: Date): string {
+  const hour24 = date.getHours();
+  const hour12 = hour24 % 12 || 12;
+  const meridiem = hour24 >= 12 ? 'PM' : 'AM';
+  return `${hour12}:${String(date.getMinutes()).padStart(2, '0')} ${meridiem}`;
+}
+
 export function createGameDayMatch(
   now = new Date(),
   lineupFormationId: string | null = '4-3-3',
   starterAssignments: Record<string, string> = {},
 ): GameDayMatch {
+  const kickoff = nextWholeHour(now);
   return {
     id: makeId('match'),
     gameNumber: 1,
     opponentId: null,
     opponentName: '',
     opponentAbbreviation: '',
-    date: localDateValue(now),
-    time: '',
+    date: localDateValue(kickoff),
+    time: localTimeValue(kickoff),
     location: '',
     locationMapsUrl: '',
     opponentFormationId: '4-3-3',

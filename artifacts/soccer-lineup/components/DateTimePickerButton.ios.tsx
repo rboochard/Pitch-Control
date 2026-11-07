@@ -80,7 +80,7 @@ export function DateTimePickerButton({
 }
 
 const styles = StyleSheet.create({
-  button: { width: 42, height: 42, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  button: { width: 44, height: 44, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   valueButton: { width: '100%', minHeight: 44, height: 44, flexDirection: 'row', gap: 7, paddingHorizontal: 9 },
   valueText: { flexShrink: 1, fontSize: 14, fontWeight: '600' },
   overlay: {
