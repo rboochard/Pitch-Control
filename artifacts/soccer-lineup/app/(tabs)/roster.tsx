@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -255,7 +256,6 @@ export default function RosterScreen() {
                 onPress={() => setActiveTool((current) => current === tool.id ? null : tool.id)}
                 style={[
                   styles.rosterToolButton,
-                  buttonSpacing === 'compact' && styles.compactRosterToolButton,
                   {
                     backgroundColor: palette.backgroundColor,
                     borderColor: palette.borderColor,
@@ -263,16 +263,15 @@ export default function RosterScreen() {
                 ]}
                 testID={`roster-${tool.id}-toggle`}
               >
-                  <View style={styles.rosterToolTitleGroup}>
-                    <Feather name={tool.icon} size={15} color={palette.iconColor} />
-                    <Text numberOfLines={1} style={[styles.rosterToolLabel, { color: palette.textColor }]}>
-                      {tool.label}
-                    </Text>
-                  </View>
-                <Feather
-                  name={expanded ? 'chevron-up' : 'chevron-down'}
-                  size={14}
-                  color={palette.chevronColor}
+                <ToolbarDropdownContent
+                  icon={tool.icon}
+                  label={tool.label}
+                  expanded={expanded}
+                  iconColor={palette.iconColor}
+                  textColor={palette.textColor}
+                  chevronColor={palette.chevronColor}
+                  labelStyle={styles.rosterToolLabel}
+                  testID={`roster-${tool.id}-toggle`}
                 />
               </Pressable>
             );
@@ -828,14 +827,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
-  rosterToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  compactRosterToolButton: { paddingHorizontal: 6 },
-  rosterToolLabel: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  rosterToolLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   toolPanel: {
     borderWidth: 1,
     borderRadius: 13,

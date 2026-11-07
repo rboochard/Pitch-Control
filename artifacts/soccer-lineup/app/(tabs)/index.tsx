@@ -39,6 +39,7 @@ import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function displayName(player: Player) {
@@ -56,7 +57,6 @@ export default function LineupScreen() {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
     players,
-    buttonSpacing,
     formation,
     tactics,
     modelProfile,
@@ -274,7 +274,6 @@ export default function LineupScreen() {
                 }}
                 style={[
                   styles.controlToolButton,
-                  buttonSpacing === 'compact' && styles.compactControlToolButton,
                   {
                     backgroundColor: expanded ? colors.secondary : colors.card,
                     borderColor: expanded ? colors.primary : colors.border,
@@ -282,13 +281,16 @@ export default function LineupScreen() {
                 ]}
                 testID={`lineup-control-${control.id}`}
               >
-                <View style={styles.controlToolTitleGroup}>
-                  <Feather name={control.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
-                  <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
-                    {control.label}
-                  </Text>
-                </View>
-                <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                <ToolbarDropdownContent
+                  icon={control.icon}
+                  label={control.label}
+                  expanded={expanded}
+                  iconColor={expanded ? colors.primary : colors.mutedForeground}
+                  textColor={colors.foreground}
+                  chevronColor={colors.mutedForeground}
+                  labelStyle={styles.controlToolText}
+                  testID={`lineup-control-${control.id}`}
+                />
               </Pressable>
             );
           })}
@@ -566,14 +568,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: 11,
   },
-  controlToolTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  compactControlToolButton: { paddingHorizontal: 6 },
-  controlToolText: { flexShrink: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },

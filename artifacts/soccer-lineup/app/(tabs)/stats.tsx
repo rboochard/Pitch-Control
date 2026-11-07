@@ -21,10 +21,11 @@ import { formationDisplayName, getPrimaryPositionGroup, type Player } from '@/da
 import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
+import { useSquad } from '@/store/SquadContext';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
+import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = PlayerStatMetric;
@@ -342,7 +343,6 @@ export default function PlayerStatsScreen() {
   const { width: viewportWidth } = useWindowDimensions();
   const useWideStatGrid = viewportWidth >= 720;
   const compactCardStyle = useCompactCardStyle();
-  const buttonSpacing = useSquadButtonSpacing();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -1710,7 +1710,6 @@ export default function PlayerStatsScreen() {
                   }}
                   style={[
                     styles.statsMenuButton,
-                    buttonSpacing === 'compact' && styles.compactStatsMenuButton,
                     {
                       backgroundColor: expanded ? colors.secondary : colors.card,
                       borderColor: expanded ? colors.primary : colors.border,
@@ -1719,19 +1718,19 @@ export default function PlayerStatsScreen() {
                   ]}
                   testID={`stats-menu-${menu.id}`}
                 >
-                  <View style={styles.statsMenuCopy}>
-                    <Feather name={menu.icon} size={16} color={expanded ? colors.primary : colors.mutedForeground} />
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.statsMenuValue, { color: colors.foreground }]}
-                      testID={`stats-menu-label-${menu.id}`}
-                    >
-                      {menu.label}
-                    </Text>
-                  </View>
-                  <View style={styles.statsMenuTrailingIcon}>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-                  </View>
+                  <ToolbarDropdownContent
+                    icon={menu.icon}
+                    label={menu.label}
+                    expanded={expanded}
+                    iconColor={expanded ? colors.primary : colors.mutedForeground}
+                    textColor={colors.foreground}
+                    chevronColor={colors.mutedForeground}
+                    labelStyle={styles.statsMenuValue}
+                    testID={`stats-menu-${menu.id}`}
+                    labelTestID={`stats-menu-label-${menu.id}`}
+                    iconSize={16}
+                    chevronSize={16}
+                  />
                 </Pressable>
               );
             })}
@@ -2312,11 +2311,8 @@ const styles = StyleSheet.create({
   reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, position: 'relative', borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
-  compactStatsMenuButton: { paddingHorizontal: 8 },
-  statsMenuTrailingIcon: { position: 'absolute', right: 7, top: 0, bottom: 0, justifyContent: 'center' },
-  statsMenuCopy: { position: 'absolute', left: 0, right: 21, top: 0, bottom: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  statsMenuValue: { minWidth: 0, flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
+  statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },

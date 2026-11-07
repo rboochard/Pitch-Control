@@ -313,11 +313,37 @@ async function runBrowserTest(origin) {
 
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
   await waitFor('the default Events tab controls', `!!document.querySelector('[data-testid="gameday-us-shot"]')`);
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing`),
+    'standard', 'toolbar centering is checked with Standard button spacing');
   assert.equal(
     await evaluate(`getComputedStyle(document.querySelector('[data-testid="team-context-switcher"]')).paddingLeft`),
     '9px',
     'the shared Team/Season selector preserves its leading icon inset at Standard button spacing',
   );
+
+  for (const page of [
+    { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
+    { route: '/', buttons: ['lineup-control-formation', 'lineup-control-tactics', 'lineup-control-display'] },
+    { route: '/suggestions', buttons: ['suggestions-section-analysis', 'suggestions-section-formations', 'suggestions-section-players'] },
+    { route: '/stats', buttons: ['stats-menu-scope', 'stats-menu-view', 'stats-menu-filters'] },
+    { route: '/gameday', buttons: ['gameday-menu-lineup', 'gameday-menu-events', 'gameday-menu-display'] },
+  ]) {
+    await cdp('Page.navigate', { url: `${origin}${page.route}` });
+    await waitFor(`${page.route} toolbar`, `!!document.querySelector('[data-testid="${page.buttons[0]}"]')`);
+    const centers = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
+      const button = document.querySelector('[data-testid="' + id + '"]');
+      const title = document.querySelector('[data-testid="' + id + '-title-group"]');
+      const buttonRect = button.getBoundingClientRect();
+      const titleRect = title.getBoundingClientRect();
+      return { id, buttonCenter: (buttonRect.left + buttonRect.right) / 2, titleCenter: (titleRect.left + titleRect.right) / 2 };
+    })`);
+    for (const control of centers) {
+      assert.ok(Math.abs(control.buttonCenter - control.titleCenter) < 0.5,
+        `${page.route} ${control.id} icon and label are centered at Standard button size`);
+    }
+  }
+  await cdp('Page.navigate', { url: `${origin}/gameday` });
+  await waitFor('the Game Day screen after toolbar centering checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 
   await clickTestId('gameday-match-picker');
   await clickTestId('manage-match');

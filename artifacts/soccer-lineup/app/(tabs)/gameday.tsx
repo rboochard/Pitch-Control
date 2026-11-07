@@ -20,6 +20,7 @@ import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
+import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -2571,12 +2572,19 @@ export default function GameDayScreen() {
                     ]}
                     testID={`gameday-menu-${id}`}
                   >
-                    <View style={styles.matchMenuTitleGroup}>
-                      <Feather name={icon} size={15} color={palette.iconColor} />
-                      <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
-                    </View>
-                    {needsSetup ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" /> : null}
-                    <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
+                    <ToolbarDropdownContent
+                      icon={icon}
+                      label={label}
+                      expanded={selected}
+                      iconColor={palette.iconColor}
+                      textColor={palette.textColor}
+                      chevronColor={palette.chevronColor}
+                      labelStyle={styles.matchMenuButtonText}
+                      testID={`gameday-menu-${id}`}
+                      leadingAccessory={needsSetup
+                        ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" />
+                        : null}
+                    />
                   </Pressable>
                 );
               })}
@@ -4238,9 +4246,8 @@ const styles = StyleSheet.create({
   requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
-  matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchMenuTitleGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  matchMenuButtonText: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuPanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
