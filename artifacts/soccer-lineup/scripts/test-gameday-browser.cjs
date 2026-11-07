@@ -1306,10 +1306,23 @@ async function runBrowserTest(origin) {
     'Category: Defense',
     'the category dropdown shows the selected category',
   );
-  assert.match(
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="player-summary-category-label"]').textContent.trim()`),
+    'Category',
+    'the collapsed category control uses a static label',
+  );
+  await clickTestId('player-summary-category-dropdown');
+  await waitFor('the selected category highlight', `!!document.querySelector('[data-testid="player-summary-category-defensive"]')`);
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="player-summary-category-defensive"]').getAttribute('aria-pressed')`),
+    'true',
+    'the selected category remains highlighted in the choices',
+  );
+  await clickTestId('player-summary-category-dropdown');
+  assert.doesNotMatch(
     await evaluate(`document.querySelector('[data-testid="player-summary-category-dropdown"]').innerText`),
     /Def\./,
-    'the selected category uses its compact label',
+    'the collapsed category control does not repeat the selected category',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-tackles"]')`),
     'the Defensive category switches the table to defensive stats');

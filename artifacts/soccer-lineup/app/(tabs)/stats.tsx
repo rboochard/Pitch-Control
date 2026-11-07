@@ -1327,19 +1327,17 @@ export default function PlayerStatsScreen() {
           ]}
           testID="player-summary-category-dropdown"
         >
-          <Text style={[styles.statsFilterLabel, { color: colors.foreground }]}>Category</Text>
-          <View style={styles.summaryCategoryValueGroup}>
-            <View style={[styles.summaryCategoryPill, { backgroundColor: colors.primarySoft }]}>
-              <Text style={[styles.summaryCategoryPillText, { color: colors.foreground }]}>
-                {SUMMARY_CATEGORY_SHORT_LABELS[summaryCategory]}
-              </Text>
-            </View>
-            <Feather
-              name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={summaryCategoryExpanded ? colors.primary : colors.mutedForeground}
-            />
-          </View>
+          <Text
+            style={[styles.statsFilterLabel, { color: colors.foreground }]}
+            testID="player-summary-category-label"
+          >
+            Category
+          </Text>
+          <Feather
+            name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={summaryCategoryExpanded ? colors.primary : colors.mutedForeground}
+          />
         </Pressable>
         {summaryCategoryExpanded ? (
           <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
@@ -2336,9 +2334,6 @@ const styles = StyleSheet.create({
   contextOptionText: { flexShrink: 1 },
   summaryCategoryGroup: { alignItems: 'stretch', gap: 6, paddingBottom: 3 },
   summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  summaryCategoryValueGroup: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  summaryCategoryPill: { minHeight: 26, borderRadius: 999, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
-  summaryCategoryPillText: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   summaryCategoryChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   summaryCategoryChip: { flexBasis: '30%', flexGrow: 1, minWidth: 82, minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   summaryFiltersPanel: { gap: 6 },

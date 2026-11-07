@@ -9,11 +9,11 @@ Use **Scope**, **View**, and **Filters** as the three fixed Stats toolbar labels
 
 For shooting metrics, define accuracy as shots on target / all shots, goal conversion as goals / all shots, and goals per shot on target as goals / shots on target; a goal counts as one shot and one on-target shot. Save percentage is saves / shots on target against; use “Shots on target against,” not “Shots faced,” in user-facing labels. Match totals compare both teams in columns against shared stat rows. Derived rates belong in CSV exports; full backups preserve the source events used to calculate them.
 
-Style the collapsed Player Summary Category control with a neutral surface and show the selected category in a primary-tinted pill beside the chevron.
+Use a neutral, static “Category” label on the collapsed Player Summary control. Do not show the selected category in the closed control; keep its selected state highlighted in the expanded choices.
 
-**Why:** A plain “Category” label and right-aligned “Summary” looked like two equal labels and blended into the surrounding controls; the user approved making the selected value visually distinct.
+**Why:** The selected “Summary” value was redundant inside “Player Summary,” and the user preferred the static-label pattern used by the Stats toolbar.
 
-**How to apply:** Keep the Category label on the left, use the primary-soft surface for the selected abbreviated value, and retain the established equal-width grid when the choices expand.
+**How to apply:** Keep only “Category” and a chevron visible when closed. When expanded, mark the selected option using the existing selection palette and keep the established equal-width grid.
 
 Use the shared nested-surface and selection-color rules in `docs/ui-pattern-guide.md`. Do not restore the live Typography Review editor; for app-wide typography or color changes, audit and propose adjustments before applying them.
 
