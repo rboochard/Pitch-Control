@@ -27,6 +27,12 @@ Use the Roster page as the spacing reference: keep about 12px between the header
 
 **How to apply:** Use a shared 12px top-level separation and smaller internal gaps; avoid additive local margins when a parent already supplies spacing. Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Inspect expanded and collapsed states.
 
+Do not wrap `AppPressable` styles in `useCompactCardStyle`; `AppPressable` already applies interface scaling and button-spacing adjustments. Use `useCompactCardStyle` on non-interactive containers, and inset outlined pressables inside clipping parents.
+
+**Why:** Applying both helpers shrinks radii, margins, and control spacing twice, which can clip outlines at reduced interface scales.
+
+**How to apply:** Before scaling a pressable, check whether its shared component already scales layout metrics. At 90%, verify border radii and outlines against the parent clipping radius.
+
 Button shape, surface texture, and outline are independent app-wide Theme settings. Default shape to each control's existing design; only standardize corners when the user selects Rounded, Pill, or Angular.
 
 **Why:** The user wants the glossy raised-button look to be configurable as part of the theme, but broad default shape changes could disrupt existing layouts.

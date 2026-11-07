@@ -969,7 +969,13 @@ function SettingsSection({
   const compactCardStyle = useCompactCardStyle();
   const palette = submenuTogglePalette(colors, expanded);
   return (
-    <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]} testID={testID}>
+    <View
+      style={[
+        compactCardStyle(styles.section),
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+      testID={testID}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title}: ${summary}`}
@@ -977,7 +983,7 @@ function SettingsSection({
         aria-expanded={expanded}
         onPress={onToggle}
         style={[
-          compactCardStyle(styles.sectionHeader),
+          styles.sectionHeader,
           {
             backgroundColor: palette.backgroundColor,
             borderColor: palette.borderColor,
@@ -1018,7 +1024,7 @@ const styles = StyleSheet.create({
   compactCategoryButton: { paddingLeft: 14 },
   categoryButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  sectionHeader: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14 },
+  sectionHeader: { minHeight: 50, marginTop: 2, marginHorizontal: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14 },
   sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

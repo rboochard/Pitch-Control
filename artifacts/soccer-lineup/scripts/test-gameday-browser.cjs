@@ -954,6 +954,27 @@ async function runBrowserTest(origin) {
     const style = getComputedStyle(document.querySelector('[data-testid="button-appearance-settings-toggle"]'));
     return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius];
   })()`), ['14px', '14px', '14px', '14px'], 'Button appearance header has rounded corners on all sides');
+  await clickTestId('settings-category-layout');
+  await clickTestId('interface-scale-small');
+  await waitFor('90% interface scale is applied', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).interfaceScale === 'small'`);
+  await clickTestId('settings-category-theme');
+  assert.deepEqual(await evaluate(`(() => {
+    const section = getComputedStyle(document.querySelector('[data-testid="appearance-settings"]'));
+    const header = getComputedStyle(document.querySelector('[data-testid="appearance-settings-toggle"]'));
+    return {
+      sectionRadius: section.borderTopLeftRadius,
+      headerRadius: header.borderTopLeftRadius,
+      headerInset: [header.marginTop, header.marginLeft],
+    };
+  })()`), {
+    sectionRadius: '14.4px',
+    headerRadius: '12.6px',
+    headerInset: ['1.8px', '1.8px'],
+  }, 'Theme accordion outline stays inset and uncut at 90% interface scale');
+  await clickTestId('settings-category-layout');
+  await clickTestId('interface-scale-standard');
+  await waitFor('interface scale is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).interfaceScale === 'standard'`);
+  await clickTestId('settings-category-theme');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'Data and backup controls have their own category');
 
