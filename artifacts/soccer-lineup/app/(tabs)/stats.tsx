@@ -1305,7 +1305,6 @@ export default function PlayerStatsScreen() {
       )}
     </View>
   );
-  const summaryCategoryPalette = submenuTogglePalette(colors, summaryCategoryExpanded);
   const renderPlayerSummary = () => (
     <View
       style={[compactCardStyle(styles.playerSummaryCard), { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -1320,16 +1319,27 @@ export default function PlayerStatsScreen() {
           aria-expanded={summaryCategoryExpanded}
           onPress={() => setSummaryCategoryExpanded((expanded) => !expanded)}
           style={[
-            styles.statsFilterRow,
-            { backgroundColor: summaryCategoryPalette.backgroundColor, borderColor: summaryCategoryPalette.borderColor },
+            styles.summaryCategorySelect,
+            {
+              backgroundColor: colors.background,
+              borderColor: summaryCategoryExpanded ? colors.primary : colors.border,
+            },
           ]}
           testID="player-summary-category-dropdown"
         >
           <Text style={[styles.statsFilterLabel, { color: colors.foreground }]}>Category</Text>
-          <Text style={[styles.statsFilterValue, { color: summaryCategoryPalette.textColor }]}>
-            {SUMMARY_CATEGORY_SHORT_LABELS[summaryCategory]}
-          </Text>
-          <Feather name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={summaryCategoryPalette.chevronColor} />
+          <View style={styles.summaryCategoryValueGroup}>
+            <View style={[styles.summaryCategoryPill, { backgroundColor: colors.primarySoft }]}>
+              <Text style={[styles.summaryCategoryPillText, { color: colors.foreground }]}>
+                {SUMMARY_CATEGORY_SHORT_LABELS[summaryCategory]}
+              </Text>
+            </View>
+            <Feather
+              name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={summaryCategoryExpanded ? colors.primary : colors.mutedForeground}
+            />
+          </View>
         </Pressable>
         {summaryCategoryExpanded ? (
           <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
@@ -2322,6 +2332,10 @@ const styles = StyleSheet.create({
   contextMatchOption: { minHeight: 46, paddingVertical: 5 },
   contextOptionText: { flexShrink: 1 },
   summaryCategoryGroup: { alignItems: 'stretch', gap: 6, paddingBottom: 3 },
+  summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  summaryCategoryValueGroup: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  summaryCategoryPill: { minHeight: 26, borderRadius: 999, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  summaryCategoryPillText: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   summaryCategoryChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   summaryCategoryChip: { flexBasis: '30%', flexGrow: 1, minWidth: 82, minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   summaryFiltersPanel: { gap: 6 },

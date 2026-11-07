@@ -34,6 +34,7 @@ for (const theme of COLOR_THEME_OPTIONS) {
       ['muted foreground / card', palette.mutedForeground, palette.card],
       ['muted foreground / muted surface', palette.mutedForeground, palette.muted],
       ['primary foreground / primary', palette.primaryForeground, palette.primary],
+      ['foreground / primary soft', palette.foreground, palette.primarySoft],
       ['secondary foreground / secondary', palette.secondaryForeground, palette.secondary],
       ['accent foreground / accent', palette.accentForeground, palette.accent],
       ['destructive foreground / destructive', palette.destructiveForeground, palette.destructive],
