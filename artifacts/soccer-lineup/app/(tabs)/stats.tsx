@@ -25,7 +25,6 @@ import { useSquad } from '@/store/SquadContext';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
-import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = PlayerStatMetric;
@@ -1718,19 +1717,23 @@ export default function PlayerStatsScreen() {
                   ]}
                   testID={`stats-menu-${menu.id}`}
                 >
-                  <ToolbarDropdownContent
-                    icon={menu.icon}
-                    label={menu.label}
-                    expanded={expanded}
-                    iconColor={expanded ? colors.primary : colors.mutedForeground}
-                    textColor={colors.foreground}
-                    chevronColor={colors.mutedForeground}
-                    labelStyle={styles.statsMenuValue}
-                    testID={`stats-menu-${menu.id}`}
-                    labelTestID={`stats-menu-label-${menu.id}`}
-                    iconSize={16}
-                    chevronSize={16}
-                  />
+                  <View style={styles.statsMenuContent}>
+                    <View style={styles.statsMenuTitleSlot}>
+                      <View style={styles.statsMenuTitleGroup} testID={`stats-menu-${menu.id}-title-group`}>
+                        <Feather name={menu.icon} size={16} color={expanded ? colors.primary : colors.mutedForeground} />
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.statsMenuValue, { color: colors.foreground }]}
+                          testID={`stats-menu-label-${menu.id}`}
+                        >
+                          {menu.label}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.statsMenuChevron}>
+                      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                    </View>
+                  </View>
                 </Pressable>
               );
             })}
@@ -2312,7 +2315,11 @@ const styles = StyleSheet.create({
   reportTitleText: { flexShrink: 1 },
   statsToolbar: { flexDirection: 'row', gap: 7 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
+  statsMenuContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  statsMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  statsMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  statsMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },

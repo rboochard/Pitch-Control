@@ -34,7 +34,6 @@ import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
-import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -337,16 +336,19 @@ export default function SettingsScreen() {
               ]}
               testID={`settings-category-${category.id}`}
             >
-              <ToolbarDropdownContent
-                icon={category.icon}
-                label={category.label}
-                expanded={expanded}
-                iconColor={expanded ? colors.primary : colors.mutedForeground}
-                textColor={colors.foreground}
-                chevronColor={colors.mutedForeground}
-                labelStyle={styles.categoryButtonText}
-                testID={`settings-category-${category.id}`}
-              />
+              <View style={styles.categoryButtonContent}>
+                <View style={styles.categoryButtonTitleSlot}>
+                  <View style={styles.categoryButtonTitleGroup} testID={`settings-category-${category.id}-title-group`}>
+                    <Feather name={category.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.categoryButtonText, { color: colors.foreground }]}>
+                      {category.label}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.categoryButtonChevron}>
+                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                </View>
+              </View>
             </Pressable>
           );
         })}
@@ -1018,6 +1020,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
+  categoryButtonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  categoryButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  categoryButtonTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  categoryButtonChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   categoryButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 50, marginTop: 2, marginHorizontal: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14 },

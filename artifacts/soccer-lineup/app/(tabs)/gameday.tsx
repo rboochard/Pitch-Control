@@ -20,7 +20,6 @@ import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
-import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -2572,19 +2571,18 @@ export default function GameDayScreen() {
                     ]}
                     testID={`gameday-menu-${id}`}
                   >
-                    <ToolbarDropdownContent
-                      icon={icon}
-                      label={label}
-                      expanded={selected}
-                      iconColor={palette.iconColor}
-                      textColor={palette.textColor}
-                      chevronColor={palette.chevronColor}
-                      labelStyle={styles.matchMenuButtonText}
-                      testID={`gameday-menu-${id}`}
-                      leadingAccessory={needsSetup
-                        ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" />
-                        : null}
-                    />
+                    <View style={styles.matchMenuContent}>
+                      <View style={styles.matchMenuTitleSlot}>
+                        <View style={styles.matchMenuTitleGroup} testID={`gameday-menu-${id}-title-group`}>
+                          {needsSetup ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" /> : null}
+                          <Feather name={icon} size={15} color={palette.iconColor} />
+                          <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
+                        </View>
+                      </View>
+                      <View style={styles.matchMenuChevron}>
+                        <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
+                      </View>
+                    </View>
                   </Pressable>
                 );
               })}
@@ -4247,7 +4245,11 @@ const styles = StyleSheet.create({
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchMenuRow: { flexDirection: 'row', gap: 7 },
   matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  matchMenuContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  matchMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  matchMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  matchMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   matchMenuPanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },

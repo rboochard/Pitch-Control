@@ -14,7 +14,6 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import type { PositionCode } from '@/data/squad';
 import { formationDisplayName } from '@/data/squad';
@@ -130,17 +129,19 @@ export default function SuggestionsScreen() {
               ]}
               testID={`suggestions-section-${section.id}`}
             >
-                <ToolbarDropdownContent
-                  icon={section.icon}
-                  label={section.label}
-                  expanded={selected}
-                  iconColor={palette.iconColor}
-                  textColor={palette.textColor}
-                  chevronColor={palette.chevronColor}
-                  labelStyle={[styles.controlButtonText, text]}
-                  testID={`suggestions-section-${section.id}`}
-                  chevronSize={13}
-                />
+                <View style={styles.controlButtonContent}>
+                  <View style={styles.controlButtonTitleSlot}>
+                    <View style={styles.controlButtonTitleGroup} testID={`suggestions-section-${section.id}-title-group`}>
+                      <Feather name={section.icon} size={15} color={palette.iconColor} />
+                      <Text numberOfLines={1} style={[styles.controlButtonText, text, { color: palette.textColor }]}>
+                        {section.label}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.controlButtonChevron}>
+                    <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={13} color={palette.chevronColor} />
+                  </View>
+                </View>
             </Pressable>
           );
         })}
@@ -262,7 +263,11 @@ const styles = StyleSheet.create({
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   controlToolbar: { flexDirection: 'row', gap: 7 },
   controlButton: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, borderWidth: 1, borderRadius: 11 },
+  controlButtonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  controlButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  controlButtonTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   controlButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  controlButtonChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },

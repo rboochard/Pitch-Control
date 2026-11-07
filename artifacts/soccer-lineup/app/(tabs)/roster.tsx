@@ -16,7 +16,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -263,16 +262,19 @@ export default function RosterScreen() {
                 ]}
                 testID={`roster-${tool.id}-toggle`}
               >
-                <ToolbarDropdownContent
-                  icon={tool.icon}
-                  label={tool.label}
-                  expanded={expanded}
-                  iconColor={palette.iconColor}
-                  textColor={palette.textColor}
-                  chevronColor={palette.chevronColor}
-                  labelStyle={styles.rosterToolLabel}
-                  testID={`roster-${tool.id}-toggle`}
-                />
+                <View style={styles.rosterToolContent}>
+                  <View style={styles.rosterToolTitleSlot}>
+                    <View style={styles.rosterToolTitleGroup} testID={`roster-${tool.id}-toggle-title-group`}>
+                      <Feather name={tool.icon} size={15} color={palette.iconColor} />
+                      <Text numberOfLines={1} style={[styles.rosterToolLabel, { color: palette.textColor }]}>
+                        {tool.label}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.rosterToolChevron}>
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
+                  </View>
+                </View>
               </Pressable>
             );
           })}
@@ -831,7 +833,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
+  rosterToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  rosterToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   rosterToolLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  rosterToolTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  rosterToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   toolPanel: {
     borderWidth: 1,
     borderRadius: 13,

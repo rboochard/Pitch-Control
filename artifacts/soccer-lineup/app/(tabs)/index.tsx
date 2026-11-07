@@ -39,7 +39,6 @@ import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { ToolbarDropdownContent } from '@/components/ToolbarDropdownContent';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function displayName(player: Player) {
@@ -281,16 +280,19 @@ export default function LineupScreen() {
                 ]}
                 testID={`lineup-control-${control.id}`}
               >
-                <ToolbarDropdownContent
-                  icon={control.icon}
-                  label={control.label}
-                  expanded={expanded}
-                  iconColor={expanded ? colors.primary : colors.mutedForeground}
-                  textColor={colors.foreground}
-                  chevronColor={colors.mutedForeground}
-                  labelStyle={styles.controlToolText}
-                  testID={`lineup-control-${control.id}`}
-                />
+                <View style={styles.controlToolContent}>
+                  <View style={styles.controlToolTitleSlot}>
+                    <View style={styles.controlToolTitleGroup} testID={`lineup-control-${control.id}-title-group`}>
+                      <Feather name={control.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                      <Text numberOfLines={1} style={[styles.controlToolText, { color: colors.foreground }]}>
+                        {control.label}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.controlToolChevron}>
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                  </View>
+                </View>
               </Pressable>
             );
           })}
@@ -572,7 +574,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
+  controlToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  controlToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  controlToolTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
