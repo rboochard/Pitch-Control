@@ -4361,7 +4361,7 @@ const styles = StyleSheet.create({
   dateColumn: { flex: 1.06, minWidth: 0 },
   timeColumn: { flex: 0.94, minWidth: 0 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pickerTextInput: { flex: 1, minWidth: 0, height: 44 },
+  pickerTextInput: { flex: 1, minWidth: 0 },
   locationInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   locationInput: { flex: 1, minWidth: 0 },
   mapLinkButton: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
