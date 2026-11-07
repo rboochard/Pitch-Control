@@ -83,6 +83,7 @@ const testData = {
   savedTeams: [],
   activeTeamId: null,
   darkMode: true,
+  buttonSpacing: 'standard',
   appearanceVersion: 1,
   kitPaletteVersion: 1,
 };
@@ -312,6 +313,11 @@ async function runBrowserTest(origin) {
 
   await waitFor('the Game Day screen', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
   await waitFor('the default Events tab controls', `!!document.querySelector('[data-testid="gameday-us-shot"]')`);
+  assert.equal(
+    await evaluate(`getComputedStyle(document.querySelector('[data-testid="team-context-switcher"]')).paddingLeft`),
+    '9px',
+    'the shared Team/Season selector preserves its leading icon inset at Standard button spacing',
+  );
 
   await clickTestId('gameday-match-picker');
   await clickTestId('manage-match');

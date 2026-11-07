@@ -94,6 +94,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
             styles.contextButton,
             showStatsShortcut && activeRoster ? styles.contextButtonWithShortcut : styles.contextButtonStandalone,
             buttonSpacing === 'compact' && styles.contextButtonCompact,
+            buttonSpacing === 'standard' && styles.contextButtonStandard,
             {
               backgroundColor: switcherPalette.backgroundColor,
               borderColor: switcherPalette.borderColor,
@@ -233,7 +234,8 @@ const styles = StyleSheet.create({
   },
   contextButtonWithShortcut: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
   contextButtonStandalone: { alignSelf: 'flex-start' },
-  contextButtonCompact: { paddingLeft: 14 },
+  contextButtonCompact: { paddingLeft: 15 },
+  contextButtonStandard: { paddingLeft: 13 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   statsShortcut: {
     width: 36,
