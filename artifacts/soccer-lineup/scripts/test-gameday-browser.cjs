@@ -332,8 +332,8 @@ async function runBrowserTest(origin) {
       sameRow: Math.abs(home.top - away.top) < 1,
     };
   })()`);
-  assert.ok(matchManagerLayout.timeDateRatio >= 0.98 && matchManagerLayout.timeDateRatio <= 1.02,
-    `Date and Time should use equal-width fields: ${JSON.stringify(matchManagerLayout)}`);
+  assert.ok(matchManagerLayout.timeDateRatio >= 0.72 && matchManagerLayout.timeDateRatio <= 0.76,
+    `Date should get about 15% more width than Time: ${JSON.stringify(matchManagerLayout)}`);
   assert.ok(matchManagerLayout.homeWidth >= 120 && matchManagerLayout.awayWidth >= 120 &&
     matchManagerLayout.sameRow,
   `Home and Away should fit side by side without wrapping: ${JSON.stringify(matchManagerLayout)}`);
