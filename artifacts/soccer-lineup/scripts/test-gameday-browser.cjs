@@ -1265,6 +1265,15 @@ async function runBrowserTest(origin) {
     .map((button) => button.getBoundingClientRect().width)`);
   assert.ok(Math.max(...statsMenuWidths) - Math.min(...statsMenuWidths) < 1,
     'Stats Scope, View, and Filters controls have equal widths');
+  const statsMenuVerticalOffsets = await evaluate(`['scope', 'view', 'filters'].map((id) => {
+    const button = document.querySelector('[data-testid="stats-menu-' + id + '"]');
+    const label = document.querySelector('[data-testid="stats-menu-label-' + id + '"]');
+    const buttonRect = button.getBoundingClientRect();
+    const labelRect = label.getBoundingClientRect();
+    return Math.abs((labelRect.top + labelRect.height / 2) - (buttonRect.top + buttonRect.height / 2));
+  })`);
+  assert.ok(statsMenuVerticalOffsets.every((offset) => offset <= 2),
+    `Stats Scope, View, and Filters labels are vertically centered (offsets: ${statsMenuVerticalOffsets.join(', ')}px)`);
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   assert.ok(
