@@ -1079,10 +1079,43 @@ async function runBrowserTest(origin) {
   await clickTestId('wear-layout-settings-toggle');
   await waitFor('the round watch-face preview', `!!document.querySelector('[data-testid="wear-layout-round-preview"]') &&
     !!document.querySelector('[data-testid="wear-layout-round-scoreboard"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-shape-options"]')`), false,
+    'Round mode does not show shape settings that the watch ignores');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-order-controls"]')`), false,
+    'Round mode does not offer unsupported section reordering');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-optional-sync-status"]')`), true,
+    'Round mode keeps its supported sync-status option');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-optional-button-mapping"]')`), false,
+    'Round mode hides the Scrollable-only button-mapping option');
+  await clickTestId('wear-layout-round-action-us_goal');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-size-options"]')`), true,
+    'Round event buttons expose their supported size control');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-shape-options"]')`), false,
+    'Round event buttons do not expose the ignored shape control');
+  await clickTestId('wear-layout-button-size-large');
+  await waitFor('Round event size is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .wearableLayout.buttonStyles.us_goal.size === 'large'`);
   await clickTestId('wear-layout-mode-scroll');
   await waitFor('the scrollable watch layout preview', `!!document.querySelector('[data-testid="wear-layout-scroll-preview"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-shape-options"]')`), true,
+    'Scrollable mode exposes supported shape settings');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-optional-button-mapping"]')`), true,
+    'Scrollable mode exposes its button-mapping visibility setting');
+  await clickTestId('wear-layout-shape-square');
+  await waitFor('Scrollable event shape is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .wearableLayout.buttonStyles.us_goal.shape === 'square'`);
   await clickTestId('wear-layout-mode-round');
   await waitFor('the one-screen layout selection to persist', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .wearableLayout.screenMode === 'round'`);
+  const roundActionRadius = await evaluate(`getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).borderRadius`);
+  assert.equal(roundActionRadius, '12px',
+    'Round preview keeps the same rounded event-button shape as the watch');
+  await clickTestId('wear-layout-mode-scroll');
+  await waitFor('Scrollable mode before restoring layout preview defaults', `!!document.querySelector('[data-testid="wear-layout-scroll-preview"]')`);
+  await clickTestId('wear-layout-shape-rounded');
+  await clickTestId('wear-layout-button-size-standard');
+  await clickTestId('wear-layout-mode-round');
+  await waitFor('Round mode is restored after Wear layout control checks', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .wearableLayout.screenMode === 'round'`);
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);

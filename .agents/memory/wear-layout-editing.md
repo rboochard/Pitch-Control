@@ -3,11 +3,17 @@ name: Wear OS layout editing
 description: The chosen product direction for configuring Wear OS screens.
 ---
 
-Keep both a phone-side editor in Pitch Control and a Canvas prototype for Wear OS layout changes. The default round face puts match selection, score, clock, and both teams' event buttons on one screen; Scrollable remains available for watch-button mapping and the legacy flow.
+Keep both a phone-side editor in Pitch Control and a Canvas prototype for Wear OS layout changes. The default Round face keeps match selection, score, clock, and both teams' event buttons on one screen; Scrollable remains available for section ordering and watch-button mapping.
 
 **Why:** The user chose both a live in-app editor and a visual Canvas version, and prioritized recording match events from a single round watch screen.
 
-**How to apply:** Keep the phone editor as the source of saved, synced layout settings; preserve the compact round face for live match use and Scrollable mode for watch-button mapping; use Canvas for visual exploration and comparison.
+**How to apply:** Keep the phone editor as the source of saved, synced layout settings; preserve the compact Round face for live match use and Scrollable mode for section ordering and watch-button mapping; use Canvas for visual exploration and comparison.
+
+The Round face has a fixed structure: section ordering and the button-mapping section do not apply there. Round mode supports event-button order and size plus hiding sync status; event buttons stay rounded, and match, clock, Sub, and quick-action controls keep their fixed styling. The phone editor must hide unsupported controls and preview the fixed watch shape accurately.
+
+**Why:** Showing settings that the active watch mode ignores made the layout editor misleading.
+
+**How to apply:** Keep section order, shape options, and button mapping visible only in Scrollable mode. In Round mode, expose event order/size and sync-status visibility, and keep the preview aligned with the native watch rendering.
 
 Round-face controls should maximize the small display: use the visible team labels as match selectors, keep enough space to read them above the event rails, let the Sub control extend slightly beyond the top edge while keeping its text inside the face, make the phone's active match authoritative when new context arrives, make the clock itself the start/stop tap target with a faint state icon, and let the clock and score fill the circular center. Goal events queued on the watch should update its score optimistically and reconcile against goal IDs in phone context to avoid double-counting. Fit event buttons into the curved space between that circle and the bezel; keep the four primary event buttons larger and the lower Pass, Int., and Foul controls compact. On the round face, the Us/Them prompt should use two large side-by-side choices that fill the screen rather than a small row at the top.
 

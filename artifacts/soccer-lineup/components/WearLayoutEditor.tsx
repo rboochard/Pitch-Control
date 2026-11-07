@@ -175,15 +175,18 @@ export function WearLayoutEditor({
   const selectedButtonId: WatchButtonId | null =
     selected?.kind === 'action'
       ? selected.id
-      : selected?.kind === 'section' && selected.id === 'match'
+      : value.screenMode === 'scroll' && selected?.kind === 'section' && selected.id === 'match'
         ? 'match_picker'
-        : selected?.kind === 'section' && selected.id === 'clock'
+        : value.screenMode === 'scroll' && selected?.kind === 'section' && selected.id === 'clock'
           ? 'clock_toggle'
-          : selected?.kind === 'section' && selected.id === 'button-mapping'
+          : value.screenMode === 'scroll' && selected?.kind === 'section' && selected.id === 'button-mapping'
             ? 'button_mapping'
             : null;
 
-  const toggleOptionalSection = (id: 'sync-status' | 'button-mapping') => {
+  const optionalSectionIds = value.screenMode === 'round'
+    ? (['sync-status'] as const)
+    : (['sync-status', 'button-mapping'] as const);
+  const toggleOptionalSection = (id: (typeof optionalSectionIds)[number]) => {
     const hidden = value.hiddenSections.includes(id);
     commit({
       ...value,
@@ -230,6 +233,7 @@ export function WearLayoutEditor({
 
   const isSelected = (item: SelectedItem) =>
     !!selected && !!item && selected.kind === item.kind && selected.id === item.id;
+  const canMoveSelected = value.screenMode === 'scroll' || selected?.kind === 'action';
 
   const section = (
     id: WatchLayoutSectionId,
@@ -285,6 +289,7 @@ export function WearLayoutEditor({
                   borderColor: itemSelected ? colors.primary : colors.border,
                 },
               ]}
+              testID={`wear-layout-scroll-action-${id}`}
             >
               <Text numberOfLines={1} style={[styles.eventButtonText, { color: colors.foreground }]}>{ACTION_LABELS[kind]}</Text>
             </Pressable>
@@ -309,11 +314,12 @@ export function WearLayoutEditor({
           styles.roundEventButton,
           {
             height,
-            borderRadius: buttonRadius(style.shape),
+            borderRadius: buttonRadius('rounded'),
             borderColor: selectedAction ? colors.primary : colors.border,
             backgroundColor: selectedAction ? colors.primarySoft : colors.secondary,
           },
         ]}
+        testID={`wear-layout-round-action-${id}`}
       >
         <Text numberOfLines={1} style={[styles.roundEventButtonText, { color: colors.foreground }]}>{ACTION_LABELS[kind]}</Text>
       </Pressable>
@@ -473,7 +479,8 @@ export function WearLayoutEditor({
   const selectedButtonStyle = selectedButtonId
     ? getWatchButtonStyle(value, selectedButtonId)
     : null;
-  const canMoveSelected = !!selected && !(value.screenMode === 'round' && selected.kind === 'section');
+  const showOrderControls = !!selected &&
+    (value.screenMode === 'scroll' || selected.kind === 'action');
   const selectedName = !selected
     ? 'Choose an element'
     : selected.kind === 'section'
@@ -484,7 +491,7 @@ export function WearLayoutEditor({
     <View style={styles.container}>
       <Text style={[styles.intro, { color: colors.mutedForeground }]}>
         {value.screenMode === 'round'
-          ? 'The round face keeps match, score, and clock together with both teams’ event buttons.'
+          ? 'One Screen keeps its layout fixed. Reorder event buttons, change their size, or hide sync status.'
           : 'Tap an item to edit it. Drag its handle or use the arrows to move it. Changes sync to the paired watch.'}
       </Text>
 
@@ -517,7 +524,7 @@ export function WearLayoutEditor({
         </View>
         {value.screenMode === 'round' ? (
           <Text style={[styles.modeHint, { color: colors.mutedForeground }]}>
-            Scrollable mode keeps the watch-button mapping controls available on the watch.
+            Scrollable mode lets you reorder sections and customize button shapes.
           </Text>
         ) : null}
       </View>
@@ -578,59 +585,72 @@ export function WearLayoutEditor({
           </View>
         </View>
 
-        <View style={styles.moveRow}>
-          <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Position</Text>
-          <View style={styles.moveActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Move earlier"
-              disabled={!canMoveSelected}
-              onPress={() => moveSelected(-1)}
-              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: canMoveSelected ? 1 : 0.45 }]}
-            >
-              <Feather name="arrow-up" size={15} color={colors.foreground} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Move later"
-              disabled={!canMoveSelected}
-              onPress={() => moveSelected(1)}
-              style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: canMoveSelected ? 1 : 0.45 }]}
-            >
-              <Feather name="arrow-down" size={15} color={colors.foreground} />
-            </Pressable>
+        {showOrderControls ? (
+          <View style={styles.moveRow} testID="wear-layout-order-controls">
+            <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>
+              {value.screenMode === 'round' ? 'Event order' : 'Position'}
+            </Text>
+            <View style={styles.moveActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Move earlier"
+                disabled={!canMoveSelected}
+                onPress={() => moveSelected(-1)}
+                style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: canMoveSelected ? 1 : 0.45 }]}
+              >
+                <Feather name="arrow-up" size={15} color={colors.foreground} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Move later"
+                disabled={!canMoveSelected}
+                onPress={() => moveSelected(1)}
+                style={[styles.moveButton, { backgroundColor: colors.secondary, borderColor: colors.border, opacity: canMoveSelected ? 1 : 0.45 }]}
+              >
+                <Feather name="arrow-down" size={15} color={colors.foreground} />
+              </Pressable>
+            </View>
           </View>
-        </View>
+        ) : value.screenMode === 'round' && selected?.kind === 'section' ? (
+          <Text style={[styles.fixedLayoutHint, { color: colors.mutedForeground }]} testID="wear-layout-fixed-element-hint">
+            This part stays in a fixed position in One Screen mode.
+          </Text>
+        ) : null}
 
         {selectedButtonStyle ? (
           <>
-            <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button shape</Text>
-            <View style={styles.choiceRow}>
-              {SHAPES.map((shape) => {
-                const active = selectedButtonStyle.shape === shape.id;
-                return (
-                  <Pressable
-                    key={shape.id}
-                    accessibilityRole="button"
-                    onPress={() => updateActionStyle({ shape: shape.id })}
-                    style={[
-                      styles.choice,
-                      {
-                        backgroundColor: active ? colors.primary : colors.secondary,
-                        borderColor: active ? colors.primary : colors.border,
-                        borderRadius: shape.id === 'pill' ? 99 : shape.id === 'square' ? 6 : 12,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.choiceText, { color: active ? colors.primaryForeground : colors.foreground }]}>
-                      {shape.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {value.screenMode === 'scroll' ? (
+              <>
+                <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button shape</Text>
+                <View style={styles.choiceRow} testID="wear-layout-button-shape-options">
+                  {SHAPES.map((shape) => {
+                    const active = selectedButtonStyle.shape === shape.id;
+                    return (
+                      <Pressable
+                        key={shape.id}
+                        accessibilityRole="button"
+                        onPress={() => updateActionStyle({ shape: shape.id })}
+                        testID={`wear-layout-shape-${shape.id}`}
+                        style={[
+                          styles.choice,
+                          {
+                            backgroundColor: active ? colors.primary : colors.secondary,
+                            borderColor: active ? colors.primary : colors.border,
+                            borderRadius: shape.id === 'pill' ? 99 : shape.id === 'square' ? 6 : 12,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.choiceText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                          {shape.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
             <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button size</Text>
-            <View style={styles.choiceRow}>
+            <View style={styles.choiceRow} testID="wear-layout-button-size-options">
               {SIZES.map((size) => {
                 const active = selectedButtonStyle.size === size.id;
                 return (
@@ -638,6 +658,7 @@ export function WearLayoutEditor({
                     key={size.id}
                     accessibilityRole="button"
                     onPress={() => updateActionStyle({ size: size.id })}
+                      testID={`wear-layout-button-size-${size.id}`}
                     style={[
                       styles.choice,
                       {
@@ -657,13 +678,16 @@ export function WearLayoutEditor({
         ) : null}
       </View>
 
-      <View style={[styles.optionalPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.optionLabel, { color: colors.foreground }]}>Optional controls</Text>
-        {(['sync-status', 'button-mapping'] as const).map((id) => {
+      <View style={[styles.optionalPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="wear-layout-optional-controls">
+        <Text style={[styles.optionLabel, { color: colors.foreground }]}>
+          {value.screenMode === 'round' ? 'One Screen options' : 'Scrollable options'}
+        </Text>
+        {optionalSectionIds.map((id) => {
           const hidden = value.hiddenSections.includes(id);
           return (
             <Pressable
               key={id}
+              testID={`wear-layout-optional-${id}`}
               accessibilityRole="button"
               accessibilityState={{ selected: !hidden }}
               onPress={() => toggleOptionalSection(id)}
@@ -792,6 +816,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   moveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  fixedLayoutHint: { fontSize: 11, lineHeight: 16 },
   moveActions: { flexDirection: 'row', gap: 8 },
   moveButton: {
     height: 34,
