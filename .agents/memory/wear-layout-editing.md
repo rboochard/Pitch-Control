@@ -15,6 +15,12 @@ The Round face has a fixed structure: section ordering and the button-mapping se
 
 **How to apply:** Keep section order, shape options, and button mapping visible only in Scrollable mode. In Round mode, expose event order/size and sync-status visibility, and keep the preview aligned with the native watch rendering.
 
+Verify every exposed Wear setting against both the phone preview and the native watch renderer; do not assume a setting applies just because it changes the preview. Be explicit about fixed Round-face geometry that is not configurable.
+
+**Why:** The phone preview and Kotlin watch screen are separate renderers and can drift; a native override had made the Round button-size control appear ineffective.
+
+**How to apply:** When changing Wear layout controls, trace saved preferences through the phone-to-watch context payload into the native view, and keep the preview's positions and size behavior aligned with that view.
+
 Round-face controls should maximize the small display: use the visible team labels as match selectors, keep enough space to read them above the event rails, let the Sub control extend slightly beyond the top edge while keeping its text inside the face, make the phone's active match authoritative when new context arrives, make the clock itself the start/stop tap target with a faint state icon, and let the clock and score fill the circular center. Goal events queued on the watch should update its score optimistically and reconcile against goal IDs in phone context to avoid double-counting. Fit event buttons into the curved space between that circle and the bezel; keep the four primary event buttons larger and the lower Pass, Int., and Foul controls compact. On the round face, the Us/Them prompt should use two large side-by-side choices that fill the screen rather than a small row at the top.
 
 **Why:** The user clarified that short team labels should be the on-watch match selectors, while match selection should also follow the phone so a stale watch selection cannot display a different score. They also need the team labels readable, a prominent but legible Sub control, and a side-selection screen that avoids unused space. The watch should give immediate scoreboard feedback without waiting for the phone round-trip.

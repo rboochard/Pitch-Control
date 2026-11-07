@@ -15,6 +15,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -314,7 +315,6 @@ class WatchActivity : Activity() {
           kind,
           compactFace = true,
         ) { beginEvent("us", kind) }.apply {
-          textSize = 13f
           minHeight = 0
           gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(
@@ -352,7 +352,6 @@ class WatchActivity : Activity() {
           kind,
           compactFace = true,
         ) { beginEvent("them", kind) }.apply {
-          textSize = 13f
           minHeight = 0
           gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(
@@ -450,6 +449,7 @@ class WatchActivity : Activity() {
         val actionId = child.tag as? String
         val isShotOrSave = actionId?.endsWith("_shot") == true ||
           actionId?.endsWith("_save") == true
+        val actionStyle = actionId?.let(renderedLayout::styleFor) ?: WatchButtonStyle()
         // The clock circle covers the inner part of these buttons. Shift Shot
         // and Save labels outward so they center in the exposed button area.
         val innerEdgeInset = (
@@ -460,10 +460,17 @@ class WatchActivity : Activity() {
         } else {
           child.setPadding(dp(2), 0, innerEdgeInset, 0)
         }
-        child.textSize = 10f
+        child.textSize = roundActionTextSize(actionStyle)
       }
     }
   }
+
+  private fun roundActionTextSize(style: WatchButtonStyle): Float =
+    when (style.size) {
+      "compact" -> 9f
+      "large" -> 11f
+      else -> 10f
+    }
 
   private fun roundFaceDiameterDp(): Int {
     val density = resources.displayMetrics.density
@@ -2119,11 +2126,21 @@ class WatchActivity : Activity() {
       ellipsize = android.text.TextUtils.TruncateAt.END
       minHeight = dp(height)
       setPadding(dp(if (compactFace) 2 else 6), dp(if (compactFace) 0 else 4), dp(if (compactFace) 2 else 6), dp(if (compactFace) 0 else 4))
-      background = RippleDrawable(
+      val buttonFill = RippleDrawable(
         ColorStateList.valueOf(0x6681C997.toInt()),
         rounded(BUTTON, style.shape),
         rounded(Color.WHITE, style.shape),
       )
+      background = if (compactFace) {
+        val verticalInset = dp(when (style.size) {
+          "compact" -> 4
+          "large" -> 0
+          else -> 2
+        })
+        InsetDrawable(buttonFill, 0, verticalInset, 0, verticalInset)
+      } else {
+        buttonFill
+      }
       elevation = dp(2).toFloat()
       isClickable = true
       isFocusable = true

@@ -239,6 +239,31 @@ const watchQueue = fs.readFileSync(
   path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchEventQueue.kt"),
   "utf8",
 );
+const watchActivity = fs.readFileSync(
+  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
+  "utf8",
+);
+assert.match(
+  watchActivity,
+  /child\.textSize = roundActionTextSize\(actionStyle\)/,
+  "round-face buttons must use the configured per-button size",
+);
+assert.match(
+  watchActivity,
+  /InsetDrawable\(buttonFill, 0, verticalInset, 0, verticalInset\)/,
+  "round-face button size must affect its visible background without shrinking the row hit target",
+);
+assert.doesNotMatch(
+  watchActivity,
+  /child\.textSize = 10f/,
+  "a fixed round-face text size must not override the selected layout size",
+);
+const wearEditorSource = fs.readFileSync(
+  path.join(__dirname, "..", "components", "WearLayoutEditor.tsx"),
+  "utf8",
+);
+assert.match(wearEditorSource, /styles\.roundTeamSelectors/);
+assert.match(wearEditorSource, /heightRatio = style\.size === 'compact'/);
 const phoneContextSource = fs.readFileSync(
   path.join(__dirname, "..", "store", "SquadContext.tsx"),
   "utf8",
@@ -262,10 +287,6 @@ assert.match(watchListener, /publishedIds\.remove\(eventId\)/);
 assert.match(
   fs.readFileSync(path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"), "utf8"),
   /renderRoundFace\(layout\)/,
-);
-const watchActivity = fs.readFileSync(
-  path.join(__dirname, "..", "android", "wear", "src", "main", "java", "com", "pitchcontrol", "app", "WatchActivity.kt"),
-  "utf8",
 );
 assert.match(
   watchActivity,
