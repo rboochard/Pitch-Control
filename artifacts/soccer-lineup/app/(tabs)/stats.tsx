@@ -1320,19 +1320,19 @@ export default function PlayerStatsScreen() {
           aria-expanded={summaryCategoryExpanded}
           onPress={() => setSummaryCategoryExpanded((expanded) => !expanded)}
           style={[
-            styles.summaryCategorySelect,
+            styles.statsFilterRow,
             { backgroundColor: summaryCategoryPalette.backgroundColor, borderColor: summaryCategoryPalette.borderColor },
           ]}
           testID="player-summary-category-dropdown"
         >
-          <Text style={[styles.summaryCategoryLabel, { color: colors.foreground }]}>Category</Text>
-          <Text style={[styles.summaryCategoryValue, { color: summaryCategoryPalette.textColor }]}>
+          <Text style={[styles.statsFilterLabel, { color: colors.foreground }]}>Category</Text>
+          <Text style={[styles.statsFilterValue, { color: summaryCategoryPalette.textColor }]}>
             {SUMMARY_CATEGORY_SHORT_LABELS[summaryCategory]}
           </Text>
           <Feather name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={summaryCategoryPalette.chevronColor} />
         </Pressable>
         {summaryCategoryExpanded ? (
-          <View style={styles.statsChoiceGrid} testID="player-summary-category-choices">
+          <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
             {SUMMARY_CATEGORIES.map((category) => {
               const selected = summaryCategory === category.id;
               const palette = submenuChoicePalette(colors, selected);
@@ -2321,11 +2321,9 @@ const styles = StyleSheet.create({
   contextGridOption: { flexBasis: '47%', flexGrow: 1, maxWidth: '100%', minWidth: 0 },
   contextMatchOption: { minHeight: 46, paddingVertical: 5 },
   contextOptionText: { flexShrink: 1 },
-  summaryCategoryGroup: { gap: 4, paddingBottom: 3 },
-  summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  summaryCategoryValue: { flex: 1, minWidth: 0, textAlign: 'right', fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
-  summaryCategoryLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
-  summaryCategoryChip: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  summaryCategoryGroup: { alignItems: 'stretch', gap: 6, paddingBottom: 3 },
+  summaryCategoryChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  summaryCategoryChip: { flexBasis: '30%', flexGrow: 1, minWidth: 82, minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { alignItems: 'stretch', gap: 4 },
   summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
