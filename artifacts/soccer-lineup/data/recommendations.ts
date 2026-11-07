@@ -24,7 +24,11 @@ export interface PositionFit extends TacticalFit {
 export function getPositionFit(player: Player, code: PositionCode, context: TacticalContext = {}): PositionFit | null {
   const fit = evaluateSuitability(player, code, context);
   if (!fit) return null;
-  const foot = getFootFitPreference(player, code, context.preferOppositeFootForBacks);
+  const foot = getFootFitPreference(
+    player,
+    code,
+    context.footFitPreferences ?? context.preferOppositeFootForBacks ?? false,
+  );
   const score = Math.max(1, Math.min(100, fit.score + foot.adjustment));
   const strengths = fit.contributions.filter((item) => item.value !== null && item.value >= 75)
     .sort((a, b) => b.weight * (b.value! - 50) - a.weight * (a.value! - 50))
@@ -136,7 +140,7 @@ export function suggestFormations(
   players: Player[],
   tactics?: TacticalSettings,
   modelProfile?: TacticalWeightProfile,
-  preferOppositeFootForBacks = false,
+  footPreferenceInput: boolean | import('./footFitPreferences').FootFitPreferences = false,
 ): FormationSuggestion[] {
   const results = FORMATIONS.filter((formation) => !formation.legacy).map((formation) => {
     const slots = formation.rows.flatMap((row) => row.slots);
@@ -145,7 +149,9 @@ export function suggestFormations(
         formationId: formation.id,
         tactics,
         modelProfile,
-        preferOppositeFootForBacks,
+        ...(typeof footPreferenceInput === 'boolean'
+          ? { preferOppositeFootForBacks: footPreferenceInput }
+          : { footFitPreferences: footPreferenceInput }),
       }),
     ));
     const costs = fits.map((row) => [

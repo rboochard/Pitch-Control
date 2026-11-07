@@ -38,6 +38,13 @@ import {
   type TacticalAgeGroup,
 } from '@/data/weightProfiles';
 import { getAgeWeightProfile } from '@/data/ageWeightProfiles';
+import {
+  DEFAULT_FOOT_FIT_PREFERENCES,
+  footFitPreferencesForLegacyBackSetting,
+  legacyBackFootSetting,
+  normalizeFootFitPreferences,
+  type FootFitPreferences,
+} from '@/data/footFitPreferences';
 import { DEFAULT_KIT, getKitForChoice, normalizeKit, type KitChoice, type KitColors } from '@/data/kit';
 import { DEFAULT_PHASES, normalizePhases, type PhaseSettings } from '@/data/phases';
 import { remapFormationAssignments } from '@/data/formationLayout';
@@ -262,7 +269,7 @@ interface SquadContextValue extends SquadData {
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
-  setTeamOppositeFootPreference: (teamId: string, enabled: boolean) => void;
+  setTeamFootFitPreferences: (teamId: string, preferences: FootFitPreferences) => void;
   setTeamHalfLengthMinutes: (teamId: string, minutes: number | null) => void;
   setTeamHomeVenue: (teamId: string, address: string, mapsUrl: string) => string | null;
   saveOpponent: (input: OpponentInput) => { opponent: OpponentRecord | null; error: string | null };
@@ -774,9 +781,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           const importedTeam = Array.isArray(saved.teams)
             ? saved.teams.find((item) => item && typeof item === 'object' && (item as Partial<TeamRecord>).id === team.id) as Partial<TeamRecord> | undefined
             : undefined;
-          return typeof importedTeam?.preferOppositeFootForBacks === 'boolean'
-            ? team
-            : { ...team, preferOppositeFootForBacks: legacyOppositeFootPrefs.get(team.id) ?? false };
+          if (importedTeam?.footFitPreferences && typeof importedTeam.footFitPreferences === 'object') {
+            return team;
+          }
+          const legacyPreference = typeof importedTeam?.preferOppositeFootForBacks === 'boolean'
+            ? importedTeam.preferOppositeFootForBacks
+            : legacyOppositeFootPrefs.get(team.id) ?? false;
+          const footFitPreferences = footFitPreferencesForLegacyBackSetting(legacyPreference);
+          return {
+            ...team,
+            preferOppositeFootForBacks: legacyPreference,
+            footFitPreferences,
+          };
         });
         const rosterReferences = new Map(
           organization.rosterReferences.map((roster) => [roster.id, roster]),
@@ -1074,12 +1090,17 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       teams: previous.teams.map((team) => team.id === teamId ? { ...team, includeRatings: enabled } : team),
     }));
   };
-  const setTeamOppositeFootPreference = (teamId: string, enabled: boolean) => {
+  const setTeamFootFitPreferences = (teamId: string, preferences: FootFitPreferences) => {
     beginEdit();
+    const footFitPreferences = normalizeFootFitPreferences(preferences);
     setData((previous) => ({
       ...previous,
       teams: previous.teams.map((team) => team.id === teamId
-        ? { ...team, preferOppositeFootForBacks: enabled }
+        ? {
+          ...team,
+          footFitPreferences,
+          preferOppositeFootForBacks: legacyBackFootSetting(footFitPreferences),
+        }
         : team),
     }));
   };
@@ -1396,6 +1417,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         abbreviation: normalizeTeamAbbreviation(teamCodeToSave, teamName),
         includeRatings: currentTeam?.includeRatings ?? true,
         preferOppositeFootForBacks: currentTeam?.preferOppositeFootForBacks ?? false,
+        footFitPreferences: currentTeam?.footFitPreferences ?? DEFAULT_FOOT_FIT_PREFERENCES,
         homeVenueAddress: currentTeam?.homeVenueAddress ?? '',
         homeVenueMapsUrl: currentTeam?.homeVenueMapsUrl ?? '',
         halfLengthMinutes: currentTeam?.halfLengthMinutes ?? null,
@@ -3464,7 +3486,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setModelProfile,
       saveSeasonRoster,
       setTeamRatingsEnabled,
-      setTeamOppositeFootPreference,
+      setTeamFootFitPreferences,
       setTeamHalfLengthMinutes,
       setTeamHomeVenue,
       saveOpponent,

@@ -1,3 +1,9 @@
+import {
+  legacyBackFootSetting,
+  normalizeFootFitPreferences,
+  type FootFitPreferences,
+} from './footFitPreferences';
+
 export interface ClubRecord {
   id: string;
   name: string;
@@ -11,6 +17,7 @@ export interface TeamRecord {
   abbreviation: string;
   includeRatings: boolean;
   preferOppositeFootForBacks: boolean;
+  footFitPreferences: FootFitPreferences;
   homeVenueAddress: string;
   homeVenueMapsUrl: string;
   /** Per-half override; null/undefined uses the current age-group default. */
@@ -237,13 +244,18 @@ function normalizeTeams(value: unknown): TeamRecord[] {
     const name = cleanText(raw.name, 48);
     if (!id || !clubId || !name || seen.has(id)) return [];
     seen.add(id);
+    const footFitPreferences = normalizeFootFitPreferences(
+      raw.footFitPreferences,
+      raw.preferOppositeFootForBacks === true,
+    );
     return [{
       id,
       clubId,
       name,
       abbreviation: normalizeTeamAbbreviation(raw.abbreviation, name),
       includeRatings: typeof raw.includeRatings === 'boolean' ? raw.includeRatings : true,
-      preferOppositeFootForBacks: raw.preferOppositeFootForBacks === true,
+      preferOppositeFootForBacks: legacyBackFootSetting(footFitPreferences),
+      footFitPreferences,
       homeVenueAddress: cleanText(raw.homeVenueAddress, 160),
       homeVenueMapsUrl: normalizeGoogleMapsUrl(raw.homeVenueMapsUrl),
       halfLengthMinutes: Number.isInteger(raw.halfLengthMinutes) &&
@@ -321,6 +333,7 @@ export function normalizeOrganizationData(
           abbreviation: '',
           includeRatings: true,
           preferOppositeFootForBacks: false,
+          footFitPreferences: normalizeFootFitPreferences(null),
           homeVenueAddress: '',
           homeVenueMapsUrl: '',
         });

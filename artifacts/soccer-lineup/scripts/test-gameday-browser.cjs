@@ -1372,6 +1372,46 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(Math.abs(playerSelectorTopGap - 8) < 1,
     'the Player choices use the same gap below their selector as Match choices');
+
+  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
+  });
+  await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
+  assert.deepEqual(
+    await evaluate(`[
+      ...document.querySelectorAll('[data-testid^="team-foot-fit-"][aria-pressed]')
+    ].map((button) => button.getAttribute('data-testid'))`),
+    [
+      'team-foot-fit-backs-left-same-side',
+      'team-foot-fit-backs-left-opposite-side',
+      'team-foot-fit-backs-left-neutral',
+      'team-foot-fit-backs-right-same-side',
+      'team-foot-fit-backs-right-opposite-side',
+      'team-foot-fit-backs-right-neutral',
+      'team-foot-fit-wideMidfielders-left-same-side',
+      'team-foot-fit-wideMidfielders-left-opposite-side',
+      'team-foot-fit-wideMidfielders-left-neutral',
+      'team-foot-fit-wideMidfielders-right-same-side',
+      'team-foot-fit-wideMidfielders-right-opposite-side',
+      'team-foot-fit-wideMidfielders-right-neutral',
+      'team-foot-fit-wingers-left-same-side',
+      'team-foot-fit-wingers-left-opposite-side',
+      'team-foot-fit-wingers-left-neutral',
+      'team-foot-fit-wingers-right-same-side',
+      'team-foot-fit-wingers-right-opposite-side',
+      'team-foot-fit-wingers-right-neutral',
+    ],
+    'the Team settings screen exposes each role group and side preference',
+  );
+  await clickTestId('team-foot-fit-wingers-left-opposite-side');
+  await waitFor('left winger fit preference persistence', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .teams.find((team) => team.id === 'stats-team').footFitPreferences.wingers.left === 'opposite-side'`);
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="team-foot-fit-wingers-left-opposite-side"]').getAttribute('aria-pressed')`),
+    'true',
+    'selected side preferences are visibly highlighted',
+  );
 }
 
 async function cleanup() {
@@ -1402,7 +1442,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: browser Game Day flow, keeper correction persistence, player summary, and Settings navigation.');
+    console.log('PASS: browser Game Day flow, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
   } finally {
     await cleanup();
   }

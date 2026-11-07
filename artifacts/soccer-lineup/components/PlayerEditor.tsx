@@ -21,6 +21,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
+import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
 import {
@@ -79,8 +80,8 @@ export function PlayerEditor({
     formationId: formation.id,
     tactics,
     modelProfile,
-    preferOppositeFootForBacks: activeTeam?.preferOppositeFootForBacks ?? false,
-  }), [formation.id, tactics, modelProfile, activeTeam?.preferOppositeFootForBacks]);
+    footFitPreferences: activeTeam?.footFitPreferences,
+  }), [formation.id, tactics, modelProfile, activeTeam?.footFitPreferences]);
   const [allPositionGroupsExpanded, setAllPositionGroupsExpanded] = useState<{ expanded: boolean } | undefined>();
   const [player, setPlayer] = useState<Player>(() => copyPlayer(initialPlayer));
   const [validationMessage, setValidationMessage] = useState<string | null>(
@@ -572,7 +573,7 @@ export function PlayerEditor({
               onToggle={togglePosition}
               allExpanded={allPositionGroupsExpanded}
               includeRatings={includeRatings}
-              preferOppositeFootForBacks={activeTeam?.preferOppositeFootForBacks ?? false}
+              footFitPreferences={activeTeam?.footFitPreferences}
             />
             </>}
           </View>
@@ -823,7 +824,7 @@ function PositionMatrix({
   onToggle,
   allExpanded,
   includeRatings = true,
-  preferOppositeFootForBacks = false,
+  footFitPreferences,
 }: {
   player: Player;
   playerSelected: PositionCode[];
@@ -831,7 +832,7 @@ function PositionMatrix({
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
   allExpanded?: { expanded: boolean };
   includeRatings?: boolean;
-  preferOppositeFootForBacks?: boolean;
+  footFitPreferences?: FootFitPreferences;
 }) {
   const colors = useColors();
   const { formation, tactics, modelProfile } = useSquad();
@@ -839,8 +840,8 @@ function PositionMatrix({
     formationId: formation.id,
     tactics,
     modelProfile,
-    preferOppositeFootForBacks,
-  }), [formation.id, tactics, modelProfile, preferOppositeFootForBacks]);
+    footFitPreferences,
+  }), [formation.id, tactics, modelProfile, footFitPreferences]);
   const [detail, setDetail] = useState<PositionCode | null>(null);
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   useEffect(() => {

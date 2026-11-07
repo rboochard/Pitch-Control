@@ -65,15 +65,15 @@ export function RosterFitPanel({
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const includeRatings = activeTeam?.includeRatings ?? true;
-  const preferOppositeFootForBacks = activeTeam?.preferOppositeFootForBacks ?? false;
+  const footFitPreferences = activeTeam?.footFitPreferences;
   const [selectedFormationId, setSelectedFormationId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
 
   const formationFits = useMemo(
     () => includeRatings
-      ? suggestFormations(players, tactics, modelProfile, preferOppositeFootForBacks)
+      ? suggestFormations(players, tactics, modelProfile, footFitPreferences)
       : [],
-    [includeRatings, players, tactics, modelProfile, preferOppositeFootForBacks],
+    [includeRatings, players, tactics, modelProfile, footFitPreferences],
   );
 
   useEffect(() => {
@@ -91,8 +91,8 @@ export function RosterFitPanel({
     formationId: selected?.formation.id ?? formation.id,
     tactics,
     modelProfile,
-    preferOppositeFootForBacks,
-  }), [selected?.formation.id, formation.id, tactics, modelProfile, preferOppositeFootForBacks]);
+    footFitPreferences,
+  }), [selected?.formation.id, formation.id, tactics, modelProfile, footFitPreferences]);
 
   const unassignedPlayers = useMemo(() => {
     if (!selected) return [];

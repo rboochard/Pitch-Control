@@ -19,6 +19,7 @@ import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
+import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
 
 const TEAM_HELP = {
   rosters: {
@@ -34,14 +35,29 @@ const TEAM_HELP = {
     text: 'Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team.',
   },
   autoFill: {
-    title: 'Auto-fill preferences',
-    text: 'This team setting adjusts how auto-fill and position-fit recommendations rank players for fullback and wing-back roles. A player’s primary, preferred, and coach-approved positions remain on their profile.',
+    title: 'Position fit preferences',
+    text: 'Choose whether each wide role favors a player’s same-side foot, opposite foot, or neither. This changes fit rankings and auto-fill only; it does not change a player’s listed positions or field location.',
   },
   kit: {
     title: 'Team jersey colors',
     text: 'Set this team’s field-kit colors and its separate goalkeeper color. Custom colors are saved with the team and included in backups.',
   },
 } as const;
+
+const FOOT_FIT_GROUPS: { id: FootFitRole; label: string }[] = [
+  { id: 'backs', label: 'Fullbacks & Wing-backs' },
+  { id: 'wideMidfielders', label: 'Wide Midfielders' },
+  { id: 'wingers', label: 'Wingers' },
+];
+const FOOT_FIT_SIDES: { id: FieldSide; label: string }[] = [
+  { id: 'left', label: 'Left' },
+  { id: 'right', label: 'Right' },
+];
+const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLabel: string }[] = [
+  { id: 'same-side', label: 'Same-side', accessibilityLabel: 'Same-side foot' },
+  { id: 'opposite-side', label: 'Opposite', accessibilityLabel: 'Opposite-side foot' },
+  { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
+];
 
 export function TeamManager({
   rosterModalMode,
@@ -67,7 +83,7 @@ export function TeamManager({
     loadTeam,
     deleteTeam,
     setTeamRatingsEnabled,
-    setTeamOppositeFootPreference,
+    setTeamFootFitPreferences,
     setTeamHalfLengthMinutes,
   } = useSquad();
   const [expanded, setExpanded] = useState(true);
@@ -399,34 +415,69 @@ export function TeamManager({
             />
           </View>
         </View> : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-auto-fill-setting">
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), { backgroundColor: colors.background, borderColor: colors.border }]} testID="team-position-fit-preferences">
           <View style={styles.settingTitleRow}>
-            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Auto-Fill Preferences')}</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Position Fit Preferences')}</Text>
             <HelpTooltip
-              title="Auto-fill preferences"
-              message="This team setting adjusts how auto-fill and position-fit recommendations rank players for fullback and wing-back roles. A player's primary, preferred, and coach-approved positions remain on their profile."
+              title="Position fit preferences"
+              message={TEAM_HELP.autoFill.text}
               testID="team-auto-fill-help"
             />
-            <Text style={[styles.selectedSummary, { color: colors.primary }]}>
-              {activeSquad.preferOppositeFootForBacks ? 'Opposite foot' : 'Same-side foot'}
-            </Text>
           </View>
-          <View style={styles.autoFillOptions}>
-            {[
-              { id: 'same-side', label: 'Same-side foot', selected: !activeSquad.preferOppositeFootForBacks },
-              { id: 'opposite-foot', label: 'Opposite foot', selected: activeSquad.preferOppositeFootForBacks },
-            ].map((option) => {
-              const palette = submenuChoicePalette(colors, option.selected);
-              return <Pressable key={option.id} accessibilityRole="button"
-                accessibilityState={{ selected: option.selected }}
-                aria-pressed={option.selected}
-                onPress={() => setTeamOppositeFootPreference(activeSquad.id, option.id === 'opposite-foot')}
-                style={[styles.autoFillOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                testID={`team-auto-fill-${option.id}`}>
-                <Text style={[styles.autoFillOptionText, { color: palette.textColor, fontWeight: TEXT_WEIGHT.medium }]}>{option.label}</Text>
-              </Pressable>;
-            })}
-          </View>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+            Used for fit rankings and auto-fill. Player positions stay unchanged.
+          </Text>
+          {FOOT_FIT_GROUPS.map((group, groupIndex) => (
+            <View
+              key={group.id}
+              style={[
+                styles.footFitGroup,
+                groupIndex > 0 ? { borderTopColor: colors.border, borderTopWidth: 1 } : null,
+              ]}
+              testID={`team-foot-fit-${group.id}`}
+            >
+              <Text style={[styles.footFitGroupTitle, { color: colors.foreground }]}>{group.label}</Text>
+              {FOOT_FIT_SIDES.map((side) => (
+                <View key={side.id} style={styles.footFitRow}>
+                  <Text style={[styles.footFitSide, { color: colors.mutedForeground }]}>{side.label}</Text>
+                  <View style={styles.footFitOptions}>
+                    {FOOT_FIT_OPTIONS.map((option) => {
+                      const selected = activeSquad.footFitPreferences[group.id][side.id] === option.id;
+                      const palette = submenuChoicePalette(colors, selected);
+                      return (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${group.label}, ${side.label}: ${option.accessibilityLabel}`}
+                          accessibilityState={{ selected }}
+                          aria-pressed={selected}
+                          onPress={() => {
+                            const next: FootFitPreferences = {
+                              ...activeSquad.footFitPreferences,
+                              [group.id]: {
+                                ...activeSquad.footFitPreferences[group.id],
+                                [side.id]: option.id,
+                              },
+                            };
+                            setTeamFootFitPreferences(activeSquad.id, next);
+                          }}
+                          style={[
+                            styles.footFitOption,
+                            { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                          ]}
+                          testID={`team-foot-fit-${group.id}-${side.id}-${option.id}`}
+                        >
+                          <Text style={[styles.footFitOptionText, { color: palette.textColor }]}>
+                            {option.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
+            </View>
+          ))}
         </View> : null}
       </View> : null}
       <Modal visible={help !== null} transparent animationType="fade"
@@ -479,9 +530,13 @@ const styles = StyleSheet.create({
   agePickerOptions: { borderWidth: 1, borderRadius: 10, padding: 6, gap: 5 },
   agePickerOption: { minHeight: 38, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   agePickerOptionText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.medium },
-  autoFillOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  autoFillOption: { flexGrow: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
-  autoFillOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
+  footFitGroup: { gap: 5, paddingTop: 8, marginTop: 2 },
+  footFitGroupTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginBottom: 1 },
+  footFitRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  footFitSide: { width: 40, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  footFitOptions: { flex: 1, flexDirection: 'row', gap: 5 },
+  footFitOption: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1, borderRadius: 9 },
+  footFitOptionText: { fontSize: 11, fontWeight: TEXT_WEIGHT.medium },
   periodLengthRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

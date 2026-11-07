@@ -65,6 +65,12 @@ Tactical position and formation scoring profiles, including the selected youth a
 
 **How to apply:** Switching teams restores that team's profile. Applying an imported or age-based profile must not change other teams' scoring or their saved lineups.
 
+Foot-fit preferences are team-level auto-fill settings, separate from each player's preferred-foot data. Configure same-side, opposite-side, or neutral preferences independently for left and right roles in the back line, wide midfield, and winger groups.
+
+**Why:** The user wants teams to be able to use inverted roles selectively, without changing player positions or field coordinates.
+
+**How to apply:** Use these preferences only for position-fit ranking and auto-fill. Keep central positions neutral, preserve the previous back-line preference when importing older data, and include the new choices in team backups.
+
 Keep named lineup snapshots separate from the automatically persisted working draft. Update a named snapshot only when the user explicitly saves or updates it.
 
 **Why:** Preparing an alternative formation should not silently overwrite the lineup the coach intended to keep.

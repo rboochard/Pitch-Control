@@ -77,7 +77,7 @@ export default function LineupScreen() {
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const includeRatings = activeTeam?.includeRatings ?? true;
-  const preferOppositeFootForBacks = activeTeam?.preferOppositeFootForBacks ?? false;
+  const footFitPreferences = activeTeam?.footFitPreferences;
   const routeParams = useLocalSearchParams<{ matchSetup?: string }>();
   const matchSetupId = typeof routeParams.matchSetup === 'string' ? routeParams.matchSetup : null;
   const matchSetup = matchSetupId ? matches.find((match) => match.id === matchSetupId) ?? null : null;
@@ -146,7 +146,7 @@ export default function LineupScreen() {
   }, [matchSetupId]);
 
   const runAutoFill = () => {
-    const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile, includeRatings, preferOppositeFootForBacks);
+    const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile, includeRatings, footFitPreferences);
     setAssignments(nextAssignments);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
       () => undefined,
@@ -160,11 +160,11 @@ export default function LineupScreen() {
       slots.map((slot) => slot.id),
       assignments,
       (a, b) =>
-        getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile, preferOppositeFootForBacks }, includeRatings) -
-          getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile, preferOppositeFootForBacks }, includeRatings) ||
+        getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile, footFitPreferences }, includeRatings) -
+          getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile, footFitPreferences }, includeRatings) ||
         displayName(a).localeCompare(displayName(b)),
     );
-  }, [players, selectedSlot, formation.id, tactics, modelProfile, preferOppositeFootForBacks, slots, assignments]);
+  }, [players, selectedSlot, formation.id, tactics, modelProfile, footFitPreferences, slots, assignments]);
 
   const choosePlayer = (playerId: string | null) => {
     if (!selectedSlot) return;

@@ -134,6 +134,7 @@ const {
   isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
   seasonNameForStartDate, getTeamSeasons,
 } = loadTypeScript('data/organizations.ts');
+const { DEFAULT_FOOT_FIT_PREFERENCES } = loadTypeScript('data/footFitPreferences.ts');
 const {
   getScoreboardSides, normalizeScoreboardLabelMode, normalizeOurScoreSide,
   normalizeScoreboardLayout, normalizeScoreboardQuickStats,
@@ -415,6 +416,31 @@ assert.equal(venueOrganizations.teams[0].halfLengthMinutes, 38,
   'team-specific period length survives organization normalization and backup import');
 assert.equal(venueOrganizations.teams[0].preferOppositeFootForBacks, true,
   'team auto-fill preferences survive organization normalization and backup import');
+assert.equal(venueOrganizations.teams[0].footFitPreferences.backs.left, 'opposite-side',
+  'legacy inverted-back preference migrates to the left-back setting');
+assert.equal(venueOrganizations.teams[0].footFitPreferences.backs.right, 'opposite-side',
+  'legacy inverted-back preference migrates to the right-back setting');
+assert.equal(venueOrganizations.teams[0].footFitPreferences.wingers.left, 'same-side',
+  'legacy inverted-back preference does not change winger preferences');
+const customFootFitOrganizations = normalizeOrganizationData({
+  clubs: [{ id: 'club-foot-fit', name: 'Northland', abbreviation: 'NUSC' }],
+  teams: [{
+    id: 'team-foot-fit',
+    clubId: 'club-foot-fit',
+    name: 'U14 Blue',
+    abbreviation: 'U14B',
+    footFitPreferences: {
+      ...DEFAULT_FOOT_FIT_PREFERENCES,
+      backs: { left: 'opposite-side', right: 'same-side' },
+      wideMidfielders: { left: 'neutral', right: 'opposite-side' },
+    },
+  }],
+  seasons: [],
+}, []);
+assert.equal(customFootFitOrganizations.teams[0].footFitPreferences.backs.left, 'opposite-side');
+assert.equal(customFootFitOrganizations.teams[0].footFitPreferences.backs.right, 'same-side');
+assert.equal(customFootFitOrganizations.teams[0].footFitPreferences.wideMidfielders.left, 'neutral');
+assert.equal(customFootFitOrganizations.teams[0].footFitPreferences.wideMidfielders.right, 'opposite-side');
 assert.equal(normalizeScoreboardLabelMode('abbreviation'), 'abbreviation');
 assert.equal(normalizeScoreboardLabelMode('unknown'), 'home-away');
 assert.equal(normalizeOurScoreSide('left'), 'left');
@@ -613,6 +639,17 @@ const leftSideFit = getPositionFit(rightFooted, 'LW');
 assert.equal(rightSideFit.score, 74, 'right-foot preference boosts matching-side roles');
 assert.equal(leftSideFit.score, 66, 'right-foot preference lowers opposite-side roles');
 assert.equal(getPositionFit(rightFooted, 'CM').score, 70, 'central roles are not foot-adjusted');
+const invertedLeftWingerPreferences = {
+  ...DEFAULT_FOOT_FIT_PREFERENCES,
+  wingers: { left: 'opposite-side', right: 'same-side' },
+};
+assert.equal(getPositionFit(rightFooted, 'LW', { footFitPreferences: invertedLeftWingerPreferences }).score, 74,
+  'left and right winger foot preferences can be set independently');
+assert.equal(getPositionFit(rightFooted, 'RW', { footFitPreferences: invertedLeftWingerPreferences }).score, 74,
+  'the right-wing preference remains same-side when the left wing is inverted');
+assert.equal(getPositionFit(rightFooted, 'LW', {
+  footFitPreferences: { ...DEFAULT_FOOT_FIT_PREFERENCES, wingers: { left: 'neutral', right: 'same-side' } },
+}).score, 70, 'neutral wide-role preference does not reward or penalize one foot');
 assert.equal(getPositionFit({ ...evenlyRated, leftFoot: true, rightFoot: true }, 'LW').score, 72,
   'both preferred feet provide a small adaptability bonus');
 assert.equal(getPositionFit(evenlyRated, 'LW').score, 70, 'no entered foot preference remains neutral');

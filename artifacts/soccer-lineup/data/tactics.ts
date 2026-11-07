@@ -4,6 +4,8 @@ import {
   type TacticalWeightProfile,
   type WeightAdjustment,
 } from './weightProfiles';
+import type { FootFitPreferences, FootFitRole, FieldSide } from './footFitPreferences';
+import { normalizeFootFitPreferences } from './footFitPreferences';
 
 export interface TacticalSettings { highPressing: boolean }
 export interface TacticalContext {
@@ -11,6 +13,7 @@ export interface TacticalContext {
   tactics?: TacticalSettings;
   modelProfile?: TacticalWeightProfile;
   preferOppositeFootForBacks?: boolean;
+  footFitPreferences?: FootFitPreferences;
 }
 export const DEFAULT_TACTICS: TacticalSettings = { highPressing: false };
 export function normalizeTactics(value: unknown): TacticalSettings {
@@ -28,31 +31,46 @@ const BACK_POSITIONS = new Set<PositionCode>(['LB', 'RB', 'LWB', 'RWB']);
 export function getFootFitPreference(
   player: Player,
   code: PositionCode,
-  preferOppositeFootForBacks = false,
+  preferenceInput: boolean | FootFitPreferences = false,
 ): { adjustment: number; explanation: string } {
-  const side = LEFT_SIDE_POSITIONS.has(code) ? 'left' : RIGHT_SIDE_POSITIONS.has(code) ? 'right' : null;
+  const side: FieldSide | null = LEFT_SIDE_POSITIONS.has(code) ? 'left' : RIGHT_SIDE_POSITIONS.has(code) ? 'right' : null;
   if (!side) return { adjustment: 0, explanation: 'Foot preference does not adjust central positions.' };
+  const role: FootFitRole | null = BACK_POSITIONS.has(code)
+    ? 'backs'
+    : code === 'LM' || code === 'RM'
+      ? 'wideMidfielders'
+      : code === 'LW' || code === 'RW'
+        ? 'wingers'
+        : null;
+  if (!role) return { adjustment: 0, explanation: 'Foot preference does not adjust central positions.' };
   if (!player.leftFoot && !player.rightFoot) {
     return { adjustment: 0, explanation: 'No preferred foot entered; sided-position fit stays neutral.' };
   }
   if (player.leftFoot && player.rightFoot) {
     return { adjustment: 2, explanation: 'Both feet selected: +2 points for sided-role adaptability.' };
   }
-  const prefersOppositeFoot = preferOppositeFootForBacks && BACK_POSITIONS.has(code);
+  const preferences = typeof preferenceInput === 'boolean'
+    ? normalizeFootFitPreferences(undefined, preferenceInput)
+    : normalizeFootFitPreferences(preferenceInput);
+  const preference = preferences[role][side];
+  if (preference === 'neutral') {
+    return { adjustment: 0, explanation: 'No foot preference is set for this role and side.' };
+  }
+  const prefersOppositeFoot = preference === 'opposite-side';
   const preferredFoot = player.leftFoot ? 'left' : 'right';
   const matchesPreference = prefersOppositeFoot ? preferredFoot !== side : preferredFoot === side;
   if (matchesPreference) {
     return {
       adjustment: 4,
       explanation: prefersOppositeFoot
-        ? `${preferredFoot === 'left' ? 'Left' : 'Right'} foot supports an inverted ${side} back: +4 points.`
+        ? `${preferredFoot === 'left' ? 'Left' : 'Right'} foot supports an inverted ${side}-side role: +4 points.`
         : `${side === 'left' ? 'Left' : 'Right'} foot matches this side: +4 points.`,
     };
   }
   return {
     adjustment: -4,
     explanation: prefersOppositeFoot
-      ? `Preferred foot is on the same side as this inverted ${side} back: −4 points.`
+      ? `Preferred foot is on the same side as this inverted ${side}-side role: −4 points.`
       : 'Preferred foot is opposite this side: −4 points.',
   };
 }
