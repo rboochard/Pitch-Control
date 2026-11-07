@@ -1116,6 +1116,16 @@ async function runBrowserTest(origin) {
     await evaluate(`!!document.querySelector('[data-testid="screen-header-title"]') && !document.querySelector('[data-testid="screen-header-actions"] [data-testid="stats-help"]')`),
     'Stats help is not detached in the top-right page actions',
   );
+  assert.deepEqual(
+    await evaluate(`['scope', 'view', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
+    ['Scope', 'View', 'Filters'],
+    'Stats toolbar labels stay fixed instead of changing to their current selections',
+  );
+  assert.deepEqual(
+    await evaluate(`['scope', 'view', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
+    ['Scope', 'View', 'Filters'],
+    'Stats toolbar labels stay fixed instead of changing to their current selections',
+  );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
     /View, Player Summary/,
@@ -1125,7 +1135,7 @@ async function runBrowserTest(origin) {
     .filter((button) => ['scope', 'view', 'filters'].some((id) => button.dataset.testid === 'stats-menu-' + id))
     .map((button) => button.getBoundingClientRect().width)`);
   assert.ok(Math.max(...statsMenuWidths) - Math.min(...statsMenuWidths) < 1,
-    'Stats Level, View, and Filters controls have equal widths');
+    'Stats Scope, View, and Filters controls have equal widths');
   await clickTestId('stats-menu-scope');
   await waitFor('Stats report scope choices', `!!document.querySelector('[data-testid="stats-scope-options"]')`);
   assert.ok(
@@ -1135,14 +1145,24 @@ async function runBrowserTest(origin) {
       return !!toolbar && !!panel &&
         !!(toolbar.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING);
     })()`),
-    'an expanded Level menu appears immediately after its toolbar',
+    'an expanded Scope menu appears immediately after its toolbar',
   );
   await clickTestId('stats-scope-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
+  assert.deepEqual(
+    await evaluate(`['scope', 'view', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
+    ['Scope', 'View', 'Filters'],
+    'Stats toolbar labels remain fixed after changing the report scope',
+  );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-scope"]').getAttribute('aria-label')`),
-    /Level, Match/,
-    'the Level control exposes the current scope to assistive technology',
+    /Scope, Match/,
+    'the Scope control exposes the current scope to assistive technology',
+  );
+  assert.deepEqual(
+    await evaluate(`['scope', 'view', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
+    ['Scope', 'View', 'Filters'],
+    'Stats toolbar labels remain fixed after changing the report scope',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
@@ -1265,7 +1285,7 @@ async function runBrowserTest(origin) {
   await waitFor('Summary category choices', `!!document.querySelector('[data-testid="player-summary-category-choices"]')`);
   assert.deepEqual(
     await evaluate(`Array.from(document.querySelectorAll('[data-testid="player-summary-category-choices"] button')).map((option) => option.innerText.trim())`),
-    ['Summary', 'Def.', 'Off.', 'Pass', 'GK', 'All'],
+    ['Overview', 'Def.', 'Off.', 'Pass', 'GK', 'All'],
     'category choices use compact labels',
   );
   await clickTestId('player-summary-category-defensive');
@@ -1276,14 +1296,14 @@ async function runBrowserTest(origin) {
     /View, Player Summary/,
     'the View control remains on Player Summary rather than showing its category',
   );
-  assert.match(
-    await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').innerText`),
-    /View\s+Player Summary/,
-    'the View control displays Player Summary as its selected view',
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-menu-label-view"]').textContent.trim()`),
+    'View',
+    'the View control keeps a fixed label when the Player Summary report is selected',
   );
   assert.equal(
     await evaluate(`document.querySelector('[data-testid="player-summary-category-dropdown"]').getAttribute('aria-label')`),
-    'Summary category: Defense',
+    'Category: Defense',
     'the category dropdown shows the selected category',
   );
   assert.match(
@@ -1329,7 +1349,7 @@ async function runBrowserTest(origin) {
   );
   assert.equal(
     await evaluate(`document.querySelectorAll('[data-testid^="stats-player-option-"]').length`),
-    3,
+    keeperReviewSeed.data.players.length,
     'the expanded player selector shows every player option',
   );
   const playerSelectorTopGap = await evaluate(`(() => {

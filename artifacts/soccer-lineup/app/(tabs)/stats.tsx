@@ -58,7 +58,7 @@ type PlayerSummaryRow = {
 
 const EXTRA_METRICS: ExtraMetric[] = ['fouls', 'interceptions', 'yellowCards', 'redCards'];
 const SUMMARY_CATEGORIES: { id: SummaryCategory; label: string }[] = [
-  { id: 'summary', label: 'Summary' },
+  { id: 'summary', label: 'Overview' },
   { id: 'defensive', label: 'Defense' },
   { id: 'offensive', label: 'Offense' },
   { id: 'passing', label: 'Passing' },
@@ -66,7 +66,7 @@ const SUMMARY_CATEGORIES: { id: SummaryCategory; label: string }[] = [
   { id: 'detailed', label: 'All Stats' },
 ];
 const SUMMARY_CATEGORY_SHORT_LABELS: Record<SummaryCategory, string> = {
-  summary: 'Summary',
+  summary: 'Overview',
   defensive: 'Def.',
   offensive: 'Off.',
   passing: 'Pass',
@@ -1314,7 +1314,7 @@ export default function PlayerStatsScreen() {
       <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Summary category: ${SUMMARY_CATEGORIES.find((item) => item.id === summaryCategory)?.label ?? 'Summary'}`}
+          accessibilityLabel={`Category: ${SUMMARY_CATEGORIES.find((item) => item.id === summaryCategory)?.label ?? 'Overview'}`}
           accessibilityState={{ expanded: summaryCategoryExpanded }}
           aria-expanded={summaryCategoryExpanded}
           onPress={() => setSummaryCategoryExpanded((expanded) => !expanded)}
@@ -1684,7 +1684,7 @@ export default function PlayerStatsScreen() {
         <View style={styles.scopeBlock}>
           <View style={styles.statsToolbar} testID="stats-controls">
             {([
-              { id: 'scope', label: 'Level', icon: 'pie-chart' },
+              { id: 'scope', label: 'Scope', icon: 'pie-chart' },
               { id: 'view', label: 'View', icon: 'eye' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
@@ -1698,9 +1698,6 @@ export default function PlayerStatsScreen() {
                     ? 'Player Summary'
                     : activeSubviewLabel
                   : summaryFilterValue || 'None';
-              const displayValue = menu.id === 'view' && subview === 'summary'
-                ? 'Summary'
-                : currentValue;
               return (
                 <Pressable
                   key={menu.id}
@@ -1726,7 +1723,13 @@ export default function PlayerStatsScreen() {
                 >
                   <View style={styles.statsMenuCopy}>
                     <Feather name={menu.icon} size={16} color={expanded ? colors.primary : colors.mutedForeground} />
-                    <Text numberOfLines={1} style={[styles.statsMenuValue, { color: colors.foreground }]}>{displayValue}</Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.statsMenuValue, { color: colors.foreground }]}
+                      testID={`stats-menu-label-${menu.id}`}
+                    >
+                      {menu.label}
+                    </Text>
                   </View>
                   <View style={styles.statsMenuTrailingIcon}>
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
