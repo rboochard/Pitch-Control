@@ -1079,6 +1079,11 @@ async function runBrowserTest(origin) {
   await clickTestId('wear-layout-settings-toggle');
   await waitFor('the round watch-face preview', `!!document.querySelector('[data-testid="wear-layout-round-preview"]') &&
     !!document.querySelector('[data-testid="wear-layout-round-scoreboard"]')`);
+  assert.equal(await evaluate(`(() => {
+    const clock = document.querySelector('[data-testid="wear-layout-round-clock-control"]');
+    const time = [...(clock?.querySelectorAll('*') ?? [])].find((element) => element.textContent?.trim() === '18:42');
+    return getComputedStyle(time).fontSize;
+  })()`), '32px', 'Round preview uses a watch-proportioned clock label');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-shape-options"]')`), false,
     'Round mode does not show shape settings that the watch ignores');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-order-controls"]')`), false,
@@ -1092,9 +1097,35 @@ async function runBrowserTest(origin) {
     'Round event buttons expose their supported size control');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-shape-options"]')`), false,
     'Round event buttons do not expose the ignored shape control');
+  const standardRoundButtonHeight = Number.parseFloat(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).height`,
+  ));
+  const standardRoundButtonTextSize = Number.parseFloat(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')?.firstElementChild).fontSize`,
+  ));
+  assert.equal(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).alignItems`,
+  ), 'flex-start', 'the right-side event label aligns to the exposed area inside the clock circle');
+  const roundActionInsetRatio = await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="wear-layout-round-action-us_goal"]');
+    const style = getComputedStyle(button);
+    return parseFloat(style.paddingLeft) / parseFloat(style.width);
+  })()`);
+  assert.ok(roundActionInsetRatio > 0.5 && roundActionInsetRatio < 0.65,
+    'Round preview centers side labels in the visible area outside the clock circle');
   await clickTestId('wear-layout-button-size-large');
   await waitFor('Round event size is saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .wearableLayout.buttonStyles.us_goal.size === 'large'`);
+  const largeRoundButtonHeight = Number.parseFloat(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).height`,
+  ));
+  const largeRoundButtonTextSize = Number.parseFloat(await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')?.firstElementChild).fontSize`,
+  ));
+  assert.ok(largeRoundButtonHeight > standardRoundButtonHeight,
+    'Round preview makes the large event button visibly taller');
+  assert.ok(largeRoundButtonTextSize > standardRoundButtonTextSize,
+    'Round preview makes the large event-button label visibly larger');
   await clickTestId('wear-layout-mode-scroll');
   await waitFor('the scrollable watch layout preview', `!!document.querySelector('[data-testid="wear-layout-scroll-preview"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="wear-layout-button-shape-options"]')`), true,
@@ -1108,7 +1139,7 @@ async function runBrowserTest(origin) {
   await waitFor('the one-screen layout selection to persist', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .wearableLayout.screenMode === 'round'`);
   const roundActionRadius = await evaluate(`getComputedStyle(document.querySelector('[data-testid="wear-layout-round-action-us_goal"]')).borderRadius`);
-  assert.equal(roundActionRadius, '12px',
+  assert.equal(roundActionRadius, '13px',
     'Round preview keeps the same rounded event-button shape as the watch');
   await clickTestId('wear-layout-mode-scroll');
   await waitFor('Scrollable mode before restoring layout preview defaults', `!!document.querySelector('[data-testid="wear-layout-scroll-preview"]')`);

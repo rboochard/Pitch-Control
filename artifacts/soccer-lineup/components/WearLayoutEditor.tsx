@@ -75,7 +75,7 @@ function moveItem<T>(items: T[], from: number, to: number): T[] {
 function buttonRadius(shape: WatchButtonShape) {
   if (shape === 'pill') return 999;
   if (shape === 'square') return 6;
-  return 12;
+  return 13;
 }
 
 function MoveHandle({ onMove, color }: { onMove: (direction: -1 | 1) => void; color: string }) {
@@ -302,8 +302,10 @@ export function WearLayoutEditor({
     const id = `${side}_${kind}` as WatchActionButtonId;
     const selectedAction = isSelected({ kind: 'action', id });
     const style = getWatchButtonStyle(value, id);
-    const heightRatio = style.size === 'compact' ? 0.8 : style.size === 'large' ? 1 : 0.9;
-    const labelSize = style.size === 'compact' ? 6 : style.size === 'large' ? 8 : 7;
+    const heightRatio = style.size === 'compact' ? 0.84 : style.size === 'large' ? 1 : 0.92;
+    const labelSize = style.size === 'compact' ? 8.5 : style.size === 'large' ? 11 : 9.5;
+    const onLeft = side === roundActionSides[0];
+    const centerInset = previewSize * 0.30;
     return (
       <View key={id} style={[styles.roundActionSlot, { height: previewSize * 0.14 }]}>
         <Pressable
@@ -317,6 +319,9 @@ export function WearLayoutEditor({
               borderRadius: buttonRadius('rounded'),
               borderColor: selectedAction ? colors.primary : colors.border,
               backgroundColor: selectedAction ? colors.primarySoft : colors.secondary,
+              alignItems: onLeft ? 'flex-end' : 'flex-start',
+              paddingLeft: onLeft ? 2 : centerInset,
+              paddingRight: onLeft ? centerInset : 2,
             },
           ]}
           testID={`wear-layout-round-action-${id}`}
@@ -757,13 +762,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 1,
     top: '22%',
-    left: '-7%',
-    width: '114%',
+    left: 0,
+    width: '100%',
     height: '59%',
   },
   roundActionColumn: { position: 'absolute', top: 0, width: '55%', gap: 1 },
-  roundActionColumnLeft: { left: 0 },
-  roundActionColumnRight: { right: 0 },
+  roundActionColumnLeft: { left: '-7%' },
+  roundActionColumnRight: { left: '52%' },
   roundActionSlot: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   roundEventButton: {
     width: '100%',
@@ -777,9 +782,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 3,
     top: '24%',
-    left: '23%',
-    width: '54%',
-    height: '54%',
+    left: '24%',
+    width: '52%',
+    height: '52%',
     borderWidth: 1,
     borderRadius: 999,
     alignItems: 'center',
@@ -788,11 +793,11 @@ const styles = StyleSheet.create({
   },
   roundClock: { alignItems: 'center', justifyContent: 'center' },
   roundClockIcon: { fontSize: 5, lineHeight: 7 },
-  roundClockText: { fontSize: 20, fontWeight: '800', lineHeight: 24 },
+  roundClockText: { fontSize: 32, fontWeight: '800', lineHeight: 36 },
   roundPeriod: { fontSize: 7, fontWeight: '700', textAlign: 'center' },
   roundScoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  roundScore: { fontSize: 16, fontWeight: '800', lineHeight: 19 },
-  roundScoreSeparator: { fontSize: 12, fontWeight: '800' },
+  roundScore: { fontSize: 18, fontWeight: '800', lineHeight: 22 },
+  roundScoreSeparator: { fontSize: 14, fontWeight: '800' },
   roundQuickActions: {
     position: 'absolute',
     zIndex: 5,
@@ -805,13 +810,28 @@ const styles = StyleSheet.create({
     position: 'absolute',
     height: '100%',
     borderWidth: 1,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  roundQuickPass: { left: '-9%', width: '44%' },
+  roundQuickPass: {
+    left: '-9%',
+    width: '44%',
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 13,
+    borderBottomRightRadius: 13,
+    borderBottomLeftRadius: 8,
+  },
   roundQuickFoul: { left: '39%', width: '22%', height: '68%' },
-  roundQuickInterception: { left: '65%', width: '44%' },
+  roundQuickInterception: {
+    left: '65%',
+    width: '44%',
+    borderTopLeftRadius: 13,
+    borderTopRightRadius: 3,
+    borderBottomRightRadius: 8,
+    borderBottomLeftRadius: 13,
+  },
   roundSyncStatus: { textAlign: 'center', fontSize: 5, fontWeight: '700', letterSpacing: 0.2 },
   previewSection: {
     borderWidth: 1,
