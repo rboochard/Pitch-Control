@@ -133,7 +133,7 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 12, padding: 11, gap: 9 },
-  header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12 },
   copy: { flex: 1, minWidth: 0 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   summary: { fontSize: TEXT_SIZE.small, marginTop: 2 },

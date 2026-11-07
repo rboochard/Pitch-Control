@@ -337,9 +337,6 @@ export function TeamManager({
                 message="Age group supplies the starting value. Change this team setting to match your competition rules. For quarters, each quarter is half the selected half length."
                 testID="team-period-length-help"
               />
-              <Text style={[styles.selectedSummary, { color: colors.primary }]}>
-                {activeSquad.halfLengthMinutes == null ? `${ageGroup ?? 'Default age'} default` : 'Team setting'}
-              </Text>
             </View>
             <View style={styles.periodLengthRow}>
               <Text style={[styles.body, { color: colors.foreground }]}>Minutes per half</Text>
