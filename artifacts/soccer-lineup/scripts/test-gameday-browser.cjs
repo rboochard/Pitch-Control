@@ -946,6 +946,14 @@ async function runBrowserTest(origin) {
     'Theme includes button shape, texture, and outline settings');
   assert.equal(await evaluate(`document.querySelector('[data-testid="button-appearance-settings-toggle"]')?.getAttribute('aria-expanded')`),
     'true', 'Theme settings are expanded by default');
+  assert.deepEqual(await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="appearance-settings-toggle"]'));
+    return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius];
+  })()`), ['14px', '14px', '14px', '14px'], 'Color & theme header has rounded corners on all sides');
+  assert.deepEqual(await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="button-appearance-settings-toggle"]'));
+    return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius];
+  })()`), ['14px', '14px', '14px', '14px'], 'Button appearance header has rounded corners on all sides');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`), false,
     'Data and backup controls have their own category');
 
