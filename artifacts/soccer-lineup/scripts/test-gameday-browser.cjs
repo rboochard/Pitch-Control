@@ -316,6 +316,27 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-match-picker');
   await clickTestId('manage-match');
   await waitFor('match detail controls', `!!document.querySelector('[data-testid="gameday-side-home"]')`);
+  await clickTestId('gameday-opponent-details-toggle');
+  await waitFor('opponent formation and roster grouped together', `!!document.querySelector('[data-testid="opponent-roster-input"]') &&
+    !!document.querySelector('[data-testid^="opponent-formation-"]')`);
+  await clickTestId('gameday-opponent-details-toggle');
+  const matchManagerLayout = await evaluate(`(() => {
+    const date = document.querySelector('[data-testid="gameday-date-column"]').getBoundingClientRect();
+    const time = document.querySelector('[data-testid="gameday-time-column"]').getBoundingClientRect();
+    const home = document.querySelector('[data-testid="gameday-side-home"]').getBoundingClientRect();
+    const away = document.querySelector('[data-testid="gameday-side-away"]').getBoundingClientRect();
+    return {
+      timeDateRatio: time.width / date.width,
+      homeWidth: home.width,
+      awayWidth: away.width,
+      sameRow: Math.abs(home.top - away.top) < 1,
+    };
+  })()`);
+  assert.ok(matchManagerLayout.timeDateRatio >= 0.6 && matchManagerLayout.timeDateRatio <= 0.72,
+    `Match time should have about two-thirds of the date field width: ${JSON.stringify(matchManagerLayout)}`);
+  assert.ok(matchManagerLayout.homeWidth >= 120 && matchManagerLayout.awayWidth >= 120 &&
+    matchManagerLayout.sameRow,
+  `Home and Away should fit side by side without wrapping: ${JSON.stringify(matchManagerLayout)}`);
   await clickTestId('gameday-side-away');
   await waitFor('away side and away kit defaults', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches

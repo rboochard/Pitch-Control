@@ -351,7 +351,7 @@ export default function GameDayScreen() {
   const [clockPeriodDraft, setClockPeriodDraft] = useState<MatchStatus>('scheduled');
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
-  const [formationExpanded, setFormationExpanded] = useState(false);
+  const [opponentDetailsExpanded, setOpponentDetailsExpanded] = useState(false);
   const [matchPickerVisible, setMatchPickerVisible] = useState(false);
   const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
@@ -2943,7 +2943,7 @@ export default function GameDayScreen() {
                     </>
                   ) : null}
                   <View style={styles.fieldRow}>
-                    <View style={[styles.fieldColumn, styles.dateColumn]}>
+                    <View testID="gameday-date-column" style={[styles.fieldColumn, styles.dateColumn]}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Date</Text>
                       <View style={styles.pickerInputRow}>
                         <TextInput
@@ -2986,7 +2986,7 @@ export default function GameDayScreen() {
                         />
                       </View>
                     </View>
-                    <View style={[styles.fieldColumn, styles.timeColumn]}>
+                    <View testID="gameday-time-column" style={[styles.fieldColumn, styles.timeColumn]}>
                       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Time</Text>
                       <View style={styles.pickerInputRow}>
                         <TextInput
@@ -3009,10 +3009,10 @@ export default function GameDayScreen() {
                       </View>
                     </View>
                   </View>
-                  <View style={styles.kitAndSideRow}>
+                  <View style={styles.matchRoleAndKit}>
                     <View style={styles.sideColumn}>
-                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Our Side</Text>
-                      <View style={styles.periodOptions}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Our team is</Text>
+                      <View style={styles.matchRoleOptions}>
                         {(['home', 'away'] as const).map((side) => {
                           const selected = activeMatch.teamSide === side;
                           const palette = submenuChoicePalette(colors, selected);
@@ -3029,7 +3029,7 @@ export default function GameDayScreen() {
                               ]}
                               testID={`gameday-side-${side}`}
                             >
-                              <Text style={[styles.periodOptionText, { color: palette.textColor }]}>
+                              <Text numberOfLines={1} style={[styles.periodOptionText, { color: palette.textColor }]}>
                                 {side === 'home' ? 'Home' : 'Away'}
                               </Text>
                             </Pressable>
@@ -3099,9 +3099,6 @@ export default function GameDayScreen() {
                       testID="gameday-location"
                     />
                   </View>
-                  <Pressable accessibilityRole="button" testID="gameday-match-details-done" onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
-                    <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
-                  </Pressable>
                   </> : null}
                 </View>
 
@@ -3109,114 +3106,119 @@ export default function GameDayScreen() {
                 <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ expanded: formationExpanded }}
-                    onPress={() => setFormationExpanded(!formationExpanded)}
+                    accessibilityState={{ expanded: opponentDetailsExpanded }}
+                    onPress={() => setOpponentDetailsExpanded((expanded) => !expanded)}
                     style={[
                       styles.sectionToggle,
                       {
-                        backgroundColor: submenuTogglePalette(colors, formationExpanded).backgroundColor,
-                        borderColor: submenuTogglePalette(colors, formationExpanded).borderColor,
+                        backgroundColor: submenuTogglePalette(colors, opponentDetailsExpanded).backgroundColor,
+                        borderColor: submenuTogglePalette(colors, opponentDetailsExpanded).borderColor,
                         borderWidth: 1,
                         borderRadius: 10,
                         paddingHorizontal: 10,
                         paddingVertical: 8,
                       },
                     ]}
-                    testID="gameday-formation-toggle"
+                    testID="gameday-opponent-details-toggle"
                   >
                     <View style={styles.flex}>
-                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent formation</Text>
-                      <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent details</Text>
+                      <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
                         {activeMatch.opponentFormationId
                           ? formationDisplayName(activeMatch.opponentFormationId)
-                          : 'Not selected'}
+                          : 'Formation not set'}
+                        {' · '}
+                        {activeMatch.opponentRoster.length
+                          ? `${activeMatch.opponentRoster.length} roster ${activeMatch.opponentRoster.length === 1 ? 'player' : 'players'}`
+                          : 'No roster players'}
                       </Text>
                     </View>
                     <Feather
-                      name={formationExpanded ? 'chevron-up' : 'chevron-down'}
+                      name={opponentDetailsExpanded ? 'chevron-up' : 'chevron-down'}
                       size={20}
-                      color={submenuTogglePalette(colors, formationExpanded).chevronColor}
+                      color={submenuTogglePalette(colors, opponentDetailsExpanded).chevronColor}
                     />
                   </Pressable>
-                  {formationExpanded ? (
-                    <View style={styles.formationGrid}>
-                      {formationOptions.map((formation) => {
-                        const selected = formation.id === activeMatch.opponentFormationId;
-                        const palette = submenuChoicePalette(colors, selected);
-                        return (
-                          <Pressable
-                            key={formation.id}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            onPress={() => {
-                              updateCurrentMatch({ opponentFormationId: formation.id });
-                              setFormationExpanded(false);
-                            }}
-                            style={[
-                              styles.formationOption,
-                              {
-                                backgroundColor: palette.backgroundColor,
-                                borderColor: palette.borderColor,
-                              },
-                            ]}
-                            testID={`opponent-formation-${formation.id}`}
-                          >
-                            <Text style={[styles.formationText, { color: palette.textColor }]}>
-                              {formation.name}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ) : null}
-                </View>
-
-                <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Opponent roster</Text>
-                  <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                    Optional. Add names or jersey numbers for match notes.
-                  </Text>
-                  <View style={styles.addRosterRow}>
-                    <TextInput
-                      value={opponentPlayerDraft}
-                      onChangeText={setOpponentPlayerDraft}
-                      placeholder="Player name or #"
-                      placeholderTextColor={colors.mutedForeground}
-                      maxLength={48}
-                      returnKeyType="done"
-                      onSubmitEditing={addOpponentPlayer}
-                      style={[styles.input, styles.flex, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
-                      testID="opponent-roster-input"
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Add opponent player"
-                      onPress={addOpponentPlayer}
-                      style={[styles.addButton, { backgroundColor: colors.secondary }]}
-                      testID="opponent-roster-add"
-                    >
-                      <Feather name="plus" size={20} color={colors.primary} />
-                    </Pressable>
-                  </View>
-                  {activeMatch.opponentRoster.length ? (
-                    <View style={styles.rosterChips}>
-                      {activeMatch.opponentRoster.map((name) => (
-                        <View key={name} style={[styles.rosterChip, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                          <Text style={[styles.rosterChipText, { color: colors.foreground }]}>{name}</Text>
+                  {opponentDetailsExpanded ? (
+                    <View style={[styles.opponentDetailsContent, { borderTopColor: colors.border }]}>
+                      <View style={styles.opponentDetailGroup}>
+                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Formation</Text>
+                        <View style={styles.formationGrid}>
+                          {formationOptions.map((formation) => {
+                            const selected = formation.id === activeMatch.opponentFormationId;
+                            const palette = submenuChoicePalette(colors, selected);
+                            return (
+                              <Pressable
+                                key={formation.id}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                onPress={() => updateCurrentMatch({ opponentFormationId: formation.id })}
+                                style={[
+                                  styles.formationOption,
+                                  {
+                                    backgroundColor: palette.backgroundColor,
+                                    borderColor: palette.borderColor,
+                                  },
+                                ]}
+                                testID={`opponent-formation-${formation.id}`}
+                              >
+                                <Text style={[styles.formationText, { color: palette.textColor }]}>
+                                  {formation.name}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </View>
+                      <View style={[styles.opponentDetailGroup, styles.opponentRosterGroup, { borderTopColor: colors.border }]}>
+                        <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Roster</Text>
+                        <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                          Optional. Add names or jersey numbers for match notes.
+                        </Text>
+                        <View style={styles.addRosterRow}>
+                          <TextInput
+                            value={opponentPlayerDraft}
+                            onChangeText={setOpponentPlayerDraft}
+                            placeholder="Player name or #"
+                            placeholderTextColor={colors.mutedForeground}
+                            maxLength={48}
+                            returnKeyType="done"
+                            onSubmitEditing={addOpponentPlayer}
+                            style={[styles.input, styles.flex, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                            testID="opponent-roster-input"
+                          />
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Remove ${name} from opponent roster`}
-                            onPress={() => removeOpponentPlayer(name)}
-                            hitSlop={7}
+                            accessibilityLabel="Add opponent player"
+                            onPress={addOpponentPlayer}
+                            style={[styles.addButton, { backgroundColor: colors.secondary }]}
+                            testID="opponent-roster-add"
                           >
-                            <Feather name="x" size={14} color={colors.mutedForeground} />
+                            <Feather name="plus" size={20} color={colors.primary} />
                           </Pressable>
                         </View>
-                      ))}
+                        {activeMatch.opponentRoster.length ? (
+                          <View style={styles.rosterChips}>
+                            {activeMatch.opponentRoster.map((name) => (
+                              <View key={name} style={[styles.rosterChip, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                                <Text style={[styles.rosterChipText, { color: colors.foreground }]}>{name}</Text>
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`Remove ${name} from opponent roster`}
+                                  onPress={() => removeOpponentPlayer(name)}
+                                  hitSlop={7}
+                                >
+                                  <Feather name="x" size={14} color={colors.mutedForeground} />
+                                </Pressable>
+                              </View>
+                            ))}
+                          </View>
+                        ) : (
+                          <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>No opponent players added</Text>
+                        )}
+                      </View>
                     </View>
-                  ) : (
-                    <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>No opponent players added</Text>
-                  )}
+                  ) : null}
                 </View>
 
                 <Pressable
@@ -3227,6 +3229,9 @@ export default function GameDayScreen() {
                 >
                   <Feather name="trash-2" size={16} color={colors.destructive} />
                   <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete match</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" testID="gameday-match-details-done" onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
+                  <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
                 </Pressable>
                 </> : null}
                   </KeyboardAwareScrollViewCompat>
@@ -4345,18 +4350,18 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },
   fieldRow: { flexDirection: 'row', gap: 10 },
   fieldColumn: { gap: 7 },
-  dateColumn: { flex: 1.8 },
+  dateColumn: { flex: 1.5, minWidth: 0 },
   timeColumn: { flex: 1 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   locationInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   locationInput: { flex: 1, minWidth: 0 },
   mapLinkButton: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
-  kitAndSideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
-  sideColumn: { flex: 1, minWidth: 0, gap: 6 },
-  kitColumn: { flex: 2, minWidth: 0, gap: 6 },
+  matchRoleAndKit: { flexDirection: 'column', gap: 10, marginTop: 2 },
+  sideColumn: { minWidth: 0, gap: 6 },
+  matchRoleOptions: { flexDirection: 'row', gap: 8 },
+  kitColumn: { minWidth: 0, gap: 6 },
   periodSetting: { gap: 6, marginTop: 2 },
-  periodOptions: { flexDirection: 'row', gap: 8 },
   kitChoiceOptions: { flexDirection: 'row', gap: 6, paddingEnd: 4 },
   kitChoiceOption: { minWidth: 54, minHeight: 42, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, gap: 5 },
   kitColorDot: { width: 11, height: 11, borderRadius: 6 },
@@ -4370,6 +4375,9 @@ const styles = StyleSheet.create({
   formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
   formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
   formationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  opponentDetailsContent: { gap: 12, marginTop: 8, paddingTop: 10, borderTopWidth: 1 },
+  opponentDetailGroup: { gap: 6 },
+  opponentRosterGroup: { paddingTop: 10, borderTopWidth: 1 },
   addRosterRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   addButton: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
