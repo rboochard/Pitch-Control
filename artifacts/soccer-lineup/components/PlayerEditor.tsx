@@ -626,7 +626,7 @@ export function PlayerEditor({
                         borderWidth: 1,
                         borderRadius: 9,
                         paddingHorizontal: 10,
-                        paddingVertical: 3,
+                        paddingVertical: 2,
                       },
                     ]}
                     accessibilityRole="button"
@@ -831,14 +831,14 @@ function RatingBadge({ value, approximate = false, compact = false }: { value: n
   const colors = useColors();
   return <View style={{
     minWidth: compact ? 36 : 44,
-    height: compact ? 24 : 30,
+    height: compact ? 26 : 30,
     paddingHorizontal: compact ? 4 : 8,
     borderRadius: compact ? 7 : 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: value === null ? colors.secondary : getRatingColor(value),
   }}>
-    <Text style={{ color: ratingScale.text, fontSize: compact ? 12 : 14, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
+    <Text style={{ color: ratingScale.text, fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
   </View>;
 }
 

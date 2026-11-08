@@ -31,4 +31,10 @@ Category scores should appear as numbers in color-coded boxes, without the word 
 
 **How to apply:** Use the darker red–orange–yellow–green scale and outlined numbers in collapsible category headers. Leave unknown scores unknown.
 
+Category-average badges in rating-group headers should use the same 14px base text size as individual rating values, while staying slightly shorter to fit the dropdown.
+
+**Why:** The user found smaller category scores inconsistent beside the individual ratings. Both should still follow the app’s text-size setting.
+
+**How to apply:** Keep the category badge compact in width and height, but do not shrink its text below the individual rating value text.
+
 **How to apply:** Keep category scores visible when that category is collapsed. Keep edited values outside collapsed content so closing, reopening, and saving sections never loses player evaluations.
