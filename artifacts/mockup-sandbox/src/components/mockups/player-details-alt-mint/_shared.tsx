@@ -13,7 +13,7 @@ const palette = {
   canvas: "#111b15",
   foreground: "#f0f4ed",
   muted: "#a2b1a5",
-  section: "#26372b",
+  section: "#2b3d30",
   sectionInk: "#f0f4ed",
   sectionMuted: "#a2b1a5",
   well: "#1b2a20",

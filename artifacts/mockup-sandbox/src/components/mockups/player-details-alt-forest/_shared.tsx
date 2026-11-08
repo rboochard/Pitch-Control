@@ -18,7 +18,7 @@ const palette = {
   outerBorder: "#394b3d",
   outerInk: "#f0f4ed",
   outerMuted: "#a2b1a5",
-  sectionButton: "#223328",
+  sectionButton: "#26372b",
   well: "#151f18",
   wellBorder: "#394b3d",
   row: "#1b2a20",

@@ -36,7 +36,7 @@ function Disclosure({
   children?: React.ReactNode;
 }) {
   const Icon = expanded ? ChevronUp : ChevronDown;
-  const fill = depth === "section" ? colors.button : colors.groupButton;
+  const fill = depth === "section" ? "#314f3a" : colors.groupButton;
   return (
     <div>
       <button
