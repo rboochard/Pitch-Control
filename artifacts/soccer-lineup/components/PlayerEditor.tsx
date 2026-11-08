@@ -830,10 +830,12 @@ function RatingSlider({
 function RatingBadge({ value, approximate = false, compact = false }: { value: number | null; approximate?: boolean; compact?: boolean }) {
   const colors = useColors();
   return <View style={{
+    width: compact ? 36 : undefined,
     minWidth: compact ? 36 : 44,
-    height: compact ? 26 : 30,
-    paddingHorizontal: compact ? 4 : 8,
-    borderRadius: compact ? 7 : 8,
+    maxWidth: compact ? 36 : undefined,
+    height: compact ? 28 : 30,
+    paddingHorizontal: compact ? 0 : 8,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: value === null ? colors.secondary : getRatingColor(value),
