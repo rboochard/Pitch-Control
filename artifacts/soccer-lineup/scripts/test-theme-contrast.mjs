@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
+import { playerEditorDisclosurePalette } from '../components/playerEditorSurfacePalette.ts';
 import { contentCardPalette, insetSurfacePalette } from '../components/surfacePalette.ts';
 
 function rgb(hex) {
@@ -36,9 +37,30 @@ for (const theme of COLOR_THEME_OPTIONS) {
       backgroundColor: palette.background,
       borderColor: palette.background,
     }, `${theme.label} ${darkMode ? 'dark' : 'light'} inset surface`);
+    const disclosureColors = {
+      card: palette.card,
+      secondary: palette.secondary,
+      primarySoft: palette.primarySoft,
+      primary: palette.primary,
+      foreground: palette.foreground,
+      border: palette.border,
+      mutedForeground: palette.mutedForeground,
+    };
+    const collapsedEditorSection = playerEditorDisclosurePalette(disclosureColors, 1, false);
+    const expandedEditorSection = playerEditorDisclosurePalette(disclosureColors, 1, true);
+    assert.equal(
+      collapsedEditorSection.backgroundColor,
+      palette.secondary,
+      `${theme.label} ${darkMode ? 'dark' : 'light'} Player Details section fill`,
+    );
+    assert.equal(collapsedEditorSection.borderColor, palette.border, 'Keep the collapsed outline unchanged.');
+    assert.equal(collapsedEditorSection.chevronColor, palette.mutedForeground, 'Keep the collapsed chevron unchanged.');
+    assert.equal(expandedEditorSection.borderColor, palette.primary, 'Keep the expanded outline highlight unchanged.');
+    assert.equal(expandedEditorSection.chevronColor, palette.primary, 'Keep the expanded chevron highlight unchanged.');
     const pairs = [
       ['foreground / background', palette.foreground, palette.background],
       ['card foreground / card', palette.cardForeground, palette.card],
+      ['foreground / Player Details section', palette.foreground, collapsedEditorSection.backgroundColor],
       ['muted foreground / background', palette.mutedForeground, palette.background],
       ['muted foreground / card', palette.mutedForeground, palette.card],
       ['muted foreground / muted surface', palette.mutedForeground, palette.muted],
