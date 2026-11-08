@@ -5,17 +5,19 @@ import "../player-details-dropdowns/_group.css";
 type Depth = "section" | "group";
 
 const colors = {
-  background: "#10211f",
-  foreground: "#eaf4f1",
-  card: "#1b3532",
-  button: "#294945",
-  inset: "#122624",
-  row: "#142a27",
-  primary: "#8bd2bf",
-  primaryForeground: "#10211f",
-  muted: "#b0c8c2",
-  border: "#3d625c",
-  deepBorder: "#2b4945",
+  background: "#111b15",
+  foreground: "#f0f4ed",
+  card: "#1b2a20",
+  button: "#26372b",
+  groupButton: "#293b2e",
+  inset: "#17231a",
+  row: "#1b2a20",
+  primary: "#81c997",
+  primaryForeground: "#111b15",
+  muted: "#a2b1a5",
+  border: "#394b3d",
+  deepBorder: "#304236",
+  rowBorder: "#34473a",
 };
 
 function Disclosure({
@@ -34,7 +36,7 @@ function Disclosure({
   children?: React.ReactNode;
 }) {
   const Icon = expanded ? ChevronUp : ChevronDown;
-  const fill = depth === "section" ? colors.button : colors.button;
+  const fill = depth === "section" ? colors.button : colors.groupButton;
   return (
     <div>
       <button
@@ -50,7 +52,7 @@ function Disclosure({
           padding: depth === "group" ? "7px 12px" : "8px 12px",
           color: colors.foreground,
           background: fill,
-          border: `1px solid ${expanded ? colors.primary : colors.border}`,
+          border: `1px solid ${expanded ? colors.primary : depth === "group" ? colors.deepBorder : colors.border}`,
           borderRadius: 10,
           position: "relative",
           overflow: "hidden",
@@ -151,6 +153,7 @@ export function PlayerDetailsPreview() {
     marginTop: 8,
     padding: 8,
     border: `1px solid ${colors.deepBorder}`,
+    boxShadow: `inset 0 1px 0 ${colors.border}`,
     background: colors.inset,
     borderRadius: 12,
     display: "grid",
@@ -295,7 +298,8 @@ export function PlayerDetailsPreview() {
                         padding: "9px 10px",
                         borderRadius: 10,
                         background: colors.row,
-                        border: `1px solid ${colors.deepBorder}`,
+                         border: `1px solid ${colors.rowBorder}`,
+                         boxShadow: `inset 0 1px 0 ${colors.deepBorder}`,
                         color: colors.muted,
                         fontSize: 12,
                       }}
@@ -328,6 +332,7 @@ const detailWellStyle: React.CSSProperties = {
   borderRadius: 10,
   background: colors.inset,
   border: `1px solid ${colors.deepBorder}`,
+  boxShadow: `inset 0 1px 0 ${colors.border}`,
   color: colors.muted,
   fontSize: 12,
   lineHeight: "24px",

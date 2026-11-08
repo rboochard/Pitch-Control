@@ -11,36 +11,37 @@ type Tone = {
 };
 
 const palette = {
-  canvas: "#14241b",
+  canvas: "#111b15",
   foreground: "#f0f4ed",
-  muted: "#a9b8aa",
-  outer: "#b7c9ae",
-  outerBorder: "#d2dfc8",
-  outerInk: "#203629",
-  outerMuted: "#4b6251",
-  well: "#20362a",
-  wellBorder: "#36513e",
-  row: "#192b21",
-  rowBorder: "#3e5845",
-  accent: "#8eae80",
-  button: "#8cac7e",
-  buttonInk: "#17291e",
+  muted: "#a2b1a5",
+  outer: "#1b2a20",
+  outerBorder: "#394b3d",
+  outerInk: "#f0f4ed",
+  outerMuted: "#a2b1a5",
+  sectionButton: "#223328",
+  well: "#151f18",
+  wellBorder: "#394b3d",
+  row: "#1b2a20",
+  rowBorder: "#394b3d",
+  accent: "#81c997",
+  button: "#81c997",
+  buttonInk: "#102117",
 };
 
 const outerTone: Tone = {
-  fill: palette.outer,
+  fill: palette.sectionButton,
   border: palette.outerBorder,
   foreground: palette.outerInk,
   muted: palette.outerMuted,
-  icon: "#3b6043",
+  icon: palette.accent,
 };
 
 const groupTone: Tone = {
-  fill: "#a8bea0",
-  border: "#c4d3ba",
-  foreground: "#203629",
-  muted: "#4b6251",
-  icon: "#3b6043",
+  fill: "#26372b",
+  border: "#435747",
+  foreground: palette.foreground,
+  muted: palette.muted,
+  icon: palette.accent,
 };
 
 function Disclosure({
@@ -146,7 +147,7 @@ export function PlayerDetailsPreview() {
 
   const cardStyle: React.CSSProperties = {
     padding: 11,
-    background: palette.outer,
+    background: "#1b2a20",
     border: `1px solid ${palette.outerBorder}`,
     borderRadius: 16,
   };
@@ -171,7 +172,7 @@ export function PlayerDetailsPreview() {
   return (
     <main
       style={{
-        minHeight: "100vh",
+      minHeight: "100dvh",
         boxSizing: "border-box",
         padding: "22px 16px 26px",
         background: palette.canvas,
@@ -305,6 +306,6 @@ const deepRowStyle: React.CSSProperties = {
   borderRadius: 10,
   background: palette.row,
   border: `1px solid ${palette.rowBorder}`,
-  color: "#c6d2c6",
+  color: "#d2ddd3",
   fontSize: 12,
 };

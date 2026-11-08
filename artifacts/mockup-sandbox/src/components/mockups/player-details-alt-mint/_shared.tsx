@@ -10,34 +10,34 @@ type LayerTreatment = {
 };
 
 const palette = {
-  canvas: "#102a21",
-  foreground: "#f2fbf5",
-  muted: "#b2cbbb",
-  section: "#ccebdd",
-  sectionInk: "#173b2b",
-  sectionMuted: "#456c57",
-  well: "#173c2d",
-  wellBorder: "#2d6148",
-  group: "#a9dec1",
-  groupInk: "#153b29",
-  groupMuted: "#456e56",
-  inner: "#103426",
-  innerBorder: "#3b7655",
-  mint: "#8de1b1",
+  canvas: "#111b15",
+  foreground: "#f0f4ed",
+  muted: "#a2b1a5",
+  section: "#26372b",
+  sectionInk: "#f0f4ed",
+  sectionMuted: "#a2b1a5",
+  well: "#1b2a20",
+  wellBorder: "#394b3d",
+  group: "#2b3d30",
+  groupInk: "#f0f4ed",
+  groupMuted: "#a2b1a5",
+  inner: "#202e24",
+  innerBorder: "#394b3d",
+  mint: "#81c997",
   danger: "#ff9b8e",
 };
 
 const sectionTreatment: LayerTreatment = {
   fill: palette.section,
-  border: "#9bcfb0",
-  expandedBorder: "#73b88f",
+  border: "#394b3d",
+  expandedBorder: palette.mint,
   icon: palette.sectionMuted,
 };
 
 const groupTreatment: LayerTreatment = {
   fill: palette.group,
-  border: "#80c49c",
-  expandedBorder: "#59a87b",
+  border: "#394b3d",
+  expandedBorder: palette.mint,
   icon: palette.groupMuted,
 };
 
@@ -95,7 +95,7 @@ function Disclosure({
               {title}
             </strong>
             {title === "Position Fit" || title === "Player Ratings" ? (
-              <CircleHelp size={16} color="#327b51" />
+              <CircleHelp size={16} color={palette.muted} />
             ) : null}
           </span>
           {summary ? (
@@ -113,7 +113,7 @@ function Disclosure({
             </span>
           ) : null}
         </span>
-        <Icon size={19} color={expanded ? "#27764a" : treatment.icon} />
+        <Icon size={19} color={expanded ? palette.mint : treatment.icon} />
       </button>
       {children}
     </div>
@@ -121,7 +121,7 @@ function Disclosure({
 }
 
 function RatingBadge({ value }: { value: number }) {
-  const color = value >= 55 ? "#477d4e" : "#a85b39";
+  const color = value >= 55 ? "#314f3a" : "#3c3329";
   return (
     <span
       style={{
@@ -130,7 +130,8 @@ function RatingBadge({ value }: { value: number }) {
         textAlign: "center",
         borderRadius: 10,
         background: color,
-        color: "#fff9ed",
+        color: palette.foreground,
+        border: "1px solid #394b3d",
         fontSize: 15,
         fontWeight: 800,
       }}
@@ -166,8 +167,8 @@ export function PlayerDetailsPreview() {
 
   const cardStyle: React.CSSProperties = {
     padding: 11,
-    background: palette.sectionInk,
-    border: "1px solid #477158",
+    background: "#1b2a20",
+    border: "1px solid #394b3d",
     borderRadius: 16,
   };
   const insetStyle: React.CSSProperties = {
@@ -228,7 +229,7 @@ export function PlayerDetailsPreview() {
             border: 0,
             borderRadius: 16,
             background: palette.mint,
-            color: "#123422",
+            color: "#102117",
             padding: "9px 13px",
             fontSize: 14,
             fontWeight: 800,
@@ -277,7 +278,7 @@ export function PlayerDetailsPreview() {
           display: "flex",
           justifyContent: "space-between",
           marginBottom: 16,
-          color: palette.mint,
+           color: palette.muted,
           fontSize: 14,
           fontWeight: 800,
         }}
