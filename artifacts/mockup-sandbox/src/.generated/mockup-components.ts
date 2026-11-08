@@ -5,9 +5,13 @@ export const modules: ModuleMap = {
   "./components/mockups/goal-entry-types/Current.tsx": () => import("../components/mockups/goal-entry-types/Current.tsx"),
   "./components/mockups/goal-entry-types/DirectCards.tsx": () => import("../components/mockups/goal-entry-types/DirectCards.tsx"),
   "./components/mockups/goal-entry-types/PlaySequence.tsx": () => import("../components/mockups/goal-entry-types/PlaySequence.tsx"),
+  "./components/mockups/player-details-dropdowns/AccentEdge.tsx": () => import("../components/mockups/player-details-dropdowns/AccentEdge.tsx"),
+  "./components/mockups/player-details-dropdowns/Current.tsx": () => import("../components/mockups/player-details-dropdowns/Current.tsx"),
+  "./components/mockups/player-details-dropdowns/DarkRecessed.tsx": () => import("../components/mockups/player-details-dropdowns/DarkRecessed.tsx"),
+  "./components/mockups/player-details-dropdowns/OutlineOnly.tsx": () => import("../components/mockups/player-details-dropdowns/OutlineOnly.tsx"),
+  "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx"),
   "./components/mockups/pc-icon-concepts/AthleticCrest.tsx": () => import("../components/mockups/pc-icon-concepts/AthleticCrest.tsx"),
   "./components/mockups/pc-icon-concepts/Roundel.tsx": () => import("../components/mockups/pc-icon-concepts/Roundel.tsx"),
   "./components/mockups/pc-icon-concepts/ShieldPitch.tsx": () => import("../components/mockups/pc-icon-concepts/ShieldPitch.tsx"),
-  "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx"),
   "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx")
 };
