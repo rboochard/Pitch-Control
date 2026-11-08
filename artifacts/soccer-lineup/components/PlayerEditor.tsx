@@ -626,7 +626,7 @@ export function PlayerEditor({
                         borderWidth: 1,
                         borderRadius: 9,
                         paddingHorizontal: 10,
-                        paddingVertical: 2,
+                        paddingVertical: 4,
                       },
                     ]}
                     accessibilityRole="button"
@@ -835,7 +835,9 @@ function RatingBadge({ value, approximate = false, compact = false }: { value: n
     maxWidth: compact ? 36 : undefined,
     height: compact ? 28 : 30,
     paddingHorizontal: compact ? 0 : 8,
-    borderRadius: 7,
+    borderRadius: compact ? 7 : 8,
+    borderWidth: compact ? 1 : 0,
+    borderColor: compact ? ratingScale.text : 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: value === null ? colors.secondary : getRatingColor(value),
