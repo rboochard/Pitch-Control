@@ -639,7 +639,7 @@ export function PlayerEditor({
                     <Text style={[styles.categoryName, { color: palette.textColor }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
-                    <RatingBadge value={categoryRatings[category]} compact />
+                    <RatingBadge value={categoryRatings[category]} prominent />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
                   {expanded ? <View style={styles.attributeList}>
@@ -827,22 +827,22 @@ function RatingSlider({
   );
 }
 
-function RatingBadge({ value, approximate = false, compact = false }: { value: number | null; approximate?: boolean; compact?: boolean }) {
+function RatingBadge({ value, approximate = false, prominent = false }: { value: number | null; approximate?: boolean; prominent?: boolean }) {
   const colors = useColors();
   return <View style={{
-    width: compact ? 36 : undefined,
-    minWidth: compact ? 36 : 44,
-    maxWidth: compact ? 36 : undefined,
-    height: compact ? 28 : 30,
-    paddingHorizontal: compact ? 0 : 8,
-    borderRadius: compact ? 7 : 8,
-    borderWidth: compact ? 1 : 0,
-    borderColor: compact ? ratingScale.text : 'transparent',
+    width: prominent ? 42 : undefined,
+    minWidth: prominent ? 42 : 44,
+    maxWidth: prominent ? 42 : undefined,
+    height: prominent ? 32 : 30,
+    paddingHorizontal: prominent ? 0 : 8,
+    borderRadius: 8,
+    borderWidth: prominent ? 1 : 0,
+    borderColor: prominent ? ratingScale.text : 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: value === null ? colors.secondary : getRatingColor(value),
   }}>
-    <Text style={{ color: ratingScale.text, fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
+    <Text style={{ color: ratingScale.text, fontSize: prominent ? TEXT_SIZE.subsection : TEXT_SIZE.body, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
   </View>;
 }
 
@@ -1212,7 +1212,7 @@ const styles = StyleSheet.create({
     minHeight: 32,
     gap: 8,
   },
-  categoryName: { flex: 1, fontSize: 16, fontWeight: '800' },
+  categoryName: { flex: 1, fontSize: TEXT_SIZE.subsection, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
   attributeList: { marginTop: 10 },
   attributeRow: {
