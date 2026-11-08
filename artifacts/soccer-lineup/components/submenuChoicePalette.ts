@@ -20,6 +20,17 @@ export function submenuTogglePalette(colors: SubmenuColors, expanded: boolean) {
   };
 }
 
+/** More distinct surface for a disclosure nested inside an expanded card. */
+export function nestedSubmenuTogglePalette(colors: SubmenuColors, expanded: boolean) {
+  return {
+    backgroundColor: expanded ? colors.primarySoft : colors.secondary,
+    borderColor: expanded ? colors.primary : colors.border,
+    iconColor: expanded ? colors.primary : colors.mutedForeground,
+    textColor: colors.foreground,
+    chevronColor: colors.mutedForeground,
+  };
+}
+
 export function submenuChoicePalette(colors: SubmenuColors, selected: boolean) {
   return selected
     ? {

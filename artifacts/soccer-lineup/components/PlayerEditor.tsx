@@ -19,7 +19,7 @@ import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
@@ -531,7 +531,16 @@ export function PlayerEditor({
               </View>
               <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
                 onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: colors.secondary }}>
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: 10,
+                  borderRadius: 10,
+                  backgroundColor: primaryPositionOpen ? colors.primarySoft : colors.secondary,
+                  borderWidth: 1,
+                  borderColor: primaryPositionOpen ? colors.primary : colors.border,
+                }}>
                 <Text style={{ flex: 1, color: colors.foreground, fontSize: 13, fontWeight: '700' }}>
                   {player.primaryPosition ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}` : 'Not set'}
                 </Text>
@@ -598,7 +607,7 @@ export function PlayerEditor({
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => {
                 const expanded = !!categories[category];
-                const palette = submenuTogglePalette(colors, expanded);
+                const palette = nestedSubmenuTogglePalette(colors, expanded);
                 return (
                 <View
                   key={category}
@@ -876,7 +885,7 @@ function PositionMatrix({
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => {
           const expanded = !!groups[group.id];
-          const palette = submenuTogglePalette(colors, expanded);
+          const palette = nestedSubmenuTogglePalette(colors, expanded);
           return (
           <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border, borderTopWidth: expanded ? 0 : 1 }]}>
           <Pressable
@@ -924,7 +933,7 @@ function PositionMatrix({
               key={code}
               style={[
                 styles.positionChip,
-                { backgroundColor: colors.background, borderColor: colors.border },
+                { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
               <View style={styles.positionName}>
