@@ -642,7 +642,8 @@ export function PlayerEditor({
                     <RatingBadge value={categoryRatings[category]} compact />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
-                  {expanded && RATING_ATTRIBUTES[category].map(({ key, label }) => (
+                  {expanded ? <View style={styles.attributeList}>
+                    {RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
                     <View style={[styles.attributeRow, {
                       backgroundColor: player.ratings[key] === null
@@ -749,7 +750,8 @@ export function PlayerEditor({
                       }))}
                     />
                     </View>
-                  ))}
+                    ))}
+                  </View> : null}
                 </View>
               );
               })}
@@ -1208,6 +1210,7 @@ const styles = StyleSheet.create({
   },
   categoryName: { flex: 1, fontSize: 16, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
+  attributeList: { marginTop: 6 },
   attributeRow: {
     minHeight: 32,
     flexDirection: 'row',
