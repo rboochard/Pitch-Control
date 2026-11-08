@@ -24,6 +24,7 @@ import { useSquad } from '@/store/SquadContext';
 import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
+import { insetSurfacePalette } from '@/components/surfacePalette';
 import {
   CATEGORY_LABELS,
   POSITION_OPTIONS,
@@ -263,7 +264,7 @@ export function PlayerEditor({
             accessibilityRole="button"
             accessibilityLabel="Save player"
             onPress={save}
-            style={[styles.saveButton, { backgroundColor: colors.primary }]}
+            style={[styles.saveButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
             testID="player-save"
           >
             <Feather name="check" size={16} color={colors.primaryForeground} />
@@ -331,7 +332,7 @@ export function PlayerEditor({
           >
             <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
-            {sections.basic && <>
+            {sections.basic && <View style={[styles.sectionBody, insetSurfacePalette(colors)]}>
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -502,7 +503,7 @@ export function PlayerEditor({
             </View>
             <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
 
-            </>}
+            </View>}
           </View>
 
           <View
@@ -518,7 +519,7 @@ export function PlayerEditor({
                 message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown.",
                 testID: 'player-help-position-fit',
               }} />
-            {sections.positions && <>
+            {sections.positions && <View style={[styles.sectionBody, insetSurfacePalette(colors)]}>
             <View style={{ gap: 5, marginTop: 6 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
@@ -575,7 +576,7 @@ export function PlayerEditor({
               includeRatings={includeRatings}
               footFitPreferences={activeTeam?.footFitPreferences}
             />
-            </>}
+            </View>}
           </View>
 
           {includeRatings ? <View
@@ -592,7 +593,8 @@ export function PlayerEditor({
                 testID: 'player-help-ratings',
               }} />
 
-            {sections.ratings && (Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
+            {sections.ratings ? <View style={[styles.sectionBody, insetSurfacePalette(colors)]}>
+              {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => {
                 const expanded = !!categories[category];
@@ -739,12 +741,13 @@ export function PlayerEditor({
                 </View>
               );
               })}
+            </View> : null}
           </View> : null}
 
           <Pressable
             accessibilityRole="button"
             onPress={save}
-            style={[styles.bottomSave, { backgroundColor: colors.primary }]}
+            style={[styles.bottomSave, { backgroundColor: colors.primary, borderColor: colors.primary }]}
             testID="player-save-bottom"
           >
             <Feather name="check" size={17} color={colors.primaryForeground} />
@@ -1051,15 +1054,17 @@ const styles = StyleSheet.create({
   headerEyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 1.35 },
   headerName: { fontSize: 16, fontWeight: '700', marginTop: 2 },
   saveButton: {
+    minHeight: 38,
+    minWidth: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
     paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: 11,
+    borderWidth: 1,
+    borderRadius: 12,
   },
-  saveLabel: { fontSize: 13, fontWeight: '700' },
+  saveLabel: { fontSize: 14, fontWeight: '700' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 9 },
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
@@ -1067,6 +1072,12 @@ const styles = StyleSheet.create({
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   card: { borderRadius: 13, borderWidth: 1, padding: 11 },
+  sectionBody: {
+    marginTop: 8,
+    padding: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
   nameField: { flex: 1 },
@@ -1238,7 +1249,8 @@ const styles = StyleSheet.create({
   headerValidation: { marginHorizontal: 17, marginTop: 12 },
   bottomSave: {
     minHeight: 44,
-    borderRadius: 13,
+    borderWidth: 1,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
