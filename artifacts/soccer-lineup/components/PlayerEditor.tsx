@@ -1210,7 +1210,7 @@ const styles = StyleSheet.create({
   },
   categoryName: { flex: 1, fontSize: 16, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
-  attributeList: { marginTop: 6 },
+  attributeList: { marginTop: 10 },
   attributeRow: {
     minHeight: 32,
     flexDirection: 'row',
