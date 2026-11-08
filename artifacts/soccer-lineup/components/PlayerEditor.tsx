@@ -626,7 +626,7 @@ export function PlayerEditor({
                         borderWidth: 1,
                         borderRadius: 9,
                         paddingHorizontal: 10,
-                        paddingVertical: 4,
+                        paddingVertical: 3,
                       },
                     ]}
                     accessibilityRole="button"
@@ -639,7 +639,7 @@ export function PlayerEditor({
                     <Text style={[styles.categoryName, { color: palette.textColor }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
-                    <RatingBadge value={categoryRatings[category]} />
+                    <RatingBadge value={categoryRatings[category]} compact />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
                   {expanded && RATING_ATTRIBUTES[category].map(({ key, label }) => (
@@ -825,10 +825,18 @@ function RatingSlider({
   );
 }
 
-function RatingBadge({ value, approximate = false }: { value: number | null; approximate?: boolean }) {
+function RatingBadge({ value, approximate = false, compact = false }: { value: number | null; approximate?: boolean; compact?: boolean }) {
   const colors = useColors();
-  return <View style={{ minWidth: 44, height: 30, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === null ? colors.secondary : getRatingColor(value) }}>
-    <Text style={{ color: ratingScale.text, fontSize: 14, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
+  return <View style={{
+    minWidth: compact ? 36 : 44,
+    height: compact ? 24 : 30,
+    paddingHorizontal: compact ? 4 : 8,
+    borderRadius: compact ? 7 : 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: value === null ? colors.secondary : getRatingColor(value),
+  }}>
+    <Text style={{ color: ratingScale.text, fontSize: compact ? 12 : 14, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
   </View>;
 }
 
