@@ -9,6 +9,7 @@ export type Treatment = {
   border: string;
   expandedBorder: string;
   accent?: string;
+  accentWhenExpanded?: boolean;
   transparent?: boolean;
 };
 
@@ -69,7 +70,7 @@ function Disclosure({
   return (
     <div>
       <div style={style}>
-        {treatment.accent ? (
+        {treatment.accent && (!treatment.accentWhenExpanded || expanded) ? (
           <span
             aria-hidden="true"
             style={{
