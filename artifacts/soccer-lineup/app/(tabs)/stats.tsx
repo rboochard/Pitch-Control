@@ -8,7 +8,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuRow } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
@@ -2315,7 +2315,7 @@ const styles = StyleSheet.create({
   scopeBlock: { gap: 5, marginBottom: -3 },
   reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
+  statsMenuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   statsMenuContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   statsMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   statsMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

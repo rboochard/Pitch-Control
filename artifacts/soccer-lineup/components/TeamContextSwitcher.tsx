@@ -9,6 +9,7 @@ import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher({
@@ -282,10 +283,10 @@ const styles = StyleSheet.create({
   contextRowWithShortcut: { width: '100%' },
   contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
   contextButton: {
-    minHeight: 44,
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
     maxWidth: '100%',
     borderWidth: 1,
-    borderRadius: 11,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
     paddingHorizontal: 9,
     flexDirection: 'row',
     alignItems: 'center',
@@ -297,10 +298,10 @@ const styles = StyleSheet.create({
   contextButtonStandard: { paddingLeft: 13 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   statsShortcut: {
-    width: 44,
-    height: 44,
+    width: TOP_MENU_CONTROL_MIN_HEIGHT,
+    height: TOP_MENU_CONTROL_MIN_HEIGHT,
     borderWidth: 1,
-    borderRadius: 11,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
     alignItems: 'center',
     justifyContent: 'center',
   },

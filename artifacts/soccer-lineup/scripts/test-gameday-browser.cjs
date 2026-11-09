@@ -344,6 +344,15 @@ async function runBrowserTest(origin) {
   ]) {
     await cdp('Page.navigate', { url: `${origin}${page.route}` });
     await waitFor(`${page.route} toolbar`, `!!document.querySelector('[data-testid="${page.buttons[0]}"]')`);
+    if (['/roster', '/', '/stats', '/gameday'].includes(page.route)) {
+      const headerContextGap = await evaluate(`(() => {
+        const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
+        const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
+        return header && context ? context.top - header.bottom : null;
+      })()`);
+      assert.ok(Math.abs(headerContextGap - 15) < 1,
+        `${page.route} uses the same 15px header-to-team-selector gap (${headerContextGap}px)`);
+    }
     const centers = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
       const button = document.querySelector('[data-testid="' + id + '"]');
       const title = document.querySelector('[data-testid="' + id + '-title-group"]');
@@ -354,6 +363,16 @@ async function runBrowserTest(origin) {
     for (const control of centers) {
       assert.ok(Math.abs((control.buttonCenter - 8) - control.titleCenter) < 0.5,
         `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
+    }
+    if (page.route === '/stats') {
+      const statsAndContextHeights = await evaluate(`({
+        context: document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height,
+        menus: ['scope', 'view', 'filters'].map((id) =>
+          document.querySelector('[data-testid="stats-menu-' + id + '"]').getBoundingClientRect().height
+        ),
+      })`);
+      assert.ok(statsAndContextHeights.menus.every((height) => height === statsAndContextHeights.context),
+        `Stats menu controls match the Team/Season dropdown at Standard size (${JSON.stringify(statsAndContextHeights)})`);
     }
     if (page.route === '/') {
       const lineupTriggerHeight = await evaluate(`document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height`);
@@ -395,6 +414,27 @@ async function runBrowserTest(origin) {
   const spaciousCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
   assert.ok(spaciousCategoryHeight > standardCategoryHeight,
     `the global Button size setting still changes toolbar button height (${standardCategoryHeight}px → ${spaciousCategoryHeight}px)`);
+  testData.buttonSpacing = 'spacious';
+  const spaciousSeedScript = await cdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(testData))});`,
+  });
+  await cdp('Page.navigate', { url: `${origin}/stats` });
+  await waitFor('Stats controls at Spacious button size', `!!document.querySelector('[data-testid="stats-menu-scope"]')`);
+  const spaciousStatsAndContextHeights = await evaluate(`({
+    context: document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height,
+    menus: ['scope', 'view', 'filters'].map((id) =>
+      document.querySelector('[data-testid="stats-menu-' + id + '"]').getBoundingClientRect().height
+    ),
+  })`);
+  assert.ok(spaciousStatsAndContextHeights.menus.every((height) => height === spaciousStatsAndContextHeights.context),
+    `Stats menu controls stay matched to the Team/Season dropdown at Spacious size (${JSON.stringify(spaciousStatsAndContextHeights)})`);
+  assert.ok(spaciousStatsAndContextHeights.context > contextSelectorHeight,
+    `Stats controls grow with the global Button size setting (${contextSelectorHeight}px → ${spaciousStatsAndContextHeights.context}px)`);
+  await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: spaciousSeedScript.identifier });
+  testData.buttonSpacing = 'standard';
+  await cdp('Page.navigate', { url: `${origin}/settings` });
+  await waitFor('Settings after checking Stats Spacious size', `!!document.querySelector('[data-testid="settings-category-layout"]')`);
+  await clickTestId('settings-category-layout');
   await clickTestId('button-spacing-standard');
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
   await cdp('Page.navigate', { url: `${origin}/` });

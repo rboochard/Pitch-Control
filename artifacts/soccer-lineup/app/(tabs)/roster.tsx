@@ -15,7 +15,7 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuRow } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -810,13 +810,13 @@ const styles = StyleSheet.create({
   rosterToolButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 44,
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
     borderWidth: 1,
-    borderRadius: 11,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
   },
   rosterToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   rosterToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },

@@ -40,7 +40,7 @@ import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuRow } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 
 function displayName(player: Player) {
   return (
@@ -559,13 +559,13 @@ const styles = StyleSheet.create({
   controlToolButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 44,
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
     borderWidth: 1,
-    borderRadius: 11,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
   },
   controlToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   controlToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
