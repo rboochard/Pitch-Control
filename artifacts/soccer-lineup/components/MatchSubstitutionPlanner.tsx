@@ -219,7 +219,10 @@ export function MatchSubstitutionPlanner({
       </View>
 
       {expanded ? (
-        <View style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}
+          testID="gameday-plan-sub-panel"
+        >
       {expanded && editBatches.length ? (
         <View style={styles.queuedChanges}>
           {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
@@ -412,7 +415,7 @@ const styles = {
   sectionToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   pendingBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
   pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
-  expandedContent: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 10 },
+  expandedContent: { borderWidth: 1, borderTopWidth: 0, borderRadius: 14, padding: 12, gap: 10 },
   queuedChanges: { gap: 5, paddingTop: 2 },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   scheduleToggle: { minHeight: 38, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },

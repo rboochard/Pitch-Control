@@ -658,6 +658,11 @@ async function runBrowserTest(origin) {
       : subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8),
   `Quick sub should share a row with Subs during a live match, while pre-match Subs remains full-width: ${JSON.stringify(subsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-toggle');
+  assert.equal(
+    await evaluate(`getComputedStyle(document.querySelector('[data-testid="gameday-plan-sub-panel"]')).borderTopWidth`),
+    '0px',
+    'expanded Subs content should not have a top border bar',
+  );
   const expandedSubsStyles = await evaluate(`(() => {
     const read = (testId) => {
       const node = document.querySelector('[data-testid="' + testId + '"]');
