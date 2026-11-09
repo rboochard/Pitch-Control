@@ -8,6 +8,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TopMenuRow } from '@/components/TopMenuRow';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
@@ -1680,7 +1681,7 @@ export default function PlayerStatsScreen() {
         </ScreenContextRow>
 
         <View style={styles.scopeBlock}>
-          <View style={styles.statsToolbar} testID="stats-controls">
+          <TopMenuRow testID="stats-controls">
             {([
               { id: 'scope', label: 'Scope', icon: 'pie-chart' },
               { id: 'view', label: 'View', icon: 'eye' },
@@ -1738,7 +1739,7 @@ export default function PlayerStatsScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </TopMenuRow>
 
           {expandedMenu === 'scope' ? (
             <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-scope-options">
@@ -2314,7 +2315,6 @@ const styles = StyleSheet.create({
   scopeBlock: { gap: 5, marginBottom: -3 },
   reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
-  statsToolbar: { flexDirection: 'row', gap: 7 },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   statsMenuContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   statsMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },

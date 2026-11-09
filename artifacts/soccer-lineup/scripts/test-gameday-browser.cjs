@@ -397,10 +397,41 @@ async function runBrowserTest(origin) {
     `the global Button size setting still changes toolbar button height (${standardCategoryHeight}px → ${spaciousCategoryHeight}px)`);
   await clickTestId('button-spacing-standard');
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
+  await cdp('Page.navigate', { url: `${origin}/` });
+  await waitFor('Lineup header Add action after restoring Standard size',
+    `!!document.querySelector('[data-testid="add-lineup"]')`);
+  const lineupAddActionLayout = await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="add-lineup"]');
+    const style = button ? getComputedStyle(button) : null;
+    return style ? {
+      height: Math.round(button.getBoundingClientRect().height),
+      paddingLeft: style.paddingLeft,
+      gap: style.gap,
+    } : null;
+  })()`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page shows its three menus', `!!document.querySelector('[data-testid="teams-menu-season"]') &&
     !!document.querySelector('[data-testid="teams-menu-club"]') &&
-    !!document.querySelector('[data-testid="teams-menu-settings"]')`);
+    !!document.querySelector('[data-testid="teams-menu-settings"]') &&
+    !!document.querySelector('[data-testid="screen-context-row"]')`);
+  const teamsHeaderContextGap = await evaluate(`(() => {
+    const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
+    const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
+    return header && context ? context.top - header.bottom : null;
+  })()`);
+  assert.ok(Math.abs(teamsHeaderContextGap - 15) < 1,
+    `Teams uses the shared 15px header-to-context spacing (${teamsHeaderContextGap}px)`);
+  const teamAddActionLayout = await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="add-team"]');
+    const style = button ? getComputedStyle(button) : null;
+    return style ? {
+      height: Math.round(button.getBoundingClientRect().height),
+      paddingLeft: style.paddingLeft,
+      gap: style.gap,
+    } : null;
+  })()`);
+  assert.deepEqual(teamAddActionLayout, lineupAddActionLayout,
+    'Add team and Add lineup share the same header action spacing and height');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="teams-stats-shortcut"]')`), false,
     'the Teams header only shows Stats when a season roster is selected');
   const teamMenuHeights = await evaluate(`['season', 'club', 'settings'].map((id) =>
@@ -1432,6 +1463,13 @@ async function runBrowserTest(origin) {
     /View, Total/,
     'the View control exposes the current report view to assistive technology',
   );
+  const statsHeaderContextGap = await evaluate(`(() => {
+    const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
+    const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
+    return header && context ? context.top - header.bottom : null;
+  })()`);
+  assert.ok(Math.abs(statsHeaderContextGap - 15) < 1,
+    `Stats uses the shared 15px header-to-context spacing (${statsHeaderContextGap}px)`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');
   assert.equal(
@@ -1643,6 +1681,15 @@ async function runBrowserTest(origin) {
   await waitFor('Team Settings menu and Stats shortcut are available',
     `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
     !!document.querySelector('[data-testid="teams-stats-shortcut"]')`);
+  await clickTestId('team-context-switcher');
+  await waitFor('Teams page picker lists teams separately from seasons',
+    `!!document.querySelector('[data-testid^="team-context-team-option-"]') &&
+    document.querySelector('[data-testid="team-context-switcher"]')?.getAttribute('aria-label')?.includes('Current')`);
+  const currentTeamOption = await evaluate(`document.querySelector('[data-testid^="team-context-team-option-"]')?.getAttribute('data-testid')`);
+  assert.ok(currentTeamOption, 'the team-only picker shows at least one team');
+  await clickTestId(currentTeamOption);
+  await waitFor('team picker closes after choosing its current team',
+    `!document.querySelector('[data-testid="manage-teams"]')`);
   const teamStatsHeaderOrder = await evaluate(`(() => {
     const stats = document.querySelector('[data-testid="teams-stats-shortcut"]').getBoundingClientRect();
     const add = document.querySelector('[data-testid="add-team"]').getBoundingClientRect();
@@ -1684,7 +1731,9 @@ async function runBrowserTest(origin) {
   assert.deepEqual(identityAfterSave, identityBeforeSave,
     'editing club identity preserves roster links and season dates');
   await clickTestId('teams-menu-season');
-  await clickTestId('team-season-edit');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`),
+    'the Season menu shows this team’s season roster options directly');
+  await clickTestId('team-season-edit-stats-roster');
   await waitFor('Season-only editor',
     `!!document.querySelector('[data-testid="season-roster-start-date"]') &&
     !document.querySelector('[data-testid="season-roster-club"]')`);

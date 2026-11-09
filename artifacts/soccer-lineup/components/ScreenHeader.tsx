@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subtitle: { minWidth: 0, marginTop: 5 },
-  contextRow: { width: '100%' },
+  contextRow: { width: '100%', marginVertical: 3 },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',

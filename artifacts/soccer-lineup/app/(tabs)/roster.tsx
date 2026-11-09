@@ -15,6 +15,7 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TopMenuRow } from '@/components/TopMenuRow';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -226,7 +227,7 @@ export default function RosterScreen() {
           <TeamContextSwitcher />
         </ScreenContextRow>
 
-        <View style={styles.rosterToolbar}>
+        <TopMenuRow testID="roster-controls">
           {([
             { id: 'search', label: 'Search', icon: 'search' },
             { id: 'sort', label: 'Sort', icon: 'sliders' },
@@ -272,7 +273,7 @@ export default function RosterScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </TopMenuRow>
 
         {activeTool === 'search' ? (
           <View style={[styles.searchField, { backgroundColor: colors.background, borderColor: colors.primarySoft }]}>
@@ -806,16 +807,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 13,
-    height: 41,
-    borderRadius: 12,
-  },
-  addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  rosterToolbar: { flexDirection: 'row', gap: 7 },
   rosterToolButton: {
     flex: 1,
     minWidth: 0,

@@ -26,6 +26,7 @@ import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchL
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TopMenuRow } from '@/components/TopMenuRow';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -2540,7 +2541,7 @@ export default function GameDayScreen() {
                 </Pressable>
               </View>
             ) : null}
-            <View style={styles.matchMenuRow}>
+            <TopMenuRow testID="gameday-menu-row">
               {([
                 ['lineup', 'Lineup', 'users'],
                 ['events', 'Events', 'activity'],
@@ -2590,7 +2591,7 @@ export default function GameDayScreen() {
                   </Pressable>
                 );
               })}
-            </View>
+            </TopMenuRow>
             {activeMatchMenu ? (
             <View
               style={[styles.matchMenuPanel, contentCardPalette(colors)]}
@@ -4285,7 +4286,6 @@ const styles = StyleSheet.create({
   requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  matchMenuRow: { flexDirection: 'row', gap: 7 },
   matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   matchMenuContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   matchMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },

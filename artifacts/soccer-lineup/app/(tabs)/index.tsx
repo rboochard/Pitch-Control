@@ -40,6 +40,7 @@ import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TopMenuRow } from '@/components/TopMenuRow';
 
 function displayName(player: Player) {
   return (
@@ -244,7 +245,7 @@ export default function LineupScreen() {
         ) : null}
         {matchSetupIssue ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: TEXT_SIZE.small }}>{matchSetupIssue}</Text> : null}
 
-        <View style={styles.controlToolbar}>
+        <TopMenuRow testID="lineup-menu-row">
           {([
             { id: 'formation', label: 'Formation', icon: 'git-commit' },
             { id: 'tactics', label: 'Adjust', icon: 'sliders' },
@@ -291,7 +292,7 @@ export default function LineupScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </TopMenuRow>
 
         {activeControl === 'formation' ? (
           <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -555,9 +556,6 @@ const styles = StyleSheet.create({
   },
   matchSetupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  addLineupButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, height: 41, borderRadius: 12 },
-  addLineupText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  controlToolbar: { flexDirection: 'row', gap: 7 },
   controlToolButton: {
     flex: 1,
     minWidth: 0,

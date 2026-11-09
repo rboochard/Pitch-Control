@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Modal, Platform, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
-import { formationDisplayName } from '@/data/squad';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -182,9 +181,6 @@ export function TeamManager({
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
     : helpContent?.text;
-  const seasonRange = activeSeason
-    ? `${activeSeason.startDate ? formatIsoDate(activeSeason.startDate, dateFormat) : 'Start date not set'} · ${activeSeason.endDate ? formatIsoDate(activeSeason.endDate, dateFormat) : 'End date not set'}`
-    : 'Season dates are not set.';
   const teamSeasonRosters = activeRoster
     ? savedTeams
         .filter((roster) => roster.teamId === activeRoster.teamId)
@@ -208,6 +204,17 @@ export function TeamManager({
         { text: 'Confirm', onPress: action },
       ]);
     }
+  };
+  const chooseSeasonRoster = (id: string) => {
+    if (!activeTeamId && players.length > 0) {
+      confirm(
+        'Switch season rosters?',
+        'Your current unsaved roster will be replaced. Save it as a team first if you want to keep it.',
+        () => selectTeam(id),
+      );
+      return;
+    }
+    selectTeam(id);
   };
   return (
     <View style={styles.manager}>
@@ -255,56 +262,98 @@ export function TeamManager({
       {activeMenu === 'season' ? (
         <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-season-section">
           <View style={styles.sectionSummary}>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              {activeSeason?.name ?? (activeRoster ? 'Season details not set' : 'No season roster selected')}
-            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>Season rosters</Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
               {activeRoster
-                ? `${rosterHeading(activeRoster.id)} · ${seasonRange}`
-                : 'Use Add team above to create your first team and season.'}
+                ? 'A season is a date range; each season roster keeps this team’s players and match history.'
+                : 'Choose a team above to see its seasons, or use Add team to create one.'}
             </Text>
           </View>
           {activeRoster ? (
-            <View style={styles.actionRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setTeamPickerVisible(true)}
-                style={[styles.sectionAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="team-season-choose"
-              >
-                <Feather name="list" size={15} color={colors.primary} />
-                <Text style={[styles.sectionActionText, { color: colors.foreground }]}>Choose season</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setRosterModalMode('edit-season')}
-                style={[styles.sectionAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                testID="team-season-edit"
-              >
-                <Feather name="edit-2" size={15} color={colors.primaryForeground} />
-                <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Edit season</Text>
-              </Pressable>
+            <View style={styles.seasonList}>
+              {teamSeasonRosters.map((roster) => {
+                const season = seasons.find((item) => item.id === roster.seasonId);
+                const selected = roster.id === activeTeamId;
+                const palette = selectableCardPalette(colors, selected);
+                const range = season
+                  ? `${season.startDate ? formatIsoDate(season.startDate, dateFormat) : 'Start not set'} · ${season.endDate ? formatIsoDate(season.endDate, dateFormat) : 'End not set'}`
+                  : 'Season dates are not set';
+                return (
+                  <View
+                    key={roster.id}
+                    style={[
+                      styles.seasonOption,
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]}
+                  >
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => chooseSeasonRoster(roster.id)}
+                      style={styles.seasonOptionSelect}
+                      testID={`team-season-option-${roster.id}`}
+                    >
+                      <View style={styles.copy}>
+                        <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
+                          {season?.name ?? 'Season dates not set'}
+                        </Text>
+                        <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
+                          {range} · {roster.players.length} players
+                        </Text>
+                      </View>
+                      {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit ${season?.name ?? 'season'}`}
+                      onPress={() => editSeason(roster.id)}
+                      style={styles.icon}
+                      testID={`team-season-edit-${roster.id}`}
+                    >
+                      <Feather name="edit-2" size={15} color={colors.primary} />
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete ${roster.name}`}
+                      onPress={() => confirm(
+                        'Delete season roster?',
+                        `${rosterHeading(roster.id)} and its matches will be removed. Other rosters will not be changed.`,
+                        () => deleteTeam(roster.id),
+                      )}
+                      style={styles.icon}
+                      testID={`team-season-delete-${roster.id}`}
+                    >
+                      <Feather name="trash-2" size={15} color={colors.destructive} />
+                    </Pressable>
+                  </View>
+                );
+              })}
             </View>
-          ) : null}
+          ) : (
+            <EmptyStateCard
+              icon="calendar"
+              title="No team selected"
+              message="Select a team above to view its season rosters."
+              variant="embedded"
+              testID="team-season-empty"
+            />
+          )}
         </View>
       ) : null}
       {activeMenu === 'club' && activeRoster ? (
         <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-club-section">
           <View style={styles.sectionSummary}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Club &amp; team identity</Text>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Manage the names and short labels used across your club and teams.
-            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>Club and team identity</Text>
           </View>
-          <View style={styles.identityRow}>
-            <View style={styles.identityItem}>
+          <View style={styles.identityList}>
+            <View style={[styles.identityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Club</Text>
               <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeClub?.name ?? 'Not set'}</Text>
               {activeClub?.abbreviation ? (
                 <Text style={[styles.identityCode, { color: colors.mutedForeground }]}>{activeClub.abbreviation}</Text>
               ) : null}
             </View>
-            <View style={styles.identityItem}>
+            <View style={[styles.identityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Team</Text>
               <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeSquad?.name ?? 'Not set'}</Text>
               {activeSquad?.abbreviation ? (
@@ -315,12 +364,12 @@ export function TeamManager({
           <View style={styles.actionRow}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setRosterModalMode('edit-identity')}
+              onPress={editIdentity}
               style={[styles.sectionAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
               testID="team-club-edit"
             >
               <Feather name="edit-2" size={15} color={colors.primaryForeground} />
-              <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Edit identity</Text>
+              <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Edit club and team</Text>
             </Pressable>
           </View>
         </View>
@@ -578,9 +627,12 @@ export function TeamManager({
         visible={rosterModalMode !== null}
         editing={rosterModalMode !== 'create' && rosterModalMode !== null}
         focus={rosterModalMode === 'edit-identity' ? 'identity' : rosterModalMode === 'edit-season' ? 'season' : 'all'}
-        initialInput={rosterModalMode !== 'create' && rosterModalMode !== null ? rosterFormInput : createRosterFormInput}
+        initialInput={rosterModalMode !== 'create' && rosterModalMode !== null ? editingRosterFormInput : createRosterFormInput}
         clubs={clubs}
-        onClose={() => setRosterModalMode(null)}
+        onClose={() => {
+          setRosterModalMode(null);
+          setEditingRosterId(null);
+        }}
         onSave={saveRoster}
       />
     </View>
@@ -590,27 +642,22 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: 8 },
   card: { borderWidth: 1, borderRadius: 15, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
-  menuRow: { flexDirection: 'row', alignItems: 'stretch', gap: 6 },
   menuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
   menuButtonContent: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingRight: 13 },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   menuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   menuChevron: { position: 'absolute', right: 0 },
   menuButtonDisabled: { opacity: 0.45 },
-  rosterPickerOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: MODAL_SCRIM_COLOR },
-  rosterPickerSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, gap: 8 },
-  rosterPickerHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  rosterPickerOptions: { flexGrow: 0, maxHeight: 360, marginTop: 4 },
-  rosterOption: { flex: 1, minWidth: 0, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 5 },
-  sheetTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
-  closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   sectionSummary: { gap: 2 },
-  identityRow: { flexDirection: 'row', gap: 12 },
-  identityItem: { flex: 1, minWidth: 0, gap: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  seasonList: { gap: 7 },
+  seasonOption: { minHeight: 58, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
+  seasonOptionSelect: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  identityList: { gap: 7 },
+  identityItem: { minWidth: 0, gap: 2, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
   identityLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
   identityValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   identityCode: { fontSize: TEXT_SIZE.small },
@@ -636,9 +683,6 @@ const styles = StyleSheet.create({
   periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   body: { fontSize: TEXT_SIZE.body },
-  editRoster: { alignSelf: 'stretch', minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  editRosterText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  teamRow: { minHeight: 56, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 8, paddingRight: 4, paddingVertical: 2, marginBottom: 8 },
   icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   helpOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: MODAL_SCRIM_COLOR },
   helpCard: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },

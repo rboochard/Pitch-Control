@@ -30,6 +30,7 @@ import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreboardDisplay';
 import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { TopMenuRow } from '@/components/TopMenuRow';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
@@ -315,7 +316,7 @@ export default function SettingsScreen() {
         )} testID="settings-help" />}
       />
 
-      <View style={styles.categoryToolbar} testID="settings-categories">
+      <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
         {SETTINGS_CATEGORIES.map((category) => {
           const expanded = activeSettingsCategory === category.id;
           return (
@@ -353,7 +354,7 @@ export default function SettingsScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </TopMenuRow>
 
       {activeSettingsCategory === 'theme' ? (
       <>
