@@ -577,7 +577,7 @@ export function PlayerEditor({
                 <View
                   key={category}
                   nativeID={`rating-category-${category}`}
-                  style={[styles.ratingGroup, { borderTopColor: colors.border, borderTopWidth: expanded ? 0 : 1 }]}
+                  style={styles.ratingGroup}
                 >
                   <Pressable
                     style={[
@@ -1165,7 +1165,7 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  ratingGroup: { borderTopWidth: 1, marginTop: 6, paddingTop: 5 },
+  ratingGroup: { marginTop: 6, paddingTop: 5 },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
