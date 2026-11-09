@@ -65,8 +65,8 @@ export function TeamManager({
   rosterModalMode,
   setRosterModalMode,
 }: {
-  rosterModalMode: 'create' | 'edit' | null;
-  setRosterModalMode: (mode: 'create' | 'edit' | null) => void;
+  rosterModalMode: 'create' | 'edit-season' | 'edit-identity' | null;
+  setRosterModalMode: (mode: 'create' | 'edit-season' | 'edit-identity' | null) => void;
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
@@ -83,6 +83,7 @@ export function TeamManager({
     ageGroup,
     setAgeGroup,
     saveSeasonRoster,
+    updateClubTeamIdentity,
     loadTeam,
     deleteTeam,
     setTeamRatingsEnabled,
@@ -91,7 +92,7 @@ export function TeamManager({
   } = useSquad();
   const [teamPickerVisible, setTeamPickerVisible] = useState(false);
   const [agePickerOpen, setAgePickerOpen] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<'season' | 'roster' | 'settings' | null>('season');
+  const [activeMenu, setActiveMenu] = useState<'season' | 'club' | 'settings' | null>('season');
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
@@ -129,7 +130,16 @@ export function TeamManager({
     }
   };
   const saveRoster = (input: SeasonRosterInput, empty: boolean) => {
-    const error = saveSeasonRoster(input, empty, rosterModalMode === 'edit' ? activeTeamId ?? undefined : undefined);
+    if (rosterModalMode === 'edit-identity') {
+      if (!activeClub || !activeSquad) return 'Could not find this club and team.';
+      const error = updateClubTeamIdentity(activeClub.id, activeSquad.id, input);
+      if (!error) {
+        setActiveMenu('club');
+        continueAddingPlayer();
+      }
+      return error;
+    }
+    const error = saveSeasonRoster(input, empty, rosterModalMode === 'edit-season' ? activeTeamId ?? undefined : undefined);
     if (!error) {
       setActiveMenu('season');
       continueAddingPlayer();
@@ -158,7 +168,7 @@ export function TeamManager({
     : 'Season dates are not set.';
   const teamsMenus = [
     { id: 'season', label: 'Season', icon: 'calendar' as const, disabled: false },
-    { id: 'roster', label: 'Roster', icon: 'users' as const, disabled: !activeRoster },
+    { id: 'club', label: 'Club', icon: 'shield' as const, disabled: !activeRoster },
     { id: 'settings', label: 'Settings', icon: 'sliders' as const, disabled: !activeRoster },
   ] as const;
   const confirm = (title: string, message: string, action: () => void) => {
@@ -291,7 +301,7 @@ export function TeamManager({
                 accessibilityRole="button"
                 onPress={() => {
                   setTeamPickerVisible(false);
-                  setRosterModalMode('edit');
+                   setRosterModalMode('edit-season');
                 }}
                 style={[styles.editRoster, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 testID="edit-season-roster"
@@ -328,7 +338,7 @@ export function TeamManager({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setRosterModalMode('edit')}
+                onPress={() => setRosterModalMode('edit-season')}
                 style={[styles.sectionAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
                 testID="team-season-edit"
               >
@@ -339,32 +349,39 @@ export function TeamManager({
           ) : null}
         </View>
       ) : null}
-      {activeMenu === 'roster' ? (
-        <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-roster-section">
+      {activeMenu === 'club' && activeRoster ? (
+        <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-club-section">
           <View style={styles.sectionSummary}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Roster</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>Club &amp; team identity</Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              {activeRoster ? `${activeRoster.players.length} ${activeRoster.players.length === 1 ? 'player' : 'players'} in ${activeRoster.name}.` : 'Choose a season roster to manage players.'}
+              Manage the names and short labels used across your club and teams.
             </Text>
+          </View>
+          <View style={styles.identityRow}>
+            <View style={styles.identityItem}>
+              <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Club</Text>
+              <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeClub?.name ?? 'Not set'}</Text>
+              {activeClub?.abbreviation ? (
+                <Text style={[styles.identityCode, { color: colors.mutedForeground }]}>{activeClub.abbreviation}</Text>
+              ) : null}
+            </View>
+            <View style={styles.identityItem}>
+              <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Team</Text>
+              <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeSquad?.name ?? 'Not set'}</Text>
+              {activeSquad?.abbreviation ? (
+                <Text style={[styles.identityCode, { color: colors.mutedForeground }]}>{activeSquad.abbreviation}</Text>
+              ) : null}
+            </View>
           </View>
           <View style={styles.actionRow}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push('/roster')}
-              style={[styles.sectionAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-              testID="team-open-roster"
-            >
-              <Feather name="users" size={15} color={colors.primary} />
-              <Text style={[styles.sectionActionText, { color: colors.foreground }]}>Open roster</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/roster', params: { addPlayer: '1' } })}
+              onPress={() => setRosterModalMode('edit-identity')}
               style={[styles.sectionAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-              testID="team-add-player"
+              testID="team-club-edit"
             >
-              <Feather name="user-plus" size={15} color={colors.primaryForeground} />
-              <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Add player</Text>
+              <Feather name="edit-2" size={15} color={colors.primaryForeground} />
+              <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Edit identity</Text>
             </Pressable>
           </View>
         </View>
@@ -620,8 +637,9 @@ export function TeamManager({
       </Modal>
       <SeasonRosterModal
         visible={rosterModalMode !== null}
-        editing={rosterModalMode === 'edit'}
-        initialInput={rosterModalMode === 'edit' ? rosterFormInput : createRosterFormInput}
+        editing={rosterModalMode !== 'create' && rosterModalMode !== null}
+        focus={rosterModalMode === 'edit-identity' ? 'identity' : rosterModalMode === 'edit-season' ? 'season' : 'all'}
+        initialInput={rosterModalMode !== 'create' && rosterModalMode !== null ? rosterFormInput : createRosterFormInput}
         clubs={clubs}
         onClose={() => setRosterModalMode(null)}
         onSave={saveRoster}
@@ -652,6 +670,11 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   sectionSummary: { gap: 2 },
+  identityRow: { flexDirection: 'row', gap: 12 },
+  identityItem: { flex: 1, minWidth: 0, gap: 2 },
+  identityLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
+  identityValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  identityCode: { fontSize: TEXT_SIZE.small },
   actionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   sectionAction: { flex: 1, minWidth: 0, minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   sectionActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },

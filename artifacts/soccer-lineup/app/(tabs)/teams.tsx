@@ -17,7 +17,7 @@ export default function TeamsScreen() {
   const router = useRouter();
   const { ready, activeTeamId, savedTeams } = useSquad();
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
+  const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit-season' | 'edit-identity' | null>(null);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const openTeamStats = () => {
     if (!activeRoster) return;

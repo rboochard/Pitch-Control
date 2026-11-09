@@ -399,15 +399,15 @@ async function runBrowserTest(origin) {
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page shows its three menus', `!!document.querySelector('[data-testid="teams-menu-season"]') &&
-    !!document.querySelector('[data-testid="teams-menu-roster"]') &&
+    !!document.querySelector('[data-testid="teams-menu-club"]') &&
     !!document.querySelector('[data-testid="teams-menu-settings"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="teams-stats-shortcut"]')`), false,
     'the Teams header only shows Stats when a season roster is selected');
-  const teamMenuHeights = await evaluate(`['season', 'roster', 'settings'].map((id) =>
+  const teamMenuHeights = await evaluate(`['season', 'club', 'settings'].map((id) =>
     document.querySelector('[data-testid="teams-menu-' + id + '"]').getBoundingClientRect().height
   )`);
   assert.ok(teamMenuHeights.every((height) => Math.abs(height - teamMenuHeights[0]) < 1),
-    `Season, Roster, and Settings menus should share a height: ${teamMenuHeights.join(', ')}`);
+    `Season, Club, and Settings menus should share a height: ${teamMenuHeights.join(', ')}`);
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
@@ -1649,6 +1649,46 @@ async function runBrowserTest(origin) {
     return stats.right <= add.left;
   })()`);
   assert.equal(teamStatsHeaderOrder, true, 'the team Stats shortcut sits to the left of Add team');
+  await clickTestId('teams-menu-club');
+  await waitFor('Club and team identity section',
+    `!!document.querySelector('[data-testid="team-club-section"]')`);
+  await clickTestId('team-club-edit');
+  await waitFor('Club and team identity editor',
+    `!!document.querySelector('[data-testid="season-roster-club"]') &&
+    !!document.querySelector('[data-testid="season-roster-team"]') &&
+    !document.querySelector('[data-testid="season-roster-start-date"]')`);
+  const identityBeforeSave = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const roster = data.savedTeams.find((item) => item.id === 'stats-roster');
+    const season = data.seasons.find((item) => item.id === roster.seasonId);
+    return { clubId: roster.clubId, teamId: roster.teamId, seasonId: roster.seasonId, startDate: season.startDate, endDate: season.endDate };
+  })()`);
+  await evaluate(`(() => {
+    const input = document.querySelector('[data-testid="season-roster-club"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, 'Browser Updated Club');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitFor('club identity field updates', `document.querySelector('[data-testid="season-roster-club"]').value === 'Browser Updated Club'`);
+  await clickTestId('season-roster-save');
+  await waitFor('club identity saves without changing season membership',
+    `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club')?.name === 'Browser Updated Club'`);
+  const identityAfterSave = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const roster = data.savedTeams.find((item) => item.id === 'stats-roster');
+    const season = data.seasons.find((item) => item.id === roster.seasonId);
+    return { clubId: roster.clubId, teamId: roster.teamId, seasonId: roster.seasonId, startDate: season.startDate, endDate: season.endDate };
+  })()`);
+  assert.deepEqual(identityAfterSave, identityBeforeSave,
+    'editing club identity preserves roster links and season dates');
+  await clickTestId('teams-menu-season');
+  await clickTestId('team-season-edit');
+  await waitFor('Season-only editor',
+    `!!document.querySelector('[data-testid="season-roster-start-date"]') &&
+    !document.querySelector('[data-testid="season-roster-club"]')`);
+  await clickTestId('season-roster-close');
   await clickTestId('teams-menu-settings');
   await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
   assert.deepEqual(

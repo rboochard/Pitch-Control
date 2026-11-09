@@ -270,6 +270,11 @@ interface SquadContextValue extends SquadData {
   setAgeGroup: (ageGroup: TacticalAgeGroup | null) => void;
   setModelProfile: (profile: TacticalWeightProfile) => void;
   saveSeasonRoster: (input: SeasonRosterInput, empty?: boolean, rosterId?: string) => string | null;
+  updateClubTeamIdentity: (
+    clubId: string,
+    teamId: string,
+    input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>,
+  ) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   setTeamFootFitPreferences: (teamId: string, preferences: FootFitPreferences) => void;
   setTeamHalfLengthMinutes: (teamId: string, minutes: number | null) => void;
@@ -1499,6 +1504,46 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         activeTeamId: id,
       };
     });
+    return null;
+  };
+  const updateClubTeamIdentity = (
+    clubId: string,
+    teamId: string,
+    input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>,
+  ): string | null => {
+    const clubName = input.clubName.trim();
+    const teamName = input.teamName.trim();
+    const clubAbbreviation = input.clubAbbreviation.trim().slice(0, 12);
+    const teamAbbreviation = normalizeTeamAbbreviation(input.teamAbbreviation, teamName);
+    const currentClub = data.clubs.find((club) => club.id === clubId);
+    const currentTeam = data.teams.find((team) => team.id === teamId && team.clubId === clubId);
+    if (!currentClub || !currentTeam) return 'Could not find this club and team.';
+    if (!clubName || !teamName) return 'Enter a club and team name.';
+    if (clubName.length > 48 || teamName.length > 48) {
+      return 'Club and team names must be 48 characters or fewer.';
+    }
+    if (data.clubs.some((club) => club.id !== clubId && club.name.toLocaleLowerCase() === clubName.toLocaleLowerCase())) {
+      return 'A club with that name already exists.';
+    }
+    if (data.teams.some((team) =>
+      team.id !== teamId &&
+      team.clubId === clubId &&
+      team.name.toLocaleLowerCase() === teamName.toLocaleLowerCase())) {
+      return 'A team with that name already exists in this club.';
+    }
+    if (teamAbbreviation.length < 3 || teamAbbreviation.length > 4) {
+      return 'Enter a team code with 3 or 4 letters or numbers.';
+    }
+    beginEdit();
+    setData((previous) => ({
+      ...previous,
+      clubs: previous.clubs.map((club) => club.id === clubId
+        ? { ...club, name: clubName, abbreviation: clubAbbreviation }
+        : club),
+      teams: previous.teams.map((team) => team.id === teamId
+        ? { ...team, name: teamName, abbreviation: teamAbbreviation }
+        : team),
+    }));
     return null;
   };
   const loadTeam = (teamId: string) => {
@@ -3499,6 +3544,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setAgeGroup,
       setModelProfile,
       saveSeasonRoster,
+      updateClubTeamIdentity,
       setTeamRatingsEnabled,
       setTeamFootFitPreferences,
       setTeamHalfLengthMinutes,

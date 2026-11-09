@@ -27,6 +27,7 @@ function pickerDate(value: string, dateFormat: 'MDY' | 'DMY'): Date {
 interface SeasonRosterModalProps {
   visible: boolean;
   editing: boolean;
+  focus: 'all' | 'identity' | 'season';
   initialInput: SeasonRosterInput;
   clubs: ClubRecord[];
   onClose: () => void;
@@ -47,6 +48,7 @@ const EMPTY_INPUT: SeasonRosterInput = {
 export function SeasonRosterModal({
   visible,
   editing,
+  focus,
   initialInput,
   clubs,
   onClose,
@@ -66,7 +68,7 @@ export function SeasonRosterModal({
   useEffect(() => {
     if (visible) {
       setForm({ ...initialInput });
-      setTeamCodeEdited(!!initialInput.teamAbbreviation);
+       setTeamCodeEdited(focus !== 'identity' && !!initialInput.teamAbbreviation);
       setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
       setEndDateDraft(formatIsoDate(initialInput.endDate, dateFormat));
       setEmptyRoster(false);
@@ -74,7 +76,7 @@ export function SeasonRosterModal({
       setShowSavedClubs(false);
       setClubSearch('');
     }
-  }, [visible]);
+  }, [visible, focus]);
 
   const setField = (key: keyof SeasonRosterInput, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -128,12 +130,14 @@ export function SeasonRosterModal({
         <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
           <View style={styles.header}>
             <View style={styles.headerCopy}>
-              <Text style={[styles.eyebrow, { color: colors.primary }]}>CLUB · TEAM · SEASON</Text>
+              <Text style={[styles.eyebrow, { color: colors.primary }]}>
+                {focus === 'identity' ? 'CLUB · TEAM' : focus === 'season' ? 'SEASON' : 'CLUB · TEAM · SEASON'}
+              </Text>
               <Text style={[styles.title, { color: colors.foreground }]}>
-                 {editing ? 'Edit team' : 'Add team'}
+                {!editing ? 'Add team' : focus === 'identity' ? 'Edit club & team' : 'Edit season'}
               </Text>
             </View>
-             <Pressable accessibilityRole="button" accessibilityLabel="Close team setup" onPress={onClose} style={styles.close}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close team setup" onPress={onClose} style={styles.close} testID="season-roster-close">
               <Feather name="x" size={22} color={colors.foreground} />
             </Pressable>
           </View>
@@ -142,8 +146,14 @@ export function SeasonRosterModal({
             contentContainerStyle={styles.content}
           >
             <Text style={[styles.intro, { color: colors.mutedForeground }]}>
-               Enter your team, club, and season. Match stats in the season date range will count toward that season.
+              {!editing
+                ? 'Enter your team, club, and season. Match stats in the season date range will count toward that season.'
+                : focus === 'identity'
+                  ? 'Change the club or team name and short label. Season dates and the saved roster stay the same.'
+                  : 'Update the season dates. Club and team identity stay the same.'}
             </Text>
+            {focus !== 'season' ? (
+              <>
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
                 <View style={styles.labelRow}>
@@ -258,6 +268,10 @@ export function SeasonRosterModal({
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
               Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
             </Text>
+              </>
+            ) : null}
+            {focus !== 'identity' ? (
+              <>
             <View style={styles.fieldColumn}>
               <Text style={[styles.label, { color: colors.foreground }]}>Season</Text>
               <View
@@ -333,6 +347,8 @@ export function SeasonRosterModal({
                 testID="season-roster-label"
               />
             </View>
+              </>
+            ) : null}
             {!editing ? (
               <View style={[styles.copyChoice, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
                 <Text style={[styles.label, { color: colors.foreground }]}>Starting roster</Text>

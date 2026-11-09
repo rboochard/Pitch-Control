@@ -51,8 +51,8 @@ Team and Lineups triggers should follow the Match picker pattern: left-aligned i
 
 **How to apply:** Keep the trigger content left-aligned and the chevron trailing. In picker sheets, use the Match event-button surface colors for unselected choices; show the selected choice with the brighter primary-soft fill, primary outline, and check-circle. Keep close, manage/edit, and selection actions inside the sheet.
 
-Do not make the Teams page's third menu a duplicate Roster menu; the app already has a dedicated Roster page.
+The Teams page's third menu is Club & team identity, not a duplicate Roster menu. Edit those shared identities without reassigning a season roster.
 
-**Why:** The user said a Roster menu does not make sense because the app already has a Roster page.
+**Why:** The user said a Roster menu duplicates the dedicated Roster page and chose Club and team identity for the third menu.
 
-**How to apply:** Use a distinct Teams-page scope for the third menu, such as club/team identity or match defaults.
+**How to apply:** Keep Club/team identity editing separate from Season editing. Update the existing club and team records so all related seasons keep their links.
