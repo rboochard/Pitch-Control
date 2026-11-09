@@ -62,6 +62,8 @@ Use semantic colors from `useColors()`. On light themes, muted text must reach a
 
 For nested surfaces, use `card` for the outer content card and `background` for inset stat rows or subgroups. For selection, use filled primary chips via `submenuChoicePalette()` and soft-filled, primary-outlined option cards via `selectableCardPalette()`. Avoid border-only selection for these controls.
 
+When selectable controls sit directly on an inset `background` surface, use `nestedSubmenuChoicePalette()` so unselected choices use the theme `secondary` fill and remain distinct from their parent; selected choices keep the standard primary fill.
+
 ## Shared Rules
 
 - Get colors from `useColors()`; do not hard-code a theme color into a control.

@@ -190,7 +190,7 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       </View>
     </View>
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
-      <View style={[styles.countRow, { backgroundColor: colors.background, borderColor: colors.border }]} testID="kit-field-count-control">
+      <View style={[styles.countRow, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="kit-field-count-control">
         <View style={styles.countCopy}>
           <Text style={[styles.title, { color: colors.foreground }]}>Field Kits</Text>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>Goalkeeper kit is separate</Text>
@@ -299,7 +299,10 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
       </Pressable>
     </View>
     {moreOpen ? (
-      <View style={[styles.morePanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+      <View
+        style={[styles.morePanel, { backgroundColor: colors.card, borderColor: colors.border }]}
+        testID={`kit-more-panel-${id}`}
+      >
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.paletteLine}>
           {MORE_COLORS.map((item) => (
             <Pressable key={item.name} accessibilityRole="button" aria-pressed={value === item.color}

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
 import { playerEditorDisclosurePalette } from '../components/playerEditorSurfacePalette.ts';
 import { contentCardPalette, insetSurfacePalette } from '../components/surfacePalette.ts';
+import { nestedSubmenuChoicePalette } from '../components/submenuChoicePalette.ts';
 
 function rgb(hex) {
   const normalized = hex.replace('#', '');
@@ -37,6 +38,16 @@ for (const theme of COLOR_THEME_OPTIONS) {
       backgroundColor: palette.background,
       borderColor: palette.background,
     }, `${theme.label} ${darkMode ? 'dark' : 'light'} inset surface`);
+    assert.deepEqual(nestedSubmenuChoicePalette(palette, false), {
+      backgroundColor: palette.secondary,
+      borderColor: palette.border,
+      textColor: palette.foreground,
+    }, `${theme.label} ${darkMode ? 'dark' : 'light'} unselected nested choice`);
+    assert.deepEqual(nestedSubmenuChoicePalette(palette, true), {
+      backgroundColor: palette.primary,
+      borderColor: palette.primary,
+      textColor: palette.primaryForeground,
+    }, `${theme.label} ${darkMode ? 'dark' : 'light'} selected nested choice`);
     const disclosureColors = {
       card: palette.card,
       secondary: palette.secondary,

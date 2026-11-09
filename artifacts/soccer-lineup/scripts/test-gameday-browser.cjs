@@ -1785,6 +1785,17 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-menu-club');
   await waitFor('Club and team identity section',
     `!!document.querySelector('[data-testid="team-club-section"]')`);
+  const teamIdentitySurface = await evaluate(`(() => {
+    const section = document.querySelector('[data-testid="team-club-section"]');
+    const firstItem = section.querySelector('[data-testid="team-club-section"] > div:nth-child(2) > div');
+    const outer = getComputedStyle(section);
+    const inner = firstItem ? getComputedStyle(firstItem) : null;
+    return { outer: outer.backgroundColor, inner: inner?.backgroundColor, innerBorderWidth: inner?.borderTopWidth };
+  })()`);
+  assert.ok(teamIdentitySurface.inner && teamIdentitySurface.inner !== teamIdentitySurface.outer,
+    `Club and team identity details use an inset surface distinct from their outer card (${JSON.stringify(teamIdentitySurface)})`);
+  assert.equal(teamIdentitySurface.innerBorderWidth, '0px',
+    'non-interactive Club and Team details do not add a competing nested outline');
   await clickTestId('team-club-edit');
   await waitFor('Club and team identity editor',
     `!!document.querySelector('[data-testid="season-roster-club"]') &&
@@ -1826,6 +1837,53 @@ async function runBrowserTest(origin) {
   await clickTestId('season-roster-close');
   await clickTestId('teams-menu-settings');
   await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
+  await clickTestId('kit-colors-toggle');
+  await waitFor('expanded Team Kits controls',
+    `!!document.querySelector('[data-testid="kit-field-count-control"]')`);
+  const teamSettingsSurfaceColors = await evaluate(`(() => {
+    const settings = document.querySelector('[data-testid="team-settings"]');
+    const kits = document.querySelector('[data-testid="team-kits-setting"]');
+    const kitToggle = document.querySelector('[data-testid="kit-colors-toggle"]');
+    const countControl = document.querySelector('[data-testid="kit-field-count-control"]');
+    const age = document.querySelector('[data-testid="team-age-profile"]');
+    const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
+    const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
+    return {
+      settings: getComputedStyle(settings).backgroundColor,
+      kits: getComputedStyle(kits).backgroundColor,
+      kitToggle: getComputedStyle(kitToggle).backgroundColor,
+      countControl: getComputedStyle(countControl).backgroundColor,
+      footFit: getComputedStyle(footFit).backgroundColor,
+      unselectedFootChoice: getComputedStyle(unselectedFootChoice).backgroundColor,
+      age: getComputedStyle(age).backgroundColor,
+    };
+  })()`);
+  assert.notEqual(teamSettingsSurfaceColors.kits, teamSettingsSurfaceColors.settings,
+    `Team settings nested groups use the inset surface (${JSON.stringify(teamSettingsSurfaceColors)})`);
+  assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.kits,
+    'The Team Kits disclosure is visually distinct from its inset parent');
+  assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.kits,
+    'The Field Kits control group uses a distinct secondary surface');
+  assert.equal(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,
+    'Nested fit choices use the same theme secondary fill as other controls');
+  assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.footFit,
+    'Unselected nested fit choices remain distinct from their parent surface');
+  await waitFor('the expanded Team Kits color choices',
+    `!!document.querySelector('[data-testid="kit-more-home"]')`);
+  await clickTestId('kit-more-home');
+  await waitFor('the expanded Team Kits palette panel',
+    `!!document.querySelector('[data-testid="kit-more-panel-home"]')`);
+  const kitPalettePanelColors = await evaluate(`(() => {
+    const parent = document.querySelector('[data-testid="team-kits-setting"]');
+    const panel = document.querySelector('[data-testid="kit-more-panel-home"]');
+    return {
+      parent: getComputedStyle(parent).backgroundColor,
+      panel: getComputedStyle(panel).backgroundColor,
+    };
+  })()`);
+  assert.notEqual(kitPalettePanelColors.panel, kitPalettePanelColors.parent,
+    `Expanded kit choices use a separate control-panel surface (${JSON.stringify(kitPalettePanelColors)})`);
+  await clickTestId('kit-colors-toggle');
   assert.deepEqual(
     await evaluate(`[
       ...document.querySelectorAll('[data-testid^="team-foot-fit-"][aria-pressed]')

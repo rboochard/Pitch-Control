@@ -45,6 +45,17 @@ export function submenuChoicePalette(colors: SubmenuColors, selected: boolean) {
       };
 }
 
+/** Keeps an unselected choice distinct when placed directly on an inset surface. */
+export function nestedSubmenuChoicePalette(colors: SubmenuColors, selected: boolean) {
+  return selected
+    ? submenuChoicePalette(colors, true)
+    : {
+        backgroundColor: colors.secondary,
+        borderColor: colors.border,
+        textColor: colors.foreground,
+      };
+}
+
 export function selectableCardPalette(colors: SubmenuColors, selected: boolean) {
   return {
     backgroundColor: selected ? colors.primarySoft : colors.secondary,

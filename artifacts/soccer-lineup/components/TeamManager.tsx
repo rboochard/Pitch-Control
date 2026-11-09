@@ -5,7 +5,7 @@ import { Alert, Modal, Platform, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
-import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette, selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
@@ -346,14 +346,14 @@ export function TeamManager({
             <Text style={[styles.title, { color: colors.foreground }]}>Club and team identity</Text>
           </View>
           <View style={styles.identityList}>
-            <View style={[styles.identityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.identityItem, insetSurfacePalette(colors)]}>
               <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Club</Text>
               <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeClub?.name ?? 'Not set'}</Text>
               {activeClub?.abbreviation ? (
                 <Text style={[styles.identityCode, { color: colors.mutedForeground }]}>{activeClub.abbreviation}</Text>
               ) : null}
             </View>
-            <View style={[styles.identityItem, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.identityItem, insetSurfacePalette(colors)]}>
               <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Team</Text>
               <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeSquad?.name ?? 'Not set'}</Text>
               {activeSquad?.abbreviation ? (
@@ -567,7 +567,7 @@ export function TeamManager({
                   <View style={styles.footFitOptions}>
                     {FOOT_FIT_OPTIONS.map((option) => {
                       const selected = activeSquad.footFitPreferences[group.id][side.id] === option.id;
-                      const palette = submenuChoicePalette(colors, selected);
+                      const palette = nestedSubmenuChoicePalette(colors, selected);
                       return (
                         <Pressable
                           key={option.id}
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   seasonOption: { minHeight: 58, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   identityList: { gap: 7 },
-  identityItem: { minWidth: 0, gap: 2, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
+  identityItem: { minWidth: 0, gap: 2, paddingHorizontal: 11, paddingVertical: 9 },
   identityLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
   identityValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   identityCode: { fontSize: TEXT_SIZE.small },
