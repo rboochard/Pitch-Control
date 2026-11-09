@@ -16,7 +16,7 @@ export default function TeamsScreen() {
   const insets = useSafeAreaInsets();
   const { ready } = useSquad();
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit-season' | 'edit-identity' | null>(null);
+  const [rosterModalMode, setRosterModalMode] = useState<'create' | 'add-season' | 'edit-season' | 'edit-identity' | null>(null);
 
   return (
     <ScrollView

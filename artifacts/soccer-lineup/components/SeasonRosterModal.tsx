@@ -150,9 +150,9 @@ export function SeasonRosterModal({
                         ? 'SEASON'
                         : 'CLUB · TEAM · SEASON'}
               </Text>
-              <Text style={[styles.title, { color: colors.foreground }]}>
+              <Text style={[styles.title, { color: colors.foreground }]} testID="season-roster-title">
                 {!editing
-                  ? 'Add team'
+                  ? focus === 'season' ? 'Add season' : 'Add team'
                   : focus === 'club'
                     ? 'Edit club'
                     : focus === 'team'
@@ -170,9 +170,14 @@ export function SeasonRosterModal({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            <Text style={[styles.intro, { color: colors.mutedForeground }]}>
+            <Text
+              style={[styles.intro, { color: colors.mutedForeground }]}
+              testID={!editing && focus === 'season' ? 'season-roster-add-season-intro' : undefined}
+            >
               {!editing
-                ? 'Enter your team, club, and season. Match stats in the season date range will count toward that season.'
+                ? focus === 'season'
+                  ? `Create another season roster for ${form.teamName || 'this team'}. Previous rosters and their match history stay separate.`
+                  : 'Enter your team, club, and season. Match stats in the season date range will count toward that season.'
                 : focus === 'club'
                   ? 'Update the club name and code. Every team in this club will keep its links.'
                   : focus === 'team'
@@ -398,6 +403,7 @@ export function SeasonRosterModal({
                         accessibilityState={{ selected }}
                         onPress={() => setEmptyRoster(empty)}
                         style={[styles.choiceButton, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                        testID={`season-roster-start-${empty ? 'empty' : 'copy'}`}
                       >
                         <Text style={[styles.choiceText, { color: palette.textColor }]}>
                           {empty ? 'Start empty' : 'Copy current'}
@@ -419,7 +425,7 @@ export function SeasonRosterModal({
               testID="season-roster-save"
             >
               <Text style={[styles.saveText, { color: colors.primaryForeground }]}>
-                {editing ? 'Save changes' : 'Add team'}
+                {editing ? 'Save changes' : focus === 'season' ? 'Add season' : 'Add team'}
               </Text>
             </Pressable>
           </KeyboardAwareScrollViewCompat>

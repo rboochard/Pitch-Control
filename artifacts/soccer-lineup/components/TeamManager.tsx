@@ -65,8 +65,8 @@ export function TeamManager({
   rosterModalMode,
   setRosterModalMode,
 }: {
-  rosterModalMode: 'create' | 'edit-season' | 'edit-identity' | null;
-  setRosterModalMode: (mode: 'create' | 'edit-season' | 'edit-identity' | null) => void;
+  rosterModalMode: 'create' | 'add-season' | 'edit-season' | 'edit-identity' | null;
+  setRosterModalMode: (mode: 'create' | 'add-season' | 'edit-season' | 'edit-identity' | null) => void;
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
@@ -150,6 +150,13 @@ export function TeamManager({
     endDate: '',
     rosterLabel: '',
   };
+  const addSeasonFormInput: SeasonRosterInput = {
+    ...rosterFormInput,
+    seasonName: '',
+    startDate: '',
+    endDate: '',
+    rosterLabel: '',
+  };
   const continueAddingPlayer = () => {
     if (routeParams.next === 'add-player') {
       router.replace({ pathname: '/roster', params: { addPlayer: '1' } });
@@ -183,6 +190,11 @@ export function TeamManager({
   const editSeason = (rosterId: string) => {
     setEditingRosterId(rosterId);
     setRosterModalMode('edit-season');
+  };
+  const addSeason = () => {
+    if (!activeRoster) return;
+    setEditingRosterId(null);
+    setRosterModalMode('add-season');
   };
   const editClub = () => {
     if (!activeClub || !activeSquad) return;
@@ -291,12 +303,25 @@ export function TeamManager({
       </TopMenuRow>
       {activeMenu === 'season' ? (
         <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-season-section">
-          <View style={styles.sectionSummary}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Season rosters</Text>
+          <View style={styles.seasonSectionHeader}>
+            <View style={styles.seasonSectionTitleRow}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Season rosters</Text>
+              {activeRoster ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={addSeason}
+                  style={[styles.addSeasonButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  testID="team-add-season"
+                >
+                  <Feather name="plus" size={14} color={colors.primaryForeground} />
+                  <Text style={[styles.addSeasonText, { color: colors.primaryForeground }]}>Add season</Text>
+                </Pressable>
+              ) : null}
+            </View>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
               {activeRoster
-                ? 'A season is a date range; each season roster keeps this team’s players and match history.'
-                : 'Choose a team above to see its seasons, or use Add team to create one.'}
+                ? 'Each season keeps its own roster and match history.'
+                : 'Choose a team above to see its seasons. Use Add team to create a new team.'}
             </Text>
           </View>
           {activeRoster ? (
@@ -710,15 +735,17 @@ export function TeamManager({
       </Modal>
       <SeasonRosterModal
         visible={rosterModalMode !== null}
-        editing={rosterModalMode !== 'create' && rosterModalMode !== null}
+        editing={rosterModalMode === 'edit-season' || rosterModalMode === 'edit-identity'}
         focus={rosterModalMode === 'edit-identity'
           ? identityEditFocus
-          : rosterModalMode === 'edit-season'
+          : rosterModalMode === 'edit-season' || rosterModalMode === 'add-season'
             ? 'season'
             : 'all'}
         initialInput={rosterModalMode === 'create'
           ? createRosterFormInput
-          : rosterModalMode === 'edit-season'
+          : rosterModalMode === 'add-season'
+            ? addSeasonFormInput
+            : rosterModalMode === 'edit-season'
             ? editingRosterFormInput
             : editingIdentityFormInput}
         clubs={clubs}
@@ -746,6 +773,10 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   sectionSummary: { gap: 2 },
+  seasonSectionHeader: { gap: 3 },
+  seasonSectionTitleRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  addSeasonButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  addSeasonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   seasonList: { gap: 7 },
   seasonOption: { minHeight: 58, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },

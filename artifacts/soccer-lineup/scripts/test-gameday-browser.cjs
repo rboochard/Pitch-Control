@@ -1423,6 +1423,7 @@ async function runBrowserTest(origin) {
     data.clubs = [{ id: 'stats-club', name: 'Browser Test Club', abbreviation: 'BTC' }];
     data.teams = [{ id: 'stats-team', clubId: 'stats-club', name: 'Browser Test Team', abbreviation: 'BTT' }];
     data.seasons = [{ id: 'stats-season', name: 'Browser Test Season', startDate: '2026-10-01', endDate: '2026-10-31' }];
+    data.dateFormat = 'MDY';
     const secondMatch = JSON.parse(JSON.stringify(match));
     secondMatch.id = 'match-browser-test-second';
     secondMatch.gameNumber = 2;
@@ -1858,6 +1859,82 @@ async function runBrowserTest(origin) {
     `!!document.querySelector('[data-testid="season-roster-start-date"]') &&
     !document.querySelector('[data-testid="season-roster-club"]')`);
   await clickTestId('season-roster-close');
+  const beforeAddSeason = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const roster = data.savedTeams.find((item) => item.id === 'stats-roster');
+    const season = data.seasons.find((item) => item.id === roster.seasonId);
+    return {
+      rosterCount: data.savedTeams.length,
+      teamId: roster.teamId,
+      clubId: roster.clubId,
+      seasonId: roster.seasonId,
+      startDate: season.startDate,
+      endDate: season.endDate,
+      matchCount: roster.matches.length,
+    };
+  })()`);
+  await clickTestId('team-add-season');
+  await waitFor('Add season form uses the selected team',
+    `document.querySelector('[data-testid="season-roster-title"]')?.textContent?.includes('Add season') &&
+    !!document.querySelector('[data-testid="season-roster-start-date"]') &&
+    !!document.querySelector('[data-testid="season-roster-end-date"]') &&
+    !document.querySelector('[data-testid="season-roster-club"]') &&
+    !document.querySelector('[data-testid="season-roster-team"]') &&
+    !!document.querySelector('[data-testid="season-roster-start-copy"]') &&
+    !!document.querySelector('[data-testid="season-roster-start-empty"]')`);
+  assert.ok(await evaluate(`document.querySelector('[data-testid="season-roster-add-season-intro"]').textContent.includes('Browser Updated Team')`),
+    'the Add season form identifies the team receiving the new season roster');
+  await setInput('season-roster-start-date', '07/01/2027');
+  await setInput('season-roster-end-date', '06/30/2028');
+  await clickTestId('season-roster-save');
+  await waitFor('new season roster saves to the existing team',
+    `(() => {
+      const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+      return data.savedTeams.length === ${beforeAddSeason.rosterCount + 1} &&
+        data.savedTeams.some((item) => item.id !== 'stats-roster' && item.teamId === '${beforeAddSeason.teamId}');
+    })()`);
+  const afterAddSeason = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const previous = data.savedTeams.find((item) => item.id === 'stats-roster');
+    const added = data.savedTeams.find((item) => item.id !== 'stats-roster');
+    const previousSeason = data.seasons.find((item) => item.id === previous.seasonId);
+    const addedSeason = data.seasons.find((item) => item.id === added.seasonId);
+    return {
+      activeTeamId: data.activeTeamId,
+      addedId: added.id,
+      addedClubId: added.clubId,
+      addedTeamId: added.teamId,
+      addedStartDate: addedSeason.startDate,
+      addedEndDate: addedSeason.endDate,
+      addedMatchCount: added.matches.length,
+      addedPlayers: added.players.length,
+      previousClubId: previous.clubId,
+      previousTeamId: previous.teamId,
+      previousSeasonId: previous.seasonId,
+      previousStartDate: previousSeason.startDate,
+      previousEndDate: previousSeason.endDate,
+      previousMatchCount: previous.matches.length,
+    };
+  })()`);
+  assert.equal(afterAddSeason.activeTeamId, afterAddSeason.addedId,
+    'the newly created season roster becomes the active roster');
+  assert.equal(afterAddSeason.addedClubId, beforeAddSeason.clubId,
+    'the new season remains under the selected club');
+  assert.equal(afterAddSeason.addedTeamId, beforeAddSeason.teamId,
+    'the new season reuses the selected team');
+  assert.equal(afterAddSeason.addedStartDate, '2027-07-01');
+  assert.equal(afterAddSeason.addedEndDate, '2028-06-30');
+  assert.equal(afterAddSeason.addedMatchCount, 0,
+    'a new season starts without carrying over previous match history');
+  assert.equal(afterAddSeason.addedPlayers, 4,
+    'Copy current starts the new season with the current players');
+  assert.equal(afterAddSeason.previousClubId, beforeAddSeason.clubId);
+  assert.equal(afterAddSeason.previousTeamId, beforeAddSeason.teamId);
+  assert.equal(afterAddSeason.previousSeasonId, beforeAddSeason.seasonId);
+  assert.equal(afterAddSeason.previousStartDate, beforeAddSeason.startDate);
+  assert.equal(afterAddSeason.previousEndDate, beforeAddSeason.endDate);
+  assert.equal(afterAddSeason.previousMatchCount, beforeAddSeason.matchCount,
+    'creating a season preserves the previous roster and its match history');
   await clickTestId('teams-menu-settings');
   await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
   await clickTestId('kit-colors-toggle');
