@@ -43,6 +43,16 @@ function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, textScale: 
   return scaledStyle;
 }
 
+function getGuideTextColor(color: string): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!match) return color;
+  const hex = match[1];
+  const red = Number.parseInt(hex.slice(0, 2), 16);
+  const green = Number.parseInt(hex.slice(2, 4), 16);
+  const blue = Number.parseInt(hex.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, 0.68)`;
+}
+
 export const AppText = forwardRef<React.ElementRef<typeof NativeText>, TextProps>(
   ({ style, ...props }, ref) => {
     const size = useSquadTextSize();
@@ -57,7 +67,8 @@ AppText.displayName = 'AppText';
 export const AppTextInput = forwardRef<
   React.ElementRef<typeof NativeTextInput>,
   TextInputProps
->(({ style, ...props }, ref) => {
+>(({ style, placeholderTextColor, ...props }, ref) => {
+  const colors = useColors();
   const size = useSquadTextSize();
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1) * interfaceScale;
@@ -96,7 +107,16 @@ export const AppTextInput = forwardRef<
       ]
     : layoutStyle;
   const scaled = getScaledTextStyle(inputStyle, textScale);
-  return <NativeTextInput {...props} ref={ref} style={scaled} />;
+  return (
+    <NativeTextInput
+      {...props}
+      ref={ref}
+      placeholderTextColor={getGuideTextColor(
+        typeof placeholderTextColor === 'string' ? placeholderTextColor : colors.mutedForeground,
+      )}
+      style={scaled}
+    />
+  );
 });
 AppTextInput.displayName = 'AppTextInput';
 
