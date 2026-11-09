@@ -21,11 +21,11 @@ Live match substitutions can be staged as several field-to-bench swaps before on
 
 **How to apply:** Validate the whole batch against the evolving on-field group, record each swap at the same match time in order, and preserve the current match’s independent lineup history and minutes.
 
-Keep substitution entry and pending approvals in a dedicated Subs disclosure directly on the Match screen below the scoreboard and clock controls, outside the Lineup & Minutes dropdown. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
+Keep a visible Quick Sub action beside the Subs queue disclosure directly on the Match screen below the scoreboard and clock controls, outside the Lineup & Minutes dropdown. Quick Sub opens the formation-based picker, where coaches can stage substitutions and position swaps together, queue them, and approve them when the referee stops play. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
 
-**Why:** The user wants the Subs control immediately accessible without first opening Lineup & Minutes, while keeping saved lineup management and history grouped separately.
+**Why:** The user wants Quick Sub to be the primary way to make match-day changes, with final approval left to the coach when the referee signals a stoppage. Saved lineup management and history remain separate.
 
-**How to apply:** Keep the Subs disclosure collapsed but visible under the scoreboard; it should open quick queued substitutions/position swaps, pending approval/removal, and optional timed plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
+**How to apply:** Keep Quick Sub and the Subs queue visible under the scoreboard. Queue changes without applying them; surface the approval action after queuing. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
 
 The substitution picker accepts either tap order for a field/bench pair and swaps positions when two field players are selected. Position swaps are recorded as lineup snapshots, not substitutions, so they do not interrupt playing-time totals.
 

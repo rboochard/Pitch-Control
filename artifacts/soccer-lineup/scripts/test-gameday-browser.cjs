@@ -639,12 +639,24 @@ async function runBrowserTest(origin) {
   })()`);
   const subsButtonBounds = await evaluate(`(() => {
     const rect = document.querySelector('[data-testid="gameday-plan-sub-toggle"]')?.getBoundingClientRect();
-    return rect ? { left: rect.left, width: rect.width, height: rect.height, viewportWidth: window.innerWidth } : null;
+    const quickRect = document.querySelector('[data-testid="gameday-plan-sub-quick"]')?.getBoundingClientRect();
+    return rect ? {
+      left: rect.left, width: rect.width, height: rect.height,
+      quick: quickRect ? {
+        left: quickRect.left, width: quickRect.width, height: quickRect.height,
+      } : null,
+      viewportWidth: window.innerWidth,
+    } : null;
   })()`);
-  assert.ok(subsButtonBounds && subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8 &&
-    subsButtonBounds.height <= 40 &&
-    Math.abs(subsButtonBounds.left + subsButtonBounds.width / 2 - subsButtonBounds.viewportWidth / 2) <= 2,
-  `Subs should be a centered, full-row button, got ${JSON.stringify(subsButtonBounds)}`);
+  assert.ok(subsButtonBounds && subsButtonBounds.height <= 40 &&
+    (subsButtonBounds.quick
+      ? Math.abs(subsButtonBounds.width - subsButtonBounds.quick.width) <= 2 &&
+        Math.abs(subsButtonBounds.height - subsButtonBounds.quick.height) <= 2 &&
+        subsButtonBounds.quick.left < subsButtonBounds.left &&
+        subsButtonBounds.quick.left + subsButtonBounds.quick.width < subsButtonBounds.left &&
+        subsButtonBounds.left + subsButtonBounds.width <= subsButtonBounds.viewportWidth
+      : subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8),
+  `Quick sub should share a row with Subs during a live match, while pre-match Subs remains full-width: ${JSON.stringify(subsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-toggle');
   const expandedSubsStyles = await evaluate(`(() => {
     const read = (testId) => {
@@ -666,6 +678,13 @@ async function runBrowserTest(origin) {
     Math.abs(expandedSubsButtonBounds.width - subsButtonBounds.width) <= 2 &&
     Math.abs(expandedSubsButtonBounds.height - subsButtonBounds.height) <= 2,
   `Subs button should keep the same size when expanded, got collapsed=${JSON.stringify(subsButtonBounds)}, expanded=${JSON.stringify(expandedSubsButtonBounds)}`);
+  assert.equal(await evaluate(`!document.querySelector('[data-testid="gameday-plan-sub-schedule-toggle"]')`), true,
+    'Plan by minute is hidden until enabled from Display');
+  await clickTestId('gameday-menu-display');
+  await clickTestId('gameday-display-plan-by-minute-show');
+  await waitFor('Plan by minute display preference saves', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === true`);
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('Plan by minute control appears after enabling it', `!!document.querySelector('[data-testid="gameday-plan-sub-schedule-toggle"]')`);
   await clickTestId('gameday-plan-sub-schedule-toggle');
   const expandedScheduleStyles = await evaluate(`(() => {
     const read = (testId) => {
@@ -686,12 +705,16 @@ async function runBrowserTest(origin) {
       const style = node ? getComputedStyle(node) : null;
       return style ? { background: style.backgroundColor, border: style.borderTopColor } : null;
     };
-    return { menu: read('gameday-menu-lineup'), player: read('gameday-plan-sub-off-picker') };
+    return {
+      menu: read('gameday-menu-lineup'),
+      player: read('gameday-plan-sub-off-picker'),
+      eventButton: read('gameday-us-shot'),
+    };
   })()`);
-  assert.ok(expandedPlayerPickerStyles.menu &&
-    expandedPlayerPickerStyles.menu.background === expandedPlayerPickerStyles.player?.background &&
+  assert.ok(expandedPlayerPickerStyles.menu && expandedPlayerPickerStyles.eventButton &&
+    expandedPlayerPickerStyles.eventButton.background === expandedPlayerPickerStyles.player?.background &&
     expandedPlayerPickerStyles.menu.border === expandedPlayerPickerStyles.player?.border,
-  `Expanded player picker should share the top-menu highlight, got ${JSON.stringify(expandedPlayerPickerStyles)}`);
+  `Player selectors should use the event-button fill and keep their selected outline, got ${JSON.stringify(expandedPlayerPickerStyles)}`);
   await clickTestId('gameday-plan-sub-off-player-starter');
   await clickTestId('gameday-plan-sub-on-picker');
   await clickTestId('gameday-plan-sub-on-player-bench');
@@ -711,6 +734,9 @@ async function runBrowserTest(origin) {
   await waitFor('a pending substitution plan can be removed', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .matches.find((item) => item.id === 'match-browser-test').substitutionPlans.length === 0`);
   await clickTestId('gameday-plan-sub-toggle');
+  await clickTestId('gameday-menu-display');
+  await clickTestId('gameday-display-plan-by-minute-hide');
+  await waitFor('Plan by minute display preference can be hidden again', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === false`);
   await clickTestId('gameday-menu-events');
   await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
@@ -862,21 +888,20 @@ async function runBrowserTest(origin) {
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
-  await clickTestId('gameday-plan-sub-toggle');
   assert.equal(
     await evaluate(`(() => {
       const section = document.querySelector('[data-testid="gameday-lineup-section"]');
       const menuPanel = document.querySelector('[data-testid="gameday-menu-panel"]');
       const subs = document.querySelector('[data-testid="gameday-plan-sub-toggle"]');
-      return !!subs && !section?.contains(subs) && !menuPanel?.contains(subs) &&
+      const quick = document.querySelector('[data-testid="gameday-plan-sub-quick"]');
+      return !!subs && !!quick && !section?.contains(subs) && !menuPanel?.contains(subs) &&
+        !section?.contains(quick) && !menuPanel?.contains(quick) &&
         !!section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]');
     })()`),
     true,
-    'the Subs disclosure is directly on the Match screen, outside the Lineup dropdown',
+    'Quick sub and the queued-subs disclosure are directly on the Match screen, outside the Lineup dropdown',
   );
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-plan-sub-queue"]')`), true,
-    'quick queue entry appears after expanding the independent Subs control');
-  await clickTestId('gameday-plan-sub-queue');
+  await clickTestId('gameday-plan-sub-quick');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="sub-in-unavailable"]')`), false,
     'unavailable players are excluded from the substitution bench');

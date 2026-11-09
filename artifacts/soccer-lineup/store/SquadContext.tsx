@@ -209,6 +209,7 @@ interface SquadData extends SquadSnapshot {
   scoreboardLayout: ScoreboardLayout;
   scoreboardShowPeriod: boolean;
   scoreboardQuickStats: ScoreboardQuickStat[];
+  showMinuteSubstitutionPlanning: boolean;
   showEventTrackingHeader: boolean;
   centerEventTeamLabels: boolean;
   otherEventsHeaderMode: OtherEventsHeaderMode;
@@ -259,6 +260,7 @@ interface SquadContextValue extends SquadData {
   setScoreboardLayout: (layout: ScoreboardLayout) => void;
   setScoreboardShowPeriod: (show: boolean) => void;
   setScoreboardQuickStats: (stats: ScoreboardQuickStat[]) => void;
+  setShowMinuteSubstitutionPlanning: (show: boolean) => void;
   setShowEventTrackingHeader: (show: boolean) => void;
   setCenterEventTeamLabels: (center: boolean) => void;
   setOtherEventsHeaderMode: (mode: OtherEventsHeaderMode) => void;
@@ -376,6 +378,7 @@ const INITIAL_DATA: SquadData = {
   scoreboardLayout: 'scores-up',
   scoreboardShowPeriod: false,
   scoreboardQuickStats: [],
+  showMinuteSubstitutionPlanning: false,
   showEventTrackingHeader: true,
   centerEventTeamLabels: true,
   otherEventsHeaderMode: 'left',
@@ -863,6 +866,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             ? normalizeScoreboardShowPeriod(saved.scoreboardShowPeriod)
             : saved.scoreboardLayout === 'standard',
           scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
+          showMinuteSubstitutionPlanning: typeof saved.showMinuteSubstitutionPlanning === 'boolean'
+            ? saved.showMinuteSubstitutionPlanning
+            : false,
           showEventTrackingHeader: typeof saved.showEventTrackingHeader === 'boolean' ? saved.showEventTrackingHeader : true,
           centerEventTeamLabels: typeof saved.centerEventTeamLabels === 'boolean' ? saved.centerEventTeamLabels : true,
           otherEventsHeaderMode: normalizeOtherEventsHeaderMode(saved.otherEventsHeaderMode),
@@ -1242,6 +1248,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       ...previous,
       scoreboardQuickStats: normalizeScoreboardQuickStats(scoreboardQuickStats),
     }));
+  };
+  const setShowMinuteSubstitutionPlanning = (showMinuteSubstitutionPlanning: boolean) => {
+    beginEdit();
+    setData((previous) => ({ ...previous, showMinuteSubstitutionPlanning: !!showMinuteSubstitutionPlanning }));
   };
   const setShowEventTrackingHeader = (showEventTrackingHeader: boolean) => {
     beginEdit();
@@ -1874,6 +1884,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ? normalizeScoreboardShowPeriod(saved.scoreboardShowPeriod)
         : saved.scoreboardLayout === 'standard',
       scoreboardQuickStats: normalizeScoreboardQuickStats(saved.scoreboardQuickStats),
+      showMinuteSubstitutionPlanning: typeof saved.showMinuteSubstitutionPlanning === 'boolean'
+        ? saved.showMinuteSubstitutionPlanning
+        : false,
       showEventTrackingHeader: typeof saved.showEventTrackingHeader === 'boolean' ? saved.showEventTrackingHeader : true,
       centerEventTeamLabels: typeof saved.centerEventTeamLabels === 'boolean' ? saved.centerEventTeamLabels : true,
       otherEventsHeaderMode: normalizeOtherEventsHeaderMode(saved.otherEventsHeaderMode),
@@ -3476,6 +3489,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       setScoreboardLayout,
       setScoreboardShowPeriod,
       setScoreboardQuickStats,
+      setShowMinuteSubstitutionPlanning,
       setShowEventTrackingHeader,
       setCenterEventTeamLabels,
       setOtherEventsHeaderMode,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { TextInput, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -16,6 +16,7 @@ import { useColors } from '@/hooks/useColors';
 
 type Props = {
   match: GameDayMatch;
+  showMinutePlanning: boolean;
   players: Player[];
   seconds: number;
   startingLineup: MatchStarter[];
@@ -34,6 +35,7 @@ function playerLabel(player: Player) {
 
 export function MatchSubstitutionPlanner({
   match,
+  showMinutePlanning,
   players,
   seconds,
   startingLineup,
@@ -80,6 +82,11 @@ export function MatchSubstitutionPlanner({
   const orderedEditBatches = useMemo(() => [...editBatches], [editBatches]);
   const pendingCount = plans.filter((plan) => !plan.appliedAt).length +
     editBatches.filter((batch) => !batch.appliedAt).length;
+  const previousPendingCount = useRef(pendingCount);
+  useEffect(() => {
+    if (pendingCount > previousPendingCount.current) setExpanded(true);
+    previousPendingCount.current = pendingCount;
+  }, [pendingCount]);
   const sectionPalette = submenuTogglePalette(colors, expanded);
   const schedulePalette = submenuTogglePalette(colors, scheduleExpanded);
 
@@ -156,7 +163,7 @@ export function MatchSubstitutionPlanner({
           onPress={() => setOpenPicker(isOpen ? null : mode)}
           style={[
             styles.pickerButton,
-            { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+          { backgroundColor: colors.secondary, borderColor: palette.borderColor },
           ]}
         >
           <Text numberOfLines={1} style={[styles.pickerText, { color: palette.textColor }]}>
@@ -171,43 +178,48 @@ export function MatchSubstitutionPlanner({
 
   return (
     <View style={styles.container}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
-        accessibilityState={{ expanded }}
-        testID="gameday-plan-sub-toggle"
-        onPress={() => {
-          setExpanded((current) => !current);
-          setIssue(null);
-          setNotice(null);
-        }}
-        style={[styles.sectionToggle, { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor }]}
-      >
-        <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
-        <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
-        {pendingCount > 0 ? (
-          <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
-          </View>
+      <View style={inProgress ? styles.actionsRow : null}>
+        {inProgress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quick substitution"
+            onPress={onOpenQueue}
+            style={[styles.quickSubButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            testID="gameday-plan-sub-quick"
+          >
+            <Feather name="repeat" size={15} color={colors.foreground} />
+            <Text style={[styles.sectionToggleText, { color: colors.foreground }]}>Quick sub</Text>
+          </Pressable>
         ) : null}
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
+          accessibilityState={{ expanded }}
+          testID="gameday-plan-sub-toggle"
+          onPress={() => {
+            setExpanded((current) => !current);
+            setIssue(null);
+            setNotice(null);
+          }}
+          style={[
+            styles.sectionToggle,
+            inProgress ? styles.sectionToggleInRow : null,
+            { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor },
+          ]}
+        >
+          <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
+          <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
+          {pendingCount > 0 ? (
+            <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
+            </View>
+          ) : null}
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
+        </Pressable>
+      </View>
 
       {expanded ? (
         <View style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      {expanded && inProgress && match.status !== 'ended' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Queue a substitution or position swap"
-          testID="gameday-plan-sub-queue"
-          onPress={onOpenQueue}
-          style={[styles.queueButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-        >
-          <Feather name="repeat" size={15} color={colors.foreground} />
-          <Text style={[styles.queueButtonText, { color: colors.foreground }]}>Queue Change</Text>
-        </Pressable>
-      ) : null}
-
       {expanded && editBatches.length ? (
         <View style={styles.queuedChanges}>
           {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
@@ -310,7 +322,7 @@ export function MatchSubstitutionPlanner({
         <Text style={[styles.helper, { color: colors.mutedForeground }]}>No pending changes.</Text>
       ) : null}
 
-      {expanded && match.status !== 'ended' ? (
+      {expanded && showMinutePlanning && match.status !== 'ended' ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: scheduleExpanded }}
@@ -324,7 +336,7 @@ export function MatchSubstitutionPlanner({
         </Pressable>
       ) : null}
 
-      {expanded && scheduleExpanded && match.status !== 'ended' ? (
+      {expanded && showMinutePlanning && scheduleExpanded && match.status !== 'ended' ? (
         <View style={[styles.form, { borderTopColor: colors.border }]}>
           {!field.length ? (
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
@@ -393,15 +405,16 @@ export function MatchSubstitutionPlanner({
 
 const styles = {
   container: { width: '100%' as const, gap: 8 },
-  sectionToggle: { width: '100%' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  actionsRow: { flexDirection: 'row' as const, gap: 8 },
+  quickSubButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  sectionToggle: { alignSelf: 'stretch' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  sectionToggleInRow: { flex: 1, minWidth: 0, alignSelf: 'auto' as const },
   sectionToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   pendingBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
   pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   expandedContent: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 10 },
   queuedChanges: { gap: 5, paddingTop: 2 },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  queueButton: { minHeight: 40, paddingHorizontal: 11, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 7 },
-  queueButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   scheduleToggle: { minHeight: 38, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },
   scheduleToggleText: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   planRow: { borderTopWidth: 1, paddingTop: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },

@@ -248,6 +248,7 @@ export default function GameDayScreen() {
     scoreboardLayout,
     scoreboardShowPeriod,
     scoreboardQuickStats,
+    showMinuteSubstitutionPlanning,
     wearableSyncIssues,
     wearableSyncReviewRequired,
     wearableSyncReviewItems,
@@ -262,6 +263,7 @@ export default function GameDayScreen() {
     setScoreboardLayout,
     setScoreboardShowPeriod,
     setScoreboardQuickStats,
+    setShowMinuteSubstitutionPlanning,
     setShowEventTrackingHeader,
     setCenterEventTeamLabels,
     setOtherEventsHeaderMode,
@@ -2818,6 +2820,44 @@ export default function GameDayScreen() {
                       </View>
                     </View>
                   </View>
+                  <View
+                    style={[styles.displaySection, styles.displaySectionSeparated, { borderTopColor: colors.border }]}
+                    testID="gameday-display-substitutions"
+                  >
+                    <View style={[styles.displaySectionHeader, { backgroundColor: colors.secondary }]}>
+                      <Text style={[styles.displaySectionTitle, { color: colors.primary }]}>Substitutions</Text>
+                    </View>
+                    <View style={styles.displaySectionContent}>
+                      <View style={styles.matchDisplayGroup}>
+                        <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Plan by minute</Text>
+                        <View style={styles.matchDisplayChoices}>
+                          {[
+                            { value: true, label: 'Show', testID: 'gameday-display-plan-by-minute-show' },
+                            { value: false, label: 'Hide', testID: 'gameday-display-plan-by-minute-hide' },
+                          ].map((option) => {
+                            const selected = showMinuteSubstitutionPlanning === option.value;
+                            const palette = submenuChoicePalette(colors, selected);
+                            return (
+                              <Pressable
+                                key={option.label}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                accessibilityLabel={`${option.label} Plan by minute controls`}
+                                onPress={() => setShowMinuteSubstitutionPlanning(option.value)}
+                                style={[
+                                  styles.displayChoice,
+                                  { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                ]}
+                                testID={option.testID}
+                              >
+                                <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    </View>
+                  </View>
                 </View>
               ) : null}
             </View>
@@ -2827,6 +2867,7 @@ export default function GameDayScreen() {
             <MatchSubstitutionPlanner
               key={`sub-plans-${activeMatch.id}`}
               match={activeMatch}
+              showMinutePlanning={showMinuteSubstitutionPlanning}
               players={players}
               seconds={matchSeconds}
               startingLineup={startingLineupPreview}
