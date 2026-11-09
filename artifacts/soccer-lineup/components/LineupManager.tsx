@@ -25,6 +25,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
       squad.phases.transition !== 'hold-shape' ||
       squad.phases.defense !== 'mid-block';
   const [expanded, setExpanded] = useState(false);
+  const [addFlow, setAddFlow] = useState(false);
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   useEffect(() => {
     if (!addRequest) return;
     setExpanded(true);
+    setAddFlow(true);
     setName('');
     setIssue(null);
     setNotice(null);
@@ -53,6 +55,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     if (!error) {
       setName('');
       setNotice(overwrite ? 'Saved lineup updated.' : 'New lineup saved.');
+      if (!overwrite) setAddFlow(false);
     } else setNotice(null);
   };
   return (
@@ -61,7 +64,15 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
         accessibilityRole="button"
         accessibilityLabel={`Manage saved lineups. ${active?.name ?? 'Current draft'}; ${savedLineups.length} saved${dirty ? ', unsaved changes' : ''}`}
         accessibilityState={{ expanded }}
-        onPress={() => setExpanded(!expanded)}
+        onPress={() => {
+          if (!expanded) {
+            setAddFlow(false);
+            setName('');
+            setIssue(null);
+            setNotice(null);
+          }
+          setExpanded(!expanded);
+        }}
         testID="lineup-manager-toggle"
         style={[
           styles.selector,
@@ -98,35 +109,42 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
               </Pressable>
             </View>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              All lineups share this team’s roster. Add lineup saves a named copy of the current pitch; Update changes the selected saved lineup.
+              {addFlow
+                ? 'Save the current pitch as a new named lineup.'
+                : 'Select a saved lineup to load it. Changes to the pitch stay separate until saved.'}
             </Text>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="Lineup name (e.g. First half)"
-              placeholderTextColor={colors.mutedForeground}
-              accessibilityLabel="Lineup name"
-              autoFocus={addRequest > 0}
-              maxLength={36}
-              onSubmitEditing={() => save()}
-              returnKeyType="done"
-              testID="lineup-name-input"
-              style={[styles.input, { color: colors.foreground, borderColor: colors.border }]}
-            />
-            <View style={styles.row}>
-              <Pressable accessibilityRole="button" onPress={() => save()} testID="save-new-lineup"
-                style={[styles.button, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-                <Feather name="plus" size={15} color={colors.primaryForeground} />
-                <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Add lineup</Text>
-              </Pressable>
-              {active ? (
-                <Pressable accessibilityRole="button" onPress={() => save(true)} testID="update-saved-lineup"
-                  style={[styles.button, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                  <Feather name="save" size={15} color={colors.primary} />
-                  <Text style={[styles.buttonText, { color: colors.foreground }]}>Update selected</Text>
-                </Pressable>
-              ) : null}
-            </View>
+            {addFlow || active ? (
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder={addFlow ? 'Lineup name (e.g. First half)' : 'Rename selected lineup'}
+                placeholderTextColor={colors.mutedForeground}
+                accessibilityLabel="Lineup name"
+                autoFocus={addFlow}
+                maxLength={36}
+                onSubmitEditing={() => save(addFlow ? false : true)}
+                returnKeyType="done"
+                testID="lineup-name-input"
+                style={[styles.input, { color: colors.foreground, borderColor: colors.border }]}
+              />
+            ) : null}
+            {addFlow || active ? (
+              <View style={styles.row}>
+                {addFlow ? (
+                  <Pressable accessibilityRole="button" onPress={() => save()} testID="save-new-lineup"
+                    style={[styles.button, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+                    <Feather name="plus" size={15} color={colors.primaryForeground} />
+                    <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Save new lineup</Text>
+                  </Pressable>
+                ) : active ? (
+                  <Pressable accessibilityRole="button" onPress={() => save(true)} testID="update-saved-lineup"
+                    style={[styles.button, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                    <Feather name="save" size={15} color={colors.primary} />
+                    <Text style={[styles.buttonText, { color: colors.foreground }]}>Update selected</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
             {issue ? <Text style={[styles.hint, { color: colors.destructive }]} accessibilityRole="alert">{issue}</Text> : null}
             {notice ? <Text style={[styles.hint, { color: colors.primary }]} accessibilityLiveRegion="polite">{notice}</Text> : null}
             <ScrollView style={styles.savedOptions} keyboardShouldPersistTaps="handled">
@@ -153,7 +171,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
                         };
                         if (dirty) {
                           confirm('Load saved lineup?',
-                            'Unsaved field changes will be replaced. Use Add lineup or Update first to keep them.', load);
+                            'Unsaved field changes will be replaced. Use Add lineup on the Lineup page to save a separate copy, or Update selected to overwrite it.', load);
                         } else load();
                       }}
                     >

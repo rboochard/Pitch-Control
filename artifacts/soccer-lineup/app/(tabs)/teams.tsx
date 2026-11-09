@@ -3,9 +3,8 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
-import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TeamManager } from '@/components/TeamManager';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -15,7 +14,7 @@ import { useSquad } from '@/store/SquadContext';
 export default function TeamsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { ready, savedTeams } = useSquad();
+  const { ready } = useSquad();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit' | null>(null);
 
@@ -50,11 +49,6 @@ export default function TeamsScreen() {
           </View>
         }
       />
-      {savedTeams.length > 0 ? (
-        <ScreenContextRow>
-          <TeamContextSwitcher />
-        </ScreenContextRow>
-      ) : null}
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
           Choose a team below or add a team first. Then you can add your player.

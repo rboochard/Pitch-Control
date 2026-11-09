@@ -367,6 +367,8 @@ async function runBrowserTest(origin) {
       })()`);
       assert.equal(await evaluate(`!!document.querySelector('[data-testid="load-lineup-saved-lineup-browser-test"]')`), true,
         'the lineup picker shows saved lineups as selectable options');
+      assert.equal(await evaluate(`!!document.querySelector('[data-testid="save-new-lineup"]')`), false,
+        'the Lineups selector does not include a duplicate Add lineup action');
       selectedLineupPalette = await evaluate(`(() => {
         const option = document.querySelector('[data-testid="load-lineup-saved-lineup-browser-test"]');
         const row = option?.parentElement;
@@ -380,6 +382,10 @@ async function runBrowserTest(origin) {
         const rect = sheet.getBoundingClientRect();
         return rect.width === 0 || rect.height === 0 || getComputedStyle(sheet).visibility === 'hidden';
       })()`);
+      await clickTestId('add-lineup');
+      await waitFor('the dedicated Add lineup action opens creation mode',
+        `!!document.querySelector('[data-testid="save-new-lineup"]')`);
+      await clickTestId('lineup-manager-close');
     }
   }
   const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
@@ -392,25 +398,17 @@ async function runBrowserTest(origin) {
   await clickTestId('button-spacing-standard');
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Teams page roster picker trigger', `!!document.querySelector('[data-testid="team-manager-toggle"]')`);
-  const teamPickerHeight = await evaluate(`document.querySelector('[data-testid="team-manager-toggle"]').getBoundingClientRect().height`);
-  assert.ok(Math.abs(teamPickerHeight - matchPickerHeight) <= 1,
-    `the Your Teams picker trigger should match the Match picker height within a pixel (${teamPickerHeight}px vs ${matchPickerHeight}px)`);
-  await clickTestId('team-manager-toggle');
-  await waitFor('Your Teams opens a separate roster picker', `(() => {
-    const sheet = document.querySelector('[data-testid="team-manager-sheet"]');
-    const rect = sheet?.getBoundingClientRect();
-    return !!sheet && rect.width > 0 && rect.height > 0 && getComputedStyle(sheet).visibility !== 'hidden';
-  })()`);
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="empty-teams"]')`), true,
-    'the roster picker presents the empty state inside its modal');
-  await clickTestId('team-manager-close');
-  await waitFor('Your Teams roster picker closes', `(() => {
-    const sheet = document.querySelector('[data-testid="team-manager-sheet"]');
-    if (!sheet) return true;
-    const rect = sheet.getBoundingClientRect();
-    return rect.width === 0 || rect.height === 0 || getComputedStyle(sheet).visibility === 'hidden';
-  })()`);
+  await waitFor('Teams page shows its three menus', `!!document.querySelector('[data-testid="teams-menu-season"]') &&
+    !!document.querySelector('[data-testid="teams-menu-roster"]') &&
+    !!document.querySelector('[data-testid="teams-menu-settings"]')`);
+  const teamMenuHeights = await evaluate(`['season', 'roster', 'settings'].map((id) =>
+    document.querySelector('[data-testid="teams-menu-' + id + '"]').getBoundingClientRect().height
+  )`);
+  assert.ok(teamMenuHeights.every((height) => Math.abs(height - teamMenuHeights[0]) < 1),
+    `Season, Roster, and Settings menus should share a height: ${teamMenuHeights.join(', ')}`);
+  await clickTestId('add-team');
+  await waitFor('the season menu opens the create team and season form',
+    `!!document.querySelector('[data-testid="season-roster-club"]')`);
   await cdp('Page.navigate', { url: `${origin}/gameday` });
   await waitFor('the Game Day screen after menu picker checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 
@@ -1640,6 +1638,9 @@ async function runBrowserTest(origin) {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('Team Settings menu is available',
+    `!!document.querySelector('[data-testid="teams-menu-settings"]')`);
+  await clickTestId('teams-menu-settings');
   await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
   assert.deepEqual(
     await evaluate(`[
