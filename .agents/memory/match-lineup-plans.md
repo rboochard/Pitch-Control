@@ -21,11 +21,11 @@ Live match substitutions can be staged as several field-to-bench swaps before on
 
 **How to apply:** Validate the whole batch against the evolving on-field group, record each swap at the same match time in order, and preserve the current match’s independent lineup history and minutes.
 
-Keep a visible Quick Sub action beside the Subs queue disclosure directly on the Match screen below the scoreboard and clock controls, outside the Lineup & Minutes dropdown. Quick Sub opens the formation-based picker, where coaches can stage substitutions and position swaps together, queue them, and approve them when the referee stops play. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
+Keep the period and start/stop clock controls above a full-width Subs disclosure on the Match screen. Put Quick Sub inside the expanded Subs menu, where the formation-based picker lets coaches stage substitutions and position swaps together, queue them, and approve them when the referee stops play. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
 
-**Why:** The user wants Quick Sub to be the primary way to make match-day changes, with final approval left to the coach when the referee signals a stoppage. Saved lineup management and history remain separate.
+**Why:** The user wants the period and clock controls to remain the two prominent actions, with Quick Sub grouped under Subs to keep the Match screen structure clear and leave final approval to the coach at a stoppage.
 
-**How to apply:** Keep Quick Sub and the Subs queue visible under the scoreboard. Queue changes without applying them; surface the approval action after queuing. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
+**How to apply:** Keep the full-width Subs disclosure visible under the scoreboard. Inside it, keep Quick Sub and pending approval/removal actions; queue changes without applying them. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
 
 The substitution picker accepts either tap order for a field/bench pair and swaps positions when two field players are selected. Position swaps are recorded as lineup snapshots, not substitutions, so they do not interrupt playing-time totals.
 

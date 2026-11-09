@@ -178,51 +178,48 @@ export function MatchSubstitutionPlanner({
 
   return (
     <View style={styles.container}>
-      <View style={inProgress ? styles.actionsRow : null}>
-        {inProgress ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Quick substitution"
-            onPress={onOpenQueue}
-            style={[styles.quickSubButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-            testID="gameday-plan-sub-quick"
-          >
-            <Feather name="repeat" size={15} color={colors.foreground} />
-            <Text style={[styles.sectionToggleText, { color: colors.foreground }]}>Quick sub</Text>
-          </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
+        accessibilityState={{ expanded }}
+        testID="gameday-plan-sub-toggle"
+        onPress={() => {
+          setExpanded((current) => !current);
+          setIssue(null);
+          setNotice(null);
+        }}
+        style={[
+          styles.sectionToggle,
+          { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor },
+        ]}
+      >
+        <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
+        <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
+        {pendingCount > 0 ? (
+          <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
+          </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
-          accessibilityState={{ expanded }}
-          testID="gameday-plan-sub-toggle"
-          onPress={() => {
-            setExpanded((current) => !current);
-            setIssue(null);
-            setNotice(null);
-          }}
-          style={[
-            styles.sectionToggle,
-            inProgress ? styles.sectionToggleInRow : null,
-            { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor },
-          ]}
-        >
-          <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
-          <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
-          {pendingCount > 0 ? (
-            <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
-            </View>
-          ) : null}
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
-        </Pressable>
-      </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
+      </Pressable>
 
       {expanded ? (
         <View
           style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}
           testID="gameday-plan-sub-panel"
         >
+      {inProgress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quick substitution"
+          onPress={onOpenQueue}
+          style={[styles.quickSubButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          testID="gameday-plan-sub-quick"
+        >
+          <Feather name="repeat" size={15} color={colors.foreground} />
+          <Text style={[styles.sectionToggleText, { color: colors.foreground }]}>Quick sub</Text>
+        </Pressable>
+      ) : null}
       {expanded && editBatches.length ? (
         <View style={styles.queuedChanges}>
           {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
@@ -408,10 +405,8 @@ export function MatchSubstitutionPlanner({
 
 const styles = {
   container: { width: '100%' as const, gap: 8 },
-  actionsRow: { flexDirection: 'row' as const, gap: 8 },
-  quickSubButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  quickSubButton: { alignSelf: 'stretch' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
   sectionToggle: { alignSelf: 'stretch' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
-  sectionToggleInRow: { flex: 1, minWidth: 0, alignSelf: 'auto' as const },
   sectionToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   pendingBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
   pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },

@@ -1633,11 +1633,12 @@ export default function GameDayScreen() {
           <View style={styles.scoreboardRaisedClock}>
             {renderClockFace(false, true)}
             {scoreboardShowPeriod && activeMatch ? (
-              <View style={[styles.scorePeriodInlineBadge, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="gameday-scoreboard-period">
-                <Text style={[styles.scorePeriodInline, { color: colors.foreground }]}>
-                  {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'} {getMatchPeriodNumber(activeMatch)}
-                </Text>
-              </View>
+              <Text
+                style={[styles.scorePeriodInline, { color: colors.mutedForeground }]}
+                testID="gameday-scoreboard-period"
+              >
+                {activeMatch.periodFormat === 'quarters' ? 'Quarter' : 'Half'} {getMatchPeriodNumber(activeMatch)}
+              </Text>
             ) : null}
             <Pressable
               accessibilityRole="button"
@@ -4270,8 +4271,7 @@ const styles = StyleSheet.create({
   scoreNumber: { fontSize: 34, lineHeight: 40, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreNumberCompact: { fontSize: 30, lineHeight: 34 },
   scorePeriod: { width: 76, alignItems: 'center', justifyContent: 'center' },
-  scorePeriodInlineBadge: { minHeight: 28, marginTop: 5, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  scorePeriodInline: { fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  scorePeriodInline: { marginTop: 5, fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   scoreboardQuickStats: { borderTopWidth: 1, marginTop: 3, paddingTop: 3, gap: 0 },

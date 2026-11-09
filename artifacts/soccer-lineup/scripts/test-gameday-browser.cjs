@@ -562,6 +562,17 @@ async function runBrowserTest(origin) {
       data.scoreboardShowPeriod === false &&
       !/\\b(Half|Quarter)\\b/.test(scoreboard?.innerText ?? '');
   })()`);
+  await clickTestId('gameday-scoreboard-period-toggle');
+  await waitFor('period label stays plain text in the scores-up view', `(() => {
+    const label = document.querySelector('[data-testid="gameday-scoreboard-period"]');
+    if (!label) return false;
+    const style = getComputedStyle(label);
+    return /^(Half|Quarter) 1$/.test(label.innerText.trim()) &&
+      label.getAttribute('role') !== 'button' &&
+      Number.parseFloat(style.borderTopWidth) === 0 &&
+      style.backgroundColor === 'rgba(0, 0, 0, 0)';
+  })()`);
+  await clickTestId('gameday-scoreboard-period-none');
   await clickTestId('gameday-scoreboard-layout-standard');
   await waitFor('Large retains the clock and scores', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
@@ -648,15 +659,10 @@ async function runBrowserTest(origin) {
       viewportWidth: window.innerWidth,
     } : null;
   })()`);
-  assert.ok(subsButtonBounds && subsButtonBounds.height <= 40 &&
-    (subsButtonBounds.quick
-      ? Math.abs(subsButtonBounds.width - subsButtonBounds.quick.width) <= 2 &&
-        Math.abs(subsButtonBounds.height - subsButtonBounds.quick.height) <= 2 &&
-        subsButtonBounds.quick.left < subsButtonBounds.left &&
-        subsButtonBounds.quick.left + subsButtonBounds.quick.width < subsButtonBounds.left &&
-        subsButtonBounds.left + subsButtonBounds.width <= subsButtonBounds.viewportWidth
-      : subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8),
-  `Quick sub should share a row with Subs during a live match, while pre-match Subs remains full-width: ${JSON.stringify(subsButtonBounds)}`);
+  assert.ok(subsButtonBounds && !subsButtonBounds.quick &&
+    subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8 &&
+    subsButtonBounds.height <= 40,
+  `Subs should remain a full-width disclosure with Quick sub inside it: ${JSON.stringify(subsButtonBounds)}`);
   await clickTestId('gameday-plan-sub-toggle');
   assert.equal(
     await evaluate(`getComputedStyle(document.querySelector('[data-testid="gameday-plan-sub-panel"]')).borderTopWidth`),
@@ -893,18 +899,24 @@ async function runBrowserTest(origin) {
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
+  await clickTestId('gameday-plan-sub-toggle');
   assert.equal(
     await evaluate(`(() => {
       const section = document.querySelector('[data-testid="gameday-lineup-section"]');
       const menuPanel = document.querySelector('[data-testid="gameday-menu-panel"]');
+      const controls = document.querySelector('[data-testid="gameday-match-controls"]');
       const subs = document.querySelector('[data-testid="gameday-plan-sub-toggle"]');
+      const subPanel = document.querySelector('[data-testid="gameday-plan-sub-panel"]');
       const quick = document.querySelector('[data-testid="gameday-plan-sub-quick"]');
-      return !!subs && !!quick && !section?.contains(subs) && !menuPanel?.contains(subs) &&
+      return !!subs && !!quick && subPanel?.contains(quick) &&
+        !section?.contains(subs) && !menuPanel?.contains(subs) &&
         !section?.contains(quick) && !menuPanel?.contains(quick) &&
+        !!controls?.querySelector('[data-testid="gameday-next-period"]') &&
+        !!controls?.querySelector('[data-testid="gameday-clock-toggle"]') &&
         !!section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]');
     })()`),
     true,
-    'Quick sub and the queued-subs disclosure are directly on the Match screen, outside the Lineup dropdown',
+    'period/clock controls stay above Subs, and Quick sub is inside the expanded Subs dropdown',
   );
   await clickTestId('gameday-plan-sub-quick');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
