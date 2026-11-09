@@ -14,7 +14,7 @@ import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -212,19 +212,12 @@ export default function RosterScreen() {
           title="Roster"
           rightAction={
             <View style={styles.headerActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add player"
+              <ScreenHeaderActionButton
+                label="Add player"
                 disabled={!ready}
                 onPress={openNewPlayer}
-                style={[styles.addButton, { backgroundColor: colors.primary }]}
                 testID="add-player"
-              >
-                <Feather name="plus" size={19} color={colors.primaryForeground} />
-                <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>
-                  Add player
-                </Text>
-              </Pressable>
+              />
               <SettingsShortcut />
             </View>
           }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { Feather } from '@expo/vector-icons';
 import { Platform, StyleSheet, View } from 'react-native';
-import { AppText as Text } from '@/components/AppControls';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
@@ -15,7 +16,34 @@ type ScreenHeaderProps = {
 };
 
 export function ScreenContextRow({ children }: { children: ReactNode }) {
-  return <View style={styles.contextRow}>{children}</View>;
+  return <View style={styles.contextRow} testID="screen-context-row">{children}</View>;
+}
+
+export function ScreenHeaderActionButton({
+  label,
+  onPress,
+  testID,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  testID: string;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.actionButton, { backgroundColor: colors.primary, opacity: disabled ? 0.55 : 1 }]}
+      testID={testID}
+    >
+      <Feather name="plus" size={19} color={colors.primaryForeground} />
+      <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>{label}</Text>
+    </Pressable>
+  );
 }
 
 export function screenHeaderTopPadding(safeAreaTop: number): number {
@@ -34,7 +62,7 @@ export function ScreenHeader({
   const colors = useColors();
 
   return (
-    <View style={styles.row}>
+    <View style={styles.row} testID="screen-header">
       {leftAction ? <View style={styles.leftAction}>{leftAction}</View> : null}
       <View style={styles.copy}>
         <Text
@@ -84,5 +112,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subtitle: { minWidth: 0, marginTop: 5 },
-  contextRow: { width: '100%', marginTop: -10 },
+  contextRow: { width: '100%' },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    height: 41,
+    borderRadius: 12,
+  },
+  actionButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
 });

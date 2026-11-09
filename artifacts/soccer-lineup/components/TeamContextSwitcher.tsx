@@ -11,7 +11,13 @@ import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
-export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsShortcut?: boolean }) {
+export function TeamContextSwitcher({
+  showStatsShortcut = true,
+  teamOnly = false,
+}: {
+  showStatsShortcut?: boolean;
+  teamOnly?: boolean;
+}) {
   const colors = useColors();
   const router = useRouter();
   const buttonSpacing = useSquadButtonSpacing();
@@ -26,15 +32,51 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
   } = useSquad();
   const [visible, setVisible] = useState(false);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
-  const title = activeRoster
-    ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
+  const teamOptions = teams.flatMap((team) => {
+    const teamRosters = savedTeams
+      .filter((roster) => roster.teamId === team.id)
+      .sort((first, second) => {
+        const firstDate = seasons.find((season) => season.id === first.seasonId)?.startDate ?? '';
+        const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
+        return secondDate.localeCompare(firstDate);
+      });
+    const latestRoster = teamRosters[0];
+    if (!latestRoster) return [];
+    const club = clubs.find((item) => item.id === team.clubId);
+    return [{
+      teamId: team.id,
+      title: [club?.name, team.name].filter(Boolean).join(' · '),
+      latestRoster,
+      seasonCount: teamRosters.length,
+    }];
+  });
+  const activeTeamOption = teamOptions.find((option) => option.teamId === activeRoster?.teamId);
+  const title = teamOnly
+    ? activeTeamOption?.title ?? (teamOptions.length ? 'Choose a team' : 'Set up a team and season')
+    : activeRoster
+      ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
     : savedTeams.length
       ? 'Choose a season roster'
       : 'Set up a team and season';
+  const pickerOptions = teamOnly
+    ? teamOptions.map((option) => ({
+        id: option.teamId,
+        rosterId: option.latestRoster.id,
+        title: option.title,
+        summary: `${option.seasonCount} ${option.seasonCount === 1 ? 'season' : 'seasons'} · ${option.latestRoster.players.length} players in latest roster`,
+        selected: option.teamId === activeRoster?.teamId,
+      }))
+    : savedTeams.map((roster) => ({
+        id: roster.id,
+        rosterId: roster.id,
+        title: formatSeasonRosterPath(roster, clubs, teams, seasons),
+        summary: `${roster.name} · ${roster.players.length} players · ${formationDisplayName(roster.formationId)}`,
+        selected: roster.id === activeTeamId,
+      }));
   const switcherPalette = submenuTogglePalette(colors, visible);
 
   const openSwitcher = () => {
-    if (!savedTeams.length) {
+    if (!(teamOnly ? teamOptions.length : savedTeams.length)) {
       router.push('/teams');
       return;
     }
@@ -64,6 +106,14 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
     }
     select();
   };
+  const selectTeam = (teamId: string) => {
+    const option = teamOptions.find((item) => item.teamId === teamId);
+    if (!option || option.teamId === activeRoster?.teamId) {
+      setVisible(false);
+      return;
+    }
+    selectRoster(option.latestRoster.id);
+  };
 
   const openTeamStats = () => {
     if (!activeRoster) return;
@@ -87,7 +137,9 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={activeRoster ? `Switch season roster. Current: ${title}` : title}
+          accessibilityLabel={activeRoster
+            ? `${teamOnly ? 'Switch team' : 'Switch season roster'}. Current: ${title}`
+            : title}
           accessibilityState={{ expanded: visible }}
           aria-expanded={visible}
           onPress={openSwitcher}
@@ -105,11 +157,11 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
           ]}
           testID="team-context-switcher"
         >
-          <Feather name="folder" size={16} color={switcherPalette.iconColor} />
+          <Feather name={teamOnly ? 'users' : 'folder'} size={16} color={switcherPalette.iconColor} />
           <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
             {title}
           </Text>
-          {savedTeams.length ? (
+          {(teamOnly ? teamOptions.length : savedTeams.length) ? (
             <Feather name={visible ? 'chevron-up' : 'chevron-down'} size={16} color={switcherPalette.chevronColor} />
           ) : (
             <Feather name="arrow-up-right" size={16} color={colors.mutedForeground} />
@@ -151,8 +203,10 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
           <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
-                <Text style={[styles.eyebrow, { color: colors.primary }]}>TEAM & SEASON</Text>
-                <Text style={[styles.sheetTitle, { color: colors.foreground }]}>Switch roster</Text>
+                <Text style={[styles.eyebrow, { color: colors.primary }]}>{teamOnly ? 'TEAM' : 'TEAM & SEASON'}</Text>
+                <Text style={[styles.sheetTitle, { color: colors.foreground }]}>
+                  {teamOnly ? 'Switch team' : 'Switch roster'}
+                </Text>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -165,33 +219,37 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
               </Pressable>
             </View>
             <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>
-              Each season roster keeps its own players, lineup, and match history.
+              {teamOnly
+                ? 'Switching teams opens its latest season roster. Use the Season menu to choose another season.'
+                : 'Each season roster keeps its own players, lineup, and match history.'}
             </Text>
             <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
-              {savedTeams.map((roster) => {
-                const selected = roster.id === activeTeamId;
-                const palette = selectableCardPalette(colors, selected);
+              {pickerOptions.map((option) => {
+                const palette = selectableCardPalette(colors, option.selected);
                 return (
                   <Pressable
-                    key={roster.id}
+                    key={option.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => selectRoster(roster.id)}
+                    accessibilityState={{ selected: option.selected }}
+                    onPress={() => teamOnly ? selectTeam(option.id) : selectRoster(option.rosterId)}
                     style={[
                       styles.rosterOption,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      {
+                        backgroundColor: palette.backgroundColor,
+                        borderColor: palette.borderColor,
+                      },
                     ]}
-                    testID={`team-context-option-${roster.id}`}
+                    testID={teamOnly ? `team-context-team-option-${option.id}` : `team-context-option-${option.id}`}
                   >
                     <View style={styles.rosterCopy}>
                       <Text numberOfLines={1} style={[styles.rosterTitle, { color: colors.foreground }]}>
-                        {formatSeasonRosterPath(roster, clubs, teams, seasons)}
+                        {option.title}
                       </Text>
                       <Text numberOfLines={1} style={[styles.rosterSummary, { color: colors.mutedForeground }]}>
-                        {roster.name} · {roster.players.length} players · {formationDisplayName(roster.formationId)}
+                        {option.summary}
                       </Text>
                     </View>
-                    {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                    {option.selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
                   </Pressable>
                 );
               })}

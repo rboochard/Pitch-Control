@@ -39,7 +39,7 @@ import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
 
 function displayName(player: Player) {
   return (
@@ -200,16 +200,11 @@ export default function LineupScreen() {
           title="Lineup"
           rightAction={
             <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add lineup"
+            <ScreenHeaderActionButton
+              label="Add lineup"
               onPress={() => setAddLineupRequest((value) => value + 1)}
-              style={[styles.addLineupButton, { backgroundColor: colors.primary }]}
               testID="add-lineup"
-            >
-              <Feather name="plus" size={19} color={colors.primaryForeground} />
-              <Text style={[styles.addLineupText, { color: colors.primaryForeground }]}>Add lineup</Text>
-            </Pressable>
+            />
             <SettingsShortcut />
             </View>
           }

@@ -3,9 +3,10 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SCREEN_STACK_GAP, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
+import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
@@ -59,21 +60,19 @@ export default function TeamsScreen() {
                 <Feather name="bar-chart-2" size={20} color={colors.mutedForeground} />
               </Pressable>
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add team"
+            <ScreenHeaderActionButton
+              label="Add team"
               disabled={!ready}
               onPress={() => setRosterModalMode('create')}
-              style={[styles.addButton, { backgroundColor: colors.primary }]}
               testID="add-team"
-            >
-              <Feather name="plus" size={19} color={colors.primaryForeground} />
-              <Text style={[styles.addButtonText, { color: colors.primaryForeground }]}>Add team</Text>
-            </Pressable>
+            />
             <SettingsShortcut />
           </View>
         }
       />
+      <ScreenContextRow>
+        <TeamContextSwitcher showStatsShortcut={false} teamOnly />
+      </ScreenContextRow>
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
           Choose a team below or add a team first. Then you can add your player.
@@ -96,8 +95,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   statsButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  addButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, height: 41, borderRadius: 12 },
-  addButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   prompt: { padding: 12, borderWidth: 1, borderRadius: 12, fontSize: TEXT_SIZE.body },
   loading: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 9 },
   loadingText: { fontSize: TEXT_SIZE.small },
