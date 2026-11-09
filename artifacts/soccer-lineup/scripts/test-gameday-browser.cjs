@@ -348,16 +348,17 @@ async function runBrowserTest(origin) {
       const headerContextGap = await evaluate(`(() => {
         const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
         const title = document.querySelector('[data-testid="screen-header-title"]')?.getBoundingClientRect();
-        const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
+        const contextElement = document.querySelector('[data-testid="screen-context-row"]');
+        const context = contextElement?.getBoundingClientRect();
         return header && title && context ? {
           row: context.top - header.bottom,
           title: context.top - title.bottom,
         } : null;
       })()`);
-      assert.ok(Math.abs(headerContextGap?.row - 15) < 1,
-        `${page.route} uses the shared 15px gap after the header row (${headerContextGap?.row}px)`);
-      assert.ok(Math.abs(headerContextGap?.title - 20) < 1,
-        `${page.route} keeps a consistent 20px gap from the title to the team selector (${headerContextGap?.title}px)`);
+      assert.ok(Math.abs(headerContextGap?.row - 9) < 1,
+        `${page.route} keeps the compact 9px header-row gap (${headerContextGap?.row}px)`);
+      assert.ok(Math.abs(headerContextGap?.title - 14) < 1,
+        `${page.route} keeps a consistent title-to-team-selector gap (${headerContextGap?.title}px)`);
     }
     const centers = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
       const button = document.querySelector('[data-testid="' + id + '"]');
@@ -465,8 +466,22 @@ async function runBrowserTest(origin) {
     const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
     return header && context ? context.top - header.bottom : null;
   })()`);
-  assert.ok(Math.abs(teamsHeaderContextGap - 15) < 1,
-    `Teams uses the shared 15px header-to-context spacing (${teamsHeaderContextGap}px)`);
+  assert.ok(Math.abs(teamsHeaderContextGap - 9) < 1,
+    `Teams uses the tighter 9px header-to-context spacing (${teamsHeaderContextGap}px)`);
+  const teamsSelectorStyle = await evaluate(`(() => {
+    const selector = document.querySelector('[data-testid="team-context-switcher"]');
+    const menu = document.querySelector('[data-testid="teams-menu-season"]');
+    return {
+      selectorHeight: selector.getBoundingClientRect().height,
+      menuHeight: menu.getBoundingClientRect().height,
+      selectorRadius: getComputedStyle(selector).borderRadius,
+      menuRadius: getComputedStyle(menu).borderRadius,
+    };
+  })()`);
+  assert.equal(teamsSelectorStyle.selectorHeight, teamsSelectorStyle.menuHeight,
+    'the Teams selector keeps the same height as the shared top menus');
+  assert.equal(teamsSelectorStyle.selectorRadius, teamsSelectorStyle.menuRadius,
+    'the Teams selector keeps the same corner shape as the shared top menus');
   const teamAddActionLayout = await evaluate(`(() => {
     const button = document.querySelector('[data-testid="add-team"]');
     const style = button ? getComputedStyle(button) : null;
@@ -1514,8 +1529,8 @@ async function runBrowserTest(origin) {
     const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
     return header && context ? context.top - header.bottom : null;
   })()`);
-  assert.ok(Math.abs(statsHeaderContextGap - 15) < 1,
-    `Stats uses the shared 15px header-to-context spacing (${statsHeaderContextGap}px)`);
+  assert.ok(Math.abs(statsHeaderContextGap - 9) < 1,
+    `Stats uses the shared compact 9px header-to-context spacing (${statsHeaderContextGap}px)`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'the selected match is shown directly below the Stats controls');
   assert.equal(

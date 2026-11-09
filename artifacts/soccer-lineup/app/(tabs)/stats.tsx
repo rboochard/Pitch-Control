@@ -7,7 +7,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -1657,28 +1657,30 @@ export default function PlayerStatsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
-          title="Stats"
-          rightAction={
-            <View style={styles.headerActions}>
-            {scope === 'player' && identityOptions.length > 1 ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setLinkModalVisible(true)}
-                style={[styles.linkButton, { borderColor: colors.border, backgroundColor: colors.card }]}
-                testID="player-stats-link"
-              >
-                <Feather name="link-2" size={17} color={colors.primary} />
-                <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
-              </Pressable>
-            ) : null}
-            <SettingsShortcut />
-            </View>
-          }
-        />
-        <ScreenContextRow>
-          <TeamContextSwitcher showStatsShortcut={false} />
-        </ScreenContextRow>
+        <ScreenHeaderContextGroup>
+          <ScreenHeader
+            title="Stats"
+            rightAction={
+              <View style={styles.headerActions}>
+                {scope === 'player' && identityOptions.length > 1 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setLinkModalVisible(true)}
+                    style={[styles.linkButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+                    testID="player-stats-link"
+                  >
+                    <Feather name="link-2" size={17} color={colors.primary} />
+                    <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
+                  </Pressable>
+                ) : null}
+                <SettingsShortcut />
+              </View>
+            }
+          />
+          <ScreenContextRow>
+            <TeamContextSwitcher showStatsShortcut={false} />
+          </ScreenContextRow>
+        </ScreenHeaderContextGroup>
 
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">

@@ -25,7 +25,7 @@ import { contentCardPalette } from '@/components/surfacePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuRow } from '@/components/TopMenuRow';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
@@ -2440,27 +2440,29 @@ export default function GameDayScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <ScreenHeader
-          title="Matches"
-          rightAction={
-            <View style={styles.headerActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add match"
-                onPress={addNewMatch}
-                style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
-                testID="gameday-new-match"
-              >
-                <Feather name="plus" size={19} color={colors.primaryForeground} />
-                <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add match</Text>
-              </Pressable>
-              <SettingsShortcut />
-            </View>
-          }
-        />
-        <ScreenContextRow>
-          <TeamContextSwitcher />
-        </ScreenContextRow>
+        <ScreenHeaderContextGroup>
+          <ScreenHeader
+            title="Matches"
+            rightAction={
+              <View style={styles.headerActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add match"
+                  onPress={addNewMatch}
+                  style={[styles.newMatchButton, { backgroundColor: colors.primary }]}
+                  testID="gameday-new-match"
+                >
+                  <Feather name="plus" size={19} color={colors.primaryForeground} />
+                  <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add match</Text>
+                </Pressable>
+                <SettingsShortcut />
+              </View>
+            }
+          />
+          <ScreenContextRow>
+            <TeamContextSwitcher />
+          </ScreenContextRow>
+        </ScreenHeaderContextGroup>
 
         {matches.length && !activeMatch ? (
           <Pressable

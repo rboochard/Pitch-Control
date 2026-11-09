@@ -21,11 +21,11 @@ Keep the Stats player/match selector section evenly spaced from both the toolbar
 
 **How to apply:** Preserve the same 15px separation above and below the context selector group; keep spacing between selector rows independently compact.
 
-Use the Roster page as the spacing reference: keep about 12px between the header/context/toolbar and the first content section, then tighten repeated rows and content groups to roughly 7–9px. Do not force every gap to the same size. Keep primary controls at 44px and secondary disclosure rows near 38px.
+Keep the header-to-team-selector gap compact and consistent across main screens, at about 60% of the former spacing. Preserve the shared selector's size and shape, then keep about 12px between the selector/toolbar and the first content section and tighten repeated rows to roughly 7–9px. Do not force every gap to the same size. Keep primary controls at 44px and secondary disclosure rows near 38px.
 
-**Why:** The user prefers the Roster page's hierarchy, where the top controls have slightly more separation than the denser content below. They reported that making every spacing change larger felt too loose.
+**Why:** The user wants the page header and first selector closer together, while keeping the team selector styled consistently with the other screens and preserving a little more space before the main content.
 
-**How to apply:** Use a shared 12px top-level separation and smaller internal gaps; avoid additive local margins when a parent already supplies spacing. Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Inspect expanded and collapsed states.
+**How to apply:** Use one shared header/context grouping for the compact top gap; keep the next content separation and denser internal gaps independent. Avoid additive local margins when a parent already supplies them. Preserve intentional exceptions such as compact roster rows, horizontally scrolling stat tables, and compact scoreboards. Inspect expanded and collapsed states.
 
 Do not wrap `AppPressable` styles in `useCompactCardStyle`; `AppPressable` already applies interface scaling and button-spacing adjustments. Use `useCompactCardStyle` on non-interactive containers, and inset outlined pressables inside clipping parents.
 

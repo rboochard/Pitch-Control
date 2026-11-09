@@ -14,7 +14,7 @@ import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
@@ -209,23 +209,25 @@ export default function RosterScreen() {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
-          title="Roster"
-          rightAction={
-            <View style={styles.headerActions}>
-              <ScreenHeaderActionButton
-                label="Add player"
-                disabled={!ready}
-                onPress={openNewPlayer}
-                testID="add-player"
-              />
-              <SettingsShortcut />
-            </View>
-          }
-        />
-        <ScreenContextRow>
-          <TeamContextSwitcher />
-        </ScreenContextRow>
+        <ScreenHeaderContextGroup>
+          <ScreenHeader
+            title="Roster"
+            rightAction={
+              <View style={styles.headerActions}>
+                <ScreenHeaderActionButton
+                  label="Add player"
+                  disabled={!ready}
+                  onPress={openNewPlayer}
+                  testID="add-player"
+                />
+                <SettingsShortcut />
+              </View>
+            }
+          />
+          <ScreenContextRow>
+            <TeamContextSwitcher />
+          </ScreenContextRow>
+        </ScreenHeaderContextGroup>
 
         <TopMenuRow testID="roster-controls">
           {([

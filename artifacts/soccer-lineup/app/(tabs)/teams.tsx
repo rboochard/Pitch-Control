@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -30,23 +30,25 @@ export default function TeamsScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <ScreenHeader
-        title="Teams"
-        rightAction={
-          <View style={styles.headerActions}>
-            <ScreenHeaderActionButton
-              label="Add team"
-              disabled={!ready}
-              onPress={() => setRosterModalMode('create')}
-              testID="add-team"
-            />
-            <SettingsShortcut />
-          </View>
-        }
-      />
-      <ScreenContextRow>
-        <TeamContextSwitcher teamOnly />
-      </ScreenContextRow>
+      <ScreenHeaderContextGroup>
+        <ScreenHeader
+          title="Teams"
+          rightAction={
+            <View style={styles.headerActions}>
+              <ScreenHeaderActionButton
+                label="Add team"
+                disabled={!ready}
+                onPress={() => setRosterModalMode('create')}
+                testID="add-team"
+              />
+              <SettingsShortcut />
+            </View>
+          }
+        />
+        <ScreenContextRow>
+          <TeamContextSwitcher teamOnly />
+        </ScreenContextRow>
+      </ScreenHeaderContextGroup>
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
           Choose a team below or add a team first. Then you can add your player.

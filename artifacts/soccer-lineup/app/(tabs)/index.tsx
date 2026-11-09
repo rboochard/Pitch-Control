@@ -39,7 +39,7 @@ import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
+import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 
 function displayName(player: Player) {
@@ -197,22 +197,24 @@ export default function LineupScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <ScreenHeader
-          title="Lineup"
-          rightAction={
-            <View style={styles.headerActions}>
-            <ScreenHeaderActionButton
-              label="Add lineup"
-              onPress={() => setAddLineupRequest((value) => value + 1)}
-              testID="add-lineup"
-            />
-            <SettingsShortcut />
-            </View>
-          }
-        />
-        <ScreenContextRow>
-          <TeamContextSwitcher />
-        </ScreenContextRow>
+        <ScreenHeaderContextGroup>
+          <ScreenHeader
+            title="Lineup"
+            rightAction={
+              <View style={styles.headerActions}>
+                <ScreenHeaderActionButton
+                  label="Add lineup"
+                  onPress={() => setAddLineupRequest((value) => value + 1)}
+                  testID="add-lineup"
+                />
+                <SettingsShortcut />
+              </View>
+            }
+          />
+          <ScreenContextRow>
+            <TeamContextSwitcher />
+          </ScreenContextRow>
+        </ScreenHeaderContextGroup>
 
         <LineupManager key={`lineup-manager:${activeTeamId ?? 'current-team'}`} addRequest={addLineupRequest} />
 

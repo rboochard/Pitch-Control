@@ -20,6 +20,10 @@ export function ScreenContextRow({ children }: { children: ReactNode }) {
   return <View style={styles.contextRow} testID="screen-context-row">{children}</View>;
 }
 
+export function ScreenHeaderContextGroup({ children }: { children: ReactNode }) {
+  return <View style={styles.headerContextGroup}>{children}</View>;
+}
+
 export function ScreenHeaderActionButton({
   label,
   onPress,
@@ -97,6 +101,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
   },
+  headerContextGroup: { gap: 6 },
   leftAction: { marginTop: 14, flexShrink: 0 },
   copy: { flex: 1, minWidth: 0 },
   rightAction: { marginTop: 14, flexShrink: 0 },
