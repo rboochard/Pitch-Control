@@ -38,3 +38,9 @@ Category-average badges in rating-group headers should be larger than individual
 **How to apply:** Give category buttons enough padding to show the score-box outline clearly. Match category score text to the heading while preserving responsive text scaling.
 
 **How to apply:** Keep category scores visible when that category is collapsed. Keep edited values outside collapsed content so closing, reopening, and saving sections never loses player evaluations.
+
+Disclosure buttons should sit outside the background panel containing the content they expand. Render the trigger first, then place expanded content in a separate panel below it. On Player Details, use one equal-width bottom action row with Cancel on the left and Save on the right.
+
+**Why:** The user explicitly rejected dropdown triggers embedded in the panel they reveal and asked for paired, equally sized Cancel/Save actions.
+
+**How to apply:** Keep the disclosure surface and its content panel as siblings across nested editor sections; reuse the same surface roles rather than adding extra color tiers.

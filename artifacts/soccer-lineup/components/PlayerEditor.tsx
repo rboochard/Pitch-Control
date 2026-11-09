@@ -229,16 +229,6 @@ export function PlayerEditor({
             },
           ]}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel player edits"
-            onPress={onClose}
-            style={styles.cancelButton}
-            testID="player-editor-cancel"
-          >
-            <Feather name="x" size={17} color={colors.foreground} />
-            <Text style={[styles.cancelLabel, { color: colors.foreground }]}>Cancel</Text>
-          </Pressable>
           <View style={styles.headerTitle}>
             <Text style={[styles.headerEyebrow, { color: colors.mutedForeground }]}>
               {isEditing ? 'PLAYER PROFILE' : 'NEW PLAYER'}
@@ -314,15 +304,10 @@ export function PlayerEditor({
             </Pressable>
           </View>
 
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
+          <View style={styles.editorSection}>
             <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
-            {sections.basic && <View style={styles.sectionBody}>
+            {sections.basic && <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -496,12 +481,7 @@ export function PlayerEditor({
             </View>}
           </View>
 
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
+          <View style={styles.editorSection}>
             <EditorSectionHeader title="Position fit" summary={positionSummary}
               expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions"
               help={{
@@ -509,7 +489,7 @@ export function PlayerEditor({
                 message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown.",
                 testID: 'player-help-position-fit',
               }} />
-            {sections.positions && <View style={styles.sectionBody}>
+            {sections.positions && <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={{ gap: 5, marginTop: 6 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
@@ -537,7 +517,7 @@ export function PlayerEditor({
                 <Feather name={primaryPositionOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
               </Pressable>
               {primaryPositionOpen ? (
-        <View style={{ gap: 5 }}>
+                <View style={[styles.primaryPositionPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
                   <Pressable accessibilityRole="button" testID="primary-position-clear" onPress={() => {
                     update({ primaryPosition: null, goalkeeper: player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
                     setPrimaryPositionOpen(false);
@@ -578,12 +558,7 @@ export function PlayerEditor({
             </View>}
           </View>
 
-          {includeRatings ? <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
+          {includeRatings ? <View style={styles.editorSection}>
             <EditorSectionHeader title="Player ratings" summary={`Overall ${getOverallRating(player) ?? '—'} · ${Object.values(player.ratings).filter((value) => value !== null).length} skills rated`}
               expanded={sections.ratings} onPress={() => toggleSection('ratings')} testID="editor-section-ratings"
               help={{
@@ -592,7 +567,7 @@ export function PlayerEditor({
                 testID: 'player-help-ratings',
               }} />
 
-            {sections.ratings ? <View style={styles.sectionBody}>
+            {sections.ratings ? <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => {
@@ -629,7 +604,7 @@ export function PlayerEditor({
                     <RatingBadge value={categoryRatings[category]} prominent />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
-                  {expanded ? <View style={styles.attributeList}>
+                  {expanded ? <View style={[styles.attributeList, { backgroundColor: colors.background, borderColor: colors.border }]}>
                     {RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
                     <View style={[styles.attributeRow, {
@@ -745,17 +720,28 @@ export function PlayerEditor({
             </View> : null}
           </View> : null}
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={save}
-            style={[styles.bottomSave, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-            testID="player-save"
-          >
-            <Feather name="check" size={17} color={colors.primaryForeground} />
-            <Text style={[styles.bottomSaveText, { color: colors.primaryForeground }]}>
-              Save player
-            </Text>
-          </Pressable>
+          <View style={styles.bottomActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel player edits"
+              onPress={onClose}
+              style={[styles.bottomActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="player-editor-cancel"
+            >
+              <Feather name="x" size={16} color={colors.foreground} />
+              <Text style={[styles.bottomActionText, { color: colors.foreground }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Save player"
+              onPress={save}
+              style={[styles.bottomActionButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              testID="player-save"
+            >
+              <Feather name="check" size={17} color={colors.primaryForeground} />
+              <Text style={[styles.bottomActionText, { color: colors.primaryForeground }]}>Save</Text>
+            </Pressable>
+          </View>
         </KeyboardAwareScrollViewCompat>
       </View>
     </Modal>
@@ -929,7 +915,9 @@ function PositionMatrix({
             ) : null}
             <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
           </Pressable>
-        {expanded && POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
+        {expanded ? (
+          <View style={[styles.positionGroupPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          {POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
           ({ code, label }) => {
             const fit = includeRatings ? getPositionFit(player, code, context) : null;
             return (
@@ -987,7 +975,9 @@ function PositionMatrix({
             </View>
             );
           },
-        )}
+          )}
+          </View>
+        ) : null}
         </View>
         );
         })}
@@ -1066,26 +1056,14 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1 },
   headerEyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 1.35 },
   headerName: { fontSize: 16, fontWeight: '700', marginTop: 2 },
-  cancelButton: {
-    minHeight: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 4,
-  },
-  cancelLabel: { fontSize: 13, fontWeight: '700' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 9 },
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
   pageTitle: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5 },
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
-  card: { borderRadius: 13, borderWidth: 1, padding: 11 },
-  sectionBody: {
-    marginTop: 8,
-    padding: 8,
-  },
+  editorSection: { gap: 6 },
+  sectionPanel: { marginTop: 6, padding: 10, borderRadius: 13, borderWidth: 1 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
   nameField: { flex: 1 },
@@ -1146,6 +1124,7 @@ const styles = StyleSheet.create({
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   positionGrid: { gap: 3 },
   positionGroup: { gap: 3, borderTopWidth: 1, marginTop: 6, paddingTop: 5 },
+  positionGroupPanel: { gap: 3, marginTop: 5, padding: 7, borderWidth: 1, borderRadius: 9 },
   positionGroupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1196,7 +1175,8 @@ const styles = StyleSheet.create({
   },
   categoryName: { flex: 1, fontSize: TEXT_SIZE.subsection, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
-  attributeList: { marginTop: 10 },
+  attributeList: { marginTop: 6, padding: 8, borderWidth: 1, borderRadius: 9 },
+  primaryPositionPanel: { gap: 5, marginTop: 5, padding: 8, borderWidth: 1, borderRadius: 9 },
   attributeRow: {
     minHeight: 32,
     flexDirection: 'row',
@@ -1256,7 +1236,10 @@ const styles = StyleSheet.create({
   },
   validationText: { flex: 1, fontSize: 12, lineHeight: 17 },
   headerValidation: { marginHorizontal: 17, marginTop: 12 },
-  bottomSave: {
+  bottomActions: { flexDirection: 'row', gap: 8 },
+  bottomActionButton: {
+    flex: 1,
+    minWidth: 0,
     minHeight: 44,
     borderWidth: 1,
     borderRadius: 12,
@@ -1264,6 +1247,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    paddingHorizontal: 10,
   },
-  bottomSaveText: { fontSize: 14, fontWeight: '700' },
+  bottomActionText: { fontSize: 14, fontWeight: '700' },
 });
