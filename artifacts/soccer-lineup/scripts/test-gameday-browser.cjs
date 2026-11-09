@@ -401,6 +401,8 @@ async function runBrowserTest(origin) {
   await waitFor('Teams page shows its three menus', `!!document.querySelector('[data-testid="teams-menu-season"]') &&
     !!document.querySelector('[data-testid="teams-menu-roster"]') &&
     !!document.querySelector('[data-testid="teams-menu-settings"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="teams-stats-shortcut"]')`), false,
+    'the Teams header only shows Stats when a season roster is selected');
   const teamMenuHeights = await evaluate(`['season', 'roster', 'settings'].map((id) =>
     document.querySelector('[data-testid="teams-menu-' + id + '"]').getBoundingClientRect().height
   )`);
@@ -1638,8 +1640,15 @@ async function runBrowserTest(origin) {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Team Settings menu is available',
-    `!!document.querySelector('[data-testid="teams-menu-settings"]')`);
+  await waitFor('Team Settings menu and Stats shortcut are available',
+    `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
+    !!document.querySelector('[data-testid="teams-stats-shortcut"]')`);
+  const teamStatsHeaderOrder = await evaluate(`(() => {
+    const stats = document.querySelector('[data-testid="teams-stats-shortcut"]').getBoundingClientRect();
+    const add = document.querySelector('[data-testid="add-team"]').getBoundingClientRect();
+    return stats.right <= add.left;
+  })()`);
+  assert.equal(teamStatsHeaderOrder, true, 'the team Stats shortcut sits to the left of Add team');
   await clickTestId('teams-menu-settings');
   await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
   assert.deepEqual(

@@ -50,3 +50,9 @@ Team and Lineups triggers should follow the Match picker pattern: left-aligned i
 **Why:** The user prefers the Match menu’s separate picker window with clear choices and actions, and explicitly rejected centered Team and Lineups triggers.
 
 **How to apply:** Keep the trigger content left-aligned and the chevron trailing. In picker sheets, use the Match event-button surface colors for unselected choices; show the selected choice with the brighter primary-soft fill, primary outline, and check-circle. Keep close, manage/edit, and selection actions inside the sheet.
+
+Do not make the Teams page's third menu a duplicate Roster menu; the app already has a dedicated Roster page.
+
+**Why:** The user said a Roster menu does not make sense because the app already has a Roster page.
+
+**How to apply:** Use a distinct Teams-page scope for the third menu, such as club/team identity or match defaults.

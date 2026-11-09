@@ -142,17 +142,6 @@ export function TeamManager({
     setActiveMenu('season');
     continueAddingPlayer();
   };
-  const openTeamStats = () => {
-    if (!activeRoster) return;
-    router.push({
-      pathname: '/stats',
-      params: {
-        scope: 'team',
-        subview: 'total',
-        seasonId: activeRoster.seasonId || undefined,
-      },
-    });
-  };
   const rosterHeading = (rosterId: string) => {
     const roster = savedTeams.find((item) => item.id === rosterId);
     if (!roster) return 'Season roster';
@@ -345,16 +334,6 @@ export function TeamManager({
               >
                 <Feather name="edit-2" size={15} color={colors.primaryForeground} />
                 <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Edit season</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`View stats for ${rosterHeading(activeRoster.id)}`}
-                onPress={openTeamStats}
-                style={[styles.sectionAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="team-season-stats"
-              >
-                <Feather name="bar-chart-2" size={15} color={colors.primary} />
-                <Text style={[styles.sectionActionText, { color: colors.foreground }]}>Stats</Text>
               </Pressable>
             </View>
           ) : null}
