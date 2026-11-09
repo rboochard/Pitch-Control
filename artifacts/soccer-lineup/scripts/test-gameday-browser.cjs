@@ -942,6 +942,22 @@ async function runBrowserTest(origin) {
   const queuedBatchId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupEditPlans[0].id`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-lineup-edit-batch-apply-${queuedBatchId}"]')`), true,
     'the queued mixed sub and position-swap batch can be approved from the Subs section');
+  const queuedChangeActions = await evaluate(`(() => {
+    const approve = document.querySelector('[data-testid="gameday-lineup-edit-batch-apply-${queuedBatchId}"]');
+    const decline = document.querySelector('[data-testid="gameday-lineup-edit-batch-remove-${queuedBatchId}"]');
+    return {
+      approveLabel: approve?.getAttribute('aria-label') ?? null,
+      declineLabel: decline?.getAttribute('aria-label') ?? null,
+      approveHasNoActionText: !/approve|apply/i.test(approve?.innerText ?? ''),
+      declineHasNoActionText: !/decline|remove/i.test(decline?.innerText ?? ''),
+    };
+  })()`);
+  assert.deepEqual(queuedChangeActions, {
+    approveLabel: 'Approve and apply queued lineup changes',
+    declineLabel: 'Decline queued lineup changes',
+    approveHasNoActionText: true,
+    declineHasNoActionText: true,
+  }, `queued changes should use icon-only approve and decline controls, got ${JSON.stringify(queuedChangeActions)}`);
   await clickTestId(`gameday-lineup-edit-batch-apply-${queuedBatchId}`);
   await waitFor('the queued substitution and position swap apply together', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];

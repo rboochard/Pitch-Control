@@ -25,7 +25,7 @@ Keep the period and start/stop clock controls above a full-width Subs disclosure
 
 **Why:** The user wants the period and clock controls to remain the two prominent actions, with Quick Sub grouped under Subs to keep the Match screen structure clear and leave final approval to the coach at a stoppage.
 
-**How to apply:** Keep the full-width Subs disclosure visible under the scoreboard. Inside it, keep Quick Sub and pending approval/removal actions; queue changes without applying them. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
+**How to apply:** Keep the full-width Subs disclosure visible under the scoreboard. Inside it, keep Quick Sub and pending approval/decline actions; queue changes without applying them, using a checkmark to approve and an X to decline. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
 
 The substitution picker accepts either tap order for a field/bench pair and swaps positions when two field players are selected. Position swaps are recorded as lineup snapshots, not substitutions, so they do not interrupt playing-time totals.
 

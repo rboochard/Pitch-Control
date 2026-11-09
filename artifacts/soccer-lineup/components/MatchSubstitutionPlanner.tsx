@@ -249,20 +249,20 @@ export function MatchSubstitutionPlanner({
                       setIssue(error);
                       setNotice(error ? null : 'Changes applied.');
                     }}
-                    style={[styles.smallAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                    style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   >
-                    <Text style={[styles.smallActionText, { color: colors.foreground }]}>Approve</Text>
+                    <Feather name="check" size={17} color={colors.primary} />
                   </Pressable>
                 ) : null}
                 {pending ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Remove queued lineup changes"
+                    accessibilityLabel="Decline queued lineup changes"
                     testID={`gameday-lineup-edit-batch-remove-${batch.id}`}
                     onPress={() => onRemoveEditBatch(batch.id)}
-                    style={[styles.removeButton, { borderColor: colors.border }]}
+                    style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   >
-                    <Feather name="x" size={16} color={colors.mutedForeground} />
+                    <Feather name="x" size={16} color={colors.destructive} />
                   </Pressable>
                 ) : null}
               </View>
@@ -418,6 +418,7 @@ const styles = {
   planRow: { borderTopWidth: 1, paddingTop: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   planCopy: { flex: 1, gap: 2 },
   planTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
+  iconAction: { width: 36, height: 36, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
   smallAction: { minHeight: 34, minWidth: 54, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
   smallActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   removeButton: { width: 34, height: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
