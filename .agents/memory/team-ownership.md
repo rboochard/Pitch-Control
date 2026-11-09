@@ -115,7 +115,7 @@ Use “Add” consistently for player and match creation actions, and show the a
 
 **Why:** The user asked for matching Add player/Add match labels, the selected team to be visible on both pages, and match terminology consistent with the sport.
 
-**How to apply:** Keep those labels aligned when adding creation entry points, and use the shared team context control in these page headers.
+**How to apply:** Keep those labels aligned when adding creation entry points, and use the same Team & Season roster picker on Teams as on other pages; do not replace it with a team-only picker that automatically chooses the latest season.
 
 Use U.S. soccer coaching terminology in visible labels: Forward/FOR, foul/violation, illegal throw-in, corner kick, and penalty kick. Distinguish dangerous play without contact from contact studs-up challenges. Use the current eight-second goalkeeper rule as the general baseline, while allowing club- and age-specific restart overrides.
 

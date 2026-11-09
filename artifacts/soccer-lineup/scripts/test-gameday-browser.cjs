@@ -1743,13 +1743,16 @@ async function runBrowserTest(origin) {
     `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
     !!document.querySelector('[data-testid="team-context-stats"]')`);
   await clickTestId('team-context-switcher');
-  await waitFor('Teams page picker lists teams separately from seasons',
-    `!!document.querySelector('[data-testid^="team-context-team-option-"]') &&
-    document.querySelector('[data-testid="team-context-switcher"]')?.getAttribute('aria-label')?.includes('Current')`);
-  const currentTeamOption = await evaluate(`document.querySelector('[data-testid^="team-context-team-option-"]')?.getAttribute('data-testid')`);
-  assert.ok(currentTeamOption, 'the team-only picker shows at least one team');
-  await clickTestId(currentTeamOption);
-  await waitFor('team picker closes after choosing its current team',
+  await waitFor('Teams page uses the same Team and Season roster picker as other pages',
+    `!!document.querySelector('[data-testid^="team-context-option-"]') &&
+    !document.querySelector('[data-testid^="team-context-team-option-"]') &&
+    document.querySelector('[data-testid="team-context-switcher"]')?.getAttribute('aria-label')?.includes('Switch season roster')`);
+  const currentRosterOption = await evaluate(`document.querySelector('[data-testid^="team-context-option-"]')?.getAttribute('data-testid')`);
+  assert.ok(currentRosterOption, 'the shared roster picker lists a season roster');
+  assert.equal(await evaluate(`document.body.innerText.includes('TEAM & SEASON')`), true,
+    'the Teams picker uses the same Team and Season modal as the other pages');
+  await clickTestId(currentRosterOption);
+  await waitFor('roster picker closes after choosing its current roster',
     `!document.querySelector('[data-testid="manage-teams"]')`);
   const teamStatsSelectorLayout = await evaluate(`(() => {
     const selector = document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect();
