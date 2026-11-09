@@ -45,8 +45,8 @@ Button shape, surface texture, and outline are independent app-wide Theme settin
 
 **How to apply:** Keep color theme, shape, texture, and outline composable and exportable. The Bubble texture should use theme-colored surfaces with a translucent upper sheen and raised lower edge; do not replace the user's theme palette with a separate blue button skin.
 
-Page-level disclosure triggers should use the shared compact toolbar treatment and sit outside the bordered card that contains their expanded content.
+Team and Lineups triggers should follow the Match picker pattern: left-aligned icon and title/summary, with a trailing chevron. Opening them should show a separate modal picker rather than expanding inline; do not center these triggers.
 
-**Why:** The user wants Team/Season, saved Lineups, and Your Teams controls to read as the same level of navigation, without nesting the trigger inside the panel it opens.
+**Why:** The user prefers the Match menu’s separate picker window with clear choices and actions, and explicitly rejected centered Team and Lineups triggers.
 
-**How to apply:** Use a 44px minimum height at 100% UI scale, 11px corners, a centered icon-label group before the trailing chevron, and the shared selected/unselected palette. Keep explanatory summaries inside the expanded panel; preserve the Team/Season selector's compact width beside its Stats shortcut.
+**How to apply:** Keep the trigger content left-aligned and the chevron trailing. In picker sheets, use the Match event-button surface colors for unselected choices; show the selected choice with the brighter primary-soft fill, primary outline, and check-circle. Keep close, manage/edit, and selection actions inside the sheet.

@@ -8,7 +8,7 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
-import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { eventMenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsShortcut?: boolean }) {
@@ -148,7 +148,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
             onPress={() => setVisible(false)}
             style={StyleSheet.absoluteFill}
           />
-          <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
                 <Text style={[styles.eyebrow, { color: colors.primary }]}>TEAM & SEASON</Text>
@@ -170,7 +170,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
             <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
               {savedTeams.map((roster) => {
                 const selected = roster.id === activeTeamId;
-                const palette = selectableCardPalette(colors, selected);
+                const palette = eventMenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={roster.id}
@@ -202,7 +202,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
                 setVisible(false);
                 router.push('/teams');
               }}
-              style={[styles.manageButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+              style={[styles.manageButton, { borderColor: colors.border, backgroundColor: colors.secondary }]}
               testID="manage-teams"
             >
               <Feather name="edit-2" size={15} color={colors.primary} />
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   contextRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
   },
   contextRowWithShortcut: { width: '100%' },
   contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
@@ -232,13 +232,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    justifyContent: 'center',
   },
   contextButtonWithShortcut: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
   contextButtonStandalone: { alignSelf: 'flex-start' },
   contextButtonCompact: { paddingLeft: 15 },
   contextButtonStandard: { paddingLeft: 13 },
-  contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   statsShortcut: {
     width: 44,
     height: 44,

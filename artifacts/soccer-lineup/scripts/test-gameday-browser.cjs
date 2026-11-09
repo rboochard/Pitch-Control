@@ -324,6 +324,14 @@ async function runBrowserTest(origin) {
   const topMenuHeight = await evaluate(`document.querySelector('[data-testid="gameday-menu-lineup"]').getBoundingClientRect().height`);
   assert.equal(contextSelectorHeight, topMenuHeight,
     'the Team/Season choice should share the height of the top-level dropdown menus');
+  const matchPickerHeight = await evaluate(`(() => {
+    const match = [...document.querySelectorAll('[data-testid="gameday-match-picker"]')]
+      .find((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+    return match?.getBoundingClientRect().height ?? 0;
+  })()`);
 
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
@@ -347,12 +355,24 @@ async function runBrowserTest(origin) {
         `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
     }
     if (page.route === '/') {
-      const lineupMenuHeights = await evaluate(`({
-        selector: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height,
-        toolbar: document.querySelector('[data-testid="lineup-control-formation"]').getBoundingClientRect().height,
-      })`);
-      assert.equal(lineupMenuHeights.selector, lineupMenuHeights.toolbar,
-        `the saved Lineups selector should match the top-level menu height: ${JSON.stringify(lineupMenuHeights)}`);
+      const lineupTriggerHeight = await evaluate(`document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height`);
+      assert.equal(lineupTriggerHeight, matchPickerHeight,
+        `the saved Lineups selector should match the Match picker height (${lineupTriggerHeight}px vs ${matchPickerHeight}px)`);
+      await clickTestId('lineup-manager-toggle');
+      await waitFor('saved lineup picker opens', `(() => {
+        const sheet = document.querySelector('[data-testid="lineup-manager-sheet"]');
+        const rect = sheet?.getBoundingClientRect();
+        return !!sheet && rect.width > 0 && rect.height > 0 && getComputedStyle(sheet).visibility !== 'hidden';
+      })()`);
+      assert.equal(await evaluate(`!!document.querySelector('[data-testid="load-lineup-saved-lineup-browser-test"]')`), true,
+        'the lineup picker shows saved lineups as selectable options');
+      await clickTestId('lineup-manager-close');
+      await waitFor('saved lineup picker closes', `(() => {
+        const sheet = document.querySelector('[data-testid="lineup-manager-sheet"]');
+        if (!sheet) return true;
+        const rect = sheet.getBoundingClientRect();
+        return rect.width === 0 || rect.height === 0 || getComputedStyle(sheet).visibility === 'hidden';
+      })()`);
     }
   }
   const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
@@ -365,17 +385,27 @@ async function runBrowserTest(origin) {
   await clickTestId('button-spacing-standard');
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Teams page disclosure and panel', `!!document.querySelector('[data-testid="team-manager-toggle"]') &&
-    !!document.querySelector('[data-testid="team-manager-panel"]')`);
-  assert.equal(await evaluate(`(() => {
-    const toggle = document.querySelector('[data-testid="team-manager-toggle"]');
-    const panel = document.querySelector('[data-testid="team-manager-panel"]');
-    return !!toggle && !!panel && !panel.contains(toggle);
-  })()`), true, 'the Your Teams disclosure should sit outside its expanded content card');
-  assert.equal(await evaluate(`document.querySelector('[data-testid="team-manager-toggle"]').getBoundingClientRect().height`), topMenuHeight,
-    'the Your Teams disclosure should use the same compact top-level menu height');
+  await waitFor('Teams page roster picker trigger', `!!document.querySelector('[data-testid="team-manager-toggle"]')`);
+  const teamPickerHeight = await evaluate(`document.querySelector('[data-testid="team-manager-toggle"]').getBoundingClientRect().height`);
+  assert.ok(Math.abs(teamPickerHeight - matchPickerHeight) <= 1,
+    `the Your Teams picker trigger should match the Match picker height within a pixel (${teamPickerHeight}px vs ${matchPickerHeight}px)`);
+  await clickTestId('team-manager-toggle');
+  await waitFor('Your Teams opens a separate roster picker', `(() => {
+    const sheet = document.querySelector('[data-testid="team-manager-sheet"]');
+    const rect = sheet?.getBoundingClientRect();
+    return !!sheet && rect.width > 0 && rect.height > 0 && getComputedStyle(sheet).visibility !== 'hidden';
+  })()`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="empty-teams"]')`), true,
+    'the roster picker presents the empty state inside its modal');
+  await clickTestId('team-manager-close');
+  await waitFor('Your Teams roster picker closes', `(() => {
+    const sheet = document.querySelector('[data-testid="team-manager-sheet"]');
+    if (!sheet) return true;
+    const rect = sheet.getBoundingClientRect();
+    return rect.width === 0 || rect.height === 0 || getComputedStyle(sheet).visibility === 'hidden';
+  })()`);
   await cdp('Page.navigate', { url: `${origin}/gameday` });
-  await waitFor('the Game Day screen after toolbar centering checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
+  await waitFor('the Game Day screen after menu picker checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 
   await clickTestId('gameday-match-picker');
   await clickTestId('manage-match');

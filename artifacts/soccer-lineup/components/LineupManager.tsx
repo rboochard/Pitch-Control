@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { lineupMatches } from '@/data/lineups';
 import { formationDisplayName } from '@/data/squad';
 import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES } from '@/data/phases';
 import { useColors } from '@/hooks/useColors';
-import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { useSquad } from '@/store/SquadContext';
-import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { eventMenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const squad = useSquad();
   const { savedLineups, activeLineupId, saveLineup, loadLineup, deleteLineup } = squad;
   const active = savedLineups.find((lineup) => lineup.id === activeLineupId);
@@ -72,117 +71,149 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
           },
         ]}
       >
-        <View style={styles.selectorContent}>
-          <View style={styles.selectorTitleSlot}>
-            <View style={styles.selectorTitleGroup} testID="lineup-manager-toggle-title-group">
-              <Feather name="save" size={16} color={selectorPalette.iconColor} />
-              <Text numberOfLines={1} style={[styles.selectorTitle, { color: colors.foreground }]}>Lineups</Text>
-            </View>
-          </View>
-          <View style={styles.selectorChevron}>
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={selectorPalette.chevronColor} />
-          </View>
-        </View>
-      </Pressable>
-      {expanded ? (
-        <View style={[compactCardStyle(styles.detailsCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]} testID="lineup-current-summary">
+        <Feather name="save" size={18} color={selectorPalette.iconColor} />
+        <View style={styles.copy}>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineups</Text>
+          <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
             {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
           </Text>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            All lineups share this team’s roster. Add lineup saves a named copy of the current pitch; Update changes the selected saved lineup.
-          </Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Lineup name (e.g. First half)"
-            placeholderTextColor={colors.mutedForeground}
-            accessibilityLabel="Lineup name"
-            autoFocus={addRequest > 0}
-            maxLength={36}
-            onSubmitEditing={() => save()}
-            returnKeyType="done"
-            testID="lineup-name-input"
-            style={[styles.input, { color: colors.foreground, borderColor: colors.border }]}
-          />
-          <View style={styles.row}>
-            <Pressable accessibilityRole="button" onPress={() => save()} testID="save-new-lineup"
-              style={[styles.button, { backgroundColor: colors.primary }]}>
-              <Feather name="plus" size={15} color={colors.primaryForeground} />
-              <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Add lineup</Text>
-            </Pressable>
-            {active ? (
-              <Pressable accessibilityRole="button" onPress={() => save(true)} testID="update-saved-lineup"
-                style={[styles.button, { backgroundColor: colors.secondary }]}>
-                <Feather name="save" size={15} color={colors.secondaryForeground} />
-                <Text style={[styles.buttonText, { color: colors.secondaryForeground }]}>Update selected</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          {issue ? <Text style={[styles.hint, { color: colors.destructive }]} accessibilityRole="alert">{issue}</Text> : null}
-          {notice ? <Text style={[styles.hint, { color: colors.primary }]} accessibilityLiveRegion="polite">{notice}</Text> : null}
-          <ScrollView style={{ maxHeight: 220 }} keyboardShouldPersistTaps="handled">
-            {savedLineups.map((lineup) => (
-              <View key={lineup.id} style={[styles.savedRow, { borderTopColor: colors.border }]}>
-                <Pressable accessibilityRole="button" style={styles.copy} testID={`load-lineup-${lineup.id}`}
-                  onPress={() => {
-                    const load = () => {
-                      loadLineup(lineup.id);
-                      setIssue(null);
-                      setName('');
-                      setNotice(`Loaded ${lineup.name}.`);
-                    };
-                    if (dirty) {
-                      confirm('Load saved lineup?',
-                        'Unsaved field changes will be replaced. Use Add lineup or Update first to keep them.', load);
-                    } else load();
-                  }}>
-                  <Text style={[styles.title, { color: lineup.id === activeLineupId ? colors.primary : colors.foreground }]}>
-                    {lineup.name}{lineup.id === activeLineupId ? ' · Selected' : ''}
-                  </Text>
-                  <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                    {formationDisplayName(lineup.formationId)} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
-                    {lineup.phases ? ` · ${ATTACK_SHAPES.find((item) => item.id === lineup.phases?.attackShape)?.label ?? 'Balanced'}` : ''}
-                    {lineup.phases ? ` · ${TRANSITION_STYLES.find((item) => item.id === lineup.phases?.transition)?.label ?? 'Keep shape'}` : ''}
-                    {lineup.phases ? ` · ${DEFENSE_STYLES.find((item) => item.id === lineup.phases?.defense)?.label ?? 'Mid block'}` : ''}
-                  </Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Delete lineup ${lineup.name}`}
-                  style={styles.delete} testID={`delete-lineup-${lineup.id}`}
-                  onPress={() => confirm('Delete saved lineup?',
-                    `${lineup.name} will be removed. Your roster and current field will stay unchanged.`, () => {
-                      deleteLineup(lineup.id);
-                      setIssue(null);
-                      setNotice('Saved lineup deleted. Current field kept.');
-                    })}>
-                  <Feather name="trash-2" size={17} color={colors.destructive} />
-                </Pressable>
-              </View>
-            ))}
-          </ScrollView>
         </View>
-      ) : null}
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={selectorPalette.chevronColor} />
+      </Pressable>
+      <Modal visible={expanded} transparent animationType="fade" onRequestClose={() => setExpanded(false)}>
+        <View style={styles.modalOverlay}>
+          <Pressable accessibilityLabel="Close lineups" onPress={() => setExpanded(false)} style={StyleSheet.absoluteFill} />
+          <View accessibilityViewIsModal style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.border }]} testID="lineup-manager-sheet">
+            <View style={styles.sheetHeader}>
+              <View style={styles.copy}>
+                <Text style={[styles.sheetTitle, { color: colors.foreground }]}>Saved lineups</Text>
+                <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
+                  {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
+                </Text>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close lineups"
+                onPress={() => setExpanded(false)} hitSlop={8} style={styles.closeButton}
+                testID="lineup-manager-close">
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              All lineups share this team’s roster. Add lineup saves a named copy of the current pitch; Update changes the selected saved lineup.
+            </Text>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder="Lineup name (e.g. First half)"
+              placeholderTextColor={colors.mutedForeground}
+              accessibilityLabel="Lineup name"
+              autoFocus={addRequest > 0}
+              maxLength={36}
+              onSubmitEditing={() => save()}
+              returnKeyType="done"
+              testID="lineup-name-input"
+              style={[styles.input, { color: colors.foreground, borderColor: colors.border }]}
+            />
+            <View style={styles.row}>
+              <Pressable accessibilityRole="button" onPress={() => save()} testID="save-new-lineup"
+                style={[styles.button, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+                <Feather name="plus" size={15} color={colors.primaryForeground} />
+                <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Add lineup</Text>
+              </Pressable>
+              {active ? (
+                <Pressable accessibilityRole="button" onPress={() => save(true)} testID="update-saved-lineup"
+                  style={[styles.button, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+                  <Feather name="save" size={15} color={colors.primary} />
+                  <Text style={[styles.buttonText, { color: colors.foreground }]}>Update selected</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {issue ? <Text style={[styles.hint, { color: colors.destructive }]} accessibilityRole="alert">{issue}</Text> : null}
+            {notice ? <Text style={[styles.hint, { color: colors.primary }]} accessibilityLiveRegion="polite">{notice}</Text> : null}
+            <ScrollView style={styles.savedOptions} keyboardShouldPersistTaps="handled">
+              {savedLineups.length ? savedLineups.map((lineup) => {
+                const selected = lineup.id === activeLineupId;
+                const palette = eventMenuChoicePalette(colors, selected);
+                return (
+                  <View key={lineup.id} style={[
+                    styles.savedOption,
+                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                  ]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      style={styles.savedOptionSelect}
+                      testID={`load-lineup-${lineup.id}`}
+                      onPress={() => {
+                        const load = () => {
+                          loadLineup(lineup.id);
+                          setIssue(null);
+                          setName('');
+                          setNotice(`Loaded ${lineup.name}.`);
+                          setExpanded(false);
+                        };
+                        if (dirty) {
+                          confirm('Load saved lineup?',
+                            'Unsaved field changes will be replaced. Use Add lineup or Update first to keep them.', load);
+                        } else load();
+                      }}
+                    >
+                      <View style={styles.copy}>
+                        <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
+                          {lineup.name}
+                        </Text>
+                        <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
+                          {formationDisplayName(lineup.formationId)} · {Object.values(lineup.assignments).filter(Boolean).length} / 11 players
+                          {lineup.phases ? ` · ${ATTACK_SHAPES.find((item) => item.id === lineup.phases?.attackShape)?.label ?? 'Balanced'}` : ''}
+                          {lineup.phases ? ` · ${TRANSITION_STYLES.find((item) => item.id === lineup.phases?.transition)?.label ?? 'Keep shape'}` : ''}
+                          {lineup.phases ? ` · ${DEFENSE_STYLES.find((item) => item.id === lineup.phases?.defense)?.label ?? 'Mid block'}` : ''}
+                        </Text>
+                      </View>
+                      {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Delete lineup ${lineup.name}`}
+                      style={styles.delete} testID={`delete-lineup-${lineup.id}`}
+                      onPress={() => confirm('Delete saved lineup?',
+                        `${lineup.name} will be removed. Your roster and current field will stay unchanged.`, () => {
+                          deleteLineup(lineup.id);
+                          setIssue(null);
+                          setNotice('Saved lineup deleted. Current field kept.');
+                        })}>
+                      <Feather name="trash-2" size={17} color={colors.destructive} />
+                    </Pressable>
+                  </View>
+                );
+              }) : (
+                <Text style={[styles.emptyLineups, { color: colors.mutedForeground }]}>
+                  No saved lineups yet. Add the current setup with a name.
+                </Text>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { width: '100%', gap: 8 },
-  selector: { minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  selectorContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
-  selectorTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  selectorTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  selectorTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  selectorChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
+  selector: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   selectorSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 14, marginTop: 2 },
-  detailsCard: { padding: 13, borderWidth: 1, borderRadius: 15, gap: 10 },
+  modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: MODAL_SCRIM_COLOR },
+  modalSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, gap: 8 },
+  sheetHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  sheetTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
+  savedOptions: { flexGrow: 0, maxHeight: 360, marginTop: 4 },
+  savedOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingLeft: 8, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  savedOptionSelect: { flex: 1, minWidth: 0, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 5 },
   input: { borderWidth: 1, borderRadius: 10, height: 44, paddingHorizontal: 12, fontSize: 13 },
-  button: { flex: 1, minHeight: 40, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  button: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   buttonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  savedRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingVertical: 8, gap: 8 },
+  emptyLineups: { paddingVertical: 14, textAlign: 'center', fontSize: TEXT_SIZE.small },
   delete: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

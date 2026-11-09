@@ -52,3 +52,12 @@ export function selectableCardPalette(colors: SubmenuColors, selected: boolean) 
     textColor: colors.foreground,
   };
 }
+
+/** Modal chooser option with the Match event-button surface and selected outline. */
+export function eventMenuChoicePalette(colors: SubmenuColors, selected: boolean) {
+  return {
+    backgroundColor: selected ? colors.primarySoft : colors.secondary,
+    borderColor: selected ? colors.primary : colors.border,
+    textColor: colors.foreground,
+  };
+}
