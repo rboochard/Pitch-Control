@@ -17,7 +17,7 @@ import { TeamVenueSettings } from './TeamVenueSettings';
 import { EmptyStateCard } from './EmptyStateCard';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
-import { formatSeasonRosterPath, type SeasonRosterInput } from '@/data/organizations';
+import { formatSeasonRosterPath, type SeasonRosterInput, type TeamRecord } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
@@ -92,6 +92,8 @@ export function TeamManager({
   } = useSquad();
   const [agePickerOpen, setAgePickerOpen] = useState(false);
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
+  const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
+  const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
   const [activeMenu, setActiveMenu] = useState<'season' | 'club' | 'settings' | null>('season');
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
@@ -120,8 +122,25 @@ export function TeamManager({
       rosterLabel: roster?.name ?? '',
     };
   };
+  const makeIdentityFormInput = (clubId: string, teamId: string): SeasonRosterInput => {
+    const club = clubs.find((item) => item.id === clubId);
+    const squad = teams.find((item) => item.id === teamId && item.clubId === clubId);
+    return {
+      clubName: club?.name ?? '',
+      clubAbbreviation: club?.abbreviation ?? '',
+      teamName: squad?.name ?? '',
+      teamAbbreviation: squad?.abbreviation ?? '',
+      seasonName: '',
+      startDate: '',
+      endDate: '',
+      rosterLabel: '',
+    };
+  };
   const rosterFormInput = makeRosterFormInput(activeTeamId);
   const editingRosterFormInput = makeRosterFormInput(editingRosterId ?? activeTeamId);
+  const editingIdentityFormInput = editingIdentityTarget
+    ? makeIdentityFormInput(editingIdentityTarget.clubId, editingIdentityTarget.teamId)
+    : rosterFormInput;
   const createRosterFormInput: SeasonRosterInput = {
     ...rosterFormInput,
     teamName: '',
@@ -138,12 +157,11 @@ export function TeamManager({
   };
   const saveRoster = (input: SeasonRosterInput, empty: boolean) => {
     if (rosterModalMode === 'edit-identity') {
-      const editRoster = savedTeams.find((roster) => roster.id === (editingRosterId ?? activeTeamId));
-      if (!editRoster) return 'Could not find this club and team.';
-      const error = updateClubTeamIdentity(editRoster.clubId, editRoster.teamId, input);
+      if (!editingIdentityTarget) return 'Could not find this club and team.';
+      const error = updateClubTeamIdentity(editingIdentityTarget.clubId, editingIdentityTarget.teamId, input);
       if (!error) {
         setActiveMenu('club');
-        setEditingRosterId(null);
+        setEditingIdentityTarget(null);
         continueAddingPlayer();
       }
       return error;
@@ -166,8 +184,15 @@ export function TeamManager({
     setEditingRosterId(rosterId);
     setRosterModalMode('edit-season');
   };
-  const editIdentity = () => {
-    setEditingRosterId(activeTeamId);
+  const editClub = () => {
+    if (!activeClub || !activeSquad) return;
+    setIdentityEditFocus('club');
+    setEditingIdentityTarget({ clubId: activeClub.id, teamId: activeSquad.id });
+    setRosterModalMode('edit-identity');
+  };
+  const editTeam = (team: TeamRecord) => {
+    setIdentityEditFocus('team');
+    setEditingIdentityTarget({ clubId: team.clubId, teamId: team.id });
     setRosterModalMode('edit-identity');
   };
   const rosterHeading = (rosterId: string) => {
@@ -189,6 +214,11 @@ export function TeamManager({
           const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
           return secondDate.localeCompare(firstDate);
         })
+    : [];
+  const clubTeams = activeClub
+    ? teams
+        .filter((team) => team.clubId === activeClub.id)
+        .sort((first, second) => first.name.localeCompare(second.name))
     : [];
   const teamsMenus = [
     { id: 'season', label: 'Season', icon: 'calendar' as const, disabled: false },
@@ -342,35 +372,90 @@ export function TeamManager({
       ) : null}
       {activeMenu === 'club' && activeRoster ? (
         <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-club-section">
-          <View style={styles.sectionSummary}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Club and team identity</Text>
-          </View>
-          <View style={styles.identityList}>
-            <View style={[styles.identityItem, insetSurfacePalette(colors)]}>
-              <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Club</Text>
-              <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeClub?.name ?? 'Not set'}</Text>
-              {activeClub?.abbreviation ? (
-                <Text style={[styles.identityCode, { color: colors.mutedForeground }]}>{activeClub.abbreviation}</Text>
-              ) : null}
+          <View
+            style={[styles.clubIdentityPanel, insetSurfacePalette(colors)]}
+            testID="team-club-identity"
+          >
+            <View style={styles.clubIdentityCopy}>
+              <Text style={[styles.clubEyebrow, { color: colors.mutedForeground }]}>CLUB</Text>
+              <Text style={[styles.clubName, { color: colors.foreground }]} numberOfLines={1}>
+                {activeClub?.name ?? 'Club not set'}
+              </Text>
+              <Text style={[styles.clubCode, { color: colors.mutedForeground }]}>
+                {activeClub?.abbreviation || 'No club code'}
+              </Text>
             </View>
-            <View style={[styles.identityItem, insetSurfacePalette(colors)]}>
-              <Text style={[styles.identityLabel, { color: colors.mutedForeground }]}>Team</Text>
-              <Text style={[styles.identityValue, { color: colors.foreground }]}>{activeSquad?.name ?? 'Not set'}</Text>
-              {activeSquad?.abbreviation ? (
-                <Text style={[styles.identityCode, { color: colors.mutedForeground }]}>{activeSquad.abbreviation}</Text>
-              ) : null}
-            </View>
-          </View>
-          <View style={styles.actionRow}>
             <Pressable
               accessibilityRole="button"
-              onPress={editIdentity}
-              style={[styles.sectionAction, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
+              onPress={editClub}
+              style={[styles.clubEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
               testID="team-club-edit"
             >
-              <Feather name="edit-2" size={15} color={colors.primaryForeground} />
-              <Text style={[styles.sectionActionText, { color: colors.primaryForeground }]}>Edit club and team</Text>
+              <Feather name="edit-2" size={14} color={colors.secondaryForeground} />
+              <Text style={[styles.clubEditText, { color: colors.secondaryForeground }]}>Edit club</Text>
             </Pressable>
+          </View>
+          <View style={styles.clubTeamsSection}>
+            <View style={styles.clubTeamsHeading}>
+              <Text style={[styles.clubTeamsTitle, { color: colors.foreground }]}>Teams in this club</Text>
+              <Text style={[styles.hint, styles.clubTeamsCount, { color: colors.mutedForeground }]}>
+                {clubTeams.length}
+              </Text>
+            </View>
+            {clubTeams.length ? (
+              <View style={styles.clubTeamList}>
+                {clubTeams.map((team) => {
+                  const teamRosters = savedTeams.filter((roster) => roster.teamId === team.id);
+                  const isActive = team.id === activeSquad?.id;
+                  const palette = selectableCardPalette(colors, isActive);
+                  const rosterCountLabel = `${teamRosters.length} season ${teamRosters.length === 1 ? 'roster' : 'rosters'}`;
+                  return (
+                    <View
+                      key={team.id}
+                      style={[
+                        styles.clubTeamRow,
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      ]}
+                      testID={`team-club-team-${team.id}`}
+                    >
+                      <View style={styles.clubTeamCopy}>
+                        <View style={styles.clubTeamTitleRow}>
+                          <Text style={[styles.clubTeamName, { color: colors.foreground }]} numberOfLines={1}>
+                            {team.name}
+                          </Text>
+                          {isActive ? (
+                            <View style={[styles.activeTeamBadge, { backgroundColor: colors.primary }]}>
+                              <Text style={[styles.activeTeamBadgeText, { color: colors.primaryForeground }]}>Active</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={[styles.clubTeamMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
+                          {team.abbreviation} · {rosterCountLabel}
+                        </Text>
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${team.name}`}
+                        onPress={() => editTeam(team)}
+                        style={[styles.teamEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                        testID={`team-edit-team-${team.id}`}
+                      >
+                        <Feather name="edit-2" size={15} color={colors.secondaryForeground} />
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : (
+              <EmptyStateCard
+                icon="users"
+                title="No teams yet"
+                message="Add a team to this club from the Add team action."
+                variant="embedded"
+                testID="team-club-empty"
+              />
+            )}
           </View>
         </View>
       ) : null}
@@ -626,12 +711,21 @@ export function TeamManager({
       <SeasonRosterModal
         visible={rosterModalMode !== null}
         editing={rosterModalMode !== 'create' && rosterModalMode !== null}
-        focus={rosterModalMode === 'edit-identity' ? 'identity' : rosterModalMode === 'edit-season' ? 'season' : 'all'}
-        initialInput={rosterModalMode !== 'create' && rosterModalMode !== null ? editingRosterFormInput : createRosterFormInput}
+        focus={rosterModalMode === 'edit-identity'
+          ? identityEditFocus
+          : rosterModalMode === 'edit-season'
+            ? 'season'
+            : 'all'}
+        initialInput={rosterModalMode === 'create'
+          ? createRosterFormInput
+          : rosterModalMode === 'edit-season'
+            ? editingRosterFormInput
+            : editingIdentityFormInput}
         clubs={clubs}
         onClose={() => {
           setRosterModalMode(null);
           setEditingRosterId(null);
+          setEditingIdentityTarget(null);
         }}
         onSave={saveRoster}
       />
@@ -656,14 +750,26 @@ const styles = StyleSheet.create({
   seasonList: { gap: 7 },
   seasonOption: { minHeight: 58, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  identityList: { gap: 7 },
-  identityItem: { minWidth: 0, gap: 2, paddingHorizontal: 11, paddingVertical: 9 },
-  identityLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.4, textTransform: 'uppercase' },
-  identityValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  identityCode: { fontSize: TEXT_SIZE.small },
-  actionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
-  sectionAction: { flex: 1, minWidth: 0, minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  sectionActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  clubIdentityPanel: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 12 },
+  clubIdentityCopy: { flex: 1, minWidth: 0, gap: 2 },
+  clubEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
+  clubName: { fontSize: 16, fontWeight: TEXT_WEIGHT.bold },
+  clubCode: { fontSize: TEXT_SIZE.small },
+  clubEditButton: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  clubEditText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  clubTeamsSection: { gap: 7 },
+  clubTeamsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  clubTeamsTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  clubTeamsCount: { marginTop: 0 },
+  clubTeamList: { gap: 7 },
+  clubTeamRow: { minHeight: 62, borderWidth: 1, borderRadius: 12, paddingLeft: 10, paddingRight: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clubTeamCopy: { flex: 1, minWidth: 0, gap: 3 },
+  clubTeamTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  clubTeamName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  clubTeamMeta: { fontSize: TEXT_SIZE.small },
+  activeTeamBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7 },
+  activeTeamBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  teamEditButton: { width: 38, height: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   ageCard: { borderWidth: 1, borderRadius: 12, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },

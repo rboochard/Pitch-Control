@@ -1785,21 +1785,26 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-menu-club');
   await waitFor('Club and team identity section',
     `!!document.querySelector('[data-testid="team-club-section"]')`);
-  const teamIdentitySurface = await evaluate(`(() => {
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-club-team-stats-team"]')`), true,
+    'the Club menu lists the active club’s teams');
+  const clubMenuShape = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-club-section"]');
-    const firstItem = section.querySelector('[data-testid="team-club-section"] > div:nth-child(2) > div');
-    const outer = getComputedStyle(section);
-    const inner = firstItem ? getComputedStyle(firstItem) : null;
-    return { outer: outer.backgroundColor, inner: inner?.backgroundColor, innerBorderWidth: inner?.borderTopWidth };
+    const club = section.querySelector('[data-testid="team-club-identity"]');
+    const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
+    return {
+      sectionRadius: parseFloat(getComputedStyle(section).borderTopLeftRadius),
+      clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
+      teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
+      teamEdit: !!team.querySelector('[data-testid="team-edit-team-stats-team"]'),
+    };
   })()`);
-  assert.ok(teamIdentitySurface.inner && teamIdentitySurface.inner !== teamIdentitySurface.outer,
-    `Club and team identity details use an inset surface distinct from their outer card (${JSON.stringify(teamIdentitySurface)})`);
-  assert.equal(teamIdentitySurface.innerBorderWidth, '0px',
-    'non-interactive Club and Team details do not add a competing nested outline');
+  assert.ok(clubMenuShape.sectionRadius > 0 && clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
+    `Club overview surfaces retain the app’s rounded card shapes (${JSON.stringify(clubMenuShape)})`);
+  assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
   await clickTestId('team-club-edit');
   await waitFor('Club and team identity editor',
     `!!document.querySelector('[data-testid="season-roster-club"]') &&
-    !!document.querySelector('[data-testid="season-roster-team"]') &&
+    !document.querySelector('[data-testid="season-roster-team"]') &&
     !document.querySelector('[data-testid="season-roster-start-date"]')`);
   const identityBeforeSave = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
@@ -1827,6 +1832,24 @@ async function runBrowserTest(origin) {
   })()`);
   assert.deepEqual(identityAfterSave, identityBeforeSave,
     'editing club identity preserves roster links and season dates');
+  await clickTestId('team-edit-team-stats-team');
+  await waitFor('Team-only identity editor',
+    `!!document.querySelector('[data-testid="season-roster-team"]') &&
+    !document.querySelector('[data-testid="season-roster-club"]') &&
+    !document.querySelector('[data-testid="season-roster-start-date"]')`);
+  await evaluate(`(() => {
+    const input = document.querySelector('[data-testid="season-roster-team"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, 'Browser Updated Team');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitFor('team identity field updates',
+    `document.querySelector('[data-testid="season-roster-team"]').value === 'Browser Updated Team'`);
+  await clickTestId('season-roster-save');
+  await waitFor('team identity saves to its team record',
+    `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams.find((item) => item.id === 'stats-team')?.name === 'Browser Updated Team'`);
   await clickTestId('teams-menu-season');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`),
     'the Season menu shows this team’s season roster options directly');

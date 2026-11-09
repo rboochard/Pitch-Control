@@ -27,7 +27,7 @@ function pickerDate(value: string, dateFormat: 'MDY' | 'DMY'): Date {
 interface SeasonRosterModalProps {
   visible: boolean;
   editing: boolean;
-  focus: 'all' | 'identity' | 'season';
+  focus: 'all' | 'identity' | 'season' | 'club' | 'team';
   initialInput: SeasonRosterInput;
   clubs: ClubRecord[];
   onClose: () => void;
@@ -68,7 +68,7 @@ export function SeasonRosterModal({
   useEffect(() => {
     if (visible) {
       setForm({ ...initialInput });
-       setTeamCodeEdited(focus !== 'identity' && !!initialInput.teamAbbreviation);
+      setTeamCodeEdited((focus === 'team' || focus === 'identity') && !!initialInput.teamAbbreviation);
       setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
       setEndDateDraft(formatIsoDate(initialInput.endDate, dateFormat));
       setEmptyRoster(false);
@@ -91,18 +91,24 @@ export function SeasonRosterModal({
     setIssue(null);
   };
   const save = () => {
-    const startDate = startDateDraft.trim() ? parseDisplayDate(startDateDraft, dateFormat) : '';
-    const endDate = endDateDraft.trim() ? parseDisplayDate(endDateDraft, dateFormat) : '';
-    if ((startDateDraft.trim() && !startDate) || (endDateDraft.trim() && !endDate)) {
-      setIssue(`Enter dates as ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.`);
-      return;
+    let startDate = form.startDate;
+    let endDate = form.endDate;
+    let seasonName = form.seasonName;
+    if (showSeasonFields) {
+      startDate = startDateDraft.trim() ? parseDisplayDate(startDateDraft, dateFormat) ?? '' : '';
+      endDate = endDateDraft.trim() ? parseDisplayDate(endDateDraft, dateFormat) ?? '' : '';
+      if ((startDateDraft.trim() && !startDate) || (endDateDraft.trim() && !endDate)) {
+        setIssue(`Enter dates as ${dateFormat === 'MDY' ? 'MM/DD/YYYY' : 'DD/MM/YYYY'}.`);
+        return;
+      }
+      const calculatedSeasonName = seasonNameForStartDate(startDate);
+      if (!calculatedSeasonName) {
+        setIssue('Choose a valid season start date.');
+        return;
+      }
+      seasonName = calculatedSeasonName;
     }
-    const seasonName = seasonNameForStartDate(startDate ?? '');
-    if (!seasonName) {
-      setIssue('Choose a valid season start date.');
-      return;
-    }
-    const error = onSave({ ...form, seasonName, startDate: startDate ?? '', endDate: endDate ?? '' }, emptyRoster);
+    const error = onSave({ ...form, seasonName, startDate, endDate }, emptyRoster);
     if (error) {
       setIssue(error);
       return;
@@ -113,6 +119,9 @@ export function SeasonRosterModal({
     .filter((club) => `${club.name} ${club.abbreviation}`.toLocaleLowerCase().includes(clubSearch.trim().toLocaleLowerCase()))
     .sort((first, second) => first.name.localeCompare(second.name));
   const seasonPreview = seasonNameForStartDate(parseDisplayDate(startDateDraft, dateFormat) ?? '');
+  const showClubFields = focus === 'all' || focus === 'identity' || focus === 'club';
+  const showTeamFields = focus === 'all' || focus === 'identity' || focus === 'team';
+  const showSeasonFields = focus === 'all' || focus === 'season';
   const selectClub = (club: ClubRecord) => {
     setForm((current) => ({
       ...current,
@@ -131,10 +140,26 @@ export function SeasonRosterModal({
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
-                {focus === 'identity' ? 'CLUB · TEAM' : focus === 'season' ? 'SEASON' : 'CLUB · TEAM · SEASON'}
+                {focus === 'club'
+                  ? 'CLUB'
+                  : focus === 'team'
+                    ? 'TEAM'
+                    : focus === 'identity'
+                      ? 'CLUB · TEAM'
+                      : focus === 'season'
+                        ? 'SEASON'
+                        : 'CLUB · TEAM · SEASON'}
               </Text>
               <Text style={[styles.title, { color: colors.foreground }]}>
-                {!editing ? 'Add team' : focus === 'identity' ? 'Edit club & team' : 'Edit season'}
+                {!editing
+                  ? 'Add team'
+                  : focus === 'club'
+                    ? 'Edit club'
+                    : focus === 'team'
+                      ? 'Edit team'
+                      : focus === 'identity'
+                        ? 'Edit club & team'
+                        : 'Edit season'}
               </Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Close team setup" onPress={onClose} style={styles.close} testID="season-roster-close">
@@ -148,17 +173,22 @@ export function SeasonRosterModal({
             <Text style={[styles.intro, { color: colors.mutedForeground }]}>
               {!editing
                 ? 'Enter your team, club, and season. Match stats in the season date range will count toward that season.'
-                : focus === 'identity'
-                  ? 'Change the club or team name and short label. Season dates and the saved roster stay the same.'
-                  : 'Update the season dates. Club and team identity stay the same.'}
+                : focus === 'club'
+                  ? 'Update the club name and code. Every team in this club will keep its links.'
+                  : focus === 'team'
+                    ? 'Update this team’s name and short code. Its season rosters and match history stay the same.'
+                    : focus === 'identity'
+                      ? 'Change the club or team name and short label. Season dates and the saved roster stay the same.'
+                      : 'Update the season dates. Club and team identity stay the same.'}
             </Text>
-            {focus !== 'season' ? (
+            {showClubFields || showTeamFields ? (
               <>
+              {showClubFields ? (
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
                 <View style={styles.labelRow}>
                   <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
-                  {clubs.length > 0 ? (
+                  {clubs.length > 0 && (!editing || focus === 'all') ? (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={showSavedClubs ? 'Hide saved clubs' : 'Find saved club'}
@@ -233,6 +263,9 @@ export function SeasonRosterModal({
                 />
               </View>
             </View>
+              ) : null}
+              {showTeamFields ? (
+                <>
             <View style={styles.fieldRow}>
               <View style={styles.fieldColumn}>
                 <Text style={[styles.label, { color: colors.foreground }]}>Team</Text>
@@ -268,9 +301,11 @@ export function SeasonRosterModal({
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
               Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
             </Text>
+                </>
+              ) : null}
               </>
             ) : null}
-            {focus !== 'identity' ? (
+            {showSeasonFields ? (
               <>
             <View style={styles.fieldColumn}>
               <Text style={[styles.label, { color: colors.foreground }]}>Season</Text>
