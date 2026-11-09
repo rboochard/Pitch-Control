@@ -40,7 +40,7 @@ export function PlayerTransferModal({
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close transfer" />
-        <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: Math.max(insets.bottom, 20) }]}>
+        <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 20) }]}>
           <View style={styles.row}>
             <Text style={[styles.title, { color: colors.foreground, flex: 1 }]}>{name}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Close transfer" onPress={onClose} style={styles.close}>

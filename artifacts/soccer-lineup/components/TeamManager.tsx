@@ -5,7 +5,7 @@ import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 're
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
-import { eventMenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { formationDisplayName } from '@/data/squad';
@@ -193,7 +193,7 @@ export function TeamManager({
           <Pressable accessibilityLabel="Close team roster picker"
             onPress={() => setTeamPickerVisible(false)} style={StyleSheet.absoluteFill} />
           <View accessibilityViewIsModal
-            style={[styles.rosterPickerSheet, { backgroundColor: colors.card, borderColor: colors.border }]}
+            style={[styles.rosterPickerSheet, { backgroundColor: colors.background, borderColor: colors.border }]}
             testID="team-manager-sheet">
             <View style={styles.rosterPickerHeader}>
               <View style={styles.copy}>
@@ -220,7 +220,7 @@ export function TeamManager({
               <ScrollView style={styles.rosterPickerOptions} keyboardShouldPersistTaps="handled">
                 {savedTeams.map((roster) => {
                   const selected = roster.id === activeTeamId;
-                  const palette = eventMenuChoicePalette(colors, selected);
+                  const palette = selectableCardPalette(colors, selected);
                   return (
                     <View key={roster.id} style={[
                       compactCardStyle(styles.teamRow),

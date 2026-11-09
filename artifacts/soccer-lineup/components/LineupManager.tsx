@@ -9,7 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { useSquad } from '@/store/SquadContext';
-import { eventMenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   const colors = useColors();
@@ -83,7 +83,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
       <Modal visible={expanded} transparent animationType="fade" onRequestClose={() => setExpanded(false)}>
         <View style={styles.modalOverlay}>
           <Pressable accessibilityLabel="Close lineups" onPress={() => setExpanded(false)} style={StyleSheet.absoluteFill} />
-          <View accessibilityViewIsModal style={[styles.modalSheet, { backgroundColor: colors.card, borderColor: colors.border }]} testID="lineup-manager-sheet">
+          <View accessibilityViewIsModal style={[styles.modalSheet, { backgroundColor: colors.background, borderColor: colors.border }]} testID="lineup-manager-sheet">
             <View style={styles.sheetHeader}>
               <View style={styles.copy}>
                 <Text style={[styles.sheetTitle, { color: colors.foreground }]}>Saved lineups</Text>
@@ -132,7 +132,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
             <ScrollView style={styles.savedOptions} keyboardShouldPersistTaps="handled">
               {savedLineups.length ? savedLineups.map((lineup) => {
                 const selected = lineup.id === activeLineupId;
-                const palette = eventMenuChoicePalette(colors, selected);
+                const palette = selectableCardPalette(colors, selected);
                 return (
                   <View key={lineup.id} style={[
                     styles.savedOption,

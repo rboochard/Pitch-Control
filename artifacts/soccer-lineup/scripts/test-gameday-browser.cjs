@@ -332,6 +332,7 @@ async function runBrowserTest(origin) {
       });
     return match?.getBoundingClientRect().height ?? 0;
   })()`);
+  let selectedLineupPalette;
 
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
@@ -366,6 +367,12 @@ async function runBrowserTest(origin) {
       })()`);
       assert.equal(await evaluate(`!!document.querySelector('[data-testid="load-lineup-saved-lineup-browser-test"]')`), true,
         'the lineup picker shows saved lineups as selectable options');
+      selectedLineupPalette = await evaluate(`(() => {
+        const option = document.querySelector('[data-testid="load-lineup-saved-lineup-browser-test"]');
+        const row = option?.parentElement;
+        const style = row ? getComputedStyle(row) : null;
+        return style ? { background: style.backgroundColor, border: style.borderColor } : null;
+      })()`);
       await clickTestId('lineup-manager-close');
       await waitFor('saved lineup picker closes', `(() => {
         const sheet = document.querySelector('[data-testid="lineup-manager-sheet"]');
@@ -408,6 +415,14 @@ async function runBrowserTest(origin) {
   await waitFor('the Game Day screen after menu picker checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 
   await clickTestId('gameday-match-picker');
+  await waitFor('the Match picker options', `!!document.querySelector('[data-testid="gameday-match-match-browser-test"]')`);
+  const selectedMatchPalette = await evaluate(`(() => {
+    const option = document.querySelector('[data-testid="gameday-match-match-browser-test"]');
+    const style = option ? getComputedStyle(option) : null;
+    return style ? { background: style.backgroundColor, border: style.borderColor } : null;
+  })()`);
+  assert.deepEqual(selectedLineupPalette, selectedMatchPalette,
+    'selected saved-lineup and Match picker options use the same fill and outline colors');
   await clickTestId('manage-match');
   await waitFor('match detail controls', `!!document.querySelector('[data-testid="gameday-side-home"]')`);
   await clickTestId('gameday-opponent-details-toggle');

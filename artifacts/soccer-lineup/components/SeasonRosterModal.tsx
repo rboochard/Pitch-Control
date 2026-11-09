@@ -9,7 +9,7 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import { generateTeamAbbreviation, seasonNameForStartDate } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
-import { submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { useSquad } from '@/store/SquadContext';
 
@@ -339,7 +339,7 @@ export function SeasonRosterModal({
                 <View style={styles.choiceRow}>
                   {[false, true].map((empty) => {
                     const selected = emptyRoster === empty;
-                    const palette = submenuChoicePalette(colors, selected);
+                    const palette = selectableCardPalette(colors, selected);
                     return (
                       <Pressable
                         key={String(empty)}

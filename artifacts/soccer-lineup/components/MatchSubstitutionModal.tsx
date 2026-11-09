@@ -12,7 +12,7 @@ import { formationDisplayName, FORMATIONS, type Formation, type Player } from '@
 import { getMatchLineupHistory, snapshotSavedLineup, type MatchLineupEdit } from '@/data/matchLineups';
 import type { SavedLineup } from '@/data/lineups';
 import { useColors } from '@/hooks/useColors';
-import { selectableCardPalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { MatchLineupHistoryPitch } from './MatchLineupHistoryPitch';
 
@@ -359,7 +359,7 @@ export function MatchSubstitutionModal({
                 ['saved', 'Saved lineup'],
               ] as const).map(([nextMode, label]) => {
                 const selected = mode === nextMode;
-                const palette = submenuChoicePalette(colors, selected);
+                const palette = selectableCardPalette(colors, selected);
                 return (
                   <Pressable
                     key={nextMode}

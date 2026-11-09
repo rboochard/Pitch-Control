@@ -8,7 +8,7 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
-import { eventMenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsShortcut?: boolean }) {
@@ -148,7 +148,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
             onPress={() => setVisible(false)}
             style={StyleSheet.absoluteFill}
           />
-          <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
                 <Text style={[styles.eyebrow, { color: colors.primary }]}>TEAM & SEASON</Text>
@@ -170,7 +170,7 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
             <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
               {savedTeams.map((roster) => {
                 const selected = roster.id === activeTeamId;
-                const palette = eventMenuChoicePalette(colors, selected);
+                const palette = selectableCardPalette(colors, selected);
                 return (
                   <Pressable
                     key={roster.id}

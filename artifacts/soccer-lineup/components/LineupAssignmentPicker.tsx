@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { PlayerMarker } from '@/components/KitColors';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -141,13 +141,14 @@ export function LineupAssignmentPicker({
   }
 
   function renderBenchPlayer(player: Player) {
+    const palette = selectableCardPalette(colors, false);
     return (
       <Pressable
         key={player.id}
         accessibilityRole="button"
         accessibilityLabel={`Replace ${slotName} with ${player.nickname || player.firstName || 'player'}${player.goalkeeper ? ', goalkeeper' : ''}`}
         onPress={() => choose(player)}
-        style={({ pressed }) => [styles.benchPlayer, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.72 : 1 }]}
+        style={({ pressed }) => [styles.benchPlayer, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor, opacity: pressed ? 0.72 : 1 }]}
         testID={`lineup-replacement-bench-${player.id}`}
       >
         <PlayerMarker

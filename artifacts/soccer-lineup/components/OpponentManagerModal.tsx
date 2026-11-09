@@ -8,6 +8,7 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { googleMapsSearchUrl, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 
 interface OpponentDraft {
   id?: string;
@@ -103,7 +104,7 @@ export function OpponentManagerModal({
           accessibilityViewIsModal
           style={[
             styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
+            { backgroundColor: colors.background, borderColor: colors.border },
           ]}
         >
           <View style={styles.header}>
@@ -226,14 +227,15 @@ export function OpponentManagerModal({
               <View style={styles.list}>
                 {opponents.length ? opponents.map((opponent) => {
                   const selected = opponent.id === selectedOpponentId;
+                  const palette = selectableCardPalette(colors, selected);
                   return (
                     <View
                       key={opponent.id}
                       style={[
                         styles.opponentRow,
                         {
-                          backgroundColor: selected ? colors.secondary : colors.background,
-                          borderColor: selected ? colors.primary : colors.border,
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
                         },
                       ]}
                     >
@@ -246,7 +248,7 @@ export function OpponentManagerModal({
                         testID={`select-opponent-${opponent.id}`}
                       >
                         <View style={styles.rowCopy}>
-                          <Text style={[styles.opponentName, { color: selected ? colors.primary : colors.foreground }]}>
+                          <Text style={[styles.opponentName, { color: colors.foreground }]}>
                             {opponent.name}
                           </Text>
                           <Text style={[styles.rowSubtitle, { color: colors.mutedForeground }]}>
