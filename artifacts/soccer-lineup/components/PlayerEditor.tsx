@@ -570,14 +570,14 @@ export function PlayerEditor({
             {sections.ratings ? <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
-              .map((category) => {
+              .map((category, categoryIndex) => {
                 const expanded = !!categories[category];
                 const palette = playerEditorDisclosurePalette(colors, 2, expanded);
                 return (
                 <View
                   key={category}
                   nativeID={`rating-category-${category}`}
-                  style={styles.ratingGroup}
+                  style={[styles.ratingGroup, categoryIndex === 0 && styles.firstRatingGroup]}
                 >
                   <Pressable
                     style={[
@@ -877,7 +877,7 @@ function PositionMatrix({
           const expanded = !!groups[group.id];
           const palette = playerEditorDisclosurePalette(colors, 2, expanded);
           return (
-          <View key={group.id} style={[styles.positionGroup, { borderTopColor: colors.border, borderTopWidth: expanded ? 0 : 1 }]}>
+          <View key={group.id} style={styles.positionGroup}>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded }}
@@ -1062,8 +1062,8 @@ const styles = StyleSheet.create({
   pageTitle: { fontSize: TEXT_SIZE.page, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: -0.5 },
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
-  editorSection: { gap: 6 },
-  sectionPanel: { marginTop: 6, padding: 10, borderRadius: 13, borderWidth: 1 },
+  editorSection: { gap: 9 },
+  sectionPanel: { padding: 10, borderRadius: 13, borderWidth: 1 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
   nameField: { flex: 1 },
@@ -1123,7 +1123,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   positionGrid: { gap: 3 },
-  positionGroup: { gap: 3, borderTopWidth: 1, marginTop: 6, paddingTop: 5 },
+  positionGroup: { gap: 3, marginTop: 6, paddingTop: 5 },
   positionGroupPanel: { gap: 3, marginTop: 5, padding: 7, borderWidth: 1, borderRadius: 9 },
   positionGroupHeader: {
     flexDirection: 'row',
@@ -1166,6 +1166,7 @@ const styles = StyleSheet.create({
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
   ratingGroup: { marginTop: 6, paddingTop: 5 },
+  firstRatingGroup: { marginTop: 0, paddingTop: 0 },
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
