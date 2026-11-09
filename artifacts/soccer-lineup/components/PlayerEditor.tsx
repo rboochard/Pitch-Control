@@ -626,7 +626,7 @@ export function PlayerEditor({
                         borderWidth: 1,
                         borderRadius: 9,
                         paddingHorizontal: 10,
-                        paddingVertical: 4,
+                        paddingVertical: 6,
                       },
                     ]}
                     accessibilityRole="button"
