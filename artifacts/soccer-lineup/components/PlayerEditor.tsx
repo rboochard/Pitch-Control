@@ -21,13 +21,11 @@ import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   playerEditorDisclosurePalette,
-  playerEditorSurfaceColor,
 } from '@/components/playerEditorSurfacePalette';
 import { useSquad } from '@/store/SquadContext';
 import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
-import { insetSurfacePalette } from '@/components/surfacePalette';
 import {
   CATEGORY_LABELS,
   POSITION_OPTIONS,
@@ -233,12 +231,13 @@ export function PlayerEditor({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close player editor"
+            accessibilityLabel="Cancel player edits"
             onPress={onClose}
-            style={styles.iconButton}
-            testID="player-editor-close"
+            style={styles.cancelButton}
+            testID="player-editor-cancel"
           >
-            <Feather name="x" size={21} color={colors.foreground} />
+            <Feather name="x" size={17} color={colors.foreground} />
+            <Text style={[styles.cancelLabel, { color: colors.foreground }]}>Cancel</Text>
           </Pressable>
           <View style={styles.headerTitle}>
             <Text style={[styles.headerEyebrow, { color: colors.mutedForeground }]}>
@@ -263,18 +262,6 @@ export function PlayerEditor({
           ) : (
             <View style={styles.iconButton} />
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Save player"
-            onPress={save}
-            style={[styles.saveButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-            testID="player-save"
-          >
-            <Feather name="check" size={16} color={colors.primaryForeground} />
-            <Text style={[styles.saveLabel, { color: colors.primaryForeground }]}>
-              Save
-            </Text>
-          </Pressable>
         </View>
 
         {validationMessage ? (
@@ -335,7 +322,7 @@ export function PlayerEditor({
           >
             <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
-            {sections.basic && <View style={[styles.sectionBody, insetSurfacePalette(colors)]}>
+            {sections.basic && <View style={styles.sectionBody}>
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -522,7 +509,7 @@ export function PlayerEditor({
                 message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown.",
                 testID: 'player-help-position-fit',
               }} />
-            {sections.positions && <View style={[styles.sectionBody, insetSurfacePalette(colors)]}>
+            {sections.positions && <View style={styles.sectionBody}>
             <View style={{ gap: 5, marginTop: 6 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
@@ -605,7 +592,7 @@ export function PlayerEditor({
                 testID: 'player-help-ratings',
               }} />
 
-            {sections.ratings ? <View style={[styles.sectionBody, insetSurfacePalette(colors)]}>
+            {sections.ratings ? <View style={styles.sectionBody}>
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => {
@@ -762,7 +749,7 @@ export function PlayerEditor({
             accessibilityRole="button"
             onPress={save}
             style={[styles.bottomSave, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-            testID="player-save-bottom"
+            testID="player-save"
           >
             <Feather name="check" size={17} color={colors.primaryForeground} />
             <Text style={[styles.bottomSaveText, { color: colors.primaryForeground }]}>
@@ -950,7 +937,7 @@ function PositionMatrix({
               key={code}
               style={[
                 styles.positionChip,
-                { backgroundColor: playerEditorSurfaceColor(colors, 3), borderColor: colors.border },
+                { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
               <View style={styles.positionName}>
@@ -1079,18 +1066,15 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1 },
   headerEyebrow: { fontSize: 9, fontWeight: '700', letterSpacing: 1.35 },
   headerName: { fontSize: 16, fontWeight: '700', marginTop: 2 },
-  saveButton: {
+  cancelButton: {
     minHeight: 38,
-    minWidth: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingHorizontal: 13,
-    borderWidth: 1,
-    borderRadius: 12,
+    paddingHorizontal: 4,
   },
-  saveLabel: { fontSize: 14, fontWeight: '700' },
+  cancelLabel: { fontSize: 13, fontWeight: '700' },
   scroll: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 9 },
   intro: { paddingHorizontal: 2, paddingBottom: 2 },
@@ -1101,8 +1085,6 @@ const styles = StyleSheet.create({
   sectionBody: {
     marginTop: 8,
     padding: 8,
-    borderRadius: 10,
-    borderWidth: 1,
   },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.2 },
   nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
