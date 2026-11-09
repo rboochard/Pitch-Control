@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { Feather } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
@@ -15,22 +14,9 @@ import { useSquad } from '@/store/SquadContext';
 export default function TeamsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { ready, activeTeamId, savedTeams } = useSquad();
+  const { ready } = useSquad();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'edit-season' | 'edit-identity' | null>(null);
-  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
-  const openTeamStats = () => {
-    if (!activeRoster) return;
-    router.push({
-      pathname: '/stats',
-      params: {
-        scope: 'team',
-        subview: 'total',
-        seasonId: activeRoster.seasonId || undefined,
-      },
-    });
-  };
 
   return (
     <ScrollView
@@ -48,18 +34,6 @@ export default function TeamsScreen() {
         title="Teams"
         rightAction={
           <View style={styles.headerActions}>
-            {activeRoster ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="View team stats"
-                onPress={openTeamStats}
-                hitSlop={8}
-                style={styles.statsButton}
-                testID="teams-stats-shortcut"
-              >
-                <Feather name="bar-chart-2" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            ) : null}
             <ScreenHeaderActionButton
               label="Add team"
               disabled={!ready}
@@ -71,7 +45,7 @@ export default function TeamsScreen() {
         }
       />
       <ScreenContextRow>
-        <TeamContextSwitcher showStatsShortcut={false} teamOnly />
+        <TeamContextSwitcher teamOnly />
       </ScreenContextRow>
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -94,7 +68,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  statsButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   prompt: { padding: 12, borderWidth: 1, borderRadius: 12, fontSize: TEXT_SIZE.body },
   loading: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 9 },
   loadingText: { fontSize: TEXT_SIZE.small },

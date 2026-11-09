@@ -10,6 +10,7 @@ import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
+import { adjustButtonPadding, BUTTON_SPACING_OPTIONS } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 export function TeamContextSwitcher({
@@ -22,6 +23,12 @@ export function TeamContextSwitcher({
   const colors = useColors();
   const router = useRouter();
   const buttonSpacing = useSquadButtonSpacing();
+  const spacingOption = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing);
+  const statsShortcutSize = adjustButtonPadding(
+    { height: TOP_MENU_CONTROL_MIN_HEIGHT },
+    spacingOption?.extraVertical ?? 0,
+    spacingOption?.extraHorizontal ?? 0,
+  ).height ?? TOP_MENU_CONTROL_MIN_HEIGHT;
   const {
     players,
     savedTeams,
@@ -177,6 +184,8 @@ export function TeamContextSwitcher({
             style={({ pressed }) => [
               styles.statsShortcut,
               {
+                width: statsShortcutSize,
+                height: statsShortcutSize,
                 backgroundColor: colors.card,
                 borderColor: colors.border,
                 opacity: pressed ? 0.68 : 1,
@@ -298,8 +307,6 @@ const styles = StyleSheet.create({
   contextButtonStandard: { paddingLeft: 13 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   statsShortcut: {
-    width: TOP_MENU_CONTROL_MIN_HEIGHT,
-    height: TOP_MENU_CONTROL_MIN_HEIGHT,
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
     alignItems: 'center',

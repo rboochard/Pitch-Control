@@ -6,6 +6,7 @@ import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography'
 import { useColors } from '@/hooks/useColors';
 
 export const SCREEN_STACK_GAP = 12;
+export const SCREEN_HEADER_ROW_MIN_HEIGHT = 55;
 
 type ScreenHeaderProps = {
   title: string;
@@ -91,6 +92,7 @@ export function ScreenHeader({
 const styles = StyleSheet.create({
   row: {
     width: '100%',
+    minHeight: SCREEN_HEADER_ROW_MIN_HEIGHT,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,

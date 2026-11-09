@@ -347,11 +347,17 @@ async function runBrowserTest(origin) {
     if (['/roster', '/', '/stats', '/gameday'].includes(page.route)) {
       const headerContextGap = await evaluate(`(() => {
         const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
+        const title = document.querySelector('[data-testid="screen-header-title"]')?.getBoundingClientRect();
         const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
-        return header && context ? context.top - header.bottom : null;
+        return header && title && context ? {
+          row: context.top - header.bottom,
+          title: context.top - title.bottom,
+        } : null;
       })()`);
-      assert.ok(Math.abs(headerContextGap - 15) < 1,
-        `${page.route} uses the same 15px header-to-team-selector gap (${headerContextGap}px)`);
+      assert.ok(Math.abs(headerContextGap?.row - 15) < 1,
+        `${page.route} uses the shared 15px gap after the header row (${headerContextGap?.row}px)`);
+      assert.ok(Math.abs(headerContextGap?.title - 20) < 1,
+        `${page.route} keeps a consistent 20px gap from the title to the team selector (${headerContextGap?.title}px)`);
     }
     const centers = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
       const button = document.querySelector('[data-testid="' + id + '"]');
@@ -472,8 +478,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.deepEqual(teamAddActionLayout, lineupAddActionLayout,
     'Add team and Add lineup share the same header action spacing and height');
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="teams-stats-shortcut"]')`), false,
-    'the Teams header only shows Stats when a season roster is selected');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-context-stats"]')`), false,
+    'the Teams selector only shows its Stats shortcut when a team is selected');
   const teamMenuHeights = await evaluate(`['season', 'club', 'settings'].map((id) =>
     document.querySelector('[data-testid="teams-menu-' + id + '"]').getBoundingClientRect().height
   )`);
@@ -1718,9 +1724,9 @@ async function runBrowserTest(origin) {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Team Settings menu and Stats shortcut are available',
+  await waitFor('Team Settings menu and selector Stats shortcut are available',
     `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
-    !!document.querySelector('[data-testid="teams-stats-shortcut"]')`);
+    !!document.querySelector('[data-testid="team-context-stats"]')`);
   await clickTestId('team-context-switcher');
   await waitFor('Teams page picker lists teams separately from seasons',
     `!!document.querySelector('[data-testid^="team-context-team-option-"]') &&
@@ -1730,12 +1736,34 @@ async function runBrowserTest(origin) {
   await clickTestId(currentTeamOption);
   await waitFor('team picker closes after choosing its current team',
     `!document.querySelector('[data-testid="manage-teams"]')`);
-  const teamStatsHeaderOrder = await evaluate(`(() => {
-    const stats = document.querySelector('[data-testid="teams-stats-shortcut"]').getBoundingClientRect();
-    const add = document.querySelector('[data-testid="add-team"]').getBoundingClientRect();
-    return stats.right <= add.left;
+  const teamStatsSelectorLayout = await evaluate(`(() => {
+    const selector = document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect();
+    const stats = document.querySelector('[data-testid="team-context-stats"]').getBoundingClientRect();
+    return {
+      sameRow: Math.abs(selector.top - stats.top) < 1 && Math.abs(selector.height - stats.height) < 1,
+      gap: stats.left - selector.right,
+      headerHasStats: !!document.querySelector('[data-testid="teams-stats-shortcut"]'),
+    };
   })()`);
-  assert.equal(teamStatsHeaderOrder, true, 'the team Stats shortcut sits to the left of Add team');
+  assert.equal(teamStatsSelectorLayout.sameRow, true,
+    'the team Stats shortcut aligns with the Team selector like it does on other pages');
+  assert.equal(teamStatsSelectorLayout.gap, 6,
+    'the Team selector and Stats shortcut use the shared context-row gap');
+  assert.equal(teamStatsSelectorLayout.headerHasStats, false,
+    'team Stats is no longer a separate button in the page header');
+  await clickTestId('team-context-stats');
+  await waitFor('Teams selector Stats shortcut opens the Stats page',
+    `!!document.querySelector('[data-testid="stats-controls"]')`);
+  const teamStatsRoute = await evaluate(`({
+    path: window.location.pathname,
+    search: window.location.search,
+    scope: document.querySelector('[data-testid="stats-menu-scope"]')?.getAttribute('aria-label'),
+  })`);
+  assert.match(teamStatsRoute.scope ?? '', /Team/,
+    `the Teams selector Stats shortcut opens the selected team's Stats report (${JSON.stringify(teamStatsRoute)})`);
+  await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('Teams page reloads for the Club identity checks',
+    `!!document.querySelector('[data-testid="teams-menu-club"]')`);
   await clickTestId('teams-menu-club');
   await waitFor('Club and team identity section',
     `!!document.querySelector('[data-testid="team-club-section"]')`);
