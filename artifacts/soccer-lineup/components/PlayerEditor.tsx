@@ -540,7 +540,7 @@ export function PlayerEditor({
                   gap: 8,
                   padding: 10,
                   borderRadius: 10,
-                  backgroundColor: playerEditorSurfaceColor(colors, 2),
+                  backgroundColor: colors.secondary,
                   borderWidth: 1,
                   borderColor: primaryPositionOpen ? colors.primary : colors.border,
                 }}>

@@ -49,15 +49,13 @@ export function playerEditorSurfaceColor(
   colors: PlayerEditorSurfaceColors,
   depth: SurfaceDepth,
 ): string {
-  if (depth === 1) return colors.secondary;
+  if (depth === 1 || depth === 2) return colors.secondary;
 
   const isDarkSurface = luminance(colors.primarySoft) > luminance(colors.card);
   if (isDarkSurface) {
-    if (depth === 2) return mixColors(colors.secondary, colors.primarySoft, 0.55);
     return mixColors(colors.primarySoft, colors.primary, 0.08);
   }
 
-  if (depth === 2) return mixColors(colors.secondary, colors.primarySoft, 0.45);
   return mixColors(colors.primarySoft, colors.primary, 0.09);
 }
 

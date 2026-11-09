@@ -46,6 +46,11 @@ for (const theme of COLOR_THEME_OPTIONS) {
       border: palette.border,
       mutedForeground: palette.mutedForeground,
     };
+    assert.equal(
+      playerEditorDisclosurePalette(disclosureColors, 2, false).backgroundColor,
+      palette.secondary,
+      `${theme.label} ${darkMode ? 'dark' : 'light'} nested Player Details controls match Track Events buttons`,
+    );
     const collapsedEditorSection = playerEditorDisclosurePalette(disclosureColors, 1, false);
     const expandedEditorSection = playerEditorDisclosurePalette(disclosureColors, 1, true);
     assert.equal(
