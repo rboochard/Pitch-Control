@@ -320,6 +320,10 @@ async function runBrowserTest(origin) {
     '9px',
     'the shared Team/Season selector preserves its leading icon inset at Standard button spacing',
   );
+  const contextSelectorHeight = await evaluate(`document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height`);
+  const topMenuHeight = await evaluate(`document.querySelector('[data-testid="gameday-menu-lineup"]').getBoundingClientRect().height`);
+  assert.equal(contextSelectorHeight, topMenuHeight,
+    'the Team/Season choice should share the height of the top-level dropdown menus');
 
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
@@ -342,6 +346,14 @@ async function runBrowserTest(origin) {
       assert.ok(Math.abs((control.buttonCenter - 8) - control.titleCenter) < 0.5,
         `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
     }
+    if (page.route === '/') {
+      const lineupMenuHeights = await evaluate(`({
+        selector: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height,
+        toolbar: document.querySelector('[data-testid="lineup-control-formation"]').getBoundingClientRect().height,
+      })`);
+      assert.equal(lineupMenuHeights.selector, lineupMenuHeights.toolbar,
+        `the saved Lineups selector should match the top-level menu height: ${JSON.stringify(lineupMenuHeights)}`);
+    }
   }
   const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
   await clickTestId('settings-category-layout');
@@ -352,6 +364,16 @@ async function runBrowserTest(origin) {
     `the global Button size setting still changes toolbar button height (${standardCategoryHeight}px → ${spaciousCategoryHeight}px)`);
   await clickTestId('button-spacing-standard');
   await waitFor('Standard button size is restored', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).buttonSpacing === 'standard'`);
+  await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('Teams page disclosure and panel', `!!document.querySelector('[data-testid="team-manager-toggle"]') &&
+    !!document.querySelector('[data-testid="team-manager-panel"]')`);
+  assert.equal(await evaluate(`(() => {
+    const toggle = document.querySelector('[data-testid="team-manager-toggle"]');
+    const panel = document.querySelector('[data-testid="team-manager-panel"]');
+    return !!toggle && !!panel && !panel.contains(toggle);
+  })()`), true, 'the Your Teams disclosure should sit outside its expanded content card');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="team-manager-toggle"]').getBoundingClientRect().height`), topMenuHeight,
+    'the Your Teams disclosure should use the same compact top-level menu height');
   await cdp('Page.navigate', { url: `${origin}/gameday` });
   await waitFor('the Game Day screen after toolbar centering checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 

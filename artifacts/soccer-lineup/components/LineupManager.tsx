@@ -9,6 +9,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   const colors = useColors();
@@ -28,6 +29,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
   const [name, setName] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const selectorPalette = submenuTogglePalette(colors, expanded);
   useEffect(() => {
     if (!addRequest) return;
     setExpanded(true);
@@ -58,29 +60,35 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Manage saved lineups"
+        accessibilityLabel={`Manage saved lineups. ${active?.name ?? 'Current draft'}; ${savedLineups.length} saved${dirty ? ', unsaved changes' : ''}`}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}
         testID="lineup-manager-toggle"
         style={[
           styles.selector,
           {
-            backgroundColor: expanded ? colors.secondary : colors.card,
-            borderColor: expanded ? colors.primary : colors.border,
+            backgroundColor: selectorPalette.backgroundColor,
+            borderColor: selectorPalette.borderColor,
           },
         ]}
       >
-        <Feather name="save" size={18} color={colors.primary} />
-        <View style={styles.copy}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineups</Text>
-          <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
-            {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
-          </Text>
+        <View style={styles.selectorContent}>
+          <View style={styles.selectorTitleSlot}>
+            <View style={styles.selectorTitleGroup} testID="lineup-manager-toggle-title-group">
+              <Feather name="save" size={16} color={selectorPalette.iconColor} />
+              <Text numberOfLines={1} style={[styles.selectorTitle, { color: colors.foreground }]}>Lineups</Text>
+            </View>
+          </View>
+          <View style={styles.selectorChevron}>
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={selectorPalette.chevronColor} />
+          </View>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
       </Pressable>
       {expanded ? (
         <View style={[compactCardStyle(styles.detailsCard), { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]} testID="lineup-current-summary">
+            {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
+          </Text>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
             All lineups share this team’s roster. Add lineup saves a named copy of the current pitch; Update changes the selected saved lineup.
           </Text>
@@ -160,7 +168,12 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
 
 const styles = StyleSheet.create({
   container: { width: '100%', gap: 8 },
-  selector: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  selector: { minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  selectorContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  selectorTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  selectorTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  selectorTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  selectorChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },

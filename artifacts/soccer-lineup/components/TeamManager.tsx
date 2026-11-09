@@ -156,39 +156,44 @@ export function TeamManager({
   };
   return (
     <View style={styles.manager}>
-      <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]}>
-        <View style={styles.managerHeader}>
-          <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)}
-            accessibilityState={{ expanded }} aria-expanded={expanded}
-            style={[
-              styles.managerToggle,
-              {
-                backgroundColor: submenuTogglePalette(colors, expanded).backgroundColor,
-                borderColor: submenuTogglePalette(colors, expanded).borderColor,
-                borderWidth: 1,
-                borderRadius: 10,
-              },
-            ]}
-            testID="team-manager-toggle">
-            <Feather name="folder" size={18} color={submenuTogglePalette(colors, expanded).iconColor} />
-            <View style={styles.copy}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Your teams')}</Text>
+      <View style={styles.managerHeader}>
+        <Pressable accessibilityRole="button" onPress={() => setExpanded(!expanded)}
+          accessibilityState={{ expanded }} aria-expanded={expanded}
+          style={[
+            styles.managerToggle,
+            {
+              backgroundColor: submenuTogglePalette(colors, expanded).backgroundColor,
+              borderColor: submenuTogglePalette(colors, expanded).borderColor,
+              borderWidth: 1,
+              borderRadius: 11,
+            },
+          ]}
+          testID="team-manager-toggle">
+          <View style={styles.managerToggleContent}>
+            <View style={styles.managerToggleTitleSlot}>
+              <View style={styles.managerToggleTitleGroup} testID="team-manager-toggle-title-group">
+                <Feather name="folder" size={16} color={submenuTogglePalette(colors, expanded).iconColor} />
+                <Text numberOfLines={1} style={[styles.managerToggleTitle, { color: colors.foreground }]}>
+                  {titleCaseHeader('Your teams')}
+                </Text>
                 <HelpTooltip title="Teams and season rosters"
                   message="Each season roster keeps its own players, lineups, tactics, and match history. Changes save automatically."
                   testID="team-rosters-help" />
               </View>
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {activeRoster
-                  ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Saves automatically`
-                  : `${savedTeams.length} ${savedTeams.length === 1 ? 'roster' : 'rosters'}`}
-              </Text>
             </View>
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, expanded).chevronColor} />
-          </Pressable>
-        </View>
+            <View style={styles.managerToggleChevron}>
+              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, expanded).chevronColor} />
+            </View>
+          </View>
+        </Pressable>
+      </View>
         {expanded ? (
-          <View style={styles.details}>
+          <View style={[compactCardStyle(styles.card), contentCardPalette(colors), styles.details]} testID="team-manager-panel">
+            <Text style={[styles.hint, { color: colors.mutedForeground }]} testID="team-manager-summary">
+              {activeRoster
+                ? `${savedTeams.length} season ${savedTeams.length === 1 ? 'roster' : 'rosters'} · Saves automatically`
+                : `${savedTeams.length} ${savedTeams.length === 1 ? 'roster' : 'rosters'}`}
+            </Text>
             <View style={styles.actionRow}>
               {activeRoster ? (
                 <Pressable
@@ -250,7 +255,6 @@ export function TeamManager({
             )}
           </View>
         ) : null}
-      </View>
       {activeRoster ? <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.sectionHeading }]}>{titleCaseHeader('Team settings')}</Text>
         <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-kits-setting">
@@ -513,10 +517,15 @@ export function TeamManager({
 }
 
 const styles = StyleSheet.create({
-  manager: { gap: 14 },
+  manager: { gap: 8 },
   card: { borderWidth: 1, borderRadius: 15, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   managerHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  managerToggle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
+  managerToggle: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  managerToggleContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  managerToggleTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  managerToggleTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  managerToggleTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  managerToggleChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },

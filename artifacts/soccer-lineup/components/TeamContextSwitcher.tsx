@@ -105,14 +105,14 @@ export function TeamContextSwitcher({ showStatsShortcut = true }: { showStatsSho
           ]}
           testID="team-context-switcher"
         >
-          <Feather name="folder" size={15} color={switcherPalette.iconColor} />
+          <Feather name="folder" size={16} color={switcherPalette.iconColor} />
           <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
             {title}
           </Text>
           {savedTeams.length ? (
-            <Feather name={visible ? 'chevron-up' : 'chevron-down'} size={15} color={switcherPalette.chevronColor} />
+            <Feather name={visible ? 'chevron-up' : 'chevron-down'} size={16} color={switcherPalette.chevronColor} />
           ) : (
-            <Feather name="arrow-up-right" size={14} color={colors.mutedForeground} />
+            <Feather name="arrow-up-right" size={16} color={colors.mutedForeground} />
           )}
         </Pressable>
         {showStatsShortcut && activeRoster ? (
@@ -219,30 +219,31 @@ const styles = StyleSheet.create({
   contextRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
   },
   contextRowWithShortcut: { width: '100%' },
   contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
   contextButton: {
-    minHeight: 34,
+    minHeight: 44,
     maxWidth: '100%',
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 11,
     paddingHorizontal: 9,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
+    justifyContent: 'center',
   },
   contextButtonWithShortcut: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
   contextButtonStandalone: { alignSelf: 'flex-start' },
   contextButtonCompact: { paddingLeft: 15 },
   contextButtonStandard: { paddingLeft: 13 },
-  contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsShortcut: {
-    width: 36,
-    height: 34,
+    width: 44,
+    height: 44,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
