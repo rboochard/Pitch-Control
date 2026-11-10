@@ -1810,6 +1810,8 @@ assert.equal(eventRichMatch.substitutionPlans.length, 1, 'valid planned substitu
 assert.equal(eventRichMatch.substitutionPlans[0].minute, 55, 'planned substitution timing survives normalization');
 assert.equal(eventRichMatch.lineupEditPlans.length, 1, 'queued mixed lineup changes survive normalization');
 assert.equal(eventRichMatch.lineupEditPlans[0].edits.length, 2, 'a queued batch retains both its substitution and position swap');
+assert.ok(eventRichMatch.lineupEditPlans[0].edits.every((edit) => edit.id && edit.appliedAt === null),
+  'each queued edit gets its own stable ID and approval state');
 assert.equal(eventRichMatch.opponentEvents.length, 6, 'valid opponent events persist while duplicate or invalid records are dropped');
 assert.equal(eventRichMatch.opponentEvents.map((event) => event.type).join(','), 'shot,goal,card,good-save,good-tackle,foul');
 assert.equal(eventRichMatch.opponentEvents[3].saveType, 'kick-save', 'kick-save detail survives event normalization');
@@ -2695,6 +2697,30 @@ assert.equal(eventRoundTrip.substitutionPlans[0].playerOffId, 'player-a', 'plann
 assert.equal(eventRoundTrip.substitutionPlans[0].minute, 55, 'planned substitution timing survives match export/import');
 assert.equal(eventRoundTrip.lineupEditPlans[0].edits[1].playerBId, 'player-d',
   'queued mixed lineup changes survive match export/import');
+assert.ok(eventRoundTrip.lineupEditPlans[0].edits.every((edit) => edit.id && edit.appliedAt === null),
+  'individual approval state survives match export/import');
+const partiallyApprovedMatch = {
+  ...eventRichMatch,
+  lineupEditPlans: eventRichMatch.lineupEditPlans.map((batch) => ({
+    ...batch,
+    edits: batch.edits.map((edit, index) => ({
+      ...edit,
+      appliedAt: index === 0 ? '2026-10-10T12:46:00.000Z' : null,
+    })),
+  })),
+};
+const partiallyApprovedExport = parseGamesTransferFile(createGamesTransferFile(
+  { id: 'roster-source', name: 'Source roster', season: 'Fall 2026', players: [] },
+  [partiallyApprovedMatch],
+  4,
+));
+const partiallyApprovedRoundTrip = normalizeGameDayMatches(
+  JSON.parse(JSON.stringify(partiallyApprovedExport.matches)),
+)[0];
+assert.equal(partiallyApprovedRoundTrip.lineupEditPlans[0].edits[0].appliedAt,
+  '2026-10-10T12:46:00.000Z', 'partial approval timestamps survive match export/import');
+assert.equal(partiallyApprovedRoundTrip.lineupEditPlans[0].edits[1].appliedAt, null,
+  'pending sibling edits stay pending through match export/import');
 assert.equal(eventRoundTrip.lineupPlans[0].players[0].playerId, 'player-c', 'timed plans survive match export/import');
 assert.equal(eventRoundTrip.lineupChanges[0].players[0].playerId, 'player-b', 'applied lineups survive match export/import');
 assert.throws(() => {
@@ -3027,7 +3053,24 @@ const swapMatch = {
 };
 const afterPositionSwap = getMatchLineupHistory(swapMatch);
 assert.equal(afterPositionSwap[1].players[0].slotId, swapBase[1].slotId, 'a position swap stores the first player in the second player’s slot');
+assert.equal(afterPositionSwap[1].name, `${swapBase[0].playerName} ↔ ${swapBase[1].playerName}`,
+  'position-swap history names the players just like the queued approval row');
 assert.equal(getMatchPlayerMinutes(swapMatch).get(swapBase[0].playerId), 40, 'position swaps do not interrupt playing time');
+const legacyFormationHistoryMatch = normalizeGameDayMatches([{
+  ...swapMatch,
+  startingFormationId: null,
+  lineupFormationId: planSnapshot.formationId,
+  lineupChanges: [{ ...positionSwapChange, formationId: '' }],
+}])[0];
+const legacyFormationHistory = getMatchLineupHistory(legacyFormationHistoryMatch);
+assert.equal(legacyFormationHistoryMatch.startingFormationId, planSnapshot.formationId,
+  'older matches recover the starting formation from their saved lineup formation');
+assert.equal(legacyFormationHistoryMatch.lineupChanges.length, 1,
+  'older lineup changes without a formation ID are retained when a match fallback exists');
+assert.ok(legacyFormationHistory.every((entry) => entry.formationId === planSnapshot.formationId),
+  'history snapshots inherit the match formation so their pitch previews can render');
+assert.equal(legacyFormationHistory[1].name, `${swapBase[0].playerName} ↔ ${swapBase[1].playerName}`,
+  'older generic position-swap history is expanded to the two player names');
 const substitutionAfterSwap = {
   ...swapMatch,
   substitutions: [{

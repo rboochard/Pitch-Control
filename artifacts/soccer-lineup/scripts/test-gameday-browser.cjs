@@ -1156,24 +1156,26 @@ async function runBrowserTest(origin) {
   await clickTestId('sub-out-fieldmate');
   await clickTestId('sub-out-bench');
   await clickTestId('match-substitution-save');
-  await waitFor('the substitution and position swap are queued together', `(() => {
+  await waitFor('the substitution and position swap are queued together for separate approval', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
     return match.lineupEditPlans?.length === 1 &&
       match.lineupEditPlans[0].edits.length === 2 &&
       match.lineupEditPlans[0].edits[0].kind === 'substitution' &&
       match.lineupEditPlans[0].edits[1].kind === 'position-swap' &&
+      match.lineupEditPlans[0].edits.every((edit) => edit.id && edit.appliedAt === null) &&
       !match.lineupEditPlans[0].appliedAt;
   })()`);
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutions.length`), 0,
     'queueing the mixed batch does not change the live lineup before approval');
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupChanges.length`), 0,
     'queueing the mixed batch does not record the position swap before approval');
-  const queuedBatchId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupEditPlans[0].id`);
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-lineup-edit-batch-apply-${queuedBatchId}"]')`), true,
-    'the queued mixed sub and position-swap batch can be approved from the Subs section');
+  const queuedEditIds = await evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupEditPlans[0].edits.map((edit) => edit.id))`);
+  const [queuedSubId, queuedSwapId] = JSON.parse(queuedEditIds);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-lineup-edit-apply-${queuedSubId}"]') && !!document.querySelector('[data-testid="gameday-lineup-edit-apply-${queuedSwapId}"]')`), true,
+    'each queued substitution and position swap has its own approval action');
   const queuedChangeActions = await evaluate(`(() => {
-    const approve = document.querySelector('[data-testid="gameday-lineup-edit-batch-apply-${queuedBatchId}"]');
-    const decline = document.querySelector('[data-testid="gameday-lineup-edit-batch-remove-${queuedBatchId}"]');
+    const approve = document.querySelector('[data-testid="gameday-lineup-edit-apply-${queuedSubId}"]');
+    const decline = document.querySelector('[data-testid="gameday-lineup-edit-remove-${queuedSubId}"]');
     return {
       approveLabel: approve?.getAttribute('aria-label') ?? null,
       declineLabel: decline?.getAttribute('aria-label') ?? null,
@@ -1182,16 +1184,28 @@ async function runBrowserTest(origin) {
     };
   })()`);
   assert.deepEqual(queuedChangeActions, {
-    approveLabel: 'Approve and apply queued lineup changes',
-    declineLabel: 'Decline queued lineup changes',
+    approveLabel: 'Approve and apply Starter off · Bench on',
+    declineLabel: 'Decline Starter off · Bench on',
     approveHasNoActionText: true,
     declineHasNoActionText: true,
   }, `queued changes should use icon-only approve and decline controls, got ${JSON.stringify(queuedChangeActions)}`);
-  await clickTestId(`gameday-lineup-edit-batch-apply-${queuedBatchId}`);
-  await waitFor('the queued substitution and position swap apply together', `(() => {
+  await clickTestId(`gameday-lineup-edit-apply-${queuedSubId}`);
+  await waitFor('only the approved substitution is applied', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
+    return match.substitutions.length === 1 &&
+      match.lineupChanges.length === 0 &&
+      match.lineupEditPlans[0].edits[0].appliedAt !== null &&
+      match.lineupEditPlans[0].edits[1].appliedAt === null &&
+      match.lineupEditPlans[0].appliedAt === null;
+  })()`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-lineup-edit-apply-${queuedSwapId}"]')`), true,
+    'the other queued change remains available after approving one edit');
+  await clickTestId(`gameday-lineup-edit-apply-${queuedSwapId}`);
+  await waitFor('the separately approved position swap is recorded', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];
     return match.substitutions.length === 1 &&
       match.lineupChanges.length === 1 &&
+      match.lineupEditPlans[0].edits.every((edit) => edit.appliedAt) &&
       match.lineupEditPlans[0].appliedAt !== null;
   })()`);
   assert.equal(await evaluate(`(() => {
@@ -1201,6 +1215,8 @@ async function runBrowserTest(origin) {
       match.lineupChanges[0].players.some((entry) => entry.playerId === 'fieldmate' && entry.positionCode === 'ST') &&
       match.lineupChanges[0].players.some((entry) => entry.playerId === 'bench' && entry.positionCode === 'LW');
   })()`), true, 'the approved batch preserves its substitution and final swapped positions');
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].lineupChanges[0].name`),
+    'Fieldmate ↔ Bench', 'history logs the same player names shown in the queued position-swap action');
    await waitFor('lineup history appears without nested accordions', `(() => {
      const list = document.querySelector('[data-testid="match-lineup-history-list"]');
      const snapshots = list?.querySelectorAll('[data-testid^="match-lineup-history-snapshot-"]');

@@ -175,7 +175,7 @@ export interface PlannedMatchSubstitution {
   minute: number | null;
   appliedAt: string | null;
 }
-export type PlannedMatchLineupEdit =
+export type PlannedMatchLineupEdit = (
   | {
     kind: 'substitution';
     playerOffId: string;
@@ -189,7 +189,12 @@ export type PlannedMatchLineupEdit =
     playerAName: string;
     playerBId: string;
     playerBName: string;
-  };
+  }
+  ) & {
+  /** Stable identity and approval state for each independently reviewed edit. */
+  id?: string;
+  appliedAt?: string | null;
+};
 export interface PlannedMatchLineupEditBatch {
   id: string;
   edits: PlannedMatchLineupEdit[];
@@ -775,6 +780,18 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const lineupFormationId = hasFormationId(match.lineupFormationId)
     ? match.lineupFormationId
     : null;
+  const lineupPlans = normalizeLineupPlans(match.lineupPlans);
+  const startingFormationId = hasFormationId(match.startingFormationId)
+    ? match.startingFormationId
+    : lineupPlans.find((plan) => plan.timing === 'start')?.formationId ?? lineupFormationId;
+  const lineupChanges = normalizeLineupChanges(
+    Array.isArray(match.lineupChanges) && startingFormationId
+      ? match.lineupChanges.map((change) =>
+          change && typeof change === 'object' && !hasFormationId(change.formationId)
+            ? { ...change, formationId: startingFormationId }
+            : change)
+      : match.lineupChanges,
+  );
   const starterAssignments = match.starterAssignments && typeof match.starterAssignments === 'object' &&
     !Array.isArray(match.starterAssignments)
     ? Object.fromEntries(
@@ -851,15 +868,26 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         if (!value || typeof value !== 'object') return [];
         const entry = value as Partial<PlannedMatchLineupEditBatch>;
         if (typeof entry.id !== 'string' || !entry.id || !Array.isArray(entry.edits) || !entry.edits.length) return [];
+        const batchAppliedAt = typeof entry.appliedAt === 'string' &&
+          Number.isFinite(Date.parse(entry.appliedAt)) ? entry.appliedAt : null;
         const edits: PlannedMatchLineupEdit[] = [];
         for (const rawEdit of entry.edits) {
           if (!rawEdit || typeof rawEdit !== 'object') return [];
           const edit = rawEdit as Partial<PlannedMatchLineupEdit>;
+          const editId = typeof edit.id === 'string' && edit.id
+            ? edit.id
+            : `${entry.id}_edit_${edits.length + 1}`;
+          const editAppliedAt = typeof edit.appliedAt === 'string' &&
+            Number.isFinite(Date.parse(edit.appliedAt))
+            ? edit.appliedAt
+            : batchAppliedAt;
           if (edit.kind === 'substitution' &&
             typeof edit.playerOffId === 'string' && !!edit.playerOffId &&
             typeof edit.playerOnId === 'string' && !!edit.playerOnId &&
             edit.playerOffId !== edit.playerOnId) {
             edits.push({
+              id: editId,
+              appliedAt: editAppliedAt,
               kind: 'substitution',
               playerOffId: edit.playerOffId,
               playerOffName: cleanText(edit.playerOffName, 72),
@@ -871,6 +899,8 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
             typeof edit.playerBId === 'string' && !!edit.playerBId &&
             edit.playerAId !== edit.playerBId) {
             edits.push({
+              id: editId,
+              appliedAt: editAppliedAt,
               kind: 'position-swap',
               playerAId: edit.playerAId,
               playerAName: cleanText(edit.playerAName, 72),
@@ -884,8 +914,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
         return [{
           id: entry.id,
           edits,
-          appliedAt: typeof entry.appliedAt === 'string' &&
-            Number.isFinite(Date.parse(entry.appliedAt)) ? entry.appliedAt : null,
+          appliedAt: batchAppliedAt,
         }];
       })
       .filter((entry, index, entries) =>
@@ -992,10 +1021,9 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       ? pauseReason
       : null,
     startingLineup,
-    startingFormationId: hasFormationId(match.startingFormationId)
-      ? match.startingFormationId : null,
-    lineupPlans: normalizeLineupPlans(match.lineupPlans),
-    lineupChanges: normalizeLineupChanges(match.lineupChanges),
+    startingFormationId,
+    lineupPlans,
+    lineupChanges,
     substitutions,
     substitutionPlans,
     lineupEditPlans,

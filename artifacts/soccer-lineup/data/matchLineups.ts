@@ -107,7 +107,8 @@ export function validateMatchLineup(snapshot: MatchLineupSnapshot, match: GameDa
 export function getMatchLineupHistory(match: GameDayMatch): MatchLineupHistoryEntry[] {
   let current = (match.startingLineup ?? []).filter((entry, index, entries) => entries.findIndex((candidate) =>
     candidate.playerId === entry.playerId || candidate.slotId === entry.slotId) === index).map((entry) => ({ ...entry }));
-  let formationId = match.startingFormationId ?? '';
+  let formationId = match.startingFormationId || match.lineupFormationId ||
+    match.lineupPlans?.find((plan) => plan.timing === 'start')?.formationId || '';
   const history: MatchLineupHistoryEntry[] = current.length ? [{
     id: 'start', name: 'Starting lineup', formationId, players: current, elapsedSeconds: 0,
   }] : [];
@@ -122,9 +123,18 @@ export function getMatchLineupHistory(match: GameDayMatch): MatchLineupHistoryEn
     .sort((a, b) => a.seconds - b.seconds || a.at.localeCompare(b.at) || a.index - b.index);
   for (const event of events) {
     if (event.change) {
-      current = event.change.players.map((entry) => ({ ...entry }));
-      formationId = event.change.formationId;
-      history.push({ ...event.change, players: current });
+      const previousByPlayer = new Map(current.map((entry) => [entry.playerId, entry]));
+      const nextPlayers = event.change.players.map((entry) => ({ ...entry }));
+      const movedPlayers = nextPlayers.filter((entry) => {
+        const previous = previousByPlayer.get(entry.playerId);
+        return previous && previous.slotId !== entry.slotId;
+      });
+      const name = event.change.name === 'Position swap' && movedPlayers.length === 2
+        ? `${movedPlayers[0].playerName} ↔ ${movedPlayers[1].playerName}`
+        : event.change.name;
+      current = nextPlayers;
+      formationId = event.change.formationId || formationId;
+      history.push({ ...event.change, name, formationId, players: current });
     } else if (event.sub) {
       const sub = event.sub;
       if (!current.some((entry) => entry.slotId === sub.slotId && entry.playerId === sub.playerOffId) ||

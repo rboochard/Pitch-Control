@@ -25,8 +25,8 @@ type Props = {
   onAdd: (playerOffId: string, playerOnId: string, minute: number) => string | null;
   onRemove: (planId: string) => void;
   onApply: (planId: string) => string | null;
-  onRemoveEditBatch: (batchId: string) => void;
-  onApplyEditBatch: (batchId: string) => string | null;
+  onRemoveEditBatch: (batchId: string, editId: string) => void;
+  onApplyEditBatch: (batchId: string, editId: string) => string | null;
 };
 
 function playerLabel(player: Player) {
@@ -81,7 +81,8 @@ export function MatchSubstitutionPlanner({
   );
   const orderedEditBatches = useMemo(() => [...editBatches], [editBatches]);
   const pendingCount = plans.filter((plan) => !plan.appliedAt).length +
-    editBatches.filter((batch) => !batch.appliedAt).length;
+    editBatches.reduce((count, batch) =>
+      count + batch.edits.filter((edit) => !edit.appliedAt && !batch.appliedAt).length, 0);
   const previousPendingCount = useRef(pendingCount);
   useEffect(() => {
     if (pendingCount > previousPendingCount.current) setExpanded(true);
@@ -108,43 +109,51 @@ export function MatchSubstitutionPlanner({
   };
 
   const renderQueuedItems = (pendingOnly = false) => {
-    const visibleEditBatches = pendingOnly
-      ? orderedEditBatches.filter((batch) => !batch.appliedAt)
-      : orderedEditBatches;
+    const visibleEditItems = orderedEditBatches.flatMap((batch) =>
+      batch.edits
+        .filter((edit) => !pendingOnly || (!edit.appliedAt && !batch.appliedAt))
+        .map((edit) => ({ batch, edit })));
     const visiblePlans = pendingOnly
       ? orderedPlans.filter((plan) => !plan.appliedAt)
       : orderedPlans;
 
     return (
       <>
-        {visibleEditBatches.length ? (
+        {visibleEditItems.length ? (
           <View style={styles.queuedChanges}>
-            {visibleEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
-              const pending = !batch.appliedAt;
-              const summary = batch.edits.map((edit) => edit.kind === 'substitution'
-                ? `${edit.playerOffName} → ${edit.playerOnName}`
-                : `${edit.playerAName} ↔ ${edit.playerBName}`).join(' · ');
+            {visibleEditItems.map(({ batch, edit }: {
+              batch: PlannedMatchLineupEditBatch;
+              edit: PlannedMatchLineupEditBatch['edits'][number];
+            }, index) => {
+              const pending = !batch.appliedAt && !edit.appliedAt;
+              const editLabel = edit.kind === 'substitution'
+                ? `${edit.playerOffName} off · ${edit.playerOnName} on`
+                : `${edit.playerAName} ↔ ${edit.playerBName}`;
+              const editType = edit.kind === 'substitution' ? 'Substitution' : 'Position swap';
+              const editId = edit.id ?? `${batch.id}_edit_${index + 1}`;
               return (
                 <View
-                  key={batch.id}
-                  testID={`gameday-lineup-edit-batch-${batch.id}`}
+                  key={editId}
+                  testID={`gameday-lineup-edit-${editId}`}
                   style={[styles.planRow, { borderColor: colors.border }]}
                 >
                   <View style={styles.planCopy}>
                     <Text style={[styles.planTitle, { color: colors.foreground }]}>
-                      {batch.edits.length} change{batch.edits.length === 1 ? '' : 's'} · {batch.appliedAt ? 'Applied' : 'Pending'}
+                      {editLabel}
                     </Text>
-                    <Text style={[styles.helper, { color: colors.mutedForeground }]}>{summary}</Text>
+                    <Text style={[styles.helper, { color: pending ? colors.mutedForeground : colors.primary }]}>
+                      {editType} · {pending ? 'Awaiting approval' : 'Applied'}
+                    </Text>
                   </View>
                   {pending && inProgress ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Approve and apply queued lineup changes"
-                      testID={`gameday-lineup-edit-batch-apply-${batch.id}`}
+                      accessibilityLabel={`Approve and apply ${editLabel}`}
+                      testID={`gameday-lineup-edit-apply-${editId}`}
                       onPress={() => {
-                        const error = onApplyEditBatch(batch.id);
+                        const error = onApplyEditBatch(batch.id, editId);
                         setIssue(error);
-                        setNotice(error ? null : 'Changes applied.');
+                        setNotice(error ? null : 'Change applied.');
                       }}
                       style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                     >
@@ -154,9 +163,9 @@ export function MatchSubstitutionPlanner({
                   {pending ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Decline queued lineup changes"
-                      testID={`gameday-lineup-edit-batch-remove-${batch.id}`}
-                      onPress={() => onRemoveEditBatch(batch.id)}
+                      accessibilityLabel={`Decline ${editLabel}`}
+                      testID={`gameday-lineup-edit-remove-${editId}`}
+                      onPress={() => onRemoveEditBatch(batch.id, editId)}
                       style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                     >
                       <Feather name="x" size={16} color={colors.destructive} />

@@ -315,8 +315,8 @@ interface SquadContextValue extends SquadData {
   addMatchSubstitutionPlan: (matchId: string, playerOffId: string, playerOnId: string, minute: number) => string | null;
   queueMatchSubstitutions: (matchId: string, changes: { playerOffId: string; playerOnId: string }[]) => string | null;
   queueMatchLineupEditBatch: (matchId: string, edits: MatchLineupEdit[]) => string | null;
-  removeMatchLineupEditBatch: (matchId: string, batchId: string) => void;
-  applyMatchLineupEditBatch: (matchId: string, batchId: string) => string | null;
+  removeMatchLineupEditBatch: (matchId: string, batchId: string, editId?: string) => void;
+  applyMatchLineupEditBatch: (matchId: string, batchId: string, editId?: string) => string | null;
   removeMatchSubstitutionPlan: (matchId: string, planId: string) => void;
   applyMatchSubstitutionPlan: (matchId: string, planId: string) => string | null;
   stopMatchClock: (matchId: string, reason: ClockPauseReason) => void;
@@ -2275,9 +2275,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       });
     }
 
-    const batch = {
+   const batch = {
       id: `lineupedit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-      edits: queuedEdits,
+      edits: queuedEdits.map((edit, index) => ({
+        ...edit,
+        id: `lineupedititem_${Date.now().toString(36)}_${index}_${Math.random().toString(36).slice(2, 8)}`,
+        appliedAt: null,
+      })),
       appliedAt: null,
     };
     updateSquad((previous) => ({
@@ -2300,14 +2304,18 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         : item),
     }));
   };
-  const removeMatchLineupEditBatch = (matchId: string, batchId: string) => {
+  const removeMatchLineupEditBatch = (matchId: string, batchId: string, editId?: string) => {
     updateSquad((previous) => ({
       ...previous,
       matches: previous.matches.map((item) => item.id === matchId
         ? {
             ...item,
-            lineupEditPlans: (item.lineupEditPlans ?? [])
-              .filter((batch) => batch.id !== batchId || !!batch.appliedAt),
+            lineupEditPlans: (item.lineupEditPlans ?? []).flatMap((batch) => {
+              if (batch.id !== batchId || batch.appliedAt) return [batch];
+              if (!editId) return [];
+              const edits = batch.edits.filter((edit) => edit.id !== editId || !!edit.appliedAt);
+              return edits.length ? [{ ...batch, edits }] : [];
+            }),
           }
         : item),
     }));
@@ -2598,6 +2606,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     matchId: string,
     edits: MatchLineupEdit[],
     appliedBatchId?: string,
+    appliedEditId?: string,
   ): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
     if (!match) return 'Could not find this match.';
@@ -2607,7 +2616,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     let currentLineup: MatchStarter[] = getMatchOnField(match).map((entry) => ({ ...entry }));
     const now = new Date();
     const elapsedSeconds = getMatchElapsedSeconds(match, now.getTime());
-    const formationId = getMatchLineupHistory(match).at(-1)?.formationId ?? match.startingFormationId ?? data.formationId;
+    const formationId = getMatchLineupHistory(match).at(-1)?.formationId ||
+      match.startingFormationId || match.lineupFormationId || data.formationId;
     const substitutions: MatchSubstitution[] = [];
     const lineupChanges: MatchLineupChange[] = [];
 
@@ -2628,7 +2638,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             : entry);
         lineupChanges.push({
           id: `change_${now.getTime().toString(36)}_${index}_${Math.random().toString(36).slice(2, 7)}`,
-          name: 'Position swap',
+          name: `${playerA.nickname || playerA.firstName || playerA.lastName} ↔ ${playerB.nickname || playerB.firstName || playerB.lastName}`,
           formationId,
           players: currentLineup.map((entry) => ({ ...entry })),
           planId: '',
@@ -2674,7 +2684,21 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           ...(appliedBatchId
             ? {
                 lineupEditPlans: (item.lineupEditPlans ?? []).map((batch) =>
-                  batch.id === appliedBatchId ? { ...batch, appliedAt: now.toISOString() } : batch),
+                  batch.id !== appliedBatchId
+                    ? batch
+                    : (() => {
+                        const edits = batch.edits.map((edit) =>
+                          !appliedEditId || edit.id === appliedEditId
+                            ? { ...edit, appliedAt: now.toISOString() }
+                            : edit);
+                        return {
+                          ...batch,
+                          edits,
+                          appliedAt: edits.every((edit) => !!edit.appliedAt)
+                            ? now.toISOString()
+                            : batch.appliedAt,
+                        };
+                      })()),
               }
             : {}),
         }
@@ -2682,13 +2706,19 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return null;
   };
-  const applyMatchLineupEditBatch = (matchId: string, batchId: string): string | null => {
+  const applyMatchLineupEditBatch = (matchId: string, batchId: string, editId?: string): string | null => {
     const match = data.matches.find((item) => item.id === matchId);
     const batch = match?.lineupEditPlans?.find((item) => item.id === batchId);
     if (!match || !batch) return 'Could not find this queued lineup change.';
-    if (batch.appliedAt) return 'This queued lineup change was already applied.';
+    const edits = editId
+      ? batch.edits.filter((edit) => edit.id === editId)
+      : batch.edits.filter((edit) => !edit.appliedAt);
+    if (!edits.length || edits.every((edit) => edit.appliedAt) || batch.appliedAt) {
+      return 'This queued lineup change was already applied.';
+    }
     if (!isMatchInProgress(match.status)) return 'Start the match before applying queued lineup changes.';
-    return recordMatchLineupEdits(matchId, batch.edits, batchId);
+    if (edits.length > 1 && !editId) return 'Choose one lineup change to approve at a time.';
+    return recordMatchLineupEdits(matchId, edits, batchId, editId ?? edits[0].id);
   };
   const recordOpponentEvent = (
     matchId: string,

@@ -2758,8 +2758,8 @@ export default function GameDayScreen() {
                 addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
               onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
               onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
-              onRemoveEditBatch={(batchId) => removeMatchLineupEditBatch(activeMatch.id, batchId)}
-              onApplyEditBatch={(batchId) => applyMatchLineupEditBatch(activeMatch.id, batchId)}
+              onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
+              onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
             />
             {renderEventTrackingContent()}
             {renderWearableSyncReview()}
