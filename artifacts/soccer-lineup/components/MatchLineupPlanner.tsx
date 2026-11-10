@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
 import {
-  nestedSubmenuChoicePalette,
+  selectableCardPalette,
   submenuChoicePalette,
   submenuTogglePalette,
 } from '@/components/submenuChoicePalette';
@@ -168,7 +168,7 @@ export function MatchLineupPlanner({
           <View style={styles.inlineHistoryList} testID="match-lineup-history-list">
             {recentFirstHistory.map((snapshot) => {
               const selected = selectedHistorySnapshot?.id === snapshot.id;
-              const palette = nestedSubmenuChoicePalette(colors, selected);
+              const palette = selectableCardPalette(colors, selected);
               return (
                 <Pressable
                   key={snapshot.id}
@@ -194,7 +194,14 @@ export function MatchLineupPlanner({
                       {snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'} · {snapshot.players.length} on field
                     </Text>
                   </View>
-                  {selected ? <Feather name="check" size={15} color={palette.textColor} /> : null}
+                  {selected ? (
+                    <Feather
+                      name="check-circle"
+                      size={16}
+                      color={colors.primary}
+                      testID={`match-lineup-history-selected-${snapshot.id}`}
+                    />
+                  ) : null}
                 </Pressable>
               );
             })}

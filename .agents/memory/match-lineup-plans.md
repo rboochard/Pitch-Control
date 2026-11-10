@@ -27,11 +27,11 @@ Keep the period and start/stop clock controls above a full-width Subs disclosure
 
 **How to apply:** Keep the full-width Subs disclosure visible under the scoreboard. Inside it, keep Quick Sub and pending approval/decline actions; queue changes without applying them, using a checkmark to approve and an X to decline. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
 
-In the live Match Lineup panel, show History and Minutes as a direct two-way selector. Avoid stacking accordions for the history section and individual snapshots; selecting a timeline row should update the pitch preview in place.
+In the live Match Lineup panel, show History and Minutes as a direct two-way selector. Avoid stacking accordions for the history section and individual snapshots; selecting a timeline row should update the pitch preview in place. Selected history rows use the shared tinted-fill/primary-outline treatment and circular primary checkmark.
 
 **Why:** The user approved flattening the Lineup history because the nested disclosures obscured the history workflow.
 
-**How to apply:** Keep this presentation in the Matches screen. Preserve saved-plan actions and lineup-history data; switching History/Minutes changes only the visible view.
+**How to apply:** Keep this presentation in the Matches screen. Preserve saved-plan actions and lineup-history data; switching History/Minutes changes only the visible view. Keep selected snapshot styling consistent with other selected cards.
 
 The substitution picker accepts either tap order for a field/bench pair and swaps positions when two field players are selected. Position swaps are recorded as lineup snapshots, not substitutions, so they do not interrupt playing-time totals.
 

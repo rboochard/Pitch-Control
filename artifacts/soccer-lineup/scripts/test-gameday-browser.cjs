@@ -782,6 +782,19 @@ async function runBrowserTest(origin) {
       unavailable: read('gameday-unavailable-player-starter'),
     };
   })()`);
+  const lineupMenuSelectionStyles = await evaluate(`(() => {
+    const read = (testId) => {
+      const node = document.querySelector('[data-testid="' + testId + '"]');
+      return node ? getComputedStyle(node).borderTopColor : null;
+    };
+    return {
+      lineup: read('gameday-menu-lineup'),
+      events: read('gameday-menu-events'),
+    };
+  })()`);
+  assert.ok(lineupMenuSelectionStyles.lineup &&
+    lineupMenuSelectionStyles.lineup !== lineupMenuSelectionStyles.events,
+  `The selected Lineup dropdown must keep its outlined selected state, got ${JSON.stringify(lineupMenuSelectionStyles)}`);
   assert.ok(lineupExpandedStyles.menu &&
     lineupExpandedStyles.eventButton &&
     lineupExpandedStyles.menu.background === lineupExpandedStyles.eventButton.background &&
@@ -1225,6 +1238,16 @@ async function runBrowserTest(origin) {
      .querySelector('[data-testid="match-lineup-history-snapshot-start"]')?.getAttribute('aria-pressed') === 'true' &&
      !document.querySelector('[data-testid="match-lineup-history-toggle"]') &&
      !document.querySelector('[data-testid="match-lineup-history-view-list"]')`);
+    assert.equal(await evaluate(`!!document.querySelector('[data-testid="match-lineup-history-selected-start"]')`), true,
+      'the selected lineup-history row uses the shared circular checkmark');
+    assert.equal(await evaluate(`(() => {
+      const row = document.querySelector('[data-testid="match-lineup-history-snapshot-start"]');
+      if (!row) return false;
+      const style = getComputedStyle(row);
+      return style.backgroundColor !== 'transparent' &&
+        style.borderTopColor !== 'transparent' &&
+        style.borderTopColor !== getComputedStyle(document.body).backgroundColor;
+    })()`), true, 'the selected lineup-history row keeps a tinted fill and visible outline');
 
   const savedMatch = await evaluate(`(() => {
     const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
