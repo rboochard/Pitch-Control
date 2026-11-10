@@ -938,6 +938,38 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-clock-action');
   await waitFor('the play button resumes the clock', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
 
+  await clickTestId('gameday-them-good-save');
+  await clickAccessibleLabel('Add opponent event');
+  await waitFor('an opponent save requires its paired shot entry', `!!document.querySelector('[data-testid="event-player-starter"]')`);
+  await clickAccessibleLabel('Close event form');
+  await waitFor('canceling the paired shot does not leave an orphan save', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return !match.opponentEvents.some((event) => event.type === 'good-save') &&
+      !match.actions.some((action) => action.type === 'shot');
+  })()`);
+  await clickTestId('gameday-them-good-save');
+  await clickAccessibleLabel('Add opponent event');
+  await waitFor('the shooter picker for a paired save', `!!document.querySelector('[data-testid="event-player-starter"]')`);
+  await clickTestId('event-player-starter');
+  await clickTestId('match-action-add');
+  const savedShotPair = await waitFor('save and on-target shot commit together', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    const save = match.opponentEvents.find((event) => event.type === 'good-save');
+    const shot = match.actions.find((action) => action.type === 'shot');
+    return save && shot && shot.onTarget === true && save.recordedAt === shot.recordedAt
+      ? { saveId: save.id, shotId: shot.id, recordedAt: save.recordedAt }
+      : false;
+  })()`);
+  assert.ok(await evaluate(`(() => {
+    const iconMarkup = (selector) => document.querySelector(selector)?.querySelector('svg')?.innerHTML ?? null;
+    return iconMarkup('[data-testid="gameday-them-good-save"]') ===
+        iconMarkup('[data-testid="gameday-event-opponent:${savedShotPair.saveId}"]') &&
+      iconMarkup('[data-testid="gameday-us-shot"]') ===
+        iconMarkup('[data-testid="gameday-event-action:${savedShotPair.shotId}"]');
+  })()`), 'event-log icons reuse the matching Save and Shot button icons');
+
   const recordFoul = async ({ side, category, infraction, description }) => {
     const startedAt = Date.now();
     await evaluate(`(() => {

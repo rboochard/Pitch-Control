@@ -115,17 +115,21 @@ export interface MatchTeamStats {
 function countAttempts(
   goals: { recordedAt: string }[],
   shots: { recordedAt: string; onTarget: boolean | null }[],
+  saves: { recordedAt: string }[] = [],
 ): Pick<MatchTeamStats, 'shots' | 'shotsOnTarget'> {
-  const goalsByTime = new Map<string, number>();
+  const attemptsByTime = new Map<string, number>();
   for (const goal of goals) {
-    if (goal.recordedAt) goalsByTime.set(goal.recordedAt, (goalsByTime.get(goal.recordedAt) ?? 0) + 1);
+    if (goal.recordedAt) attemptsByTime.set(goal.recordedAt, (attemptsByTime.get(goal.recordedAt) ?? 0) + 1);
   }
-  let shotsTotal = goals.length;
-  let onTargetTotal = goals.length;
+  for (const save of saves) {
+    if (save.recordedAt) attemptsByTime.set(save.recordedAt, (attemptsByTime.get(save.recordedAt) ?? 0) + 1);
+  }
+  let shotsTotal = goals.length + saves.length;
+  let onTargetTotal = goals.length + saves.length;
   for (const shot of shots) {
-    const pairedGoals = shot.recordedAt ? goalsByTime.get(shot.recordedAt) ?? 0 : 0;
-    if (pairedGoals > 0) {
-      goalsByTime.set(shot.recordedAt, pairedGoals - 1);
+    const pairedAttempts = shot.recordedAt ? attemptsByTime.get(shot.recordedAt) ?? 0 : 0;
+    if (pairedAttempts > 0) {
+      attemptsByTime.set(shot.recordedAt, pairedAttempts - 1);
       continue;
     }
     shotsTotal += 1;
@@ -140,8 +144,10 @@ export function getMatchTeamStats(match: GameDayMatch): { us: MatchTeamStats; th
   const ownShots = (match.actions ?? []).filter((action) => action.type === 'shot');
   const opposingGoals = (match.opponentEvents ?? []).filter((event) => event.type === 'goal');
   const opposingShots = (match.opponentEvents ?? []).filter((event) => event.type === 'shot');
-  const ownAttempts = countAttempts(ownGoals, ownShots);
-  const opposingAttempts = countAttempts(opposingGoals, opposingShots);
+  const ownSaves = (match.actions ?? []).filter((action) => action.type === 'good-save');
+  const opposingSaves = (match.opponentEvents ?? []).filter((event) => event.type === 'good-save');
+  const ownAttempts = countAttempts(ownGoals, ownShots, opposingSaves);
+  const opposingAttempts = countAttempts(opposingGoals, opposingShots, ownSaves);
 
   const us: MatchTeamStats = {
     goals: ownGoals.length,
@@ -414,17 +420,21 @@ export function getMatchGoalkeepingStats(match: GameDayMatch): Map<string | null
     addShotFaced(goal);
     ensure(opponentEventGoalkeeperId(match, goal)).goalsConceded += 1;
   }
+  for (const action of match.actions ?? []) {
+    if (action.type !== 'good-save') continue;
+    const goalkeeperId = action.goalkeeperPlayerId !== undefined ? action.goalkeeperPlayerId : action.playerId || null;
+    ensure(goalkeeperId).saves += 1;
+    ensure(goalkeeperId).shotsFaced += 1;
+    const pairedShotCount = action.recordedAt ? availableShotsByTime.get(action.recordedAt) ?? 0 : 0;
+    if (pairedShotCount > 0) {
+      availableShotsByTime.set(action.recordedAt, pairedShotCount - 1);
+    }
+  }
   for (const shot of onTargetShots) {
     const remaining = shot.recordedAt ? availableShotsByTime.get(shot.recordedAt) ?? 0 : 0;
     if (remaining > 0) {
       availableShotsByTime.set(shot.recordedAt, remaining - 1);
       addShotFaced(shot);
-    }
-  }
-
-  for (const action of match.actions ?? []) {
-    if (action.type === 'good-save') {
-      ensure(action.goalkeeperPlayerId !== undefined ? action.goalkeeperPlayerId : action.playerId || null).saves += 1;
     }
   }
   return statsByGoalkeeper;

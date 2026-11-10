@@ -2276,12 +2276,15 @@ assert.equal(getPlayerStatMetricValue(samAccuracyStats.totals, 'goalsPerShotOnTa
 assert.equal(getPlayerStatMetricAttempts(samAccuracyStats.totals, 'goalConversion'), 4,
   'goal conversion uses total shots as its denominator');
 const comparisonTimestamp = '2026-10-15T12:00:00.000Z';
+const ourSaveTimestamp = '2026-10-15T12:02:00.000Z';
+const opponentSaveTimestamp = '2026-10-15T12:03:00.000Z';
 const comparisonStats = getMatchTeamStats({
   goals: [{ recordedAt: comparisonTimestamp }],
   actions: [
     { type: 'shot', onTarget: true, recordedAt: comparisonTimestamp },
     { type: 'shot', onTarget: false, recordedAt: '2026-10-15T12:01:00.000Z' },
-    { type: 'good-save' },
+    { type: 'shot', onTarget: true, recordedAt: opponentSaveTimestamp },
+    { type: 'good-save', recordedAt: ourSaveTimestamp },
     { type: 'good-tackle' },
     { type: 'foul' },
     { type: 'interception' },
@@ -2292,7 +2295,8 @@ const comparisonStats = getMatchTeamStats({
     { type: 'goal', recordedAt: comparisonTimestamp },
     { type: 'shot', onTarget: true, recordedAt: comparisonTimestamp },
     { type: 'shot', onTarget: false, recordedAt: '2026-10-15T12:01:00.000Z' },
-    { type: 'good-save' },
+    { type: 'shot', onTarget: true, recordedAt: ourSaveTimestamp },
+    { type: 'good-save', recordedAt: opponentSaveTimestamp },
     { type: 'good-tackle' },
     { type: 'foul' },
     { type: 'interception' },
@@ -2302,11 +2306,44 @@ const comparisonStats = getMatchTeamStats({
 assert.deepEqual(
   JSON.parse(JSON.stringify(comparisonStats)),
   {
-    us: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, turnoversLost: 0, yellowCards: 1, redCards: 1 },
-    them: { goals: 1, shots: 2, shotsOnTarget: 1, saves: 1, tackles: 1, fouls: 1, interceptions: 1, yellowCards: 1, redCards: 0 },
+    us: { goals: 1, shots: 3, shotsOnTarget: 2, saves: 1, tackles: 1, fouls: 1, interceptions: 1, turnoversLost: 0, yellowCards: 1, redCards: 1 },
+    them: { goals: 1, shots: 3, shotsOnTarget: 2, saves: 1, tackles: 1, fouls: 1, interceptions: 1, yellowCards: 1, redCards: 0 },
   },
-  'the match comparison counts each goal and same-time shot as one attempt and reports both teams consistently',
+  'the match comparison pairs goal and save outcomes with their same-time shots and reports both teams consistently',
 );
+const standaloneGoalMatch = {
+  goals: [{
+    id: 'goal-without-shot-action',
+    scorerPlayerId: seasonPlayer.id,
+    scorerName: 'Sam',
+    recordedAt: comparisonTimestamp,
+  }],
+  actions: [],
+  opponentEvents: [],
+};
+assert.deepEqual(
+  JSON.parse(JSON.stringify(getMatchTeamStats(standaloneGoalMatch).us)),
+  {
+    goals: 1, shots: 1, shotsOnTarget: 1, saves: 0, tackles: 0, fouls: 0,
+    interceptions: 0, turnoversLost: 0, yellowCards: 0, redCards: 0,
+  },
+  'a goal counts as one on-target shot even when no separate shot action is stored',
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...getMatchShotStatsByPlayer(standaloneGoalMatch).values()])),
+  [{ shots: 1, shotsOnTarget: 1 }],
+  'the scorer receives the goal shot in player stats without a duplicate shot action',
+);
+const standaloneSavesMatch = {
+  goals: [],
+  actions: [{ id: 'legacy-us-save', type: 'good-save', playerId: seasonPlayer.id, recordedAt: ourSaveTimestamp }],
+  opponentEvents: [{ id: 'legacy-them-save', type: 'good-save', recordedAt: opponentSaveTimestamp }],
+};
+const standaloneSaveTeamStats = getMatchTeamStats(standaloneSavesMatch);
+assert.equal(standaloneSaveTeamStats.us.shots, 1,
+  'a saved opponent attempt still counts if an older record lacks its paired shot event');
+assert.equal(standaloneSaveTeamStats.them.shots, 1,
+  'an opponent save still implies one on-target team shot if an older record lacks the shot event');
 const firstKeeper = { ...createPlayer('keeper-one'), nickname: 'Keeper One' };
 const secondKeeper = { ...createPlayer('keeper-two'), nickname: 'Keeper Two' };
 const goalsAgainstMatch = {
@@ -2360,6 +2397,21 @@ assert.deepEqual(
   ],
   'goalie reports count on-target shots once and use the keeper from each event time',
 );
+const legacySaveKeeperStats = getMatchGoalkeepingStats({
+  ...goalsAgainstMatch,
+  actions: [{
+    id: 'legacy-save-without-shot',
+    type: 'good-save',
+    playerId: firstKeeper.id,
+    recordedAt: '2026-10-12T10:40:00.000Z',
+  }],
+  opponentEvents: [],
+});
+assert.deepEqual(
+  JSON.parse(JSON.stringify([...legacySaveKeeperStats])),
+  [[firstKeeper.id, { shotsFaced: 1, saves: 1, goalsConceded: 0 }]],
+  'keeper stats infer the on-target attempt for older saves missing a paired shot event',
+);
 const sameSecondGoalkeepingMatch = {
   ...goalsAgainstMatch,
   actions: [{
@@ -2389,10 +2441,10 @@ const sameSecondKeeperStats = getMatchGoalkeepingStats(sameSecondGoalkeepingMatc
 assert.deepEqual(
   JSON.parse(JSON.stringify([...sameSecondKeeperStats])),
   [
-    [firstKeeper.id, { shotsFaced: 3, saves: 1, goalsConceded: 2 }],
+    [firstKeeper.id, { shotsFaced: 4, saves: 1, goalsConceded: 2 }],
     [secondKeeper.id, { shotsFaced: 1, saves: 0, goalsConceded: 1 }],
   ],
-  'same-second attempts are counted once for the keeper active then, and later attempts follow the substitution',
+  'same-second goals and shots stay paired, unpaired saves imply an attempt, and later attempts follow the substitution',
 );
 const missingKeeperMatch = {
   ...goalsAgainstMatch,
@@ -2406,8 +2458,8 @@ const missingKeeperMatch = {
 };
 assert.deepEqual(
   JSON.parse(JSON.stringify([...getMatchGoalkeepingStats(missingKeeperMatch)])),
-  [[null, { shotsFaced: 1, saves: 1, goalsConceded: 1 }]],
-  'shot, save, and concession totals remain explicitly unassigned without a keeper lineup',
+  [[null, { shotsFaced: 2, saves: 1, goalsConceded: 1 }]],
+  'recorded shots, inferred attempts for unpaired saves, and concessions remain explicitly unassigned without a keeper lineup',
 );
 const correctedKeeperMatch = setMatchGoalkeeperAttribution(
   setMatchGoalkeeperAttribution(missingKeeperMatch, 'opponent', 'unassigned-goal', secondKeeper.id),
@@ -2421,9 +2473,9 @@ assert.deepEqual(
   JSON.parse(JSON.stringify([...getMatchGoalkeepingStats(correctedKeeperMatch)])),
   [
     [secondKeeper.id, { shotsFaced: 1, saves: 0, goalsConceded: 1 }],
-    [firstKeeper.id, { shotsFaced: 0, saves: 1, goalsConceded: 0 }],
+    [firstKeeper.id, { shotsFaced: 1, saves: 1, goalsConceded: 0 }],
   ],
-  'corrected goals and saves move from unassigned totals to the chosen keeper without counting a paired shot twice',
+  'corrected goals and saves move from unassigned totals, and an unpaired save still counts its attempt',
 );
 assert.equal(getMatchGoalkeepingEvents(correctedKeeperMatch).length, 2,
   'keeper review lists a goal and save once, omitting its paired shot');
@@ -2497,12 +2549,12 @@ const sameSecondFirstKeeperStats = sameSecondGoalkeeperSeasonStats
   .find((player) => player.identityId === firstKeeper.id).totals;
 const sameSecondSecondKeeperStats = sameSecondGoalkeeperSeasonStats
   .find((player) => player.identityId === secondKeeper.id).totals;
-assert.equal(sameSecondFirstKeeperStats.shotsFaced, 3);
+assert.equal(sameSecondFirstKeeperStats.shotsFaced, 4);
 assert.equal(sameSecondFirstKeeperStats.goalsConceded, 2);
 assert.equal(
-  Math.abs(getPlayerStatMetricValue(sameSecondFirstKeeperStats, 'savePercentage') - (100 / 3)) < 1e-10,
+  Math.abs(getPlayerStatMetricValue(sameSecondFirstKeeperStats, 'savePercentage') - 25) < 1e-10,
   true,
-  'same-second goals do not inflate the active keeper’s save percentage by dropping an additional shot',
+  'same-second goals stay paired and an older unpaired save contributes a faced shot to save percentage',
 );
 assert.equal(
   getPlayerStatMetricValue(sameSecondSecondKeeperStats, 'savePercentage'),

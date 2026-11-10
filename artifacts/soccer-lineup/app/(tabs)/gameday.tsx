@@ -87,6 +87,17 @@ const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
   { id: 'coach', label: 'Coach' },
 ];
+
+const MATCH_EVENT_ICONS: Record<MatchActionType | 'goal', 'corner-up-right' | 'target' | 'check-circle' | 'alert-triangle' | 'shield' | 'award'> = {
+  'good-pass': 'corner-up-right',
+  shot: 'target',
+  'good-tackle': 'check-circle',
+  foul: 'alert-triangle',
+  interception: 'shield',
+  'good-save': 'shield',
+  card: 'alert-triangle',
+  goal: 'award',
+};
 function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
   const opponent = match.opponentName.trim() || 'Opponent TBD';
   return `vs. ${opponent} · ${matchDateLabel(match.date, dateFormat)}`;
@@ -294,6 +305,12 @@ export default function GameDayScreen() {
     deleteMatchAction,
   } = useSquad();
   const scrollRef = useRef<ScrollView>(null);
+  const pendingOpponentSaveRef = useRef<{
+    matchId: string;
+    recordedAt: string;
+    minute: number;
+    details: NonNullable<Parameters<typeof recordOpponentEvent>[4]>;
+  } | null>(null);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [goalRecordedAt, setGoalRecordedAt] = useState<string | null>(null);
   const [goalScorerDefaultId, setGoalScorerDefaultId] = useState<string | null>(null);
@@ -668,18 +685,21 @@ export default function GameDayScreen() {
         notes: details.notes ?? '',
       });
       setShotResolutionSide('them');
+    } else if (pendingSharedAction.type === 'good-save' && !opponentSavePairedToShot) {
+      pendingOpponentSaveRef.current = {
+        matchId: activeMatch.id,
+        recordedAt: pendingSharedAction.recordedAt,
+        minute: pendingSharedAction.minute,
+        details,
+      };
+      setActionRecordedAt(pendingSharedAction.recordedAt);
+      setActionRecordedMinute(pendingSharedAction.minute);
+      setOurShotPairedToSave(true);
+      setActionType('shot');
     } else {
       recordOpponentEvent(activeMatch.id, pendingSharedAction.type, pendingSharedAction.recordedAt, pendingSharedAction.minute, details);
       if (pendingSharedAction.type === 'shot') setOpponentShotPairedToSave(false);
-      if (pendingSharedAction.type === 'good-save') {
-        if (!opponentSavePairedToShot) {
-          setActionRecordedAt(pendingSharedAction.recordedAt);
-          setActionRecordedMinute(pendingSharedAction.minute);
-          setOurShotPairedToSave(true);
-          setActionType('shot');
-        }
-        setOpponentSavePairedToShot(false);
-      }
+      if (pendingSharedAction.type === 'good-save') setOpponentSavePairedToShot(false);
     }
     setOpponentActionVisible(false);
     setPendingSharedAction(null);
@@ -1222,6 +1242,7 @@ export default function GameDayScreen() {
       ...activeMatch.opponentEvents.map((event) => ({
         id: `opponent:${event.id}`,
         type: 'opponent' as const,
+        icon: MATCH_EVENT_ICONS[event.type],
         eventId: event.id,
         opponentType: event.type,
         title: `Opponent ${event.type === 'good-save' ? 'save' : event.type === 'good-tackle' ? 'tackle' : event.type}`,
@@ -1260,6 +1281,7 @@ export default function GameDayScreen() {
       ...activeMatch.goals.map((goal) => ({
         id: `goal:${goal.id}`,
         type: 'goal' as const,
+        icon: MATCH_EVENT_ICONS.goal,
         eventId: goal.id,
         title: `${goal.scorerName} scored`,
         detail: [
@@ -1275,6 +1297,7 @@ export default function GameDayScreen() {
       ...activeMatch.actions.map((action) => ({
         id: `action:${action.id}`,
         type: 'action' as const,
+        icon: MATCH_EVENT_ICONS[action.type],
         eventId: action.id,
         title: MATCH_ACTION_OPTIONS.find((option) => option.id === action.type)?.label ?? 'Event',
         detail: [
@@ -1327,7 +1350,7 @@ export default function GameDayScreen() {
             <View key={event.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
               <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
                 <Feather
-                  name={event.type === 'opponent' ? (event.opponentType === 'goal' ? 'award' : 'target') : event.type === 'goal' ? 'award' : 'activity'}
+                  name={event.icon}
                   size={15}
                   color={colors.primary}
                 />
@@ -1709,11 +1732,11 @@ export default function GameDayScreen() {
             ]} testID={`gameday-event-team-label-${side}`}>{label}</Text>
             <View style={styles.eventQuickGrid}>
               {([
-                ['shot', 'Shot', 'target'],
-                ['good-save', 'Save', 'shield'],
-                ['goal', 'Goal', 'award'],
-                ['good-tackle', 'Tackle', 'check-circle'],
-              ] as const).map(([type, title, icon]) => (
+                ['shot', 'Shot'],
+                ['good-save', 'Save'],
+                ['goal', 'Goal'],
+                ['good-tackle', 'Tackle'],
+              ] as const).map(([type, title]) => (
                 <Pressable
                   key={`${side}-${type}`}
                   accessibilityRole="button"
@@ -1734,7 +1757,7 @@ export default function GameDayScreen() {
                   style={[styles.quickEventButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID={`gameday-${side}-${type}`}
                 >
-                  <Feather name={icon} size={17} color={colors.primary} />
+                  <Feather name={MATCH_EVENT_ICONS[type]} size={17} color={colors.primary} />
                   <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
                 </Pressable>
               ))}
@@ -1764,11 +1787,6 @@ export default function GameDayScreen() {
             const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
             const buttonLabel = option.id === 'foul' ? 'Foul' : option.label;
             const asksTeam = ['foul', 'interception'].includes(option.id);
-            const icon = option.id === 'good-pass'
-              ? <Feather name="corner-up-right" size={18} color={colors.primary} />
-              : option.id === 'foul'
-                ? <Feather name="alert-triangle" size={18} color={colors.primary} />
-                : <Feather name="shield" size={18} color={colors.primary} />;
             return (
               <Pressable
                 key={option.id}
@@ -1784,7 +1802,7 @@ export default function GameDayScreen() {
                 style={[styles.trackingButton, styles.eventActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 testID={`gameday-add-${option.id}`}
               >
-                {icon}
+                <Feather name={MATCH_EVENT_ICONS[option.id]} size={18} color={colors.primary} />
                 <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{buttonLabel}</Text>
               </Pressable>
             );
@@ -3987,6 +4005,7 @@ export default function GameDayScreen() {
           initialPlayerId={actionInitialPlayerId}
           forceShotOnTarget={ourShotPairedToSave}
           onClose={() => {
+            pendingOpponentSaveRef.current = null;
             setActionType(null);
             setActionRecordedAt(null);
             setActionRecordedMinute(null);
@@ -3998,7 +4017,20 @@ export default function GameDayScreen() {
             if (input.type === 'shot' && (input.onTarget === true || ourShotPairedToSave)) {
               if (ourShotPairedToSave) {
                 const error = addMatchAction(activeMatch.id, { ...input, onTarget: true }, recordedAt);
-                if (!error) setOurShotPairedToSave(false);
+                if (!error) {
+                  const pendingSave = pendingOpponentSaveRef.current;
+                  if (pendingSave) {
+                    recordOpponentEvent(
+                      pendingSave.matchId,
+                      'good-save',
+                      pendingSave.recordedAt,
+                      pendingSave.minute,
+                      pendingSave.details,
+                    );
+                    pendingOpponentSaveRef.current = null;
+                  }
+                  setOurShotPairedToSave(false);
+                }
                 return error;
               }
               shotGoalSavedRef.current = false;
