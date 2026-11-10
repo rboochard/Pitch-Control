@@ -1783,6 +1783,17 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page reloads for the Club identity checks',
     `!!document.querySelector('[data-testid="teams-menu-club"]')`);
+  await clickTestId('teams-menu-settings');
+  await waitFor('Team Settings shows the Home Venue control',
+    `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);
+  const homeVenueToggleHeight = await evaluate(
+    `document.querySelector('[data-testid="team-home-venue-toggle"]').getBoundingClientRect().height`,
+  );
+  assert.ok(homeVenueToggleHeight >= 48,
+    `the Home Venue disclosure has a comfortable tap height (${homeVenueToggleHeight}px)`);
+  await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('Teams page reloads for the Club identity checks',
+    `!!document.querySelector('[data-testid="teams-menu-club"]')`);
   await clickTestId('teams-menu-club');
   await waitFor('Club and team identity section',
     `!!document.querySelector('[data-testid="team-club-section"]')`);
@@ -1791,6 +1802,7 @@ async function runBrowserTest(origin) {
   const clubMenuShape = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-club-section"]');
     const club = section.querySelector('[data-testid="team-club-identity"]');
+    const clubEdit = section.querySelector('[data-testid="team-club-edit"]');
     const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
     const copy = team.querySelector('[data-testid="team-club-copy-stats-team"]');
     const check = team.querySelector('[data-testid="team-club-selected-stats-team"]');
@@ -1798,12 +1810,16 @@ async function runBrowserTest(origin) {
     const checkRect = check.getBoundingClientRect();
     const copyRect = copy.getBoundingClientRect();
     const pencilRect = pencil.getBoundingClientRect();
+    const clubEditRect = clubEdit.getBoundingClientRect();
     const rowStyle = getComputedStyle(team);
     return {
       sectionRadius: parseFloat(getComputedStyle(section).borderTopLeftRadius),
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
       teamEdit: !!pencil,
+      clubEdit: !!clubEdit,
+      clubEditSize: [clubEditRect.width, clubEditRect.height],
+      clubEditHasVisibleLabel: clubEdit.textContent.includes('Edit club'),
       selectedCheck: !!check,
       checkAfterDetails: checkRect.left >= copyRect.right,
       checkBeforePencil: checkRect.right <= pencilRect.left,
@@ -1815,6 +1831,10 @@ async function runBrowserTest(origin) {
   assert.ok(clubMenuShape.sectionRadius > 0 && clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
     `Club overview surfaces retain the app’s rounded card shapes (${JSON.stringify(clubMenuShape)})`);
   assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
+  assert.equal(clubMenuShape.clubEdit, true, 'the club has an edit action');
+  assert.deepEqual(clubMenuShape.clubEditSize, [40, 40], 'club edit uses the same icon-only action size as team edit');
+  assert.equal(clubMenuShape.clubEditHasVisibleLabel, false,
+    'club edit is a compact icon action, not a separate filled label button');
   assert.equal(clubMenuShape.selectedCheck, true, 'the selected team uses a green checkmark');
   assert.equal(clubMenuShape.checkAfterDetails, true, 'the checkmark sits in the trailing selection slot');
   assert.equal(clubMenuShape.checkBeforePencil, true, 'the checkmark comes immediately before the pencil action');

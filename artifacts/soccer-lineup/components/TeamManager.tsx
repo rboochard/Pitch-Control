@@ -414,11 +414,10 @@ export function TeamManager({
               accessibilityRole="button"
               accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
               onPress={editClub}
-              style={[styles.clubEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              style={styles.icon}
               testID="team-club-edit"
             >
-              <Feather name="edit-2" size={14} color={colors.secondaryForeground} />
-              <Text style={[styles.clubEditText, { color: colors.secondaryForeground }]}>Edit club</Text>
+              <Feather name="edit-2" size={16} color={colors.primary} />
             </Pressable>
           </View>
           <View style={styles.clubTeamsSection}>
@@ -787,8 +786,6 @@ const styles = StyleSheet.create({
   clubEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   clubName: { fontSize: 16, fontWeight: TEXT_WEIGHT.bold },
   clubCode: { fontSize: TEXT_SIZE.small },
-  clubEditButton: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  clubEditText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   clubTeamsSection: { gap: 7 },
   clubTeamsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   clubTeamsTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
