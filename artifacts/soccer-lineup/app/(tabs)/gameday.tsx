@@ -388,7 +388,7 @@ export default function GameDayScreen() {
   const [isAddingMatch, setIsAddingMatch] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
-  const [lineupHistoryExpanded, setLineupHistoryExpanded] = useState(false);
+  const [lineupInfoMode, setLineupInfoMode] = useState<'history' | 'minutes'>('history');
   const [liveLineupToolsExpanded, setLiveLineupToolsExpanded] = useState(false);
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
   const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
@@ -2321,34 +2321,51 @@ export default function GameDayScreen() {
               </View>
             </>
           )}
-          {activeMatch.status !== 'scheduled' ? (
-            <View style={styles.historyDisclosure}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: lineupHistoryExpanded }}
-                onPress={() => setLineupHistoryExpanded((expanded) => !expanded)}
-                style={[
-                  styles.historyDisclosureToggle,
-                  {
-                    backgroundColor: nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).backgroundColor,
-                    borderColor: nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).borderColor,
-                    borderWidth: 1,
-                  },
-                ]}
-                testID="gameday-lineup-history-minutes-toggle"
-              >
-                <Feather name="clock" size={15} color={nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).iconColor} />
-                <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
-                  Minutes & lineup history
-                </Text>
-                <Feather
-                  name={lineupHistoryExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={16}
-                  color={nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).chevronColor}
-                />
-              </Pressable>
-              {lineupHistoryExpanded ? (
-                <View style={styles.historyDisclosureContent}>
+            {activeMatch.status !== 'scheduled' ? (
+              <>
+                <View style={styles.lineupInfoModeRow} testID="gameday-lineup-info-mode">
+                  {([
+                    ['history', 'History', 'clock'],
+                    ['minutes', 'Minutes', 'bar-chart-2'],
+                  ] as const).map(([id, label, icon]) => {
+                    const selected = lineupInfoMode === id;
+                    const palette = nestedSubmenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => setLineupInfoMode(id)}
+                        style={[
+                          styles.lineupInfoModeButton,
+                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                        ]}
+                        testID={`gameday-lineup-info-${id}`}
+                      >
+                        <Feather name={icon} size={14} color={palette.textColor} />
+                        <Text style={[styles.startingLineupEditText, { color: palette.textColor }]}>{label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {lineupInfoMode === 'history' ? (
+                  <>
+                    <MatchLineupPlanner
+                      key={activeMatch.id}
+                      match={activeMatch}
+                      seconds={matchSeconds}
+                      openRequest={planOpenRequest}
+                      allowPlanning={false}
+                      inlineHistory
+                    />
+                    {!getMatchLineupHistory(activeMatch).length &&
+                      !(activeMatch.lineupPlans ?? []).some((plan) => plan.timing !== 'start') ? (
+                        <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
+                          No lineup changes have been recorded yet.
+                        </Text>
+                      ) : null}
+                  </>
+                ) : (
                   <View style={styles.lineupMinutesRows} testID="gameday-lineup-minutes-list">
                     {matchParticipants.map((participant) => {
                       const position = onField.find((entry) => entry.playerId === participant.id)?.positionCode;
@@ -2364,17 +2381,9 @@ export default function GameDayScreen() {
                       );
                     })}
                   </View>
-                  <MatchLineupPlanner
-                    key={activeMatch.id}
-                    match={activeMatch}
-                    seconds={matchSeconds}
-                    openRequest={planOpenRequest}
-                    allowPlanning={false}
-                  />
-                </View>
-              ) : null}
-            </View>
-      ) : (
+                )}
+              </>
+            ) : (
             <MatchLineupPlanner
               key={activeMatch.id}
               match={activeMatch}
@@ -4315,12 +4324,13 @@ const styles = StyleSheet.create({
   eventLogHeading: { flexDirection: 'row', alignItems: 'center' },
   lineupSectionContent: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
   liveLineupStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lineupInfoModeRow: { flexDirection: 'row', gap: 7 },
+  lineupInfoModeButton: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   lineupToolsActions: { flexDirection: 'row', gap: 7, paddingHorizontal: 3, paddingBottom: 3 },
   lineupToolsAction: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   historyDisclosure: { gap: 7 },
   historyDisclosureToggle: { minHeight: 38, borderRadius: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
   historyDisclosureTitle: { flex: 1 },
-  historyDisclosureContent: { gap: 9, paddingHorizontal: 3, paddingBottom: 3 },
   lineupMinutesRows: { gap: 0 },
   lineupMinuteRow: { minHeight: 27, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   lineupMinutePosition: { width: 34, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },

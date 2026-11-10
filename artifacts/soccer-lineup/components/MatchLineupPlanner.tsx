@@ -2,7 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from './AppControls';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import {
+  nestedSubmenuChoicePalette,
+  submenuChoicePalette,
+  submenuTogglePalette,
+} from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
@@ -18,9 +22,16 @@ type Props = {
   seconds: number;
   openRequest?: number;
   allowPlanning?: boolean;
+  inlineHistory?: boolean;
 };
 
-export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlanning = false }: Props) {
+export function MatchLineupPlanner({
+  match,
+  seconds,
+  openRequest = 0,
+  allowPlanning = false,
+  inlineHistory = false,
+}: Props) {
   const colors = useColors();
   const { savedLineups, addMatchLineupPlan, removeMatchLineupPlan, applyMatchLineupPlan } = useSquad();
   const [expanded, setExpanded] = useState(false);
@@ -34,6 +45,9 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
   const [notice, setNotice] = useState<string | null>(null);
   const plans = (match.lineupPlans ?? []).filter((plan) => plan.timing !== 'start');
   const history = getMatchLineupHistory(match);
+  const recentFirstHistory = [...history].reverse();
+  const selectedHistorySnapshot =
+    recentFirstHistory.find((snapshot) => snapshot.id === snapshotId) ?? recentFirstHistory[0] ?? null;
   const started = match.status !== 'scheduled';
   const ended = match.status === 'ended';
   useEffect(() => {
@@ -64,26 +78,28 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
     ? seconds >= plan.minute * 60 : plan.timing === 'halftime' && ['halftime', 'second-half', 'third-quarter', 'three-quarter-break', 'fourth-quarter'].includes(match.status));
   if (!allowPlanning && !plans.length && !history.length) return null;
   return (
-    <View style={[styles.wrapper, insetSurfacePalette(colors)]}>
+    <View style={inlineHistory ? styles.inlineWrapper : [styles.wrapper, insetSurfacePalette(colors)]}>
       {plans.length || allowPlanning ? (
         <>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
-            style={[styles.heading, { backgroundColor: planTogglePalette.backgroundColor, borderColor: planTogglePalette.borderColor }]}
-            testID="match-lineup-plans-toggle">
-            <Feather name="calendar" size={17} color={planTogglePalette.iconColor} />
-            <Text style={[styles.title, { color: planTogglePalette.textColor }]}>
-              {titleCaseHeader(`${allowPlanning ? 'Lineup Plans' : 'Saved Lineup Plans'} · ${plans.length}`)}
-            </Text>
-            <HelpTooltip
-              title={allowPlanning ? 'Match lineup plans' : 'Saved lineup plans'}
-              message={allowPlanning
-                ? 'Plan a saved lineup for a match minute. Apply it only when the change happens.'
-                : 'These saved lineup plans are kept from earlier matches. Apply or remove them here; new substitutions can be planned above.'}
-              testID="match-lineup-plans-help"
-            />
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={planTogglePalette.chevronColor} />
-          </Pressable>
-          {expanded ? <View style={styles.details}>
+          {!inlineHistory ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
+              style={[styles.heading, { backgroundColor: planTogglePalette.backgroundColor, borderColor: planTogglePalette.borderColor }]}
+              testID="match-lineup-plans-toggle">
+              <Feather name="calendar" size={17} color={planTogglePalette.iconColor} />
+              <Text style={[styles.title, { color: planTogglePalette.textColor }]}>
+                {titleCaseHeader(`${allowPlanning ? 'Lineup Plans' : 'Saved Lineup Plans'} · ${plans.length}`)}
+              </Text>
+              <HelpTooltip
+                title={allowPlanning ? 'Match lineup plans' : 'Saved lineup plans'}
+                message={allowPlanning
+                  ? 'Plan a saved lineup for a match minute. Apply it only when the change happens.'
+                  : 'These saved lineup plans are kept from earlier matches. Apply or remove them here; new substitutions can be planned above.'}
+                testID="match-lineup-plans-help"
+              />
+              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={planTogglePalette.chevronColor} />
+            </Pressable>
+          ) : null}
+          {inlineHistory || expanded ? <View style={styles.details}>
         {allowPlanning && !ended ? <>
           <View style={styles.choices}>
             <Pressable onPress={() => setLineupId('@draft')} accessibilityRole="button"
@@ -121,8 +137,8 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
           <View key={plan.id} style={[
             styles.plan,
             {
-              backgroundColor: colors.background,
-              borderColor: due(plan) ? colors.primary : colors.background,
+               backgroundColor: inlineHistory ? colors.secondary : colors.background,
+               borderColor: due(plan) ? colors.primary : inlineHistory ? colors.border : colors.background,
             },
           ]}>
             <Text style={[styles.text, { color: colors.foreground }]}>{label(plan)} · {plan.name}{plan.appliedAt ? ' · Applied' : due(plan) ? ' · Due' : ''}</Text>
@@ -147,7 +163,49 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
       </View> : null}
         </>
       ) : null}
-      {history.length ? <>
+      {history.length ? inlineHistory ? (
+        <>
+          <View style={styles.inlineHistoryList} testID="match-lineup-history-list">
+            {recentFirstHistory.map((snapshot) => {
+              const selected = selectedHistorySnapshot?.id === snapshot.id;
+              const palette = nestedSubmenuChoicePalette(colors, selected);
+              return (
+                <Pressable
+                  key={snapshot.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Show lineup at ${Math.floor(snapshot.elapsedSeconds / 60)} minutes`}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  onPress={() => setSnapshotId(snapshot.id)}
+                  style={[
+                    styles.inlineHistoryEntry,
+                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                  ]}
+                  testID={`match-lineup-history-snapshot-${snapshot.id}`}
+                >
+                  <Text style={[styles.inlineHistoryMinute, { color: palette.textColor }]}>
+                    {Math.floor(snapshot.elapsedSeconds / 60)}′
+                  </Text>
+                  <View style={styles.inlineHistoryCopy}>
+                    <Text numberOfLines={1} style={[styles.text, { color: palette.textColor }]}>
+                      {snapshot.name || 'Lineup change'}
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.hint, { color: palette.textColor, opacity: 0.82 }]}>
+                      {snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'} · {snapshot.players.length} on field
+                    </Text>
+                  </View>
+                  {selected ? <Feather name="check" size={15} color={palette.textColor} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          {selectedHistorySnapshot ? (
+            <View style={styles.inlineHistoryPreview} testID="match-lineup-history-preview">
+              <MatchLineupHistoryPitch snapshot={selectedHistorySnapshot} />
+            </View>
+          ) : null}
+        </>
+      ) : <>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyExpanded }}
           onPress={() => setHistoryExpanded(!historyExpanded)}
           style={[styles.heading, { backgroundColor: historyTogglePalette.backgroundColor, borderColor: historyTogglePalette.borderColor }]}
@@ -156,7 +214,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
           <Text style={[styles.title, { color: historyTogglePalette.textColor }]}>{titleCaseHeader(`Lineup history · ${history.length}`)}</Text>
           <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={historyTogglePalette.chevronColor} />
         </Pressable>
-        {historyExpanded ? [...history].reverse().map((snapshot) => <View key={snapshot.id} style={[styles.plan, insetSurfacePalette(colors)]}>
+        {historyExpanded ? recentFirstHistory.map((snapshot) => <View key={snapshot.id} style={[styles.plan, insetSurfacePalette(colors)]}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: snapshotId === snapshot.id }}
             onPress={() => setSnapshotId(snapshotId === snapshot.id ? null : snapshot.id)}
             style={[
@@ -214,6 +272,7 @@ export function MatchLineupPlanner({ match, seconds, openRequest = 0, allowPlann
 
 const styles = StyleSheet.create({
   wrapper: { gap: 7, borderWidth: 1, borderRadius: 12, padding: 8 },
+  inlineWrapper: { gap: 8 },
   heading: { minHeight: 42, borderWidth: 1, borderRadius: 11, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 5 },
   title: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   text: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, flexShrink: 1 },
@@ -222,6 +281,11 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, alignItems: 'center' },
   choice: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
   snapshotViewChoices: { flexDirection: 'row', gap: 6 },
+  inlineHistoryList: { gap: 6 },
+  inlineHistoryEntry: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  inlineHistoryMinute: { minWidth: 36, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  inlineHistoryCopy: { flex: 1, minWidth: 0 },
+  inlineHistoryPreview: { marginTop: 2 },
   snapshotViewChoice: { minHeight: 34, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: TEXT_SIZE.body },
   plan: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 7 },

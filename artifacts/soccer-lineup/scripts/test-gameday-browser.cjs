@@ -1175,8 +1175,15 @@ async function runBrowserTest(origin) {
       match.lineupChanges[0].players.some((entry) => entry.playerId === 'fieldmate' && entry.positionCode === 'ST') &&
       match.lineupChanges[0].players.some((entry) => entry.playerId === 'bench' && entry.positionCode === 'LW');
   })()`), true, 'the approved batch preserves its substitution and final swapped positions');
-  await clickTestId('gameday-lineup-history-minutes-toggle');
-  await waitFor('the saved halftime substitution and compact minutes list', `(() => {
+   await waitFor('lineup history appears without nested accordions', `(() => {
+     const list = document.querySelector('[data-testid="match-lineup-history-list"]');
+     const snapshots = list?.querySelectorAll('[data-testid^="match-lineup-history-snapshot-"]');
+     return !!snapshots?.length && !!document.querySelector('[data-testid="match-lineup-history-preview"]') &&
+       !document.querySelector('[data-testid="match-lineup-history-toggle"]') &&
+       !document.querySelector('[data-testid^="view-lineup-history-"]');
+   })()`);
+   await clickTestId('gameday-lineup-info-minutes');
+   await waitFor('the saved halftime substitution and compact minutes list', `(() => {
     const list = document.querySelector('[data-testid="gameday-lineup-minutes-list"]');
     return !!list && list.innerText.includes('Bench') && list.innerText.includes('0′');
   })()`);
@@ -1209,15 +1216,15 @@ async function runBrowserTest(origin) {
   'final displayed minutes include the substitute’s second-half interval');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'the unavailable player is absent from the final lineup');
 
-  await clickTestId('match-lineup-history-toggle');
-  await clickTestId('view-lineup-history-start');
-  await waitFor('history snapshots show the formation pitch by default', `!!document.querySelector('[data-testid="match-lineup-history-pitch"]') &&
-    !!document.querySelector('[data-testid="match-lineup-history-markings"]')`);
-  await clickTestId('match-lineup-history-view-list');
-  await waitFor('history retains a list option', `!document.querySelector('[data-testid="match-lineup-history-pitch"]') &&
-    !!document.querySelector('[data-testid="match-lineup-history-player-list"]')`);
-  await clickTestId('match-lineup-history-view-formation');
-  await waitFor('history can return to the formation pitch', `!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`);
+   await clickTestId('gameday-lineup-info-history');
+   await waitFor('history shows a direct timeline and formation preview', `!!document.querySelector('[data-testid="match-lineup-history-list"]') &&
+     !!document.querySelector('[data-testid="match-lineup-history-pitch"]') &&
+     !!document.querySelector('[data-testid="match-lineup-history-markings"]')`);
+   await clickTestId('match-lineup-history-snapshot-start');
+   await waitFor('selecting a timeline row shows its formation without another disclosure', `document
+     .querySelector('[data-testid="match-lineup-history-snapshot-start"]')?.getAttribute('aria-pressed') === 'true' &&
+     !document.querySelector('[data-testid="match-lineup-history-toggle"]') &&
+     !document.querySelector('[data-testid="match-lineup-history-view-list"]')`);
 
   const savedMatch = await evaluate(`(() => {
     const saved = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
