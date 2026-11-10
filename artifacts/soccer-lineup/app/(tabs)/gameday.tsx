@@ -20,7 +20,13 @@ import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
-import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import {
+  nestedSubmenuChoicePalette,
+  nestedSubmenuTogglePalette,
+  selectableCardPalette,
+  submenuChoicePalette,
+  submenuTogglePalette,
+} from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -2113,7 +2119,7 @@ export default function GameDayScreen() {
                 {players.map((player) => {
                   const absent = activeMatch.absentPlayerIds.includes(player.id);
                   const name = player.nickname || player.firstName || player.lastName || 'Player';
-                  const palette = submenuChoicePalette(colors, absent);
+                  const palette = nestedSubmenuChoicePalette(colors, absent);
                   return (
                     <Pressable
                       key={player.id}
@@ -2148,7 +2154,7 @@ export default function GameDayScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Edit or create a lineup"
                     onPress={openLineupForMatch}
-                    style={[styles.startingLineupEditButton, { borderColor: colors.border, backgroundColor: colors.background }]}
+                    style={[styles.startingLineupEditButton, { borderColor: colors.border, backgroundColor: colors.secondary }]}
                     testID="gameday-set-lineup"
                   >
                     <Feather name="edit-3" size={14} color={colors.primary} />
@@ -2164,8 +2170,8 @@ export default function GameDayScreen() {
                   style={[
                     styles.startingLineupDropdown,
                     {
-                      backgroundColor: submenuTogglePalette(colors, startingLineupPickerExpanded).backgroundColor,
-                      borderColor: submenuTogglePalette(colors, startingLineupPickerExpanded).borderColor,
+                      backgroundColor: nestedSubmenuTogglePalette(colors, startingLineupPickerExpanded).backgroundColor,
+                      borderColor: nestedSubmenuTogglePalette(colors, startingLineupPickerExpanded).borderColor,
                     },
                   ]}
                 >
@@ -2182,7 +2188,7 @@ export default function GameDayScreen() {
                   <Feather
                     name={startingLineupPickerExpanded ? 'chevron-up' : 'chevron-down'}
                     size={17}
-                    color={submenuTogglePalette(colors, startingLineupPickerExpanded).chevronColor}
+                    color={nestedSubmenuTogglePalette(colors, startingLineupPickerExpanded).chevronColor}
                   />
                 </Pressable>
                 {startingLineupPickerExpanded ? (
@@ -2193,7 +2199,7 @@ export default function GameDayScreen() {
                         (!savedStartingPlan && activeMatch.lineupFormationId === formation.id &&
                           Object.entries(assignments).filter(([, id]) => !!id)
                             .every(([slotId, id]) => matchStarterAssignments[slotId] === id));
-                      const palette = submenuChoicePalette(colors, currentSelected);
+                       const palette = nestedSubmenuChoicePalette(colors, currentSelected);
                       return (
                         <Pressable
                           accessibilityRole="button"
@@ -2216,7 +2222,7 @@ export default function GameDayScreen() {
                       const assigned = Object.entries(lineup.assignments).filter(([, id]) => !!id);
                       const selected = savedStartingPlan?.name === lineup.name &&
                         savedStartingPlan.formationId === lineup.formationId;
-                      const palette = submenuChoicePalette(colors, selected);
+                      const palette = nestedSubmenuChoicePalette(colors, selected);
                       return (
                         <Pressable
                           key={lineup.id}
@@ -2267,14 +2273,14 @@ export default function GameDayScreen() {
                   style={[
                     styles.historyDisclosureToggle,
                     {
-                      backgroundColor: submenuTogglePalette(colors, liveLineupToolsExpanded).backgroundColor,
-                      borderColor: submenuTogglePalette(colors, liveLineupToolsExpanded).borderColor,
+                      backgroundColor: nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).backgroundColor,
+                      borderColor: nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).borderColor,
                       borderWidth: 1,
                     },
                   ]}
                   testID="gameday-live-lineup-tools-toggle"
                 >
-                  <Feather name="users" size={15} color={submenuTogglePalette(colors, liveLineupToolsExpanded).iconColor} />
+                  <Feather name="users" size={15} color={nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).iconColor} />
                   <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
                     Lineup
                   </Text>
@@ -2282,7 +2288,7 @@ export default function GameDayScreen() {
                   <Feather
                     name={liveLineupToolsExpanded ? 'chevron-up' : 'chevron-down'}
                     size={16}
-                    color={submenuTogglePalette(colors, liveLineupToolsExpanded).chevronColor}
+                    color={nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).chevronColor}
                   />
                 </Pressable>
                 {liveLineupToolsExpanded ? (
@@ -2291,7 +2297,7 @@ export default function GameDayScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Edit or create saved lineups"
                       onPress={openLineupForMatch}
-                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.background }]}
+                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
                       testID="gameday-manage-saved-lineups"
                     >
                       <Feather name="edit-3" size={14} color={colors.primary} />
@@ -2304,7 +2310,7 @@ export default function GameDayScreen() {
                         setSubstitutionModalInitialMode('saved');
                         setSubstitutionModalVisible(true);
                       }}
-                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.background }]}
+                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
                       testID="gameday-use-saved-lineup"
                     >
                       <Feather name="folder" size={14} color={colors.primary} />
@@ -2324,21 +2330,21 @@ export default function GameDayScreen() {
                 style={[
                   styles.historyDisclosureToggle,
                   {
-                    backgroundColor: submenuTogglePalette(colors, lineupHistoryExpanded).backgroundColor,
-                    borderColor: submenuTogglePalette(colors, lineupHistoryExpanded).borderColor,
+                    backgroundColor: nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).backgroundColor,
+                    borderColor: nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).borderColor,
                     borderWidth: 1,
                   },
                 ]}
                 testID="gameday-lineup-history-minutes-toggle"
               >
-                <Feather name="clock" size={15} color={submenuTogglePalette(colors, lineupHistoryExpanded).iconColor} />
+                <Feather name="clock" size={15} color={nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).iconColor} />
                 <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
                   Minutes & lineup history
                 </Text>
                 <Feather
                   name={lineupHistoryExpanded ? 'chevron-up' : 'chevron-down'}
                   size={16}
-                  color={submenuTogglePalette(colors, lineupHistoryExpanded).chevronColor}
+                  color={nestedSubmenuTogglePalette(colors, lineupHistoryExpanded).chevronColor}
                 />
               </Pressable>
               {lineupHistoryExpanded ? (

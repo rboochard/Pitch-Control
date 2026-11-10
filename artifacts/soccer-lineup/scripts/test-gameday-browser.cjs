@@ -778,12 +778,16 @@ async function runBrowserTest(origin) {
     return {
       menu: read('gameday-menu-lineup'),
       startingLineup: read('gameday-starting-lineup-toggle'),
+      eventButton: read('gameday-us-shot'),
+      unavailable: read('gameday-unavailable-player-starter'),
     };
   })()`);
   assert.ok(lineupExpandedStyles.menu &&
-    lineupExpandedStyles.menu.background === lineupExpandedStyles.startingLineup?.background &&
-    lineupExpandedStyles.menu.border === lineupExpandedStyles.startingLineup?.border,
-  `Lineup controls should use the shared top-menu highlight, got ${JSON.stringify(lineupExpandedStyles)}`);
+    lineupExpandedStyles.eventButton &&
+    lineupExpandedStyles.menu.background === lineupExpandedStyles.eventButton.background &&
+    lineupExpandedStyles.unavailable?.background === lineupExpandedStyles.eventButton.background &&
+    lineupExpandedStyles.startingLineup?.background !== lineupExpandedStyles.menu.background,
+  `Lineup controls should use the shared nested palette and event-button fill, got ${JSON.stringify(lineupExpandedStyles)}`);
   const lineupSectionSurface = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="gameday-lineup-section"]');
     const style = section ? getComputedStyle(section) : null;
