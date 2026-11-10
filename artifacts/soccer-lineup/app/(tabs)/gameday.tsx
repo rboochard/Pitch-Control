@@ -2559,7 +2559,13 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                       <View style={styles.matchMenuChevron}>
-                        <Feather name={selected ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
+                        <Feather
+                          name={id === 'lineup'
+                            ? selected ? 'chevron-down' : 'chevron-up'
+                            : selected ? 'chevron-up' : 'chevron-down'}
+                          size={14}
+                          color={palette.chevronColor}
+                        />
                       </View>
                     </View>
                   </Pressable>
