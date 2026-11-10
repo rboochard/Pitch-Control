@@ -1733,7 +1733,7 @@ export default function GameDayScreen() {
     </View>
   );
   const renderEventTrackingContent = () => activeMatch ? (
-    <View style={[styles.eventTrackingContent, contentCardPalette(colors)]}>
+    <View style={[styles.eventTrackingContent, contentCardPalette(colors)]} testID="gameday-event-tracking">
       {showEventTrackingHeader ? (
         <Text testID="gameday-track-events-heading" style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
       ) : null}
@@ -2766,6 +2766,9 @@ export default function GameDayScreen() {
             ) : null}
             {renderScoreboard()}
             {renderMatchControlRow()}
+            {renderEventTrackingContent()}
+            {renderWearableSyncReview()}
+            {renderWearableSyncIssues()}
             <MatchSubstitutionPlanner
               key={`sub-plans-${activeMatch.id}`}
               match={activeMatch}
@@ -2782,9 +2785,6 @@ export default function GameDayScreen() {
               onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
               onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
             />
-            {renderEventTrackingContent()}
-            {renderWearableSyncReview()}
-            {renderWearableSyncIssues()}
 
             <Modal
               visible={manageMatchVisible}

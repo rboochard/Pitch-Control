@@ -1154,18 +1154,23 @@ async function runBrowserTest(origin) {
       const section = document.querySelector('[data-testid="gameday-lineup-section"]');
       const menuPanel = document.querySelector('[data-testid="gameday-menu-panel"]');
       const controls = document.querySelector('[data-testid="gameday-match-controls"]');
+      const events = document.querySelector('[data-testid="gameday-event-tracking"]');
       const subs = document.querySelector('[data-testid="gameday-plan-sub-toggle"]');
       const subPanel = document.querySelector('[data-testid="gameday-plan-sub-panel"]');
       const quick = document.querySelector('[data-testid="gameday-plan-sub-quick"]');
+      const queueAction = subs ?? quick;
       return !subs && !!quick && !subPanel &&
         !section?.contains(quick) && !menuPanel?.contains(quick) &&
+        !!events && !!queueAction &&
+        (controls.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+        (events.compareDocumentPosition(queueAction) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
         !!controls?.querySelector('[data-testid="gameday-next-period"]') &&
         !!controls?.querySelector('[data-testid="gameday-clock-toggle"]') &&
         !!section?.querySelector('[data-testid="gameday-manage-saved-lineups"]') &&
         !!section?.querySelector('[data-testid="gameday-use-saved-lineup"]');
     })()`),
     true,
-    'with minute planning off, the Quick Sub action replaces the Subs dropdown below the period/clock controls',
+    'clock and event controls stay together, with the complete substitution area below them',
   );
   await clickTestId('gameday-plan-sub-quick');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);
