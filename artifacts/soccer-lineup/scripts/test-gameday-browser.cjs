@@ -1792,12 +1792,23 @@ async function runBrowserTest(origin) {
     const section = document.querySelector('[data-testid="team-club-section"]');
     const club = section.querySelector('[data-testid="team-club-identity"]');
     const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
+    const copy = team.querySelector('[data-testid="team-club-copy-stats-team"]');
+    const check = team.querySelector('[data-testid="team-club-selected-stats-team"]');
+    const pencil = team.querySelector('[data-testid="team-edit-team-stats-team"]');
+    const checkRect = check.getBoundingClientRect();
+    const copyRect = copy.getBoundingClientRect();
+    const pencilRect = pencil.getBoundingClientRect();
+    const rowStyle = getComputedStyle(team);
     return {
       sectionRadius: parseFloat(getComputedStyle(section).borderTopLeftRadius),
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
-      teamEdit: !!team.querySelector('[data-testid="team-edit-team-stats-team"]'),
-      selectedCheck: !!team.querySelector('[data-testid="team-club-selected-stats-team"]'),
+      teamEdit: !!pencil,
+      selectedCheck: !!check,
+      checkAfterDetails: checkRect.left >= copyRect.right,
+      checkBeforePencil: checkRect.right <= pencilRect.left,
+      pencilSize: [pencilRect.width, pencilRect.height],
+      rowInsets: [rowStyle.paddingLeft, rowStyle.paddingRight, rowStyle.gap],
       activeLabel: team.textContent.includes('Active'),
     };
   })()`);
@@ -1805,6 +1816,11 @@ async function runBrowserTest(origin) {
     `Club overview surfaces retain the app’s rounded card shapes (${JSON.stringify(clubMenuShape)})`);
   assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
   assert.equal(clubMenuShape.selectedCheck, true, 'the selected team uses a green checkmark');
+  assert.equal(clubMenuShape.checkAfterDetails, true, 'the checkmark sits in the trailing selection slot');
+  assert.equal(clubMenuShape.checkBeforePencil, true, 'the checkmark comes immediately before the pencil action');
+  assert.deepEqual(clubMenuShape.pencilSize, [40, 40], 'team edit uses the same 40px icon slot as season edit');
+  assert.deepEqual(clubMenuShape.rowInsets, ['11px', '3px', '3px'],
+    'team rows use the same horizontal insets and action spacing as season rows');
   assert.equal(clubMenuShape.activeLabel, false, 'the Club menu does not use an Active text badge');
   await clickTestId('team-club-edit');
   await waitFor('Club and team identity editor',

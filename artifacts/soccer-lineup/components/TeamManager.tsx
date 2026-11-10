@@ -444,33 +444,30 @@ export function TeamManager({
                       ]}
                       testID={`team-club-team-${team.id}`}
                     >
-                      <View style={styles.clubTeamCopy}>
-                        <View style={styles.clubTeamTitleRow}>
-                          <Text style={[styles.clubTeamName, { color: colors.foreground }]} numberOfLines={1}>
-                            {team.name}
-                          </Text>
-                          {isActive ? (
-                            <View
-                              accessible
-                              accessibilityLabel="Selected team"
-                              testID={`team-club-selected-${team.id}`}
-                            >
-                              <Feather name="check-circle" size={18} color={colors.primary} />
-                            </View>
-                          ) : null}
-                        </View>
+                      <View style={styles.clubTeamCopy} testID={`team-club-copy-${team.id}`}>
+                        <Text style={[styles.clubTeamName, { color: colors.foreground }]} numberOfLines={1}>
+                          {team.name}
+                        </Text>
                         <Text style={[styles.clubTeamMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
                           {team.abbreviation} · {rosterCountLabel}
                         </Text>
+                      </View>
+                      <View
+                        style={styles.clubTeamCheckSlot}
+                        accessible={isActive}
+                        accessibilityLabel={isActive ? 'Selected team' : undefined}
+                        testID={isActive ? `team-club-selected-${team.id}` : undefined}
+                      >
+                        {isActive ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
                       </View>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Edit ${team.name}`}
                         onPress={() => editTeam(team)}
-                        style={[styles.teamEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                        style={styles.icon}
                         testID={`team-edit-team-${team.id}`}
                       >
-                        <Feather name="edit-2" size={15} color={colors.secondaryForeground} />
+                        <Feather name="edit-2" size={15} color={colors.primary} />
                       </Pressable>
                     </View>
                   );
@@ -797,12 +794,11 @@ const styles = StyleSheet.create({
   clubTeamsTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   clubTeamsCount: { marginTop: 0 },
   clubTeamList: { gap: 7 },
-  clubTeamRow: { minHeight: 62, borderWidth: 1, borderRadius: 12, paddingLeft: 10, paddingRight: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clubTeamRow: { minHeight: 58, borderWidth: 1, borderRadius: 12, paddingLeft: 11, paddingRight: 3, flexDirection: 'row', alignItems: 'center', gap: 3 },
   clubTeamCopy: { flex: 1, minWidth: 0, gap: 3 },
-  clubTeamTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   clubTeamName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   clubTeamMeta: { fontSize: TEXT_SIZE.small },
-  teamEditButton: { width: 38, height: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  clubTeamCheckSlot: { width: 20, height: 40, alignItems: 'center', justifyContent: 'center' },
   ageCard: { borderWidth: 1, borderRadius: 12, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
