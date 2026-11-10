@@ -389,7 +389,6 @@ export default function GameDayScreen() {
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [lineupInfoMode, setLineupInfoMode] = useState<'history' | 'minutes'>('history');
-  const [liveLineupToolsExpanded, setLiveLineupToolsExpanded] = useState(false);
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
   const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
   const [allWatchSyncReviewVisible, setAllWatchSyncReviewVisible] = useState(false);
@@ -399,7 +398,7 @@ export default function GameDayScreen() {
   const [dateInputIssue, setDateInputIssue] = useState(false);
   const [lineupIssue, setLineupIssue] = useState<string | null>(null);
   const [planOpenRequest, setPlanOpenRequest] = useState(0);
-  const [startingLineupPickerExpanded, setStartingLineupPickerExpanded] = useState(false);
+  const [startingLineupPickerVisible, setStartingLineupPickerVisible] = useState(false);
   const [substitutionModalVisible, setSubstitutionModalVisible] = useState(false);
   const [substitutionModalInitialMode, setSubstitutionModalInitialMode] = useState<'current' | 'saved'>('current');
   const [, setClockTick] = useState(0);
@@ -731,7 +730,7 @@ export default function GameDayScreen() {
     setMatchDetailsExpanded(!activeMatch?.opponentName.trim());
     setLineupIssue(null);
     setPlanOpenRequest(0);
-    setStartingLineupPickerExpanded(activeMatch?.status === 'scheduled');
+    setStartingLineupPickerVisible(false);
   }, [activeMatch?.id, dateFormat]);
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
@@ -1472,7 +1471,7 @@ export default function GameDayScreen() {
     if (!activeMatch) return;
     const error = addMatchLineupPlan(activeMatch.id, lineupId, 'start', 0);
     setLineupIssue(error);
-    if (!error) setStartingLineupPickerExpanded(false);
+    if (!error) setStartingLineupPickerVisible(false);
   };
   const focusRequiredMatchLineup = (clearIssue = true) => {
     if (!activeMatch) return;
@@ -1482,7 +1481,7 @@ export default function GameDayScreen() {
     }
     if (clearIssue) setLineupIssue(null);
     setActiveMatchMenu('lineup');
-    setStartingLineupPickerExpanded(true);
+    setStartingLineupPickerVisible(true);
   };
 
   const addOpponentPlayer = () => {
@@ -2103,14 +2102,6 @@ export default function GameDayScreen() {
   };
   const renderLineupContent = () => activeMatch ? (
     <View style={styles.lineupSectionContent} testID="gameday-lineup-section">
-      <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]} numberOfLines={2}>
-        {activeMatch.status === 'scheduled'
-          ? `${savedStartingPlan?.name ?? (startingLineupPreview.length ? 'Current lineup' : 'No lineup selected')} · ${matchLineupFormation.name}`
-          : `Current lineup · ${matchLineupFormation.name}`}
-        {' · '}{activeMatch.status === 'scheduled' ? startingLineupPreview.length : onField.length} on field
-        {' · '}{(activeMatch.substitutionPlans ?? []).filter((plan) => !plan.appliedAt).length +
-          (activeMatch.lineupEditPlans ?? []).filter((plan) => !plan.appliedAt).length} pending changes
-      </Text>
       {lineupIssue ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>{lineupIssue}</Text> : null}
       {activeMatch.status === 'scheduled' ? (
             <>
@@ -2163,15 +2154,15 @@ export default function GameDayScreen() {
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Choose a saved lineup or the current lineup"
-                  accessibilityState={{ expanded: startingLineupPickerExpanded }}
+                  accessibilityLabel="Choose a saved starting lineup"
+                  accessibilityHint="Opens the lineup picker"
                   testID="gameday-starting-lineup-toggle"
-                  onPress={() => setStartingLineupPickerExpanded((expanded) => !expanded)}
+                  onPress={() => setStartingLineupPickerVisible(true)}
                   style={[
                     styles.startingLineupDropdown,
                     {
-                      backgroundColor: nestedSubmenuTogglePalette(colors, startingLineupPickerExpanded).backgroundColor,
-                      borderColor: nestedSubmenuTogglePalette(colors, startingLineupPickerExpanded).borderColor,
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
                     },
                   ]}
                 >
@@ -2182,71 +2173,11 @@ export default function GameDayScreen() {
                         : savedStartingPlan?.name ?? (startingLineupPreview.length ? 'Current lineup' : 'Choose a saved lineup')}
                     </Text>
                     <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                      {startingLineupPreview.length} players · tap to choose
+                      {startingLineupPreview.length} players · {matchLineupFormation.name}
                     </Text>
                   </View>
-                  <Feather
-                    name={startingLineupPickerExpanded ? 'chevron-up' : 'chevron-down'}
-                    size={17}
-                    color={nestedSubmenuTogglePalette(colors, startingLineupPickerExpanded).chevronColor}
-                  />
+                  <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
                 </Pressable>
-                {startingLineupPickerExpanded ? (
-                  <View style={styles.startingLineupOptions} testID="gameday-starting-lineup-options">
-                    {(() => {
-                      const currentAssigned = Object.values(assignments).filter(Boolean).length;
-                      const currentSelected = savedStartingPlan?.name === 'Current pitch' ||
-                        (!savedStartingPlan && activeMatch.lineupFormationId === formation.id &&
-                          Object.entries(assignments).filter(([, id]) => !!id)
-                            .every(([slotId, id]) => matchStarterAssignments[slotId] === id));
-                       const palette = nestedSubmenuChoicePalette(colors, currentSelected);
-                      return (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: currentSelected }}
-                          testID="gameday-starting-lineup-option-current"
-                          onPress={() => chooseStartingLineup('@draft')}
-                          style={[styles.startingLineupOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                        >
-                          <View style={styles.flex}>
-                            <Text style={[styles.startingLineupOptionName, { color: palette.textColor }]}>Current lineup</Text>
-                            <Text style={[styles.matchMenuSummaryText, { color: palette.textColor, opacity: 0.82 }]}>
-                              {currentAssigned} players · {formation.name}
-                            </Text>
-                          </View>
-                          {currentSelected ? <Feather name="check" size={16} color={palette.textColor} /> : null}
-                        </Pressable>
-                      );
-                    })()}
-                    {savedLineups.map((lineup) => {
-                      const assigned = Object.entries(lineup.assignments).filter(([, id]) => !!id);
-                      const selected = savedStartingPlan?.name === lineup.name &&
-                        savedStartingPlan.formationId === lineup.formationId;
-                      const palette = nestedSubmenuChoicePalette(colors, selected);
-                      return (
-                        <Pressable
-                          key={lineup.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          testID={`gameday-starting-lineup-option-${lineup.id}`}
-                          onPress={() => chooseStartingLineup(lineup.id)}
-                          style={[styles.startingLineupOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                        >
-                          <View style={styles.flex}>
-                            <Text numberOfLines={1} style={[styles.startingLineupOptionName, { color: palette.textColor }]}>{lineup.name}</Text>
-                            <Text style={[styles.matchMenuSummaryText, { color: palette.textColor, opacity: 0.82 }]}>
-                              {assigned.length} players · {lineup.formationId}
-                            </Text>
-                          </View>
-                          {selected ? <Feather name="check" size={16} color={palette.textColor} /> : null}
-                        </Pressable>
-                      );
-                    })}
-                    {!savedLineups.length ? (
-                      <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>No saved lineups yet. Use Edit / Create to build one.</Text>
-                    ) : null}
-                  </View>
-                ) : null}
               </View>
               {startingLineupPreview.length === 0 ? (
                 <Text style={[styles.body, { color: colors.mutedForeground }]}>
@@ -2264,60 +2195,30 @@ export default function GameDayScreen() {
                   </Text>
                 </View>
               </View>
-              <View style={styles.historyDisclosure}>
+              <View style={styles.lineupToolsActions} testID="gameday-live-lineup-actions">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Lineup tools"
-                  accessibilityState={{ expanded: liveLineupToolsExpanded }}
-                  onPress={() => setLiveLineupToolsExpanded((expanded) => !expanded)}
-                  style={[
-                    styles.historyDisclosureToggle,
-                    {
-                      backgroundColor: nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).backgroundColor,
-                      borderColor: nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).borderColor,
-                      borderWidth: 1,
-                    },
-                  ]}
-                  testID="gameday-live-lineup-tools-toggle"
+                  accessibilityLabel="Edit or create saved lineups"
+                  onPress={openLineupForMatch}
+                  style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
+                  testID="gameday-manage-saved-lineups"
                 >
-                  <Feather name="users" size={15} color={nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).iconColor} />
-                  <Text style={[styles.startingLineupEditText, styles.historyDisclosureTitle, { color: colors.foreground }]}>
-                    Lineup
-                  </Text>
-                  <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>Manage</Text>
-                  <Feather
-                    name={liveLineupToolsExpanded ? 'chevron-up' : 'chevron-down'}
-                    size={16}
-                    color={nestedSubmenuTogglePalette(colors, liveLineupToolsExpanded).chevronColor}
-                  />
+                  <Feather name="edit-3" size={14} color={colors.primary} />
+                  <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Edit / Create</Text>
                 </Pressable>
-                {liveLineupToolsExpanded ? (
-                  <View style={styles.lineupToolsActions}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Edit or create saved lineups"
-                      onPress={openLineupForMatch}
-                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
-                      testID="gameday-manage-saved-lineups"
-                    >
-                      <Feather name="edit-3" size={14} color={colors.primary} />
-                      <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Edit / Create</Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Choose a saved lineup for this match"
-                      onPress={() => {
-                        setSubstitutionModalInitialMode('saved');
-                        setSubstitutionModalVisible(true);
-                      }}
-                      style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
-                      testID="gameday-use-saved-lineup"
-                    >
-                      <Feather name="folder" size={14} color={colors.primary} />
-                      <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Use saved lineup</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Choose a saved lineup for this match"
+                  onPress={() => {
+                    setSubstitutionModalInitialMode('saved');
+                    setSubstitutionModalVisible(true);
+                  }}
+                  style={[styles.lineupToolsAction, { borderColor: colors.border, backgroundColor: colors.secondary }]}
+                  testID="gameday-use-saved-lineup"
+                >
+                  <Feather name="folder" size={14} color={colors.primary} />
+                  <Text style={[styles.startingLineupEditText, { color: colors.foreground }]}>Use saved lineup</Text>
+                </Pressable>
               </View>
             </>
           )}
@@ -2538,7 +2439,7 @@ export default function GameDayScreen() {
                       }
                       setActiveMatchMenu(id);
                       if (id === 'lineup') {
-                        if (activeMatch?.status === 'scheduled') setStartingLineupPickerExpanded(true);
+                        if (activeMatch?.status === 'scheduled') setStartingLineupPickerVisible(true);
                       }
                     }}
                     style={[
@@ -3422,6 +3323,105 @@ export default function GameDayScreen() {
               <Feather name="edit-2" size={15} color={colors.primary} />
               <Text style={[styles.manageMatchText, { color: colors.foreground }]}>Edit match</Text>
             </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={startingLineupPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setStartingLineupPickerVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            accessibilityLabel="Close starting lineup picker"
+            onPress={() => setStartingLineupPickerVisible(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}
+            testID="gameday-starting-lineup-picker"
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Choose starting lineup</Text>
+              <Pressable
+                accessibilityLabel="Close starting lineup picker"
+                onPress={() => setStartingLineupPickerVisible(false)}
+                hitSlop={8}
+              >
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            {lineupIssue ? (
+              <Text accessibilityRole="alert" style={[styles.body, { color: colors.destructive }]}>
+                {lineupIssue}
+              </Text>
+            ) : null}
+            <ScrollView style={styles.matchOptions} testID="gameday-starting-lineup-options">
+              {(() => {
+                const currentAssigned = Object.values(assignments).filter(Boolean).length;
+                const currentSelected = savedStartingPlan?.name === 'Current pitch' ||
+                  (!savedStartingPlan && activeMatch?.lineupFormationId === formation.id &&
+                    Object.entries(assignments).filter(([, id]) => !!id)
+                      .every(([slotId, id]) => matchStarterAssignments[slotId] === id));
+                const palette = selectableCardPalette(colors, currentSelected);
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: currentSelected }}
+                    testID="gameday-starting-lineup-option-current"
+                    onPress={() => chooseStartingLineup('@draft')}
+                    style={[
+                      styles.startingLineupOption,
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]}
+                  >
+                    <View style={styles.flex}>
+                      <Text style={[styles.startingLineupOptionName, { color: palette.textColor }]}>Current lineup</Text>
+                      <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
+                        {currentAssigned} players · {formation.name}
+                      </Text>
+                    </View>
+                    {currentSelected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                  </Pressable>
+                );
+              })()}
+              {savedLineups.map((lineup) => {
+                const assigned = Object.entries(lineup.assignments).filter(([, id]) => !!id);
+                const selected = savedStartingPlan?.name === lineup.name &&
+                  savedStartingPlan.formationId === lineup.formationId;
+                const palette = selectableCardPalette(colors, selected);
+                return (
+                  <Pressable
+                    key={lineup.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    testID={`gameday-starting-lineup-option-${lineup.id}`}
+                    onPress={() => chooseStartingLineup(lineup.id)}
+                    style={[
+                      styles.startingLineupOption,
+                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                    ]}
+                  >
+                    <View style={styles.flex}>
+                      <Text numberOfLines={1} style={[styles.startingLineupOptionName, { color: palette.textColor }]}>
+                        {lineup.name}
+                      </Text>
+                      <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
+                        {assigned.length} players · {lineup.formationId}
+                      </Text>
+                    </View>
+                    {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                  </Pressable>
+                );
+              })}
+              {!savedLineups.length ? (
+                <Text style={[styles.emptyRoster, { color: colors.mutedForeground }]}>
+                  No saved lineups yet. Use Edit / Create to build one.
+                </Text>
+              ) : null}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -4332,11 +4332,8 @@ const styles = StyleSheet.create({
   liveLineupStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineupInfoModeRow: { flexDirection: 'row', gap: 7 },
   lineupInfoModeButton: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  lineupToolsActions: { flexDirection: 'row', gap: 7, paddingHorizontal: 3, paddingBottom: 3 },
+  lineupToolsActions: { flexDirection: 'row', gap: 7 },
   lineupToolsAction: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  historyDisclosure: { gap: 7 },
-  historyDisclosureToggle: { minHeight: 38, borderRadius: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  historyDisclosureTitle: { flex: 1 },
   lineupMinutesRows: { gap: 0 },
   lineupMinuteRow: { minHeight: 27, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   lineupMinutePosition: { width: 34, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
@@ -4438,7 +4435,6 @@ const styles = StyleSheet.create({
   startingLineupEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   startingLineupDropdown: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
   startingLineupName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
-  startingLineupOptions: { gap: 5 },
   startingLineupOption: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 7 },
   startingLineupOptionName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   starterSlotWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },

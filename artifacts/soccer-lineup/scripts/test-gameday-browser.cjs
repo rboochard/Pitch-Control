@@ -760,8 +760,8 @@ async function runBrowserTest(origin) {
     const section = panel?.querySelector('[data-testid="gameday-lineup-section"]');
     return !!section?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
       !!panel?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
-      !!panel?.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
       !!panel?.querySelector('[data-testid="gameday-set-lineup"]') &&
+      !panel?.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
       !section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]') &&
       !panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
       !panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
@@ -799,7 +799,7 @@ async function runBrowserTest(origin) {
     lineupExpandedStyles.eventButton &&
     lineupExpandedStyles.menu.background === lineupExpandedStyles.eventButton.background &&
     lineupExpandedStyles.unavailable?.background === lineupExpandedStyles.eventButton.background &&
-    lineupExpandedStyles.startingLineup?.background !== lineupExpandedStyles.menu.background,
+    lineupExpandedStyles.startingLineup?.background === lineupExpandedStyles.eventButton.background,
   `Lineup controls should use the shared nested palette and event-button fill, got ${JSON.stringify(lineupExpandedStyles)}`);
   const lineupSectionSurface = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="gameday-lineup-section"]');
@@ -821,12 +821,16 @@ async function runBrowserTest(origin) {
   assert.ok(unavailableHeights.unavailable >= 30 &&
     Math.abs(unavailableHeights.unavailable - unavailableHeights.reference) <= 4,
   `Unavailable player control should match the shared button scale, got ${JSON.stringify(unavailableHeights)}`);
-  await waitFor('saved lineups appear in the starting lineup selector', `!!document.querySelector('[data-testid="gameday-starting-lineup-option-saved-lineup-browser-test"]')`);
+  await clickTestId('gameday-starting-lineup-toggle');
+  await waitFor('the starting-lineup row opens a separate lineup picker', `!!document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
+    !!document.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
+    !!document.querySelector('[data-testid="gameday-starting-lineup-option-saved-lineup-browser-test"]')`);
   await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
   await waitFor('the selected saved lineup is stored for this match', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
       .find((item) => item.id === 'match-browser-test');
-    return match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
+    return !document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
+      match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
       match.starterAssignments?.st === 'starter';
   })()`);
   const subsButtonBounds = await evaluate(`(() => {
@@ -1084,13 +1088,17 @@ async function runBrowserTest(origin) {
   assert.match(eventLogText, /Repeated dissent/, 'opponent custom Other descriptions appear in the event log');
 
   await clickTestId('gameday-menu-lineup');
-  await waitFor('the in-progress lineup panel', `!!document.querySelector('[data-testid="gameday-live-lineup-tools-toggle"]')`);
+  await waitFor('the in-progress lineup panel shows direct actions', `!!document.querySelector('[data-testid="gameday-live-lineup-actions"]') &&
+    !!document.querySelector('[data-testid="gameday-manage-saved-lineups"]') &&
+    !!document.querySelector('[data-testid="gameday-use-saved-lineup"]') &&
+    !document.querySelector('[data-testid="gameday-live-lineup-tools-toggle"]')`);
   let pageText = await getPageText();
   assert.doesNotMatch(pageText, /Lineup & Minutes/, 'the top-level Lineup menu does not repeat a nested heading');
-  assert.match(pageText, /\d+ on field · \d+ pending changes/,
-    'the lineup summary reports on-field players and pending changes');
+  assert.match(pageText, /Current lineup/,
+    'the live lineup shows a direct current-lineup heading');
+  assert.match(pageText, /players on field/,
+    'the live lineup shows its on-field player count');
   assert.doesNotMatch(pageText, /Unavailable ·/, 'an unavailable player is absent from the visible match lineup');
-  await clickTestId('gameday-live-lineup-tools-toggle');
   await clickTestId('gameday-use-saved-lineup');
   await clickTestId('substitution-saved-lineup-saved-lineup-browser-test');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="match-lineup-history-pitch"]')`), true,
@@ -1133,7 +1141,8 @@ async function runBrowserTest(origin) {
         !section?.contains(quick) && !menuPanel?.contains(quick) &&
         !!controls?.querySelector('[data-testid="gameday-next-period"]') &&
         !!controls?.querySelector('[data-testid="gameday-clock-toggle"]') &&
-        !!section?.querySelector('[data-testid="gameday-live-lineup-tools-toggle"]');
+        !!section?.querySelector('[data-testid="gameday-manage-saved-lineups"]') &&
+        !!section?.querySelector('[data-testid="gameday-use-saved-lineup"]');
     })()`),
     true,
     'with minute planning off, the Quick Sub action replaces the Subs dropdown below the period/clock controls',
