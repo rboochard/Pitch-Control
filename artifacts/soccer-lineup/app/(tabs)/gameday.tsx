@@ -365,7 +365,6 @@ export default function GameDayScreen() {
   const [isAddingMatch, setIsAddingMatch] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
-  const [eventLogExpanded, setEventLogExpanded] = useState(false);
   const [lineupHistoryExpanded, setLineupHistoryExpanded] = useState(false);
   const [liveLineupToolsExpanded, setLiveLineupToolsExpanded] = useState(false);
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
@@ -707,7 +706,6 @@ export default function GameDayScreen() {
     setLineupIssue(null);
     setPlanOpenRequest(0);
     setStartingLineupPickerExpanded(activeMatch?.status === 'scheduled');
-    setEventLogExpanded(false);
   }, [activeMatch?.id, dateFormat]);
   const eligiblePlayers = activeMatch
     ? getAvailableMatchPlayers(players, activeMatch.absentPlayerIds)
@@ -1311,26 +1309,9 @@ export default function GameDayScreen() {
   }, [activeMatch?.actions, activeMatch?.goals, activeMatch?.opponentEvents]);
   const ourEventCount = (activeMatch?.goals.length ?? 0) + (activeMatch?.actions.length ?? 0);
   const opponentEventCount = activeMatch?.opponentEvents.length ?? 0;
-  const eventLogPalette = submenuTogglePalette(colors, eventLogExpanded);
   const eventLogSection = activeMatch ? (
-    <View style={styles.eventLogInline}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: eventLogExpanded }}
-        onPress={() => setEventLogExpanded((expanded) => !expanded)}
-        style={[
-          styles.sectionToggle,
-          {
-            backgroundColor: eventLogPalette.backgroundColor,
-            borderColor: eventLogPalette.borderColor,
-            borderWidth: 1,
-            borderRadius: 10,
-            paddingHorizontal: 10,
-            paddingVertical: 8,
-          },
-        ]}
-        testID="gameday-event-log-toggle"
-      >
+    <View style={styles.eventLogInline} testID="gameday-event-log">
+      <View style={styles.eventLogHeading}>
         <View style={styles.flex}>
           <Text style={[styles.cardTitle, { color: colors.foreground }]}>Event Log · {eventTimeline.length}</Text>
           <View style={styles.eventCountRow}>
@@ -1339,20 +1320,10 @@ export default function GameDayScreen() {
               {activeMatch.opponentName.trim() || 'Opponent'}: {opponentEventCount}
             </Text>
           </View>
-          {!eventLogExpanded ? (
-            <Text numberOfLines={1} style={[styles.body, { color: colors.mutedForeground }]}>
-              {eventTimeline[0]
-                ? `${eventTimeline[0].title} · ${eventTimeline[0].detail}`
-                : `${homeScore}–${awayScore} · No events yet`}
-            </Text>
-          ) : null}
         </View>
-        <Feather name={eventLogExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={eventLogPalette.chevronColor} />
-      </Pressable>
-      {eventLogExpanded ? (
-        <View style={styles.eventList}>
-          <Text style={[styles.subheading, { color: colors.foreground }]}>Latest first</Text>
-          {eventTimeline.length ? eventTimeline.map((event) => (
+      </View>
+      <View style={styles.eventList} testID="gameday-event-log-list">
+        {eventTimeline.length ? eventTimeline.map((event) => (
             <View key={event.id} style={[styles.goalRow, { borderColor: colors.border }]} testID={`gameday-event-${event.id}`}>
               <View style={[styles.goalNumber, { backgroundColor: colors.secondary }]}>
                 <Feather
@@ -1381,11 +1352,10 @@ export default function GameDayScreen() {
                 <Feather name="trash-2" size={16} color={colors.mutedForeground} />
               </Pressable>
             </View>
-          )) : (
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
-          )}
-        </View>
-      ) : null}
+        )) : (
+          <Text style={[styles.body, { color: colors.mutedForeground }]}>No events yet.</Text>
+        )}
+      </View>
     </View>
   ) : null;
 
@@ -4304,6 +4274,7 @@ const styles = StyleSheet.create({
   watchSyncDiscard: { backgroundColor: 'transparent' },
   watchSyncApproveText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   eventLogInline: { gap: 8 },
+  eventLogHeading: { flexDirection: 'row', alignItems: 'center' },
   lineupSectionContent: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
   liveLineupStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineupToolsActions: { flexDirection: 'row', gap: 7, paddingHorizontal: 3, paddingBottom: 3 },

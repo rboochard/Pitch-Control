@@ -915,7 +915,9 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-menu-events');
   await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
-    return !!panel?.querySelector('[data-testid="gameday-event-log-toggle"]') &&
+    const log = panel?.querySelector('[data-testid="gameday-event-log"]');
+    return !!log?.querySelector('[data-testid="gameday-event-log-list"]') &&
+      !log?.querySelector('[data-testid="gameday-event-log-toggle"]') &&
       !!document.querySelector('[data-testid="gameday-us-shot"]') &&
       !!document.querySelector('[data-testid="gameday-them-shot"]') &&
       !panel?.querySelector('[data-testid="gameday-event-controls-menu"]') &&
@@ -1020,7 +1022,8 @@ async function runBrowserTest(origin) {
   await recordFoul({ side: 'them', category: 'other', infraction: 'other', description: 'Repeated dissent' });
   await recordFoul({ side: 'us', category: 'technical', infraction: 'offside' });
 
-  await clickTestId('gameday-event-log-toggle');
+  await waitFor('event entries show without a second Event Log tap',
+    `!!document.querySelector('[data-testid="gameday-event-log-list"]')`);
   const eventLogText = await getPageText();
   assert.match(eventLogText, /Late shoulder check/, 'custom Other descriptions appear in the event log');
   assert.match(eventLogText, /Repeated dissent/, 'opponent custom Other descriptions appear in the event log');
