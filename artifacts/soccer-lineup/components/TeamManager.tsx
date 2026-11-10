@@ -450,8 +450,12 @@ export function TeamManager({
                             {team.name}
                           </Text>
                           {isActive ? (
-                            <View style={[styles.activeTeamBadge, { backgroundColor: colors.primary }]}>
-                              <Text style={[styles.activeTeamBadgeText, { color: colors.primaryForeground }]}>Active</Text>
+                            <View
+                              accessible
+                              accessibilityLabel="Selected team"
+                              testID={`team-club-selected-${team.id}`}
+                            >
+                              <Feather name="check-circle" size={18} color={colors.primary} />
                             </View>
                           ) : null}
                         </View>
@@ -798,8 +802,6 @@ const styles = StyleSheet.create({
   clubTeamTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   clubTeamName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   clubTeamMeta: { fontSize: TEXT_SIZE.small },
-  activeTeamBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7 },
-  activeTeamBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   teamEditButton: { width: 38, height: 38, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   ageCard: { borderWidth: 1, borderRadius: 12, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },

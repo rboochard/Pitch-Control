@@ -1797,11 +1797,15 @@ async function runBrowserTest(origin) {
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
       teamEdit: !!team.querySelector('[data-testid="team-edit-team-stats-team"]'),
+      selectedCheck: !!team.querySelector('[data-testid="team-club-selected-stats-team"]'),
+      activeLabel: team.textContent.includes('Active'),
     };
   })()`);
   assert.ok(clubMenuShape.sectionRadius > 0 && clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
     `Club overview surfaces retain the app’s rounded card shapes (${JSON.stringify(clubMenuShape)})`);
   assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
+  assert.equal(clubMenuShape.selectedCheck, true, 'the selected team uses a green checkmark');
+  assert.equal(clubMenuShape.activeLabel, false, 'the Club menu does not use an Active text badge');
   await clickTestId('team-club-edit');
   await waitFor('Club and team identity editor',
     `!!document.querySelector('[data-testid="season-roster-club"]') &&
