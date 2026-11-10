@@ -1993,6 +1993,7 @@ async function runBrowserTest(origin) {
       kits: getComputedStyle(kits).backgroundColor,
       kitToggle: getComputedStyle(kitToggle).backgroundColor,
       countControl: getComputedStyle(countControl).backgroundColor,
+      quantityLabel: countControl.textContent,
       footFit: getComputedStyle(footFit).backgroundColor,
       unselectedFootChoice: getComputedStyle(unselectedFootChoice).backgroundColor,
       age: getComputedStyle(age).backgroundColor,
@@ -2004,8 +2005,21 @@ async function runBrowserTest(origin) {
     'The Team Kits disclosure is visually distinct from its inset parent');
   assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.kits,
     'The Field Kits control group uses a distinct secondary surface');
-  assert.equal(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,
-    'Nested fit choices use the same theme secondary fill as other controls');
+  assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,
+    'Kit quantity uses a darker inset fill than the standard nested choices');
+  const luminance = (color) => {
+    const [red, green, blue] = color.match(/\d+/g).slice(0, 3).map((channel) => {
+      const normalized = Number(channel) / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  };
+  assert.ok(
+    luminance(teamSettingsSurfaceColors.countControl) < luminance(teamSettingsSurfaceColors.unselectedFootChoice),
+    `Kit quantity fill is darker than the standard nested choice surface (${JSON.stringify(teamSettingsSurfaceColors)})`,
+  );
+  assert.match(teamSettingsSurfaceColors.quantityLabel, /Kit Quantity/,
+    'The field-kit count control uses the clearer Kit Quantity label');
   assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.footFit,
     'Unselected nested fit choices remain distinct from their parent surface');
   await waitFor('the expanded Team Kits color choices',

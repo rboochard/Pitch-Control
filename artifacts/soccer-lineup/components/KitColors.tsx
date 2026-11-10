@@ -25,6 +25,36 @@ const COMMON_COLORS = COMMON_COLOR_NAMES
   .filter((item): item is (typeof KIT_PALETTE)[number] => !!item);
 const MORE_COLORS = KIT_PALETTE.filter((item) => !COMMON_COLOR_NAMES.includes(item.name));
 
+function nestedControlSurface(colors: ReturnType<typeof useColors>) {
+  const parse = (value: string) => {
+    const match = value.match(/^#?([0-9a-f]{6})$/i);
+    if (!match) return null;
+    return [0, 2, 4].map((offset) => Number.parseInt(match[1].slice(offset, offset + 2), 16));
+  };
+  const luminance = (value: string) => {
+    const channels = parse(value);
+    if (!channels) return 0;
+    const [red, green, blue] = channels.map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  };
+
+  const base = parse(colors.secondary);
+  if (!base) return colors.secondary;
+  const target = [colors.foreground, colors.background, colors.muted]
+    .filter((color) => luminance(color) < luminance(colors.secondary))
+    .sort((left, right) => luminance(left) - luminance(right))[0];
+  const targetChannels = target ? parse(target) : null;
+  if (!targetChannels) return colors.secondary;
+  return `#${base.map((channel, index) =>
+    Math.round(channel + (targetChannels[index] - channel) * 0.12)
+      .toString(16)
+      .padStart(2, '0'),
+  ).join('')}`;
+}
+
 function rgbHex(red: number, green: number, blue: number) {
   return `#${[red, green, blue].map((part) => Math.max(0, Math.min(255, Math.round(part))).toString(16).padStart(2, '0')).join('')}`;
 }
@@ -109,6 +139,7 @@ export function PlayerMarker({ color, number = '', size = 38, shape }: {
 }
 export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolean; onHelp?: () => void }) {
   const colors = useColors();
+  const quantitySurface = nestedControlSurface(colors);
   const { kit, setKit, activeTeamId } = useSquad();
   const [open, setOpen] = useState(false);
   const showOptions = !collapsible || open;
@@ -190,9 +221,9 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
       </View>
     </View>
     {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
-      <View style={[styles.countRow, { backgroundColor: colors.secondary, borderColor: colors.border }]} testID="kit-field-count-control">
+      <View style={[styles.countRow, { backgroundColor: quantitySurface, borderColor: colors.border }]} testID="kit-field-count-control">
         <View style={styles.countCopy}>
-          <Text style={[styles.title, { color: colors.foreground }]}>Field Kits</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Kit Quantity</Text>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>Goalkeeper kit is separate</Text>
         </View>
         <View style={styles.countControls}>
