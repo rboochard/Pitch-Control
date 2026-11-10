@@ -88,6 +88,7 @@ export function MatchSubstitutionPlanner({
     previousPendingCount.current = pendingCount;
   }, [pendingCount]);
   const sectionPalette = submenuTogglePalette(colors, expanded);
+  const directQuickSubPalette = submenuTogglePalette(colors, false);
   const schedulePalette = submenuTogglePalette(colors, scheduleExpanded);
 
   const addPlan = () => {
@@ -105,6 +106,142 @@ export function MatchSubstitutionPlanner({
     setMinuteDraft(String(Math.max(1, Math.floor(seconds / 60) + 5)));
     setOpenPicker(null);
   };
+
+  const renderQueuedItems = (pendingOnly = false) => {
+    const visibleEditBatches = pendingOnly
+      ? orderedEditBatches.filter((batch) => !batch.appliedAt)
+      : orderedEditBatches;
+    const visiblePlans = pendingOnly
+      ? orderedPlans.filter((plan) => !plan.appliedAt)
+      : orderedPlans;
+
+    return (
+      <>
+        {visibleEditBatches.length ? (
+          <View style={styles.queuedChanges}>
+            {visibleEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
+              const pending = !batch.appliedAt;
+              const summary = batch.edits.map((edit) => edit.kind === 'substitution'
+                ? `${edit.playerOffName} → ${edit.playerOnName}`
+                : `${edit.playerAName} ↔ ${edit.playerBName}`).join(' · ');
+              return (
+                <View
+                  key={batch.id}
+                  testID={`gameday-lineup-edit-batch-${batch.id}`}
+                  style={[styles.planRow, { borderColor: colors.border }]}
+                >
+                  <View style={styles.planCopy}>
+                    <Text style={[styles.planTitle, { color: colors.foreground }]}>
+                      {batch.edits.length} change{batch.edits.length === 1 ? '' : 's'} · {batch.appliedAt ? 'Applied' : 'Pending'}
+                    </Text>
+                    <Text style={[styles.helper, { color: colors.mutedForeground }]}>{summary}</Text>
+                  </View>
+                  {pending && inProgress ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Approve and apply queued lineup changes"
+                      testID={`gameday-lineup-edit-batch-apply-${batch.id}`}
+                      onPress={() => {
+                        const error = onApplyEditBatch(batch.id);
+                        setIssue(error);
+                        setNotice(error ? null : 'Changes applied.');
+                      }}
+                      style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                    >
+                      <Feather name="check" size={17} color={colors.primary} />
+                    </Pressable>
+                  ) : null}
+                  {pending ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Decline queued lineup changes"
+                      testID={`gameday-lineup-edit-batch-remove-${batch.id}`}
+                      onPress={() => onRemoveEditBatch(batch.id)}
+                      style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                    >
+                      <Feather name="x" size={16} color={colors.destructive} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {visiblePlans.map((plan: PlannedMatchSubstitution) => {
+          const due = inProgress && (plan.minute === null || seconds >= plan.minute * 60);
+          const status = plan.appliedAt ? 'Applied' : plan.minute === null ? 'Pending' : due ? 'Ready' : 'Planned';
+          return (
+            <View
+              key={plan.id}
+              testID={`gameday-plan-sub-row-${plan.id}`}
+              style={[styles.planRow, { borderColor: colors.border }]}
+            >
+              <View style={styles.planCopy}>
+                <Text style={[styles.planTitle, { color: colors.foreground }]}>
+                  {plan.playerOffName} → {plan.playerOnName}
+                </Text>
+                <Text style={[styles.helper, { color: due && !plan.appliedAt ? colors.primary : colors.mutedForeground }]}>
+                  {status}{plan.minute === null ? '' : ` · ${plan.minute}′`}
+                </Text>
+              </View>
+              {due && !plan.appliedAt && inProgress ? (
+                <Pressable
+                  accessibilityRole="button"
+                  testID={`gameday-plan-sub-apply-${plan.id}`}
+                  onPress={() => {
+                    const error = onApply(plan.id);
+                    setIssue(error);
+                    setNotice(error ? null : 'Sub applied.');
+                  }}
+                  style={[styles.smallAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                >
+                  <Text style={[styles.smallActionText, { color: colors.foreground }]}>Apply</Text>
+                </Pressable>
+              ) : null}
+              {!plan.appliedAt ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={plan.minute === null
+                    ? 'Remove substitution waiting for referee'
+                    : `Remove planned substitution for minute ${plan.minute}`}
+                  testID={`gameday-plan-sub-remove-${plan.id}`}
+                  onPress={() => onRemove(plan.id)}
+                  style={[styles.removeButton, { borderColor: colors.border }]}
+                >
+                  <Feather name="x" size={16} color={colors.mutedForeground} />
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })}
+      </>
+    );
+  };
+
+  const renderQuickSubButton = (direct = false) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Quick substitution"
+      onPress={onOpenQueue}
+      style={[
+        direct ? styles.sectionToggle : styles.quickSubButton,
+        {
+          backgroundColor: direct ? directQuickSubPalette.backgroundColor : colors.secondary,
+          borderColor: direct ? directQuickSubPalette.borderColor : colors.border,
+        },
+      ]}
+      testID="gameday-plan-sub-quick"
+    >
+      <Feather name="repeat" size={15} color={direct ? directQuickSubPalette.iconColor : colors.foreground} />
+      <Text style={[styles.sectionToggleText, { color: direct ? directQuickSubPalette.textColor : colors.foreground }]}>Quick Sub</Text>
+      {direct && pendingCount > 0 ? (
+        <View style={[styles.pendingBadge, styles.directPendingBadge, { backgroundColor: colors.primary }]}>
+          <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
 
   const renderPlayerOptions = (mode: 'off' | 'on') => {
     const options = mode === 'off' ? outgoingPlayers : incomingPlayers;
@@ -178,146 +315,56 @@ export function MatchSubstitutionPlanner({
 
   return (
     <View style={styles.container}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
-        accessibilityState={{ expanded }}
-        testID="gameday-plan-sub-toggle"
-        onPress={() => {
-          setExpanded((current) => !current);
-          setIssue(null);
-          setNotice(null);
-        }}
-        style={[
-          styles.sectionToggle,
-          { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor },
-        ]}
-      >
-        <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
-        <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
-        {pendingCount > 0 ? (
-          <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
-          </View>
-        ) : null}
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
-      </Pressable>
+      {showMinutePlanning ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={pendingCount ? `Subs, ${pendingCount} pending changes` : 'Subs'}
+          accessibilityState={{ expanded }}
+          testID="gameday-plan-sub-toggle"
+          onPress={() => {
+            setExpanded((current) => !current);
+            setIssue(null);
+            setNotice(null);
+          }}
+          style={[
+            styles.sectionToggle,
+            { backgroundColor: sectionPalette.backgroundColor, borderColor: sectionPalette.borderColor },
+          ]}
+        >
+          <Feather name="repeat" size={15} color={sectionPalette.iconColor} />
+          <Text style={[styles.sectionToggleText, { color: sectionPalette.textColor }]}>Subs</Text>
+          {pendingCount > 0 ? (
+            <View style={[styles.pendingBadge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
+            </View>
+          ) : null}
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
+        </Pressable>
+      ) : (
+        renderQuickSubButton(true)
+      )}
 
-      {expanded ? (
+      {!showMinutePlanning && pendingCount > 0 ? (
+        <View
+          style={[styles.pendingQueuePanel, { backgroundColor: colors.card, borderColor: colors.border }]}
+          testID="gameday-plan-sub-pending"
+        >
+          <Text style={[styles.pendingQueueTitle, { color: colors.foreground }]}>
+            Pending changes · {pendingCount}
+          </Text>
+          {renderQueuedItems(true)}
+        </View>
+      ) : null}
+
+      {showMinutePlanning && expanded ? (
         <View
           style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}
           testID="gameday-plan-sub-panel"
         >
       {inProgress ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Quick substitution"
-          onPress={onOpenQueue}
-          style={[styles.quickSubButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-          testID="gameday-plan-sub-quick"
-        >
-          <Feather name="repeat" size={15} color={colors.foreground} />
-          <Text style={[styles.sectionToggleText, { color: colors.foreground }]}>Quick sub</Text>
-        </Pressable>
+        renderQuickSubButton()
       ) : null}
-      {expanded && editBatches.length ? (
-        <View style={styles.queuedChanges}>
-          {orderedEditBatches.map((batch: PlannedMatchLineupEditBatch) => {
-            const pending = !batch.appliedAt;
-            const summary = batch.edits.map((edit) => edit.kind === 'substitution'
-              ? `${edit.playerOffName} → ${edit.playerOnName}`
-              : `${edit.playerAName} ↔ ${edit.playerBName}`).join(' · ');
-            return (
-              <View
-                key={batch.id}
-                testID={`gameday-lineup-edit-batch-${batch.id}`}
-                style={[styles.planRow, { borderColor: colors.border }]}
-              >
-                <View style={styles.planCopy}>
-                  <Text style={[styles.planTitle, { color: colors.foreground }]}>
-                    {batch.edits.length} change{batch.edits.length === 1 ? '' : 's'} · {batch.appliedAt ? 'Applied' : 'Pending'}
-                  </Text>
-                  <Text style={[styles.helper, { color: colors.mutedForeground }]}>{summary}</Text>
-                </View>
-                {pending && inProgress ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Approve and apply queued lineup changes"
-                    testID={`gameday-lineup-edit-batch-apply-${batch.id}`}
-                    onPress={() => {
-                      const error = onApplyEditBatch(batch.id);
-                      setIssue(error);
-                      setNotice(error ? null : 'Changes applied.');
-                    }}
-                    style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  >
-                    <Feather name="check" size={17} color={colors.primary} />
-                  </Pressable>
-                ) : null}
-                {pending ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Decline queued lineup changes"
-                    testID={`gameday-lineup-edit-batch-remove-${batch.id}`}
-                    onPress={() => onRemoveEditBatch(batch.id)}
-                    style={[styles.iconAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  >
-                    <Feather name="x" size={16} color={colors.destructive} />
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {expanded ? orderedPlans.map((plan: PlannedMatchSubstitution) => {
-        const due = inProgress && (plan.minute === null || seconds >= plan.minute * 60);
-        const status = plan.appliedAt ? 'Applied' : plan.minute === null ? 'Pending' : due ? 'Ready' : 'Planned';
-        return (
-          <View
-            key={plan.id}
-            testID={`gameday-plan-sub-row-${plan.id}`}
-            style={[styles.planRow, { borderColor: colors.border }]}
-          >
-            <View style={styles.planCopy}>
-              <Text style={[styles.planTitle, { color: colors.foreground }]}>
-                {plan.playerOffName} → {plan.playerOnName}
-              </Text>
-              <Text style={[styles.helper, { color: due && !plan.appliedAt ? colors.primary : colors.mutedForeground }]}>
-                {status}{plan.minute === null ? '' : ` · ${plan.minute}′`}
-              </Text>
-            </View>
-            {due && !plan.appliedAt && inProgress ? (
-              <Pressable
-                accessibilityRole="button"
-                testID={`gameday-plan-sub-apply-${plan.id}`}
-                onPress={() => {
-                  const error = onApply(plan.id);
-                  setIssue(error);
-                  setNotice(error ? null : 'Sub applied.');
-                }}
-                style={[styles.smallAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-              >
-                <Text style={[styles.smallActionText, { color: colors.foreground }]}>Apply</Text>
-              </Pressable>
-            ) : null}
-            {!plan.appliedAt ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={plan.minute === null
-                  ? 'Remove substitution waiting for referee'
-                  : `Remove planned substitution for minute ${plan.minute}`}
-                testID={`gameday-plan-sub-remove-${plan.id}`}
-                onPress={() => onRemove(plan.id)}
-                style={[styles.removeButton, { borderColor: colors.border }]}
-              >
-                <Feather name="x" size={16} color={colors.mutedForeground} />
-              </Pressable>
-            ) : null}
-          </View>
-        );
-      }) : null}
+      {orderedPlans.length || orderedEditBatches.length ? renderQueuedItems() : null}
       {expanded && !orderedPlans.length && !orderedEditBatches.length ? (
         <Text style={[styles.helper, { color: colors.mutedForeground }]}>No pending changes.</Text>
       ) : null}
@@ -406,11 +453,14 @@ export function MatchSubstitutionPlanner({
 const styles = {
   container: { width: '100%' as const, gap: 8 },
   quickSubButton: { alignSelf: 'stretch' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
+  directPendingBadge: { position: 'absolute' as const, right: 10, top: 9 },
   sectionToggle: { alignSelf: 'stretch' as const, minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6 },
   sectionToggleText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   pendingBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const },
   pendingBadgeText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' as const },
   expandedContent: { borderWidth: 1, borderTopWidth: 0, borderRadius: 14, padding: 12, gap: 10 },
+  pendingQueuePanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 6 },
+  pendingQueueTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   queuedChanges: { gap: 5, paddingTop: 2 },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   scheduleToggle: { minHeight: 38, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },

@@ -830,21 +830,28 @@ async function runBrowserTest(origin) {
       match.starterAssignments?.st === 'starter';
   })()`);
   const subsButtonBounds = await evaluate(`(() => {
-    const rect = document.querySelector('[data-testid="gameday-plan-sub-toggle"]')?.getBoundingClientRect();
-    const quickRect = document.querySelector('[data-testid="gameday-plan-sub-quick"]')?.getBoundingClientRect();
+    const rect = document.querySelector('[data-testid="gameday-plan-sub-quick"]')?.getBoundingClientRect();
     return rect ? {
       left: rect.left, width: rect.width, height: rect.height,
-      quick: quickRect ? {
-        left: quickRect.left, width: quickRect.width, height: quickRect.height,
-      } : null,
       viewportWidth: window.innerWidth,
     } : null;
   })()`);
-  assert.ok(subsButtonBounds && !subsButtonBounds.quick &&
+  assert.ok(subsButtonBounds && !await evaluate(`!!document.querySelector('[data-testid="gameday-plan-sub-toggle"]')`) &&
     subsButtonBounds.width >= subsButtonBounds.viewportWidth * 0.8 &&
     subsButtonBounds.height <= 40,
-  `Subs should remain a full-width disclosure with Quick sub inside it: ${JSON.stringify(subsButtonBounds)}`);
+  `With minute planning hidden, Quick Sub should be a full-width direct action: ${JSON.stringify(subsButtonBounds)}`);
+  await clickTestId('gameday-plan-sub-quick');
+  await waitFor('the direct Quick Sub action opens the substitution picker', `!!document.querySelector('[aria-label="Close substitution form"]')`);
+  await clickAccessibleLabel('Close substitution form');
+  await waitFor('the direct Quick Sub picker closes', `!document.querySelector('[aria-label="Close substitution form"]')`);
+  await clickTestId('gameday-menu-display');
+  await clickTestId('gameday-display-plan-by-minute-show');
+  await waitFor('Plan by minute display preference saves', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === true`);
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('Plan by minute enables the expandable Subs control', `!!document.querySelector('[data-testid="gameday-plan-sub-toggle"]') &&
+    !document.querySelector('[data-testid="gameday-plan-sub-quick"]')`);
   await clickTestId('gameday-plan-sub-toggle');
+  await waitFor('Plan by minute appears inside expanded Subs', `!!document.querySelector('[data-testid="gameday-plan-sub-schedule-toggle"]')`);
   assert.equal(
     await evaluate(`getComputedStyle(document.querySelector('[data-testid="gameday-plan-sub-panel"]')).borderTopWidth`),
     '0px',
@@ -870,13 +877,6 @@ async function runBrowserTest(origin) {
     Math.abs(expandedSubsButtonBounds.width - subsButtonBounds.width) <= 2 &&
     Math.abs(expandedSubsButtonBounds.height - subsButtonBounds.height) <= 2,
   `Subs button should keep the same size when expanded, got collapsed=${JSON.stringify(subsButtonBounds)}, expanded=${JSON.stringify(expandedSubsButtonBounds)}`);
-  assert.equal(await evaluate(`!document.querySelector('[data-testid="gameday-plan-sub-schedule-toggle"]')`), true,
-    'Plan by minute is hidden until enabled from Display');
-  await clickTestId('gameday-menu-display');
-  await clickTestId('gameday-display-plan-by-minute-show');
-  await waitFor('Plan by minute display preference saves', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === true`);
-  await clickTestId('gameday-menu-lineup');
-  await waitFor('Plan by minute control appears after enabling it', `!!document.querySelector('[data-testid="gameday-plan-sub-schedule-toggle"]')`);
   await clickTestId('gameday-plan-sub-schedule-toggle');
   const expandedScheduleStyles = await evaluate(`(() => {
     const read = (testId) => {
@@ -922,13 +922,19 @@ async function runBrowserTest(origin) {
   })()`);
   const plannedSubstitutionId = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .matches.find((item) => item.id === 'match-browser-test').substitutionPlans[0].id`);
-  await clickTestId(`gameday-plan-sub-remove-${plannedSubstitutionId}`);
-  await waitFor('a pending substitution plan can be removed', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
-    .matches.find((item) => item.id === 'match-browser-test').substitutionPlans.length === 0`);
   await clickTestId('gameday-plan-sub-toggle');
   await clickTestId('gameday-menu-display');
   await clickTestId('gameday-display-plan-by-minute-hide');
-  await waitFor('Plan by minute display preference can be hidden again', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === false`);
+  await waitFor('hiding Plan by minute preserves the existing scheduled substitution', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === false &&
+    JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans.length === 1`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="gameday-plan-sub-quick"]') &&
+    !document.querySelector('[data-testid="gameday-plan-sub-toggle"]') &&
+    !!document.querySelector('[data-testid="gameday-plan-sub-pending"]') &&
+    !!document.querySelector('[data-testid="gameday-plan-sub-row-${plannedSubstitutionId}"]')`), true,
+  'when minute planning is off, Quick Sub is direct while existing plans remain visible');
+  await clickTestId(`gameday-plan-sub-remove-${plannedSubstitutionId}`);
+  await waitFor('a hidden minute plan remains removable', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .matches[0].substitutionPlans.length === 0`);
   await clickTestId('gameday-menu-events');
   await waitFor('Events opens the event log while tracking actions remain visible', `(() => {
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
@@ -1115,7 +1121,6 @@ async function runBrowserTest(origin) {
   await waitFor('halftime', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].status === 'halftime'`);
   assert.doesNotMatch(await getPageText(), /Start second half/i, 'the period restart is handled by the clock control');
 
-  await clickTestId('gameday-plan-sub-toggle');
   assert.equal(
     await evaluate(`(() => {
       const section = document.querySelector('[data-testid="gameday-lineup-section"]');
@@ -1124,15 +1129,14 @@ async function runBrowserTest(origin) {
       const subs = document.querySelector('[data-testid="gameday-plan-sub-toggle"]');
       const subPanel = document.querySelector('[data-testid="gameday-plan-sub-panel"]');
       const quick = document.querySelector('[data-testid="gameday-plan-sub-quick"]');
-      return !!subs && !!quick && subPanel?.contains(quick) &&
-        !section?.contains(subs) && !menuPanel?.contains(subs) &&
+      return !subs && !!quick && !subPanel &&
         !section?.contains(quick) && !menuPanel?.contains(quick) &&
         !!controls?.querySelector('[data-testid="gameday-next-period"]') &&
         !!controls?.querySelector('[data-testid="gameday-clock-toggle"]') &&
         !!section?.querySelector('[data-testid="gameday-live-lineup-tools-toggle"]');
     })()`),
     true,
-    'period/clock controls stay above Subs, and Quick sub is inside the expanded Subs dropdown',
+    'with minute planning off, the Quick Sub action replaces the Subs dropdown below the period/clock controls',
   );
   await clickTestId('gameday-plan-sub-quick');
   await waitFor('the substitution picker', `!!document.querySelector('[data-testid="sub-out-starter"]')`);

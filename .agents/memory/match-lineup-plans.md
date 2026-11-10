@@ -21,11 +21,11 @@ Live match substitutions can be staged as several field-to-bench swaps before on
 
 **How to apply:** Validate the whole batch against the evolving on-field group, record each swap at the same match time in order, and preserve the current match’s independent lineup history and minutes.
 
-Keep the period and start/stop clock controls above a full-width Subs disclosure on the Match screen. Put Quick Sub inside the expanded Subs menu, where the formation-based picker lets coaches stage substitutions and position swaps together, queue them, and approve them when the referee stops play. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
+Keep the period and start/stop clock controls above the substitution control on the Match screen. When Plan by minute is enabled, use a full-width Subs disclosure with Quick Sub inside it; when disabled, replace it with a direct Quick Sub button. The formation-based picker lets coaches stage substitutions and position swaps together, queue them, and approve them when the referee stops play. Keep saved-lineup tools and minutes/history inside Lineup & Minutes.
 
-**Why:** The user wants the period and clock controls to remain the two prominent actions, with Quick Sub grouped under Subs to keep the Match screen structure clear and leave final approval to the coach at a stoppage.
+**Why:** The user wants the period and clock controls to remain the two prominent actions, with the substitution control adapting to whether timed planning is enabled and final approval left to the coach at a stoppage.
 
-**How to apply:** Keep the full-width Subs disclosure visible under the scoreboard. Inside it, keep Quick Sub and pending approval/decline actions; queue changes without applying them, using a checkmark to approve and an X to decline. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
+**How to apply:** Keep the substitution control under the clock/period controls. In disclosure mode, keep Quick Sub and pending approval/decline actions inside it. In direct-button mode, keep pending queued or timed changes visible and actionable beneath Quick Sub. Queue changes without applying them, using a checkmark to approve and an X to decline. Plan-by-minute entry is an optional Display setting, off by default. Hiding it must not delete existing scheduled plans. Preserve mixed-batch atomicity, match snapshots, and minutes history.
 
 In the live Match Lineup panel, show History and Minutes as a direct two-way selector. Avoid stacking accordions for the history section and individual snapshots; selecting a timeline row should update the pitch preview in place. Selected history rows use the shared tinted-fill/primary-outline treatment and circular primary checkmark.
 
