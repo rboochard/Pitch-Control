@@ -738,6 +738,12 @@ export default function GameDayScreen() {
   const savedStartingPlan = activeMatch?.lineupPlans?.find((plan) => plan.timing === 'start');
   const savedMatchAssignments = activeMatch?.starterAssignments;
   const hasSavedMatchAssignments = Object.values(savedMatchAssignments ?? {}).some(Boolean);
+  const hasStartingLineupSelection = !!savedStartingPlan || hasSavedMatchAssignments;
+  const selectedStarterIds = savedStartingPlan
+    ? savedStartingPlan.players.map((player) => player.playerId)
+    : Object.values(savedMatchAssignments ?? {}).filter(Boolean);
+  const startingLineupHasUnavailablePlayer = !!activeMatch && selectedStarterIds.some((id) =>
+    activeMatch.absentPlayerIds.includes(id) || !players.some((player) => player.id === id));
   const matchStarterAssignments = hasSavedMatchAssignments
     ? savedMatchAssignments!
     : Object.fromEntries(
@@ -750,7 +756,10 @@ export default function GameDayScreen() {
   const startingLineupPreview = activeMatch
     ? getMatchStartingLineup(matchLineupSlots, matchStarterAssignments, players, activeMatch.absentPlayerIds)
     : [];
-  const lineupNeedsSetup = activeMatch?.status === 'scheduled' && startingLineupPreview.length === 0;
+  const lineupIsReady = hasStartingLineupSelection &&
+    startingLineupPreview.length > 0 &&
+    !startingLineupHasUnavailablePlayer;
+  const lineupNeedsSetup = activeMatch?.status === 'scheduled' && !lineupIsReady;
   const opponentProgressItems: { id: string; label: string }[] = pendingSharedAction?.type === 'foul'
     ? [
         { id: 'infraction', label: 'Infraction' },
@@ -1544,7 +1553,7 @@ export default function GameDayScreen() {
     if (activeMatch.status === 'scheduled') {
       const issue = startMatch(activeMatch.id);
       setLineupIssue(issue);
-      if (issue && !startingLineupPreview.length) focusRequiredMatchLineup(false);
+      if (issue && lineupNeedsSetup) focusRequiredMatchLineup(false);
       return;
     }
     if (nextPeriodStatus) {
@@ -2170,10 +2179,12 @@ export default function GameDayScreen() {
                     <Text numberOfLines={1} style={[styles.startingLineupName, { color: colors.foreground }]}>
                       {savedStartingPlan?.name === 'Current pitch'
                         ? 'Current lineup'
-                        : savedStartingPlan?.name ?? (startingLineupPreview.length ? 'Current lineup' : 'Choose a saved lineup')}
+                        : savedStartingPlan?.name ?? (hasSavedMatchAssignments
+                          ? 'Current lineup'
+                          : startingLineupPreview.length ? 'Current lineup preview' : 'Choose a saved lineup')}
                     </Text>
                     <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]}>
-                      {startingLineupPreview.length} players · {matchLineupFormation.name}
+                      {startingLineupPreview.length} players · {matchLineupFormation.name} · {!hasStartingLineupSelection ? 'Not applied' : startingLineupHasUnavailablePlayer ? 'Review lineup' : 'Set for kickoff'}
                     </Text>
                   </View>
                   <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
@@ -2394,13 +2405,23 @@ export default function GameDayScreen() {
               >
                 <Feather name="alert-circle" size={18} color={colors.primary} />
                 <View style={styles.requiredSetupCopy}>
-                  <Text style={[styles.requiredSetupTitle, { color: colors.foreground }]}>Starting lineup required</Text>
+                  <Text style={[styles.requiredSetupTitle, { color: colors.foreground }]}>
+                    {startingLineupPreview.length > 0 && !hasStartingLineupSelection
+                      ? 'Starting lineup not applied'
+                      : startingLineupHasUnavailablePlayer
+                        ? 'Starting lineup needs an update'
+                      : 'Starting lineup required'}
+                  </Text>
                   <Text style={[styles.requiredSetupText, { color: colors.mutedForeground }]}>
                     {players.length === 0
                       ? 'Add a player to this team before starting the match.'
                       : eligiblePlayers.length === 0
                         ? 'Mark at least one roster player available for this match.'
-                        : 'Choose at least one available player before starting the clock.'}
+                        : startingLineupHasUnavailablePlayer
+                          ? 'Replace unavailable or removed players before starting the match.'
+                        : startingLineupPreview.length > 0 && !hasStartingLineupSelection
+                          ? 'Apply the current lineup or choose a saved lineup before starting this match.'
+                          : 'Choose at least one available player before starting the clock.'}
                   </Text>
                 </View>
                 <Pressable
@@ -2411,7 +2432,7 @@ export default function GameDayScreen() {
                   testID="gameday-fix-required-lineup"
                 >
                   <Text numberOfLines={1} style={[styles.requiredSetupButtonText, { color: colors.primaryForeground }]}>
-                    {players.length === 0 ? 'Add players' : eligiblePlayers.length === 0 ? 'Review' : 'Choose'}
+                    {players.length === 0 ? 'Add players' : eligiblePlayers.length === 0 ? 'Review' : 'Choose lineup'}
                   </Text>
                   <Feather name="chevron-right" size={15} color={colors.primaryForeground} />
                 </Pressable>
@@ -3362,7 +3383,7 @@ export default function GameDayScreen() {
               {(() => {
                 const currentAssigned = Object.values(assignments).filter(Boolean).length;
                 const currentSelected = savedStartingPlan?.name === 'Current pitch' ||
-                  (!savedStartingPlan && activeMatch?.lineupFormationId === formation.id &&
+                  (!savedStartingPlan && hasSavedMatchAssignments && activeMatch?.lineupFormationId === formation.id &&
                     Object.entries(assignments).filter(([, id]) => !!id)
                       .every(([slotId, id]) => matchStarterAssignments[slotId] === id));
                 const palette = selectableCardPalette(colors, currentSelected);

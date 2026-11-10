@@ -2423,23 +2423,30 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (!selectedMatch || selectedMatch.status !== 'scheduled') return 'This match has already started.';
     const selectedStart = selectedMatch.lineupPlans?.find((entry) => entry.timing === 'start');
     const hasStarterAssignments = Object.values(selectedMatch.starterAssignments ?? {}).some(Boolean);
-    if (selectedStart && !hasStarterAssignments) {
+    if (!selectedStart && !hasStarterAssignments) {
+      return 'Choose or apply a starting lineup before kickoff.';
+    }
+    if (selectedStart) {
       const error = validateMatchLineup(selectedStart, selectedMatch, data.players);
       if (error) return error;
+    } else if (Object.values(selectedMatch.starterAssignments ?? {}).some((playerId) =>
+      selectedMatch.absentPlayerIds.includes(playerId) ||
+      !data.players.some((player) => player.id === playerId))) {
+      return 'Replace unavailable or removed players before starting the match.';
     }
     const selectedFormation = FORMATIONS.find((item) =>
       item.id === (selectedMatch.lineupFormationId ?? selectedStart?.formationId ?? data.formationId),
     ) ?? FORMATIONS[0];
     const selectedSlots = selectedFormation.rows.flatMap((row) => row.slots);
-    const selectedLineup = hasStarterAssignments
-      ? getMatchStartingLineup(
+    const selectedLineup = selectedStart?.players.length
+      ? selectedStart.players
+      : hasStarterAssignments
+        ? getMatchStartingLineup(
           selectedSlots,
           selectedMatch.starterAssignments ?? {},
           data.players,
           selectedMatch.absentPlayerIds,
         )
-      : selectedStart?.players.length
-        ? selectedStart.players
         : getMatchStartingLineup(
           selectedSlots,
           selectedFormation.id === data.formationId ? data.assignments : {},
@@ -2460,15 +2467,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         ) ?? formation;
         const matchSlots = matchFormation.rows.flatMap((row) => row.slots);
         const hasStarterAssignments = Object.values(match.starterAssignments ?? {}).some(Boolean);
-        const startingLineup = hasStarterAssignments
-          ? getMatchStartingLineup(
+        const startingLineup = startPlan?.players.length
+          ? startPlan.players
+          : hasStarterAssignments
+            ? getMatchStartingLineup(
               matchSlots,
               match.starterAssignments ?? {},
               previous.players,
               match.absentPlayerIds,
             )
-          : startPlan?.players.length
-            ? startPlan.players
             : getMatchStartingLineup(
               matchSlots,
               matchFormation.id === previous.formationId ? previous.assignments : {},

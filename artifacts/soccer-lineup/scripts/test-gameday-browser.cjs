@@ -44,7 +44,7 @@ const testData = {
     id: 'saved-lineup-browser-test',
     name: 'Browser Starting Lineup',
     formationId: '4-3-3',
-    assignments: { st: 'starter', lw: 'fieldmate', rw: 'unavailable' },
+    assignments: { st: 'starter', lw: 'fieldmate' },
     keeperAtTop: false,
     updatedAt: '2026-10-17T12:00:00.000Z',
   }],
@@ -600,6 +600,24 @@ async function runBrowserTest(origin) {
   })()`);
   await clickTestId('gameday-match-details-done');
 
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('a roster preview is not mistaken for a lineup applied to this match', `(() => {
+    const status = document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText ?? '';
+    const warning = document.querySelector('[data-testid="gameday-required-lineup"]')?.innerText ?? '';
+    return status.includes('Not applied') &&
+      warning.includes('Apply the current lineup or choose a saved lineup') &&
+      !!document.querySelector('[data-testid="gameday-fix-required-lineup"]');
+  })()`);
+  await clickTestId('gameday-clock-action');
+  await waitFor('kickoff is blocked until a match lineup is applied', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return match.status === 'scheduled' &&
+      match.clockStartedAt === null &&
+      !!document.querySelector('[data-testid="gameday-starting-lineup-picker"]');
+  })()`);
+  await clickAccessibleLabel('Close starting lineup picker');
+
   await clickTestId('gameday-menu-display');
   await waitFor('display choices open directly under Display', `(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
@@ -831,7 +849,9 @@ async function runBrowserTest(origin) {
       .find((item) => item.id === 'match-browser-test');
     return !document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
       match.lineupPlans?.some((plan) => plan.timing === 'start' && plan.name === 'Browser Starting Lineup') &&
-      match.starterAssignments?.st === 'starter';
+      match.starterAssignments?.st === 'starter' &&
+      document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText.includes('Set for kickoff') &&
+      !document.querySelector('[data-testid="gameday-required-lineup"]');
   })()`);
   const subsButtonBounds = await evaluate(`(() => {
     const rect = document.querySelector('[data-testid="gameday-plan-sub-quick"]')?.getBoundingClientRect();

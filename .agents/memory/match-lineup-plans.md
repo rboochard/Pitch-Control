@@ -15,6 +15,12 @@ Keep match plans and historical lineups as match-owned snapshots independent of 
 
 **How to apply:** Preserve positions and formation alongside player names. Reject applying plans with unavailable players, retain backward compatibility for older match records, and include the snapshots in match backups.
 
+Before kickoff, require a match-specific starting lineup selection or explicit match starter assignments. A preview of the team’s current lineup alone is not confirmation; show a clear apply/choose action, and block kickoff if the selected players are unavailable or missing from the roster.
+
+**Why:** The user wants a reliable way to ensure a lineup is actually applied to the match rather than merely shown as a preview.
+
+**How to apply:** Make the readiness state visible on the Match screen, link directly to the lineup picker, and validate the selection again when starting the match.
+
 Live match substitutions can be staged as several field-to-bench swaps before one save. Applying a reusable saved lineup creates a match-only lineup change and must not overwrite the saved lineup.
 
 **Why:** The user wants to select players from the formation, prepare multiple substitutions together, or apply a saved lineup without changing its reusable team version.
