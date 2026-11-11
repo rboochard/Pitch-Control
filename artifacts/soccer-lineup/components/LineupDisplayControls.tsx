@@ -11,13 +11,13 @@ import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenu
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
-  { key: 'firstName', label: 'Name' },
+  { key: 'firstName', label: 'First name' },
   { key: 'lastName', label: 'Last name' },
   { key: 'number', label: 'Number' },
   { key: 'position', label: 'Position' },
 ];
 const HELP = {
-  labels: { title: 'Labels', text: 'Choose any combination. Name uses the nickname when set, otherwise the first name. Empty positions remain labeled.' },
+  labels: { title: 'Labels', text: 'Choose any combination. First name uses the nickname when set, otherwise the player’s first name. Empty positions remain labeled.' },
   shape: { title: 'Player shape', text: 'Choose one marker style. Both styles use your team’s jersey colors.' },
   field: { title: 'Field', text: 'Choose one surface. Theme is translucent and follows your app colors. Grass restores the original pitch.' },
 };
@@ -27,8 +27,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   const { lineupDisplay, setLineupDisplay } = useSquad();
   const [open, setOpen] = useState(initiallyOpen);
   const [sections, setSections] = useState({ labels: false, shape: false, field: false });
-  const labels = OPTIONS.filter((option) => lineupDisplay[option.key]).map((option) =>
-    option.key === 'firstName' ? 'Name' : option.label);
+  const labels = OPTIONS.filter((option) => lineupDisplay[option.key]).map((option) => option.label);
   const summary = [
     labels.length ? labels.join(' · ') : 'Labels off',
     lineupDisplay.markerShape === 'jersey' ? 'Jersey' : 'Circle',
