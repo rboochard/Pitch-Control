@@ -2504,7 +2504,7 @@ export default function GameDayScreen() {
                   <View style={styles.matchDisplayOptions}>
                   <View style={styles.displaySection} testID="gameday-display-scoreboard">
                     <Text
-                      style={[styles.displaySectionTitle, { color: colors.primary }]}
+                      style={[styles.displaySectionTitle, { color: colors.foreground }]}
                       testID="gameday-display-scoreboard-heading"
                     >
                       Scoreboard
@@ -2642,11 +2642,16 @@ export default function GameDayScreen() {
                     </View>
                   </View>
                   <View
-                    style={[styles.displaySection, styles.displaySectionSeparated, { borderTopColor: colors.border }]}
+                    accessible={false}
+                    style={[styles.displaySectionDivider, { backgroundColor: colors.border }]}
+                    testID="gameday-display-divider-track-events"
+                  />
+                  <View
+                    style={styles.displaySection}
                     testID="gameday-display-track-events"
                   >
                     <Text
-                      style={[styles.displaySectionTitle, { color: colors.primary }]}
+                      style={[styles.displaySectionTitle, { color: colors.foreground }]}
                       testID="gameday-display-track-events-heading"
                     >
                       Track Events
@@ -2724,10 +2729,20 @@ export default function GameDayScreen() {
                     </View>
                   </View>
                   <View
-                    style={[styles.displaySection, styles.displaySectionSeparated, { borderTopColor: colors.border }]}
+                    accessible={false}
+                    style={[styles.displaySectionDivider, { backgroundColor: colors.border }]}
+                    testID="gameday-display-divider-substitutions"
+                  />
+                  <View
+                    style={styles.displaySection}
                     testID="gameday-display-substitutions"
                   >
-                    <Text style={[styles.displaySectionTitle, { color: colors.primary }]}>Substitutions</Text>
+                    <Text
+                      style={[styles.displaySectionTitle, { color: colors.foreground }]}
+                      testID="gameday-display-substitutions-heading"
+                    >
+                      Substitutions
+                    </Text>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Plan by minute</Text>
@@ -4312,8 +4327,8 @@ const styles = StyleSheet.create({
   matchMenuEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchDisplayOptions: { gap: 8 },
   displaySection: { gap: 6 },
-  displaySectionSeparated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  displaySectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center', paddingVertical: 4 },
+  displaySectionDivider: { width: '62%', height: StyleSheet.hairlineWidth, alignSelf: 'center', opacity: 0.5, marginVertical: 2 },
+  displaySectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   displayOptionLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, marginTop: 3 },
   displaySectionContent: { gap: 7 },
   matchControlRow: { flexDirection: 'row', gap: 7, marginTop: 2 },

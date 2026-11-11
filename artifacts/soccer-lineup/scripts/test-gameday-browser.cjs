@@ -672,16 +672,33 @@ async function runBrowserTest(origin) {
       !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]') &&
       !!trackEvents?.querySelector('[data-testid="gameday-display-track-events-heading"]');
   })()`);
-  await waitFor('section headings stand out from option labels', `(() => {
-    const heading = document.querySelector('[data-testid="gameday-display-scoreboard-heading"]');
+  await waitFor('Display headings share the app section-heading style', `(() => {
+    const headings = [
+      'gameday-display-scoreboard-heading',
+      'gameday-display-track-events-heading',
+      'gameday-display-substitutions-heading',
+    ].map((id) => document.querySelector('[data-testid="' + id + '"]'));
     const option = document.querySelector('[data-testid="gameday-scoreboard-layout-scores-up"] div');
-    if (!heading || !option) return false;
-    const headingStyle = getComputedStyle(heading);
+    if (headings.some((heading) => !heading) || !option) return false;
+    const headingStyles = headings.map((heading) => getComputedStyle(heading));
     const optionStyle = getComputedStyle(option);
-    return parseFloat(headingStyle.fontSize) > parseFloat(optionStyle.fontSize) &&
-      parseInt(headingStyle.fontWeight, 10) >= 700 &&
-      headingStyle.textAlign === 'center' &&
-      headingStyle.backgroundColor === 'rgba(0, 0, 0, 0)';
+    const first = headingStyles[0];
+    return headingStyles.every((style) =>
+      style.fontSize === first.fontSize &&
+      style.fontWeight === first.fontWeight &&
+      style.textAlign === 'left' &&
+      style.color === first.color &&
+      style.backgroundColor === 'rgba(0, 0, 0, 0)') &&
+      parseFloat(first.fontSize) > parseFloat(optionStyle.fontSize) &&
+      parseInt(first.fontWeight, 10) >= 700;
+  })()`);
+  await waitFor('Display subsection dividers are shorter than the outer menu divider', `(() => {
+    const sectionWidth = document.querySelector('[data-testid="gameday-display-scoreboard"]')?.getBoundingClientRect().width ?? 0;
+    const dividerWidths = [
+      'gameday-display-divider-track-events',
+      'gameday-display-divider-substitutions',
+    ].map((id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().width ?? 0);
+    return sectionWidth > 0 && dividerWidths.every((width) => width > 0 && width < sectionWidth * 0.8);
   })()`);
   await waitFor('Display choices fill their rows evenly', `(() => {
     const widths = (ids) => ids.map((id) =>
