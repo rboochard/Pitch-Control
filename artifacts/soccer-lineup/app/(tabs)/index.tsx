@@ -16,7 +16,6 @@ import {
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors as useColors } from '@/hooks/usePitchColors';
-import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import {
   autoFillLineup,
@@ -53,7 +52,6 @@ function displayName(player: Player) {
 
 export default function LineupScreen() {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const {
@@ -298,30 +296,38 @@ export default function LineupScreen() {
           })}
         </TopMenuRow>
 
-        {activeControl === 'formation' ? (
-          <View style={[compactCardStyle(styles.formationControls), { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
-              Formation changes keep assigned players and remap changed slots to the closest available roles.
-            </Text>
-            <FormationSelector
-              formationId={formation.id}
-              onChange={setFormation}
-              onCustomize={() => setFormationEditorSource(formation)}
+        {activeControl ? (
+          <View style={styles.expandedControlGroup}>
+            {activeControl === 'formation' ? (
+              <View style={styles.formationControls}>
+                <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
+                  Formation changes keep assigned players and remap changed slots to the closest available roles.
+                </Text>
+                <FormationSelector
+                  formationId={formation.id}
+                  onChange={setFormation}
+                  onCustomize={() => setFormationEditorSource(formation)}
+                />
+              </View>
+            ) : null}
+            {activeControl === 'tactics' ? (
+              <TacticalControls
+                embedded
+                showFormation={false}
+                initiallyOpen
+                onEdit={(phase) => {
+                  setEditingLineup(false);
+                  if (phase) setPreviewPhase(phase);
+                }}
+              />
+            ) : null}
+            {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
+            <View
+              accessible={false}
+              style={[styles.expandedControlDivider, { backgroundColor: colors.mutedForeground }]}
             />
           </View>
         ) : null}
-        {activeControl === 'tactics' ? (
-          <TacticalControls
-            embedded
-            showFormation={false}
-            initiallyOpen
-            onEdit={(phase) => {
-              setEditingLineup(false);
-              if (phase) setPreviewPhase(phase);
-            }}
-          />
-        ) : null}
-        {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
 
         <RosterFitPanel
           key={`roster-fit:${activeTeamId ?? 'no-active-team'}`}
@@ -576,7 +582,9 @@ const styles = StyleSheet.create({
   controlToolTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  formationControls: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 9 },
+  formationControls: { gap: 9 },
+  expandedControlGroup: { gap: 12 },
+  expandedControlDivider: { height: 1, opacity: 0.35 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },

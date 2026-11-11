@@ -65,7 +65,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       </Pressable>
     );
   };
-  return <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
+  return <View style={embedded ? undefined : [compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
     {!embedded ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
       aria-expanded={open} testID="lineup-display-toggle"
       style={[styles.header, { backgroundColor: headerPalette.backgroundColor, borderColor: headerPalette.borderColor }]}>
@@ -76,7 +76,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
       </View>
       <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={headerPalette.chevronColor} />
    </Pressable> : null}
-    {(embedded || open) && <View style={styles.sections}>
+    {(embedded || open) && <View style={[styles.sections, embedded ? styles.embeddedSections : null]}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}
       {sections.labels && <>
         <View style={styles.options}>
@@ -120,6 +120,7 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   sections: { marginTop: 9, gap: 6 },
+  embeddedSections: { marginTop: 0 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44 },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   options: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
