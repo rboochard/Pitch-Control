@@ -19,6 +19,7 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -304,7 +305,7 @@ export default function RosterScreen() {
         ) : null}
 
         {activeTool === 'sort' ? (
-          <View style={[styles.toolPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <ExpandedMenuContent testID="roster-sort-options">
             <View style={styles.sortControls}>
               <View style={styles.sortGroup}>
                 <Text style={[styles.sortLabel, { color: colors.foreground }]}>Sort by</Text>
@@ -370,10 +371,14 @@ export default function RosterScreen() {
                 </>
               )}
             </View>
-          </View>
+          </ExpandedMenuContent>
         ) : null}
 
-        {ready && activeTool === 'display' ? <RosterDisplayControls includeRatings={includeRatings} /> : null}
+        {ready && activeTool === 'display' ? (
+          <ExpandedMenuContent testID="roster-display-options">
+            <RosterDisplayControls includeRatings={includeRatings} embedded />
+          </ExpandedMenuContent>
+        ) : null}
 
         {transferNotice ? (
           <View
@@ -825,11 +830,6 @@ const styles = StyleSheet.create({
   rosterToolLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   rosterToolTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   rosterToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  toolPanel: {
-    borderWidth: 1,
-    borderRadius: 13,
-    overflow: 'hidden',
-  },
   searchField: {
     height: 46,
     borderWidth: 1,

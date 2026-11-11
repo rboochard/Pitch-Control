@@ -22,6 +22,7 @@ import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 
 const TEAM_HELP = {
   rosters: {
@@ -302,8 +303,9 @@ export function TeamManager({
         })}
       </TopMenuRow>
       {activeMenu === 'season' ? (
-        <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-season-section">
-          <View style={styles.seasonSectionHeader}>
+        <ExpandedMenuContent testID="team-season-section">
+          <View style={styles.teamMenuContent}>
+            <View style={styles.seasonSectionHeader}>
             <View style={styles.seasonSectionTitleRow}>
               <Text style={[styles.title, { color: colors.foreground }]}>Season rosters</Text>
               {activeRoster ? (
@@ -323,8 +325,8 @@ export function TeamManager({
                 ? 'Each season keeps its own roster and match history.'
                 : 'Choose a team above to see its seasons. Use Add team to create a new team.'}
             </Text>
-          </View>
-          {activeRoster ? (
+            </View>
+            {activeRoster ? (
             <View style={styles.seasonList}>
               {teamSeasonRosters.map((roster) => {
                 const season = seasons.find((item) => item.id === roster.seasonId);
@@ -392,12 +394,14 @@ export function TeamManager({
               variant="embedded"
               testID="team-season-empty"
             />
-          )}
-        </View>
+            )}
+          </View>
+        </ExpandedMenuContent>
       ) : null}
       {activeMenu === 'club' && activeRoster ? (
-        <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-club-section">
-          <View
+        <ExpandedMenuContent testID="team-club-section">
+          <View style={styles.teamMenuContent}>
+            <View
             style={[styles.clubIdentityPanel, insetSurfacePalette(colors)]}
             testID="team-club-identity"
           >
@@ -419,8 +423,8 @@ export function TeamManager({
             >
               <Feather name="edit-2" size={16} color={colors.primary} />
             </Pressable>
-          </View>
-          <View style={styles.clubTeamsSection}>
+            </View>
+            <View style={styles.clubTeamsSection}>
             <View style={styles.clubTeamsHeading}>
               <Text style={[styles.clubTeamsTitle, { color: colors.foreground }]}>Teams in this club</Text>
               <Text style={[styles.hint, styles.clubTeamsCount, { color: colors.mutedForeground }]}>
@@ -481,8 +485,9 @@ export function TeamManager({
                 testID="team-club-empty"
               />
             )}
+            </View>
           </View>
-        </View>
+        </ExpandedMenuContent>
       ) : null}
       {activeMenu === 'settings' && activeRoster ? <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-settings">
         <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.sectionHeading }]}>{titleCaseHeader('Team settings')}</Text>
@@ -763,6 +768,7 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: 8 },
   card: { borderWidth: 1, borderRadius: 15, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
+  teamMenuContent: { paddingHorizontal: 10, gap: 10 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
   menuButtonContent: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingRight: 13 },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

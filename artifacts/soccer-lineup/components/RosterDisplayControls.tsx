@@ -50,7 +50,13 @@ function isSelected(display: RosterDisplay, option: DisplayOption): boolean {
     : display[option.key];
 }
 
-export function RosterDisplayControls({ includeRatings = true }: { includeRatings?: boolean }) {
+export function RosterDisplayControls({
+  includeRatings = true,
+  embedded = false,
+}: {
+  includeRatings?: boolean;
+  embedded?: boolean;
+}) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const { rosterDisplay, setRosterDisplay } = useSquad();
@@ -147,8 +153,7 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
     );
   };
 
-  return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+  const controls = (
       <View style={compactCardStyle(styles.controls)}>
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
         {openSection === 'fields' ? (
@@ -267,6 +272,13 @@ export function RosterDisplayControls({ includeRatings = true }: { includeRating
           </View>
         ) : null}
       </View>
+  );
+
+  if (embedded) return controls;
+
+  return (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      {controls}
     </View>
   );
 }

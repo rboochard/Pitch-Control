@@ -33,6 +33,7 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuRow } from '@/components/TopMenuRow';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -2495,14 +2496,12 @@ export default function GameDayScreen() {
               })}
             </TopMenuRow>
             {activeMatchMenu ? (
-            <View
-              style={[styles.matchMenuPanel, contentCardPalette(colors)]}
-              testID="gameday-menu-panel"
-            >
-              {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
-              {activeMatchMenu === 'events' ? eventLogSection : null}
-              {activeMatchMenu === 'display' ? (
-                <View style={styles.matchDisplayOptions}>
+            <ExpandedMenuContent testID="gameday-menu-panel">
+              <View style={styles.matchMenuContentInset}>
+                {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
+                {activeMatchMenu === 'events' ? eventLogSection : null}
+                {activeMatchMenu === 'display' ? (
+                  <View style={styles.matchDisplayOptions}>
                   <View style={styles.displaySection} testID="gameday-display-scoreboard">
                     <Text
                       style={[styles.displaySectionTitle, { color: colors.primary }]}
@@ -2760,9 +2759,10 @@ export default function GameDayScreen() {
                       </View>
                     </View>
                   </View>
-                </View>
-              ) : null}
-            </View>
+                  </View>
+                ) : null}
+              </View>
+            </ExpandedMenuContent>
             ) : null}
             {renderScoreboard()}
             {renderMatchControlRow()}
@@ -4303,7 +4303,7 @@ const styles = StyleSheet.create({
   matchMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  matchMenuPanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 10 },
+  matchMenuContentInset: { padding: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   matchMenuSummaryTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

@@ -1975,6 +1975,7 @@ async function runBrowserTest(origin) {
     const rowStyle = getComputedStyle(team);
     return {
       sectionRadius: parseFloat(getComputedStyle(section).borderTopLeftRadius),
+      sectionBackground: getComputedStyle(section).backgroundColor,
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
       teamEdit: !!pencil,
@@ -1989,8 +1990,12 @@ async function runBrowserTest(origin) {
       activeLabel: team.textContent.includes('Active'),
     };
   })()`);
-  assert.ok(clubMenuShape.sectionRadius > 0 && clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
-    `Club overview surfaces retain the app’s rounded card shapes (${JSON.stringify(clubMenuShape)})`);
+  assert.equal(clubMenuShape.sectionRadius, 0,
+    `The expanded Club menu sits directly on the page background (${JSON.stringify(clubMenuShape)})`);
+  assert.equal(clubMenuShape.sectionBackground, 'rgba(0, 0, 0, 0)',
+    'The expanded Club menu has no extra filled surface behind its contents');
+  assert.ok(clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
+    'The club identity and individual team rows retain their rounded surfaces');
   assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
   assert.equal(clubMenuShape.clubEdit, true, 'the club has an edit action');
   assert.deepEqual(clubMenuShape.clubEditSize, [40, 40], 'club edit uses the same icon-only action size as team edit');

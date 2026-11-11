@@ -1,6 +1,7 @@
 - [Expo installs in this monorepo](expo-workspace-installs.md) — Replit's generic Node installer targets the workspace root; install Expo modules from the specific artifact to keep SDK alignment.
 - [Team ownership](team-ownership.md) — clubs contain teams and dated season rosters; snapshots stay independent while linked player identities support season totals.
 - [Stats presentation](stats-presentation.md) — use title-case headings, compact grouped stat rows, and a collapsed season selector.
+- [Expanded menu surfaces](expanded-menu-surfaces.md) — simple toolbar menus sit on the page background and end with a subtle divider; preserve meaningful inner cards.
 - [Typography hierarchy](typography-hierarchy.md) — use 12px for compact controls and metadata, 14px for choices and compact card titles, and 18px for major section headings.
 - [Expo web capability gaps](expo-web-capabilities.md) — native Alert and appearance overrides need explicit handling in the browser preview.
 - [Supported platforms](supported-platforms.md) — Android is priority and core workflows must run offline; keep Chrome support and optional network features nonessential.

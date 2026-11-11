@@ -9,6 +9,7 @@ import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
@@ -1744,80 +1745,84 @@ export default function PlayerStatsScreen() {
           </TopMenuRow>
 
           {expandedMenu === 'scope' ? (
-            <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-scope-options">
-              <View style={styles.statsChoiceGrid}>
-                {SCOPES.map((option) => {
-                  const selected = scope === option.id;
-                  const palette = submenuChoicePalette(colors, selected);
-                  return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      aria-pressed={selected}
-                      onPress={() => {
-                        clearRouteSelection();
-                        setScope(option.id);
-                        setExpandedMenu(null);
-                        setExpandedFilter(null);
-                        setSelectedPositionGroups(null);
-                        setSummaryCategoryExpanded(false);
-                        if (option.id === 'club') setSelectedClubId(selectedClub?.id ?? null);
-                      }}
-                      style={[
-                        styles.statsChoiceButton,
-                        {
-                          backgroundColor: palette.backgroundColor,
-                          borderColor: palette.borderColor,
-                        },
-                      ]}
-                      testID={`stats-scope-${option.id}`}
-                    >
-                      <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
-                    </Pressable>
-                  );
-                })}
+            <ExpandedMenuContent testID="stats-scope-options">
+              <View style={styles.statsExpandedChoiceContent}>
+                <View style={styles.statsChoiceGrid}>
+                  {SCOPES.map((option) => {
+                    const selected = scope === option.id;
+                    const palette = submenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        aria-pressed={selected}
+                        onPress={() => {
+                          clearRouteSelection();
+                          setScope(option.id);
+                          setExpandedMenu(null);
+                          setExpandedFilter(null);
+                          setSelectedPositionGroups(null);
+                          setSummaryCategoryExpanded(false);
+                          if (option.id === 'club') setSelectedClubId(selectedClub?.id ?? null);
+                        }}
+                        style={[
+                          styles.statsChoiceButton,
+                          {
+                            backgroundColor: palette.backgroundColor,
+                            borderColor: palette.borderColor,
+                          },
+                        ]}
+                        testID={`stats-scope-${option.id}`}
+                      >
+                        <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
+            </ExpandedMenuContent>
           ) : null}
 
           {expandedMenu === 'view' ? (
-            <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-subviews">
-              <View style={styles.statsChoiceGrid}>
-                {SUBVIEWS[scope].map((option) => {
-                  const selected = subview === option.id;
-                  const palette = submenuChoicePalette(colors, selected);
-                  return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      aria-pressed={selected}
-                      onPress={() => {
-                        setSubviews((previous) => ({ ...previous, [scope]: option.id }));
-                        setExpandedMenu(null);
-                        setExpandedFilter(null);
-                        setSummaryCategoryExpanded(false);
-                      }}
-                      style={[
-                        styles.statsChoiceButton,
-                        {
-                          backgroundColor: palette.backgroundColor,
-                          borderColor: palette.borderColor,
-                        },
-                      ]}
-                      testID={`stats-subview-${scope}-${option.id}`}
-                    >
-                      <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                        {option.id === 'total' || option.id === 'summary'
-                          ? option.label
-                          : `By ${option.label}`}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+            <ExpandedMenuContent testID="stats-subviews">
+              <View style={styles.statsExpandedChoiceContent}>
+                <View style={styles.statsChoiceGrid}>
+                  {SUBVIEWS[scope].map((option) => {
+                    const selected = subview === option.id;
+                    const palette = submenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        aria-pressed={selected}
+                        onPress={() => {
+                          setSubviews((previous) => ({ ...previous, [scope]: option.id }));
+                          setExpandedMenu(null);
+                          setExpandedFilter(null);
+                          setSummaryCategoryExpanded(false);
+                        }}
+                        style={[
+                          styles.statsChoiceButton,
+                          {
+                            backgroundColor: palette.backgroundColor,
+                            borderColor: palette.borderColor,
+                          },
+                        ]}
+                        testID={`stats-subview-${scope}-${option.id}`}
+                      >
+                        <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
+                          {option.id === 'total' || option.id === 'summary'
+                            ? option.label
+                            : `By ${option.label}`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
+            </ExpandedMenuContent>
           ) : null}
 
           {expandedMenu === 'filters' ? (
@@ -2324,6 +2329,7 @@ const styles = StyleSheet.create({
   statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
+  statsExpandedChoiceContent: { padding: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },

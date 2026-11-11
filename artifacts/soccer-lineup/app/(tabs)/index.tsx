@@ -30,6 +30,7 @@ import { PhaseBoard } from '@/components/PhaseBoard';
 import { LineupPitch } from '@/components/LineupPitch';
 import { FormationEditorModal } from '@/components/FormationEditorModal';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
@@ -297,7 +298,7 @@ export default function LineupScreen() {
         </TopMenuRow>
 
         {activeControl ? (
-          <View style={styles.expandedControlGroup}>
+          <ExpandedMenuContent testID="lineup-expanded-menu">
             {activeControl === 'formation' ? (
               <View style={styles.formationControls}>
                 <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
@@ -322,11 +323,7 @@ export default function LineupScreen() {
               />
             ) : null}
             {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
-            <View
-              accessible={false}
-              style={[styles.expandedControlDivider, { backgroundColor: colors.mutedForeground }]}
-            />
-          </View>
+          </ExpandedMenuContent>
         ) : null}
 
         <RosterFitPanel
@@ -583,8 +580,6 @@ const styles = StyleSheet.create({
   controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   formationControls: { gap: 9 },
-  expandedControlGroup: { gap: 12 },
-  expandedControlDivider: { height: 1, opacity: 0.35 },
   formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
