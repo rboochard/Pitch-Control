@@ -1,8 +1,8 @@
 import type { Player } from './squad';
 
 export const FIELD_APPEARANCES = [
-  { id: 'grass', label: 'Grass' },
   { id: 'theme', label: 'Theme · translucent' },
+  { id: 'grass', label: 'Grass' },
   { id: 'slate', label: 'Slate' },
   { id: 'blue', label: 'Blue' },
   { id: 'clay', label: 'Clay' },
