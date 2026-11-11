@@ -39,7 +39,7 @@ export function submenuChoicePalette(colors: SubmenuColors, selected: boolean) {
         textColor: colors.primaryForeground,
       }
     : {
-        backgroundColor: colors.background,
+        backgroundColor: colors.secondary,
         borderColor: colors.primarySoft,
         textColor: colors.foreground,
       };

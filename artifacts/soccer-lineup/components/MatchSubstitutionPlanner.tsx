@@ -309,7 +309,7 @@ export function MatchSubstitutionPlanner({
           onPress={() => setOpenPicker(isOpen ? null : mode)}
           style={[
             styles.pickerButton,
-          { backgroundColor: colors.secondary, borderColor: palette.borderColor },
+          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
           ]}
         >
           <Text numberOfLines={1} style={[styles.pickerText, { color: palette.textColor }]}>
@@ -384,7 +384,10 @@ export function MatchSubstitutionPlanner({
           accessibilityState={{ expanded: scheduleExpanded }}
           testID="gameday-plan-sub-schedule-toggle"
           onPress={() => setScheduleExpanded((current) => !current)}
-          style={[styles.scheduleToggle, { backgroundColor: colors.secondary, borderColor: schedulePalette.borderColor }]}
+          style={[styles.scheduleToggle, {
+            backgroundColor: schedulePalette.backgroundColor,
+            borderColor: schedulePalette.borderColor,
+          }]}
         >
           <Feather name="clock" size={15} color={schedulePalette.iconColor} />
           <Text style={[styles.scheduleToggleText, { color: schedulePalette.textColor }]}>Plan by minute</Text>

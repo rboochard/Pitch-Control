@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
 import { playerEditorDisclosurePalette } from '../components/playerEditorSurfacePalette.ts';
 import { contentCardPalette, insetSurfacePalette } from '../components/surfacePalette.ts';
-import { nestedSubmenuChoicePalette } from '../components/submenuChoicePalette.ts';
+import {
+  nestedSubmenuChoicePalette,
+  submenuChoicePalette,
+} from '../components/submenuChoicePalette.ts';
 
 function rgb(hex) {
   const normalized = hex.replace('#', '');
@@ -43,6 +46,11 @@ for (const theme of COLOR_THEME_OPTIONS) {
       borderColor: palette.border,
       textColor: palette.foreground,
     }, `${theme.label} ${darkMode ? 'dark' : 'light'} unselected nested choice`);
+    assert.deepEqual(submenuChoicePalette(palette, false), {
+      backgroundColor: palette.secondary,
+      borderColor: palette.primarySoft,
+      textColor: palette.foreground,
+    }, `${theme.label} ${darkMode ? 'dark' : 'light'} unselected choice uses the shared control surface`);
     assert.deepEqual(nestedSubmenuChoicePalette(palette, true), {
       backgroundColor: palette.primary,
       borderColor: palette.primary,
