@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { nestedSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { outlineSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
@@ -50,7 +50,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   };
   const headerPalette = submenuTogglePalette(colors, open);
   const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => {
-    const palette = nestedSubmenuChoicePalette(colors, selected);
+    const palette = outlineSubmenuChoicePalette(colors, selected);
     return (
       <Pressable key={id} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
         accessibilityState={{ selected }} aria-pressed={selected}

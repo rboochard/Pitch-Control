@@ -11,7 +11,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { nestedSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { outlineSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
@@ -81,7 +81,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>
           {sections[group.id] && <>
             <View style={styles.menuChoices}>{group.choices.map((choice) => {
-            const palette = nestedSubmenuChoicePalette(colors, choice.selected);
+            const palette = outlineSubmenuChoicePalette(colors, choice.selected);
             return (
               <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
                 aria-pressed={choice.selected} testID={choice.id} onPress={choice.select}

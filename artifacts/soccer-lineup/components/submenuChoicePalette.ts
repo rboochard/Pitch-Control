@@ -56,6 +56,17 @@ export function nestedSubmenuChoicePalette(colors: SubmenuColors, selected: bool
       };
 }
 
+/** Uses the app canvas for unselected nested choices, relying on the outline for separation. */
+export function outlineSubmenuChoicePalette(colors: SubmenuColors, selected: boolean) {
+  return selected
+    ? submenuChoicePalette(colors, true)
+    : {
+        backgroundColor: colors.background,
+        borderColor: colors.border,
+        textColor: colors.foreground,
+      };
+}
+
 export function selectableCardPalette(colors: SubmenuColors, selected: boolean) {
   return {
     backgroundColor: selected ? colors.primarySoft : colors.secondary,
