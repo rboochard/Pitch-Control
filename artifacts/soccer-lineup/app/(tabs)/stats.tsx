@@ -1826,7 +1826,8 @@ export default function PlayerStatsScreen() {
           ) : null}
 
           {expandedMenu === 'filters' ? (
-            <View style={[styles.statsOptionsPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="stats-filter-options">
+            <ExpandedMenuContent testID="stats-filter-options">
+              <View style={styles.statsFilterContent}>
               {positionPicker}
               {hasSummaryFilters ? (
                 <View style={styles.summaryFiltersPanel} testID="player-summary-filter-controls">
@@ -1938,6 +1939,7 @@ export default function PlayerStatsScreen() {
                 })}
               </View> : null}
             </View>
+            </ExpandedMenuContent>
           ) : null}
 
           {contextOptions.length ? (
@@ -1974,7 +1976,7 @@ export default function PlayerStatsScreen() {
 
         </View>
 
-        {scope === 'club' || scope === 'team' ? (
+          {scope === 'club' || scope === 'team' ? (
           <>
             {season ? (
               <>
@@ -2328,8 +2330,8 @@ const styles = StyleSheet.create({
   statsMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  statsOptionsPanel: { borderWidth: 1, borderRadius: 13, overflow: 'hidden', padding: 9, gap: 6 },
-  statsExpandedChoiceContent: { padding: 9 },
+  statsFilterContent: { width: '100%', gap: 6 },
+  statsExpandedChoiceContent: { width: '100%', paddingVertical: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },

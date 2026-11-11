@@ -489,7 +489,9 @@ export function TeamManager({
           </View>
         </ExpandedMenuContent>
       ) : null}
-      {activeMenu === 'settings' && activeRoster ? <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-settings">
+      {activeMenu === 'settings' && activeRoster ? (
+        <ExpandedMenuContent testID="team-settings">
+          <View style={styles.teamSettingsContent}>
         <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.sectionHeading }]}>{titleCaseHeader('Team settings')}</Text>
         <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
@@ -718,7 +720,9 @@ export function TeamManager({
             </View>
           ))}
         </View> : null}
-      </View> : null}
+          </View>
+        </ExpandedMenuContent>
+      ) : null}
       <Modal visible={help !== null} transparent animationType="fade"
         onRequestClose={() => setHelp(null)}>
         <View style={styles.helpOverlay}>
@@ -768,7 +772,8 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: 8 },
   card: { borderWidth: 1, borderRadius: 15, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
-  teamMenuContent: { paddingHorizontal: 10, gap: 10 },
+  teamMenuContent: { width: '100%', gap: 10 },
+  teamSettingsContent: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
   menuButtonContent: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingRight: 13 },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

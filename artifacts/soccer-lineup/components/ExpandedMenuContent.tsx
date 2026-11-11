@@ -23,6 +23,6 @@ export function ExpandedMenuContent({ children, testID, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 12 },
+  group: { width: '100%', alignSelf: 'stretch', gap: 12 },
   divider: { height: 1, opacity: 0.35 },
 });

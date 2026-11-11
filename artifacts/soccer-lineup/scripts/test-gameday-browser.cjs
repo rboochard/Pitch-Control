@@ -1644,6 +1644,20 @@ async function runBrowserTest(origin) {
     .map((button) => button.getBoundingClientRect().width)`);
   assert.ok(Math.max(...statsMenuWidths) - Math.min(...statsMenuWidths) < 1,
     'Stats Scope, View, and Filters controls have equal widths');
+  await clickTestId('stats-menu-filters');
+  await waitFor('Stats Filters opens on the shared page-width surface',
+    `!!document.querySelector('[data-testid="stats-filter-options"]')`);
+  const statsFilterSectionWidth = await evaluate(`(() => {
+    const toolbar = document.querySelector('[data-testid="stats-controls"]').getBoundingClientRect();
+    const section = document.querySelector('[data-testid="stats-filter-options"]').getBoundingClientRect();
+    return { toolbar: toolbar.width, section: section.width,
+      background: getComputedStyle(document.querySelector('[data-testid="stats-filter-options"]')).backgroundColor };
+  })()`);
+  assert.ok(Math.abs(statsFilterSectionWidth.toolbar - statsFilterSectionWidth.section) < 1,
+    `Stats Filters spans the same width as its toolbar (${JSON.stringify(statsFilterSectionWidth)})`);
+  assert.equal(statsFilterSectionWidth.background, 'rgba(0, 0, 0, 0)',
+    'Stats Filters uses the page background instead of a nested panel fill');
+  await clickTestId('stats-menu-filters');
   const statsMenuVerticalOffsets = await evaluate(`['scope', 'view', 'filters'].map((id) => {
     const button = document.querySelector('[data-testid="stats-menu-' + id + '"]');
     const label = document.querySelector('[data-testid="stats-menu-label-' + id + '"]');
@@ -1947,6 +1961,16 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-menu-settings');
   await waitFor('Team Settings shows the Home Venue control',
     `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);
+  const teamSettingsSectionWidth = await evaluate(`(() => {
+    const toolbar = document.querySelector('[data-testid="teams-menu-row"]').getBoundingClientRect();
+    const section = document.querySelector('[data-testid="team-settings"]').getBoundingClientRect();
+    return { toolbar: toolbar.width, section: section.width,
+      background: getComputedStyle(document.querySelector('[data-testid="team-settings"]')).backgroundColor };
+  })()`);
+  assert.ok(Math.abs(teamSettingsSectionWidth.toolbar - teamSettingsSectionWidth.section) < 1,
+    `Team Settings spans the same width as its toolbar (${JSON.stringify(teamSettingsSectionWidth)})`);
+  assert.equal(teamSettingsSectionWidth.background, 'rgba(0, 0, 0, 0)',
+    'Team Settings uses the page background and keeps individual setting cards distinct');
   const homeVenueToggleHeight = await evaluate(
     `document.querySelector('[data-testid="team-home-venue-toggle"]').getBoundingClientRect().height`,
   );

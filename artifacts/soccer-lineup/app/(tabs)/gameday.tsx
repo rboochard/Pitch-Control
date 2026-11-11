@@ -4303,7 +4303,7 @@ const styles = StyleSheet.create({
   matchMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  matchMenuContentInset: { padding: 10, gap: 10 },
+  matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   matchMenuSummaryTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
