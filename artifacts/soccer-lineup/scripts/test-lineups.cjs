@@ -889,7 +889,10 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
       if (name === '@/components/HelpTooltip') return { HelpTooltip: 'HelpTooltip' };
       if (name === '@/components/SubsectionHeader') return { SubsectionHeader: 'SubsectionHeader' };
       if (name === '@/hooks/useCompactCardStyle') return { useCompactCardStyle: () => (style) => style };
-      if (name === '@/hooks/useColors') return { useColors: () => ({ primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary' }) };
+      if (name === '@/hooks/useColors') return { useColors: () => ({
+        primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary',
+        primarySoft: 'primarySoft', border: 'border',
+      }) };
       if (name === '@/store/SquadContext') return { useSquad: () => ({
         lineupDisplay: display, setLineupDisplay: (next) => { display = next; }, kit: { outfield: '#963b3b' },
         formation: FORMATIONS[0], phases: menuPhases, tactics: menuTactics,
@@ -926,6 +929,10 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(find(render(), 'lineup-display-toggle'), null, 'toolbar panels do not add another top-level collapse');
   find(render(), 'lineup-display-section-labels').props.onPress();
   assert.equal(find(render(), 'lineup-display-number').props.accessibilityState.selected, false);
+  const unselectedDisplayStyle = find(render(), 'lineup-display-lastName').props.style[1];
+  assert.equal(unselectedDisplayStyle.backgroundColor, 'secondary', 'unselected display buttons keep their existing fill');
+  assert.equal(unselectedDisplayStyle.borderColor, 'border', 'unselected display buttons use a visible outline');
+  assert.equal(unselectedDisplayStyle.borderWidth, 1.5, 'unselected display outlines are stronger than selected borders');
   find(render(), 'lineup-display-number').props.onPress();
   assert.equal(display.number, true, 'label button updates saved display state');
   assert.equal(find(render(), 'lineup-display-number').props.style[1].backgroundColor, 'primary');
@@ -988,6 +995,9 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(tacticalChoiceStyle.flex, 1, 'adjust choices divide the row evenly');
   assert.equal(tacticalChoiceStyle.minWidth, 0, 'adjust choices can shrink to fit one row');
   assert.equal(tacticalChoiceStyle.alignItems, 'center', 'adjust choice labels remain centered');
+  const unselectedTacticalStyle = find(renderTactics(), 'tactic-attack-shape-balanced').props.style[1];
+  assert.equal(unselectedTacticalStyle.backgroundColor, 'secondary', 'unselected adjustment buttons keep their existing fill');
+  assert.equal(unselectedTacticalStyle.borderColor, 'border', 'unselected adjustment buttons use the same visible outline');
   assert.equal(JSON.stringify(find(renderTactics(), 'lineup-adjust-section-attackShape').props.style), JSON.stringify(displayRowStyle),
     'adjust and display use matching disclosure layouts');
   find(renderTactics(), 'lineup-adjust-section-transition').props.onPress();

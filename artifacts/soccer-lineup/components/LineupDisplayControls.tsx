@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
@@ -50,12 +50,16 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   };
   const headerPalette = submenuTogglePalette(colors, open);
   const optionButton = (id: string, label: string, selected: boolean, onPress: () => void, accessibilityLabel: string) => {
-    const palette = submenuChoicePalette(colors, selected);
+    const palette = nestedSubmenuChoicePalette(colors, selected);
     return (
       <Pressable key={id} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
         accessibilityState={{ selected }} aria-pressed={selected}
         testID={id} onPress={onPress}
-        style={[styles.option, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+        style={[styles.option, {
+          backgroundColor: palette.backgroundColor,
+          borderColor: palette.borderColor,
+          borderWidth: selected ? 1 : 1.5,
+        }]}>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
           style={[styles.optionLabel, { color: palette.textColor }]}>{label}</Text>
       </Pressable>
