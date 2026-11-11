@@ -126,7 +126,11 @@ export function LineupBoundaryMockup({ separator }: { separator: BoundaryStyle }
   };
 
   const choices = ["First name", "Last name", "Number", "Position"];
-  const sectionBottom = separator === "bottom" || separator === "paired" ? C.border : "transparent";
+  const sectionBottom = separator === "bottom"
+    ? "#52685a"
+    : separator === "paired"
+      ? C.border
+      : "transparent";
 
   return (
     <main

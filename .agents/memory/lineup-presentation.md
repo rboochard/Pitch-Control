@@ -48,3 +48,9 @@ Keep the Roster and Lineup submenus consistent in disclosure rows, chevrons, cho
 **Why:** The user asked for the roster submenus to look and feel like the lineup submenus, and said lineup options were difficult to distinguish from their background.
 
 **How to apply:** Use the same theme-driven option palette and compact layout across those menus while preserving the roster’s existing Search, Sort, and Display behavior.
+
+For expanded Lineup sections, show choices directly on the page background and use a simple bottom divider to mark where that section ends.
+
+**Why:** The user chose the bottom-divider treatment from previews because nested filled panels reuse the background too much.
+
+**How to apply:** Keep the disclosure control and choices interactive and theme-styled, but avoid an extra filled container behind the expanded content; separate it from the following main section with a subtle bottom rule.
