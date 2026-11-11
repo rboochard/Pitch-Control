@@ -333,6 +333,8 @@ async function runBrowserTest(origin) {
     return match?.getBoundingClientRect().height ?? 0;
   })()`);
   let selectedLineupPalette;
+  let referenceToolbarSurface;
+  let expandedToolbarSurface;
 
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
@@ -370,6 +372,41 @@ async function runBrowserTest(origin) {
     for (const control of centers) {
       assert.ok(Math.abs((control.buttonCenter - 8) - control.titleCenter) < 0.5,
         `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
+    }
+    if (page.route === '/roster') {
+      referenceToolbarSurface = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]'));
+        return { background: style.backgroundColor, border: style.borderColor };
+      })()`);
+      await clickTestId('roster-search-toggle');
+      await waitFor('Roster toolbar expands', `document.querySelector('[data-testid="roster-search-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
+      expandedToolbarSurface = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]'));
+        return { background: style.backgroundColor, border: style.borderColor };
+      })()`);
+      await clickTestId('roster-search-toggle');
+    }
+    if (page.route === '/') {
+      const lineupToolbarSurfaces = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
+        const style = getComputedStyle(document.querySelector('[data-testid="' + id + '"]'));
+        return { id, background: style.backgroundColor, border: style.borderColor };
+      })`);
+      for (const surface of lineupToolbarSurfaces) {
+        assert.deepEqual(
+          { background: surface.background, border: surface.border },
+          referenceToolbarSurface,
+          `${surface.id} uses the same themed closed surface as the Roster toolbar`,
+        );
+      }
+      await clickTestId('lineup-control-formation');
+      await waitFor('Lineup Formation toolbar expands', `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true'`);
+      const expandedLineupSurface = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="lineup-control-formation"]'));
+        return { background: style.backgroundColor, border: style.borderColor };
+      })()`);
+      assert.deepEqual(expandedLineupSurface, expandedToolbarSurface,
+        'the expanded Lineup toolbar matches the Roster selected highlight');
+      await clickTestId('lineup-control-formation');
     }
     if (page.route === '/stats') {
       const statsAndContextHeights = await evaluate(`({
