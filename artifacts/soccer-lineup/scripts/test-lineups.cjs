@@ -932,6 +932,10 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   const labelStyle = find(render(), 'lineup-display-number').props.style[0];
   const labelChildren = find(render(), 'lineup-display-number').props.children.type;
   assert.equal(labelChildren, 'Text', 'options match formation text-only choice chips');
+  const compactOptionStyle = find(render(), 'lineup-display-number').props.style[0];
+  assert.equal(compactOptionStyle.flex, 1, 'display choices divide the row evenly');
+  assert.equal(compactOptionStyle.minWidth, 0, 'compact display choices can shrink to fit one row');
+  assert.equal(compactOptionStyle.alignItems, 'center', 'display choice labels remain centered');
   assert.notEqual(find(render(), 'lineup-display-help-labels'), null, 'section help uses a dedicated, consistent trigger row');
   assert.equal(find(render(), 'lineup-display-section-labels').props.accessibilityState.expanded, true, 'help does not change the open section');
   find(render(), 'lineup-display-section-field').props.onPress();
@@ -980,8 +984,10 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   find(renderTactics(), 'tactic-attack-shape-wide').props.onPress();
   assert.equal(menuPhases.attackShape, 'wide', 'attacking width updates the actual pitch setting');
   assert.equal(editedPhase, 'attack', 'offense selection previews the attacking shape');
-  assert.equal(JSON.stringify(find(renderTactics(), 'tactic-attack-shape-wide').props.style[0]), JSON.stringify(labelStyle),
-    'adjust and display choices share formation chip geometry');
+  const tacticalChoiceStyle = find(renderTactics(), 'tactic-attack-shape-wide').props.style[0];
+  assert.equal(tacticalChoiceStyle.flex, 1, 'adjust choices divide the row evenly');
+  assert.equal(tacticalChoiceStyle.minWidth, 0, 'adjust choices can shrink to fit one row');
+  assert.equal(tacticalChoiceStyle.alignItems, 'center', 'adjust choice labels remain centered');
   assert.equal(JSON.stringify(find(renderTactics(), 'lineup-adjust-section-attackShape').props.style), JSON.stringify(displayRowStyle),
     'adjust and display use matching disclosure layouts');
   find(renderTactics(), 'lineup-adjust-section-transition').props.onPress();

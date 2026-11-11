@@ -56,7 +56,8 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
         accessibilityState={{ selected }} aria-pressed={selected}
         testID={id} onPress={onPress}
         style={[styles.option, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
-        <Text style={[styles.optionLabel, { color: palette.textColor }]}>{label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+          style={[styles.optionLabel, { color: palette.textColor }]}>{label}</Text>
       </Pressable>
     );
   };
@@ -117,8 +118,8 @@ const styles = StyleSheet.create({
   sections: { marginTop: 9, gap: 6 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, minHeight: 44 },
   sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
-  option: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
+  options: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
+  option: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 4, paddingVertical: 5, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   optionLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   label: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
 });

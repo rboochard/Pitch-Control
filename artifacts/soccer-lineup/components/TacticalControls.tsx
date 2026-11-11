@@ -89,7 +89,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
                   backgroundColor: palette.backgroundColor,
                   borderColor: palette.borderColor,
                 }]}>
-                <Text style={[styles.menuChipText, { color: palette.textColor }]}>{choice.label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+                  style={[styles.menuChipText, { color: palette.textColor }]}>{choice.label}</Text>
               </Pressable>
             );
             })}</View>
@@ -182,8 +183,8 @@ const styles = StyleSheet.create({
   disclosureLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   disclosureSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  menuChoices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
-  menuChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
+  menuChoices: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
+  menuChip: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 4, paddingVertical: 5, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   card: { padding: 12, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
