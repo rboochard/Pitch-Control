@@ -2122,6 +2122,17 @@ async function runBrowserTest(origin) {
     'the Summary table includes players from the selected team season');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-choices"]')`), false,
     'the Summary category dropdown starts collapsed');
+  const categoryContrast = await evaluate(`(() => {
+    const dropdown = document.querySelector('[data-testid="player-summary-category-dropdown"]');
+    const card = document.querySelector('[data-testid="player-summary-table"]');
+    const channels = (element) => getComputedStyle(element).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number);
+    return {
+      dropdown: channels(dropdown).reduce((sum, channel) => sum + channel, 0),
+      card: channels(card).reduce((sum, channel) => sum + channel, 0),
+    };
+  })()`);
+  assert.ok(categoryContrast.dropdown > categoryContrast.card,
+    'the collapsed Category control is visibly lighter than its report card');
   await clickTestId('player-summary-category-dropdown');
   await waitFor('Summary category choices', `!!document.querySelector('[data-testid="player-summary-category-choices"]')`);
   assert.deepEqual(

@@ -11,7 +11,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGr
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -1321,10 +1321,7 @@ export default function PlayerStatsScreen() {
           onPress={() => setSummaryCategoryExpanded((expanded) => !expanded)}
           style={[
             styles.summaryCategorySelect,
-            {
-              backgroundColor: colors.background,
-              borderColor: summaryCategoryExpanded ? colors.primary : colors.border,
-            },
+            nestedSubmenuTogglePalette(colors, summaryCategoryExpanded),
           ]}
           testID="player-summary-category-dropdown"
         >
@@ -1337,7 +1334,7 @@ export default function PlayerStatsScreen() {
           <Feather
             name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'}
             size={16}
-            color={summaryCategoryExpanded ? colors.primary : colors.mutedForeground}
+            color={nestedSubmenuTogglePalette(colors, summaryCategoryExpanded).iconColor}
           />
         </Pressable>
         {summaryCategoryExpanded ? (
