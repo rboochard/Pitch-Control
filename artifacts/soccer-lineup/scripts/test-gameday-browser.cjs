@@ -404,11 +404,13 @@ async function runBrowserTest(origin) {
       );
       await clickTestId('lineup-control-formation');
       const rosterFitToggleSurface = await evaluate(`(() => {
-        const fit = document.querySelector('[data-testid="lineup-roster-fit-toggle"]');
+        const fit = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]');
+        const positionFit = document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]');
         const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');
         const menu = document.querySelector('[data-testid="lineup-control-formation"]');
         return {
           width: fit.getBoundingClientRect().width,
+          positionWidth: positionFit.getBoundingClientRect().width,
           toolbarWidth: toolbar.getBoundingClientRect().width,
           background: getComputedStyle(fit).backgroundColor,
           border: getComputedStyle(fit).borderColor,
@@ -418,27 +420,43 @@ async function runBrowserTest(origin) {
       })()`);
       assert.ok(Math.abs(rosterFitToggleSurface.width - rosterFitToggleSurface.toolbarWidth) < 1,
         `Roster Fit spans the same overall width as the Lineup toolbar (${JSON.stringify(rosterFitToggleSurface)})`);
+      assert.equal(rosterFitToggleSurface.width, rosterFitToggleSurface.positionWidth,
+        'Formation Fit and Position Fit controls share one width');
       assert.equal(rosterFitToggleSurface.radius, rosterFitToggleSurface.menuRadius,
         'Roster Fit uses the same button shape as the Lineup toolbar buttons');
       assert.deepEqual(
         { background: rosterFitToggleSurface.background, border: rosterFitToggleSurface.border },
         { background: lineupToolbarSurfaces[0].background, border: lineupToolbarSurfaces[0].border },
-        'Roster Fit uses the same unselected dropdown palette as the Lineup toolbar',
+        'Formation Fit uses the same unselected dropdown palette as the Lineup toolbar',
       );
-      await clickTestId('lineup-roster-fit-toggle');
-      await waitFor('Roster Fit opens on the shared page background',
-        `!!document.querySelector('[data-testid="lineup-roster-fit-options"]')`);
+      await clickTestId('lineup-roster-fit-formation-toggle');
+      await waitFor('Formation Fit opens on the shared page background',
+        `!!document.querySelector('[data-testid="lineup-roster-fit-formation-options"]')`);
       const rosterFitExpandedWidth = await evaluate(`(() => {
-        const toggle = document.querySelector('[data-testid="lineup-roster-fit-toggle"]').getBoundingClientRect();
-        const content = document.querySelector('[data-testid="lineup-roster-fit-options"]');
+        const toggle = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]').getBoundingClientRect();
+        const content = document.querySelector('[data-testid="lineup-roster-fit-formation-options"]');
         const rect = content.getBoundingClientRect();
         return { toggle: toggle.width, content: rect.width, background: getComputedStyle(content).backgroundColor };
       })()`);
       assert.ok(Math.abs(rosterFitExpandedWidth.toggle - rosterFitExpandedWidth.content) < 1,
-        `Roster Fit content aligns with its toggle (${JSON.stringify(rosterFitExpandedWidth)})`);
+        `Formation Fit content aligns with its toggle (${JSON.stringify(rosterFitExpandedWidth)})`);
       assert.equal(rosterFitExpandedWidth.background, 'rgba(0, 0, 0, 0)',
-        'Roster Fit content does not sit inside a duplicate filled panel');
-      await clickTestId('lineup-roster-fit-toggle');
+        'Formation Fit content does not sit inside a duplicate filled panel');
+      await clickTestId('lineup-roster-fit-position-toggle');
+      await waitFor('Position Fit is separate and opens independently',
+        `!!document.querySelector('[data-testid="lineup-roster-fit-position-options"]')`);
+      const positionPanelContent = await evaluate(`(() => {
+        const panel = document.querySelector('[data-testid="lineup-roster-fit-position-options"]');
+        return {
+          hasContent: panel.innerText.trim().length > 0,
+          hasFormationCards: !!panel.querySelector('[data-testid^="lineup-roster-fit-formation-"]'),
+        };
+      })()`);
+      assert.equal(positionPanelContent.hasContent, true,
+        'Position Fit shows role guidance or an actionable empty state');
+      assert.equal(positionPanelContent.hasFormationCards, false,
+        'Position Fit does not repeat the formation choices');
+      await clickTestId('lineup-roster-fit-position-toggle');
     }
     if (page.route === '/stats') {
       const statsAndContextHeights = await evaluate(`({

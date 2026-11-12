@@ -50,11 +50,10 @@ export function RosterFitPanel({
   expanded,
   onExpandedChange,
 }: {
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
+  expanded: 'formation' | 'position' | null;
+  onExpandedChange: (expanded: 'formation' | 'position' | null) => void;
 }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const {
     players,
     activeTeamId,
@@ -108,138 +107,127 @@ export function RosterFitPanel({
   const summary = selected
     ? `Best fit: ${formationDisplayName(selected.formation.id)} · ${Math.round(selected.score)}/100`
     : includeRatings ? 'Rate your roster to see formation fit' : 'Ratings are off for this team';
+  const positionSummary = selected
+    ? `${selected.filled}/11 rated roles · ${formationDisplayName(selected.formation.id)}`
+    : !includeRatings ? 'Ratings are off for this team'
+      : players.length === 0 ? 'Add and rate players'
+        : 'More ratings needed';
+  const emptyMessage = !includeRatings
+    ? 'Player ratings are off for this team. Turn them on in Team settings to compare formation and role fit.'
+    : players.length === 0
+      ? 'Add players and rate relevant attributes to see roster recommendations.'
+      : 'More player ratings are needed before formations can be compared.';
+  const positionEmptyMessage = !includeRatings
+    ? emptyMessage
+    : players.length === 0
+      ? 'Add players and rate relevant attributes to compare recommended positions.'
+      : 'More player ratings are needed before positions can be compared for this formation.';
 
   const darkText = { color: colors.foreground };
   const mutedText = { color: colors.mutedForeground };
   const surface = { backgroundColor: colors.background, borderColor: colors.border };
-  const togglePalette = nestedSubmenuChoicePalette(colors, expanded);
 
   return (
     <View style={styles.container}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Roster fit recommendations"
-        accessibilityState={{ expanded }}
-        aria-expanded={expanded}
-        onPress={() => onExpandedChange(!expanded)}
-        style={[
-          styles.header,
-          {
-            backgroundColor: togglePalette.backgroundColor,
-            borderColor: togglePalette.borderColor,
-          },
-        ]}
-        testID="lineup-roster-fit-toggle"
+      <FitDropdown
+        title="Formation fit"
+        summary={summary}
+        icon="git-commit"
+        expanded={expanded === 'formation'}
+        onPress={() => onExpandedChange(expanded === 'formation' ? null : 'formation')}
+        testID="lineup-roster-fit-formation"
       >
-        <View style={styles.headerCopy}>
-          <View style={styles.headerTitleRow}>
-            <Text style={[styles.headerTitle, { color: togglePalette.textColor }]}>{titleCaseHeader('Roster fit')}</Text>
-            <HelpTooltip
-              title="Roster fit"
-              message="Formation scores use a one-player-per-position assignment and account for rated-skill coverage. Select a formation to see its recommended players and the attributes supporting or limiting each role. Recommendations are coaching aids and never change your saved lineup."
-              testID="lineup-roster-fit-help"
-            />
-          </View>
-              <Text
-                numberOfLines={1}
-                style={[styles.headerSummary, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}
-              >
-                {summary}
+        {!includeRatings || players.length === 0 || formationFits.length === 0 ? (
+          <Text style={[styles.notice, mutedText]}>{emptyMessage}</Text>
+        ) : (
+          <>
+            <View style={styles.sectionTitleRow}>
+              <Text style={[styles.sectionTitle, darkText]}>{titleCaseHeader('Formation options')}</Text>
+              <HelpTooltip
+                title="Formation recommendations"
+                message="Formation scores compare the best unique player-to-position assignment and account for rated-skill coverage. The score is a coaching aid, not a probability, and choosing a recommendation does not change your lineup."
+                testID="lineup-roster-fit-formations-help"
+              />
+            </View>
+            {formationFits.map((suggestion, index) => (
+              <FormationOption
+                key={suggestion.formation.id}
+                suggestion={suggestion}
+                rank={index + 1}
+                selected={suggestion.formation.id === selected?.formation.id}
+                onPress={() => setSelectedFormationId(suggestion.formation.id)}
+                darkText={darkText}
+                mutedText={mutedText}
+                surface={surface}
+              />
+            ))}
+          </>
+        )}
+      </FitDropdown>
+
+      <FitDropdown
+        title="Position fit"
+        summary={positionSummary}
+        icon="users"
+        expanded={expanded === 'position'}
+        onPress={() => onExpandedChange(expanded === 'position' ? null : 'position')}
+        testID="lineup-roster-fit-position"
+      >
+        {!includeRatings || players.length === 0 || !selected ? (
+          <Text style={[styles.notice, mutedText]}>{positionEmptyMessage}</Text>
+        ) : (
+          <>
+            <View style={styles.sectionTitleRow}>
+              <Text style={[styles.sectionTitle, darkText]}>
+                {titleCaseHeader(`Player roles · ${formationDisplayName(selected.formation.id)}`)}
               </Text>
-        </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={togglePalette.textColor} />
-      </Pressable>
-
-      {expanded ? (
-        <ExpandedMenuContent testID="lineup-roster-fit-options">
-          <View style={[compactCardStyle(styles.content), styles.embeddedContent]}>
-          {!includeRatings ? (
-            <Text style={[styles.notice, mutedText]}>
-              Player ratings are off for this team. Turn them on in Team settings to compare formation and role fit.
+              <HelpTooltip
+                title="Recommended player roles"
+                message="These assignments use each player no more than once. Supports and limits summarize the rated skills that contributed most to the role fit. Tap a score for the full breakdown."
+                testID="lineup-roster-fit-players-help"
+              />
+            </View>
+            <Text style={[styles.explanation, mutedText]}>
+              {FORMATION_REASONS[selected.formation.id] ?? 'A tactical shape selected by the roster’s weighted role fit.'}
             </Text>
-          ) : players.length === 0 ? (
-            <Text style={[styles.notice, mutedText]}>Add players and rate relevant attributes to see roster recommendations.</Text>
-          ) : formationFits.length === 0 ? (
-            <Text style={[styles.notice, mutedText]}>More player ratings are needed before formations can be compared.</Text>
-          ) : (
-            <>
-              <View style={styles.sectionTitleRow}>
-                <Text style={[styles.sectionTitle, darkText]}>{titleCaseHeader('Formation options')}</Text>
-                <HelpTooltip
-                  title="Formation recommendations"
-                  message="The team score compares the best unique player-to-position assignment for each shape. Empty or unrated roles reduce the score, and limited attribute coverage makes the recommendation provisional. The result is not a probability."
-                  testID="lineup-roster-fit-formations-help"
-                />
-              </View>
-              {formationFits.map((suggestion, index) => (
-                <FormationOption
-                  key={suggestion.formation.id}
-                  suggestion={suggestion}
-                  rank={index + 1}
-                  selected={suggestion.formation.id === selected?.formation.id}
-                  onPress={() => setSelectedFormationId(suggestion.formation.id)}
-                  darkText={darkText}
-                  mutedText={mutedText}
-                  surface={surface}
-                />
-              ))}
+            <Text style={[styles.meta, mutedText]}>
+              {selected.filled}/11 roles have rated matches · {Math.round(selected.coverage * 100)}% average key-skill coverage
+              {selected.filled < 11 || selected.coverage < 0.65 ? ' · Provisional' : ''}
+            </Text>
+            {selected.placements.map(({ slotId, code, player, fit }) => (
+              <RoleRecommendation
+                key={slotId}
+                code={code}
+                player={player}
+                fit={fit}
+                onDetails={() => player && fit && setDetail({ player, code })}
+                darkText={darkText}
+                mutedText={mutedText}
+                surface={surface}
+              />
+            ))}
+            {unassignedPlayers.length > 0 ? (
+              <>
+                <Text style={[styles.subheading, darkText]}>Other roster options</Text>
+                <Text style={[styles.meta, mutedText]}>Not used in the best one-to-one starting assignment.</Text>
+                {unassignedPlayers.map(({ player, fit }) => (
+                  <RoleRecommendation
+                    key={player.id}
+                    code={fit?.code ?? null}
+                    player={player}
+                    fit={fit}
+                    onDetails={() => fit && setDetail({ player, code: fit.code })}
+                    darkText={darkText}
+                    mutedText={mutedText}
+                    surface={surface}
+                  />
+                ))}
+              </>
+            ) : null}
+          </>
+        )}
+      </FitDropdown>
 
-              {selected ? (
-                <>
-                  <View style={styles.sectionTitleRow}>
-                    <Text style={[styles.sectionTitle, darkText]}>
-                      {titleCaseHeader(`Player roles · ${formationDisplayName(selected.formation.id)}`)}
-                    </Text>
-                    <HelpTooltip
-                      title="Recommended player roles"
-                      message="These assignments use each player no more than once. Supports and limits summarize the rated skills that contributed most to the role fit. Tap a score for the full breakdown."
-                      testID="lineup-roster-fit-players-help"
-                    />
-                  </View>
-                  <Text style={[styles.explanation, mutedText]}>
-                    {FORMATION_REASONS[selected.formation.id] ?? 'A tactical shape selected by the roster’s weighted role fit.'}
-                  </Text>
-                  <Text style={[styles.meta, mutedText]}>
-                    {selected.filled}/11 roles have rated matches · {Math.round(selected.coverage * 100)}% average key-skill coverage
-                    {selected.filled < 11 || selected.coverage < 0.65 ? ' · Provisional' : ''}
-                  </Text>
-                  {selected.placements.map(({ slotId, code, player, fit }) => (
-                    <RoleRecommendation
-                      key={slotId}
-                      code={code}
-                      player={player}
-                      fit={fit}
-                      onDetails={() => player && fit && setDetail({ player, code })}
-                      darkText={darkText}
-                      mutedText={mutedText}
-                      surface={surface}
-                    />
-                  ))}
-                  {unassignedPlayers.length > 0 ? (
-                    <>
-                      <Text style={[styles.subheading, darkText]}>Other roster options</Text>
-                      <Text style={[styles.meta, mutedText]}>Not used in the best one-to-one starting assignment.</Text>
-                      {unassignedPlayers.map(({ player, fit }) => (
-                        <RoleRecommendation
-                          key={player.id}
-                          code={fit?.code ?? null}
-                          player={player}
-                          fit={fit}
-                          onDetails={() => fit && setDetail({ player, code: fit.code })}
-                          darkText={darkText}
-                          mutedText={mutedText}
-                          surface={surface}
-                        />
-                      ))}
-                    </>
-                  ) : null}
-                </>
-              ) : null}
-            </>
-          )}
-          </View>
-        </ExpandedMenuContent>
-      ) : null}
       {detail ? (
         <SuitabilityDetails
           player={detail.player}
@@ -249,6 +237,65 @@ export function RosterFitPanel({
         />
       ) : null}
     </View>
+  );
+}
+
+function FitDropdown({
+  title,
+  summary,
+  icon,
+  expanded,
+  onPress,
+  testID,
+  children,
+}: {
+  title: string;
+  summary: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  expanded: boolean;
+  onPress: () => void;
+  testID: string;
+  children: React.ReactNode;
+}) {
+  const colors = useColors();
+  const compactCardStyle = useCompactCardStyle();
+  const palette = nestedSubmenuChoicePalette(colors, expanded);
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title} recommendations`}
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        onPress={onPress}
+        style={[
+          styles.header,
+          {
+            backgroundColor: palette.backgroundColor,
+            borderColor: palette.borderColor,
+          },
+        ]}
+        testID={`${testID}-toggle`}
+      >
+        <Feather name={icon} size={17} color={palette.textColor} />
+        <View style={styles.headerCopy}>
+          <Text style={[styles.headerTitle, { color: palette.textColor }]}>{titleCaseHeader(title)}</Text>
+          <Text
+            numberOfLines={1}
+            style={[styles.headerSummary, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}
+          >
+            {summary}
+          </Text>
+        </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={palette.textColor} />
+      </Pressable>
+      {expanded ? (
+        <ExpandedMenuContent testID={`${testID}-options`}>
+          <View style={compactCardStyle(styles.content)}>{children}</View>
+        </ExpandedMenuContent>
+      ) : null}
+    </>
   );
 }
 
@@ -373,7 +420,7 @@ function RoleRecommendation({
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', gap: 0 },
+  container: { width: '100%', gap: 8 },
   header: {
     width: '100%',
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
@@ -386,11 +433,9 @@ const styles = StyleSheet.create({
     borderRadius: TOP_MENU_CONTROL_RADIUS,
   },
   headerCopy: { flex: 1, minWidth: 0 },
-  headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerTitle: { fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
   content: { width: '100%', paddingHorizontal: 0, paddingTop: 9, paddingBottom: 8, gap: 8 },
-  embeddedContent: { paddingHorizontal: 0 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
   sectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17, paddingHorizontal: 10 },
