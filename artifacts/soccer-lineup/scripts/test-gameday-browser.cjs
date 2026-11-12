@@ -340,10 +340,8 @@ async function runBrowserTest(origin) {
     return match?.getBoundingClientRect().height ?? 0;
   })()`);
   let selectedLineupPalette;
-  const matchLineupControlSurface = await evaluate(`(() => {
-    const style = getComputedStyle(document.querySelector('[data-testid="gameday-us-shot"]'));
-    return { background: style.backgroundColor, border: style.borderColor };
-  })()`);
+  let sharedTopMenuCollapsedPalette;
+  let sharedTopMenuExpandedPalette;
 
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
@@ -383,6 +381,18 @@ async function runBrowserTest(origin) {
         `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
     }
     if (page.route === '/roster') {
+      sharedTopMenuCollapsedPalette = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]'));
+        return { background: style.backgroundColor, border: style.borderColor };
+      })()`);
+      await clickTestId('roster-search-toggle');
+      await waitFor('Roster top menu selected style', `document.querySelector('[data-testid="roster-search-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
+      sharedTopMenuExpandedPalette = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]'));
+        return { background: style.backgroundColor, border: style.borderColor };
+      })()`);
+      await clickTestId('roster-search-toggle');
+      await waitFor('Roster top menu collapsed style', `document.querySelector('[data-testid="roster-search-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
       const rosterPositionFit = await evaluate(`(() => {
         const fit = document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]');
         const toolbar = document.querySelector('[data-testid="roster-controls"]');
@@ -435,25 +445,23 @@ async function runBrowserTest(origin) {
       for (const surface of lineupToolbarSurfaces) {
         assert.deepEqual(
           { background: surface.background, border: surface.border },
-          matchLineupControlSurface,
-          `${surface.id} uses the same unselected palette as controls inside Matches → Lineup`,
+          sharedTopMenuCollapsedPalette,
+          `${surface.id} uses the shared collapsed top-menu palette`,
         );
+      }
+      for (const id of page.buttons) {
+        await clickTestId(id);
+        await waitFor(`${id} opens with the shared selected style`, `document.querySelector('[data-testid="${id}"]')?.getAttribute('aria-expanded') === 'true'`);
+        const expandedSurface = await evaluate(`(() => {
+          const style = getComputedStyle(document.querySelector('[data-testid="${id}"]'));
+          return { background: style.backgroundColor, border: style.borderColor };
+        })()`);
+        assert.deepEqual(expandedSurface, sharedTopMenuExpandedPalette, `${id} uses the shared selected top-menu palette`);
+        await clickTestId(id);
+        await waitFor(`${id} closes`, `document.querySelector('[data-testid="${id}"]')?.getAttribute('aria-expanded') === 'false'`);
       }
       await clickTestId('lineup-control-formation');
       await waitFor('Lineup Formation toolbar expands', `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true'`);
-      const expandedLineupSurface = await evaluate(`(() => {
-        const style = getComputedStyle(document.querySelector('[data-testid="lineup-control-formation"]'));
-        return { background: style.backgroundColor, border: style.borderColor };
-      })()`);
-      const primaryActionSurface = await evaluate(`(() => {
-        const style = getComputedStyle(document.querySelector('[data-testid="add-lineup"]'));
-        return style.backgroundColor;
-      })()`);
-      assert.deepEqual(
-        expandedLineupSurface,
-        { background: primaryActionSurface, border: primaryActionSurface },
-        'an expanded Lineup toolbar uses the selected primary palette from Matches → Lineup',
-      );
       const formationFitInitially = await evaluate(`(() => {
         const fit = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]');
         const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');

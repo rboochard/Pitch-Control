@@ -43,11 +43,11 @@ Use the same small up/down chevron as other menus on expandable rows in Formatio
 
 **How to apply:** Opening a toolbar menu should directly show its settings, not another collapsible parent. Avoid repeated panel titles when the selected toolbar label already identifies the section. Keep Formation, Adjust, and Display choice boxes the same size. Preserve settings when sections collapse; label visibility remains multi-select while formation, shape, field, and tactical styles are single-choice.
 
-Keep the Roster and Lineup submenus consistent in disclosure rows, chevrons, choice sizing, and selected-state contrast. Unselected choices should have a clearly visible outlined surface rather than blending into the panel.
+Keep the Roster and Lineup submenus consistent in disclosure rows, chevrons, choice sizing, and selected-state contrast. Use the same shared top-menu palette as Roster and Matches for Lineup’s Formation, Adjust, and Display controls; do not substitute nested-choice colors. Unselected choices should have a clearly visible outlined surface rather than blending into the panel.
 
 **Why:** The user asked for the roster submenus to look and feel like the lineup submenus, and said lineup options were difficult to distinguish from their background.
 
-**How to apply:** Use the same theme-driven option palette and compact layout across those menus while preserving the roster’s existing Search, Sort, and Display behavior.
+**How to apply:** Use the shared theme-driven top-menu palette for the three Lineup toolbar controls and the same theme-driven option palette and compact layout for their submenu choices, while preserving the roster’s existing Search, Sort, and Display behavior.
 
 For expanded Lineup sections, follow the shared page-background and bottom-divider treatment in [Expanded menu surfaces](expanded-menu-surfaces.md).
 

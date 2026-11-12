@@ -41,7 +41,7 @@ import { replaceLineupPlayer } from '@/data/lineups';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
-import { nestedSubmenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 function displayName(player: Player) {
   return (
@@ -256,7 +256,7 @@ export default function LineupScreen() {
             { id: 'display', label: 'Display', icon: 'eye' },
           ] as const).map((control) => {
             const expanded = activeControl === control.id;
-            const palette = nestedSubmenuChoicePalette(colors, expanded);
+            const palette = submenuTogglePalette(colors, expanded);
             return (
               <Pressable
                 key={control.id}
