@@ -95,7 +95,7 @@ export function TeamManager({
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
-  const [activeMenu, setActiveMenu] = useState<'season' | 'club' | 'settings' | null>('season');
+  const [activeMenu, setActiveMenu] = useState<'season' | 'club' | 'settings' | null>(null);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
@@ -235,10 +235,20 @@ export function TeamManager({
         .sort((first, second) => first.name.localeCompare(second.name))
     : [];
   const teamsMenus = [
-    { id: 'season', label: 'Season', icon: 'calendar' as const, disabled: false },
-    { id: 'club', label: 'Club', icon: 'shield' as const, disabled: !activeRoster },
-    { id: 'settings', label: 'Settings', icon: 'sliders' as const, disabled: !activeRoster },
+    { id: 'season', label: 'Season', detail: activeSeason?.name ?? 'Rosters & dates', icon: 'calendar' as const, disabled: false },
+    { id: 'club', label: 'Club', detail: activeClub?.abbreviation || activeClub?.name || 'Club identity', icon: 'shield' as const, disabled: !activeRoster },
+    { id: 'settings', label: 'Settings', detail: activeSquad ? 'Kits & match rules' : 'Team controls', icon: 'sliders' as const, disabled: !activeRoster },
   ] as const;
+  const rosterMatches = activeRoster?.matches ?? [];
+  const completedMatchCount = rosterMatches.filter((match) => match.status === 'ended').length;
+  const scheduledMatchCount = rosterMatches.filter((match) => match.status === 'scheduled').length;
+  const inProgressMatchCount = rosterMatches.length - completedMatchCount - scheduledMatchCount;
+  const activeSeasonRange = activeSeason
+    ? [
+        activeSeason.startDate ? formatIsoDate(activeSeason.startDate, dateFormat) : 'Start date not set',
+        activeSeason.endDate ? formatIsoDate(activeSeason.endDate, dateFormat) : 'End date not set',
+      ].join(' – ')
+    : 'Season dates not set';
   const confirm = (title: string, message: string, action: () => void) => {
     if (Platform.OS === 'web') {
       if (window.confirm(`${title}\n${message}`)) action();
@@ -270,12 +280,17 @@ export function TeamManager({
             <Pressable
               key={menu.id}
               accessibilityRole="button"
+              accessibilityLabel={
+                menu.id === 'season' ? 'Season rosters'
+                  : menu.id === 'club' ? 'Club identity and teams'
+                    : 'Team settings'
+              }
               accessibilityState={{ expanded: selected, disabled: menu.disabled }}
               aria-expanded={selected}
               disabled={menu.disabled}
               onPress={() => setActiveMenu((current) => (
                 current === menu.id
-                  ? menu.id === 'season' && !activeRoster ? 'season' : null
+                  ? null
                   : menu.id
               ))}
               style={[
@@ -288,9 +303,14 @@ export function TeamManager({
               <View style={styles.menuButtonContent}>
                 <View style={styles.menuLabelGroup}>
                   <Feather name={menu.icon} size={15} color={palette.iconColor} />
-                  <Text numberOfLines={1} style={[styles.menuButtonText, { color: palette.textColor }]}>
-                    {menu.label}
-                  </Text>
+                  <View style={styles.menuCopy}>
+                    <Text numberOfLines={1} style={[styles.menuButtonText, { color: palette.textColor }]}>
+                      {menu.label}
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.menuButtonDetail, { color: colors.mutedForeground }]}>
+                      {menu.detail}
+                    </Text>
+                  </View>
                 </View>
                 <Feather
                   name={selected ? 'chevron-up' : 'chevron-down'}
@@ -398,6 +418,79 @@ export function TeamManager({
             )}
           </View>
         </ExpandedMenuContent>
+      ) : null}
+      {activeMenu === null ? (
+        <View
+          style={[styles.teamOverview, insetSurfacePalette(colors)]}
+          testID="team-overview"
+          accessibilityLabel={activeRoster ? 'Selected team overview' : 'No team selected'}
+        >
+          {activeRoster ? (
+            <>
+              <View style={styles.overviewHeading}>
+                <View style={styles.overviewTitleCopy}>
+                  <Text style={[styles.overviewEyebrow, { color: colors.mutedForeground }]}>
+                    {activeClub?.name ?? 'Club not set'}
+                  </Text>
+                  <Text numberOfLines={1} style={[styles.overviewTeamName, { color: colors.foreground }]} testID="team-overview-team">
+                    {activeSquad?.name ?? 'Team not set'}
+                  </Text>
+                  <View style={styles.overviewSeasonLine}>
+                    <Feather name="calendar" size={13} color={colors.primary} />
+                    <Text numberOfLines={1} style={[styles.overviewSeason, { color: colors.mutedForeground }]} testID="team-overview-season">
+                      {activeSeason?.name ?? 'Season dates not set'} · {activeSeasonRange}
+                    </Text>
+                  </View>
+                </View>
+                <View style={[styles.overviewTeamMark, { backgroundColor: colors.primarySoft }]}>
+                  <Feather name="shield" size={19} color={colors.primary} />
+                </View>
+              </View>
+              <View style={[styles.overviewDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.overviewStats}>
+                <View style={styles.overviewStat} testID="team-overview-roster">
+                  <View style={styles.overviewStatLabel}>
+                    <Feather name="users" size={13} color={colors.mutedForeground} />
+                    <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Roster</Text>
+                  </View>
+                  <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-roster-count">
+                    {activeRoster.players.length}
+                  </Text>
+                  <Text style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]}>
+                    {teamSeasonRosters.length} {teamSeasonRosters.length === 1 ? 'season' : 'seasons'}
+                  </Text>
+                </View>
+                <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
+                <View style={styles.overviewStat} testID="team-overview-matches">
+                  <View style={styles.overviewStatLabel}>
+                    <Feather name="activity" size={13} color={colors.mutedForeground} />
+                    <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
+                  </View>
+                  <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">
+                    {rosterMatches.length}
+                  </Text>
+                  <Text numberOfLines={1} style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]} testID="team-overview-match-summary">
+                    {completedMatchCount} played · {scheduledMatchCount} scheduled{inProgressMatchCount ? ` · ${inProgressMatchCount} in progress` : ''}
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : (
+            <View style={styles.overviewEmpty}>
+              <View style={[styles.overviewTeamMark, { backgroundColor: colors.primarySoft }]}>
+                <Feather name="shield" size={19} color={colors.primary} />
+              </View>
+              <View style={styles.overviewTitleCopy}>
+                <Text style={[styles.overviewTeamName, { color: colors.foreground }]} testID="team-overview-empty-title">
+                  No team selected
+                </Text>
+                <Text style={[styles.overviewEmptyMessage, { color: colors.mutedForeground }]}>
+                  Add a team to start a season roster. Your selected team’s roster and match context will appear here.
+                </Text>
+              </View>
+            </View>
+          )}
+        </View>
       ) : null}
       {activeMenu === 'club' && activeRoster ? (
         <ExpandedMenuContent testID="team-club-section">
@@ -776,9 +869,29 @@ const styles = StyleSheet.create({
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
   menuButtonContent: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingRight: 13 },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  menuCopy: { minWidth: 0, alignItems: 'flex-start', gap: 0 },
   menuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  menuButtonDetail: { fontSize: TEXT_SIZE.caption, lineHeight: 12, fontWeight: TEXT_WEIGHT.medium },
   menuChevron: { position: 'absolute', right: 0 },
   menuButtonDisabled: { opacity: 0.45 },
+  teamOverview: { width: '100%', borderRadius: 13, padding: 13, gap: 11 },
+  overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  overviewTitleCopy: { flex: 1, minWidth: 0, gap: 3 },
+  overviewEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.55 },
+  overviewTeamName: { fontSize: 17, fontWeight: TEXT_WEIGHT.bold },
+  overviewSeasonLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
+  overviewSeason: { flexShrink: 1, fontSize: TEXT_SIZE.caption },
+  overviewTeamMark: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  overviewDivider: { height: 1 },
+  overviewStats: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  overviewStat: { flex: 1, minWidth: 0, gap: 2 },
+  overviewStatLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  overviewStatCaption: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  overviewStatValue: { fontSize: 21, lineHeight: 25, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
+  overviewStatFootnote: { fontSize: 11, lineHeight: 15 },
+  overviewStatDivider: { width: 1 },
+  overviewEmpty: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  overviewEmptyMessage: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   copy: { flex: 1 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },

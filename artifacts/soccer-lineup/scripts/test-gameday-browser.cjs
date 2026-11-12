@@ -762,6 +762,23 @@ async function runBrowserTest(origin) {
   )`);
   assert.ok(teamMenuHeights.every((height) => Math.abs(height - teamMenuHeights[0]) < 1),
     `Season, Club, and Settings menus should share a height: ${teamMenuHeights.join(', ')}`);
+  await waitFor('the Teams overview is the default collapsed view',
+    `!!document.querySelector('[data-testid="team-overview-empty-title"]')`);
+  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-season"]')?.getAttribute('aria-expanded')`),
+    'false', 'Teams menus start collapsed so the overview is immediately visible');
+  await clickTestId('teams-menu-season');
+  await waitFor('the Season menu opens from the overview',
+    `!!document.querySelector('[data-testid="team-season-section"]')`);
+  await clickTestId('teams-menu-season');
+  await waitFor('the no-team overview appears when all Teams menus are collapsed',
+    `!!document.querySelector('[data-testid="team-overview-empty-title"]')`);
+  assert.equal(await evaluate(`document.querySelector('[data-testid="team-overview-empty-title"]').innerText`),
+    'No team selected', 'the collapsed Teams page explains the no-team state');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-season"]')?.getAttribute('aria-expanded')`),
+    'false', 'Season can be collapsed before a team has been created');
+  await clickTestId('teams-menu-season');
+  await waitFor('the Season menu can be reopened from the no-team overview',
+    `!!document.querySelector('[data-testid="team-season-section"]')`);
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
@@ -2203,7 +2220,40 @@ async function runBrowserTest(origin) {
     `the Teams selector Stats shortcut opens the selected team's Stats report (${JSON.stringify(teamStatsRoute)})`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page reloads for the Club identity checks',
-    `!!document.querySelector('[data-testid="teams-menu-club"]')`);
+    `!!document.querySelector('[data-testid="team-overview-roster-count"]')`);
+  await waitFor('the selected team overview after page reload',
+    `!!document.querySelector('[data-testid="team-overview-roster-count"]') &&
+    !!document.querySelector('[data-testid="team-overview-match-count"]')`);
+  const selectedTeamOverview = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const roster = data.savedTeams.find((item) => item.id === data.activeTeamId);
+    const team = data.teams.find((item) => item.id === roster.teamId);
+    const season = data.seasons.find((item) => item.id === roster.seasonId);
+    return {
+      teamName: document.querySelector('[data-testid="team-overview-team"]').innerText,
+      seasonName: document.querySelector('[data-testid="team-overview-season"]').innerText,
+      rosterCount: Number(document.querySelector('[data-testid="team-overview-roster-count"]').innerText),
+      matchCount: Number(document.querySelector('[data-testid="team-overview-match-count"]').innerText),
+      expected: {
+        teamName: team.name,
+        seasonName: season.name,
+        rosterCount: roster.players.length,
+        matchCount: roster.matches.length,
+      },
+      clubDisplayed: document.querySelector('[data-testid="team-overview"]').innerText.includes(
+        data.clubs.find((item) => item.id === roster.clubId).name),
+    };
+  })()`);
+  assert.equal(selectedTeamOverview.teamName, selectedTeamOverview.expected.teamName,
+    'the collapsed overview uses the selected team name');
+  assert.equal(selectedTeamOverview.seasonName.includes(selectedTeamOverview.expected.seasonName), true,
+    'the collapsed overview shows the active season and date context');
+  assert.equal(selectedTeamOverview.rosterCount, selectedTeamOverview.expected.rosterCount,
+    'the collapsed overview uses the selected season roster player count');
+  assert.equal(selectedTeamOverview.matchCount, selectedTeamOverview.expected.matchCount,
+    'the collapsed overview uses the selected season match count');
+  assert.equal(selectedTeamOverview.clubDisplayed, true,
+    'the collapsed overview uses the selected team’s club name');
   await clickTestId('teams-menu-settings');
   await waitFor('Team Settings shows the Home Venue control',
     `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);

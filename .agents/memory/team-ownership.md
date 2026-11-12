@@ -105,6 +105,12 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
+Start the Teams page with its Season, Club, and Settings menus collapsed. Show a team overview in the open space with the selected club, team, season, roster size, and match counts; use a clear setup empty state when no roster is selected. Keep menu labels contextual without changing the shared top-menu sizing and palette.
+
+**Why:** The user approved a Team overview because the page otherwise becomes empty when no dropdown is open, and said Season and Club felt too plain.
+
+**How to apply:** Keep the existing Team & Season picker and menu actions. Derive overview values from the active season roster and its actual matches; do not invent or duplicate roster data.
+
 Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
 
 **Why:** The user wants the match duration to default from the team’s age group but remain editable per team.
