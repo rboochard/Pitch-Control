@@ -306,11 +306,6 @@ export default function LineupScreen() {
                 <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
                   Formation changes keep assigned players and remap changed slots to the closest available roles.
                 </Text>
-                <FormationSelector
-                  formationId={formation.id}
-                  onChange={setFormation}
-                  onCustomize={() => setFormationEditorSource(formation)}
-                />
                 <RosterFitPanel
                   key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
                   section="formation"
@@ -318,6 +313,11 @@ export default function LineupScreen() {
                   onExpandedChange={setFormationFitExpanded}
                   selectedFormationId={rosterFitFormationId}
                   onSelectedFormationChange={setRosterFitFormationId}
+                />
+                <FormationSelector
+                  formationId={formation.id}
+                  onChange={setFormation}
+                  onCustomize={() => setFormationEditorSource(formation)}
                 />
               </View>
             ) : null}

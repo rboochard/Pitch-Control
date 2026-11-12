@@ -7,7 +7,7 @@ import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { TOP_MENU_CONTROL_RADIUS, TOP_MENU_CONTROL_MIN_HEIGHT } from '@/components/TopMenuRow';
 import { useColors } from '@/hooks/useColors';
-import { nestedSubmenuChoicePalette } from '@/components/submenuChoicePalette';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
@@ -258,7 +258,7 @@ function FitDropdown({
   children: React.ReactNode;
 }) {
   const colors = useColors();
-  const palette = nestedSubmenuChoicePalette(colors, expanded);
+  const palette = submenuTogglePalette(colors, expanded);
 
   return (
     <>
@@ -277,17 +277,17 @@ function FitDropdown({
         ]}
         testID={`${testID}-toggle`}
       >
-        <Feather name={icon} size={17} color={palette.textColor} />
+        <Feather name={icon} size={17} color={palette.iconColor} />
         <View style={styles.headerCopy}>
           <Text style={[styles.headerTitle, { color: palette.textColor }]}>{titleCaseHeader(title)}</Text>
           <Text
             numberOfLines={1}
-            style={[styles.headerSummary, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}
+            style={[styles.headerSummary, { color: colors.mutedForeground }]}
           >
             {summary}
           </Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={palette.textColor} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={palette.chevronColor} />
       </Pressable>
       {expanded ? (
         <ExpandedMenuContent testID={`${testID}-options`}>

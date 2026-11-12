@@ -464,8 +464,8 @@ async function runBrowserTest(origin) {
           collapsed: fit?.getAttribute('aria-expanded') === 'false',
           outsideToolbar: !!fit && !toolbar?.contains(fit),
           insideFormation: !!fit && !!formationSection?.contains(fit),
-          followsSelector: !!fit && !!selector &&
-            !!(selector.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING),
+          precedesSelector: !!fit && !!selector &&
+            !!(fit.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING),
           beforePitch: (() => {
             const pitch = document.querySelector('[data-testid="lineup-pitch"]') ??
               document.querySelector('[data-testid="phase-pitch-attack"]');
@@ -473,7 +473,13 @@ async function runBrowserTest(origin) {
           })(),
           header: (() => {
             const style = getComputedStyle(fit);
-            return { background: style.backgroundColor, border: style.borderColor, radius: style.borderRadius };
+            const baseStyle = getComputedStyle(selector);
+            return {
+              background: style.backgroundColor,
+              border: style.borderColor,
+              baseBackground: baseStyle.backgroundColor,
+              baseBorder: baseStyle.borderColor,
+            };
           })(),
         };
       })()`);
@@ -481,8 +487,19 @@ async function runBrowserTest(origin) {
       assert.equal(formationFitInitially.collapsed, true, 'Formation Fit starts collapsed when Lineup → Formation opens');
       assert.equal(formationFitInitially.outsideToolbar, true, 'Formation Fit is a nested dropdown, not another top-level toolbar choice');
       assert.equal(formationFitInitially.insideFormation, true, 'Formation Fit is inside the expanded Lineup → Formation section');
-      assert.equal(formationFitInitially.followsSelector, true, 'Formation Fit follows FormationSelector');
+      assert.equal(formationFitInitially.precedesSelector, true, 'Formation Fit precedes Base Formation');
       assert.equal(formationFitInitially.beforePitch, true, 'Formation Fit appears before the pitch content');
+      assert.deepEqual(
+        {
+          background: formationFitInitially.header.background,
+          border: formationFitInitially.header.border,
+        },
+        {
+          background: formationFitInitially.header.baseBackground,
+          border: formationFitInitially.header.baseBorder,
+        },
+        'Collapsed Formation Fit matches the Base Formation disclosure fill and outline',
+      );
       await clickTestId('lineup-roster-fit-formation-toggle');
       await waitFor('Formation Fit recommendations expand',
         `!!document.querySelector('[data-testid="lineup-roster-fit-formation-options"] [data-testid^="lineup-roster-fit-formation-"]')`);
@@ -520,10 +537,21 @@ async function runBrowserTest(origin) {
         globalThis.rosterPositionFitTheme.header,
         'Formation Fit and Roster Position Fit headers share the theme-driven expanded palette',
       );
-      assert.equal(formationFitExpanded.header.background, primaryActionSurface,
-        'Expanded Fit headers use the theme-selected primary surface');
-      assert.equal(formationFitExpanded.header.border, primaryActionSurface,
-        'Expanded Fit headers use the theme-selected outline');
+      await clickTestId('formation-base-toggle');
+      const expandedFitPaletteMatch = await evaluate(`(() => {
+        const fit = getComputedStyle(document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]'));
+        const base = getComputedStyle(document.querySelector('[data-testid="formation-base-toggle"]'));
+        return {
+          fit: { background: fit.backgroundColor, border: fit.borderColor },
+          base: { background: base.backgroundColor, border: base.borderColor },
+        };
+      })()`);
+      assert.deepEqual(
+        expandedFitPaletteMatch.fit,
+        expandedFitPaletteMatch.base,
+        'Expanded Formation Fit matches the selected Base Formation disclosure fill and outline',
+      );
+      await clickTestId('formation-base-toggle');
       const formationBeforeComparison = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))`);
       const alternateFormationId = await evaluate(`(() => {
         const options = [...document.querySelectorAll('[data-testid^="lineup-roster-fit-formation-"]:not([data-testid$="-toggle"])')];
