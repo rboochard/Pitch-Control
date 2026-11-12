@@ -87,12 +87,14 @@ export default function LineupScreen() {
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
+  const [formationFitExpanded, setFormationFitExpanded] = useState(false);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   useEffect(() => {
     setActiveControl(null);
     setRosterFitFormationId(null);
+    setFormationFitExpanded(false);
   }, [activeTeamId]);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
@@ -308,12 +310,6 @@ export default function LineupScreen() {
                   onChange={setFormation}
                   onCustomize={() => setFormationEditorSource(formation)}
                 />
-                <RosterFitPanel
-                  key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
-                  section="formation"
-                  selectedFormationId={rosterFitFormationId}
-                  onSelectedFormationChange={setRosterFitFormationId}
-                />
               </View>
             ) : null}
             {activeControl === 'tactics' ? (
@@ -330,6 +326,15 @@ export default function LineupScreen() {
             {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
           </ExpandedMenuContent>
         ) : null}
+
+        <RosterFitPanel
+          key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
+          section="formation"
+          expanded={formationFitExpanded}
+          onExpandedChange={setFormationFitExpanded}
+          selectedFormationId={rosterFitFormationId}
+          onSelectedFormationChange={setRosterFitFormationId}
+        />
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>

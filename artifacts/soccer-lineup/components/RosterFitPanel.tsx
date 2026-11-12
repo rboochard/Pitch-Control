@@ -6,7 +6,6 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { TOP_MENU_CONTROL_RADIUS, TOP_MENU_CONTROL_MIN_HEIGHT } from '@/components/TopMenuRow';
-import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
 import { nestedSubmenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
@@ -52,17 +51,14 @@ export function RosterFitPanel({
   onExpandedChange,
   selectedFormationId,
   onSelectedFormationChange,
-  embedded = false,
 }: {
   section: 'formation' | 'position';
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   selectedFormationId: string | null;
   onSelectedFormationChange?: (formationId: string) => void;
-  embedded?: boolean;
 }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const {
     players,
     activeTeamId,
@@ -209,24 +205,16 @@ export function RosterFitPanel({
   return (
     <View style={styles.container}>
       {isFormationFit ? (
-        <>
-          <FitHeading
-            title="Formation fit"
-            summary={formationSummary}
-            icon="git-commit"
-            testID="lineup-roster-fit-formation-heading"
-            expanded
-          />
-          <View
-            style={[
-              compactCardStyle(styles.content),
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-            testID="lineup-roster-fit-formation-options"
-          >
-            {fitContent}
-          </View>
-        </>
+        <FitDropdown
+          title="Formation fit"
+          summary={formationSummary}
+          icon="git-commit"
+          expanded={expanded ?? false}
+          onPress={() => onExpandedChange?.(!(expanded ?? false))}
+          testID="lineup-roster-fit-formation"
+        >
+          {fitContent}
+        </FitDropdown>
       ) : (
         <FitDropdown
           title="Position fit"
@@ -252,44 +240,6 @@ export function RosterFitPanel({
   );
 }
 
-function FitHeading({
-  title,
-  summary,
-  icon,
-  testID,
-  expanded,
-}: {
-  title: string;
-  summary: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
-  testID: string;
-  expanded: boolean;
-}) {
-  const colors = useColors();
-  const palette = nestedSubmenuChoicePalette(colors, expanded);
-
-  return (
-    <View
-      style={[
-        styles.header,
-        {
-          backgroundColor: palette.backgroundColor,
-          borderColor: palette.borderColor,
-        },
-      ]}
-      testID={testID}
-    >
-      <Feather name={icon} size={17} color={palette.textColor} />
-      <View style={styles.headerCopy}>
-        <Text style={[styles.headerTitle, { color: palette.textColor }]}>{titleCaseHeader(title)}</Text>
-        <Text numberOfLines={1} style={[styles.headerSummary, { color: colors.primaryForeground }]}>
-          {summary}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 function FitDropdown({
   title,
   summary,
@@ -297,7 +247,6 @@ function FitDropdown({
   expanded,
   onPress,
   testID,
-  embedded = false,
   children,
 }: {
   title: string;
@@ -306,11 +255,9 @@ function FitDropdown({
   expanded: boolean;
   onPress: () => void;
   testID: string;
-  embedded?: boolean;
   children: React.ReactNode;
 }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const palette = nestedSubmenuChoicePalette(colors, expanded);
 
   return (
@@ -342,26 +289,9 @@ function FitDropdown({
         </View>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={palette.textColor} />
       </Pressable>
-      {expanded && embedded ? (
-        <View
-          style={[
-            compactCardStyle(styles.content),
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-          testID={`${testID}-options`}
-        >
-          {children}
-        </View>
-      ) : expanded ? (
+      {expanded ? (
         <ExpandedMenuContent testID={`${testID}-options`}>
-          <View
-            style={[
-              compactCardStyle(styles.content),
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            {children}
-          </View>
+          {children}
         </ExpandedMenuContent>
       ) : null}
     </>
@@ -504,15 +434,6 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, minWidth: 0 },
   headerTitle: { fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
-  content: {
-    width: '100%',
-    paddingHorizontal: 8,
-    paddingTop: 9,
-    paddingBottom: 8,
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: TOP_MENU_CONTROL_RADIUS,
-  },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
   sectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17, paddingHorizontal: 10 },
