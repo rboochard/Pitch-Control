@@ -87,12 +87,14 @@ export default function LineupScreen() {
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const [rosterFitExpanded, setRosterFitExpanded] = useState<'formation' | 'position' | null>(null);
+  const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   useEffect(() => {
     setActiveControl(null);
     setRosterFitExpanded(null);
+    setRosterFitFormationId(null);
   }, [activeTeamId]);
   const slots = useMemo(
     () => formation.rows.flatMap((formationRow) => formationRow.slots),
@@ -267,8 +269,8 @@ export default function LineupScreen() {
                     setActiveControl(null);
                   } else {
                     setActiveControl(control.id);
-                    setRosterFitExpanded(null);
                   }
+                  setRosterFitExpanded(null);
                 }}
                 style={[
                   styles.controlToolButton,
@@ -309,6 +311,15 @@ export default function LineupScreen() {
                   onChange={setFormation}
                   onCustomize={() => setFormationEditorSource(formation)}
                 />
+                <RosterFitPanel
+                  key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
+                  section="formation"
+                  expanded={rosterFitExpanded === 'formation'}
+                  selectedFormationId={rosterFitFormationId}
+                  onSelectedFormationChange={setRosterFitFormationId}
+                  onExpandedChange={(isExpanded) => setRosterFitExpanded(isExpanded ? 'formation' : null)}
+                  embedded
+                />
               </View>
             ) : null}
             {activeControl === 'tactics' ? (
@@ -327,11 +338,14 @@ export default function LineupScreen() {
         ) : null}
 
         <RosterFitPanel
-          key={`roster-fit:${activeTeamId ?? 'no-active-team'}`}
-          expanded={rosterFitExpanded}
-          onExpandedChange={(section) => {
-            setRosterFitExpanded(section);
-            if (section) setActiveControl(null);
+          key={`position-fit:${activeTeamId ?? 'no-active-team'}`}
+          section="position"
+          expanded={rosterFitExpanded === 'position'}
+          selectedFormationId={rosterFitFormationId}
+          onSelectedFormationChange={setRosterFitFormationId}
+          onExpandedChange={(isExpanded) => {
+            setRosterFitExpanded(isExpanded ? 'position' : null);
+            if (isExpanded) setActiveControl(null);
           }}
         />
 

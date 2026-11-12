@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -47,11 +47,19 @@ function fitSummary(fit: PositionFit) {
 }
 
 export function RosterFitPanel({
+  section,
   expanded,
   onExpandedChange,
+  selectedFormationId,
+  onSelectedFormationChange,
+  embedded = false,
 }: {
-  expanded: 'formation' | 'position' | null;
-  onExpandedChange: (expanded: 'formation' | 'position' | null) => void;
+  section: 'formation' | 'position';
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  selectedFormationId: string | null;
+  onSelectedFormationChange: (formationId: string) => void;
+  embedded?: boolean;
 }) {
   const colors = useColors();
   const {
@@ -67,7 +75,6 @@ export function RosterFitPanel({
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const includeRatings = activeTeam?.includeRatings ?? true;
   const footFitPreferences = activeTeam?.footFitPreferences;
-  const [selectedFormationId, setSelectedFormationId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
 
   const formationFits = useMemo(
@@ -76,16 +83,6 @@ export function RosterFitPanel({
       : [],
     [includeRatings, players, tactics, modelProfile, footFitPreferences],
   );
-
-  useEffect(() => {
-    setSelectedFormationId(formationFits[0]?.formation.id ?? null);
-  }, [activeTeamId]);
-
-  useEffect(() => {
-    if (!formationFits.some((item) => item.formation.id === selectedFormationId)) {
-      setSelectedFormationId(formationFits[0]?.formation.id ?? null);
-    }
-  }, [formationFits, selectedFormationId]);
 
   const selected = formationFits.find((item) => item.formation.id === selectedFormationId) ?? formationFits[0] ?? null;
   const analysisContext = useMemo(() => ({
@@ -104,7 +101,7 @@ export function RosterFitPanel({
       .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0));
   }, [players, selected, analysisContext]);
 
-  const summary = selected
+  const formationSummary = selected
     ? `Best fit: ${formationDisplayName(selected.formation.id)} · ${Math.round(selected.score)}/100`
     : includeRatings ? 'Rate your roster to see formation fit' : 'Ratings are off for this team';
   const positionSummary = selected
@@ -126,54 +123,47 @@ export function RosterFitPanel({
   const darkText = { color: colors.foreground };
   const mutedText = { color: colors.mutedForeground };
   const surface = { backgroundColor: colors.background, borderColor: colors.border };
+  const isFormationFit = section === 'formation';
 
   return (
     <View style={styles.container}>
       <FitDropdown
-        title="Formation fit"
-        summary={summary}
-        icon="git-commit"
-        expanded={expanded === 'formation'}
-        onPress={() => onExpandedChange(expanded === 'formation' ? null : 'formation')}
-        testID="lineup-roster-fit-formation"
+        title={isFormationFit ? 'Formation fit' : 'Position fit'}
+        summary={isFormationFit ? formationSummary : positionSummary}
+        icon={isFormationFit ? 'git-commit' : 'users'}
+        expanded={expanded}
+        onPress={() => onExpandedChange(!expanded)}
+        testID={isFormationFit ? 'lineup-roster-fit-formation' : 'lineup-roster-fit-position'}
+        embedded={embedded}
       >
-        {!includeRatings || players.length === 0 || formationFits.length === 0 ? (
-          <Text style={[styles.notice, mutedText]}>{emptyMessage}</Text>
-        ) : (
-          <>
-            <View style={styles.sectionTitleRow}>
-              <Text style={[styles.sectionTitle, darkText]}>{titleCaseHeader('Formation options')}</Text>
-              <HelpTooltip
-                title="Formation recommendations"
-                message="Formation scores compare the best unique player-to-position assignment and account for rated-skill coverage. The score is a coaching aid, not a probability, and choosing a recommendation does not change your lineup."
-                testID="lineup-roster-fit-formations-help"
-              />
-            </View>
-            {formationFits.map((suggestion, index) => (
-              <FormationOption
-                key={suggestion.formation.id}
-                suggestion={suggestion}
-                rank={index + 1}
-                selected={suggestion.formation.id === selected?.formation.id}
-                onPress={() => setSelectedFormationId(suggestion.formation.id)}
-                darkText={darkText}
-                mutedText={mutedText}
-                surface={surface}
-              />
-            ))}
-          </>
-        )}
-      </FitDropdown>
-
-      <FitDropdown
-        title="Position fit"
-        summary={positionSummary}
-        icon="users"
-        expanded={expanded === 'position'}
-        onPress={() => onExpandedChange(expanded === 'position' ? null : 'position')}
-        testID="lineup-roster-fit-position"
-      >
-        {!includeRatings || players.length === 0 || !selected ? (
+        {isFormationFit ? (
+          !includeRatings || players.length === 0 || formationFits.length === 0 ? (
+            <Text style={[styles.notice, mutedText]}>{emptyMessage}</Text>
+          ) : (
+            <>
+              <View style={styles.sectionTitleRow}>
+                <Text style={[styles.sectionTitle, darkText]}>{titleCaseHeader('Formation options')}</Text>
+                <HelpTooltip
+                  title="Formation recommendations"
+                  message="Formation scores compare the best unique player-to-position assignment and account for rated-skill coverage. The score is a coaching aid, not a probability, and choosing a recommendation does not change your lineup."
+                  testID="lineup-roster-fit-formations-help"
+                />
+              </View>
+              {formationFits.map((suggestion, index) => (
+                <FormationOption
+                  key={suggestion.formation.id}
+                  suggestion={suggestion}
+                  rank={index + 1}
+                  selected={suggestion.formation.id === selected?.formation.id}
+                  onPress={() => onSelectedFormationChange(suggestion.formation.id)}
+                  darkText={darkText}
+                  mutedText={mutedText}
+                  surface={surface}
+                />
+              ))}
+            </>
+          )
+        ) : !includeRatings || players.length === 0 || !selected ? (
           <Text style={[styles.notice, mutedText]}>{positionEmptyMessage}</Text>
         ) : (
           <>
@@ -228,7 +218,7 @@ export function RosterFitPanel({
         )}
       </FitDropdown>
 
-      {detail ? (
+      {!isFormationFit && detail ? (
         <SuitabilityDetails
           player={detail.player}
           code={detail.code}
@@ -247,6 +237,7 @@ function FitDropdown({
   expanded,
   onPress,
   testID,
+  embedded = false,
   children,
 }: {
   title: string;
@@ -255,6 +246,7 @@ function FitDropdown({
   expanded: boolean;
   onPress: () => void;
   testID: string;
+  embedded?: boolean;
   children: React.ReactNode;
 }) {
   const colors = useColors();
@@ -290,7 +282,11 @@ function FitDropdown({
         </View>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={palette.textColor} />
       </Pressable>
-      {expanded ? (
+      {expanded && embedded ? (
+        <View style={compactCardStyle(styles.content)} testID={`${testID}-options`}>
+          {children}
+        </View>
+      ) : expanded ? (
         <ExpandedMenuContent testID={`${testID}-options`}>
           <View style={compactCardStyle(styles.content)}>{children}</View>
         </ExpandedMenuContent>

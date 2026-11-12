@@ -402,16 +402,18 @@ async function runBrowserTest(origin) {
         { background: primaryActionSurface, border: primaryActionSurface },
         'an expanded Lineup toolbar uses the selected primary palette from Matches → Lineup',
       );
-      await clickTestId('lineup-control-formation');
       const rosterFitToggleSurface = await evaluate(`(() => {
         const fit = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]');
         const positionFit = document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]');
         const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');
         const menu = document.querySelector('[data-testid="lineup-control-formation"]');
+        const formationSection = document.querySelector('[data-testid="lineup-expanded-menu"]');
         return {
           width: fit.getBoundingClientRect().width,
           positionWidth: positionFit.getBoundingClientRect().width,
           toolbarWidth: toolbar.getBoundingClientRect().width,
+          formationFitInsideFormation: formationSection?.contains(fit) ?? false,
+          positionFitInsideFormation: formationSection?.contains(positionFit) ?? false,
           background: getComputedStyle(fit).backgroundColor,
           border: getComputedStyle(fit).borderColor,
           radius: getComputedStyle(fit).borderRadius,
@@ -422,6 +424,10 @@ async function runBrowserTest(origin) {
         `Roster Fit spans the same overall width as the Lineup toolbar (${JSON.stringify(rosterFitToggleSurface)})`);
       assert.equal(rosterFitToggleSurface.width, rosterFitToggleSurface.positionWidth,
         'Formation Fit and Position Fit controls share one width');
+      assert.equal(rosterFitToggleSurface.formationFitInsideFormation, true,
+        'Formation Fit is grouped inside the expanded Formation section');
+      assert.equal(rosterFitToggleSurface.positionFitInsideFormation, false,
+        'Position Fit remains its own dropdown outside the Formation section');
       assert.equal(rosterFitToggleSurface.radius, rosterFitToggleSurface.menuRadius,
         'Roster Fit uses the same button shape as the Lineup toolbar buttons');
       assert.deepEqual(
