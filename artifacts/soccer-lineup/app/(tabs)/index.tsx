@@ -86,14 +86,14 @@ export default function LineupScreen() {
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
-  const [rosterFitExpanded, setRosterFitExpanded] = useState<'formation' | 'position' | null>(null);
+  const [formationFitExpanded, setFormationFitExpanded] = useState(false);
   const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   useEffect(() => {
     setActiveControl(null);
-    setRosterFitExpanded(null);
+    setFormationFitExpanded(false);
     setRosterFitFormationId(null);
   }, [activeTeamId]);
   const slots = useMemo(
@@ -270,7 +270,7 @@ export default function LineupScreen() {
                   } else {
                     setActiveControl(control.id);
                   }
-                  setRosterFitExpanded(null);
+                  setFormationFitExpanded(false);
                 }}
                 style={[
                   styles.controlToolButton,
@@ -314,10 +314,10 @@ export default function LineupScreen() {
                 <RosterFitPanel
                   key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
                   section="formation"
-                  expanded={rosterFitExpanded === 'formation'}
+                  expanded={formationFitExpanded}
                   selectedFormationId={rosterFitFormationId}
                   onSelectedFormationChange={setRosterFitFormationId}
-                  onExpandedChange={(isExpanded) => setRosterFitExpanded(isExpanded ? 'formation' : null)}
+                  onExpandedChange={setFormationFitExpanded}
                   embedded
                 />
               </View>
@@ -336,18 +336,6 @@ export default function LineupScreen() {
             {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
           </ExpandedMenuContent>
         ) : null}
-
-        <RosterFitPanel
-          key={`position-fit:${activeTeamId ?? 'no-active-team'}`}
-          section="position"
-          expanded={rosterFitExpanded === 'position'}
-          selectedFormationId={rosterFitFormationId}
-          onSelectedFormationChange={setRosterFitFormationId}
-          onExpandedChange={(isExpanded) => {
-            setRosterFitExpanded(isExpanded ? 'position' : null);
-            if (isExpanded) setActiveControl(null);
-          }}
-        />
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>

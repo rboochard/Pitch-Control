@@ -19,6 +19,7 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
+import { RosterFitPanel } from '@/components/RosterFitPanel';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
@@ -64,6 +65,7 @@ export default function RosterScreen() {
     savedTeams,
     seasons,
     teams,
+    formation,
     addPlayer,
     updatePlayer,
     deletePlayer,
@@ -73,6 +75,7 @@ export default function RosterScreen() {
   const includeRatings = activeTeam?.includeRatings ?? true;
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
+  const [positionFitExpanded, setPositionFitExpanded] = useState(false);
   const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
   const [nameField, setNameField] = useState<'firstName' | 'lastName'>('firstName');
   const [nameDirection, setNameDirection] = useState<'asc' | 'desc'>('asc');
@@ -250,7 +253,10 @@ export default function RosterScreen() {
                 accessibilityLabel={`${tool.label}${summary}`}
                 accessibilityState={{ expanded }}
                 aria-expanded={expanded}
-                onPress={() => setActiveTool((current) => current === tool.id ? null : tool.id)}
+                onPress={() => {
+                  setActiveTool((current) => current === tool.id ? null : tool.id);
+                  setPositionFitExpanded(false);
+                }}
                 style={[
                   styles.rosterToolButton,
                   {
@@ -378,6 +384,19 @@ export default function RosterScreen() {
           <ExpandedMenuContent testID="roster-display-options">
             <RosterDisplayControls includeRatings={includeRatings} embedded />
           </ExpandedMenuContent>
+        ) : null}
+
+        {ready ? (
+          <RosterFitPanel
+            key={`roster-position-fit:${activeTeamId ?? 'no-active-team'}`}
+            section="position"
+            expanded={positionFitExpanded}
+            selectedFormationId={formation.id}
+            onExpandedChange={(expanded) => {
+              setPositionFitExpanded(expanded);
+              if (expanded) setActiveTool(null);
+            }}
+          />
         ) : null}
 
         {transferNotice ? (

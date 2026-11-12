@@ -58,7 +58,7 @@ export function RosterFitPanel({
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   selectedFormationId: string | null;
-  onSelectedFormationChange: (formationId: string) => void;
+  onSelectedFormationChange?: (formationId: string) => void;
   embedded?: boolean;
 }) {
   const colors = useColors();
@@ -155,7 +155,7 @@ export function RosterFitPanel({
                   suggestion={suggestion}
                   rank={index + 1}
                   selected={suggestion.formation.id === selected?.formation.id}
-                  onPress={() => onSelectedFormationChange(suggestion.formation.id)}
+                  onPress={() => onSelectedFormationChange?.(suggestion.formation.id)}
                   darkText={darkText}
                   mutedText={mutedText}
                   surface={surface}
