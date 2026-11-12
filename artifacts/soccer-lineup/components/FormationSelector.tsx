@@ -1,6 +1,6 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
@@ -60,9 +60,21 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         <Feather name={baseExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, baseExpanded).chevronColor} />
       </View>
     </Pressable>
-    {baseExpanded && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
+    {baseExpanded && <View style={styles.choices} testID={`${testPrefix}-base-choices`}>
       {families.map(familyChip)}
-    </ScrollView>}
+      {onCustomize ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Customize ${activeFormation?.name ?? 'current formation'}`}
+          onPress={onCustomize}
+          testID={`${testPrefix}-customize`}
+          style={[styles.customizeButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        >
+          <Feather name="edit-2" size={14} color={colors.primary} />
+          <Text style={[styles.customizeText, { color: colors.foreground }]}>Customize Current Formation</Text>
+        </Pressable>
+      ) : null}
+    </View>}
     {multipleVariations && activeFamily && <>
       <Pressable
         accessibilityRole="button"
@@ -137,18 +149,6 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         })}
       </View>}
     </>}
-    {onCustomize ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Customize ${activeFormation?.name ?? 'current formation'}`}
-        onPress={onCustomize}
-        testID={`${testPrefix}-customize`}
-        style={[styles.customizeButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-      >
-        <Feather name="edit-2" size={14} color={colors.primary} />
-        <Text style={[styles.customizeText, { color: colors.foreground }]}>Customize Current Formation</Text>
-      </Pressable>
-    ) : null}
   </View>;
 }
 

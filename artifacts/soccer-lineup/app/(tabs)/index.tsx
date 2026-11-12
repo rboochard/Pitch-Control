@@ -303,9 +303,6 @@ export default function LineupScreen() {
           <ExpandedMenuContent testID="lineup-expanded-menu">
             {activeControl === 'formation' ? (
               <View style={styles.formationControls}>
-                <Text style={[styles.formationAssignmentNote, { color: colors.mutedForeground }]}>
-                  Formation changes keep assigned players and remap changed slots to the closest available roles.
-                </Text>
                 <RosterFitPanel
                   key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
                   section="formation"
@@ -581,7 +578,6 @@ const styles = StyleSheet.create({
   controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   formationControls: { gap: 9 },
-  formationAssignmentNote: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
   storageWarning: {

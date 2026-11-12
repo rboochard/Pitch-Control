@@ -537,7 +537,31 @@ async function runBrowserTest(origin) {
         globalThis.rosterPositionFitTheme.header,
         'Formation Fit and Roster Position Fit headers share the theme-driven expanded palette',
       );
+      assert.equal(
+        await evaluate(`document.body.innerText.includes('Formation changes keep assigned players')`),
+        false,
+        'Lineup → Formation no longer shows the formation assignment note',
+      );
       await clickTestId('formation-base-toggle');
+      const baseFormationChoices = await evaluate(`(() => {
+        const choices = document.querySelector('[data-testid="formation-base-choices"]');
+        const customize = document.querySelector('[data-testid="formation-customize"]');
+        if (!choices) return { present: false };
+        const style = getComputedStyle(choices);
+        return {
+          present: true,
+          flexWrap: style.flexWrap,
+          overflowX: style.overflowX,
+          scrollsHorizontally: choices.scrollWidth > choices.clientWidth + 1,
+          customizeInside: !!customize && choices.contains(customize),
+          customizeVisible: !!customize && customize.getBoundingClientRect().width > 0,
+        };
+      })()`);
+      assert.equal(baseFormationChoices.present, true, 'Expanded Base Formation renders its choices container');
+      assert.equal(baseFormationChoices.flexWrap, 'wrap', 'Base Formation choices wrap onto multiple rows');
+      assert.equal(baseFormationChoices.scrollsHorizontally, false, 'Base Formation choices do not require horizontal scrolling');
+      assert.equal(baseFormationChoices.customizeInside, true, 'Customize Current Formation is inside Base Formation choices');
+      assert.equal(baseFormationChoices.customizeVisible, true, 'Customize Current Formation is visible while Base Formation is expanded');
       const expandedFitPaletteMatch = await evaluate(`(() => {
         const fit = getComputedStyle(document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]'));
         const base = getComputedStyle(document.querySelector('[data-testid="formation-base-toggle"]'));
@@ -552,6 +576,11 @@ async function runBrowserTest(origin) {
         'Expanded Formation Fit matches the selected Base Formation disclosure fill and outline',
       );
       await clickTestId('formation-base-toggle');
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="formation-customize"]')`),
+        true,
+        'Collapsing Base Formation hides Customize Current Formation',
+      );
       const formationBeforeComparison = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))`);
       const alternateFormationId = await evaluate(`(() => {
         const options = [...document.querySelectorAll('[data-testid^="lineup-roster-fit-formation-"]:not([data-testid$="-toggle"])')];

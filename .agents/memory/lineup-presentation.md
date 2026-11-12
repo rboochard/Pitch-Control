@@ -54,3 +54,9 @@ For expanded Lineup sections, follow the shared page-background and bottom-divid
 **Why:** The user chose the bottom-divider treatment from previews because nested filled panels reuse the background too much.
 
 **How to apply:** Keep disclosure controls and choices interactive and theme-styled, but avoid an extra filled container behind expanded content.
+
+In Lineup → Formation, place Formation Fit before Base Formation. Wrap the Base Formation choices onto rows, and keep Customize Current Formation inside that disclosure instead of as a separate button. Do not add an explanatory note below the top Formation menu.
+
+**Why:** The user asked to reduce extra text and controls, keep customization with the base-formation choices, and avoid sideways scrolling.
+
+**How to apply:** Keep the Base Formation choices in a wrapping layout; reveal the customize action when that section opens.
