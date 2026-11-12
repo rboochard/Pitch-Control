@@ -31,7 +31,7 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = PlayerStatMetric;
 type ReportScope = 'club' | 'team' | 'player' | 'match';
-type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match' | 'summary';
+type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match' | 'summary' | 'card';
 type ExtraStats = Record<ExtraMetric, number>;
 type ReportStats = PlayerStatValues & ExtraStats;
 type StatRow = {
@@ -124,26 +124,20 @@ const SCOPES: { id: ReportScope; label: string }[] = [
 
 const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
   match: [
-    { id: 'total', label: 'Total' },
-    { id: 'player', label: 'Player' },
+    { id: 'total', label: 'Match Stats' },
   ],
   player: [
-    { id: 'total', label: 'Total' },
-    { id: 'club', label: 'Club' },
-    { id: 'team', label: 'Team' },
-    { id: 'match', label: 'Match' },
+    { id: 'card', label: 'Player Card' },
+    { id: 'match', label: 'Match Stats' },
   ],
   team: [
     { id: 'summary', label: 'Player Summary' },
-    { id: 'total', label: 'Total' },
-    { id: 'player', label: 'Player' },
+    { id: 'total', label: 'Match Stats' },
+    { id: 'card', label: 'Player Card' },
   ],
   club: [
     { id: 'summary', label: 'Player Summary' },
-    { id: 'total', label: 'Total' },
-    { id: 'team', label: 'Team' },
-    { id: 'player', label: 'Player' },
-    { id: 'match', label: 'Match' },
+    { id: 'card', label: 'Player Card' },
   ],
 };
 
@@ -380,9 +374,9 @@ export default function PlayerStatsScreen() {
   } = useSquad();
   const [scope, setScope] = useState<ReportScope>('team');
   const [subviews, setSubviews] = useState<Record<ReportScope, ReportSubview>>({
-    club: 'total',
+    club: 'summary',
     team: 'summary',
-    player: 'total',
+    player: 'card',
     match: 'total',
   });
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
@@ -691,19 +685,45 @@ export default function PlayerStatsScreen() {
         ? secondValue - firstValue : firstValue - secondValue;
       return difference || first.name.localeCompare(second.name);
     });
+  const selectedPlayerCardStats = selectedPlayer
+    ? playerSummaryRows.find((row) => row.id === selectedPlayer.identityId) ?? null
+    : null;
+  const selectedPlayerCardIsGoalkeeper = selectedPlayer
+    ? positionGroupsByIdentity.get(selectedPlayer.identityId)?.has('GK') ?? false
+    : false;
+  const playerCardMetrics: { label: string; metric: SummaryColumnMetric | ExtraMetric }[] =
+    selectedPlayerCardIsGoalkeeper
+      ? [
+          { label: 'Saves', metric: 'saves' },
+          { label: 'Save %', metric: 'savePercentage' },
+          { label: 'Goals Against', metric: 'goalsConceded' },
+          { label: 'On Target Against', metric: 'shotsFaced' },
+        ]
+      : [
+          { label: 'Shots', metric: 'shots' },
+          { label: 'Accuracy', metric: 'shootingAccuracy' },
+          { label: 'Key Passes', metric: 'goodPassesMade' },
+          { label: 'Tackles', metric: 'tackles' },
+          { label: 'Interceptions', metric: 'interceptions' },
+          { label: 'Turnovers Lost', metric: 'turnoversLost' },
+        ];
   const activeSubviewLabel = subview === 'total'
-    ? 'Total'
+    ? scope === 'match' || scope === 'team' ? 'Match Stats' : 'Total'
     : subview === 'summary'
       ? 'Player Summary'
-    : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
+      : subview === 'card'
+        ? 'Player Card'
+        : subview === 'match'
+          ? 'Match Stats'
+          : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
   const activeScopeLabel = SCOPES.find((item) => item.id === scope)?.label ?? 'Stats';
   const statsHelpText = scope === 'club'
-    ? 'Choose Player Summary, Total, By Team, By Player, or By Match to compare club stats.'
+    ? 'Choose Player Summary to compare players across the club, or Player Card to inspect one player’s season stats.'
     : scope === 'team'
-      ? 'Choose Player Summary for the player table, Total for team totals, or By Player to rank one stat.'
+      ? 'Choose Player Summary to compare the team roster, Match Stats to review a selected match, or Player Card to inspect one player’s season stats.'
       : scope === 'match'
-        ? 'Choose Total for the match summary or By Player to rank players in the selected match. Use Game Day for live controls and event entry.'
-        : 'Choose Total, By Club, By Team, or By Match to view the selected player’s stats at each level.';
+        ? 'Match Stats compares both teams and their recorded events. Use Game Day for live controls and event entry.'
+        : 'Choose Player Card for the season profile or Match Stats to review this player’s match history.';
   const openStatsHelp = () => setHelp({
     title: `${activeScopeLabel} · ${activeSubviewLabel}`,
     text: statsHelpText,
@@ -746,7 +766,10 @@ export default function PlayerStatsScreen() {
       interactive: true,
     });
   }
-  if (scope === 'player' && identityOptions.length > 1) {
+  const playerPickerVisible = scope === 'player' || (
+    subview === 'card' && (scope === 'team' || scope === 'club')
+  );
+  if (playerPickerVisible && visiblePlayers.length > 1) {
     contextOptions.push({
       id: 'player',
       label: 'Player',
@@ -755,7 +778,7 @@ export default function PlayerStatsScreen() {
       interactive: true,
     });
   }
-  if (scope === 'match' && selectedMatch) {
+  if ((scope === 'match' || (scope === 'team' && subview === 'total')) && selectedMatch) {
     contextOptions.push({
       id: 'match',
       label: 'Selected Match',
@@ -775,10 +798,10 @@ export default function PlayerStatsScreen() {
   const usesPositionFilter = availablePositionGroups.size > 1 && (
     scope === 'player'
       ? identityOptions.length > 1
-      : (subview === 'player' || subview === 'summary') &&
+      : (subview === 'player' || subview === 'summary' || subview === 'card') &&
         (scope === 'match' ? matchParticipatingPlayers.length > 1 : scopedPlayerStats.length > 1)
   );
-  if (subview !== 'total' && subview !== 'summary') {
+  if (subview !== 'total' && subview !== 'summary' && subview !== 'card') {
     filterOptions.push({
       id: 'stat',
       label: 'Stat',
@@ -1450,6 +1473,101 @@ export default function PlayerStatsScreen() {
       </ScrollView>
     </View>
   );
+  const renderPlayerCard = () => {
+    const row = selectedPlayerCardStats;
+    if (!selectedPlayer || !row) {
+      return (
+        <EmptyStateCard
+          icon="user"
+          title={titleCaseHeader('Choose a player')}
+          message="Select a player to see their season card and recorded stats."
+        />
+      );
+    }
+    const highlights = [
+      { label: 'Apps', value: String(row.apps) },
+      { label: 'Goals', value: String(row.stats.goals) },
+      { label: 'Assists', value: String(row.stats.assists) },
+      { label: 'Minutes', value: String(row.stats.minutesPlayed) },
+    ];
+    const positions = [...(positionGroupsByIdentity.get(selectedPlayer.identityId) ?? [])];
+    const playerInitials = selectedPlayer.playerName.trim().split(/\s+/).slice(0, 2)
+      .map((part) => part[0] ?? '').join('').toUpperCase() || '?';
+    const badgeMark = selectedPlayer.jerseyNumber
+      ? `#${selectedPlayer.jerseyNumber}`
+      : positions[0] ?? playerInitials;
+    const cardStatValue = (metric: SummaryColumnMetric | ExtraMetric) => {
+      if (metric === 'apps') return String(row.apps);
+      return formatPlayerStatMetricValue(
+        getReportMetricValue(row.stats, metric),
+        metric,
+        metricAttempts(row.stats, metric),
+      );
+    };
+    return (
+      <View
+        style={[compactCardStyle(styles.playerCard), contentCardPalette(colors)]}
+        testID="player-card-view"
+      >
+        {renderReportTitle(`${activeScopeLabel} · Player Card`)}
+        <View
+          style={[
+            styles.playerCardHero,
+            { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+          ]}
+        >
+          <View style={[styles.playerCardBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.playerCardJersey, { color: colors.primary }]}>
+              {badgeMark}
+            </Text>
+            {selectedPlayer.jerseyNumber ? (
+              <Text style={[styles.playerCardPosition, { color: colors.mutedForeground }]}>
+                {positions.join(' · ') || 'Player'}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.playerCardIdentity}>
+            <Text style={[styles.playerCardEyebrow, { color: colors.primary }]}>SEASON PLAYER CARD</Text>
+            <Text style={[styles.playerCardName, { color: colors.foreground }]} numberOfLines={2}>
+              {selectedPlayer.playerName}
+            </Text>
+            <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
+              {[activeScopeLabel, season?.name].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.playerCardHighlights}>
+          {highlights.map((item) => (
+            <View
+              key={item.label}
+              style={[styles.playerCardHighlight, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            >
+              <Text style={[styles.playerCardHighlightLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+              <Text style={[styles.playerCardHighlightValue, { color: colors.primary }]}>{item.value}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={[styles.playerCardSectionTitle, { color: colors.foreground }]}>
+          {selectedPlayerCardIsGoalkeeper ? 'Goalkeeping' : 'On-field stats'}
+        </Text>
+        <View style={styles.playerCardMetricGrid}>
+          {playerCardMetrics.map((item) => (
+            <View
+              key={item.metric}
+              style={[styles.playerCardMetricCell, { backgroundColor: colors.background, borderColor: colors.border }]}
+            >
+              <Text style={[styles.playerCardMetricLabel, { color: colors.mutedForeground }]} numberOfLines={2}>
+                {item.label}
+              </Text>
+              <Text style={[styles.playerCardMetricValue, { color: colors.foreground }]}>
+                {cardStatValue(item.metric)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  };
   const renderMatchComparison = () => matchTeamStats ? (
     <View
       style={[compactCardStyle(styles.matchComparisonCard), contentCardPalette(colors)]}
@@ -1798,6 +1916,7 @@ export default function PlayerStatsScreen() {
                           setExpandedMenu(null);
                           setExpandedFilter(null);
                           setSummaryCategoryExpanded(false);
+                          if (option.id === 'card') setSummarySide('overall');
                         }}
                         style={[
                           styles.statsChoiceButton,
@@ -1809,7 +1928,7 @@ export default function PlayerStatsScreen() {
                         testID={`stats-subview-${scope}-${option.id}`}
                       >
                         <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                          {option.id === 'total' || option.id === 'summary'
+                          {option.id === 'total' || option.id === 'summary' || option.id === 'card' || option.label === 'Match Stats'
                             ? option.label
                             : `By ${option.label}`}
                         </Text>
@@ -1978,7 +2097,7 @@ export default function PlayerStatsScreen() {
               <>
                 {scopeRosters.length ? (
                   <>
-                    {subview === 'total' ? renderMetricList(
+                    {subview === 'total' && scope === 'club' ? renderMetricList(
                       totalSummaryStats,
                       scope === 'club' ? 'Club totals' : 'Team totals',
                       `${scope}-total-stats`,
@@ -2005,6 +2124,7 @@ export default function PlayerStatsScreen() {
                       </>
                     ) : null}
                     {subview === 'summary' ? renderPlayerSummary() : null}
+                    {subview === 'card' ? renderPlayerCard() : null}
                     {scope === 'club' && subview === 'team' ? renderStatRows(
                       `Teams · ${PLAYER_STAT_METRICS.find((item) => item.key === selectedMetric)?.label}`,
                       clubTeamRows,
@@ -2047,7 +2167,7 @@ export default function PlayerStatsScreen() {
           </>
         ) : null}
 
-        {scope === 'match' ? (
+        {scope === 'match' || (scope === 'team' && subview === 'total') ? (
           <View style={styles.matchReport}>
             {matches.length ? (
               <>
@@ -2163,6 +2283,7 @@ export default function PlayerStatsScreen() {
                       `${selectedPlayer.playerName} · Season Total`,
                       'player-total-stats',
                     ) : null}
+                    {subview === 'card' ? renderPlayerCard() : null}
                     {subview === 'club' || subview === 'team' ? renderStatRows(
                       `${selectedPlayer.playerName} · ${subview === 'club' ? 'By club' : 'By team'}`,
                       playerGroupRows,
@@ -2374,6 +2495,24 @@ const styles = StyleSheet.create({
   statGroupGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
   statSubsectionWide: { width: '48.5%' },
   playerSummaryCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
+  playerCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 8 },
+  playerCardHero: { minHeight: 104, borderWidth: 1, borderRadius: 13, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  playerCardBadge: { width: 74, height: 84, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 4, gap: 3 },
+  playerCardJersey: { fontSize: 25, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
+  playerCardPosition: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  playerCardIdentity: { flex: 1, minWidth: 0, gap: 3 },
+  playerCardEyebrow: { fontSize: 10, fontWeight: TEXT_WEIGHT.heavy, letterSpacing: 1 },
+  playerCardName: { fontSize: TEXT_SIZE.section, lineHeight: 23, fontWeight: TEXT_WEIGHT.heavy },
+  playerCardMeta: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  playerCardHighlights: { flexDirection: 'row', gap: 5 },
+  playerCardHighlight: { flex: 1, minWidth: 0, minHeight: 55, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 4, gap: 1 },
+  playerCardHighlightLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold },
+  playerCardHighlightValue: { fontSize: 18, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
+  playerCardSectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, marginTop: 1 },
+  playerCardMetricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  playerCardMetricCell: { flexBasis: '30%', flexGrow: 1, minWidth: 92, minHeight: 48, borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 5, justifyContent: 'center', gap: 2 },
+  playerCardMetricLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.semibold },
+  playerCardMetricValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
   summaryTableScroll: { paddingRight: 2 },
   summaryTable: { minWidth: '100%' },
   summaryTableRow: { minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },

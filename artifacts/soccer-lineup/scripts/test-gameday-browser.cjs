@@ -1976,7 +1976,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-view"]').getAttribute('aria-label')`),
-    /View, Total/,
+    /View, Match Stats/,
     'the View control exposes the current report view to assistive technology',
   );
   const statsHeaderContextGap = await evaluate(`(() => {
@@ -2092,8 +2092,8 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-menu-view');
   assert.deepEqual(
     await evaluate(`Array.from(document.querySelectorAll('[data-testid^="stats-subview-team-"]')).map((option) => option.innerText.trim())`),
-    ['Player Summary', 'Total', 'By Player'],
-    'the Team View menu contains Player Summary, Total, and By Player',
+    ['Player Summary', 'Match Stats', 'Player Card'],
+    'the Team View menu offers Player Summary, Match Stats, and Player Card',
   );
   await clickTestId('stats-subview-team-summary');
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
@@ -2203,6 +2203,31 @@ async function runBrowserTest(origin) {
     playerInclusionLabel,
     'the player inclusion toggle keeps its label stable when selected',
   );
+  await clickTestId('stats-menu-view');
+  await clickTestId('stats-subview-team-card');
+  await waitFor('the FIFA-inspired season player card', `!!document.querySelector('[data-testid="player-card-view"]')`);
+  const playerCardText = await evaluate(`document.querySelector('[data-testid="player-card-view"]').innerText`);
+  assert.match(playerCardText, /SEASON PLAYER CARD[\s\S]*Apps[\s\S]*Goals[\s\S]*Assists/,
+    'the player card emphasizes real season totals rather than an invented overall rating');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-player"]')`),
+    'the Player Card view provides a player selector in Team scope');
+  await clickTestId('stats-context-player');
+  await waitFor('the Team Player Card player options', `!!document.querySelector('[data-testid="stats-player-option-starter"]')`);
+  await clickTestId('stats-player-option-starter');
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="player-card-view"]').innerText`),
+    /Starter/,
+    'choosing a player updates the Player Card to that player',
+  );
+  if (process.env.PC_PLAYER_CARD_SCREENSHOT) {
+    const image = await cdp('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(process.env.PC_PLAYER_CARD_SCREENSHOT, Buffer.from(image.data, 'base64'));
+  }
+  await clickTestId('stats-menu-view');
+  await clickTestId('stats-subview-team-total');
+  await waitFor('Team scope Match Stats report', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
+    'Team Match Stats lets the user choose which match to review');
   await clickTestId('stats-menu-scope');
   await clickTestId('stats-scope-player');
   await clickTestId('stats-context-player');
