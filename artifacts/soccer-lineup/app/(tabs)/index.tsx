@@ -265,6 +265,7 @@ export default function LineupScreen() {
                 accessibilityState={{ expanded }}
                 aria-expanded={expanded}
                 onPress={() => {
+                  setFormationFitExpanded(false);
                   if (activeControl === control.id) {
                     setActiveControl(null);
                   } else {
@@ -310,6 +311,14 @@ export default function LineupScreen() {
                   onChange={setFormation}
                   onCustomize={() => setFormationEditorSource(formation)}
                 />
+                <RosterFitPanel
+                  key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
+                  section="formation"
+                  expanded={formationFitExpanded}
+                  onExpandedChange={setFormationFitExpanded}
+                  selectedFormationId={rosterFitFormationId}
+                  onSelectedFormationChange={setRosterFitFormationId}
+                />
               </View>
             ) : null}
             {activeControl === 'tactics' ? (
@@ -326,15 +335,6 @@ export default function LineupScreen() {
             {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
           </ExpandedMenuContent>
         ) : null}
-
-        <RosterFitPanel
-          key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
-          section="formation"
-          expanded={formationFitExpanded}
-          onExpandedChange={setFormationFitExpanded}
-          selectedFormationId={rosterFitFormationId}
-          onSelectedFormationChange={setRosterFitFormationId}
-        />
 
         {storageError ? (
           <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>

@@ -419,6 +419,11 @@ async function runBrowserTest(origin) {
       assert.equal(rosterPositionContent.dividerHeight, 1, 'Roster Position Fit keeps the ExpandedMenuContent bottom divider');
       globalThis.rosterPositionFitTheme = {
         header: rosterPositionContent.header,
+        expandedSurface: {
+          background: rosterPositionContent.background,
+          borderWidth: rosterPositionContent.borderWidth,
+          dividerHeight: rosterPositionContent.dividerHeight,
+        },
       };
       await clickTestId('lineup-roster-fit-position-toggle');
     }
@@ -453,12 +458,14 @@ async function runBrowserTest(origin) {
         const fit = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]');
         const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');
         const formationSection = document.querySelector('[data-testid="lineup-expanded-menu"]');
+        const selector = document.querySelector('[data-testid="formation-base-toggle"]');
         return {
           present: !!fit,
           collapsed: fit?.getAttribute('aria-expanded') === 'false',
           outsideToolbar: !!fit && !toolbar?.contains(fit),
-          outsideFormation: !!fit && !formationSection?.contains(fit),
-          followsToolbar: !!fit && toolbar.getBoundingClientRect().bottom <= fit.getBoundingClientRect().top,
+          insideFormation: !!fit && !!formationSection?.contains(fit),
+          followsSelector: !!fit && !!selector &&
+            !!(selector.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING),
           beforePitch: (() => {
             const pitch = document.querySelector('[data-testid="lineup-pitch"]') ??
               document.querySelector('[data-testid="phase-pitch-attack"]');
@@ -471,14 +478,11 @@ async function runBrowserTest(origin) {
         };
       })()`);
       assert.equal(formationFitInitially.present, true, 'Formation Fit has its own dropdown toggle');
-      assert.equal(formationFitInitially.collapsed, true, 'Formation Fit is initially collapsed');
-      assert.equal(formationFitInitially.outsideToolbar, true, 'Formation Fit is a separate section below the top-menu row');
-      assert.equal(formationFitInitially.outsideFormation, true, 'Formation Fit is not nested in Lineup → Formation');
-      assert.equal(formationFitInitially.followsToolbar, true, 'Formation Fit follows the menu row and expanded-menu region');
+      assert.equal(formationFitInitially.collapsed, true, 'Formation Fit starts collapsed when Lineup → Formation opens');
+      assert.equal(formationFitInitially.outsideToolbar, true, 'Formation Fit is a nested dropdown, not another top-level toolbar choice');
+      assert.equal(formationFitInitially.insideFormation, true, 'Formation Fit is inside the expanded Lineup → Formation section');
+      assert.equal(formationFitInitially.followsSelector, true, 'Formation Fit follows FormationSelector');
       assert.equal(formationFitInitially.beforePitch, true, 'Formation Fit appears before the pitch content');
-      assert.equal(await evaluate(`!document.querySelector('[data-testid="lineup-expanded-menu"]')?.contains(document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]'))`),
-        true, 'Formation Fit remains outside the expanded Formation menu');
-      await clickTestId('lineup-control-formation');
       await clickTestId('lineup-roster-fit-formation-toggle');
       await waitFor('Formation Fit recommendations expand',
         `!!document.querySelector('[data-testid="lineup-roster-fit-formation-options"] [data-testid^="lineup-roster-fit-formation-"]')`);
@@ -502,6 +506,15 @@ async function runBrowserTest(origin) {
       assert.equal(formationFitExpanded.background, 'rgba(0, 0, 0, 0)', 'Formation Fit content stays on the page background');
       assert.equal(formationFitExpanded.borderWidth, '0px', 'Formation Fit has no extra enclosing card outline');
       assert.equal(formationFitExpanded.dividerHeight, 1, 'Formation Fit keeps the ExpandedMenuContent bottom divider');
+      assert.deepEqual(
+        {
+          background: formationFitExpanded.background,
+          borderWidth: formationFitExpanded.borderWidth,
+          dividerHeight: formationFitExpanded.dividerHeight,
+        },
+        globalThis.rosterPositionFitTheme.expandedSurface,
+        'Formation Fit shares Position Fit’s transparent content surface and bottom divider',
+      );
       assert.deepEqual(
         formationFitExpanded.header,
         globalThis.rosterPositionFitTheme.header,
@@ -536,6 +549,23 @@ async function runBrowserTest(origin) {
         await evaluate(`!document.querySelector('[data-testid="lineup-roster-fit-formation-options"]')`),
         true,
         'Collapsed Formation Fit hides its recommendations',
+      );
+      await clickTestId('lineup-control-formation');
+      await waitFor('Lineup Formation menu closes',
+        `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'false'`);
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]')`),
+        true,
+        'Closing Lineup → Formation removes the nested Formation Fit dropdown',
+      );
+      await clickTestId('lineup-control-formation');
+      await waitFor('Lineup Formation reopens with Formation Fit collapsed',
+        `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true' &&
+          document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
+      assert.equal(
+        await evaluate(`!document.querySelector('[data-testid="lineup-roster-fit-formation-options"]')`),
+        true,
+        'Reopening Lineup → Formation never leaves Formation Fit permanently expanded',
       );
     }
     if (page.route === '/stats') {
