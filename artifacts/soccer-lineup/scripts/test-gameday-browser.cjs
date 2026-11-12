@@ -769,6 +769,22 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-menu-season');
   await waitFor('the Season menu opens from the overview',
     `!!document.querySelector('[data-testid="team-season-section"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview-empty-title"]')`),
+    true, 'the team overview stays visible while a menu is open');
+  assert.equal(await evaluate(`(() => {
+    const section = document.querySelector('[data-testid="team-season-section"]');
+    const overview = document.querySelector('[data-testid="team-overview"]');
+    return !!section && !!overview && !!(section.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })()`), true, 'the expanded menu appears above the persistent team overview');
+  assert.deepEqual(await evaluate(`[
+    ['season', 'Season', 'Rosters & dates'],
+    ['club', 'Club', 'Club identity'],
+    ['settings', 'Settings', 'Team controls'],
+  ].map(([id, label, formerDetail]) => {
+    const text = document.querySelector('[data-testid="teams-menu-' + id + '"]').innerText;
+    return text.includes(label) && !text.includes(formerDetail);
+  })`), [true, true, true],
+  'Teams menu buttons use concise, single-line labels instead of extra detail rows');
   await clickTestId('teams-menu-season');
   await waitFor('the no-team overview appears when all Teams menus are collapsed',
     `!!document.querySelector('[data-testid="team-overview-empty-title"]')`);
@@ -2257,6 +2273,11 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-menu-settings');
   await waitFor('Team Settings shows the Home Venue control',
     `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);
+  assert.equal(await evaluate(`(() => {
+    const section = document.querySelector('[data-testid="team-settings"]');
+    const overview = document.querySelector('[data-testid="team-overview"]');
+    return !!section && !!overview && !!(section.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })()`), true, 'Team Settings expands above the persistent team overview');
   const teamSettingsSectionWidth = await evaluate(`(() => {
     const toolbar = document.querySelector('[data-testid="teams-menu-row"]').getBoundingClientRect();
     const section = document.querySelector('[data-testid="team-settings"]').getBoundingClientRect();
@@ -2278,6 +2299,11 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-menu-club');
   await waitFor('Club and team identity section',
     `!!document.querySelector('[data-testid="team-club-section"]')`);
+  assert.equal(await evaluate(`(() => {
+    const section = document.querySelector('[data-testid="team-club-section"]');
+    const overview = document.querySelector('[data-testid="team-overview"]');
+    return !!section && !!overview && !!(section.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })()`), true, 'Club expands above the persistent team overview');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-club-team-stats-team"]')`), true,
     'the Club menu lists the active club’s teams');
   const clubMenuShape = await evaluate(`(() => {
