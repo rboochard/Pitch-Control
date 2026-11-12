@@ -15,7 +15,11 @@ Use a neutral, static “Category” label on the collapsed Player Summary contr
 
 **How to apply:** Keep only “Category” and a chevron visible when closed. When expanded, mark the selected option using the existing selection palette and keep the established equal-width grid.
 
-Use the shared nested-surface and selection-color rules in `docs/ui-pattern-guide.md`. Do not restore the live Typography Review editor; for app-wide typography or color changes, audit and propose adjustments before applying them.
+Use one compact report-card surface across Team, Club, Player, and Match views: the same theme fill, outline, corner radius, padding, title scale, and row rhythm. Keep each report's appropriate table, totals, rankings, or match-comparison layout, and give nested stat groups a visible page-background fill and border. Use the shared nested-surface and selection-color rules in `docs/ui-pattern-guide.md`. Do not restore the live Typography Review editor; for app-wide typography or color changes, audit and propose adjustments before applying them.
+
+**Why:** The user said Team scope looks best overall and asked the other scopes and views to use its more consistent compact stats-card treatment.
+
+**How to apply:** Keep shared report-card styling consistent across all scopes without forcing unlike data into one layout.
 
 **Why:** The user prefers compact Stats navigation, less wasted space, comparable rate metrics, and a Player Summary table modeled on their reference image. A detached category row felt disconnected, so categories belong in a dropdown within the table card. Player and Match choice lists should use additional rows rather than sideways scrolling because their selector panels can be collapsed. The user explicitly wants the toolbar labels to remain static, wants icons adjacent to centered toolbar labels as on Matches, and wants the View/Display icon to match other pages. xG is not currently supported by the recorded shot data.
 

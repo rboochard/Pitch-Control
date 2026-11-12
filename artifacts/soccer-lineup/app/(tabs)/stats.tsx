@@ -12,7 +12,7 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
-import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
+import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
@@ -25,7 +25,6 @@ import { getScoreboardSides } from '@/data/scoreboardDisplay';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
-import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
@@ -1235,7 +1234,7 @@ export default function PlayerStatsScreen() {
               style={[
                 styles.statSubsection,
                 useWideStatGrid && styles.statSubsectionWide,
-                insetSurfacePalette(colors),
+                { backgroundColor: colors.background, borderColor: colors.border },
               ]}
               testID={`${testID}-group-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
             >
@@ -2359,7 +2358,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
   linkButton: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7 },
   linkButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  seasonCard: { borderWidth: 1, borderRadius: 16, padding: 10, gap: 7 },
+  seasonCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   filterLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   filterGroup: { gap: 4 },
@@ -2368,8 +2367,8 @@ const styles = StyleSheet.create({
   positionFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   positionFilter: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   positionFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  leaderboardCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
-  metricListCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
+  leaderboardCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
+  metricListCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   statSubsection: { borderWidth: 1, borderRadius: 11, padding: 4, gap: 4 },
   statGroupRows: { paddingHorizontal: 8, paddingBottom: 2 },
   statListRow: { minHeight: 31, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
@@ -2392,7 +2391,7 @@ const styles = StyleSheet.create({
   summaryPlayerName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   summaryPlayerPosition: { fontSize: TEXT_SIZE.caption },
   summaryEmptyText: { minHeight: 40, textAlignVertical: 'center', paddingHorizontal: 6, fontSize: TEXT_SIZE.small },
-  matchComparisonCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
+  matchComparisonCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   matchComparisonRow: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1 },
   matchComparisonHeader: { minHeight: 32, borderTopWidth: 0, borderBottomWidth: 1 },
   matchComparisonStat: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
@@ -2405,7 +2404,7 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 1 },
   rankValue: { minWidth: 36, textAlign: 'right', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   matchReport: { gap: 7 },
-  goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
+  goalkeeperAttributionCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   goalkeeperAttributionRow: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, flexDirection: 'row', alignItems: 'center', gap: 10 },
   goalkeeperAttributionCopy: { flex: 1, gap: 2 },
   goalkeeperEditButton: { minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
@@ -2414,7 +2413,7 @@ const styles = StyleSheet.create({
   goalkeeperChoices: { flexGrow: 0 },
   goalkeeperChoice: { minHeight: 48, borderWidth: 1, borderRadius: 10, marginTop: 7, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   goalkeeperChoiceText: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
+  matchScoreboard: { alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   scoreRow: { width: '100%', flexDirection: 'row', alignItems: 'center', marginTop: 1 },
   scoreSide: { flex: 1, alignItems: 'center', gap: 1 },
   scoreLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
@@ -2434,7 +2433,7 @@ const styles = StyleSheet.create({
   playerJersey: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   flex: { flex: 1 },
   rosterHeading: { marginTop: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  rosterCard: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.compact.padding, gap: CARD_SPACING.compact.gap },
+  rosterCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   rosterCardHeader: { gap: 2 },
   rosterTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   rosterSubtitle: { fontSize: TEXT_SIZE.caption },

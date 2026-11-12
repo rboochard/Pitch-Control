@@ -2024,6 +2024,17 @@ async function runBrowserTest(origin) {
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
   assert.match(matchComparisonText, /Team Comparison[\s\S]*Shooting Accuracy[\s\S]*Goal Conversion/,
     'the Match Total report compares both teams in aligned stat rows');
+  const matchComparisonShell = await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="stats-match-comparison"]'));
+    return {
+      background: style.backgroundColor,
+      border: style.borderTopColor,
+      borderWidth: style.borderTopWidth,
+      radius: style.borderTopLeftRadius,
+      padding: style.padding,
+      gap: style.gap,
+    };
+  })()`);
   assert.equal(
     await evaluate(`document.querySelectorAll('[data-testid^="stats-match-side-"]').length`),
     2,
@@ -2086,6 +2097,19 @@ async function runBrowserTest(origin) {
   );
   await clickTestId('stats-subview-team-summary');
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
+  const teamSummaryShell = await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="player-summary-table"]'));
+    return {
+      background: style.backgroundColor,
+      border: style.borderTopColor,
+      borderWidth: style.borderTopWidth,
+      radius: style.borderTopLeftRadius,
+      padding: style.padding,
+      gap: style.gap,
+    };
+  })()`);
+  assert.deepEqual(teamSummaryShell, matchComparisonShell,
+    'Team Summary and Match Comparison use the same report-card colors, corners, padding, and spacing');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-options"]')`),
     'summary categories appear in the Player Summary card');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="player-summary-category-options"]')`),
