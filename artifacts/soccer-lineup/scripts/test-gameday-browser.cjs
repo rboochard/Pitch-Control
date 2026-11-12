@@ -2270,6 +2270,20 @@ async function runBrowserTest(origin) {
     'the collapsed overview uses the selected season match count');
   assert.equal(selectedTeamOverview.clubDisplayed, true,
     'the collapsed overview uses the selected team’s club name');
+  const overviewSurface = await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="team-overview"]'));
+    return {
+      background: style.backgroundColor,
+      borderWidth: style.borderTopWidth,
+      radius: parseFloat(style.borderTopLeftRadius),
+    };
+  })()`);
+  assert.notEqual(overviewSurface.background, 'rgba(0, 0, 0, 0)',
+    'the default team overview uses a visible card surface');
+  assert.equal(overviewSurface.borderWidth, '1px',
+    'the default team overview uses the shared card outline');
+  assert.ok(overviewSurface.radius >= 12,
+    'the default team overview uses the rounded card shape');
   await clickTestId('teams-menu-settings');
   await waitFor('Team Settings shows the Home Venue control',
     `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);
@@ -2323,6 +2337,8 @@ async function runBrowserTest(origin) {
       sectionRadius: parseFloat(getComputedStyle(section).borderTopLeftRadius),
       sectionBackground: getComputedStyle(section).backgroundColor,
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
+      clubBackground: getComputedStyle(club).backgroundColor,
+      clubBorderWidth: getComputedStyle(club).borderTopWidth,
       teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
       teamEdit: !!pencil,
       clubEdit: !!clubEdit,
@@ -2342,6 +2358,10 @@ async function runBrowserTest(origin) {
     'The expanded Club menu has no extra filled surface behind its contents');
   assert.ok(clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
     'The club identity and individual team rows retain their rounded surfaces');
+  assert.notEqual(clubMenuShape.clubBackground, 'rgba(0, 0, 0, 0)',
+    'the Club identity block uses a visible card surface');
+  assert.equal(clubMenuShape.clubBorderWidth, '1px',
+    'the Club identity block uses the shared card outline');
   assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
   assert.equal(clubMenuShape.clubEdit, true, 'the club has an edit action');
   assert.deepEqual(clubMenuShape.clubEditSize, [40, 40], 'club edit uses the same icon-only action size as team edit');

@@ -6,7 +6,7 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { nestedSubmenuChoicePalette, nestedSubmenuTogglePalette, selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
-import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
+import { contentCardPalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -303,7 +303,7 @@ export function TeamManager({
               <View style={styles.menuButtonContent}>
                 <View style={styles.menuButtonTitleSlot}>
                   <View style={styles.menuLabelGroup}>
-                    <Feather name={menu.icon} size={15} color={palette.iconColor} />
+                    <Feather name={menu.icon} size={16} color={palette.iconColor} />
                     <Text numberOfLines={1} style={[styles.menuButtonText, { color: palette.textColor }]}>
                       {menu.label}
                     </Text>
@@ -312,7 +312,7 @@ export function TeamManager({
                 <View style={styles.menuChevron}>
                   <Feather
                     name={selected ? 'chevron-up' : 'chevron-down'}
-                    size={14}
+                    size={16}
                     color={palette.chevronColor}
                   />
                 </View>
@@ -421,7 +421,7 @@ export function TeamManager({
         <ExpandedMenuContent testID="team-club-section">
           <View style={styles.teamMenuContent}>
             <View
-            style={[styles.clubIdentityPanel, insetSurfacePalette(colors)]}
+            style={[styles.clubIdentityPanel, contentCardPalette(colors)]}
             testID="team-club-identity"
           >
             <View style={styles.clubIdentityCopy}>
@@ -742,7 +742,7 @@ export function TeamManager({
         </ExpandedMenuContent>
       ) : null}
       <View
-        style={[styles.teamOverview, insetSurfacePalette(colors)]}
+        style={[compactCardStyle(styles.teamOverview), contentCardPalette(colors)]}
         testID="team-overview"
         accessibilityLabel={activeRoster ? 'Selected team overview' : 'No team selected'}
       >
@@ -861,15 +861,15 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: 8 },
   teamMenuContent: { width: '100%', gap: 10 },
-  teamSettingsContent: { width: '100%', gap: 8 },
-  menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
-  menuButtonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  teamSettingsContent: { width: '100%', gap: 10 },
+  menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
+  menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   menuButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  menuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  menuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   menuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   menuButtonDisabled: { opacity: 0.45 },
-  teamOverview: { width: '100%', borderRadius: 13, padding: 13, gap: 11 },
+  teamOverview: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 13, gap: 11 },
   overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   overviewTitleCopy: { flex: 1, minWidth: 0, gap: 3 },
   overviewEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.55 },
@@ -899,7 +899,7 @@ const styles = StyleSheet.create({
   seasonList: { gap: 7 },
   seasonOption: { minHeight: 58, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  clubIdentityPanel: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 12 },
+  clubIdentityPanel: { minHeight: 82, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 12 },
   clubIdentityCopy: { flex: 1, minWidth: 0, gap: 2 },
   clubEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   clubName: { fontSize: 16, fontWeight: TEXT_WEIGHT.bold },
