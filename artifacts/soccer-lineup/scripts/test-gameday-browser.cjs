@@ -403,6 +403,42 @@ async function runBrowserTest(origin) {
         'an expanded Lineup toolbar uses the selected primary palette from Matches → Lineup',
       );
       await clickTestId('lineup-control-formation');
+      const rosterFitToggleSurface = await evaluate(`(() => {
+        const fit = document.querySelector('[data-testid="lineup-roster-fit-toggle"]');
+        const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');
+        const menu = document.querySelector('[data-testid="lineup-control-formation"]');
+        return {
+          width: fit.getBoundingClientRect().width,
+          toolbarWidth: toolbar.getBoundingClientRect().width,
+          background: getComputedStyle(fit).backgroundColor,
+          border: getComputedStyle(fit).borderColor,
+          radius: getComputedStyle(fit).borderRadius,
+          menuRadius: getComputedStyle(menu).borderRadius,
+        };
+      })()`);
+      assert.ok(Math.abs(rosterFitToggleSurface.width - rosterFitToggleSurface.toolbarWidth) < 1,
+        `Roster Fit spans the same overall width as the Lineup toolbar (${JSON.stringify(rosterFitToggleSurface)})`);
+      assert.equal(rosterFitToggleSurface.radius, rosterFitToggleSurface.menuRadius,
+        'Roster Fit uses the same button shape as the Lineup toolbar buttons');
+      assert.deepEqual(
+        { background: rosterFitToggleSurface.background, border: rosterFitToggleSurface.border },
+        { background: lineupToolbarSurfaces[0].background, border: lineupToolbarSurfaces[0].border },
+        'Roster Fit uses the same unselected dropdown palette as the Lineup toolbar',
+      );
+      await clickTestId('lineup-roster-fit-toggle');
+      await waitFor('Roster Fit opens on the shared page background',
+        `!!document.querySelector('[data-testid="lineup-roster-fit-options"]')`);
+      const rosterFitExpandedWidth = await evaluate(`(() => {
+        const toggle = document.querySelector('[data-testid="lineup-roster-fit-toggle"]').getBoundingClientRect();
+        const content = document.querySelector('[data-testid="lineup-roster-fit-options"]');
+        const rect = content.getBoundingClientRect();
+        return { toggle: toggle.width, content: rect.width, background: getComputedStyle(content).backgroundColor };
+      })()`);
+      assert.ok(Math.abs(rosterFitExpandedWidth.toggle - rosterFitExpandedWidth.content) < 1,
+        `Roster Fit content aligns with its toggle (${JSON.stringify(rosterFitExpandedWidth)})`);
+      assert.equal(rosterFitExpandedWidth.background, 'rgba(0, 0, 0, 0)',
+        'Roster Fit content does not sit inside a duplicate filled panel');
+      await clickTestId('lineup-roster-fit-toggle');
     }
     if (page.route === '/stats') {
       const statsAndContextHeights = await evaluate(`({
@@ -2191,6 +2227,8 @@ async function runBrowserTest(origin) {
     const settings = document.querySelector('[data-testid="team-settings"]');
     const kits = document.querySelector('[data-testid="team-kits-setting"]');
     const kitToggle = document.querySelector('[data-testid="kit-colors-toggle"]');
+    const homeVenue = document.querySelector('[data-testid="team-home-venue"]');
+    const homeVenueToggle = document.querySelector('[data-testid="team-home-venue-toggle"]');
     const countControl = document.querySelector('[data-testid="kit-field-count-control"]');
     const age = document.querySelector('[data-testid="team-age-profile"]');
     const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
@@ -2199,6 +2237,13 @@ async function runBrowserTest(origin) {
       settings: getComputedStyle(settings).backgroundColor,
       kits: getComputedStyle(kits).backgroundColor,
       kitToggle: getComputedStyle(kitToggle).backgroundColor,
+      homeVenue: getComputedStyle(homeVenue).backgroundColor,
+      homeVenueToggle: getComputedStyle(homeVenueToggle).backgroundColor,
+      kitToggleRadius: getComputedStyle(kitToggle).borderRadius,
+      homeVenueToggleRadius: getComputedStyle(homeVenueToggle).borderRadius,
+      cardRadii: ['team-kits-setting', 'team-home-venue', 'team-age-profile',
+        'team-period-length', 'team-rating-setting', 'team-position-fit-preferences']
+        .map((id) => getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).borderRadius),
       countControl: getComputedStyle(countControl).backgroundColor,
       quantityLabel: countControl.textContent,
       footFit: getComputedStyle(footFit).backgroundColor,
@@ -2207,9 +2252,17 @@ async function runBrowserTest(origin) {
     };
   })()`);
   assert.notEqual(teamSettingsSurfaceColors.kits, teamSettingsSurfaceColors.settings,
-    `Team settings nested groups use the inset surface (${JSON.stringify(teamSettingsSurfaceColors)})`);
+    `Team setting groups stand apart from the page background (${JSON.stringify(teamSettingsSurfaceColors)})`);
+  assert.equal(teamSettingsSurfaceColors.homeVenue, teamSettingsSurfaceColors.kits,
+    'Team Settings uses a consistent card fill for each setting group');
+  assert.equal(teamSettingsSurfaceColors.homeVenueToggleRadius, teamSettingsSurfaceColors.kitToggleRadius,
+    'Nested Team Settings disclosures share the same control shape');
+  assert.ok(teamSettingsSurfaceColors.cardRadii.every((radius) => radius === teamSettingsSurfaceColors.cardRadii[0]),
+    `Team setting cards share one corner shape (${teamSettingsSurfaceColors.cardRadii.join(', ')})`);
   assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.kits,
     'The Team Kits disclosure is visually distinct from its inset parent');
+  assert.notEqual(teamSettingsSurfaceColors.homeVenueToggle, teamSettingsSurfaceColors.homeVenue,
+    'The Home Venue disclosure is visually distinct from its setting card');
   assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.kits,
     'The Field Kits control group uses a distinct secondary surface');
   assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,

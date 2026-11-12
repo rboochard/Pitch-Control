@@ -4,9 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { TOP_MENU_CONTROL_RADIUS, TOP_MENU_CONTROL_MIN_HEIGHT } from '@/components/TopMenuRow';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
-import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
@@ -110,41 +112,47 @@ export function RosterFitPanel({
   const darkText = { color: colors.foreground };
   const mutedText = { color: colors.mutedForeground };
   const surface = { backgroundColor: colors.background, borderColor: colors.border };
-  const togglePalette = submenuTogglePalette(colors, expanded);
+  const togglePalette = nestedSubmenuChoicePalette(colors, expanded);
 
   return (
-    <View
-      style={[
-        styles.container,
-        compactCardStyle(styles.container),
-        { backgroundColor: togglePalette.backgroundColor, borderColor: togglePalette.borderColor },
-      ]}
-    >
+    <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Roster fit recommendations"
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={() => onExpandedChange(!expanded)}
-        style={styles.header}
+        style={[
+          styles.header,
+          {
+            backgroundColor: togglePalette.backgroundColor,
+            borderColor: togglePalette.borderColor,
+          },
+        ]}
         testID="lineup-roster-fit-toggle"
       >
         <View style={styles.headerCopy}>
           <View style={styles.headerTitleRow}>
-            <Text style={[styles.headerTitle, darkText]}>{titleCaseHeader('Roster fit')}</Text>
+            <Text style={[styles.headerTitle, { color: togglePalette.textColor }]}>{titleCaseHeader('Roster fit')}</Text>
             <HelpTooltip
               title="Roster fit"
               message="Formation scores use a one-player-per-position assignment and account for rated-skill coverage. Select a formation to see its recommended players and the attributes supporting or limiting each role. Recommendations are coaching aids and never change your saved lineup."
               testID="lineup-roster-fit-help"
             />
           </View>
-          <Text numberOfLines={1} style={[styles.headerSummary, mutedText]}>{summary}</Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.headerSummary, { color: expanded ? colors.primaryForeground : colors.mutedForeground }]}
+              >
+                {summary}
+              </Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={togglePalette.iconColor} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={togglePalette.textColor} />
       </Pressable>
 
       {expanded ? (
-        <View style={compactCardStyle(styles.content)}>
+        <ExpandedMenuContent testID="lineup-roster-fit-options">
+          <View style={[compactCardStyle(styles.content), styles.embeddedContent]}>
           {!includeRatings ? (
             <Text style={[styles.notice, mutedText]}>
               Player ratings are off for this team. Turn them on in Team settings to compare formation and role fit.
@@ -229,7 +237,8 @@ export function RosterFitPanel({
               ) : null}
             </>
           )}
-        </View>
+          </View>
+        </ExpandedMenuContent>
       ) : null}
       {detail ? (
         <SuitabilityDetails
@@ -364,17 +373,28 @@ function RoleRecommendation({
 }
 
 const styles = StyleSheet.create({
-  container: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
-  header: { minHeight: 54, paddingHorizontal: 14, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  container: { width: '100%', gap: 0 },
+  header: {
+    width: '100%',
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
+  },
   headerCopy: { flex: 1, minWidth: 0 },
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerTitle: { fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
-  content: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: 12, gap: 8 },
-  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+  content: { width: '100%', paddingHorizontal: 0, paddingTop: 9, paddingBottom: 8, gap: 8 },
+  embeddedContent: { paddingHorizontal: 0 },
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
   sectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17, paddingHorizontal: 14 },
-  meta: { fontSize: TEXT_SIZE.caption, lineHeight: 15, paddingHorizontal: 14 },
+  explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17, paddingHorizontal: 10 },
+  meta: { fontSize: TEXT_SIZE.caption, lineHeight: 15, paddingHorizontal: 10 },
   notice: { padding: 12, fontSize: TEXT_SIZE.small, lineHeight: 17 },
   formationOption: { borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, gap: 5 },
   optionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -390,5 +410,5 @@ const styles = StyleSheet.create({
   roleCopy: { flex: 1, minWidth: 0, gap: 2 },
   roleName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
   roleReason: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  subheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 4, paddingHorizontal: 14 },
+  subheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 4, paddingHorizontal: 10 },
 });

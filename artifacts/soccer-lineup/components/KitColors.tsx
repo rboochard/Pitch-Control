@@ -6,7 +6,8 @@ import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput }
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuTogglePalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
+import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import {
   DEFAULT_FIELD_KIT_COUNT,
   getFieldKitOptions,
@@ -195,10 +196,10 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
             testID="kit-colors-toggle"
             style={[
               styles.sectionToggle,
-              { backgroundColor: submenuTogglePalette(colors, open).backgroundColor, borderColor: submenuTogglePalette(colors, open).borderColor },
+              { backgroundColor: nestedSubmenuTogglePalette(colors, open).backgroundColor, borderColor: nestedSubmenuTogglePalette(colors, open).borderColor },
             ]}>
             <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
-            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={submenuTogglePalette(colors, open).chevronColor} />
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={nestedSubmenuTogglePalette(colors, open).chevronColor} />
           </Pressable>
         ) : (
           <View style={styles.sectionToggle}>
@@ -320,18 +321,18 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
         style={[
           styles.moreButton,
           {
-            backgroundColor: submenuTogglePalette(colors, moreOpen).backgroundColor,
-            borderColor: submenuTogglePalette(colors, moreOpen).borderColor,
+            backgroundColor: nestedSubmenuTogglePalette(colors, moreOpen).backgroundColor,
+            borderColor: nestedSubmenuTogglePalette(colors, moreOpen).borderColor,
           },
         ]}
         testID={`kit-more-${id}`}>
-        <Text style={[styles.moreText, { color: submenuTogglePalette(colors, moreOpen).textColor }]}>More</Text>
-        <Feather name={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={submenuTogglePalette(colors, moreOpen).chevronColor} />
+        <Text style={[styles.moreText, { color: nestedSubmenuTogglePalette(colors, moreOpen).textColor }]}>More</Text>
+        <Feather name={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={nestedSubmenuTogglePalette(colors, moreOpen).chevronColor} />
       </Pressable>
     </View>
     {moreOpen ? (
       <View
-        style={[styles.morePanel, { backgroundColor: colors.card, borderColor: colors.border }]}
+        style={[styles.morePanel, { backgroundColor: colors.background, borderColor: colors.border }]}
         testID={`kit-more-panel-${id}`}
       >
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.paletteLine}>
@@ -464,7 +465,7 @@ function ColorWheel({ color, onChange }: { color: string; onChange: (hex: string
 const styles = StyleSheet.create({
   kitHeader: { gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  sectionToggle: { flex: 1, minWidth: 0, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9, paddingHorizontal: 12, borderWidth: 1, borderRadius: 11 },
+  sectionToggle: { flex: 1, minWidth: 0, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9, paddingHorizontal: 12, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   previewList: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },

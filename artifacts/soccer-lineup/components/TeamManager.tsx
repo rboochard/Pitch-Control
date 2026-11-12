@@ -5,7 +5,7 @@ import { Alert, Modal, Platform, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
-import { nestedSubmenuChoicePalette, selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette, nestedSubmenuTogglePalette, selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
@@ -216,6 +216,7 @@ export function TeamManager({
   const helpContent = help ? TEAM_HELP[help] : null;
   const selectedAgeProfile = AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup);
   const selectedAgeGroupLabel = selectedAgeProfile?.label ?? 'Default';
+  const agePickerPalette = nestedSubmenuTogglePalette(colors, agePickerOpen);
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
     : helpContent?.text;
@@ -492,12 +493,11 @@ export function TeamManager({
       {activeMenu === 'settings' && activeRoster ? (
         <ExpandedMenuContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
-        <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.sectionHeading }]}>{titleCaseHeader('Team settings')}</Text>
-        <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-kits-setting">
+        <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
         {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
-        <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-age-profile">
+        <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
             <HelpTooltip
@@ -515,8 +515,8 @@ export function TeamManager({
             style={[
               styles.agePickerButton,
               {
-                backgroundColor: submenuTogglePalette(colors, agePickerOpen).backgroundColor,
-                borderColor: submenuTogglePalette(colors, agePickerOpen).borderColor,
+                backgroundColor: agePickerPalette.backgroundColor,
+                borderColor: agePickerPalette.borderColor,
               },
             ]}
             testID="age-group-picker-toggle"
@@ -524,10 +524,10 @@ export function TeamManager({
             <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
               {selectedAgeGroupLabel}
             </Text>
-            <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={submenuTogglePalette(colors, agePickerOpen).chevronColor} />
+            <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={agePickerPalette.chevronColor} />
           </Pressable>
           {agePickerOpen ? (
-            <View style={[styles.agePickerOptions, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.agePickerOptions, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: ageGroup === null }}
@@ -538,20 +538,20 @@ export function TeamManager({
                 style={[
                   styles.agePickerOption,
                   {
-                    backgroundColor: submenuChoicePalette(colors, ageGroup === null).backgroundColor,
-                    borderColor: submenuChoicePalette(colors, ageGroup === null).borderColor,
+                    backgroundColor: nestedSubmenuChoicePalette(colors, ageGroup === null).backgroundColor,
+                    borderColor: nestedSubmenuChoicePalette(colors, ageGroup === null).borderColor,
                   },
                 ]}
                 testID="age-group-default"
               >
-                <Text style={[styles.agePickerOptionText, { color: submenuChoicePalette(colors, ageGroup === null).textColor }]}>
+                <Text style={[styles.agePickerOptionText, { color: nestedSubmenuChoicePalette(colors, ageGroup === null).textColor }]}>
                   Default
                 </Text>
                 {ageGroup === null ? <Feather name="check" size={16} color={colors.primaryForeground} /> : null}
               </Pressable>
               {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
                 const selected = ageGroup === option.id;
-                const palette = submenuChoicePalette(colors, selected);
+                const palette = nestedSubmenuChoicePalette(colors, selected);
                 return (
                   <Pressable
                     key={option.id}
@@ -584,7 +584,7 @@ export function TeamManager({
         {activeSquad ? (
           <View
             key={`${activeSquad.id}:${ageGroup ?? 'default'}:${activeSquad.halfLengthMinutes ?? 'age'}`}
-            style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]}
+            style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]}
             testID="team-period-length"
           >
             <View style={styles.settingTitleRow}>
@@ -614,7 +614,7 @@ export function TeamManager({
                   }
                 }}
                 selectTextOnFocus
-                style={[styles.periodLengthInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground }]}
+                style={[styles.periodLengthInput, { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.foreground }]}
                 testID="team-period-length-input"
               />
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>min</Text>
@@ -635,7 +635,7 @@ export function TeamManager({
             </Text>
           </View>
         ) : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-rating-setting">
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
               <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Include player ratings')}</Text>
@@ -656,7 +656,7 @@ export function TeamManager({
             />
           </View>
         </View> : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), insetSurfacePalette(colors)]} testID="team-position-fit-preferences">
+        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-position-fit-preferences">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Position Fit Preferences')}</Text>
             <HelpTooltip
@@ -771,7 +771,6 @@ export function TeamManager({
 
 const styles = StyleSheet.create({
   manager: { gap: 8 },
-  card: { borderWidth: 1, borderRadius: 15, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   teamMenuContent: { width: '100%', gap: 10 },
   teamSettingsContent: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
