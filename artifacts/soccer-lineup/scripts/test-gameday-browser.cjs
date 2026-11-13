@@ -2421,6 +2421,8 @@ async function runBrowserTest(origin) {
   const clubMenuShape = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-club-section"]');
     const club = section.querySelector('[data-testid="team-club-identity"]');
+    const teamDivider = section.querySelector('[data-testid="team-club-teams-divider"]');
+    const managementDivider = document.querySelector('[data-testid="team-management-section-divider"]');
     const clubEdit = section.querySelector('[data-testid="team-club-edit"]');
     const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
     const copy = team.querySelector('[data-testid="team-club-copy-stats-team"]');
@@ -2431,12 +2433,17 @@ async function runBrowserTest(origin) {
     const pencilRect = pencil.getBoundingClientRect();
     const clubEditRect = clubEdit.getBoundingClientRect();
     const rowStyle = getComputedStyle(team);
+    const teamDividerRect = teamDivider.getBoundingClientRect();
+    const managementDividerRect = managementDivider.getBoundingClientRect();
     return {
       sectionRadius: parseFloat(getComputedStyle(section).borderTopLeftRadius),
       sectionBackground: getComputedStyle(section).backgroundColor,
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       clubBackground: getComputedStyle(club).backgroundColor,
       clubBorderWidth: getComputedStyle(club).borderTopWidth,
+      teamDividerWidth: teamDividerRect.width,
+      sectionWidth: section.getBoundingClientRect().width,
+      managementDividerWidth: managementDividerRect.width,
       teamRadius: parseFloat(getComputedStyle(team).borderTopLeftRadius),
       teamEdit: !!pencil,
       clubEdit: !!clubEdit,
@@ -2454,12 +2461,18 @@ async function runBrowserTest(origin) {
     `The expanded Club menu sits directly on the page background (${JSON.stringify(clubMenuShape)})`);
   assert.equal(clubMenuShape.sectionBackground, 'rgba(0, 0, 0, 0)',
     'The expanded Club menu has no extra filled surface behind its contents');
-  assert.ok(clubMenuShape.clubRadius > 0 && clubMenuShape.teamRadius > 0,
-    'The club identity and individual team rows retain their rounded surfaces');
-  assert.notEqual(clubMenuShape.clubBackground, 'rgba(0, 0, 0, 0)',
-    'the Club identity block uses a visible card surface');
-  assert.equal(clubMenuShape.clubBorderWidth, '1px',
-    'the Club identity block uses the shared card outline');
+  assert.equal(clubMenuShape.clubRadius, 0,
+    'club identity sits directly on the expanded menu background');
+  assert.equal(clubMenuShape.clubBackground, 'rgba(0, 0, 0, 0)',
+    'club identity has no extra filled card surface');
+  assert.equal(clubMenuShape.clubBorderWidth, '0px',
+    'club identity has no nested card outline');
+  assert.ok(clubMenuShape.teamRadius > 0,
+    'individual team rows retain their selectable record surfaces');
+  assert.ok(clubMenuShape.teamDividerWidth < clubMenuShape.sectionWidth * 0.8,
+    'the club identity and team list use a short inset divider');
+  assert.ok(clubMenuShape.managementDividerWidth < clubMenuShape.sectionWidth * 0.8,
+    'the season and club groups use a short inset divider');
   assert.equal(clubMenuShape.teamEdit, true, 'each team row has a direct edit action');
   assert.equal(clubMenuShape.clubEdit, true, 'the club has an edit action');
   assert.deepEqual(clubMenuShape.clubEditSize, [40, 40], 'club edit uses the same icon-only action size as team edit');
