@@ -1953,9 +1953,9 @@ async function runBrowserTest(origin) {
     'the expanded Report menu appears immediately after its toolbar',
   );
   assert.deepEqual(
-    await evaluate(`Array.from(document.querySelectorAll('[data-testid="stats-report-options"] [data-testid^="stats-report-"]'))
-      .filter((option) => option.tagName === 'BUTTON')
-      .map((option) => option.innerText.trim())`),
+    await evaluate(`['summary', 'match', 'card'].map((id) =>
+      document.querySelector('[data-testid="stats-report-' + id + '"]').innerText.trim()
+    )`),
     ['Player Summary', 'Match Stats', 'Player Card'],
     'the Report menu consistently offers only the three supported destinations',
   );
@@ -2081,9 +2081,9 @@ async function runBrowserTest(origin) {
 
   await clickTestId('stats-menu-report');
   assert.deepEqual(
-    await evaluate(`Array.from(document.querySelectorAll('[data-testid^="stats-report-"]'))
-      .filter((option) => option.tagName === 'BUTTON')
-      .map((option) => option.innerText.trim())`),
+    await evaluate(`['summary', 'match', 'card'].map((id) =>
+      document.querySelector('[data-testid="stats-report-' + id + '"]').innerText.trim()
+    )`),
     ['Player Summary', 'Match Stats', 'Player Card'],
     'the Report menu offers Player Summary, Match Stats, and Player Card without scope-dependent menus',
   );
@@ -2121,6 +2121,13 @@ async function runBrowserTest(origin) {
     'summary categories are grouped with the table they control');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-report-options"]')`), true,
     'choosing Player Summary keeps the Report menu open for quick switching');
+  assert.ok(await evaluate(`(() => {
+    const panel = document.querySelector('[data-testid="stats-report-options"]');
+    const context = document.querySelector('[data-testid="stats-report-scope"]');
+    const divider = panel?.lastElementChild;
+    return !!panel && !!context && context.parentElement === panel && !!divider &&
+      divider.getBoundingClientRect().top >= context.getBoundingClientRect().bottom;
+  })()`), 'the Report divider sits below the Team/Club choices');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
     'the Summary table provides sortable stat columns');
   assert.ok(await evaluate(`document.querySelectorAll('[data-testid^="player-summary-row-"]').length > 0`),

@@ -1913,45 +1913,44 @@ export default function PlayerStatsScreen() {
                   })}
                 </View>
               </View>
+              {(activeReport === 'summary' || activeReport === 'card') &&
+              season && seasonClubs.length > 0 &&
+              (scope === 'team' || scope === 'club') ? (
+                <View style={styles.reportContextChoices} testID="stats-report-scope">
+                  <View style={styles.reportContextScopeChoices}>
+                    {([
+                      { id: 'team', label: 'Team' },
+                      { id: 'club', label: 'Club' },
+                    ] as const).map((option) => {
+                      const selected = scope === option.id;
+                      const palette = submenuChoicePalette(colors, selected);
+                      return (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={option.id === 'team'
+                            ? `Team: ${activeTeam?.name || 'Current team'}`
+                            : 'Club'}
+                          accessibilityState={{ selected }}
+                          aria-pressed={selected}
+                          onPress={() => selectReportScope(option.id)}
+                          style={[
+                            styles.statsChoiceButton,
+                            styles.reportScopeChoice,
+                            { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                          ]}
+                          testID={`stats-report-scope-${option.id}`}
+                        >
+                          <Text numberOfLines={1} style={[styles.statsChoiceText, { color: palette.textColor }]}>
+                            {option.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
             </ExpandedMenuContent>
-          ) : null}
-
-          {(activeReport === 'summary' || activeReport === 'card') &&
-          season && seasonClubs.length > 0 &&
-          (scope === 'team' || scope === 'club') ? (
-            <View style={styles.reportContextChoices} testID="stats-report-scope">
-              <View style={styles.reportContextScopeChoices}>
-                {([
-                  { id: 'team', label: 'Team' },
-                  { id: 'club', label: 'Club' },
-                ] as const).map((option) => {
-                  const selected = scope === option.id;
-                  const palette = submenuChoicePalette(colors, selected);
-                  return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={option.id === 'team'
-                        ? `Team: ${activeTeam?.name || 'Current team'}`
-                        : 'Club'}
-                      accessibilityState={{ selected }}
-                      aria-pressed={selected}
-                      onPress={() => selectReportScope(option.id)}
-                      style={[
-                        styles.statsChoiceButton,
-                        styles.reportScopeChoice,
-                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                      ]}
-                      testID={`stats-report-scope-${option.id}`}
-                    >
-                      <Text numberOfLines={1} style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                        {option.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
           ) : null}
 
           {expandedMenu === 'filters' ? (
