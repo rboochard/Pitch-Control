@@ -3336,6 +3336,43 @@ assert.equal(demoMatches.reduce((total, match) => total + match.actions.length, 
 assert.equal(demoMatches.reduce((total, match) => total + match.opponentEvents.length, 0), 9);
 console.log('PASS: importable U12 sample season archive with players, lineups, matches, and event stats.');
 
+const clubDemoArchive = parseSeasonsTransferFile(
+  fs.readFileSync(path.resolve(__dirname, '..', 'test-data', 'pitch-control-club-demo.json'), 'utf8'),
+);
+assert.equal(clubDemoArchive.clubs.length, 2, 'the Club demo includes two separate clubs');
+assert.equal(clubDemoArchive.teams.length, 7, 'the Club demo includes seven teams across its clubs');
+assert.equal(clubDemoArchive.rosters.length, 19, 'the Club demo provides multiple dated seasons per team');
+const clubDemoRosterIds = new Set(clubDemoArchive.rosters.map((roster) => roster.id));
+assert.equal(clubDemoRosterIds.size, clubDemoArchive.rosters.length, 'all demo season roster IDs are unique');
+const northstarBlue = clubDemoArchive.teams.find((team) => team.id === 'pc-demo-team-northstar-u12-blue');
+assert.ok(northstarBlue, 'the demo includes a team to inspect with several seasons');
+assert.equal(
+  clubDemoArchive.rosters.filter((roster) => roster.teamId === northstarBlue.id).length,
+  4,
+  'Northstar U12 Blue has four season records to exercise the season list',
+);
+assert.equal(
+  clubDemoArchive.teams.filter((team) => team.clubId === northstarBlue.clubId).length,
+  5,
+  'Northstar has five teams to exercise the club team list',
+);
+assert.equal(
+  clubDemoArchive.rosters.reduce((total, roster) => total + roster.matches.length, 0),
+  4,
+  'the Club demo retains one full sample match history without duplicating its events across seasons',
+);
+assert.ok(
+  clubDemoArchive.rosters.every((roster) =>
+    roster.players.length >= 11 &&
+    roster.players.every((player) => player.id && player.identityId) &&
+    Object.values(roster.assignments).every((playerId) =>
+      roster.players.some((player) => player.id === playerId),
+    ),
+  ),
+  'every demo season has a valid player group and lineup assignments',
+);
+console.log('PASS: expanded importable club demo with multiple clubs, team groups, and season histories.');
+
 const base433 = FORMATIONS.find((formation) => formation.id === '4-3-3');
 assert.ok(base433, 'built-in formations remain available as custom starting points');
 const custom433 = normalizeCustomFormations([{

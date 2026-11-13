@@ -1858,6 +1858,8 @@ async function runBrowserTest(origin) {
   await waitFor('the Data & backups section', `!!document.querySelector('[data-testid="data-transfer-settings"]')`);
   assert.equal(await evaluate(`document.querySelector('[data-testid="data-transfer-settings-toggle"]')?.getAttribute('aria-expanded')`),
     'true', 'the only Data settings group opens by default');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="download-club-demo-json"]')?.textContent.includes('Download club demo JSON')`),
+    true, 'the expanded Data & backups section offers the importable club demo');
 
   const keeperReviewSeed = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));

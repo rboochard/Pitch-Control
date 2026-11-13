@@ -34,7 +34,7 @@ import {
 import type { Player } from '@/data/squad';
 import type { GameDayMatch } from '@/data/gameday';
 import type { BackupRestorePreview, BackupTransferFile } from '@/data/dataTransfer';
-import demoSeasonArchive from '../test-data/pitch-control-demo-season.json';
+import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 
 type Notice = { kind: 'success' | 'error'; text: string };
 
@@ -363,27 +363,36 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   };
 
   const loadDemoSeason = async () => {
-    setBusy('demo-season');
+    setBusy('demo-club');
     setNotice(null);
     try {
       const confirmed = await confirmAction(
-        'Add demo season?',
-        'This adds a fictional U12 team, players, saved lineup, and sample matches. Your existing data will not be replaced.',
+        'Add club demo?',
+        'This adds two fictional clubs, seven teams, and 19 season rosters. Northstar U12 Blue includes a full player roster, saved lineup, and sample matches. Your existing data will not be replaced.',
       );
       if (!confirmed) return;
-      const result = importSeasonArchive(demoSeasonArchive);
+      const result = importSeasonArchive(demoClubArchive);
       setNotice(result.error
         ? { kind: 'error', text: result.error }
         : {
             kind: 'success',
-            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. Select Demo U12 Blue from the team selector.`,
+            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. Select Northstar U12 Blue to see its four seasons and the six teams in its club.`,
           });
     } catch (error) {
-      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not add the demo season.' });
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not add the club demo.' });
     } finally {
       setBusy(null);
     }
   };
+
+  const downloadDemoClub = () => runExport(
+    'demo-club-export',
+    'pitch-control-club-demo.json',
+    JSON.stringify(demoClubArchive, null, 2),
+    'application/json',
+    'public.json',
+    'Club demo downloaded. Import it with Import seasons JSON.',
+  );
 
   const exportStats = () => runExport(
     'stats-export',
@@ -648,13 +657,21 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             testID="import-seasons-json"
             onPress={importSeasons}
           />
+          <TransferButton
+            label="Download club demo JSON"
+            icon="download"
+            busy={busy === 'demo-club-export'}
+            disabled={!!busy}
+            testID="download-club-demo-json"
+            onPress={downloadDemoClub}
+          />
           {__DEV__ && (
             <TransferButton
-              label="Load Demo Season"
+              label="Load Club Demo"
               icon="database"
-              busy={busy === 'demo-season'}
+              busy={busy === 'demo-club'}
               disabled={!!busy}
-              testID="load-demo-season"
+              testID="load-demo-club"
               onPress={loadDemoSeason}
             />
           )}
