@@ -11,6 +11,7 @@ export interface ClubRecord {
   affiliation?: string;
   contactName?: string;
   contactPhone?: string;
+  contactEmail?: string;
 }
 
 export interface TeamRecord {
@@ -132,6 +133,7 @@ export interface SeasonRosterInput {
   clubAffiliation?: string;
   clubContactName?: string;
   clubContactPhone?: string;
+  clubContactEmail?: string;
   teamName: string;
   teamAbbreviation: string;
   seasonName: string;
@@ -248,6 +250,15 @@ export function normalizeUsPhoneNumber(value: unknown): string {
   return isValidUsPhoneNumber(phone) ? formatUsPhoneNumber(phone) : phone;
 }
 
+export function normalizeClubContactEmail(value: unknown): string {
+  return cleanText(value, 254);
+}
+
+export function isValidClubContactEmail(value: string): boolean {
+  const email = value.trim();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
 export function isValidDateValue(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -271,6 +282,7 @@ function normalizeClubs(value: unknown): ClubRecord[] {
       affiliation: cleanText(raw.affiliation, 80),
       contactName: cleanText(raw.contactName, 60),
       contactPhone: normalizeUsPhoneNumber(raw.contactPhone),
+      contactEmail: normalizeClubContactEmail(raw.contactEmail),
     }];
   });
 }

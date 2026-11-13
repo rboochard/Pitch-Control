@@ -10,7 +10,9 @@ import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import {
   formatUsPhoneNumber,
   generateTeamAbbreviation,
+  isValidClubContactEmail,
   isValidUsPhoneNumber,
+  normalizeClubContactEmail,
   normalizeUsPhoneNumber,
   seasonNameForStartDate,
 } from '@/data/organizations';
@@ -46,6 +48,7 @@ const EMPTY_INPUT: SeasonRosterInput = {
   clubAffiliation: '',
   clubContactName: '',
   clubContactPhone: '',
+  clubContactEmail: '',
   teamName: '',
   teamAbbreviation: '',
   seasonName: '',
@@ -79,6 +82,7 @@ export function SeasonRosterModal({
       setForm({
         ...initialInput,
         clubContactPhone: normalizeUsPhoneNumber(initialInput.clubContactPhone),
+        clubContactEmail: normalizeClubContactEmail(initialInput.clubContactEmail),
       });
       setTeamCodeEdited((focus === 'team' || focus === 'identity') && !!initialInput.teamAbbreviation);
       setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
@@ -104,8 +108,14 @@ export function SeasonRosterModal({
   };
   const save = () => {
     const contactPhone = form.clubContactPhone?.trim() ?? '';
-    if (focus === 'club' && contactPhone && !isValidUsPhoneNumber(contactPhone)) {
+    const contactEmail = form.clubContactEmail?.trim() ?? '';
+    const hasClubFields = focus === 'all' || focus === 'identity' || focus === 'club';
+    if (hasClubFields && contactPhone && !isValidUsPhoneNumber(contactPhone)) {
       setIssue('Enter a 10-digit U.S. phone number.');
+      return;
+    }
+    if (hasClubFields && contactEmail && !isValidClubContactEmail(contactEmail)) {
+      setIssue('Enter a valid club contact email address.');
       return;
     }
     let startDate = form.startDate;
@@ -128,6 +138,7 @@ export function SeasonRosterModal({
     const error = onSave({
       ...form,
       clubContactPhone: normalizeUsPhoneNumber(contactPhone),
+      clubContactEmail: normalizeClubContactEmail(contactEmail),
       seasonName,
       startDate,
       endDate,
@@ -153,6 +164,7 @@ export function SeasonRosterModal({
       clubAffiliation: club.affiliation ?? '',
       clubContactName: club.contactName ?? '',
       clubContactPhone: normalizeUsPhoneNumber(club.contactPhone),
+      clubContactEmail: normalizeClubContactEmail(club.contactEmail),
     }));
     setShowSavedClubs(false);
     setClubSearch('');
@@ -309,31 +321,46 @@ export function SeasonRosterModal({
                       testID="season-roster-club-affiliation"
                     />
                   </View>
+                  <View style={styles.fieldColumn}>
+                    <Text style={[styles.label, { color: colors.foreground }]}>Contact name</Text>
+                    <TextInput
+                      value={form.clubContactName ?? ''}
+                      onChangeText={(value) => setField('clubContactName', value)}
+                      placeholder="Optional"
+                      placeholderTextColor={colors.mutedForeground}
+                      maxLength={60}
+                      style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                      testID="season-roster-club-contact-name"
+                    />
+                  </View>
                   <View style={styles.fieldRow}>
-                    <View style={styles.fieldColumn}>
-                      <Text style={[styles.label, { color: colors.foreground }]}>Contact name</Text>
-                      <TextInput
-                        value={form.clubContactName ?? ''}
-                        onChangeText={(value) => setField('clubContactName', value)}
-                        placeholder="Optional"
-                        placeholderTextColor={colors.mutedForeground}
-                        maxLength={60}
-                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
-                        testID="season-roster-club-contact-name"
-                      />
-                    </View>
-                    <View style={styles.fieldColumn}>
+                    <View style={[styles.fieldColumn, styles.clubPhoneColumn]}>
                       <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
                       <TextInput
                         value={form.clubContactPhone ?? ''}
-                      onChangeText={(value) => setField('clubContactPhone', formatUsPhoneNumber(value))}
-                      placeholder="1 (555) 555-5555"
+                        onChangeText={(value) => setField('clubContactPhone', formatUsPhoneNumber(value))}
+                        placeholder="1 (555) 555-5555"
                         placeholderTextColor={colors.mutedForeground}
                         keyboardType="phone-pad"
-                      maxLength={16}
-                      accessibilityLabel="Club contact phone, U.S. format"
+                        maxLength={16}
+                        accessibilityLabel="Club contact phone, U.S. format"
                         style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                         testID="season-roster-club-contact-phone"
+                      />
+                    </View>
+                    <View style={[styles.fieldColumn, styles.clubEmailColumn]}>
+                      <Text style={[styles.label, { color: colors.foreground }]}>Email</Text>
+                      <TextInput
+                        value={form.clubContactEmail ?? ''}
+                        onChangeText={(value) => setField('clubContactEmail', value)}
+                        placeholder="name@example.com"
+                        placeholderTextColor={colors.mutedForeground}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        maxLength={254}
+                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                        testID="season-roster-club-contact-email"
                       />
                     </View>
                   </View>
@@ -525,6 +552,8 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, gap: 5 },
   clubProfileFields: { gap: 7, paddingTop: 2 },
+  clubPhoneColumn: { flex: 0.9 },
+  clubEmailColumn: { flex: 1.2 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   abbreviationColumn: { flex: 0.66 },

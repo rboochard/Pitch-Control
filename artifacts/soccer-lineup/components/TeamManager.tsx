@@ -120,6 +120,7 @@ export function TeamManager({
       clubAffiliation: club?.affiliation ?? '',
       clubContactName: club?.contactName ?? '',
       clubContactPhone: club?.contactPhone ?? '',
+      clubContactEmail: club?.contactEmail ?? '',
       teamName: squad?.name ?? '',
       teamAbbreviation: squad?.abbreviation ?? '',
       seasonName: season?.name === 'Dates not set' ? '' : season?.name ?? '',
@@ -137,6 +138,7 @@ export function TeamManager({
       clubAffiliation: club?.affiliation ?? '',
       clubContactName: club?.contactName ?? '',
       clubContactPhone: club?.contactPhone ?? '',
+      clubContactEmail: club?.contactEmail ?? '',
       teamName: squad?.name ?? '',
       teamAbbreviation: squad?.abbreviation ?? '',
       seasonName: '',
@@ -370,7 +372,7 @@ export function TeamManager({
                   <Feather name="edit-2" size={16} color={colors.primary} />
                 </Pressable>
               </View>
-            {(activeClub?.affiliation || activeClub?.contactName || activeClub?.contactPhone) ? (
+            {(activeClub?.affiliation || activeClub?.contactName || activeClub?.contactPhone || activeClub?.contactEmail) ? (
               <View
                 style={styles.clubProfileDetails}
                 testID="team-club-profile-details"
@@ -379,6 +381,7 @@ export function TeamManager({
                   <View
                     accessibilityLabel={`Club affiliation: ${activeClub.affiliation}`}
                     style={styles.clubProfileLine}
+                    testID="team-club-affiliation-row"
                   >
                     <Feather name="award" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
@@ -386,14 +389,39 @@ export function TeamManager({
                     </Text>
                   </View>
                 ) : null}
-                {(activeClub.contactName || activeClub.contactPhone) ? (
+                {activeClub.contactName ? (
                   <View
-                    accessibilityLabel={`Club contact: ${[activeClub.contactName, activeClub.contactPhone ? formatUsPhoneNumber(activeClub.contactPhone) : ''].filter(Boolean).join(', ')}`}
+                    accessibilityLabel={`Club contact name: ${activeClub.contactName}`}
                     style={styles.clubProfileLine}
+                    testID="team-club-contact-name-row"
                   >
                     <Feather name="user" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      {[activeClub.contactPhone ? formatUsPhoneNumber(activeClub.contactPhone) : '', activeClub.contactName].filter(Boolean).join(' · ')}
+                      {activeClub.contactName}
+                    </Text>
+                  </View>
+                ) : null}
+                {activeClub.contactPhone ? (
+                  <View
+                    accessibilityLabel={`Club contact phone: ${formatUsPhoneNumber(activeClub.contactPhone)}`}
+                    style={styles.clubProfileLine}
+                    testID="team-club-contact-phone-row"
+                  >
+                    <Feather name="phone" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
+                      {formatUsPhoneNumber(activeClub.contactPhone)}
+                    </Text>
+                  </View>
+                ) : null}
+                {activeClub.contactEmail ? (
+                  <View
+                    accessibilityLabel={`Club contact email: ${activeClub.contactEmail}`}
+                    style={styles.clubProfileLine}
+                    testID="team-club-contact-email-row"
+                  >
+                    <Feather name="mail" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
+                      {activeClub.contactEmail}
                     </Text>
                   </View>
                 ) : null}
@@ -1032,7 +1060,7 @@ const styles = StyleSheet.create({
   clubIdentityCopy: { flex: 1, minWidth: 0, gap: 2 },
   clubEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.55 },
   clubName: { fontSize: 17, fontWeight: TEXT_WEIGHT.bold },
-  clubProfileDetails: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 1 },
+  clubProfileDetails: { flexDirection: 'column', alignItems: 'stretch', gap: 4, paddingLeft: 1 },
   clubProfileLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   clubProfileText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   clubTeamsSection: { gap: 7 },

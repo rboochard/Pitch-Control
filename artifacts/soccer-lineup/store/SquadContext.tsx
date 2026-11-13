@@ -95,6 +95,7 @@ import {
   mergeOpponentDirectory,
   makeOrganizationId,
   normalizeGoogleMapsUrl,
+  normalizeClubContactEmail,
   normalizeOpponents,
   normalizeOrganizationData,
   normalizeUsPhoneNumber,
@@ -274,7 +275,7 @@ interface SquadContextValue extends SquadData {
     clubId: string,
     teamId: string,
     input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>
-      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone'>>,
+      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone' | 'clubContactEmail'>>,
   ) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   setTeamFootFitPreferences: (teamId: string, preferences: FootFitPreferences) => void;
@@ -1423,6 +1424,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         affiliation: (input.clubAffiliation ?? currentClub?.affiliation ?? '').trim().slice(0, 80),
         contactName: (input.clubContactName ?? currentClub?.contactName ?? '').trim().slice(0, 60),
         contactPhone: normalizeUsPhoneNumber(input.clubContactPhone ?? currentClub?.contactPhone ?? ''),
+        contactEmail: normalizeClubContactEmail(input.clubContactEmail ?? currentClub?.contactEmail ?? ''),
       };
       const clubs = currentClub
         ? previous.clubs.map((item) => item.id === clubId ? club : item)
@@ -1514,7 +1516,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     clubId: string,
     teamId: string,
     input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>
-      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone'>>,
+      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone' | 'clubContactEmail'>>,
   ): string | null => {
     const clubName = input.clubName.trim();
     const teamName = input.teamName.trim();
@@ -1550,6 +1552,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             affiliation: (input.clubAffiliation ?? club.affiliation ?? '').trim().slice(0, 80),
             contactName: (input.clubContactName ?? club.contactName ?? '').trim().slice(0, 60),
             contactPhone: normalizeUsPhoneNumber(input.clubContactPhone ?? club.contactPhone ?? ''),
+            contactEmail: normalizeClubContactEmail(input.clubContactEmail ?? club.contactEmail ?? ''),
           }
         : club),
       teams: previous.teams.map((team) => team.id === teamId

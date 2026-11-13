@@ -1889,6 +1889,7 @@ async function runBrowserTest(origin) {
       affiliation: 'State Youth Soccer',
       contactName: 'Jordan Coach',
       contactPhone: '555-010-2026',
+      contactEmail: 'jordan@example.org',
     }];
     data.teams = [{ id: 'stats-team', clubId: 'stats-club', name: 'Browser Test Team', abbreviation: 'BTT' }];
     data.seasons = [{ id: 'stats-season', name: 'Browser Test Season', startDate: '2026-10-01', endDate: '2026-10-31' }];
@@ -2597,6 +2598,7 @@ async function runBrowserTest(origin) {
   await setInput('season-roster-club-affiliation', 'State Youth Soccer');
   await setInput('season-roster-club-contact-name', 'Jordan Coach');
   await setInput('season-roster-club-contact-phone', '555-010-2026');
+  await setInput('season-roster-club-contact-email', 'jordan.updated@example.org');
   await waitFor('club phone is formatted as it is entered',
     `document.querySelector('[data-testid="season-roster-club-contact-phone"]').value === '1 (555) 010-2026'`);
   await clickTestId('season-roster-save');
@@ -2606,7 +2608,8 @@ async function runBrowserTest(origin) {
       return club?.name === 'Browser Updated Club' &&
         club?.affiliation === 'State Youth Soccer' &&
         club?.contactName === 'Jordan Coach' &&
-        club?.contactPhone === '1 (555) 010-2026';
+        club?.contactPhone === '1 (555) 010-2026' &&
+        club?.contactEmail === 'jordan.updated@example.org';
     })()`);
   const identityAfterSave = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
@@ -2619,8 +2622,14 @@ async function runBrowserTest(origin) {
   assert.equal(await evaluate(
     `document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('State Youth Soccer') &&
       document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('1 (555) 010-2026') &&
+      document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('jordan.updated@example.org') &&
+      (() => {
+        const ids = ['team-club-affiliation-row', 'team-club-contact-name-row', 'team-club-contact-phone-row', 'team-club-contact-email-row'];
+        const tops = ids.map((id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().top);
+        return tops.every(Number.isFinite) && tops[0] < tops[1] && tops[1] < tops[2] && tops[2] < tops[3];
+      })() &&
       getComputedStyle(document.querySelector('[data-testid="team-club-profile-details"]')).backgroundColor === 'rgba(0, 0, 0, 0)'`,
-  ), true, 'club details appear on the page background in compact, formatted rows');
+  ), true, 'club contact details appear in affiliation, name, phone, email order');
   await clickTestId('team-club-team-picker');
   await clickTestId('team-edit-team-stats-team');
   await waitFor('Team-only identity editor',
@@ -2644,7 +2653,8 @@ async function runBrowserTest(origin) {
     const club = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club');
     return club?.affiliation === 'State Youth Soccer' &&
       club?.contactName === 'Jordan Coach' &&
-      club?.contactPhone === '1 (555) 010-2026';
+      club?.contactPhone === '1 (555) 010-2026' &&
+      club?.contactEmail === 'jordan.updated@example.org';
   })()`), true, 'editing a team does not erase its club profile');
   await waitFor('Club & Season stays open after editing team identity',
     `document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded') === 'true'`);
