@@ -868,7 +868,6 @@ export default function PlayerStatsScreen() {
         : 'total';
     setScope(nextScope);
     setSubviews((previous) => ({ ...previous, [nextScope]: nextSubview }));
-    setExpandedMenu(null);
     setExpandedFilter(null);
     setSelectedPositionGroups(null);
     setSummaryCategoryExpanded(false);
@@ -1921,7 +1920,6 @@ export default function PlayerStatsScreen() {
           season && seasonClubs.length > 0 &&
           (scope === 'team' || scope === 'club') ? (
             <View style={styles.reportContextChoices} testID="stats-report-scope">
-              <Text style={[styles.reportContextLabel, { color: colors.mutedForeground }]}>For</Text>
               <View style={styles.reportContextScopeChoices}>
                 {([
                   { id: 'team', label: 'Team' },
@@ -2086,7 +2084,10 @@ export default function PlayerStatsScreen() {
                       accessibilityState={{ expanded, disabled: !option.interactive }}
                       aria-expanded={expanded}
                       disabled={!option.interactive}
-                      onPress={() => setExpandedFilter((current) => current === option.id ? null : option.id)}
+                      onPress={() => {
+                        setExpandedMenu(null);
+                        setExpandedFilter((current) => current === option.id ? null : option.id);
+                      }}
                       style={[
                         styles.statsFilterRow,
                         { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
@@ -2468,8 +2469,7 @@ const styles = StyleSheet.create({
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  reportContextChoices: { marginTop: 8, gap: 4 },
-  reportContextLabel: { fontSize: TEXT_ROLE_SIZE.metadata, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
+  reportContextChoices: { marginTop: 8 },
   reportContextScopeChoices: { width: '100%', flexDirection: 'row', gap: 6 },
   reportScopeChoice: { flex: 1, minWidth: 0 },
   contextSelectors: { marginTop: 10, gap: 4 },

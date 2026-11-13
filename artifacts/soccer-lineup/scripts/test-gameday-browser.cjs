@@ -2091,6 +2091,11 @@ async function runBrowserTest(origin) {
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-report-scope"]')`),
     'Player Summary exposes Team/Club context directly below the report controls');
+  assert.doesNotMatch(
+    await evaluate(`document.querySelector('[data-testid="stats-report-scope"]').innerText`),
+    /\\bFor\\b/,
+    'the Team/Club choices do not have a redundant For heading',
+  );
   await clickTestId('stats-report-scope-club');
   await waitFor('Club context for Player Summary', `document.querySelector('[data-testid="stats-report-scope-club"]')?.getAttribute('aria-pressed') === 'true'`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"]')`),
@@ -2114,8 +2119,8 @@ async function runBrowserTest(origin) {
     'summary categories appear in the Player Summary card');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="player-summary-category-options"]')`),
     'summary categories are grouped with the table they control');
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-report-options"]')`), false,
-    'choosing Player Summary closes the Report menu');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-report-options"]')`), true,
+    'choosing Player Summary keeps the Report menu open for quick switching');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
     'the Summary table provides sortable stat columns');
   assert.ok(await evaluate(`document.querySelectorAll('[data-testid^="player-summary-row-"]').length > 0`),
@@ -2228,7 +2233,6 @@ async function runBrowserTest(origin) {
   await waitFor('Match Stats report', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-match"]')`),
     'Match Stats lets the user choose which match to review');
-  await clickTestId('stats-menu-report');
   await clickTestId('stats-report-card');
   await waitFor('the Player Card report after switching from Match Stats',
     `!!document.querySelector('[data-testid="player-card-view"]')`);
