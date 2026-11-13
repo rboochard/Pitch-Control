@@ -739,8 +739,7 @@ async function runBrowserTest(origin) {
     } : null;
   })()`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Teams page shows its three menus', `!!document.querySelector('[data-testid="teams-menu-season"]') &&
-    !!document.querySelector('[data-testid="teams-menu-club"]') &&
+  await waitFor('Teams page shows its two menus', `!!document.querySelector('[data-testid="teams-menu-team"]') &&
     !!document.querySelector('[data-testid="teams-menu-settings"]') &&
     !!document.querySelector('[data-testid="screen-context-row"]')`);
   const teamsHeaderContextGap = await evaluate(`(() => {
@@ -752,7 +751,7 @@ async function runBrowserTest(origin) {
     `Teams uses the tighter 9px header-to-context spacing (${teamsHeaderContextGap}px)`);
   const teamsSelectorStyle = await evaluate(`(() => {
     const selector = document.querySelector('[data-testid="team-context-switcher"]');
-    const menu = document.querySelector('[data-testid="teams-menu-season"]');
+    const menu = document.querySelector('[data-testid="teams-menu-team"]');
     return {
       selectorHeight: selector.getBoundingClientRect().height,
       menuHeight: menu.getBoundingClientRect().height,
@@ -777,18 +776,19 @@ async function runBrowserTest(origin) {
     'Add team and Add lineup share the same header action spacing and height');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-context-stats"]')`), false,
     'the Teams selector only shows its Stats shortcut when a team is selected');
-  const teamMenuHeights = await evaluate(`['season', 'club', 'settings'].map((id) =>
+  const teamMenuHeights = await evaluate(`['team', 'settings'].map((id) =>
     document.querySelector('[data-testid="teams-menu-' + id + '"]').getBoundingClientRect().height
   )`);
   assert.ok(teamMenuHeights.every((height) => Math.abs(height - teamMenuHeights[0]) < 1),
-    `Season, Club, and Settings menus should share a height: ${teamMenuHeights.join(', ')}`);
+    `Club & Season and Settings menus should share a height: ${teamMenuHeights.join(', ')}`);
   await waitFor('the Teams overview is the default collapsed view',
     `!!document.querySelector('[data-testid="team-overview-empty-title"]')`);
-  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-season"]')?.getAttribute('aria-expanded')`),
+  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded')`),
     'false', 'Teams menus start collapsed so the overview is immediately visible');
-  await clickTestId('teams-menu-season');
-  await waitFor('the Season menu opens from the overview',
-    `!!document.querySelector('[data-testid="team-season-section"]')`);
+  await clickTestId('teams-menu-team');
+  await waitFor('the combined Club & Season menu opens from the overview',
+    `!!document.querySelector('[data-testid="team-season-section"]') &&
+    !!document.querySelector('[data-testid="team-club-section"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview-empty-title"]')`),
     true, 'the team overview stays visible while a menu is open');
   assert.equal(await evaluate(`(() => {
@@ -797,24 +797,24 @@ async function runBrowserTest(origin) {
     return !!section && !!overview && !!(section.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING);
   })()`), true, 'the expanded menu appears above the persistent team overview');
   assert.deepEqual(await evaluate(`[
-    ['season', 'Season', 'Rosters & dates'],
-    ['club', 'Club', 'Club identity'],
+    ['team', 'Club & Season', 'Club identity'],
     ['settings', 'Settings', 'Team controls'],
   ].map(([id, label, formerDetail]) => {
     const text = document.querySelector('[data-testid="teams-menu-' + id + '"]').innerText;
     return text.includes(label) && !text.includes(formerDetail);
-  })`), [true, true, true],
+  })`), [true, true],
   'Teams menu buttons use concise, single-line labels instead of extra detail rows');
-  await clickTestId('teams-menu-season');
+  await clickTestId('teams-menu-team');
   await waitFor('the no-team overview appears when all Teams menus are collapsed',
     `!!document.querySelector('[data-testid="team-overview-empty-title"]')`);
   assert.equal(await evaluate(`document.querySelector('[data-testid="team-overview-empty-title"]').innerText`),
     'No team selected', 'the collapsed Teams page explains the no-team state');
-  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-season"]')?.getAttribute('aria-expanded')`),
-    'false', 'Season can be collapsed before a team has been created');
-  await clickTestId('teams-menu-season');
-  await waitFor('the Season menu can be reopened from the no-team overview',
-    `!!document.querySelector('[data-testid="team-season-section"]')`);
+  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded')`),
+    'false', 'Club & Season can be collapsed before a team has been created');
+  await clickTestId('teams-menu-team');
+  await waitFor('the Club & Season menu can be reopened from the no-team overview',
+    `!!document.querySelector('[data-testid="team-season-section"]') &&
+    !!document.querySelector('[data-testid="team-club-section"]')`);
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
@@ -2402,8 +2402,8 @@ async function runBrowserTest(origin) {
     `the Home Venue disclosure has a comfortable tap height (${homeVenueToggleHeight}px)`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page reloads for the Club identity checks',
-    `!!document.querySelector('[data-testid="teams-menu-club"]')`);
-  await clickTestId('teams-menu-club');
+    `!!document.querySelector('[data-testid="teams-menu-team"]')`);
+  await clickTestId('teams-menu-team');
   await waitFor('Club and team identity section',
     `!!document.querySelector('[data-testid="team-club-section"]')`);
   assert.equal(await evaluate(`(() => {
@@ -2516,9 +2516,10 @@ async function runBrowserTest(origin) {
   await clickTestId('season-roster-save');
   await waitFor('team identity saves to its team record',
     `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams.find((item) => item.id === 'stats-team')?.name === 'Browser Updated Team'`);
-  await clickTestId('teams-menu-season');
+  await waitFor('Club & Season stays open after editing team identity',
+    `document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded') === 'true'`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`),
-    'the Season menu shows this team’s season roster options directly');
+    'the combined Club & Season menu shows this team’s season roster options directly');
   await clickTestId('team-season-edit-stats-roster');
   await waitFor('Season-only editor',
     `!!document.querySelector('[data-testid="season-roster-start-date"]') &&

@@ -95,11 +95,11 @@ export function TeamManager({
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
-  const [activeMenu, setActiveMenu] = useState<'season' | 'club' | 'settings' | null>(null);
+  const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
-    setActiveMenu('season');
+    setActiveMenu('team');
     if (routeParams.openSetup === 'team') setRosterModalMode('create');
     router.setParams({ openSetup: undefined });
   }, [routeParams.openSetup, router, setRosterModalMode]);
@@ -168,7 +168,7 @@ export function TeamManager({
       if (!editingIdentityTarget) return 'Could not find this club and team.';
       const error = updateClubTeamIdentity(editingIdentityTarget.clubId, editingIdentityTarget.teamId, input);
       if (!error) {
-        setActiveMenu('club');
+        setActiveMenu('team');
         setEditingIdentityTarget(null);
         continueAddingPlayer();
       }
@@ -177,7 +177,7 @@ export function TeamManager({
     const targetRosterId = editingRosterId ?? activeTeamId;
     const error = saveSeasonRoster(input, empty, rosterModalMode === 'edit-season' ? targetRosterId ?? undefined : undefined);
     if (!error) {
-      setActiveMenu('season');
+      setActiveMenu('team');
       setEditingRosterId(null);
       continueAddingPlayer();
     }
@@ -185,7 +185,7 @@ export function TeamManager({
   };
   const selectTeam = (id: string) => {
     loadTeam(id);
-    setActiveMenu('season');
+    setActiveMenu('team');
     continueAddingPlayer();
   };
   const editSeason = (rosterId: string) => {
@@ -235,8 +235,7 @@ export function TeamManager({
         .sort((first, second) => first.name.localeCompare(second.name))
     : [];
   const teamsMenus = [
-    { id: 'season', label: 'Season', icon: 'calendar' as const, disabled: false },
-    { id: 'club', label: 'Club', icon: 'shield' as const, disabled: !activeRoster },
+    { id: 'team', label: 'Club & Season', icon: 'layers' as const, disabled: false },
     { id: 'settings', label: 'Settings', icon: 'sliders' as const, disabled: !activeRoster },
   ] as const;
   const rosterMatches = activeRoster?.matches ?? [];
@@ -281,9 +280,8 @@ export function TeamManager({
               key={menu.id}
               accessibilityRole="button"
               accessibilityLabel={
-                menu.id === 'season' ? 'Season rosters'
-                  : menu.id === 'club' ? 'Club identity and teams'
-                    : 'Team settings'
+                menu.id === 'team' ? 'Club and season'
+                  : 'Team settings'
               }
               accessibilityState={{ expanded: selected, disabled: menu.disabled }}
               aria-expanded={selected}
@@ -321,9 +319,10 @@ export function TeamManager({
           );
         })}
       </TopMenuRow>
-      {activeMenu === 'season' ? (
-        <ExpandedMenuContent testID="team-season-section">
-          <View style={styles.teamMenuContent}>
+      {activeMenu === 'team' ? (
+        <ExpandedMenuContent testID="team-management-section">
+          <View style={styles.teamManagementSections}>
+          <View style={styles.teamMenuContent} testID="team-season-section">
             <View style={styles.seasonSectionHeader}>
             <View style={styles.seasonSectionTitleRow}>
               <Text style={[styles.title, { color: colors.foreground }]}>Season rosters</Text>
@@ -415,11 +414,9 @@ export function TeamManager({
             />
             )}
           </View>
-        </ExpandedMenuContent>
-      ) : null}
-      {activeMenu === 'club' && activeRoster ? (
-        <ExpandedMenuContent testID="team-club-section">
-          <View style={styles.teamMenuContent}>
+          <View style={styles.teamMenuContent} testID="team-club-section">
+          {activeRoster ? (
+          <>
             <View
             style={[styles.clubIdentityPanel, contentCardPalette(colors)]}
             testID="team-club-identity"
@@ -505,6 +502,17 @@ export function TeamManager({
               />
             )}
             </View>
+          </>
+          ) : (
+            <EmptyStateCard
+              icon="shield"
+              title="No team selected"
+              message="Add or select a team to manage its club identity and teams."
+              variant="embedded"
+              testID="team-club-empty"
+            />
+          )}
+          </View>
           </View>
         </ExpandedMenuContent>
       ) : null}
@@ -861,6 +869,7 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: 8 },
   teamMenuContent: { width: '100%', gap: 10 },
+  teamManagementSections: { width: '100%', gap: 14 },
   teamSettingsContent: { width: '100%', gap: 10 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },

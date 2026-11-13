@@ -111,6 +111,12 @@ Start the Teams page with its Season, Club, and Settings menus collapsed. Keep t
 
 **How to apply:** Keep the existing Team & Season picker and menu actions. Derive overview values from the active season roster and its actual matches; do not invent or duplicate roster data. Do not replace the overview when Season, Club, or Settings opens. Keep the three expanded panels on the same spacing rhythm and preserve distinct selectable record rows and setting cards.
 
+Use two Teams-page top menus: **Club & Season** contains both season-roster management and club/team identity; **Settings** remains separate. Keep the Team & Season context picker in the header.
+
+**Why:** The user wants fewer top-level menus by combining season and club management without removing either workflow.
+
+**How to apply:** Keep both management sections visible together when Club & Season is open, keep the team overview below the expanded panel, and preserve Settings as its own menu.
+
 Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
 
 **Why:** The user wants the match duration to default from the team’s age group but remain editable per team.
