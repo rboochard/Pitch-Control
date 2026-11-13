@@ -219,6 +219,35 @@ function cleanText(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
+export function isValidUsPhoneNumber(value: string): boolean {
+  const hasCountryPrefix = /^\s*\+?1(?:\s|\(|-)/.test(value);
+  const digits = value.replace(/\D/g, '');
+  const nationalDigits = (hasCountryPrefix || digits.length === 11) && digits.startsWith('1')
+    ? digits.slice(1)
+    : digits;
+  return nationalDigits.length === 10;
+}
+
+export function formatUsPhoneNumber(value: string): string {
+  const hasCountryPrefix = /^\s*\+?1(?:\s|\(|-)/.test(value);
+  let digits = value.replace(/\D/g, '');
+  if ((hasCountryPrefix || digits.length === 11) && digits.startsWith('1')) {
+    digits = digits.slice(1);
+  }
+  digits = digits.slice(0, 10);
+  if (!digits) return '';
+
+  const areaCode = digits.slice(0, 3);
+  const exchange = digits.slice(3, 6);
+  const subscriber = digits.slice(6, 10);
+  return `1 (${areaCode}${digits.length >= 3 ? ')' : ''}${exchange ? ` ${exchange}` : ''}${subscriber ? `-${subscriber}` : ''}`;
+}
+
+export function normalizeUsPhoneNumber(value: unknown): string {
+  const phone = cleanText(value, 24);
+  return isValidUsPhoneNumber(phone) ? formatUsPhoneNumber(phone) : phone;
+}
+
 export function isValidDateValue(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -241,7 +270,7 @@ function normalizeClubs(value: unknown): ClubRecord[] {
       abbreviation: cleanText(raw.abbreviation, 12),
       affiliation: cleanText(raw.affiliation, 80),
       contactName: cleanText(raw.contactName, 60),
-      contactPhone: cleanText(raw.contactPhone, 24),
+      contactPhone: normalizeUsPhoneNumber(raw.contactPhone),
     }];
   });
 }

@@ -7,7 +7,13 @@ import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
-import { generateTeamAbbreviation, seasonNameForStartDate } from '@/data/organizations';
+import {
+  formatUsPhoneNumber,
+  generateTeamAbbreviation,
+  isValidUsPhoneNumber,
+  normalizeUsPhoneNumber,
+  seasonNameForStartDate,
+} from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
@@ -70,7 +76,10 @@ export function SeasonRosterModal({
 
   useEffect(() => {
     if (visible) {
-      setForm({ ...initialInput });
+      setForm({
+        ...initialInput,
+        clubContactPhone: normalizeUsPhoneNumber(initialInput.clubContactPhone),
+      });
       setTeamCodeEdited((focus === 'team' || focus === 'identity') && !!initialInput.teamAbbreviation);
       setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
       setEndDateDraft(formatIsoDate(initialInput.endDate, dateFormat));
@@ -94,6 +103,11 @@ export function SeasonRosterModal({
     setIssue(null);
   };
   const save = () => {
+    const contactPhone = form.clubContactPhone?.trim() ?? '';
+    if (focus === 'club' && contactPhone && !isValidUsPhoneNumber(contactPhone)) {
+      setIssue('Enter a 10-digit U.S. phone number.');
+      return;
+    }
     let startDate = form.startDate;
     let endDate = form.endDate;
     let seasonName = form.seasonName;
@@ -111,7 +125,13 @@ export function SeasonRosterModal({
       }
       seasonName = calculatedSeasonName;
     }
-    const error = onSave({ ...form, seasonName, startDate, endDate }, emptyRoster);
+    const error = onSave({
+      ...form,
+      clubContactPhone: normalizeUsPhoneNumber(contactPhone),
+      seasonName,
+      startDate,
+      endDate,
+    }, emptyRoster);
     if (error) {
       setIssue(error);
       return;
@@ -132,7 +152,7 @@ export function SeasonRosterModal({
       clubAbbreviation: club.abbreviation,
       clubAffiliation: club.affiliation ?? '',
       clubContactName: club.contactName ?? '',
-      clubContactPhone: club.contactPhone ?? '',
+      clubContactPhone: normalizeUsPhoneNumber(club.contactPhone),
     }));
     setShowSavedClubs(false);
     setClubSearch('');
@@ -277,9 +297,6 @@ export function SeasonRosterModal({
               ) : null}
               {focus === 'club' ? (
                 <View style={styles.clubProfileFields} testID="season-roster-club-profile">
-                  <Text style={[styles.clubProfileTitle, { color: colors.foreground }]}>
-                    Club contact & affiliation
-                  </Text>
                   <View style={styles.fieldColumn}>
                     <Text style={[styles.label, { color: colors.foreground }]}>Affiliation</Text>
                     <TextInput
@@ -309,11 +326,12 @@ export function SeasonRosterModal({
                       <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
                       <TextInput
                         value={form.clubContactPhone ?? ''}
-                        onChangeText={(value) => setField('clubContactPhone', value)}
-                        placeholder="Optional"
+                      onChangeText={(value) => setField('clubContactPhone', formatUsPhoneNumber(value))}
+                      placeholder="1 (555) 555-5555"
                         placeholderTextColor={colors.mutedForeground}
                         keyboardType="phone-pad"
-                        maxLength={24}
+                      maxLength={16}
+                      accessibilityLabel="Club contact phone, U.S. format"
                         style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                         testID="season-roster-club-contact-phone"
                       />
@@ -506,8 +524,7 @@ const styles = StyleSheet.create({
   intro: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   fieldRow: { flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, gap: 5 },
-  clubProfileFields: { gap: 9, paddingTop: 4 },
-  clubProfileTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  clubProfileFields: { gap: 7, paddingTop: 2 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   abbreviationColumn: { flex: 0.66 },

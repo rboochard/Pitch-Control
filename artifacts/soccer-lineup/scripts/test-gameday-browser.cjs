@@ -2532,6 +2532,8 @@ async function runBrowserTest(origin) {
   await setInput('season-roster-club-affiliation', 'State Youth Soccer');
   await setInput('season-roster-club-contact-name', 'Jordan Coach');
   await setInput('season-roster-club-contact-phone', '555-010-2026');
+  await waitFor('club phone is formatted as it is entered',
+    `document.querySelector('[data-testid="season-roster-club-contact-phone"]').value === '1 (555) 010-2026'`);
   await clickTestId('season-roster-save');
   await waitFor('club identity saves without changing season membership',
     `(() => {
@@ -2539,7 +2541,7 @@ async function runBrowserTest(origin) {
       return club?.name === 'Browser Updated Club' &&
         club?.affiliation === 'State Youth Soccer' &&
         club?.contactName === 'Jordan Coach' &&
-        club?.contactPhone === '555-010-2026';
+        club?.contactPhone === '1 (555) 010-2026';
     })()`);
   const identityAfterSave = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
@@ -2551,8 +2553,9 @@ async function runBrowserTest(origin) {
     'editing club identity preserves roster links and season dates');
   assert.equal(await evaluate(
     `document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('State Youth Soccer') &&
-      document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('555-010-2026')`,
-  ), true, 'the saved affiliation and contact appear in the expanded Club section');
+      document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('1 (555) 010-2026') &&
+      getComputedStyle(document.querySelector('[data-testid="team-club-profile-details"]')).backgroundColor === 'rgba(0, 0, 0, 0)'`,
+  ), true, 'club details appear on the page background in compact, formatted rows');
   await clickTestId('team-edit-team-stats-team');
   await waitFor('Team-only identity editor',
     `!!document.querySelector('[data-testid="season-roster-team"]') &&
@@ -2575,7 +2578,7 @@ async function runBrowserTest(origin) {
     const club = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club');
     return club?.affiliation === 'State Youth Soccer' &&
       club?.contactName === 'Jordan Coach' &&
-      club?.contactPhone === '555-010-2026';
+      club?.contactPhone === '1 (555) 010-2026';
   })()`), true, 'editing a team does not erase its club profile');
   await waitFor('Club & Season stays open after editing team identity',
     `document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded') === 'true'`);

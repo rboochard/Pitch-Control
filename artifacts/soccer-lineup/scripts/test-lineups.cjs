@@ -139,7 +139,7 @@ const {
   normalizeOrganizationData, normalizeOpponents, normalizeGoogleMapsUrl,
   googleMapsUrlForVenue, googleMapsSearchUrl, mergeOpponentDirectory,
   isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
-  seasonNameForStartDate, getTeamSeasons,
+  seasonNameForStartDate, getTeamSeasons, formatUsPhoneNumber, isValidUsPhoneNumber,
 } = loadTypeScript('data/organizations.ts');
 const { DEFAULT_FOOT_FIT_PREFERENCES } = loadTypeScript('data/footFitPreferences.ts');
 const {
@@ -2793,7 +2793,7 @@ const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
     abbreviation: 'NTH',
     affiliation: 'State Youth Soccer',
     contactName: 'Jordan Coach',
-    contactPhone: '555-010-2026',
+    contactPhone: '1 (555) 010-2026',
   }],
   teams: [{
     id: 'team-a',
@@ -2813,8 +2813,8 @@ assert.equal(seasonsExport.clubs[0].affiliation, 'State Youth Soccer',
   'season archives include club affiliations');
 assert.equal(seasonsExport.clubs[0].contactName, 'Jordan Coach',
   'season archives include the club contact name');
-assert.equal(seasonsExport.clubs[0].contactPhone, '555-010-2026',
-  'season archives include the club contact phone');
+assert.equal(seasonsExport.clubs[0].contactPhone, '1 (555) 010-2026',
+  'season archives include the formatted club contact phone');
 assert.equal(seasonsExport.opponents[0].mapsUrl, mapLink, 'season archives include saved opponents and their Maps links');
 assert.equal(seasonsExport.teams[0].homeVenueAddress, 'Northland Home Field', 'season archives include the team home venue');
 assert.equal(normalizeKit(seasonsExport.rosters[0].kit).numberedFieldKits[0], '#556677',
@@ -2868,7 +2868,7 @@ const restoredClub = normalizeOrganizationData({
 }, []).clubs[0];
 assert.equal(restoredClub.affiliation, 'State Youth Soccer', 'full backup restore retains club affiliation');
 assert.equal(restoredClub.contactName, 'Jordan Coach', 'full backup restore retains the club contact name');
-assert.equal(restoredClub.contactPhone, '555-010-2026', 'full backup restore retains the club contact phone');
+assert.equal(restoredClub.contactPhone, '1 (555) 010-2026', 'full backup restore retains the formatted club contact phone');
 assert.equal(normalizeOrganizationData({
   clubs: [{ id: 'club-a', name: 'Northland', abbreviation: 'NTH' }],
   teams: completeBackup.data.teams,
@@ -2889,6 +2889,16 @@ const normalizedClubProfile = normalizeOrganizationData({
 assert.equal(normalizedClubProfile.affiliation.length, 80, 'club affiliation values are safely length-limited');
 assert.equal(normalizedClubProfile.contactName.length, 60, 'club contact names are safely length-limited');
 assert.equal(normalizedClubProfile.contactPhone.length, 24, 'club contact phones are safely length-limited');
+assert.equal(formatUsPhoneNumber('5550102026'), '1 (555) 010-2026',
+  'ten-digit phone entry is displayed with the U.S. country code and punctuation');
+assert.equal(formatUsPhoneNumber('+1 (555) 010-2026'), '1 (555) 010-2026',
+  'an entered country code is not duplicated');
+assert.equal(formatUsPhoneNumber('5550102'), '1 (555) 010-2',
+  'partial phone input keeps the formatting mask while typing');
+assert.equal(isValidUsPhoneNumber('1 (555) 010-2026'), true,
+  'a formatted ten-digit U.S. phone number is valid');
+assert.equal(isValidUsPhoneNumber('1 (555) 010-202'), false,
+  'an incomplete phone number is rejected');
 const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.matches)))[0];
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');

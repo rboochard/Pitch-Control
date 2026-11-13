@@ -7,6 +7,7 @@ import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { nestedSubmenuChoicePalette, nestedSubmenuTogglePalette, selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
+import { formatUsPhoneNumber } from '@/data/organizations';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -447,20 +448,29 @@ export function TeamManager({
             </Pressable>
             </View>
             {(activeClub?.affiliation || activeClub?.contactName || activeClub?.contactPhone) ? (
-              <View style={styles.clubProfileDetails} testID="team-club-profile-details">
+              <View
+                style={[styles.clubProfileDetails, { backgroundColor: 'transparent' }]}
+                testID="team-club-profile-details"
+              >
                 {activeClub.affiliation ? (
-                  <View style={styles.clubProfileLine}>
+                  <View
+                    accessibilityLabel={`Club affiliation: ${activeClub.affiliation}`}
+                    style={styles.clubProfileLine}
+                  >
                     <Feather name="award" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      Affiliation · {activeClub.affiliation}
+                      {activeClub.affiliation}
                     </Text>
                   </View>
                 ) : null}
                 {(activeClub.contactName || activeClub.contactPhone) ? (
-                  <View style={styles.clubProfileLine}>
+                  <View
+                    accessibilityLabel={`Club contact: ${[activeClub.contactName, activeClub.contactPhone ? formatUsPhoneNumber(activeClub.contactPhone) : ''].filter(Boolean).join(', ')}`}
+                    style={styles.clubProfileLine}
+                  >
                     <Feather name="user" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      Contact · {[activeClub.contactName, activeClub.contactPhone].filter(Boolean).join(' · ')}
+                      {[activeClub.contactPhone ? formatUsPhoneNumber(activeClub.contactPhone) : '', activeClub.contactName].filter(Boolean).join(' · ')}
                     </Text>
                   </View>
                 ) : null}
@@ -931,11 +941,11 @@ const styles = StyleSheet.create({
   seasonList: { gap: 5 },
   seasonOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, height: 48, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  clubIdentityPanel: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 1 },
-  clubIdentityCopy: { flex: 1, minWidth: 0, gap: 1 },
-  clubName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
-  clubProfileDetails: { gap: 3, paddingLeft: 1 },
-  clubProfileLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  clubIdentityPanel: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 1 },
+  clubIdentityCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clubName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
+  clubProfileDetails: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 1 },
+  clubProfileLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   clubProfileText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   clubTeamsSection: { gap: 7 },
   clubTeamsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

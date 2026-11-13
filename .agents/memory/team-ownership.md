@@ -153,6 +153,12 @@ Use a keyless Google Maps search link for venue lookup; Maps does not return a s
 
 **How to apply:** Make the Maps search open with the typed venue or team/opponent name. Be clear that autofill requires a Places API integration and is not part of the keyless flow.
 
+Store optional U.S. club contact phone numbers in the display format `1 (###) ###-####`.
+
+**Why:** The user requested a consistent, readable phone format for club contacts.
+
+**How to apply:** Format valid ten-digit numbers and eleven-digit numbers with a leading country code consistently in the club editor, club summary, and normalized transfers. Require ten national digits for newly entered nonempty phone values.
+
 Custom formations are shared across all teams. Editing a built-in or saved formation creates a new named custom formation rather than overwriting the original.
 
 **Why:** The user wants custom shapes reusable for every team while preserving existing formations.

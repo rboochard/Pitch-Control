@@ -28,7 +28,6 @@ import {
   normalizeLineup, normalizeSavedLineups, pruneSavedLineups,
   type LineupState, type SavedLineup,
 } from '@/data/lineups';
-
 import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
 import {
   DEFAULT_WEIGHT_PROFILE,
@@ -98,6 +97,7 @@ import {
   normalizeGoogleMapsUrl,
   normalizeOpponents,
   normalizeOrganizationData,
+  normalizeUsPhoneNumber,
   normalizeTeamAbbreviation,
   seasonNameForStartDate,
   type ClubRecord,
@@ -1422,7 +1422,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         abbreviation: input.clubAbbreviation.trim().slice(0, 12),
         affiliation: (input.clubAffiliation ?? currentClub?.affiliation ?? '').trim().slice(0, 80),
         contactName: (input.clubContactName ?? currentClub?.contactName ?? '').trim().slice(0, 60),
-        contactPhone: (input.clubContactPhone ?? currentClub?.contactPhone ?? '').trim().slice(0, 24),
+        contactPhone: normalizeUsPhoneNumber(input.clubContactPhone ?? currentClub?.contactPhone ?? ''),
       };
       const clubs = currentClub
         ? previous.clubs.map((item) => item.id === clubId ? club : item)
@@ -1549,7 +1549,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
             abbreviation: clubAbbreviation,
             affiliation: (input.clubAffiliation ?? club.affiliation ?? '').trim().slice(0, 80),
             contactName: (input.clubContactName ?? club.contactName ?? '').trim().slice(0, 60),
-            contactPhone: (input.clubContactPhone ?? club.contactPhone ?? '').trim().slice(0, 24),
+            contactPhone: normalizeUsPhoneNumber(input.clubContactPhone ?? club.contactPhone ?? ''),
           }
         : club),
       teams: previous.teams.map((team) => team.id === teamId
