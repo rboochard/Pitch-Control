@@ -2424,6 +2424,8 @@ async function runBrowserTest(origin) {
     const teamDivider = section.querySelector('[data-testid="team-club-teams-divider"]');
     const managementDivider = document.querySelector('[data-testid="team-management-section-divider"]');
     const seasonOption = document.querySelector('[data-testid="team-season-option-stats-roster"]');
+    const seasonHeading = document.querySelector('[data-testid="team-season-heading"]');
+    const clubHeading = document.querySelector('[data-testid="team-club-heading"]');
     const clubEdit = section.querySelector('[data-testid="team-club-edit"]');
     const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
     const copy = team.querySelector('[data-testid="team-club-copy-stats-team"]');
@@ -2444,6 +2446,8 @@ async function runBrowserTest(origin) {
       clubBorderWidth: getComputedStyle(club).borderTopWidth,
       clubHeight: club.getBoundingClientRect().height,
       seasonOptionHeight: seasonOption.getBoundingClientRect().height,
+      headingsMatch: getComputedStyle(seasonHeading).fontSize === getComputedStyle(clubHeading).fontSize
+        && getComputedStyle(seasonHeading).fontWeight === getComputedStyle(clubHeading).fontWeight,
       teamDividerWidth: teamDividerRect.width,
       sectionWidth: section.getBoundingClientRect().width,
       managementDividerWidth: managementDividerRect.width,
@@ -2470,8 +2474,10 @@ async function runBrowserTest(origin) {
     'club identity has no extra filled card surface');
   assert.equal(clubMenuShape.clubBorderWidth, '0px',
     'club identity has no nested card outline');
-  assert.ok(clubMenuShape.clubHeight <= 44,
-    `club identity is condensed to a single compact line (${clubMenuShape.clubHeight}px)`);
+  assert.ok(clubMenuShape.clubHeight <= 52,
+    `club identity remains a compact heading-and-detail block (${clubMenuShape.clubHeight}px)`);
+  assert.equal(clubMenuShape.headingsMatch, true,
+    'Club uses the same heading size and weight as Season rosters');
   assert.ok(clubMenuShape.seasonOptionHeight >= 40 && clubMenuShape.seasonOptionHeight <= 54,
     `season rows stay compact at the configured UI scale (${clubMenuShape.seasonOptionHeight}px)`);
   assert.ok(clubMenuShape.teamRadius > 0,
@@ -2492,6 +2498,10 @@ async function runBrowserTest(origin) {
   assert.deepEqual(clubMenuShape.rowInsets, ['11px', '3px', '3px'],
     'team rows use the same horizontal insets and action spacing as season rows');
   assert.equal(clubMenuShape.activeLabel, false, 'the Club menu does not use an Active text badge');
+  if (process.env.PC_CLUB_SEASON_SCREENSHOT) {
+    const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    fs.writeFileSync(process.env.PC_CLUB_SEASON_SCREENSHOT, Buffer.from(image.data, 'base64'));
+  }
   await clickTestId('team-club-edit');
   await waitFor('Club and team identity editor',
     `!!document.querySelector('[data-testid="season-roster-club"]') &&

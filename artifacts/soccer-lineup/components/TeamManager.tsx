@@ -325,7 +325,9 @@ export function TeamManager({
           <View style={styles.teamMenuContent} testID="team-season-section">
             <View style={styles.seasonSectionHeader}>
             <View style={styles.seasonSectionTitleRow}>
-              <Text style={[styles.title, { color: colors.foreground }]}>Season rosters</Text>
+              <Text testID="team-season-heading" style={[styles.title, { color: colors.foreground }]}>
+                Season rosters
+              </Text>
               {activeRoster ? (
                 <Pressable
                   accessibilityRole="button"
@@ -418,15 +420,13 @@ export function TeamManager({
             testID="team-club-identity"
           >
             <View style={styles.clubIdentityCopy}>
-              <Text numberOfLines={1} style={[styles.clubIdentityLine, { color: colors.foreground }]}>
-                <Text style={[styles.clubEyebrow, { color: colors.mutedForeground }]}>Club · </Text>
-                <Text style={[styles.clubName, { color: colors.foreground }]}>
+              <Text testID="team-club-heading" style={[styles.title, { color: colors.foreground }]}>
+                Club
+              </Text>
+              <Text numberOfLines={1} style={[styles.clubName, { color: colors.mutedForeground }]}>
                   {activeClub?.name ?? 'Club not set'}
-                </Text>
                 {activeClub?.abbreviation ? (
-                  <Text style={[styles.clubCode, { color: colors.mutedForeground }]}>
-                    {' · '}{activeClub.abbreviation}
-                  </Text>
+                  ` · ${activeClub.abbreviation}`
                 ) : null}
               </Text>
             </View>
@@ -905,12 +905,9 @@ const styles = StyleSheet.create({
   seasonList: { gap: 5 },
   seasonOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, height: 48, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  clubIdentityPanel: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 1 },
-  clubIdentityCopy: { flex: 1, minWidth: 0 },
-  clubIdentityLine: { fontSize: TEXT_SIZE.body },
-  clubEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  clubName: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  clubCode: { fontSize: TEXT_SIZE.small },
+  clubIdentityPanel: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 1 },
+  clubIdentityCopy: { flex: 1, minWidth: 0, gap: 1 },
+  clubName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
   clubTeamsSection: { gap: 7 },
   clubTeamsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   clubTeamsTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
