@@ -1880,7 +1880,14 @@ async function runBrowserTest(origin) {
       startingLineup: JSON.stringify(match.startingLineup),
       substitutions: JSON.stringify(match.substitutions),
     };
-    data.clubs = [{ id: 'stats-club', name: 'Browser Test Club', abbreviation: 'BTC' }];
+    data.clubs = [{
+      id: 'stats-club',
+      name: 'Browser Test Club',
+      abbreviation: 'BTC',
+      affiliation: 'State Youth Soccer',
+      contactName: 'Jordan Coach',
+      contactPhone: '555-010-2026',
+    }];
     data.teams = [{ id: 'stats-team', clubId: 'stats-club', name: 'Browser Test Team', abbreviation: 'BTT' }];
     data.seasons = [{ id: 'stats-season', name: 'Browser Test Season', startDate: '2026-10-01', endDate: '2026-10-31' }];
     data.dateFormat = 'MDY';
@@ -2522,9 +2529,18 @@ async function runBrowserTest(origin) {
     return true;
   })()`);
   await waitFor('club identity field updates', `document.querySelector('[data-testid="season-roster-club"]').value === 'Browser Updated Club'`);
+  await setInput('season-roster-club-affiliation', 'State Youth Soccer');
+  await setInput('season-roster-club-contact-name', 'Jordan Coach');
+  await setInput('season-roster-club-contact-phone', '555-010-2026');
   await clickTestId('season-roster-save');
   await waitFor('club identity saves without changing season membership',
-    `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club')?.name === 'Browser Updated Club'`);
+    `(() => {
+      const club = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club');
+      return club?.name === 'Browser Updated Club' &&
+        club?.affiliation === 'State Youth Soccer' &&
+        club?.contactName === 'Jordan Coach' &&
+        club?.contactPhone === '555-010-2026';
+    })()`);
   const identityAfterSave = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const roster = data.savedTeams.find((item) => item.id === 'stats-roster');
@@ -2533,6 +2549,10 @@ async function runBrowserTest(origin) {
   })()`);
   assert.deepEqual(identityAfterSave, identityBeforeSave,
     'editing club identity preserves roster links and season dates');
+  assert.equal(await evaluate(
+    `document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('State Youth Soccer') &&
+      document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('555-010-2026')`,
+  ), true, 'the saved affiliation and contact appear in the expanded Club section');
   await clickTestId('team-edit-team-stats-team');
   await waitFor('Team-only identity editor',
     `!!document.querySelector('[data-testid="season-roster-team"]') &&
@@ -2551,6 +2571,12 @@ async function runBrowserTest(origin) {
   await clickTestId('season-roster-save');
   await waitFor('team identity saves to its team record',
     `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams.find((item) => item.id === 'stats-team')?.name === 'Browser Updated Team'`);
+  assert.equal(await evaluate(`(() => {
+    const club = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club');
+    return club?.affiliation === 'State Youth Soccer' &&
+      club?.contactName === 'Jordan Coach' &&
+      club?.contactPhone === '555-010-2026';
+  })()`), true, 'editing a team does not erase its club profile');
   await waitFor('Club & Season stays open after editing team identity',
     `document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded') === 'true'`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`),

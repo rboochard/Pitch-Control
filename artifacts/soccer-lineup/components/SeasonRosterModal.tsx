@@ -37,6 +37,9 @@ interface SeasonRosterModalProps {
 const EMPTY_INPUT: SeasonRosterInput = {
   clubName: '',
   clubAbbreviation: '',
+  clubAffiliation: '',
+  clubContactName: '',
+  clubContactPhone: '',
   teamName: '',
   teamAbbreviation: '',
   seasonName: '',
@@ -127,6 +130,9 @@ export function SeasonRosterModal({
       ...current,
       clubName: club.name,
       clubAbbreviation: club.abbreviation,
+      clubAffiliation: club.affiliation ?? '',
+      clubContactName: club.contactName ?? '',
+      clubContactPhone: club.contactPhone ?? '',
     }));
     setShowSavedClubs(false);
     setClubSearch('');
@@ -179,7 +185,7 @@ export function SeasonRosterModal({
                   ? `Create another season roster for ${form.teamName || 'this team'}. Previous rosters and their match history stay separate.`
                   : 'Enter your team, club, and season. Match stats in the season date range will count toward that season.'
                 : focus === 'club'
-                  ? 'Update the club name and code. Every team in this club will keep its links.'
+                  ? 'Update the club identity and optional contact details. Team links stay the same.'
                   : focus === 'team'
                     ? 'Update this team’s name and short code. Its season rosters and match history stay the same.'
                     : focus === 'identity'
@@ -268,6 +274,52 @@ export function SeasonRosterModal({
                 />
               </View>
             </View>
+              ) : null}
+              {focus === 'club' ? (
+                <View style={styles.clubProfileFields} testID="season-roster-club-profile">
+                  <Text style={[styles.clubProfileTitle, { color: colors.foreground }]}>
+                    Club contact & affiliation
+                  </Text>
+                  <View style={styles.fieldColumn}>
+                    <Text style={[styles.label, { color: colors.foreground }]}>Affiliation</Text>
+                    <TextInput
+                      value={form.clubAffiliation ?? ''}
+                      onChangeText={(value) => setField('clubAffiliation', value)}
+                      placeholder="League or governing organization"
+                      placeholderTextColor={colors.mutedForeground}
+                      maxLength={80}
+                      style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                      testID="season-roster-club-affiliation"
+                    />
+                  </View>
+                  <View style={styles.fieldRow}>
+                    <View style={styles.fieldColumn}>
+                      <Text style={[styles.label, { color: colors.foreground }]}>Contact name</Text>
+                      <TextInput
+                        value={form.clubContactName ?? ''}
+                        onChangeText={(value) => setField('clubContactName', value)}
+                        placeholder="Optional"
+                        placeholderTextColor={colors.mutedForeground}
+                        maxLength={60}
+                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                        testID="season-roster-club-contact-name"
+                      />
+                    </View>
+                    <View style={styles.fieldColumn}>
+                      <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
+                      <TextInput
+                        value={form.clubContactPhone ?? ''}
+                        onChangeText={(value) => setField('clubContactPhone', value)}
+                        placeholder="Optional"
+                        placeholderTextColor={colors.mutedForeground}
+                        keyboardType="phone-pad"
+                        maxLength={24}
+                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                        testID="season-roster-club-contact-phone"
+                      />
+                    </View>
+                  </View>
+                </View>
               ) : null}
               {showTeamFields ? (
                 <>
@@ -454,6 +506,8 @@ const styles = StyleSheet.create({
   intro: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   fieldRow: { flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, gap: 5 },
+  clubProfileFields: { gap: 9, paddingTop: 4 },
+  clubProfileTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   abbreviationColumn: { flex: 0.66 },

@@ -273,7 +273,8 @@ interface SquadContextValue extends SquadData {
   updateClubTeamIdentity: (
     clubId: string,
     teamId: string,
-    input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>,
+    input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>
+      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone'>>,
   ) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   setTeamFootFitPreferences: (teamId: string, preferences: FootFitPreferences) => void;
@@ -1419,6 +1420,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         id: clubId,
         name: clubName,
         abbreviation: input.clubAbbreviation.trim().slice(0, 12),
+        affiliation: (input.clubAffiliation ?? currentClub?.affiliation ?? '').trim().slice(0, 80),
+        contactName: (input.clubContactName ?? currentClub?.contactName ?? '').trim().slice(0, 60),
+        contactPhone: (input.clubContactPhone ?? currentClub?.contactPhone ?? '').trim().slice(0, 24),
       };
       const clubs = currentClub
         ? previous.clubs.map((item) => item.id === clubId ? club : item)
@@ -1509,7 +1513,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   const updateClubTeamIdentity = (
     clubId: string,
     teamId: string,
-    input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>,
+    input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>
+      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone'>>,
   ): string | null => {
     const clubName = input.clubName.trim();
     const teamName = input.teamName.trim();
@@ -1538,7 +1543,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     setData((previous) => ({
       ...previous,
       clubs: previous.clubs.map((club) => club.id === clubId
-        ? { ...club, name: clubName, abbreviation: clubAbbreviation }
+        ? {
+            ...club,
+            name: clubName,
+            abbreviation: clubAbbreviation,
+            affiliation: (input.clubAffiliation ?? club.affiliation ?? '').trim().slice(0, 80),
+            contactName: (input.clubContactName ?? club.contactName ?? '').trim().slice(0, 60),
+            contactPhone: (input.clubContactPhone ?? club.contactPhone ?? '').trim().slice(0, 24),
+          }
         : club),
       teams: previous.teams.map((team) => team.id === teamId
         ? { ...team, name: teamName, abbreviation: teamAbbreviation }

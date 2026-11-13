@@ -8,6 +8,9 @@ export interface ClubRecord {
   id: string;
   name: string;
   abbreviation: string;
+  affiliation?: string;
+  contactName?: string;
+  contactPhone?: string;
 }
 
 export interface TeamRecord {
@@ -126,6 +129,9 @@ export interface SeasonRecord {
 export interface SeasonRosterInput {
   clubName: string;
   clubAbbreviation: string;
+  clubAffiliation?: string;
+  clubContactName?: string;
+  clubContactPhone?: string;
   teamName: string;
   teamAbbreviation: string;
   seasonName: string;
@@ -229,7 +235,14 @@ function normalizeClubs(value: unknown): ClubRecord[] {
     const name = cleanText(raw.name, 48);
     if (!id || !name || seen.has(id)) return [];
     seen.add(id);
-    return [{ id, name, abbreviation: cleanText(raw.abbreviation, 12) }];
+    return [{
+      id,
+      name,
+      abbreviation: cleanText(raw.abbreviation, 12),
+      affiliation: cleanText(raw.affiliation, 80),
+      contactName: cleanText(raw.contactName, 60),
+      contactPhone: cleanText(raw.contactPhone, 24),
+    }];
   });
 }
 

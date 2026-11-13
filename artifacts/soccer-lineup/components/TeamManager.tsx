@@ -115,6 +115,9 @@ export function TeamManager({
     return {
       clubName: club?.name ?? '',
       clubAbbreviation: club?.abbreviation ?? '',
+      clubAffiliation: club?.affiliation ?? '',
+      clubContactName: club?.contactName ?? '',
+      clubContactPhone: club?.contactPhone ?? '',
       teamName: squad?.name ?? '',
       teamAbbreviation: squad?.abbreviation ?? '',
       seasonName: season?.name === 'Dates not set' ? '' : season?.name ?? '',
@@ -129,6 +132,9 @@ export function TeamManager({
     return {
       clubName: club?.name ?? '',
       clubAbbreviation: club?.abbreviation ?? '',
+      clubAffiliation: club?.affiliation ?? '',
+      clubContactName: club?.contactName ?? '',
+      clubContactPhone: club?.contactPhone ?? '',
       teamName: squad?.name ?? '',
       teamAbbreviation: squad?.abbreviation ?? '',
       seasonName: '',
@@ -440,6 +446,26 @@ export function TeamManager({
               <Feather name="edit-2" size={16} color={colors.primary} />
             </Pressable>
             </View>
+            {(activeClub?.affiliation || activeClub?.contactName || activeClub?.contactPhone) ? (
+              <View style={styles.clubProfileDetails} testID="team-club-profile-details">
+                {activeClub.affiliation ? (
+                  <View style={styles.clubProfileLine}>
+                    <Feather name="award" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
+                      Affiliation · {activeClub.affiliation}
+                    </Text>
+                  </View>
+                ) : null}
+                {(activeClub.contactName || activeClub.contactPhone) ? (
+                  <View style={styles.clubProfileLine}>
+                    <Feather name="user" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
+                      Contact · {[activeClub.contactName, activeClub.contactPhone].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             <InsetDivider testID="team-club-teams-divider" />
             <View style={styles.clubTeamsSection}>
             <View style={styles.clubTeamsHeading}>
@@ -908,6 +934,9 @@ const styles = StyleSheet.create({
   clubIdentityPanel: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 1 },
   clubIdentityCopy: { flex: 1, minWidth: 0, gap: 1 },
   clubName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
+  clubProfileDetails: { gap: 3, paddingLeft: 1 },
+  clubProfileLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  clubProfileText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   clubTeamsSection: { gap: 7 },
   clubTeamsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   clubTeamsTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },

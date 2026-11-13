@@ -7,7 +7,14 @@ const ts = require('typescript');
 // Run the actual pure TypeScript helpers without adding a test framework.
 const cache = new Map();
 function loadTypeScript(file) {
-  const absolute = path.resolve(__dirname, '..', file);
+  const requested = path.resolve(__dirname, '..', file);
+  const candidates = path.extname(requested) === '.ts'
+    ? [requested, requested.slice(0, -3) + '.tsx']
+    : path.extname(requested)
+      ? [requested]
+      : [`${requested}.ts`, `${requested}.tsx`];
+  const absolute = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!absolute) throw new Error(`Could not find TypeScript module: ${file}`);
   if (cache.has(absolute)) return cache.get(absolute).exports;
   const module = { exports: {} };
   cache.set(absolute, module);
@@ -888,6 +895,7 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
       if (name === '@/components/AppControls') return { AppPressable: 'Button', AppText: 'Text' };
       if (name === '@/components/HelpTooltip') return { HelpTooltip: 'HelpTooltip' };
       if (name === '@/components/SubsectionHeader') return { SubsectionHeader: 'SubsectionHeader' };
+      if (name === '@/components/InsetDivider') return { InsetDivider: 'InsetDivider' };
       if (name === '@/hooks/useCompactCardStyle') return { useCompactCardStyle: () => (style) => style };
       if (name === '@/hooks/useColors') return { useColors: () => ({
         background: 'background', primary: 'primary', secondary: 'secondary', primaryForeground: 'onPrimary',
@@ -2779,7 +2787,14 @@ assert.equal(remappedMatch.opponentEvents[4].turnoverLostPlayerId, 'local-player
 assert.equal(remappedMatch.actions[1].goalkeeperPlayerId, 'local-keeper-b',
   'save keeper corrections map to the destination roster player');
 const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
-  clubs: [{ id: 'club-a' }],
+  clubs: [{
+    id: 'club-a',
+    name: 'Northland Soccer',
+    abbreviation: 'NTH',
+    affiliation: 'State Youth Soccer',
+    contactName: 'Jordan Coach',
+    contactPhone: '555-010-2026',
+  }],
   teams: [{
     id: 'team-a',
     clubId: 'club-a',
@@ -2794,6 +2809,12 @@ const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
   opponents: [exportedOpponent],
 }));
 assert.equal(seasonsExport.rosters.length, 1);
+assert.equal(seasonsExport.clubs[0].affiliation, 'State Youth Soccer',
+  'season archives include club affiliations');
+assert.equal(seasonsExport.clubs[0].contactName, 'Jordan Coach',
+  'season archives include the club contact name');
+assert.equal(seasonsExport.clubs[0].contactPhone, '555-010-2026',
+  'season archives include the club contact phone');
 assert.equal(seasonsExport.opponents[0].mapsUrl, mapLink, 'season archives include saved opponents and their Maps links');
 assert.equal(seasonsExport.teams[0].homeVenueAddress, 'Northland Home Field', 'season archives include the team home venue');
 assert.equal(normalizeKit(seasonsExport.rosters[0].kit).numberedFieldKits[0], '#556677',
@@ -2813,6 +2834,14 @@ const backupExport = parseBackupTransferFile(createBackupTransferFile({
 assert.equal(backupExport.data.savedTeams.length, 1);
 assert.equal(backupExport.data.nextGameNumber, 8, 'full backups retain the game number sequence');
 const completeBackup = parseBackupTransferFile(createBackupTransferFile({
+  clubs: [{
+    id: 'club-a',
+    name: 'Northland Soccer',
+    abbreviation: 'NTH',
+    affiliation: 'State Youth Soccer',
+    contactName: 'Jordan Coach',
+    contactPhone: '555-010-2026',
+  }],
   savedTeams: [{ ...statsRosterA, kit: { ...expandedKit, customColors: ['#123abc'] }, matches: [eventRichMatchWithOpponent] }],
   matches: [eventRichMatchWithOpponent],
   opponents: [exportedOpponent],
@@ -2832,11 +2861,34 @@ assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).numberedFieldKi
 assert.equal(normalizeKit(completeBackup.data.savedTeams[0].kit).customColors.includes('#123abc'), true, 'backup export retains team-linked custom kit colors');
 assert.equal(normalizeOpponents(completeBackup.data.opponents)[0].name, exportedOpponent.name,
   'full backups retain the saved opponent directory');
+const restoredClub = normalizeOrganizationData({
+  clubs: completeBackup.data.clubs,
+  teams: completeBackup.data.teams,
+  seasons: [],
+}, []).clubs[0];
+assert.equal(restoredClub.affiliation, 'State Youth Soccer', 'full backup restore retains club affiliation');
+assert.equal(restoredClub.contactName, 'Jordan Coach', 'full backup restore retains the club contact name');
+assert.equal(restoredClub.contactPhone, '555-010-2026', 'full backup restore retains the club contact phone');
 assert.equal(normalizeOrganizationData({
   clubs: [{ id: 'club-a', name: 'Northland', abbreviation: 'NTH' }],
   teams: completeBackup.data.teams,
   seasons: [],
 }, []).teams[0].homeVenueMapsUrl, mapLink, 'full backups retain the canonical team venue link');
+const normalizedClubProfile = normalizeOrganizationData({
+  clubs: [{
+    id: 'profile-club',
+    name: 'Northland',
+    abbreviation: 'NTH',
+    affiliation: ` ${'A'.repeat(90)} `,
+    contactName: ` ${'B'.repeat(70)} `,
+    contactPhone: ` ${'1'.repeat(30)} `,
+  }],
+  teams: [],
+  seasons: [],
+}, []).clubs[0];
+assert.equal(normalizedClubProfile.affiliation.length, 80, 'club affiliation values are safely length-limited');
+assert.equal(normalizedClubProfile.contactName.length, 60, 'club contact names are safely length-limited');
+assert.equal(normalizedClubProfile.contactPhone.length, 24, 'club contact phones are safely length-limited');
 const restoredBackupMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.matches)))[0];
 const restoredSavedRosterMatch = normalizeGameDayMatches(JSON.parse(JSON.stringify(completeBackup.data.savedTeams[0].matches)))[0];
 assert.equal(restoredBackupMatch.actions[0].cardRecipientType, 'coach', 'full backup restore preserves coach cards');
