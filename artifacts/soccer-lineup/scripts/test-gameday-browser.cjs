@@ -436,6 +436,26 @@ async function runBrowserTest(origin) {
         },
       };
       await clickTestId('lineup-roster-fit-position-toggle');
+      await clickTestId('roster-display-toggle');
+      await waitFor('Roster Display menu opens', `!!document.querySelector('[data-testid="roster-display-options"]')`);
+      const playerDetailOptions = await evaluate(`(() => {
+        const buttons = [...document.querySelectorAll('[data-testid^="roster-display-field-"]')]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+          });
+        const rects = buttons.map((button) => button.getBoundingClientRect());
+        return {
+          count: buttons.length,
+          labels: buttons.map((button) => button.innerText.trim()),
+          top: rects.map((rect) => Math.round(rect.top)),
+          checkboxIcons: buttons.map((button) => !!button.querySelector('svg, [data-testid*="checkbox"]')),
+        };
+      })()`);
+      assert.equal(playerDetailOptions.count, 3, 'Roster Player details offers three compact display choices');
+      assert.equal(new Set(playerDetailOptions.top).size, 1, 'Roster Player details choices fit on one row');
+      assert.deepEqual(playerDetailOptions.checkboxIcons, [false, false, false],
+        'Roster Player details choices rely on selected styling instead of checkbox icons');
     }
     if (page.route === '/') {
       const lineupToolbarSurfaces = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {

@@ -122,7 +122,7 @@ export function RosterDisplayControls({
     );
   };
 
-  const displayOption = (option: DisplayOption) => {
+  const displayOption = (option: DisplayOption, showCheckbox = true) => {
     const selected = isSelected(rosterDisplay, option);
     const palette = submenuChoicePalette(colors, selected);
     return (
@@ -143,12 +143,23 @@ export function RosterDisplayControls({
         ]}
         testID={`roster-display-${option.kind}-${option.key}`}
       >
-        <Feather
-          name={selected ? 'check-square' : 'square'}
-          size={13}
-          color={selected ? colors.primaryForeground : colors.mutedForeground}
-        />
-        <Text style={[styles.optionText, { color: palette.textColor }]}>{option.label}</Text>
+        {showCheckbox ? (
+          <Feather
+            name={selected ? 'check-square' : 'square'}
+            size={13}
+            color={selected ? colors.primaryForeground : colors.mutedForeground}
+          />
+        ) : null}
+        <Text
+          numberOfLines={2}
+          style={[
+            styles.optionText,
+            !showCheckbox ? styles.fieldOptionText : null,
+            { color: palette.textColor },
+          ]}
+        >
+          {option.label}
+        </Text>
       </Pressable>
     );
   };
@@ -157,9 +168,9 @@ export function RosterDisplayControls({
       <View style={[compactCardStyle(styles.controls), embedded ? styles.embeddedControls : null]}>
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
         {openSection === 'fields' ? (
-          <>
-            <View style={styles.options}>{fieldOptions.map(displayOption)}</View>
-          </>
+          <View style={styles.fieldOptions}>
+            {fieldOptions.map((option) => displayOption(option, false))}
+          </View>
         ) : null}
 
         {includeRatings ? <>
@@ -234,7 +245,9 @@ export function RosterDisplayControls({
               {rosterDisplay.groupRatings ? (
                 <>
                   <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Groups · {selectedGroups}/{ratingGroupOptions.length}</Text>
-                  <View style={styles.options}>{ratingGroupOptions.map(displayOption)}</View>
+                  <View style={styles.options}>
+                    {ratingGroupOptions.map((option) => displayOption(option))}
+                  </View>
                 </>
               ) : null}
             </View>
@@ -304,7 +317,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  fieldOption: { flexBasis: '47%' },
+  fieldOptions: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6 },
+  fieldOption: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingHorizontal: 5 },
+  fieldOptionText: { flexShrink: 1, textAlign: 'center' },
   option: {
     flexBasis: '31%',
     minHeight: 38,
