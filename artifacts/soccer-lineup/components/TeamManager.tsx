@@ -436,9 +436,6 @@ export function TeamManager({
                     {activeClub?.abbreviation ? ` · ${activeClub.abbreviation}` : null}
                   </Text>
                 </View>
-                <View style={[styles.overviewTeamMark, { backgroundColor: colors.primarySoft }]}>
-                  <Feather name="shield" size={19} color={colors.primary} />
-                </View>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
