@@ -2423,6 +2423,7 @@ async function runBrowserTest(origin) {
     const club = section.querySelector('[data-testid="team-club-identity"]');
     const teamDivider = section.querySelector('[data-testid="team-club-teams-divider"]');
     const managementDivider = document.querySelector('[data-testid="team-management-section-divider"]');
+    const seasonOption = document.querySelector('[data-testid="team-season-option-stats-roster"]');
     const clubEdit = section.querySelector('[data-testid="team-club-edit"]');
     const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
     const copy = team.querySelector('[data-testid="team-club-copy-stats-team"]');
@@ -2441,6 +2442,8 @@ async function runBrowserTest(origin) {
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       clubBackground: getComputedStyle(club).backgroundColor,
       clubBorderWidth: getComputedStyle(club).borderTopWidth,
+      clubHeight: club.getBoundingClientRect().height,
+      seasonOptionHeight: seasonOption.getBoundingClientRect().height,
       teamDividerWidth: teamDividerRect.width,
       sectionWidth: section.getBoundingClientRect().width,
       managementDividerWidth: managementDividerRect.width,
@@ -2467,6 +2470,10 @@ async function runBrowserTest(origin) {
     'club identity has no extra filled card surface');
   assert.equal(clubMenuShape.clubBorderWidth, '0px',
     'club identity has no nested card outline');
+  assert.ok(clubMenuShape.clubHeight <= 44,
+    `club identity is condensed to a single compact line (${clubMenuShape.clubHeight}px)`);
+  assert.ok(clubMenuShape.seasonOptionHeight >= 40 && clubMenuShape.seasonOptionHeight <= 54,
+    `season rows stay compact at the configured UI scale (${clubMenuShape.seasonOptionHeight}px)`);
   assert.ok(clubMenuShape.teamRadius > 0,
     'individual team rows retain their selectable record surfaces');
   assert.ok(clubMenuShape.teamDividerWidth < clubMenuShape.sectionWidth * 0.8,
