@@ -13,6 +13,7 @@ import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { outlineSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { InsetDivider } from '@/components/InsetDivider';
 
 export function TacticalControls({ showFormation = true, initiallyOpen = false, embedded = false, model, onModelChange, onEdit }: {
   showFormation?: boolean;
@@ -125,7 +126,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     </Pressable>
     {open && <View style={styles.details}>
       {showFormation && <FormationSelector formationId={formation.id} onChange={setFormation} testPrefix="model-formation" />}
-      <View style={[styles.group, { borderTopColor: colors.border }]}>
+      <View style={styles.group}>
+        <InsetDivider testID="lineup-tactic-divider-attack-shape" />
         <SubsectionHeader title="Attacking shape" testID="lineup-tactic-attack-shape-heading" />
         <View style={styles.wrap}>{ATTACK_SHAPES.map((style) => {
           const selected = phases.attackShape === style.id;
@@ -141,7 +143,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>;
         })}</View>
       </View>
-      <View style={[styles.group, { borderTopColor: colors.border }]}>
+      <View style={styles.group}>
+        <InsetDivider testID="lineup-tactic-divider-transition" />
         <SubsectionHeader title="Transition" testID="lineup-tactic-transition-heading" />
         <View style={styles.wrap}>{TRANSITION_STYLES.map((style) => {
           const selected = phases.transition === style.id;
@@ -157,7 +160,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>;
         })}</View>
       </View>
-      <View style={[styles.group, { borderTopColor: colors.border }]}>
+      <View style={styles.group}>
+        <InsetDivider testID="lineup-tactic-divider-defense" />
         <SubsectionHeader title="Defensive block" testID="lineup-tactic-defense-heading" />
         <View style={styles.wrap}>{DEFENSE_STYLES.map((style) => {
           const selected = phases.defense === style.id;
@@ -191,7 +195,7 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 3 },
   details: { gap: 12, marginTop: 12 },
-  group: { borderTopWidth: 1, paddingTop: 12, gap: 9 },
+  group: { paddingTop: 3, gap: 9 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   chipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

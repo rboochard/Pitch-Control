@@ -23,6 +23,7 @@ import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { CARD_SPACING } from '@/constants/cardSpacing';
+import { InsetDivider } from '@/components/InsetDivider';
 
 const nameOf = (player: Player) => player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 const formationReasons: Record<string, string> = {
@@ -204,7 +205,9 @@ export default function SuggestionsScreen() {
                 <Text style={[styles.copy, muted]}>{formationReasons[suggestion.formation.id] ?? `Tactical role model for ${formationDisplayName(suggestion.formation.id)}.`}</Text>
                 {(suggestion.filled < 11 || suggestion.coverage < 0.65) && <Text style={[styles.small, muted]}>Provisional: {suggestion.filled < 11 ? 'incomplete rated squad' : 'limited relevant ratings'}.</Text>}
                 {missing.length > 0 && <Text style={[styles.small, muted]}>Needs rated coverage: {missing.map((slot) => slot.code).join(', ')}.</Text>}
-                {open && <View style={[styles.placements, { borderColor: colors.border }]}>
+                {open && <>
+                  <InsetDivider testID={`formation-suggestion-divider-${suggestion.formation.id}`} />
+                  <View style={styles.placements}>
                   {suggestion.placements.map(({ slotId, code, player, fit }) => (
                     <View key={slotId} style={styles.row}>
                       <Text style={[styles.slot, { color: colors.primary }]}>{code}</Text>
@@ -213,7 +216,8 @@ export default function SuggestionsScreen() {
                     </View>
                   ))}
                   <Text style={[styles.small, muted]}>Suggested placements only. Keep your coach-approved lineup or try these roles in the Lineup tab.</Text>
-                </View>}
+                  </View>
+                </>}
               </View>
             );
           })}
@@ -236,18 +240,23 @@ export default function SuggestionsScreen() {
             <View key={player.id} style={[compactCardStyle(styles.card), card]} testID={`player-suggestions-${player.id}`}>
               <Text style={[styles.cardTitle, text]}>{player.jerseyNumber ? `#${player.jerseyNumber} · ` : ''}{nameOf(player)}</Text>
               {!fits.length && <Text style={[styles.copy, muted]}>Not enough relevant ratings yet. Rate at least three key skills for a role.</Text>}
-              {fits.map((fit) => <View key={fit.code} style={[styles.fit, { borderColor: colors.border }]}>
-                <View style={styles.row}>
-                  <Text style={[styles.flex, styles.role, text]}>{fit.codes.join('/')} · {fit.label}</Text>
-                  <Pressable onPress={() => setDetail({ player, code: fit.code })} accessibilityRole="button"
-                    accessibilityLabel={`Explain ${fit.codes.join('/')} suitability for ${nameOf(player)}`} testID={`explain-fit-${player.id}-${fit.code}`}>
-                    <Text style={[styles.role, { color: colors.primary, textDecorationLine: 'underline' }]}>{fit.score}/100</Text>
-                  </Pressable>
-                </View>
-                <Text style={[styles.small, muted]}>{fit.strengths.length ? `Supports: ${fit.strengths.join(' · ')}` : 'No key skill rated 75+ yet.'}</Text>
-                {fit.weaknesses.length > 0 && <Text style={[styles.small, muted]}>Limits: {fit.weaknesses.join(' · ')}</Text>}
-                <Text style={[styles.small, muted]}>{fit.known}/{fit.total} key skills rated{fit.coverage < 0.65 ? ' · Provisional' : ''}</Text>
-              </View>)}
+              {fits.map((fit, index) => (
+                <React.Fragment key={fit.code}>
+                  {index > 0 ? <InsetDivider testID={`player-suggestion-divider-${player.id}-${fit.code}`} /> : null}
+                  <View style={styles.fit}>
+                    <View style={styles.row}>
+                      <Text style={[styles.flex, styles.role, text]}>{fit.codes.join('/')} · {fit.label}</Text>
+                      <Pressable onPress={() => setDetail({ player, code: fit.code })} accessibilityRole="button"
+                        accessibilityLabel={`Explain ${fit.codes.join('/')} suitability for ${nameOf(player)}`} testID={`explain-fit-${player.id}-${fit.code}`}>
+                        <Text style={[styles.role, { color: colors.primary, textDecorationLine: 'underline' }]}>{fit.score}/100</Text>
+                      </Pressable>
+                    </View>
+                    <Text style={[styles.small, muted]}>{fit.strengths.length ? `Supports: ${fit.strengths.join(' · ')}` : 'No key skill rated 75+ yet.'}</Text>
+                    {fit.weaknesses.length > 0 && <Text style={[styles.small, muted]}>Limits: {fit.weaknesses.join(' · ')}</Text>}
+                    <Text style={[styles.small, muted]}>{fit.known}/{fit.total} key skills rated{fit.coverage < 0.65 ? ' · Provisional' : ''}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
             </View>
           ))}
         </>
@@ -278,8 +287,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   small: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
   score: { fontSize: 25, fontWeight: '800' },
-  placements: { borderTopWidth: 1, marginTop: 7, paddingTop: 10, gap: 3 },
+  placements: { gap: 3 },
   slot: { width: 36, fontWeight: '800', fontSize: 12 },
-  fit: { borderTopWidth: 1, paddingTop: 8, marginTop: 4, gap: 4 },
+  fit: { gap: 4 },
   role: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
 });

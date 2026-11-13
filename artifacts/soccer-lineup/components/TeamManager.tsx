@@ -22,6 +22,7 @@ import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { InsetDivider } from '@/components/InsetDivider';
 
 const TEAM_HELP = {
   rosters: {
@@ -694,55 +695,51 @@ export function TeamManager({
             Used for fit rankings and auto-fill. Player positions stay unchanged.
           </Text>
           {FOOT_FIT_GROUPS.map((group, groupIndex) => (
-            <View
-              key={group.id}
-              style={[
-                styles.footFitGroup,
-                groupIndex > 0 ? { borderTopColor: colors.border, borderTopWidth: 1 } : null,
-              ]}
-              testID={`team-foot-fit-${group.id}`}
-            >
-              <Text style={[styles.footFitGroupTitle, { color: colors.foreground }]}>{group.label}</Text>
-              {FOOT_FIT_SIDES.map((side) => (
-                <View key={side.id} style={styles.footFitRow}>
-                  <Text style={[styles.footFitSide, { color: colors.mutedForeground }]}>{side.label}</Text>
-                  <View style={styles.footFitOptions}>
-                    {FOOT_FIT_OPTIONS.map((option) => {
-                      const selected = activeSquad.footFitPreferences[group.id][side.id] === option.id;
-                      const palette = nestedSubmenuChoicePalette(colors, selected);
-                      return (
-                        <Pressable
-                          key={option.id}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${group.label}, ${side.label}: ${option.accessibilityLabel}`}
-                          accessibilityState={{ selected }}
-                          aria-pressed={selected}
-                          onPress={() => {
-                            const next: FootFitPreferences = {
-                              ...activeSquad.footFitPreferences,
-                              [group.id]: {
-                                ...activeSquad.footFitPreferences[group.id],
-                                [side.id]: option.id,
-                              },
-                            };
-                            setTeamFootFitPreferences(activeSquad.id, next);
-                          }}
-                          style={[
-                            styles.footFitOption,
-                            { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                          ]}
-                          testID={`team-foot-fit-${group.id}-${side.id}-${option.id}`}
-                        >
-                          <Text style={[styles.footFitOptionText, { color: palette.textColor }]}>
-                            {option.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+            <React.Fragment key={group.id}>
+              {groupIndex > 0 ? <InsetDivider testID={`team-foot-fit-divider-${group.id}`} /> : null}
+              <View style={styles.footFitGroup} testID={`team-foot-fit-${group.id}`}>
+                <Text style={[styles.footFitGroupTitle, { color: colors.foreground }]}>{group.label}</Text>
+                {FOOT_FIT_SIDES.map((side) => (
+                  <View key={side.id} style={styles.footFitRow}>
+                    <Text style={[styles.footFitSide, { color: colors.mutedForeground }]}>{side.label}</Text>
+                    <View style={styles.footFitOptions}>
+                      {FOOT_FIT_OPTIONS.map((option) => {
+                        const selected = activeSquad.footFitPreferences[group.id][side.id] === option.id;
+                        const palette = nestedSubmenuChoicePalette(colors, selected);
+                        return (
+                          <Pressable
+                            key={option.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${group.label}, ${side.label}: ${option.accessibilityLabel}`}
+                            accessibilityState={{ selected }}
+                            aria-pressed={selected}
+                            onPress={() => {
+                              const next: FootFitPreferences = {
+                                ...activeSquad.footFitPreferences,
+                                [group.id]: {
+                                  ...activeSquad.footFitPreferences[group.id],
+                                  [side.id]: option.id,
+                                },
+                              };
+                              setTeamFootFitPreferences(activeSquad.id, next);
+                            }}
+                            style={[
+                              styles.footFitOption,
+                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                            ]}
+                            testID={`team-foot-fit-${group.id}-${side.id}-${option.id}`}
+                          >
+                            <Text style={[styles.footFitOptionText, { color: palette.textColor }]}>
+                              {option.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
                   </View>
-                </View>
-              ))}
-            </View>
+                ))}
+              </View>
+            </React.Fragment>
           ))}
         </View> : null}
           </View>
@@ -774,7 +771,7 @@ export function TeamManager({
                 <Feather name="shield" size={19} color={colors.primary} />
               </View>
             </View>
-            <View style={[styles.overviewDivider, { backgroundColor: colors.border }]} />
+            <InsetDivider testID="team-overview-divider" />
             <View style={styles.overviewStats}>
               <View style={styles.overviewStat} testID="team-overview-roster">
                 <View style={styles.overviewStatLabel}>
@@ -886,7 +883,6 @@ const styles = StyleSheet.create({
   overviewSeasonLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
   overviewSeason: { flexShrink: 1, fontSize: TEXT_SIZE.caption },
   overviewTeamMark: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  overviewDivider: { height: 1 },
   overviewStats: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   overviewStat: { flex: 1, minWidth: 0, gap: 2 },
   overviewStatLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },

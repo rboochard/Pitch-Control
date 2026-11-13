@@ -34,6 +34,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { InsetDivider } from '@/components/InsetDivider';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -1690,8 +1691,10 @@ export default function GameDayScreen() {
         </>
       )}
       {scoreboardQuickStats.length && matchTeamStats ? (
+        <>
+        <InsetDivider testID="gameday-scoreboard-quick-stats-divider" />
         <View
-          style={[styles.scoreboardQuickStats, { borderTopColor: colors.border }]}
+          style={styles.scoreboardQuickStats}
           testID="gameday-scoreboard-quick-stats"
         >
           {scoreboardQuickStats.map((stat) => {
@@ -1715,6 +1718,7 @@ export default function GameDayScreen() {
             );
           })}
         </View>
+        </>
       ) : null}
     </View>
   );
@@ -2641,11 +2645,7 @@ export default function GameDayScreen() {
                       </View>
                     </View>
                   </View>
-                  <View
-                    accessible={false}
-                    style={[styles.displaySectionDivider, { backgroundColor: colors.border }]}
-                    testID="gameday-display-divider-track-events"
-                  />
+                  <InsetDivider testID="gameday-display-divider-track-events" />
                   <View
                     style={styles.displaySection}
                     testID="gameday-display-track-events"
@@ -2728,11 +2728,7 @@ export default function GameDayScreen() {
                       </View>
                     </View>
                   </View>
-                  <View
-                    accessible={false}
-                    style={[styles.displaySectionDivider, { backgroundColor: colors.border }]}
-                    testID="gameday-display-divider-substitutions"
-                  />
+                  <InsetDivider testID="gameday-display-divider-substitutions" />
                   <View
                     style={styles.displaySection}
                     testID="gameday-display-substitutions"
@@ -3113,7 +3109,9 @@ export default function GameDayScreen() {
                     />
                   </Pressable>
                   {opponentDetailsExpanded ? (
-                    <View style={[styles.opponentDetailsContent, { borderTopColor: colors.border }]}>
+                    <>
+                    <InsetDivider testID="gameday-opponent-details-divider" />
+                    <View style={styles.opponentDetailsContent}>
                       <View style={styles.opponentDetailGroup}>
                         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Formation</Text>
                         <View style={styles.formationGrid}>
@@ -3143,7 +3141,8 @@ export default function GameDayScreen() {
                           })}
                         </View>
                       </View>
-                      <View style={[styles.opponentDetailGroup, styles.opponentRosterGroup, { borderTopColor: colors.border }]}>
+                      <InsetDivider testID="gameday-opponent-roster-divider" />
+                      <View style={[styles.opponentDetailGroup, styles.opponentRosterGroup]}>
                         <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Roster</Text>
                         <Text style={[styles.body, { color: colors.mutedForeground }]}>
                           Optional. Add names or jersey numbers for match notes.
@@ -3191,6 +3190,7 @@ export default function GameDayScreen() {
                         )}
                       </View>
                     </View>
+                    </>
                   ) : null}
                 </View>
 
@@ -4301,7 +4301,7 @@ const styles = StyleSheet.create({
   scorePeriodInline: { marginTop: 5, fontSize: TEXT_SIZE.small, lineHeight: 18, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   scorePeriodText: { fontSize: TEXT_SIZE.caption, lineHeight: 16, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scorePeriodNumber: { fontSize: 20, lineHeight: 24, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  scoreboardQuickStats: { borderTopWidth: 1, marginTop: 3, paddingTop: 3, gap: 0 },
+  scoreboardQuickStats: { marginTop: 1, paddingTop: 1, gap: 0 },
   scoreboardQuickStatRow: { minHeight: 24, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 4 },
   scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
@@ -4327,7 +4327,6 @@ const styles = StyleSheet.create({
   matchMenuEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   matchDisplayOptions: { gap: 8 },
   displaySection: { gap: 6 },
-  displaySectionDivider: { width: '62%', height: StyleSheet.hairlineWidth, alignSelf: 'center', opacity: 0.5, marginVertical: 2 },
   displaySectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   displayOptionLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, marginTop: 3 },
   displaySectionContent: { gap: 7 },
@@ -4456,9 +4455,9 @@ const styles = StyleSheet.create({
   formationGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 5 },
   formationOption: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
   formationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  opponentDetailsContent: { gap: 12, marginTop: 8, paddingTop: 10, borderTopWidth: 1 },
+  opponentDetailsContent: { gap: 12, marginTop: 2 },
   opponentDetailGroup: { gap: 6 },
-  opponentRosterGroup: { paddingTop: 10, borderTopWidth: 1 },
+  opponentRosterGroup: {},
   addRosterRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   addButton: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rosterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },

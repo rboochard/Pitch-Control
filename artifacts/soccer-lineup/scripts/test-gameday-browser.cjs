@@ -2620,6 +2620,7 @@ async function runBrowserTest(origin) {
     const countControl = document.querySelector('[data-testid="kit-field-count-control"]');
     const age = document.querySelector('[data-testid="team-age-profile"]');
     const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
+    const footFitDivider = document.querySelector('[data-testid="team-foot-fit-divider-wideMidfielders"]');
     const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
     const settingGroups = ['team-kits-setting', 'team-home-venue', 'team-age-profile',
       'team-period-length', 'team-rating-setting', 'team-position-fit-preferences'];
@@ -2638,6 +2639,11 @@ async function runBrowserTest(origin) {
       countControl: getComputedStyle(countControl).backgroundColor,
       quantityLabel: countControl.textContent,
       footFit: getComputedStyle(footFit).backgroundColor,
+      footFitDivider: {
+        width: footFitDivider.getBoundingClientRect().width,
+        containerWidth: footFit.getBoundingClientRect().width,
+        height: getComputedStyle(footFitDivider).height,
+      },
       unselectedFootChoice: getComputedStyle(unselectedFootChoice).backgroundColor,
       age: getComputedStyle(age).backgroundColor,
     };
@@ -2670,6 +2676,11 @@ async function runBrowserTest(origin) {
     'The field-kit count control uses the clearer Kit Quantity label');
   assert.equal(teamSettingsSurfaceColors.footFit, teamSettingsSurfaceColors.settings,
     'Position Fit preferences sit directly on the page background');
+  assert.ok(
+    teamSettingsSurfaceColors.footFitDivider.width < teamSettingsSurfaceColors.footFitDivider.containerWidth * 0.8 &&
+      parseFloat(teamSettingsSurfaceColors.footFitDivider.height) <= 1,
+    `Internal Team Settings breaks use short, thin dividers (${JSON.stringify(teamSettingsSurfaceColors.footFitDivider)})`,
+  );
   await waitFor('the expanded Team Kits color choices',
     `!!document.querySelector('[data-testid="kit-more-home"]')`);
   await clickTestId('kit-more-home');

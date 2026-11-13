@@ -13,6 +13,7 @@ import {
 } from '@/data/gameday';
 import type { Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { InsetDivider } from '@/components/InsetDivider';
 
 type Props = {
   match: GameDayMatch;
@@ -396,7 +397,9 @@ export function MatchSubstitutionPlanner({
       ) : null}
 
       {expanded && showMinutePlanning && scheduleExpanded && match.status !== 'ended' ? (
-        <View style={[styles.form, { borderTopColor: colors.border }]}>
+        <>
+        <InsetDivider testID="gameday-plan-sub-form-divider" />
+        <View style={styles.form}>
           {!field.length ? (
             <Text style={[styles.helper, { color: colors.mutedForeground }]}>
               Choose a lineup first.
@@ -452,6 +455,7 @@ export function MatchSubstitutionPlanner({
             </>
           )}
         </View>
+        </>
       ) : null}
 
       {issue ? <Text accessibilityRole="alert" style={[styles.message, { color: colors.destructive }]}>{issue}</Text> : null}
@@ -484,7 +488,7 @@ const styles = {
   smallAction: { minHeight: 34, minWidth: 54, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
   smallActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   removeButton: { width: 34, height: 34, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
-  form: { borderTopWidth: 1, paddingTop: 10, gap: 10 },
+  form: { paddingTop: 2, gap: 10 },
   playerRow: { flexDirection: 'row' as const, gap: 8 },
   pickerSection: { flex: 1, gap: 4 },
   pickerLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },

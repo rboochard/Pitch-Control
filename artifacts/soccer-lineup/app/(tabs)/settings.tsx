@@ -36,6 +36,7 @@ import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
+import { InsetDivider } from '@/components/InsetDivider';
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
@@ -754,7 +755,8 @@ export default function SettingsScreen() {
             </Text>
           </Pressable>
         </View>
-        <View style={[styles.ageProfiles, { borderColor: colors.border }]} testID="age-profile-exports">
+        <InsetDivider testID="age-profile-exports-divider" />
+        <View style={styles.ageProfiles} testID="age-profile-exports">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Age-range JSON files</Text>
             <InfoButton label="About age-range JSON files" onPress={() => showHelp(
@@ -762,32 +764,35 @@ export default function SettingsScreen() {
               'These versioned profiles are coach-adjustable starting points for each age group, not validated performance predictions.',
             )} testID="age-profile-help" />
           </View>
-          {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => (
-            <View key={option.id} style={[styles.ageProfileRow, { borderTopColor: colors.border }]}>
-              <View style={styles.ageProfileLabel}>
-                <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>
-                <InfoButton label={`About ${option.label} profile`}
-                  onPress={() => showHelp(`${option.label} profile`, option.description)}
-                  testID={`age-profile-${option.id}-help`} />
+          {AGE_WEIGHT_PROFILE_OPTIONS.map((option, index) => (
+            <React.Fragment key={option.id}>
+              {index > 0 ? <InsetDivider testID={`age-profile-divider-${option.id}`} /> : null}
+              <View style={styles.ageProfileRow}>
+                <View style={styles.ageProfileLabel}>
+                  <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>
+                  <InfoButton label={`About ${option.label} profile`}
+                    onPress={() => showHelp(`${option.label} profile`, option.description)}
+                    testID={`age-profile-${option.id}-help`} />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Export ${option.label} weight profile JSON`}
+                  onPress={() => exportModelProfile(getAgeWeightProfile(option.id))}
+                  disabled={!!profileBusy}
+                  style={[
+                    styles.profileButton,
+                    {
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
+                      opacity: profileBusy ? 0.6 : 1,
+                    },
+                  ]}
+                  testID={`export-age-profile-${option.id}`}
+                >
+                  <Text style={[styles.profileButtonText, { color: colors.foreground }]}>Export JSON</Text>
+                </Pressable>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Export ${option.label} weight profile JSON`}
-                onPress={() => exportModelProfile(getAgeWeightProfile(option.id))}
-                disabled={!!profileBusy}
-                style={[
-                  styles.profileButton,
-                  {
-                    backgroundColor: colors.secondary,
-                    borderColor: colors.border,
-                    opacity: profileBusy ? 0.6 : 1,
-                  },
-                ]}
-                testID={`export-age-profile-${option.id}`}
-              >
-                <Text style={[styles.profileButtonText, { color: colors.foreground }]}>Export JSON</Text>
-              </Pressable>
-            </View>
+            </React.Fragment>
           ))}
         </View>
         <View style={styles.remoteProfile}>
@@ -1059,8 +1064,8 @@ const styles = StyleSheet.create({
   profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   remoteProfile: { gap: 6 },
-  ageProfiles: { borderTopWidth: 1, paddingTop: 9, gap: 6 },
-  ageProfileRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, paddingTop: 6 },
+  ageProfiles: { gap: 6 },
+  ageProfileRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8 },
   ageProfileLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },
   remoteButton: { alignSelf: 'flex-start' },
