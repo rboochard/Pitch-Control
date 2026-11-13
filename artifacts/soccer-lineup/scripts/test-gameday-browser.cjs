@@ -2428,11 +2428,14 @@ async function runBrowserTest(origin) {
   const clubMenuShape = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-club-section"]');
     const club = section.querySelector('[data-testid="team-club-identity"]');
+    const overview = document.querySelector('[data-testid="team-overview"]');
     const teamDivider = section.querySelector('[data-testid="team-club-teams-divider"]');
     const managementDivider = document.querySelector('[data-testid="team-management-section-divider"]');
     const seasonOption = document.querySelector('[data-testid="team-season-option-stats-roster"]');
     const seasonHeading = document.querySelector('[data-testid="team-season-heading"]');
     const clubHeading = document.querySelector('[data-testid="team-club-heading"]');
+    const clubName = section.querySelector('[data-testid="team-club-name"]');
+    const overviewName = document.querySelector('[data-testid="team-overview-team"]');
     const clubEdit = section.querySelector('[data-testid="team-club-edit"]');
     const team = section.querySelector('[data-testid="team-club-team-stats-team"]');
     const copy = team.querySelector('[data-testid="team-club-copy-stats-team"]');
@@ -2451,10 +2454,14 @@ async function runBrowserTest(origin) {
       clubRadius: parseFloat(getComputedStyle(club).borderTopLeftRadius),
       clubBackground: getComputedStyle(club).backgroundColor,
       clubBorderWidth: getComputedStyle(club).borderTopWidth,
+      overviewRadius: parseFloat(getComputedStyle(overview).borderTopLeftRadius),
+      overviewBackground: getComputedStyle(overview).backgroundColor,
       clubHeight: club.getBoundingClientRect().height,
       seasonOptionHeight: seasonOption.getBoundingClientRect().height,
-      headingsMatch: getComputedStyle(seasonHeading).fontSize === getComputedStyle(clubHeading).fontSize
-        && getComputedStyle(seasonHeading).fontWeight === getComputedStyle(clubHeading).fontWeight,
+      clubTitleMatchesOverview: getComputedStyle(clubName).fontSize === getComputedStyle(overviewName).fontSize
+        && getComputedStyle(clubName).fontWeight === getComputedStyle(overviewName).fontWeight,
+      clubEyebrowIsSecondary: parseFloat(getComputedStyle(clubHeading).fontSize)
+        < parseFloat(getComputedStyle(clubName).fontSize),
       teamDividerWidth: teamDividerRect.width,
       sectionWidth: section.getBoundingClientRect().width,
       managementDividerWidth: managementDividerRect.width,
@@ -2475,16 +2482,18 @@ async function runBrowserTest(origin) {
     `The expanded Club menu sits directly on the page background (${JSON.stringify(clubMenuShape)})`);
   assert.equal(clubMenuShape.sectionBackground, 'rgba(0, 0, 0, 0)',
     'The expanded Club menu has no extra filled surface behind its contents');
-  assert.equal(clubMenuShape.clubRadius, 0,
-    'club identity sits directly on the expanded menu background');
-  assert.equal(clubMenuShape.clubBackground, 'rgba(0, 0, 0, 0)',
-    'club identity has no extra filled card surface');
-  assert.equal(clubMenuShape.clubBorderWidth, '0px',
-    'club identity has no nested card outline');
-  assert.ok(clubMenuShape.clubHeight <= 52,
-    `club identity remains a compact heading-and-detail block (${clubMenuShape.clubHeight}px)`);
-  assert.equal(clubMenuShape.headingsMatch, true,
-    'Club uses the same heading size and weight as Season rosters');
+  assert.equal(clubMenuShape.clubRadius, clubMenuShape.overviewRadius,
+    'the Club identity card uses the same corner radius as the default team overview');
+  assert.equal(clubMenuShape.clubBackground, clubMenuShape.overviewBackground,
+    'the Club identity card uses the same surface color as the default team overview');
+  assert.equal(clubMenuShape.clubBorderWidth, '1px',
+    'the Club identity card uses the standard outlined card surface');
+  assert.ok(clubMenuShape.clubHeight > 52,
+    `club identity has room for its card hierarchy (${clubMenuShape.clubHeight}px)`);
+  assert.equal(clubMenuShape.clubTitleMatchesOverview, true,
+    'the Club name uses the same title size and weight as the default team overview');
+  assert.equal(clubMenuShape.clubEyebrowIsSecondary, true,
+    'the Club label is visually secondary to the club name');
   assert.ok(clubMenuShape.seasonOptionHeight >= 40 && clubMenuShape.seasonOptionHeight <= 54,
     `season rows stay compact at the configured UI scale (${clubMenuShape.seasonOptionHeight}px)`);
   assert.ok(clubMenuShape.teamRadius > 0,

@@ -16,6 +16,7 @@ export const modules: ModuleMap = {
   "./components/mockups/pc-icon-concepts/ShieldPitch.tsx": () => import("../components/mockups/pc-icon-concepts/ShieldPitch.tsx"),
   "./components/mockups/player-details-alt-forest/ForestAlternating.tsx": () => import("../components/mockups/player-details-alt-forest/ForestAlternating.tsx"),
   "./components/mockups/player-details-alt-mint/MintAlternating.tsx": () => import("../components/mockups/player-details-alt-mint/MintAlternating.tsx"),
+  "./components/mockups/player-details-alt-teal/TealAlternating.tsx": () => import("../components/mockups/player-details-alt-teal/TealAlternating.tsx"),
   "./components/mockups/player-details-dropdowns/AccentEdge.tsx": () => import("../components/mockups/player-details-dropdowns/AccentEdge.tsx"),
   "./components/mockups/player-details-dropdowns/AccentSelectedOnly.tsx": () => import("../components/mockups/player-details-dropdowns/AccentSelectedOnly.tsx"),
   "./components/mockups/player-details-dropdowns/BackgroundBalanced.tsx": () => import("../components/mockups/player-details-dropdowns/BackgroundBalanced.tsx"),
@@ -33,6 +34,5 @@ export const modules: ModuleMap = {
   "./components/mockups/player-details-dropdowns/NeutralRecessed.tsx": () => import("../components/mockups/player-details-dropdowns/NeutralRecessed.tsx"),
   "./components/mockups/player-details-dropdowns/OutlineOnly.tsx": () => import("../components/mockups/player-details-dropdowns/OutlineOnly.tsx"),
   "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx"),
-  "./components/mockups/player-details-alt-teal/TealAlternating.tsx": () => import("../components/mockups/player-details-alt-teal/TealAlternating.tsx"),
   "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx")
 };

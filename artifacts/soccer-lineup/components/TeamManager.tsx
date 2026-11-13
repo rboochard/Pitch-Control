@@ -423,33 +423,35 @@ export function TeamManager({
           {activeRoster ? (
           <>
             <View
-            style={styles.clubIdentityPanel}
+            style={[compactCardStyle(styles.clubIdentityCard), contentCardPalette(colors)]}
             testID="team-club-identity"
           >
-            <View style={styles.clubIdentityCopy}>
-              <Text testID="team-club-heading" style={[styles.title, { color: colors.foreground }]}>
-                Club
-              </Text>
-              <Text numberOfLines={1} style={[styles.clubName, { color: colors.mutedForeground }]}>
+              <View style={styles.clubIdentityPanel}>
+                <View style={styles.clubIdentityCopy}>
+                  <Text testID="team-club-heading" style={[styles.clubEyebrow, { color: colors.mutedForeground }]}>
+                    Club
+                  </Text>
+                  <Text numberOfLines={1} style={[styles.clubName, { color: colors.foreground }]} testID="team-club-name">
                   {activeClub?.name ?? 'Club not set'}
-                {activeClub?.abbreviation ? (
-                  ` · ${activeClub.abbreviation}`
-                ) : null}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
-              onPress={editClub}
-              style={styles.icon}
-              testID="team-club-edit"
-            >
-              <Feather name="edit-2" size={16} color={colors.primary} />
-            </Pressable>
-            </View>
+                    {activeClub?.abbreviation ? ` · ${activeClub.abbreviation}` : null}
+                  </Text>
+                </View>
+                <View style={[styles.overviewTeamMark, { backgroundColor: colors.primarySoft }]}>
+                  <Feather name="shield" size={19} color={colors.primary} />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
+                  onPress={editClub}
+                  style={styles.icon}
+                  testID="team-club-edit"
+                >
+                  <Feather name="edit-2" size={16} color={colors.primary} />
+                </Pressable>
+              </View>
             {(activeClub?.affiliation || activeClub?.contactName || activeClub?.contactPhone) ? (
               <View
-                style={[styles.clubProfileDetails, { backgroundColor: 'transparent' }]}
+                style={styles.clubProfileDetails}
                 testID="team-club-profile-details"
               >
                 {activeClub.affiliation ? (
@@ -476,6 +478,7 @@ export function TeamManager({
                 ) : null}
               </View>
             ) : null}
+            </View>
             <InsetDivider testID="team-club-teams-divider" />
             <View style={styles.clubTeamsSection}>
             <View style={styles.clubTeamsHeading}>
@@ -941,9 +944,11 @@ const styles = StyleSheet.create({
   seasonList: { gap: 5 },
   seasonOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, height: 48, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  clubIdentityPanel: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 1 },
-  clubIdentityCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  clubName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.medium },
+  clubIdentityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 13, gap: 8 },
+  clubIdentityPanel: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  clubIdentityCopy: { flex: 1, minWidth: 0, gap: 2 },
+  clubEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.55 },
+  clubName: { fontSize: 17, fontWeight: TEXT_WEIGHT.bold },
   clubProfileDetails: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 1 },
   clubProfileLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   clubProfileText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, lineHeight: 16 },
