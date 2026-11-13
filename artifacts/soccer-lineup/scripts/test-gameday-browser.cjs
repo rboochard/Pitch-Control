@@ -2455,6 +2455,22 @@ async function runBrowserTest(origin) {
     && !collapsedManagementPickers.teamOptions
     && !collapsedManagementPickers.seasonOptions,
   `collapsed pickers show the current team and season: ${JSON.stringify(collapsedManagementPickers)}`);
+  assert.equal(await evaluate(`(() => {
+    const teamGroup = document.querySelector('[data-testid="team-club-team-picker-group"]');
+    const seasonHeading = document.querySelector('[data-testid="team-season-heading"]');
+    const seasonPicker = document.querySelector('[data-testid="team-season-picker"]');
+    const addSeason = document.querySelector('[data-testid="team-add-season"]');
+    const pickerRect = seasonPicker.getBoundingClientRect();
+    const addRect = addSeason.getBoundingClientRect();
+    return !!teamGroup &&
+      teamGroup.children.length === 1 &&
+      teamGroup.firstElementChild?.getAttribute('data-testid') === 'team-club-team-picker' &&
+      !seasonHeading &&
+      Math.abs(pickerRect.top - addRect.top) < 1 &&
+      Math.abs(pickerRect.height - addRect.height) < 1 &&
+      addRect.left > pickerRect.left &&
+      addRect.right <= document.querySelector('[data-testid="team-season-picker-row"]').getBoundingClientRect().right;
+  })()`), true, 'redundant headings are removed and Add season aligns beside its picker');
   await clickTestId('team-club-team-picker');
   await waitFor('the club team picker options', `!!document.querySelector('[data-testid="team-club-team-stats-team"]')`);
   const clubMenuShape = await evaluate(`(() => {

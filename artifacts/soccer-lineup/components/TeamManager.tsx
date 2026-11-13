@@ -401,13 +401,7 @@ export function TeamManager({
             ) : null}
             </View>
             <InsetDivider testID="team-club-teams-divider" />
-            <View style={styles.clubTeamsSection}>
-            <View style={styles.clubTeamsHeading}>
-              <Text style={[styles.clubTeamsTitle, { color: colors.foreground }]}>Teams in this club</Text>
-              <Text style={[styles.hint, styles.clubTeamsCount, { color: colors.mutedForeground }]}>
-                {clubTeams.length}
-              </Text>
-            </View>
+            <View style={styles.clubTeamsSection} testID="team-club-team-picker-group">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Team: ${activeSquad?.name ?? 'Not selected'}. ${clubTeams.length} teams in this club`}
@@ -521,12 +515,40 @@ export function TeamManager({
           </View>
           <InsetDivider testID="team-management-section-divider" />
           <View style={styles.teamMenuContent} testID="team-season-section">
-            <View style={styles.seasonSectionHeader}>
-              <View style={styles.seasonSectionTitleRow}>
-                <Text testID="team-season-heading" style={[styles.title, { color: colors.foreground }]}>
-                  Season rosters
-                </Text>
-                {activeRoster ? (
+            {activeRoster ? (
+              <>
+                <View style={styles.seasonPickerRow} testID="team-season-picker-row">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Season roster: ${activeSeason?.name ?? 'Season dates not set'}`}
+                    accessibilityState={{ expanded: expandedManagementPicker === 'season' }}
+                    aria-expanded={expandedManagementPicker === 'season'}
+                    onPress={() => toggleManagementPicker('season')}
+                    style={[
+                      styles.managementPickerButton,
+                      styles.seasonPickerButton,
+                      {
+                        backgroundColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'season').backgroundColor,
+                        borderColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'season').borderColor,
+                      },
+                    ]}
+                    testID="team-season-picker"
+                  >
+                    <View style={styles.managementPickerCopy}>
+                      <Text style={[styles.managementPickerEyebrow, { color: colors.mutedForeground }]}>Selected season</Text>
+                      <Text numberOfLines={1} style={[styles.managementPickerValue, { color: colors.foreground }]}>
+                        {activeSeason?.name ?? 'Season dates not set'}
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.managementPickerMeta, { color: colors.mutedForeground }]}>
+                        {activeSeasonRangeLabel} · {activeRoster.players.length} {activeRoster.players.length === 1 ? 'player' : 'players'}
+                      </Text>
+                    </View>
+                    <Feather
+                      name={expandedManagementPicker === 'season' ? 'chevron-up' : 'chevron-down'}
+                      size={18}
+                      color={colors.mutedForeground}
+                    />
+                  </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     onPress={addSeason}
@@ -536,41 +558,7 @@ export function TeamManager({
                     <Feather name="plus" size={14} color={colors.primaryForeground} />
                     <Text style={[styles.addSeasonText, { color: colors.primaryForeground }]}>Add season</Text>
                   </Pressable>
-                ) : null}
-              </View>
-            </View>
-            {activeRoster ? (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Season roster: ${activeSeason?.name ?? 'Season dates not set'}`}
-                  accessibilityState={{ expanded: expandedManagementPicker === 'season' }}
-                  aria-expanded={expandedManagementPicker === 'season'}
-                  onPress={() => toggleManagementPicker('season')}
-                  style={[
-                    styles.managementPickerButton,
-                    {
-                      backgroundColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'season').backgroundColor,
-                      borderColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'season').borderColor,
-                    },
-                  ]}
-                  testID="team-season-picker"
-                >
-                  <View style={styles.managementPickerCopy}>
-                    <Text style={[styles.managementPickerEyebrow, { color: colors.mutedForeground }]}>Selected season</Text>
-                    <Text numberOfLines={1} style={[styles.managementPickerValue, { color: colors.foreground }]}>
-                      {activeSeason?.name ?? 'Season dates not set'}
-                    </Text>
-                    <Text numberOfLines={1} style={[styles.managementPickerMeta, { color: colors.mutedForeground }]}>
-                      {activeSeasonRangeLabel} · {activeRoster.players.length} {activeRoster.players.length === 1 ? 'player' : 'players'}
-                    </Text>
-                  </View>
-                  <Feather
-                    name={expandedManagementPicker === 'season' ? 'chevron-up' : 'chevron-down'}
-                    size={18}
-                    color={colors.mutedForeground}
-                  />
-                </Pressable>
+                </View>
                 {expandedManagementPicker === 'season' ? (
                   <View style={styles.seasonList} testID="team-season-options">
                     {teamSeasonRosters.map((roster) => {
@@ -1026,9 +1014,9 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   hint: { fontSize: TEXT_SIZE.small, lineHeight: 17, marginTop: 3 },
   sectionSummary: { gap: 2 },
-  seasonSectionHeader: { gap: 3 },
-  seasonSectionTitleRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  addSeasonButton: { minHeight: 36, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  seasonPickerRow: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 6 },
+  seasonPickerButton: { flex: 1 },
+  addSeasonButton: { minHeight: 60, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   addSeasonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   seasonList: { gap: 5 },
@@ -1048,9 +1036,6 @@ const styles = StyleSheet.create({
   clubProfileLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   clubProfileText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   clubTeamsSection: { gap: 7 },
-  clubTeamsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  clubTeamsTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  clubTeamsCount: { marginTop: 0 },
   clubTeamList: { gap: 5 },
   clubTeamRow: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingLeft: 11, paddingRight: 3, flexDirection: 'row', alignItems: 'center', gap: 3 },
   clubTeamSelect: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
