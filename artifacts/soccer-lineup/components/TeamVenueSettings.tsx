@@ -4,16 +4,13 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { googleMapsSearchUrl, googleMapsUrlForVenue, type TeamRecord } from '@/data/organizations';
-import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
 import { nestedSubmenuTogglePalette } from '@/components/submenuChoicePalette';
-import { contentCardPalette } from '@/components/surfacePalette';
 import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useSquad } from '@/store/SquadContext';
 
 export function TeamVenueSettings({ team }: { team: TeamRecord }) {
   const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
   const { setTeamHomeVenue } = useSquad();
   const [expanded, setExpanded] = useState(false);
   const [address, setAddress] = useState(team.homeVenueAddress);
@@ -46,7 +43,7 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
   };
 
   return (
-    <View style={[compactCardStyle(styles.card), contentCardPalette(colors)]} testID="team-home-venue">
+    <View style={styles.section} testID="team-home-venue">
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -135,7 +132,7 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 12, padding: 11, gap: 9 },
+  section: { width: '100%', gap: 9 },
   header: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 4 },
   copy: { flex: 1, minWidth: 0 },
   title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },

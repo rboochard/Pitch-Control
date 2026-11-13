@@ -15,7 +15,6 @@ import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { EmptyStateCard } from './EmptyStateCard';
-import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type SeasonRosterInput, type TeamRecord } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
@@ -519,11 +518,11 @@ export function TeamManager({
       {activeMenu === 'settings' && activeRoster ? (
         <ExpandedMenuContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
-        <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-kits-setting">
+        <View style={styles.settingSection} testID="team-kits-setting">
           <KitColors onHelp={() => setHelp('kit')} />
         </View>
         {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
-        <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-age-profile">
+        <View style={styles.settingSection} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
             <HelpTooltip
@@ -610,7 +609,7 @@ export function TeamManager({
         {activeSquad ? (
           <View
             key={`${activeSquad.id}:${ageGroup ?? 'default'}:${activeSquad.halfLengthMinutes ?? 'age'}`}
-            style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]}
+            style={styles.settingSection}
             testID="team-period-length"
           >
             <View style={styles.settingTitleRow}>
@@ -661,7 +660,7 @@ export function TeamManager({
             </Text>
           </View>
         ) : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-rating-setting">
+        {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
               <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Include player ratings')}</Text>
@@ -682,7 +681,7 @@ export function TeamManager({
             />
           </View>
         </View> : null}
-        {activeSquad ? <View style={[compactCardStyle(styles.ageCard), contentCardPalette(colors)]} testID="team-position-fit-preferences">
+        {activeSquad ? <View style={styles.settingSection} testID="team-position-fit-preferences">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Position Fit Preferences')}</Text>
             <HelpTooltip
@@ -871,6 +870,7 @@ const styles = StyleSheet.create({
   teamMenuContent: { width: '100%', gap: 10 },
   teamManagementSections: { width: '100%', gap: 14 },
   teamSettingsContent: { width: '100%', gap: 10 },
+  settingSection: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   menuButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
@@ -923,7 +923,6 @@ const styles = StyleSheet.create({
   clubTeamName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   clubTeamMeta: { fontSize: TEXT_SIZE.small },
   clubTeamCheckSlot: { width: 20, height: 40, alignItems: 'center', justifyContent: 'center' },
-  ageCard: { borderWidth: 1, borderRadius: 12, padding: CARD_SPACING.inset.padding, gap: CARD_SPACING.inset.gap },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   agePickerButton: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

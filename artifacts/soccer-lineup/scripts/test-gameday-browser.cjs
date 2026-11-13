@@ -2387,14 +2387,19 @@ async function runBrowserTest(origin) {
   })()`), true, 'Team Settings expands above the persistent team overview');
   const teamSettingsSectionWidth = await evaluate(`(() => {
     const toolbar = document.querySelector('[data-testid="teams-menu-row"]').getBoundingClientRect();
-    const section = document.querySelector('[data-testid="team-settings"]').getBoundingClientRect();
+    const sectionNode = document.querySelector('[data-testid="team-settings"]');
+    const section = sectionNode.getBoundingClientRect();
+    const divider = sectionNode.lastElementChild;
     return { toolbar: toolbar.width, section: section.width,
-      background: getComputedStyle(document.querySelector('[data-testid="team-settings"]')).backgroundColor };
+      background: getComputedStyle(sectionNode).backgroundColor,
+      dividerHeight: getComputedStyle(divider).height };
   })()`);
   assert.ok(Math.abs(teamSettingsSectionWidth.toolbar - teamSettingsSectionWidth.section) < 1,
     `Team Settings spans the same width as its toolbar (${JSON.stringify(teamSettingsSectionWidth)})`);
   assert.equal(teamSettingsSectionWidth.background, 'rgba(0, 0, 0, 0)',
-    'Team Settings uses the page background and keeps individual setting cards distinct');
+    'Team Settings uses the page background without a filled wrapper');
+  assert.equal(teamSettingsSectionWidth.dividerHeight, '1px',
+    'Team Settings ends with the shared subtle divider');
   const homeVenueToggleHeight = await evaluate(
     `document.querySelector('[data-testid="team-home-venue-toggle"]').getBoundingClientRect().height`,
   );
@@ -2616,6 +2621,8 @@ async function runBrowserTest(origin) {
     const age = document.querySelector('[data-testid="team-age-profile"]');
     const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
     const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
+    const settingGroups = ['team-kits-setting', 'team-home-venue', 'team-age-profile',
+      'team-period-length', 'team-rating-setting', 'team-position-fit-preferences'];
     return {
       settings: getComputedStyle(settings).backgroundColor,
       kits: getComputedStyle(kits).backgroundColor,
@@ -2624,9 +2631,10 @@ async function runBrowserTest(origin) {
       homeVenueToggle: getComputedStyle(homeVenueToggle).backgroundColor,
       kitToggleRadius: getComputedStyle(kitToggle).borderRadius,
       homeVenueToggleRadius: getComputedStyle(homeVenueToggle).borderRadius,
-      cardRadii: ['team-kits-setting', 'team-home-venue', 'team-age-profile',
-        'team-period-length', 'team-rating-setting', 'team-position-fit-preferences']
-        .map((id) => getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).borderRadius),
+      groupSurfaces: settingGroups.map((id) => {
+        const style = getComputedStyle(document.querySelector('[data-testid="' + id + '"]'));
+        return { background: style.backgroundColor, borderWidth: style.borderTopWidth };
+      }),
       countControl: getComputedStyle(countControl).backgroundColor,
       quantityLabel: countControl.textContent,
       footFit: getComputedStyle(footFit).backgroundColor,
@@ -2634,19 +2642,16 @@ async function runBrowserTest(origin) {
       age: getComputedStyle(age).backgroundColor,
     };
   })()`);
-  assert.notEqual(teamSettingsSurfaceColors.kits, teamSettingsSurfaceColors.settings,
-    `Team setting groups stand apart from the page background (${JSON.stringify(teamSettingsSurfaceColors)})`);
-  assert.equal(teamSettingsSurfaceColors.homeVenue, teamSettingsSurfaceColors.kits,
-    'Team Settings uses a consistent card fill for each setting group');
+  assert.ok(teamSettingsSurfaceColors.groupSurfaces.every(({ background, borderWidth }) =>
+    background === 'rgba(0, 0, 0, 0)' && borderWidth === '0px'),
+    `Team setting sections sit directly on the page background (${JSON.stringify(teamSettingsSurfaceColors.groupSurfaces)})`);
+  assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.settings,
+    'The Team Kits disclosure remains a distinct interactive control');
+  assert.notEqual(teamSettingsSurfaceColors.homeVenueToggle, teamSettingsSurfaceColors.settings,
+    'The Home Venue disclosure remains a distinct interactive control');
   assert.equal(teamSettingsSurfaceColors.homeVenueToggleRadius, teamSettingsSurfaceColors.kitToggleRadius,
     'Nested Team Settings disclosures share the same control shape');
-  assert.ok(teamSettingsSurfaceColors.cardRadii.every((radius) => radius === teamSettingsSurfaceColors.cardRadii[0]),
-    `Team setting cards share one corner shape (${teamSettingsSurfaceColors.cardRadii.join(', ')})`);
-  assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.kits,
-    'The Team Kits disclosure is visually distinct from its inset parent');
-  assert.notEqual(teamSettingsSurfaceColors.homeVenueToggle, teamSettingsSurfaceColors.homeVenue,
-    'The Home Venue disclosure is visually distinct from its setting card');
-  assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.kits,
+  assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.settings,
     'The Field Kits control group uses a distinct secondary surface');
   assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,
     'Kit quantity uses a darker inset fill than the standard nested choices');
@@ -2663,8 +2668,8 @@ async function runBrowserTest(origin) {
   );
   assert.match(teamSettingsSurfaceColors.quantityLabel, /Kit Quantity/,
     'The field-kit count control uses the clearer Kit Quantity label');
-  assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.footFit,
-    'Unselected nested fit choices remain distinct from their parent surface');
+  assert.equal(teamSettingsSurfaceColors.footFit, teamSettingsSurfaceColors.settings,
+    'Position Fit preferences sit directly on the page background');
   await waitFor('the expanded Team Kits color choices',
     `!!document.querySelector('[data-testid="kit-more-home"]')`);
   await clickTestId('kit-more-home');
@@ -2678,8 +2683,8 @@ async function runBrowserTest(origin) {
       panel: getComputedStyle(panel).backgroundColor,
     };
   })()`);
-  assert.notEqual(kitPalettePanelColors.panel, kitPalettePanelColors.parent,
-    `Expanded kit choices use a separate control-panel surface (${JSON.stringify(kitPalettePanelColors)})`);
+  assert.equal(kitPalettePanelColors.parent, 'rgba(0, 0, 0, 0)',
+    'Expanded kit choices remain on the page background');
   await clickTestId('kit-colors-toggle');
   assert.deepEqual(
     await evaluate(`[
