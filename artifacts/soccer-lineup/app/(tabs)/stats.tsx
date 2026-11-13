@@ -32,6 +32,7 @@ type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
 type StatMetric = PlayerStatMetric;
 type ReportScope = 'club' | 'team' | 'player' | 'match';
 type ReportSubview = 'total' | 'player' | 'club' | 'team' | 'match' | 'summary' | 'card';
+type StatsReport = 'summary' | 'match' | 'card';
 type ExtraStats = Record<ExtraMetric, number>;
 type ReportStats = PlayerStatValues & ExtraStats;
 type StatRow = {
@@ -45,7 +46,7 @@ type StatRow = {
   goals?: number;
   attempts?: number;
 };
-type StatsMenu = 'scope' | 'view' | 'filters';
+type StatsMenu = 'report' | 'filters';
 type StatsFilter = 'season' | 'club' | 'player' | 'stat' | 'match';
 type SummaryCategory = 'summary' | 'defensive' | 'offensive' | 'passing' | 'goalkeeping' | 'detailed';
 type SummarySide = 'overall' | 'home' | 'away';
@@ -140,6 +141,12 @@ const SUBVIEWS: Record<ReportScope, { id: ReportSubview; label: string }[]> = {
     { id: 'card', label: 'Player Card' },
   ],
 };
+
+const REPORT_OPTIONS: { id: StatsReport; label: string }[] = [
+  { id: 'summary', label: 'Player Summary' },
+  { id: 'match', label: 'Match Stats' },
+  { id: 'card', label: 'Player Card' },
+];
 
 const POSITION_FILTERS = [
   { id: 'GK', label: 'GK' },
@@ -707,23 +714,18 @@ export default function PlayerStatsScreen() {
           { label: 'Interceptions', metric: 'interceptions' },
           { label: 'Turnovers Lost', metric: 'turnoversLost' },
         ];
-  const activeSubviewLabel = subview === 'total'
-    ? scope === 'match' || scope === 'team' ? 'Match Stats' : 'Total'
-    : subview === 'summary'
-      ? 'Player Summary'
-      : subview === 'card'
-        ? 'Player Card'
-        : subview === 'match'
-          ? 'Match Stats'
-          : `By ${SUBVIEWS[scope].find((item) => item.id === subview)?.label ?? 'Player'}`;
+  const activeReport: StatsReport = subview === 'summary'
+    ? 'summary'
+    : subview === 'card'
+      ? 'card'
+      : 'match';
+  const activeSubviewLabel = REPORT_OPTIONS.find((item) => item.id === activeReport)?.label ?? 'Match Stats';
   const activeScopeLabel = SCOPES.find((item) => item.id === scope)?.label ?? 'Stats';
-  const statsHelpText = scope === 'club'
-    ? 'Choose Player Summary to compare players across the club, or Player Card to inspect one player’s season stats.'
-    : scope === 'team'
-      ? 'Choose Player Summary to compare the team roster, Match Stats to review a selected match, or Player Card to inspect one player’s season stats.'
-      : scope === 'match'
-        ? 'Match Stats compares both teams and their recorded events. Use Game Day for live controls and event entry.'
-        : 'Choose Player Card for the season profile or Match Stats to review this player’s match history.';
+  const statsHelpText = activeReport === 'summary'
+    ? 'Compare players in the selected team or club for the chosen season.'
+    : activeReport === 'match'
+      ? 'Review the selected match and compare both teams’ recorded stats.'
+      : 'Choose a player to see their season card and recorded stats.';
   const openStatsHelp = () => setHelp({
     title: `${activeScopeLabel} · ${activeSubviewLabel}`,
     text: statsHelpText,
@@ -740,7 +742,6 @@ export default function PlayerStatsScreen() {
       />
     </View>
   );
-  const expandedContextPicker = expandedFilter === 'player' || expandedFilter === 'match';
   const contextOptions: {
     id: StatsFilter;
     label: string;
@@ -748,7 +749,7 @@ export default function PlayerStatsScreen() {
     icon: React.ComponentProps<typeof Feather>['name'];
     interactive: boolean;
   }[] = [];
-  if (scope !== 'match' && validSeasons.length > 1) {
+  if (validSeasons.length > 1) {
     contextOptions.push({
       id: 'season',
       label: 'Season',
@@ -757,7 +758,8 @@ export default function PlayerStatsScreen() {
       interactive: true,
     });
   }
-  if (scope === 'club' && seasonClubs.length > 1) {
+  if (scope === 'club' && seasonClubs.length > 1 &&
+    (activeReport === 'summary' || activeReport === 'card')) {
     contextOptions.push({
       id: 'club',
       label: 'Club',
@@ -766,9 +768,7 @@ export default function PlayerStatsScreen() {
       interactive: true,
     });
   }
-  const playerPickerVisible = scope === 'player' || (
-    subview === 'card' && (scope === 'team' || scope === 'club')
-  );
+  const playerPickerVisible = activeReport === 'card';
   if (playerPickerVisible && visiblePlayers.length > 1) {
     contextOptions.push({
       id: 'player',
@@ -778,7 +778,7 @@ export default function PlayerStatsScreen() {
       interactive: true,
     });
   }
-  if ((scope === 'match' || (scope === 'team' && subview === 'total')) && selectedMatch) {
+  if (activeReport === 'match' && selectedMatch) {
     contextOptions.push({
       id: 'match',
       label: 'Selected Match',
@@ -854,6 +854,36 @@ export default function PlayerStatsScreen() {
       subview: undefined,
       rosterId: undefined,
     });
+  };
+  const selectReport = (report: StatsReport) => {
+    const nextScope: ReportScope = report === 'match'
+      ? 'match'
+      : scope === 'club' || scope === 'team'
+        ? scope
+        : 'team';
+    const nextSubview: ReportSubview = report === 'summary'
+      ? 'summary'
+      : report === 'card'
+        ? 'card'
+        : 'total';
+    setScope(nextScope);
+    setSubviews((previous) => ({ ...previous, [nextScope]: nextSubview }));
+    setExpandedMenu(null);
+    setExpandedFilter(null);
+    setSelectedPositionGroups(null);
+    setSummaryCategoryExpanded(false);
+    if (report === 'card') setSummarySide('overall');
+  };
+  const selectReportScope = (nextScope: 'team' | 'club') => {
+    setScope(nextScope);
+    setSubviews((previous) => ({
+      ...previous,
+      [nextScope]: activeReport === 'summary' ? 'summary' : 'card',
+    }));
+    setSelectedIdentityId(null);
+    setSelectedPositionGroups(null);
+    setExpandedFilter(null);
+    if (nextScope === 'club') setSelectedClubId(selectedClub?.id ?? null);
   };
   const getSeasonMetricValue = (player: PlayerSeasonStats, key: StatMetric, rosterId?: string): number => {
     if (isCalculatedMetric(key)) {
@@ -1800,20 +1830,15 @@ export default function PlayerStatsScreen() {
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">
             {([
-              { id: 'scope', label: 'Scope', icon: 'pie-chart' },
-              { id: 'view', label: 'View', icon: 'eye' },
+              { id: 'report', label: 'Report', icon: 'file-text' },
               { id: 'filters', label: 'Filters', icon: 'filter' },
             ] as const).map((menu) => {
               const expanded = expandedMenu === menu.id;
               const disabled = menu.id === 'filters' &&
                 filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter;
-              const currentValue = menu.id === 'scope'
-                ? SCOPES.find((item) => item.id === scope)?.label ?? 'Team'
-                : menu.id === 'view'
-                  ? subview === 'summary'
-                    ? 'Player Summary'
-                    : activeSubviewLabel
-                  : summaryFilterValue || 'None';
+              const currentValue = menu.id === 'report'
+                ? activeSubviewLabel
+                : summaryFilterValue || 'None';
               return (
                 <Pressable
                   key={menu.id}
@@ -1858,12 +1883,12 @@ export default function PlayerStatsScreen() {
             })}
           </TopMenuRow>
 
-          {expandedMenu === 'scope' ? (
-            <ExpandedMenuContent testID="stats-scope-options">
+          {expandedMenu === 'report' ? (
+            <ExpandedMenuContent testID="stats-report-options">
               <View style={styles.statsExpandedChoiceContent}>
                 <View style={styles.statsChoiceGrid}>
-                  {SCOPES.map((option) => {
-                    const selected = scope === option.id;
+                  {REPORT_OPTIONS.map((option) => {
+                    const selected = activeReport === option.id;
                     const palette = submenuChoicePalette(colors, selected);
                     return (
                       <Pressable
@@ -1872,13 +1897,7 @@ export default function PlayerStatsScreen() {
                         accessibilityState={{ selected }}
                         aria-pressed={selected}
                         onPress={() => {
-                          clearRouteSelection();
-                          setScope(option.id);
-                          setExpandedMenu(null);
-                          setExpandedFilter(null);
-                          setSelectedPositionGroups(null);
-                          setSummaryCategoryExpanded(false);
-                          if (option.id === 'club') setSelectedClubId(selectedClub?.id ?? null);
+                          selectReport(option.id);
                         }}
                         style={[
                           styles.statsChoiceButton,
@@ -1887,7 +1906,7 @@ export default function PlayerStatsScreen() {
                             borderColor: palette.borderColor,
                           },
                         ]}
-                        testID={`stats-scope-${option.id}`}
+                        testID={`stats-report-${option.id}`}
                       >
                         <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
                       </Pressable>
@@ -1898,46 +1917,43 @@ export default function PlayerStatsScreen() {
             </ExpandedMenuContent>
           ) : null}
 
-          {expandedMenu === 'view' ? (
-            <ExpandedMenuContent testID="stats-subviews">
-              <View style={styles.statsExpandedChoiceContent}>
-                <View style={styles.statsChoiceGrid}>
-                  {SUBVIEWS[scope].map((option) => {
-                    const selected = subview === option.id;
-                    const palette = submenuChoicePalette(colors, selected);
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        aria-pressed={selected}
-                        onPress={() => {
-                          setSubviews((previous) => ({ ...previous, [scope]: option.id }));
-                          setExpandedMenu(null);
-                          setExpandedFilter(null);
-                          setSummaryCategoryExpanded(false);
-                          if (option.id === 'card') setSummarySide('overall');
-                        }}
-                        style={[
-                          styles.statsChoiceButton,
-                          {
-                            backgroundColor: palette.backgroundColor,
-                            borderColor: palette.borderColor,
-                          },
-                        ]}
-                        testID={`stats-subview-${scope}-${option.id}`}
-                      >
-                        <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                          {option.id === 'total' || option.id === 'summary' || option.id === 'card' || option.label === 'Match Stats'
-                            ? option.label
-                            : `By ${option.label}`}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+          {(activeReport === 'summary' || activeReport === 'card') &&
+          season && seasonClubs.length > 0 &&
+          (scope === 'team' || scope === 'club') ? (
+            <View style={styles.reportContextChoices} testID="stats-report-scope">
+              <Text style={[styles.reportContextLabel, { color: colors.mutedForeground }]}>For</Text>
+              <View style={styles.reportContextScopeChoices}>
+                {([
+                  { id: 'team', label: 'Team' },
+                  { id: 'club', label: 'Club' },
+                ] as const).map((option) => {
+                  const selected = scope === option.id;
+                  const palette = submenuChoicePalette(colors, selected);
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={option.id === 'team'
+                        ? `Team: ${activeTeam?.name || 'Current team'}`
+                        : 'Club'}
+                      accessibilityState={{ selected }}
+                      aria-pressed={selected}
+                      onPress={() => selectReportScope(option.id)}
+                      style={[
+                        styles.statsChoiceButton,
+                        styles.reportScopeChoice,
+                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                      ]}
+                      testID={`stats-report-scope-${option.id}`}
+                    >
+                      <Text numberOfLines={1} style={[styles.statsChoiceText, { color: palette.textColor }]}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
-            </ExpandedMenuContent>
+            </View>
           ) : null}
 
           {expandedMenu === 'filters' ? (
@@ -2452,6 +2468,10 @@ const styles = StyleSheet.create({
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
+  reportContextChoices: { marginTop: 8, gap: 4 },
+  reportContextLabel: { fontSize: TEXT_ROLE_SIZE.metadata, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
+  reportContextScopeChoices: { width: '100%', flexDirection: 'row', gap: 6 },
+  reportScopeChoice: { flex: 1, minWidth: 0 },
   contextSelectors: { marginTop: 10, gap: 4 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },

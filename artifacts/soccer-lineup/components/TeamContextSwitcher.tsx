@@ -129,7 +129,7 @@ export function TeamContextSwitcher({
       pathname: '/stats',
       params: {
         scope: 'team',
-        subview: 'total',
+          subview: 'summary',
         seasonId: activeRoster.seasonId || undefined,
       },
     });
