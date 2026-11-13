@@ -376,7 +376,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         ? { kind: 'error', text: result.error }
         : {
             kind: 'success',
-            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. Select Northstar U12 Blue to see its four seasons and the six teams in its club.`,
+            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. Select Northstar U12 Blue to see its four seasons and the five teams in its club.`,
           });
     } catch (error) {
       setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not add the club demo.' });

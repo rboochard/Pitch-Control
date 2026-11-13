@@ -2425,16 +2425,44 @@ async function runBrowserTest(origin) {
     const overview = document.querySelector('[data-testid="team-overview"]');
     return !!section && !!overview && !!(section.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING);
   })()`), true, 'Club expands above the persistent team overview');
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-club-team-stats-team"]')`), true,
-    'the Club menu lists the active club’s teams');
+  assert.equal(await evaluate(`(() => {
+    const club = document.querySelector('[data-testid="team-club-identity"]');
+    const team = document.querySelector('[data-testid="team-club-team-picker"]');
+    const season = document.querySelector('[data-testid="team-season-section"]');
+    return !!club && !!team && !!season &&
+      club.getBoundingClientRect().top < team.getBoundingClientRect().top &&
+      team.getBoundingClientRect().top < season.getBoundingClientRect().top;
+  })()`), true, 'Club & Season follows the Club → Team → Season hierarchy');
+  const collapsedManagementPickers = await evaluate(`(() => {
+    const teamPicker = document.querySelector('[data-testid="team-club-team-picker"]');
+    const seasonPicker = document.querySelector('[data-testid="team-season-picker"]');
+    return {
+      teamPicker: !!teamPicker,
+      seasonPicker: !!seasonPicker,
+      teamExpanded: teamPicker?.getAttribute('aria-expanded'),
+      seasonExpanded: seasonPicker?.getAttribute('aria-expanded'),
+      teamText: teamPicker?.textContent,
+      seasonText: seasonPicker?.textContent,
+      teamOptions: !!document.querySelector('[data-testid="team-club-team-options"]'),
+      seasonOptions: !!document.querySelector('[data-testid="team-season-options"]'),
+    };
+  })()`);
+  assert.ok(collapsedManagementPickers.teamPicker && collapsedManagementPickers.seasonPicker
+    && collapsedManagementPickers.teamExpanded === 'false'
+    && collapsedManagementPickers.seasonExpanded === 'false'
+    && collapsedManagementPickers.teamText.includes('Browser Test Team')
+    && collapsedManagementPickers.seasonText.includes('Fall 2026')
+    && !collapsedManagementPickers.teamOptions
+    && !collapsedManagementPickers.seasonOptions,
+  `collapsed pickers show the current team and season: ${JSON.stringify(collapsedManagementPickers)}`);
+  await clickTestId('team-club-team-picker');
+  await waitFor('the club team picker options', `!!document.querySelector('[data-testid="team-club-team-stats-team"]')`);
   const clubMenuShape = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-club-section"]');
     const club = section.querySelector('[data-testid="team-club-identity"]');
     const overview = document.querySelector('[data-testid="team-overview"]');
     const teamDivider = section.querySelector('[data-testid="team-club-teams-divider"]');
     const managementDivider = document.querySelector('[data-testid="team-management-section-divider"]');
-    const seasonOption = document.querySelector('[data-testid="team-season-option-stats-roster"]');
-    const seasonHeading = document.querySelector('[data-testid="team-season-heading"]');
     const clubHeading = document.querySelector('[data-testid="team-club-heading"]');
     const clubName = section.querySelector('[data-testid="team-club-name"]');
     const overviewName = document.querySelector('[data-testid="team-overview-team"]');
@@ -2459,7 +2487,6 @@ async function runBrowserTest(origin) {
       overviewRadius: parseFloat(getComputedStyle(overview).borderTopLeftRadius),
       overviewBackground: getComputedStyle(overview).backgroundColor,
       clubHeight: club.getBoundingClientRect().height,
-      seasonOptionHeight: seasonOption.getBoundingClientRect().height,
       clubTitleMatchesOverview: getComputedStyle(clubName).fontSize === getComputedStyle(overviewName).fontSize
         && getComputedStyle(clubName).fontWeight === getComputedStyle(overviewName).fontWeight,
       clubEyebrowIsSecondary: parseFloat(getComputedStyle(clubHeading).fontSize)
@@ -2496,8 +2523,6 @@ async function runBrowserTest(origin) {
     'the Club name uses the same title size and weight as the default team overview');
   assert.equal(clubMenuShape.clubEyebrowIsSecondary, true,
     'the Club label is visually secondary to the club name');
-  assert.ok(clubMenuShape.seasonOptionHeight >= 40 && clubMenuShape.seasonOptionHeight <= 54,
-    `season rows stay compact at the configured UI scale (${clubMenuShape.seasonOptionHeight}px)`);
   assert.ok(clubMenuShape.teamRadius > 0,
     'individual team rows retain their selectable record surfaces');
   assert.ok(clubMenuShape.teamDividerWidth < clubMenuShape.sectionWidth * 0.8,
@@ -2516,6 +2541,16 @@ async function runBrowserTest(origin) {
   assert.deepEqual(clubMenuShape.rowInsets, ['11px', '3px', '3px'],
     'team rows use the same horizontal insets and action spacing as season rows');
   assert.equal(clubMenuShape.activeLabel, false, 'the Club menu does not use an Active text badge');
+  await clickTestId('team-club-team-picker');
+  await clickTestId('team-season-picker');
+  await waitFor('the season roster picker options', `!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`);
+  const seasonOptionHeight = await evaluate(
+    `document.querySelector('[data-testid="team-season-option-stats-roster"]').getBoundingClientRect().height`,
+  );
+  assert.ok(seasonOptionHeight >= 40 && seasonOptionHeight <= 54,
+    `season rows stay compact at the configured UI scale (${seasonOptionHeight}px)`);
+  assert.equal(await evaluate(`document.querySelector('[data-testid="team-season-picker"]')?.textContent.includes('Fall 2026')`),
+    true, 'the season dropdown trigger displays the selected season');
   if (process.env.PC_CLUB_SEASON_SCREENSHOT) {
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     fs.writeFileSync(process.env.PC_CLUB_SEASON_SCREENSHOT, Buffer.from(image.data, 'base64'));
@@ -2567,6 +2602,7 @@ async function runBrowserTest(origin) {
       document.querySelector('[data-testid="team-club-profile-details"]')?.textContent.includes('1 (555) 010-2026') &&
       getComputedStyle(document.querySelector('[data-testid="team-club-profile-details"]')).backgroundColor === 'rgba(0, 0, 0, 0)'`,
   ), true, 'club details appear on the page background in compact, formatted rows');
+  await clickTestId('team-club-team-picker');
   await clickTestId('team-edit-team-stats-team');
   await waitFor('Team-only identity editor',
     `!!document.querySelector('[data-testid="season-roster-team"]') &&
@@ -2593,8 +2629,9 @@ async function runBrowserTest(origin) {
   })()`), true, 'editing a team does not erase its club profile');
   await waitFor('Club & Season stays open after editing team identity',
     `document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded') === 'true'`);
+  await clickTestId('team-season-picker');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`),
-    'the combined Club & Season menu shows this team’s season roster options directly');
+    'the combined Club & Season menu expands this team’s season roster choices');
   await clickTestId('team-season-edit-stats-roster');
   await waitFor('Season-only editor',
     `!!document.querySelector('[data-testid="season-roster-start-date"]') &&

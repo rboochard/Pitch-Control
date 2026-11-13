@@ -97,6 +97,7 @@ export function TeamManager({
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
+  const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
@@ -192,6 +193,7 @@ export function TeamManager({
   };
   const selectTeam = (id: string) => {
     loadTeam(id);
+    setExpandedManagementPicker(null);
     setActiveMenu('team');
     continueAddingPlayer();
   };
@@ -231,15 +233,24 @@ export function TeamManager({
     ? savedTeams
         .filter((roster) => roster.teamId === activeRoster.teamId)
         .sort((first, second) => {
+          if (first.id === activeTeamId) return -1;
+          if (second.id === activeTeamId) return 1;
           const firstDate = seasons.find((season) => season.id === first.seasonId)?.startDate ?? '';
           const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
           return secondDate.localeCompare(firstDate);
         })
     : [];
+  const activeSeasonRangeLabel = activeSeason
+    ? `${activeSeason.startDate ? formatIsoDate(activeSeason.startDate, dateFormat) : 'Start not set'} · ${activeSeason.endDate ? formatIsoDate(activeSeason.endDate, dateFormat) : 'End not set'}`
+    : 'Season dates are not set';
   const clubTeams = activeClub
     ? teams
         .filter((team) => team.clubId === activeClub.id)
-        .sort((first, second) => first.name.localeCompare(second.name))
+        .sort((first, second) => {
+          if (first.id === activeSquad?.id) return -1;
+          if (second.id === activeSquad?.id) return 1;
+          return first.name.localeCompare(second.name);
+        })
     : [];
   const teamsMenus = [
     { id: 'team', label: 'Club & Season', icon: 'layers' as const, disabled: false },
@@ -275,6 +286,9 @@ export function TeamManager({
       return;
     }
     selectTeam(id);
+  };
+  const toggleManagementPicker = (picker: 'team' | 'season') => {
+    setExpandedManagementPicker((current) => current === picker ? null : picker);
   };
   return (
     <View style={styles.manager}>
@@ -329,96 +343,6 @@ export function TeamManager({
       {activeMenu === 'team' ? (
         <ExpandedMenuContent testID="team-management-section">
           <View style={styles.teamManagementSections}>
-          <View style={styles.teamMenuContent} testID="team-season-section">
-            <View style={styles.seasonSectionHeader}>
-            <View style={styles.seasonSectionTitleRow}>
-              <Text testID="team-season-heading" style={[styles.title, { color: colors.foreground }]}>
-                Season rosters
-              </Text>
-              {activeRoster ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={addSeason}
-                  style={[styles.addSeasonButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                  testID="team-add-season"
-                >
-                  <Feather name="plus" size={14} color={colors.primaryForeground} />
-                  <Text style={[styles.addSeasonText, { color: colors.primaryForeground }]}>Add season</Text>
-                </Pressable>
-              ) : null}
-            </View>
-            </View>
-            {activeRoster ? (
-            <View style={styles.seasonList}>
-              {teamSeasonRosters.map((roster) => {
-                const season = seasons.find((item) => item.id === roster.seasonId);
-                const selected = roster.id === activeTeamId;
-                const palette = selectableCardPalette(colors, selected);
-                const range = season
-                  ? `${season.startDate ? formatIsoDate(season.startDate, dateFormat) : 'Start not set'} · ${season.endDate ? formatIsoDate(season.endDate, dateFormat) : 'End not set'}`
-                  : 'Season dates are not set';
-                return (
-                  <View
-                    key={roster.id}
-                    style={[
-                      styles.seasonOption,
-                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                    ]}
-                  >
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => chooseSeasonRoster(roster.id)}
-                      style={styles.seasonOptionSelect}
-                      testID={`team-season-option-${roster.id}`}
-                    >
-                      <View style={styles.copy}>
-                        <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
-                          {season?.name ?? 'Season dates not set'}
-                        </Text>
-                        <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
-                          {range} · {roster.players.length} players
-                        </Text>
-                      </View>
-                      {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit ${season?.name ?? 'season'}`}
-                      onPress={() => editSeason(roster.id)}
-                      style={styles.icon}
-                      testID={`team-season-edit-${roster.id}`}
-                    >
-                      <Feather name="edit-2" size={15} color={colors.primary} />
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Delete ${roster.name}`}
-                      onPress={() => confirm(
-                        'Delete season roster?',
-                        `${rosterHeading(roster.id)} and its matches will be removed. Other rosters will not be changed.`,
-                        () => deleteTeam(roster.id),
-                      )}
-                      style={styles.icon}
-                      testID={`team-season-delete-${roster.id}`}
-                    >
-                      <Feather name="trash-2" size={15} color={colors.destructive} />
-                    </Pressable>
-                  </View>
-                );
-              })}
-            </View>
-          ) : (
-            <EmptyStateCard
-              icon="calendar"
-              title="No team selected"
-              message="Select a team above to view its season rosters."
-              variant="embedded"
-              testID="team-season-empty"
-            />
-            )}
-          </View>
-          <InsetDivider testID="team-management-section-divider" />
           <View style={styles.teamMenuContent} testID="team-club-section">
           {activeRoster ? (
           <>
@@ -484,13 +408,48 @@ export function TeamManager({
                 {clubTeams.length}
               </Text>
             </View>
-            {clubTeams.length ? (
-              <View style={styles.clubTeamList}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Team: ${activeSquad?.name ?? 'Not selected'}. ${clubTeams.length} teams in this club`}
+              accessibilityState={{ expanded: expandedManagementPicker === 'team' }}
+              aria-expanded={expandedManagementPicker === 'team'}
+              onPress={() => toggleManagementPicker('team')}
+              style={[
+                styles.managementPickerButton,
+                {
+                  backgroundColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'team').backgroundColor,
+                  borderColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'team').borderColor,
+                },
+              ]}
+              testID="team-club-team-picker"
+            >
+              <View style={styles.managementPickerCopy}>
+                <Text style={[styles.managementPickerEyebrow, { color: colors.mutedForeground }]}>Team</Text>
+                <Text numberOfLines={1} style={[styles.managementPickerValue, { color: colors.foreground }]}>
+                  {activeSquad?.name ?? 'No team selected'}
+                </Text>
+                <Text numberOfLines={1} style={[styles.managementPickerMeta, { color: colors.mutedForeground }]}>
+                  {activeSquad?.abbreviation ? `${activeSquad.abbreviation} · ` : ''}{clubTeams.length} {clubTeams.length === 1 ? 'team' : 'teams'} in this club
+                </Text>
+              </View>
+              <Feather
+                name={expandedManagementPicker === 'team' ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={colors.mutedForeground}
+              />
+            </Pressable>
+            {expandedManagementPicker === 'team' && clubTeams.length ? (
+              <View style={styles.clubTeamList} testID="team-club-team-options">
                 {clubTeams.map((team) => {
                   const teamRosters = savedTeams.filter((roster) => roster.teamId === team.id);
                   const isActive = team.id === activeSquad?.id;
                   const palette = selectableCardPalette(colors, isActive);
                   const rosterCountLabel = `${teamRosters.length} season ${teamRosters.length === 1 ? 'roster' : 'rosters'}`;
+                  const latestRoster = [...teamRosters].sort((first, second) => {
+                    const firstDate = seasons.find((season) => season.id === first.seasonId)?.startDate ?? '';
+                    const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
+                    return secondDate.localeCompare(firstDate);
+                  })[0];
                   return (
                     <View
                       key={team.id}
@@ -500,22 +459,32 @@ export function TeamManager({
                       ]}
                       testID={`team-club-team-${team.id}`}
                     >
-                      <View style={styles.clubTeamCopy} testID={`team-club-copy-${team.id}`}>
-                        <Text style={[styles.clubTeamName, { color: colors.foreground }]} numberOfLines={1}>
-                          {team.name}
-                        </Text>
-                        <Text style={[styles.clubTeamMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                          {team.abbreviation} · {rosterCountLabel}
-                        </Text>
-                      </View>
-                      <View
-                        style={styles.clubTeamCheckSlot}
-                        accessible={isActive}
-                        accessibilityLabel={isActive ? 'Selected team' : undefined}
-                        testID={isActive ? `team-club-selected-${team.id}` : undefined}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: isActive, disabled: !latestRoster }}
+                        accessibilityLabel={`${team.name}, ${rosterCountLabel}${isActive ? ', selected' : ''}`}
+                        disabled={!latestRoster}
+                        onPress={() => latestRoster && selectTeam(latestRoster.id)}
+                        style={styles.clubTeamSelect}
+                        testID={`team-club-team-select-${team.id}`}
                       >
-                        {isActive ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                      </View>
+                        <View style={styles.clubTeamCopy} testID={`team-club-copy-${team.id}`}>
+                          <Text style={[styles.clubTeamName, { color: colors.foreground }]} numberOfLines={1}>
+                            {team.name}
+                          </Text>
+                          <Text style={[styles.clubTeamMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
+                            {team.abbreviation} · {rosterCountLabel}
+                          </Text>
+                        </View>
+                        <View
+                          style={styles.clubTeamCheckSlot}
+                          accessible={isActive}
+                          accessibilityLabel={isActive ? 'Selected team' : undefined}
+                          testID={isActive ? `team-club-selected-${team.id}` : undefined}
+                        >
+                          {isActive ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                        </View>
+                      </Pressable>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Edit ${team.name}`}
@@ -529,7 +498,7 @@ export function TeamManager({
                   );
                 })}
               </View>
-            ) : (
+            ) : clubTeams.length === 0 ? (
               <EmptyStateCard
                 icon="users"
                 title="No teams yet"
@@ -537,7 +506,7 @@ export function TeamManager({
                 variant="embedded"
                 testID="team-club-empty"
               />
-            )}
+            ) : null}
             </View>
           </>
           ) : (
@@ -549,6 +518,130 @@ export function TeamManager({
               testID="team-club-empty"
             />
           )}
+          </View>
+          <InsetDivider testID="team-management-section-divider" />
+          <View style={styles.teamMenuContent} testID="team-season-section">
+            <View style={styles.seasonSectionHeader}>
+              <View style={styles.seasonSectionTitleRow}>
+                <Text testID="team-season-heading" style={[styles.title, { color: colors.foreground }]}>
+                  Season rosters
+                </Text>
+                {activeRoster ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={addSeason}
+                    style={[styles.addSeasonButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                    testID="team-add-season"
+                  >
+                    <Feather name="plus" size={14} color={colors.primaryForeground} />
+                    <Text style={[styles.addSeasonText, { color: colors.primaryForeground }]}>Add season</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+            {activeRoster ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Season roster: ${activeSeason?.name ?? 'Season dates not set'}`}
+                  accessibilityState={{ expanded: expandedManagementPicker === 'season' }}
+                  aria-expanded={expandedManagementPicker === 'season'}
+                  onPress={() => toggleManagementPicker('season')}
+                  style={[
+                    styles.managementPickerButton,
+                    {
+                      backgroundColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'season').backgroundColor,
+                      borderColor: nestedSubmenuTogglePalette(colors, expandedManagementPicker === 'season').borderColor,
+                    },
+                  ]}
+                  testID="team-season-picker"
+                >
+                  <View style={styles.managementPickerCopy}>
+                    <Text style={[styles.managementPickerEyebrow, { color: colors.mutedForeground }]}>Selected season</Text>
+                    <Text numberOfLines={1} style={[styles.managementPickerValue, { color: colors.foreground }]}>
+                      {activeSeason?.name ?? 'Season dates not set'}
+                    </Text>
+                    <Text numberOfLines={1} style={[styles.managementPickerMeta, { color: colors.mutedForeground }]}>
+                      {activeSeasonRangeLabel} · {activeRoster.players.length} {activeRoster.players.length === 1 ? 'player' : 'players'}
+                    </Text>
+                  </View>
+                  <Feather
+                    name={expandedManagementPicker === 'season' ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color={colors.mutedForeground}
+                  />
+                </Pressable>
+                {expandedManagementPicker === 'season' ? (
+                  <View style={styles.seasonList} testID="team-season-options">
+                    {teamSeasonRosters.map((roster) => {
+                      const season = seasons.find((item) => item.id === roster.seasonId);
+                      const selected = roster.id === activeTeamId;
+                      const palette = selectableCardPalette(colors, selected);
+                      const range = season
+                        ? `${season.startDate ? formatIsoDate(season.startDate, dateFormat) : 'Start not set'} · ${season.endDate ? formatIsoDate(season.endDate, dateFormat) : 'End not set'}`
+                        : 'Season dates are not set';
+                      return (
+                        <View
+                          key={roster.id}
+                          style={[
+                            styles.seasonOption,
+                            { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                          ]}
+                        >
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            onPress={() => chooseSeasonRoster(roster.id)}
+                            style={styles.seasonOptionSelect}
+                            testID={`team-season-option-${roster.id}`}
+                          >
+                            <View style={styles.copy}>
+                              <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
+                                {season?.name ?? 'Season dates not set'}
+                              </Text>
+                              <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>
+                                {range} · {roster.players.length} players
+                              </Text>
+                            </View>
+                            {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Edit ${season?.name ?? 'season'}`}
+                            onPress={() => editSeason(roster.id)}
+                            style={styles.icon}
+                            testID={`team-season-edit-${roster.id}`}
+                          >
+                            <Feather name="edit-2" size={15} color={colors.primary} />
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Delete ${roster.name}`}
+                            onPress={() => confirm(
+                              'Delete season roster?',
+                              `${rosterHeading(roster.id)} and its matches will be removed. Other rosters will not be changed.`,
+                              () => deleteTeam(roster.id),
+                            )}
+                            style={styles.icon}
+                            testID={`team-season-delete-${roster.id}`}
+                          >
+                            <Feather name="trash-2" size={15} color={colors.destructive} />
+                          </Pressable>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <EmptyStateCard
+                icon="calendar"
+                title="No team selected"
+                message="Select a team above to view its season rosters."
+                variant="embedded"
+                testID="team-season-empty"
+              />
+            )}
           </View>
           </View>
         </ExpandedMenuContent>
@@ -939,6 +1032,11 @@ const styles = StyleSheet.create({
   addSeasonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   seasonList: { gap: 5 },
+  managementPickerButton: { minHeight: 60, borderWidth: 1, borderRadius: 12, paddingLeft: 11, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  managementPickerCopy: { flex: 1, minWidth: 0, gap: 1 },
+  managementPickerEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  managementPickerValue: { fontSize: TEXT_SIZE.body, lineHeight: 19, fontWeight: TEXT_WEIGHT.bold },
+  managementPickerMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
   seasonOption: { minHeight: 48, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 3, paddingLeft: 11, paddingRight: 3 },
   seasonOptionSelect: { flex: 1, minWidth: 0, height: 48, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   clubIdentityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 13, gap: 8 },
@@ -955,6 +1053,7 @@ const styles = StyleSheet.create({
   clubTeamsCount: { marginTop: 0 },
   clubTeamList: { gap: 5 },
   clubTeamRow: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingLeft: 11, paddingRight: 3, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  clubTeamSelect: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   clubTeamCopy: { flex: 1, minWidth: 0, gap: 3 },
   clubTeamName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   clubTeamMeta: { fontSize: TEXT_SIZE.small },
