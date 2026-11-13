@@ -2348,6 +2348,7 @@ async function runBrowserTest(origin) {
     const team = data.teams.find((item) => item.id === roster.teamId);
     const season = data.seasons.find((item) => item.id === roster.seasonId);
     return {
+      overviewEyebrow: document.querySelector('[data-testid="team-overview-eyebrow"]').innerText,
       teamName: document.querySelector('[data-testid="team-overview-team"]').innerText,
       seasonName: document.querySelector('[data-testid="team-overview-season"]').innerText,
       rosterCount: Number(document.querySelector('[data-testid="team-overview-roster-count"]').innerText),
@@ -2362,6 +2363,8 @@ async function runBrowserTest(origin) {
         data.clubs.find((item) => item.id === roster.clubId).name),
     };
   })()`);
+  assert.ok(selectedTeamOverview.overviewEyebrow.includes('Team overview'),
+    'the collapsed overview uses a distinct Team overview label');
   assert.equal(selectedTeamOverview.teamName, selectedTeamOverview.expected.teamName,
     'the collapsed overview uses the selected team name');
   assert.equal(selectedTeamOverview.seasonName.includes(selectedTeamOverview.expected.seasonName), true,
@@ -2370,8 +2373,8 @@ async function runBrowserTest(origin) {
     'the collapsed overview uses the selected season roster player count');
   assert.equal(selectedTeamOverview.matchCount, selectedTeamOverview.expected.matchCount,
     'the collapsed overview uses the selected season match count');
-  assert.equal(selectedTeamOverview.clubDisplayed, true,
-    'the collapsed overview uses the selected team’s club name');
+  assert.equal(selectedTeamOverview.clubDisplayed, false,
+    'the collapsed overview avoids repeating the club name from Club & Season');
   const overviewSurface = await evaluate(`(() => {
     const style = getComputedStyle(document.querySelector('[data-testid="team-overview"]'));
     return {

@@ -872,8 +872,8 @@ export function TeamManager({
           <>
             <View style={styles.overviewHeading}>
               <View style={styles.overviewTitleCopy}>
-                <Text style={[styles.overviewEyebrow, { color: colors.mutedForeground }]}>
-                  {activeClub?.name ?? 'Club not set'}
+                <Text testID="team-overview-eyebrow" style={[styles.overviewEyebrow, { color: colors.mutedForeground }]}>
+                  Team overview
                 </Text>
                 <Text numberOfLines={1} style={[styles.overviewTeamName, { color: colors.foreground }]} testID="team-overview-team">
                   {activeSquad?.name ?? 'Team not set'}
