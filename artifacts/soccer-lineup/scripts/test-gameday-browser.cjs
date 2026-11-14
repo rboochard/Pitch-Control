@@ -681,6 +681,16 @@ async function runBrowserTest(origin) {
       assert.ok(statsAndContextHeights.menus.every((height) => height === statsAndContextHeights.context),
         `Stats menu controls match the Team/Season dropdown at Standard size (${JSON.stringify(statsAndContextHeights)})`);
     }
+    if (page.route === '/gameday') {
+      const matchPickerIconColor = await evaluate(`(() => {
+        const picker = [...document.querySelectorAll('[data-testid="gameday-match-picker"]')]
+          .find((element) => element.getBoundingClientRect().width > 0);
+        const icon = picker?.firstElementChild;
+        return icon ? getComputedStyle(icon).color : null;
+      })()`);
+      assert.equal(matchPickerIconColor, sharedTopMenuCollapsedIconColor,
+        'The Matches selector uses the same muted, unselected icon color as other dropdowns');
+    }
     if (page.route === '/') {
       const lineupTriggerHeight = await evaluate(`document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height`);
       assert.equal(lineupTriggerHeight, matchPickerHeight,

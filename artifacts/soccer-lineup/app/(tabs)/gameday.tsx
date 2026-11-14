@@ -2355,7 +2355,7 @@ export default function GameDayScreen() {
             style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
             testID="gameday-match-picker"
           >
-            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={colors.primary} />
+            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
             <View style={styles.flex}>
               <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
               <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
@@ -2372,7 +2372,7 @@ export default function GameDayScreen() {
             style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
             testID="gameday-match-picker"
           >
-            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={colors.primary} />
+            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
             <View style={styles.flex}>
               <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
                 {displayMatchName(activeMatch, dateFormat)}
