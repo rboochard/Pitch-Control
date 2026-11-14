@@ -82,7 +82,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
           },
         ]}
       >
-        <Feather name="save" size={18} color={selectorPalette.iconColor} />
+        <Feather name="layout" size={18} color={selectorPalette.iconColor} />
         <View style={styles.copy}>
           <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineups</Text>
           <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
