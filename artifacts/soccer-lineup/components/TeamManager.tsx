@@ -354,7 +354,7 @@ export function TeamManager({
         })}
       </TopMenuRow>
       {activeMenu === 'team' ? (
-        <ExpandedMenuContent testID="team-management-section">
+        <ExpandedMenuContent insetContent testID="team-management-section">
           <View style={styles.teamManagementSections}>
           <View style={styles.teamMenuContent} testID="team-club-section">
           {activeRoster ? (
@@ -674,7 +674,7 @@ export function TeamManager({
         </ExpandedMenuContent>
       ) : null}
       {activeMenu === 'settings' && activeRoster ? (
-        <ExpandedMenuContent testID="team-settings">
+        <ExpandedMenuContent insetContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
             <View style={styles.settingsGroup} testID="team-settings-group-team">
               <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Team details</Text>

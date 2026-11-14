@@ -343,8 +343,8 @@ export default function RosterScreen() {
         ) : null}
 
         {activeTool === 'sort' ? (
-          <ExpandedMenuContent testID="roster-sort-options">
-            <View style={compactCardStyle(styles.sortControls)}>
+            <ExpandedMenuContent insetContent testID="roster-sort-options">
+            <View style={styles.sortControls}>
               {sortSection(
                 'mode',
                 'Sort by',
@@ -425,7 +425,7 @@ export default function RosterScreen() {
         ) : null}
 
         {ready && activeTool === 'display' ? (
-          <ExpandedMenuContent testID="roster-display-options">
+          <ExpandedMenuContent insetContent testID="roster-display-options">
             <RosterDisplayControls includeRatings={includeRatings} embedded />
           </ExpandedMenuContent>
         ) : null}
@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
-  sortControls: { width: '100%', paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
+  sortControls: { width: '100%', paddingVertical: 10, gap: 6 },
   sortGroup: { gap: 6 },
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   sortChoice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },

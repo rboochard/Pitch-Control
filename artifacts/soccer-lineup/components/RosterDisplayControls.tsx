@@ -166,7 +166,7 @@ export function RosterDisplayControls({
   };
 
   const controls = (
-      <View style={[compactCardStyle(styles.controls), embedded ? styles.embeddedControls : null]}>
+      <View style={embedded ? styles.embeddedControls : compactCardStyle(styles.controls)}>
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
         {openSections.has('fields') ? (
           <View style={styles.fieldOptions}>
@@ -300,7 +300,7 @@ export function RosterDisplayControls({
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
   controls: { width: '100%', paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
-  embeddedControls: { paddingHorizontal: 0 },
+  embeddedControls: { width: '100%', paddingVertical: 10, gap: 6 },
   ratingSettings: { gap: 5 },
   subLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginTop: 2 },
   ratingColorOptions: { flexDirection: 'row', gap: 6 },

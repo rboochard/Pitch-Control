@@ -300,7 +300,7 @@ export default function LineupScreen() {
         </TopMenuRow>
 
         {activeControl ? (
-          <ExpandedMenuContent testID="lineup-expanded-menu">
+          <ExpandedMenuContent insetContent testID="lineup-expanded-menu">
             {activeControl === 'formation' ? (
               <View style={styles.formationControls}>
                 <RosterFitPanel

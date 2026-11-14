@@ -578,6 +578,11 @@ async function runBrowserTest(origin) {
       }
       await clickTestId('lineup-control-formation');
       await waitFor('Lineup Formation toolbar expands', `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true'`);
+      assert.deepEqual(await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="lineup-expanded-menu-inset"]'));
+        return [style.paddingLeft, style.paddingRight];
+      })()`), ['12px', '12px'],
+      'Lineup top-menu content uses the shared compact inner inset');
       const formationFitInitially = await evaluate(`(() => {
         const fit = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]');
         const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');
@@ -927,6 +932,11 @@ async function runBrowserTest(origin) {
   await waitFor('the Club & Season menu can be reopened from the no-team overview',
     `!!document.querySelector('[data-testid="team-season-section"]') &&
     !!document.querySelector('[data-testid="team-club-section"]')`);
+  assert.deepEqual(await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="team-management-section-inset"]'));
+    return [style.paddingLeft, style.paddingRight];
+  })()`), ['12px', '12px'],
+  'Club & Season content uses the shared compact inner inset');
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
@@ -1056,6 +1066,11 @@ async function runBrowserTest(origin) {
       !!menu && !!panel && !!scoreboard &&
       panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
   })()`);
+  assert.deepEqual(await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('[data-testid="gameday-menu-panel-inset"]'));
+    return [style.paddingLeft, style.paddingRight];
+  })()`), ['12px', '12px'],
+  'Match menu content uses the shared compact inner inset');
   await waitFor('Display settings are grouped by what they change', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-display-scoreboard"]');
     const trackEvents = document.querySelector('[data-testid="gameday-display-track-events"]');
@@ -2074,13 +2089,17 @@ async function runBrowserTest(origin) {
   const statsFilterSectionWidth = await evaluate(`(() => {
     const toolbar = document.querySelector('[data-testid="stats-controls"]').getBoundingClientRect();
     const section = document.querySelector('[data-testid="stats-filter-options"]').getBoundingClientRect();
+    const insetStyle = getComputedStyle(document.querySelector('[data-testid="stats-filter-options-inset"]'));
     return { toolbar: toolbar.width, section: section.width,
+      inset: [insetStyle.paddingLeft, insetStyle.paddingRight],
       background: getComputedStyle(document.querySelector('[data-testid="stats-filter-options"]')).backgroundColor };
   })()`);
   assert.ok(Math.abs(statsFilterSectionWidth.toolbar - statsFilterSectionWidth.section) < 1,
     `Stats Filters spans the same width as its toolbar (${JSON.stringify(statsFilterSectionWidth)})`);
   assert.equal(statsFilterSectionWidth.background, 'rgba(0, 0, 0, 0)',
     'Stats Filters uses the page background instead of a nested panel fill');
+  assert.deepEqual(statsFilterSectionWidth.inset, ['12px', '12px'],
+    'Stats Filters content uses the shared compact inner inset');
   await clickTestId('stats-menu-filters');
   const statsMenuVerticalOffsets = await evaluate(`['report', 'filters'].map((id) => {
     const button = document.querySelector('[data-testid="stats-menu-' + id + '"]');
@@ -2281,8 +2300,9 @@ async function runBrowserTest(origin) {
   assert.ok(await evaluate(`(() => {
     const panel = document.querySelector('[data-testid="stats-report-options"]');
     const context = document.querySelector('[data-testid="stats-report-scope"]');
+    const content = document.querySelector('[data-testid="stats-report-options-inset"]');
     const divider = panel?.lastElementChild;
-    return !!panel && !!context && context.parentElement === panel && !!divider &&
+    return !!panel && !!context && context.parentElement === content && !!divider &&
       divider.getBoundingClientRect().top >= context.getBoundingClientRect().bottom;
   })()`), 'the Report divider sits below the Team/Club choices');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-sort-goals"]')`),
@@ -2553,8 +2573,10 @@ async function runBrowserTest(origin) {
     const toolbar = document.querySelector('[data-testid="teams-menu-row"]').getBoundingClientRect();
     const sectionNode = document.querySelector('[data-testid="team-settings"]');
     const section = sectionNode.getBoundingClientRect();
+    const insetStyle = getComputedStyle(document.querySelector('[data-testid="team-settings-inset"]'));
     const divider = sectionNode.lastElementChild;
     return { toolbar: toolbar.width, section: section.width,
+      inset: [insetStyle.paddingLeft, insetStyle.paddingRight],
       background: getComputedStyle(sectionNode).backgroundColor,
       dividerHeight: getComputedStyle(divider).height };
   })()`);
@@ -2562,6 +2584,8 @@ async function runBrowserTest(origin) {
     `Team Settings spans the same width as its toolbar (${JSON.stringify(teamSettingsSectionWidth)})`);
   assert.equal(teamSettingsSectionWidth.background, 'rgba(0, 0, 0, 0)',
     'Team Settings uses the page background without a filled wrapper');
+  assert.deepEqual(teamSettingsSectionWidth.inset, ['12px', '12px'],
+    'Team Settings content uses the same compact inner inset as Roster Display');
   assert.equal(teamSettingsSectionWidth.dividerHeight, '1px',
     'Team Settings ends with the shared subtle divider');
   const homeVenueToggleHeight = await evaluate(

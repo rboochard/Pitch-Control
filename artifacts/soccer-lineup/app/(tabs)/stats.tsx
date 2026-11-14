@@ -1884,7 +1884,7 @@ export default function PlayerStatsScreen() {
           </TopMenuRow>
 
           {expandedMenu === 'report' ? (
-            <ExpandedMenuContent testID="stats-report-options">
+            <ExpandedMenuContent insetContent testID="stats-report-options">
               <View style={styles.statsExpandedChoiceContent}>
                 <View style={styles.statsChoiceGrid}>
                   {REPORT_OPTIONS.map((option) => {
@@ -1955,7 +1955,7 @@ export default function PlayerStatsScreen() {
           ) : null}
 
           {expandedMenu === 'filters' ? (
-            <ExpandedMenuContent testID="stats-filter-options">
+            <ExpandedMenuContent insetContent testID="stats-filter-options">
               <View style={styles.statsFilterContent}>
               {positionPicker}
               {hasSummaryFilters ? (

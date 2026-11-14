@@ -2493,7 +2493,7 @@ export default function GameDayScreen() {
               })}
             </TopMenuRow>
             {activeMatchMenu ? (
-            <ExpandedMenuContent testID="gameday-menu-panel">
+            <ExpandedMenuContent insetContent testID="gameday-menu-panel">
               <View style={styles.matchMenuContentInset}>
                 {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
                 {activeMatchMenu === 'events' ? eventLogSection : null}
