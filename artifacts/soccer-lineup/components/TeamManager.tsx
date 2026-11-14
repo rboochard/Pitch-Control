@@ -690,34 +690,36 @@ export function TeamManager({
               <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Match setup</Text>
               <View style={styles.settingsGroupContent}>
         <View style={styles.settingSection} testID="team-age-profile">
-          <View style={styles.settingTitleRow}>
-            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
-            <HelpTooltip
-              title="Age group"
-              message={`${selectedAgeProfile?.description ?? 'Use the default age profile.'} This profile applies only to this season roster.`}
-              testID="team-age-help"
-            />
+          <View style={styles.agePickerRow} testID="team-age-picker-row">
+            <View style={styles.settingTitleRow}>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
+              <HelpTooltip
+                title="Age group"
+                message={`${selectedAgeProfile?.description ?? 'Use the default age profile.'} This profile applies only to this season roster.`}
+                testID="team-age-help"
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Age group: ${selectedAgeGroupLabel}`}
+              accessibilityState={{ expanded: agePickerOpen }}
+              aria-expanded={agePickerOpen}
+              onPress={() => setAgePickerOpen((open) => !open)}
+              style={[
+                styles.agePickerButton,
+                {
+                  backgroundColor: agePickerPalette.backgroundColor,
+                  borderColor: agePickerPalette.borderColor,
+                },
+              ]}
+              testID="age-group-picker-toggle"
+            >
+              <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
+                {selectedAgeGroupLabel}
+              </Text>
+              <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={agePickerPalette.chevronColor} />
+            </Pressable>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Age group: ${selectedAgeGroupLabel}`}
-            accessibilityState={{ expanded: agePickerOpen }}
-            aria-expanded={agePickerOpen}
-            onPress={() => setAgePickerOpen((open) => !open)}
-            style={[
-              styles.agePickerButton,
-              {
-                backgroundColor: agePickerPalette.backgroundColor,
-                borderColor: agePickerPalette.borderColor,
-              },
-            ]}
-            testID="age-group-picker-toggle"
-          >
-            <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
-              {selectedAgeGroupLabel}
-            </Text>
-            <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={agePickerPalette.chevronColor} />
-          </Pressable>
           {agePickerOpen ? (
             <View style={[styles.agePickerOptions, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <Pressable
@@ -831,12 +833,12 @@ export function TeamManager({
             </View>
             <InsetDivider testID="team-settings-divider-players" />
             <View style={styles.settingsGroup} testID="team-settings-group-players">
-              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Player evaluation</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Player fit</Text>
               <View style={styles.settingsGroupContent}>
         {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
-              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Include player ratings')}</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Player Ratings')}</Text>
               <HelpTooltip
                 title="Player ratings"
                 message="Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team."
@@ -856,16 +858,13 @@ export function TeamManager({
         </View> : null}
         {activeSquad ? <View style={styles.settingSection} testID="team-position-fit-preferences">
           <View style={styles.settingTitleRow}>
-            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Position Fit Preferences')}</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Foot Preferences')}</Text>
             <HelpTooltip
               title="Position fit preferences"
               message={TEAM_HELP.autoFill.text}
               testID="team-auto-fill-help"
             />
           </View>
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Used for fit rankings and auto-fill. Player positions stay unchanged.
-          </Text>
           {FOOT_FIT_GROUPS.map((group, groupIndex) => (
             <React.Fragment key={group.id}>
               {groupIndex > 0 ? <InsetDivider testID={`team-foot-fit-divider-${group.id}`} /> : null}
@@ -1157,7 +1156,8 @@ const styles = StyleSheet.create({
   clubTeamCheckSlot: { width: 20, height: 40, alignItems: 'center', justifyContent: 'center' },
   settingTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  agePickerButton: { minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  agePickerButton: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  agePickerRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   agePickerButtonText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.medium },
   agePickerOptions: { borderWidth: 1, borderRadius: 10, padding: 6, gap: 5 },
   agePickerOption: { minHeight: 38, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -7,7 +7,9 @@ Use the page-background expansion with a subtle full-width bottom divider for th
 
 Group Teams Settings by purpose: Team setup (kits and venue), Match setup (age and period length), then Player evaluation (ratings and position-fit preferences). Keep these groups on the page background and separate them with the shared inset divider rather than adding more nested cards.
 
-**Why:** The user chose page-background expansions and inset dividers because nested panels reused the same background too much; they later said Team Settings still felt fragmented, so its related controls are grouped without adding more cards. Player Details and its form groups remain separate.
+Keep Team Settings helper copy brief; use the help tip for explanations that do not need to stay visible.
+
+**Why:** The user chose page-background expansions and inset dividers because nested panels reused the same background too much; they later said Team Settings still felt fragmented and that Player Fit had too much visible text, so related controls are grouped and explanatory copy is kept out of the main flow. Player Details and its form groups remain separate.
 
 **How to apply:** Reuse `ExpandedMenuContent` for toolbar expansions, including Filters and Team Settings. Keep Team Settings group wrappers transparent and use the shared inset divider for internal group breaks; retain fills on their actual controls and on selectable records. Keep full-width separators for dense table/list rows when they improve scanning; use inset lines for section breaks, not as a blanket replacement. Use the shared section-heading alignment/typography.
 

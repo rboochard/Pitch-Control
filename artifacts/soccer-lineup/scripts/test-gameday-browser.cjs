@@ -2897,6 +2897,8 @@ async function runBrowserTest(origin) {
     const homeVenueToggle = document.querySelector('[data-testid="team-home-venue-toggle"]');
     const countControl = document.querySelector('[data-testid="kit-field-count-control"]');
     const age = document.querySelector('[data-testid="team-age-profile"]');
+    const agePickerRow = document.querySelector('[data-testid="team-age-picker-row"]');
+    const agePicker = document.querySelector('[data-testid="age-group-picker-toggle"]');
     const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
     const footFitDivider = document.querySelector('[data-testid="team-foot-fit-divider-wideMidfielders"]');
     const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
@@ -2931,14 +2933,25 @@ async function runBrowserTest(origin) {
       },
       unselectedFootChoice: getComputedStyle(unselectedFootChoice).backgroundColor,
       age: getComputedStyle(age).backgroundColor,
+      agePickerLayout: {
+        rowWidth: agePickerRow.getBoundingClientRect().width,
+        controlWidth: agePicker.getBoundingClientRect().width,
+        controlRight: agePicker.getBoundingClientRect().right,
+        rowRight: agePickerRow.getBoundingClientRect().right,
+      },
     };
   })()`);
   assert.ok(teamSettingsSurfaceColors.groupSurfaces.every(({ background, borderWidth }) =>
     background === 'rgba(0, 0, 0, 0)' && borderWidth === '0px'),
     `Team setting sections sit directly on the page background (${JSON.stringify(teamSettingsSurfaceColors.groupSurfaces)})`);
   assert.deepEqual(teamSettingsSurfaceColors.settingsGroupOrder,
-    ['Team setup', 'Match setup', 'Player evaluation'],
+    ['Team setup', 'Match setup', 'Player fit'],
     'Team settings are grouped by purpose and appear in a consistent order');
+  assert.ok(
+    teamSettingsSurfaceColors.agePickerLayout.controlWidth > teamSettingsSurfaceColors.agePickerLayout.rowWidth * 0.55 &&
+      teamSettingsSurfaceColors.agePickerLayout.controlRight <= teamSettingsSurfaceColors.agePickerLayout.rowRight + 1,
+    `Age group label and selector share one aligned row (${JSON.stringify(teamSettingsSurfaceColors.agePickerLayout)})`,
+  );
   assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.settings,
     'The Team Kits disclosure remains a distinct interactive control');
   assert.notEqual(teamSettingsSurfaceColors.homeVenueToggle, teamSettingsSurfaceColors.settings,
