@@ -677,7 +677,7 @@ export function TeamManager({
         <ExpandedMenuContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
             <View style={styles.settingsGroup} testID="team-settings-group-team">
-              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Team setup</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Team details</Text>
               <View style={styles.settingsGroupContent}>
                 <View style={styles.settingSection} testID="team-kits-setting">
                   <KitColors onHelp={() => setHelp('kit')} />
@@ -687,7 +687,7 @@ export function TeamManager({
             </View>
             <InsetDivider testID="team-settings-divider-match" />
             <View style={styles.settingsGroup} testID="team-settings-group-match">
-              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Match setup</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Match timing</Text>
               <View style={styles.settingsGroupContent}>
         <View style={styles.settingSection} testID="team-age-profile">
           <View style={styles.agePickerRow} testID="team-age-picker-row">
@@ -828,17 +828,17 @@ export function TeamManager({
                   </Pressable>
                 ) : null}
               </View>
+              <Text style={[styles.ageDefaultInline, { color: colors.mutedForeground }]} testID="team-period-length-age-default">
+                Age default: {getDefaultHalfLengthMinutes(ageGroup)} min
+              </Text>
             </View>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Age default: {getDefaultHalfLengthMinutes(ageGroup)} min
-            </Text>
           </View>
         ) : null}
               </View>
             </View>
             <InsetDivider testID="team-settings-divider-players" />
             <View style={styles.settingsGroup} testID="team-settings-group-players">
-              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Player fit</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Player evaluation</Text>
               <View style={styles.settingsGroupContent}>
         {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
@@ -1094,7 +1094,7 @@ const styles = StyleSheet.create({
   teamManagementSections: { width: '100%', gap: 6 },
   teamSettingsContent: { width: '100%', gap: 7 },
   settingsGroup: { width: '100%', gap: 6 },
-  settingsGroupHeading: { fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.25 },
+  settingsGroupHeading: { fontSize: TEXT_SIZE.body, lineHeight: 20, fontWeight: TEXT_WEIGHT.bold },
   settingsGroupContent: { width: '100%', gap: 8 },
   settingSection: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
@@ -1177,6 +1177,7 @@ const styles = StyleSheet.create({
   footFitOptionText: { fontSize: 11, fontWeight: TEXT_WEIGHT.medium },
   periodLengthControlRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10 },
   periodLengthRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  ageDefaultInline: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, lineHeight: 16, textAlign: 'right' },
   periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   body: { fontSize: TEXT_SIZE.body },

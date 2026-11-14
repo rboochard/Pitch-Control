@@ -2903,6 +2903,7 @@ async function runBrowserTest(origin) {
     const periodLengthLabel = document.querySelector('[data-testid="team-period-length-label"]');
     const periodLengthInput = document.querySelector('[data-testid="team-period-length-input"]');
     const periodLengthUnit = document.querySelector('[data-testid="team-period-length-unit"]');
+    const ageDefault = document.querySelector('[data-testid="team-period-length-age-default"]');
     const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
     const playerFitDivider = document.querySelector('[data-testid="team-player-fit-divider"]');
     const footFitDivider = document.querySelector('[data-testid="team-foot-fit-divider-wideMidfielders"]');
@@ -2951,7 +2952,11 @@ async function runBrowserTest(origin) {
         labelGroupRight: periodLengthLabel.parentElement.getBoundingClientRect().right,
         inputLeft: periodLengthInput.getBoundingClientRect().left,
         unitLeft: periodLengthUnit.getBoundingClientRect().left,
+        unitRight: periodLengthUnit.getBoundingClientRect().right,
         inputRight: periodLengthInput.getBoundingClientRect().right,
+        ageDefaultLeft: ageDefault.getBoundingClientRect().left,
+        ageDefaultRight: ageDefault.getBoundingClientRect().right,
+        rowRight: document.querySelector('[data-testid="team-period-length-row"]').getBoundingClientRect().right,
       },
       playerFitDivider: {
         width: playerFitDivider.getBoundingClientRect().width,
@@ -2964,8 +2969,8 @@ async function runBrowserTest(origin) {
     background === 'rgba(0, 0, 0, 0)' && borderWidth === '0px'),
     `Team setting sections sit directly on the page background (${JSON.stringify(teamSettingsSurfaceColors.groupSurfaces)})`);
   assert.deepEqual(teamSettingsSurfaceColors.settingsGroupOrder,
-    ['Team setup', 'Match setup', 'Player fit'],
-    'Team settings are grouped by purpose and appear in a consistent order');
+    ['Team details', 'Match timing', 'Player evaluation'],
+    'Team Settings uses clear, consistent group headings');
   assert.ok(
     teamSettingsSurfaceColors.agePickerLayout.controlWidth > teamSettingsSurfaceColors.agePickerLayout.rowWidth * 0.55 &&
       teamSettingsSurfaceColors.agePickerLayout.controlRight <= teamSettingsSurfaceColors.agePickerLayout.rowRight + 1,
@@ -2982,6 +2987,11 @@ async function runBrowserTest(origin) {
       teamSettingsSurfaceColors.periodLengthLayout.inputLeft - teamSettingsSurfaceColors.periodLengthLayout.labelGroupRight < 24 &&
       teamSettingsSurfaceColors.periodLengthLayout.unitLeft >= teamSettingsSurfaceColors.periodLengthLayout.inputRight,
     `Half length input follows its label with a compact gap (${JSON.stringify(teamSettingsSurfaceColors.periodLengthLayout)})`,
+  );
+  assert.ok(
+    teamSettingsSurfaceColors.periodLengthLayout.ageDefaultLeft >= teamSettingsSurfaceColors.periodLengthLayout.unitRight &&
+      teamSettingsSurfaceColors.periodLengthLayout.ageDefaultRight >= teamSettingsSurfaceColors.periodLengthLayout.rowRight - 1,
+    `Age default appears to the right of the entered time (${JSON.stringify(teamSettingsSurfaceColors.periodLengthLayout)})`,
   );
   assert.ok(
     teamSettingsSurfaceColors.playerFitDivider.width < teamSettingsSurfaceColors.playerFitDivider.containerWidth * 0.8 &&
