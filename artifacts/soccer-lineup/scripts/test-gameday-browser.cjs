@@ -463,6 +463,7 @@ async function runBrowserTest(origin) {
           count: buttons.length,
           labels: buttons.map((button) => button.innerText.trim()),
           top: rects.map((rect) => Math.round(rect.top)),
+          widths: rects.map((rect) => rect.width),
           checkboxIcons: buttons.map((button) => !!button.querySelector('svg, [data-testid*="checkbox"]')),
         };
       })()`);
@@ -475,6 +476,8 @@ async function runBrowserTest(origin) {
       const rosterDisplayHeaderStyle = await evaluate(`(() => {
         const style = getComputedStyle(document.querySelector('[data-testid="roster-display-section-fields"]'));
         return {
+          width: document.querySelector('[data-testid="roster-display-section-fields"]').getBoundingClientRect().width,
+          height: document.querySelector('[data-testid="roster-display-section-fields"]').getBoundingClientRect().height,
           minHeight: style.minHeight,
           borderWidth: style.borderWidth,
           borderRadius: style.borderRadius,
@@ -507,6 +510,8 @@ async function runBrowserTest(origin) {
       const rosterSortHeaderStyle = await evaluate(`(() => {
         const style = getComputedStyle(document.querySelector('[data-testid="roster-sort-section-nameField"]'));
         return {
+          width: document.querySelector('[data-testid="roster-sort-section-nameField"]').getBoundingClientRect().width,
+          height: document.querySelector('[data-testid="roster-sort-section-nameField"]').getBoundingClientRect().height,
           minHeight: style.minHeight,
           borderWidth: style.borderWidth,
           borderRadius: style.borderRadius,
@@ -539,6 +544,8 @@ async function runBrowserTest(origin) {
       assert.equal(sortMetricWidths.length, 7, 'Roster Sort shows the average and six physical attributes');
       assert.ok(Math.max(...sortMetricWidths) - Math.min(...sortMetricWidths) < 1,
         'Roster Sort keeps a single final-row choice the same width as the other grid choices');
+      assert.ok(Math.abs(sortMetricWidths[0] - playerDetailOptions.widths[0]) < 1,
+        'Roster Sort and Display use the same compact width for three-column choices');
     }
     if (page.route === '/') {
       const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);
