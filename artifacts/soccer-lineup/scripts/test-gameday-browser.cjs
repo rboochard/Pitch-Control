@@ -2929,6 +2929,14 @@ async function runBrowserTest(origin) {
         return { background: style.backgroundColor, borderWidth: style.borderTopWidth };
       }),
       settingsGroupOrder,
+      groupHeadingStyle: {
+        fontSize: parseFloat(getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild).fontSize),
+        color: getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild).color,
+      },
+      controlTitleStyle: {
+        fontSize: parseFloat(getComputedStyle(periodLengthLabel).fontSize),
+        color: getComputedStyle(periodLengthLabel).color,
+      },
       countControl: getComputedStyle(countControl).backgroundColor,
       quantityLabel: countControl.textContent,
       footFit: getComputedStyle(footFit).backgroundColor,
@@ -2971,6 +2979,14 @@ async function runBrowserTest(origin) {
   assert.deepEqual(teamSettingsSurfaceColors.settingsGroupOrder,
     ['Team details', 'Match timing', 'Player evaluation'],
     'Team Settings uses clear, consistent group headings');
+  assert.ok(
+    teamSettingsSurfaceColors.groupHeadingStyle.fontSize > teamSettingsSurfaceColors.controlTitleStyle.fontSize &&
+      teamSettingsSurfaceColors.groupHeadingStyle.color !== teamSettingsSurfaceColors.controlTitleStyle.color,
+    `Group headings are visually distinct from control titles (${JSON.stringify({
+      group: teamSettingsSurfaceColors.groupHeadingStyle,
+      control: teamSettingsSurfaceColors.controlTitleStyle,
+    })})`,
+  );
   assert.ok(
     teamSettingsSurfaceColors.agePickerLayout.controlWidth > teamSettingsSurfaceColors.agePickerLayout.rowWidth * 0.55 &&
       teamSettingsSurfaceColors.agePickerLayout.controlRight <= teamSettingsSurfaceColors.agePickerLayout.rowRight + 1,
