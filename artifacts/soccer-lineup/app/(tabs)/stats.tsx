@@ -1916,7 +1916,7 @@ export default function PlayerStatsScreen() {
               {(activeReport === 'summary' || activeReport === 'card') &&
               season && seasonClubs.length > 0 &&
               (scope === 'team' || scope === 'club') ? (
-                <View style={styles.reportContextChoices} testID="stats-report-scope">
+                <View testID="stats-report-scope">
                   <View style={styles.reportContextScopeChoices}>
                     {([
                       { id: 'team', label: 'Team' },
@@ -2464,11 +2464,10 @@ const styles = StyleSheet.create({
   statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   statsMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   statsFilterContent: { width: '100%', gap: 6 },
-  statsExpandedChoiceContent: { width: '100%', paddingVertical: 9 },
+  statsExpandedChoiceContent: { width: '100%', paddingTop: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
-  reportContextChoices: { marginTop: 8 },
   reportContextScopeChoices: { width: '100%', flexDirection: 'row', gap: 6 },
   reportScopeChoice: { flex: 1, minWidth: 0 },
   contextSelectors: { marginTop: 10, gap: 4 },

@@ -2129,6 +2129,13 @@ async function runBrowserTest(origin) {
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-report-scope"]')`),
     'Player Summary exposes Team/Club context directly below the report controls');
+  const reportToTeamContextGap = await evaluate(`(() => {
+    const reportChoice = document.querySelector('[data-testid="stats-report-summary"]');
+    const teamChoice = document.querySelector('[data-testid="stats-report-scope-team"]');
+    return Math.round(teamChoice.getBoundingClientRect().top - reportChoice.getBoundingClientRect().bottom);
+  })()`);
+  assert.ok(reportToTeamContextGap <= 14,
+    `the Team/Club row stays close to Player Summary (measured ${reportToTeamContextGap}px)`);
   assert.doesNotMatch(
     await evaluate(`document.querySelector('[data-testid="stats-report-scope"]').innerText`),
     /\\bFor\\b/,
