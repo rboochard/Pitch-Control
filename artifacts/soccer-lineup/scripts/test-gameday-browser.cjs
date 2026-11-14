@@ -2900,7 +2900,6 @@ async function runBrowserTest(origin) {
     const agePickerRow = document.querySelector('[data-testid="team-age-picker-row"]');
     const agePicker = document.querySelector('[data-testid="age-group-picker-toggle"]');
     const periodLength = document.querySelector('[data-testid="team-period-length"]');
-    const periodLengthRow = document.querySelector('[data-testid="team-period-length-row"]');
     const periodLengthLabel = document.querySelector('[data-testid="team-period-length-label"]');
     const periodLengthInput = document.querySelector('[data-testid="team-period-length-input"]');
     const periodLengthUnit = document.querySelector('[data-testid="team-period-length-unit"]');
@@ -2949,11 +2948,10 @@ async function runBrowserTest(origin) {
       periodLengthUnit: periodLengthUnit.textContent.trim(),
       periodLengthHasRedundantVisibleLabel: periodLength.textContent.includes('Minutes per half'),
       periodLengthLayout: {
-        labelRight: periodLengthLabel.getBoundingClientRect().right,
+        labelGroupRight: periodLengthLabel.parentElement.getBoundingClientRect().right,
         inputLeft: periodLengthInput.getBoundingClientRect().left,
+        unitLeft: periodLengthUnit.getBoundingClientRect().left,
         inputRight: periodLengthInput.getBoundingClientRect().right,
-        unitRight: periodLengthUnit.getBoundingClientRect().right,
-        rowRight: periodLengthRow.getBoundingClientRect().right,
       },
       playerFitDivider: {
         width: playerFitDivider.getBoundingClientRect().width,
@@ -2980,10 +2978,10 @@ async function runBrowserTest(origin) {
   assert.equal(teamSettingsSurfaceColors.periodLengthHasRedundantVisibleLabel, false,
     'Period length does not repeat “Minutes per half” below its heading');
   assert.ok(
-    teamSettingsSurfaceColors.periodLengthLayout.labelRight < teamSettingsSurfaceColors.periodLengthLayout.inputLeft &&
-      teamSettingsSurfaceColors.periodLengthLayout.unitRight <= teamSettingsSurfaceColors.periodLengthLayout.rowRight + 1 &&
-      teamSettingsSurfaceColors.periodLengthLayout.rowRight - teamSettingsSurfaceColors.periodLengthLayout.unitRight < 12,
-    `Half length label and input share one row with the value aligned right (${JSON.stringify(teamSettingsSurfaceColors.periodLengthLayout)})`,
+    teamSettingsSurfaceColors.periodLengthLayout.inputLeft >= teamSettingsSurfaceColors.periodLengthLayout.labelGroupRight &&
+      teamSettingsSurfaceColors.periodLengthLayout.inputLeft - teamSettingsSurfaceColors.periodLengthLayout.labelGroupRight < 24 &&
+      teamSettingsSurfaceColors.periodLengthLayout.unitLeft >= teamSettingsSurfaceColors.periodLengthLayout.inputRight,
+    `Half length input follows its label with a compact gap (${JSON.stringify(teamSettingsSurfaceColors.periodLengthLayout)})`,
   );
   assert.ok(
     teamSettingsSurfaceColors.playerFitDivider.width < teamSettingsSurfaceColors.playerFitDivider.containerWidth * 0.8 &&

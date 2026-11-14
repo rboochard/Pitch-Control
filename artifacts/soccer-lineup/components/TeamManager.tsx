@@ -1175,7 +1175,7 @@ const styles = StyleSheet.create({
   footFitOptions: { flex: 1, flexDirection: 'row', gap: 5 },
   footFitOption: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1, borderRadius: 9 },
   footFitOptionText: { fontSize: 11, fontWeight: TEXT_WEIGHT.medium },
-  periodLengthControlRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  periodLengthControlRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 10 },
   periodLengthRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
