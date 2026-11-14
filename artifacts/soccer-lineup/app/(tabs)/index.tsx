@@ -284,14 +284,14 @@ export default function LineupScreen() {
                 <View style={styles.controlToolContent}>
                   <View style={styles.controlToolTitleSlot}>
                     <View style={styles.controlToolTitleGroup} testID={`lineup-control-${control.id}-title-group`}>
-                    <Feather name={control.icon} size={15} color={palette.textColor} />
+                      <Feather name={control.icon} size={15} color={palette.iconColor} />
                       <Text numberOfLines={1} style={[styles.controlToolText, { color: palette.textColor }]}>
                         {control.label}
                       </Text>
                     </View>
                   </View>
                   <View style={styles.controlToolChevron}>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.textColor} />
+                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
                   </View>
                 </View>
               </Pressable>

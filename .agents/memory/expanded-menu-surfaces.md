@@ -8,3 +8,9 @@ Use the page-background expansion with a subtle full-width bottom divider for th
 **Why:** The user chose this treatment because nested panels reuse the same background too much, then asked to include Stats Filters and Team Settings after noticing those were left out. They also found full-width internal dividers and inconsistent Match Display headings confusing. Player Details and its form groups remain separate.
 
 **How to apply:** Reuse `ExpandedMenuContent` for toolbar expansions, including Filters and Team Settings. Keep Team Settings group wrappers transparent and use the shared inset divider for internal group breaks; retain fills on their actual controls and on selectable records. Keep full-width separators for dense table/list rows when they improve scanning; use inset lines for section breaks, not as a blanket replacement. Use the shared section-heading alignment/typography.
+
+Use distinct icons for adjacent menu controls with different purposes. For disclosure controls, use the shared palette consistently: muted icon and chevron when closed, primary-colored icon when selected, and foreground-colored label.
+
+**Why:** The user noticed duplicate Formation and Formation Fit icons and inconsistent icon color between menus; green is acceptable as the selected state.
+
+**How to apply:** Use `submenuTogglePalette()` for icon and chevron colors instead of setting them to the label color. Choose separate semantic icons for Formation and Formation Fit.

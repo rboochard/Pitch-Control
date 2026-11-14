@@ -208,7 +208,7 @@ export function RosterFitPanel({
         <FitDropdown
           title="Formation fit"
           summary={formationSummary}
-          icon="git-commit"
+          icon="target"
           expanded={expanded ?? false}
           onPress={() => onExpandedChange?.(!(expanded ?? false))}
           testID="lineup-roster-fit-formation"

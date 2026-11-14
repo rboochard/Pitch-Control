@@ -342,6 +342,8 @@ async function runBrowserTest(origin) {
   let selectedLineupPalette;
   let sharedTopMenuCollapsedPalette;
   let sharedTopMenuExpandedPalette;
+  let sharedTopMenuCollapsedIconColor;
+  let sharedTopMenuExpandedIconColor;
 
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
@@ -385,12 +387,14 @@ async function runBrowserTest(origin) {
         const style = getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]'));
         return { background: style.backgroundColor, border: style.borderColor };
       })()`);
+      sharedTopMenuCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="roster-search-toggle-title-group"]').firstElementChild).color`);
       await clickTestId('roster-search-toggle');
       await waitFor('Roster top menu selected style', `document.querySelector('[data-testid="roster-search-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
       sharedTopMenuExpandedPalette = await evaluate(`(() => {
         const style = getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]'));
         return { background: style.backgroundColor, border: style.borderColor };
       })()`);
+      sharedTopMenuExpandedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="roster-search-toggle-title-group"]').firstElementChild).color`);
       await clickTestId('roster-search-toggle');
       await waitFor('Roster top menu collapsed style', `document.querySelector('[data-testid="roster-search-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
       const rosterPositionFit = await evaluate(`(() => {
@@ -458,6 +462,9 @@ async function runBrowserTest(origin) {
         'Roster Player details choices rely on selected styling instead of checkbox icons');
     }
     if (page.route === '/') {
+      const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);
+      assert.equal(lineupCollapsedIconColor, sharedTopMenuCollapsedIconColor,
+        'Lineup toolbar icons use the same muted default color as Roster');
       const lineupToolbarSurfaces = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
         const style = getComputedStyle(document.querySelector('[data-testid="' + id + '"]'));
         return { id, background: style.backgroundColor, border: style.borderColor };
@@ -477,6 +484,11 @@ async function runBrowserTest(origin) {
           return { background: style.backgroundColor, border: style.borderColor };
         })()`);
         assert.deepEqual(expandedSurface, sharedTopMenuExpandedPalette, `${id} uses the shared selected top-menu palette`);
+        assert.equal(
+          await evaluate(`getComputedStyle(document.querySelector('[data-testid="${id}-title-group"]').firstElementChild).color`),
+          sharedTopMenuExpandedIconColor,
+          `${id} uses the shared selected icon color`,
+        );
         await clickTestId(id);
         await waitFor(`${id} closes`, `document.querySelector('[data-testid="${id}"]')?.getAttribute('aria-expanded') === 'false'`);
       }
@@ -505,6 +517,7 @@ async function runBrowserTest(origin) {
             return {
               background: style.backgroundColor,
               border: style.borderColor,
+              iconColor: getComputedStyle(fit.firstElementChild).color,
               baseBackground: baseStyle.backgroundColor,
               baseBorder: baseStyle.borderColor,
             };
@@ -517,6 +530,8 @@ async function runBrowserTest(origin) {
       assert.equal(formationFitInitially.insideFormation, true, 'Formation Fit is inside the expanded Lineup → Formation section');
       assert.equal(formationFitInitially.precedesSelector, true, 'Formation Fit precedes Base Formation');
       assert.equal(formationFitInitially.beforePitch, true, 'Formation Fit appears before the pitch content');
+      assert.equal(formationFitInitially.header.iconColor, sharedTopMenuCollapsedIconColor,
+        'collapsed Formation Fit uses the shared muted icon color');
       assert.deepEqual(
         {
           background: formationFitInitially.header.background,
@@ -540,6 +555,7 @@ async function runBrowserTest(origin) {
           background: getComputedStyle(panel).backgroundColor,
           borderWidth: getComputedStyle(panel).borderWidth,
           dividerHeight: panel.lastElementChild?.getBoundingClientRect().height ?? 0,
+          iconColor: getComputedStyle(toggle.firstElementChild).color,
           header: (() => {
             const style = getComputedStyle(toggle);
             return { background: style.backgroundColor, border: style.borderColor, radius: style.borderRadius };
@@ -547,6 +563,8 @@ async function runBrowserTest(origin) {
         };
       })()`);
       assert.equal(formationFitExpanded.expanded, true, 'Formation Fit toggle opens its recommendations');
+      assert.equal(formationFitExpanded.iconColor, sharedTopMenuExpandedIconColor,
+        'expanded Formation Fit uses the shared selected icon color');
       assert.equal(formationFitExpanded.hasRecommendation, true, 'Formation Fit displays recommendation options');
       assert.equal(formationFitExpanded.background, 'rgba(0, 0, 0, 0)', 'Formation Fit content stays on the page background');
       assert.equal(formationFitExpanded.borderWidth, '0px', 'Formation Fit has no extra enclosing card outline');
