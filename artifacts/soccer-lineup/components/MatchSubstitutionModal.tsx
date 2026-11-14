@@ -5,7 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { PlayerMarker } from '@/components/KitColors';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { getMatchOnField, type GameDayMatch, type MatchStarter, type PlannedMatchLineupEdit } from '@/data/gameday';
 import { formationDisplayName, FORMATIONS, type Formation, type Player } from '@/data/squad';
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: -3, right: -8, borderRadius: 7, minWidth: 22, height: 14, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 7, fontWeight: TEXT_WEIGHT.bold, lineHeight: 9 },
   playerName: { maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center', marginTop: -1 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   stagedCard: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, gap: 5 },
   stagedHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   undoButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 },

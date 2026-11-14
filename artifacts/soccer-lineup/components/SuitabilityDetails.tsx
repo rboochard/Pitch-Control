@@ -7,7 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { CATEGORY_LABELS, FORMATIONS, RATING_ATTRIBUTES, type AttributeKey, type Player, type PositionCode, type RatingCategory } from '@/data/squad';
 import { getPositionFit, positionLabel } from '@/data/recommendations';
 import { getDynamicWeights, type TacticalContext } from '@/data/tactics';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { HelpTooltip } from '@/components/HelpTooltip';
 
 export function SuitabilityDetails({ player, code, context, onClose }: {
@@ -77,7 +77,13 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: 13, lineHeight: 20, marginTop: 5 },
   score: { fontSize: 29, fontWeight: '800', marginVertical: 10 },
-  heading: { fontSize: 16, fontWeight: '800', marginTop: 22, marginBottom: 5 },
+  heading: {
+    fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
+    fontSize: TEXT_ROLE_SIZE.subsectionHeading,
+    fontWeight: TEXT_WEIGHT.bold,
+    marginTop: 22,
+    marginBottom: 5,
+  },
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1 },
   small: { fontSize: 11, lineHeight: 16 },
   value: { fontSize: 13, fontWeight: '700' },

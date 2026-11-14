@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { PlayerIdentityOption } from '@/data/playerStats';
 import { useColors } from '@/hooks/useColors';
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 8 },
   content: { paddingTop: 20, paddingBottom: 12 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 9 },
+  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold, marginBottom: 9 },
   options: { gap: 7 },
   option: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center' },
   optionName: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },

@@ -19,7 +19,12 @@ export const TEXT_ROLE_SIZE = {
   metadata: TEXT_SIZE.small,
   choiceLabel: TEXT_SIZE.body,
   cardHeading: TEXT_SIZE.body,
+  subsectionHeading: TEXT_SIZE.subsection,
   sectionHeading: TEXT_SIZE.section,
+} as const;
+
+export const TEXT_ROLE_FONT_FAMILY = {
+  heading: 'Inter_700Bold',
 } as const;
 
 export const TEXT_WEIGHT = {

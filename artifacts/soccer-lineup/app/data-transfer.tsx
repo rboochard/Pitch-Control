@@ -16,7 +16,7 @@ import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath, type OpponentRecord } from '@/data/organizations';
@@ -930,7 +930,7 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   sectionCopy: { flex: 1, gap: 4 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actionButton: { minHeight: 44, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
@@ -945,7 +945,7 @@ const styles = StyleSheet.create({
   previewScroll: { maxHeight: 430 },
   previewContent: { gap: 8, paddingBottom: 2 },
   previewSection: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 7 },
-  previewSectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  previewSectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   previewCounts: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
   previewItem: { borderTopWidth: 1, paddingTop: 7, gap: 2 },
   previewStatus: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

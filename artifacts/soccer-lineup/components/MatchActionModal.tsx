@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { getRestartRule, type ClubRestartRules } from '@/data/restartRules';
 import type { TacticalAgeGroup } from '@/data/weightProfiles';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -1058,7 +1058,7 @@ const styles = StyleSheet.create({
   title: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   iconButton: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
   content: { paddingTop: 10, paddingBottom: 8 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
+  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold, marginBottom: 6 },
   notesLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   pickerSortRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   sortOption: { flex: 1, minHeight: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },

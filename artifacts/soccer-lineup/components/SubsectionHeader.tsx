@@ -2,7 +2,7 @@ import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontFamily: 'Inter_700Bold',
-    fontSize: TEXT_SIZE.section,
+    fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
+    fontSize: TEXT_ROLE_SIZE.sectionHeading,
     fontWeight: TEXT_WEIGHT.bold,
     letterSpacing: 0.1,
   },

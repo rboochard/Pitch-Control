@@ -2991,8 +2991,8 @@ async function runBrowserTest(origin) {
     'Team Settings uses clear, consistent group headings');
   assert.ok(
     teamSettingsSurfaceColors.groupHeadingStyle.fontSize > teamSettingsSurfaceColors.controlTitleStyle.fontSize &&
-      teamSettingsSurfaceColors.groupHeadingStyle.color !== teamSettingsSurfaceColors.controlTitleStyle.color,
-    `Group headings are visually distinct from control titles (${JSON.stringify({
+      teamSettingsSurfaceColors.groupHeadingStyle.color === teamSettingsSurfaceColors.controlTitleStyle.color,
+    `Group headings share the standard text color and remain distinct through size (${JSON.stringify({
       group: teamSettingsSurfaceColors.groupHeadingStyle,
       control: teamSettingsSurfaceColors.controlTitleStyle,
     })})`,

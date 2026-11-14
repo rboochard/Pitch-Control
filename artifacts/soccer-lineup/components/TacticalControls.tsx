@@ -10,7 +10,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { outlineSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   menuChipText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   card: { padding: 12, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
-  title: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  title: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 3 },
   details: { gap: 12, marginTop: 12 },
   group: { paddingTop: 3, gap: 9 },

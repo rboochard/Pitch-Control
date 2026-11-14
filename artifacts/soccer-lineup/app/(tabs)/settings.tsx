@@ -12,7 +12,7 @@ import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { parseTacticalWeightProfile, type TacticalWeightProfile } from '@/data/weightProfiles';
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
   section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   sectionHeader: { minHeight: 50, marginTop: 2, marginHorizontal: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14 },
   sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
-  sectionTitle: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   sectionSummary: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   sectionContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 9 },
   themeBlock: { gap: 6 },

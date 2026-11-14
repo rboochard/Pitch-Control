@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { playerEditorDisclosurePalette } from '@/components/playerEditorSurfacePalette';
 
@@ -42,6 +42,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 38 },
   copy: { flex: 1, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
+  title: {
+    fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
+    fontSize: TEXT_ROLE_SIZE.subsectionHeading,
+    fontWeight: TEXT_WEIGHT.bold,
+  },
   summary: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
 });

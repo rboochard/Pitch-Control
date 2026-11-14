@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Modal, StyleSheet, Text as NativeText, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 
 export function HelpQuestionMark({ size = 17 }: { size?: number }) {
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 400, padding: 16, borderWidth: 1, borderRadius: 14, gap: 8 },
   header: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  title: { flex: 1, fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  title: { flex: 1, fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   message: { fontSize: TEXT_SIZE.body, lineHeight: 22 },
 });

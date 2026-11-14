@@ -10,7 +10,7 @@ import { contentCardPalette } from '@/components/surfacePalette';
 import { formatUsPhoneNumber } from '@/data/organizations';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
-import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
@@ -677,7 +677,7 @@ export function TeamManager({
         <ExpandedMenuContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
             <View style={styles.settingsGroup} testID="team-settings-group-team">
-              <Text style={[styles.settingsGroupHeading, { color: colors.primary }]}>Team details</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Team details</Text>
               <View style={styles.settingsGroupContent}>
                 <View style={styles.settingSection} testID="team-kits-setting">
                   <KitColors onHelp={() => setHelp('kit')} />
@@ -687,7 +687,7 @@ export function TeamManager({
             </View>
             <InsetDivider testID="team-settings-divider-match" />
             <View style={styles.settingsGroup} testID="team-settings-group-match">
-              <Text style={[styles.settingsGroupHeading, { color: colors.primary }]}>Match timing</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Match timing</Text>
               <View style={styles.settingsGroupContent}>
         <View style={styles.settingSection} testID="team-age-profile">
           <View style={styles.agePickerRow} testID="team-age-picker-row">
@@ -838,7 +838,7 @@ export function TeamManager({
             </View>
             <InsetDivider testID="team-settings-divider-players" />
             <View style={styles.settingsGroup} testID="team-settings-group-players">
-              <Text style={[styles.settingsGroupHeading, { color: colors.primary }]}>Player evaluation</Text>
+              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Player evaluation</Text>
               <View style={styles.settingsGroupContent}>
         {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
@@ -1094,7 +1094,12 @@ const styles = StyleSheet.create({
   teamManagementSections: { width: '100%', gap: 6 },
   teamSettingsContent: { width: '100%', gap: 7 },
   settingsGroup: { width: '100%', gap: 6 },
-  settingsGroupHeading: { fontSize: TEXT_SIZE.body + 2, lineHeight: 22, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.2 },
+  settingsGroupHeading: {
+    fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
+    fontSize: TEXT_ROLE_SIZE.sectionHeading,
+    lineHeight: 24,
+    fontWeight: TEXT_WEIGHT.bold,
+  },
   settingsGroupContent: { width: '100%', gap: 8 },
   settingSection: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },

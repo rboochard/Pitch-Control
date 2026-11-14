@@ -21,7 +21,7 @@ import type { TacticalSettings } from '@/data/tactics';
 import type { PhaseSettings } from '@/data/phases';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
-import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { InsetDivider } from '@/components/InsetDivider';
 
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   controlButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   controlButtonChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   backButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
-  heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  heading: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   copy: { fontSize: TEXT_SIZE.body, lineHeight: 20 },
   card: { borderWidth: 1, borderRadius: 16, padding: CARD_SPACING.standard.padding, gap: CARD_SPACING.standard.gap },
   cardTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy },

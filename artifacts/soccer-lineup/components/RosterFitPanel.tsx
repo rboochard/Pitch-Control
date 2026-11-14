@@ -11,7 +11,7 @@ import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
-import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 
 const FORMATION_REASONS: Record<string, string> = {
@@ -436,7 +436,11 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold },
   headerSummary: { fontSize: TEXT_SIZE.small, lineHeight: 15, marginTop: 1 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  sectionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  sectionTitle: {
+    fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
+    fontSize: TEXT_ROLE_SIZE.subsectionHeading,
+    fontWeight: TEXT_WEIGHT.bold,
+  },
   explanation: { fontSize: TEXT_SIZE.small, lineHeight: 17, paddingHorizontal: 10 },
   meta: { fontSize: TEXT_SIZE.caption, lineHeight: 15, paddingHorizontal: 10 },
   notice: { padding: 12, fontSize: TEXT_SIZE.small, lineHeight: 17 },
