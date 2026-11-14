@@ -1891,7 +1891,15 @@ async function runBrowserTest(origin) {
       contactPhone: '555-010-2026',
       contactEmail: 'jordan@example.org',
     }];
-    data.teams = [{ id: 'stats-team', clubId: 'stats-club', name: 'Browser Test Team', abbreviation: 'BTT' }];
+    data.teams = [{
+      id: 'stats-team',
+      clubId: 'stats-club',
+      name: 'Browser Test Team',
+      abbreviation: 'BTT',
+      coachName: 'Riley Coach',
+      coachPhone: '555-010-3030',
+      coachEmail: 'riley@example.org',
+    }];
     data.seasons = [{ id: 'stats-season', name: 'Browser Test Season', startDate: '2026-10-01', endDate: '2026-10-31' }];
     data.dateFormat = 'MDY';
     const secondMatch = JSON.parse(JSON.stringify(match));
@@ -2660,9 +2668,43 @@ async function runBrowserTest(origin) {
   })()`);
   await waitFor('team identity field updates',
     `document.querySelector('[data-testid="season-roster-team"]').value === 'Browser Updated Team'`);
+  await setInput('season-roster-team-coach-name', 'Casey Coach');
+  await setInput('season-roster-team-coach-phone-area', '555');
+  await setInput('season-roster-team-coach-phone-exchange', '010');
+  await setInput('season-roster-team-coach-phone-last-four', '3030');
+  await setInput('season-roster-team-coach-email', 'casey@example.org');
+  await waitFor('team coach phone fields accept only digits',
+    `(() => {
+      const inputs = [
+        'season-roster-team-coach-phone-area',
+        'season-roster-team-coach-phone-exchange',
+        'season-roster-team-coach-phone-last-four',
+      ].map((id) => document.querySelector('[data-testid="' + id + '"]'));
+      return inputs.map((input) => input?.value).join('') === '5550103030' &&
+        inputs.every((input) => /^\\d*$/.test(input?.value ?? ''));
+    })()`);
   await clickTestId('season-roster-save');
   await waitFor('team identity saves to its team record',
-    `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams.find((item) => item.id === 'stats-team')?.name === 'Browser Updated Team'`);
+    `(() => {
+      const team = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).teams.find((item) => item.id === 'stats-team');
+      return team?.name === 'Browser Updated Team' &&
+        team?.coachName === 'Casey Coach' &&
+        team?.coachPhone === '1 (555) 010-3030' &&
+        team?.coachEmail === 'casey@example.org';
+    })()`);
+  assert.equal(await evaluate(
+    `(() => {
+      const ids = ['team-overview-coach-name', 'team-overview-coach-phone', 'team-overview-coach-email'];
+      const tops = ids.map((id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().top);
+      const text = document.querySelector('[data-testid="team-overview-coach-details"]')?.textContent ?? '';
+      return tops.every(Number.isFinite) && tops[0] < tops[1] && tops[1] < tops[2] &&
+        text.includes('Casey Coach') && text.includes('1 (555) 010-3030') && text.includes('casey@example.org');
+    })()`,
+  ), true, 'the selected team overview displays coach name, phone, and email in order');
+  if (process.env.PC_TEAM_COACH_SCREENSHOT) {
+    const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    fs.writeFileSync(process.env.PC_TEAM_COACH_SCREENSHOT, Buffer.from(image.data, 'base64'));
+  }
   assert.equal(await evaluate(`(() => {
     const club = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).clubs.find((item) => item.id === 'stats-club');
     return club?.affiliation === 'State Youth Soccer' &&

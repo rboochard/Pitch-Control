@@ -275,7 +275,9 @@ interface SquadContextValue extends SquadData {
     clubId: string,
     teamId: string,
     input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>
-      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone' | 'clubContactEmail'>>,
+      & Partial<Pick<SeasonRosterInput,
+        'clubAffiliation' | 'clubContactName' | 'clubContactPhone' | 'clubContactEmail'
+        | 'teamCoachName' | 'teamCoachPhone' | 'teamCoachEmail'>>,
   ) => string | null;
   setTeamRatingsEnabled: (teamId: string, enabled: boolean) => void;
   setTeamFootFitPreferences: (teamId: string, preferences: FootFitPreferences) => void;
@@ -1441,6 +1443,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         footFitPreferences: currentTeam?.footFitPreferences ?? DEFAULT_FOOT_FIT_PREFERENCES,
         homeVenueAddress: currentTeam?.homeVenueAddress ?? '',
         homeVenueMapsUrl: currentTeam?.homeVenueMapsUrl ?? '',
+        coachName: (input.teamCoachName ?? currentTeam?.coachName ?? '').trim().slice(0, 60),
+        coachPhone: normalizeUsPhoneNumber(input.teamCoachPhone ?? currentTeam?.coachPhone ?? ''),
+        coachEmail: normalizeClubContactEmail(input.teamCoachEmail ?? currentTeam?.coachEmail ?? ''),
         halfLengthMinutes: currentTeam?.halfLengthMinutes ?? null,
       };
       const teams = currentTeam
@@ -1516,7 +1521,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     clubId: string,
     teamId: string,
     input: Pick<SeasonRosterInput, 'clubName' | 'clubAbbreviation' | 'teamName' | 'teamAbbreviation'>
-      & Partial<Pick<SeasonRosterInput, 'clubAffiliation' | 'clubContactName' | 'clubContactPhone' | 'clubContactEmail'>>,
+      & Partial<Pick<SeasonRosterInput,
+        'clubAffiliation' | 'clubContactName' | 'clubContactPhone' | 'clubContactEmail'
+        | 'teamCoachName' | 'teamCoachPhone' | 'teamCoachEmail'>>,
   ): string | null => {
     const clubName = input.clubName.trim();
     const teamName = input.teamName.trim();
@@ -1556,7 +1563,14 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           }
         : club),
       teams: previous.teams.map((team) => team.id === teamId
-        ? { ...team, name: teamName, abbreviation: teamAbbreviation }
+        ? {
+            ...team,
+            name: teamName,
+            abbreviation: teamAbbreviation,
+            coachName: (input.teamCoachName ?? team.coachName ?? '').trim().slice(0, 60),
+            coachPhone: normalizeUsPhoneNumber(input.teamCoachPhone ?? team.coachPhone ?? ''),
+            coachEmail: normalizeClubContactEmail(input.teamCoachEmail ?? team.coachEmail ?? ''),
+          }
         : team),
     }));
     return null;

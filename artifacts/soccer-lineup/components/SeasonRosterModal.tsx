@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, ScrollView, StyleSheet, View, type TextInput as NativeTextInputType } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
+import { UsPhoneNumberInput } from '@/components/UsPhoneNumberInput';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
@@ -50,29 +51,14 @@ const EMPTY_INPUT: SeasonRosterInput = {
   clubContactEmail: '',
   teamName: '',
   teamAbbreviation: '',
+  teamCoachName: '',
+  teamCoachPhone: '',
+  teamCoachEmail: '',
   seasonName: '',
   startDate: '',
   endDate: '',
   rosterLabel: '',
 };
-
-type ClubPhoneSegments = { area: string; exchange: string; lastFour: string };
-
-function clubPhoneSegmentsFromValue(value: string | undefined): ClubPhoneSegments {
-  const source = value ?? '';
-  let digits = source.replace(/\D/g, '');
-  const hasCountryPrefix = /^\s*\+?1(?:\s|\(|-)/.test(source) || (digits.length === 11 && digits.startsWith('1'));
-  if (hasCountryPrefix && digits.startsWith('1')) digits = digits.slice(1);
-  return {
-    area: digits.slice(0, 3),
-    exchange: digits.slice(3, 6),
-    lastFour: digits.slice(6, 10),
-  };
-}
-
-function joinClubPhoneSegments(segments: ClubPhoneSegments): string {
-  return `${segments.area}${segments.exchange}${segments.lastFour}`;
-}
 
 export function SeasonRosterModal({
   visible,
@@ -93,23 +79,15 @@ export function SeasonRosterModal({
   const [showSavedClubs, setShowSavedClubs] = useState(false);
   const [clubSearch, setClubSearch] = useState('');
   const [teamCodeEdited, setTeamCodeEdited] = useState(false);
-  const [clubPhoneSegments, setClubPhoneSegments] = useState<ClubPhoneSegments>({
-    area: '',
-    exchange: '',
-    lastFour: '',
-  });
-  const areaCodeInputRef = useRef<NativeTextInputType | null>(null);
-  const exchangeInputRef = useRef<NativeTextInputType | null>(null);
-  const lastFourInputRef = useRef<NativeTextInputType | null>(null);
 
   useEffect(() => {
     if (visible) {
-      const phoneSegments = clubPhoneSegmentsFromValue(initialInput.clubContactPhone);
-      setClubPhoneSegments(phoneSegments);
       setForm({
         ...initialInput,
-        clubContactPhone: joinClubPhoneSegments(phoneSegments),
+        clubContactPhone: normalizeUsPhoneNumber(initialInput.clubContactPhone),
+        teamCoachPhone: normalizeUsPhoneNumber(initialInput.teamCoachPhone),
         clubContactEmail: normalizeClubContactEmail(initialInput.clubContactEmail),
+        teamCoachEmail: normalizeClubContactEmail(initialInput.teamCoachEmail),
       });
       setTeamCodeEdited((focus === 'team' || focus === 'identity') && !!initialInput.teamAbbreviation);
       setStartDateDraft(formatIsoDate(initialInput.startDate, dateFormat));
@@ -125,22 +103,6 @@ export function SeasonRosterModal({
     setForm((current) => ({ ...current, [key]: value }));
     setIssue(null);
   };
-  const setClubPhonePart = (part: keyof ClubPhoneSegments, value: string) => {
-    const maxLength = part === 'lastFour' ? 4 : 3;
-    const next = {
-      ...clubPhoneSegments,
-      [part]: value.replace(/\D/g, '').slice(0, maxLength),
-    };
-    setClubPhoneSegments(next);
-    setField('clubContactPhone', joinClubPhoneSegments(next));
-    if (part === 'area' && next.area.length === 3) exchangeInputRef.current?.focus();
-    if (part === 'exchange' && next.exchange.length === 3) lastFourInputRef.current?.focus();
-  };
-  const handleClubPhoneBackspace = (part: keyof ClubPhoneSegments, value: string, key: string) => {
-    if (key !== 'Backspace' || value) return;
-    if (part === 'lastFour') exchangeInputRef.current?.focus();
-    if (part === 'exchange') areaCodeInputRef.current?.focus();
-  };
   const setTeamName = (value: string) => {
     setForm((current) => ({
       ...current,
@@ -152,13 +114,24 @@ export function SeasonRosterModal({
   const save = () => {
     const contactPhone = form.clubContactPhone?.trim() ?? '';
     const contactEmail = form.clubContactEmail?.trim() ?? '';
+    const teamCoachPhone = form.teamCoachPhone?.trim() ?? '';
+    const teamCoachEmail = form.teamCoachEmail?.trim() ?? '';
     const hasClubFields = focus === 'all' || focus === 'identity' || focus === 'club';
+    const hasTeamFields = focus === 'all' || focus === 'identity' || focus === 'team';
     if (hasClubFields && contactPhone && !isValidUsPhoneNumber(contactPhone)) {
       setIssue('Enter a 10-digit U.S. phone number.');
       return;
     }
     if (hasClubFields && contactEmail && !isValidClubContactEmail(contactEmail)) {
       setIssue('Enter a valid club contact email address.');
+      return;
+    }
+    if (hasTeamFields && teamCoachPhone && !isValidUsPhoneNumber(teamCoachPhone)) {
+      setIssue('Enter a 10-digit U.S. phone number for the coach.');
+      return;
+    }
+    if (hasTeamFields && teamCoachEmail && !isValidClubContactEmail(teamCoachEmail)) {
+      setIssue('Enter a valid coach email address.');
       return;
     }
     let startDate = form.startDate;
@@ -182,6 +155,8 @@ export function SeasonRosterModal({
       ...form,
       clubContactPhone: normalizeUsPhoneNumber(contactPhone),
       clubContactEmail: normalizeClubContactEmail(contactEmail),
+      teamCoachPhone: normalizeUsPhoneNumber(teamCoachPhone),
+      teamCoachEmail: normalizeClubContactEmail(teamCoachEmail),
       seasonName,
       startDate,
       endDate,
@@ -200,15 +175,13 @@ export function SeasonRosterModal({
   const showTeamFields = focus === 'all' || focus === 'identity' || focus === 'team';
   const showSeasonFields = focus === 'all' || focus === 'season';
   const selectClub = (club: ClubRecord) => {
-    const phoneSegments = clubPhoneSegmentsFromValue(club.contactPhone);
-    setClubPhoneSegments(phoneSegments);
     setForm((current) => ({
       ...current,
       clubName: club.name,
       clubAbbreviation: club.abbreviation,
       clubAffiliation: club.affiliation ?? '',
       clubContactName: club.contactName ?? '',
-      clubContactPhone: joinClubPhoneSegments(phoneSegments),
+      clubContactPhone: normalizeUsPhoneNumber(club.contactPhone),
       clubContactEmail: normalizeClubContactEmail(club.contactEmail),
     }));
     setShowSavedClubs(false);
@@ -264,7 +237,7 @@ export function SeasonRosterModal({
                 : focus === 'club'
                   ? 'Update the club identity and optional contact details. Team links stay the same.'
                   : focus === 'team'
-                    ? 'Update this team’s name and short code. Its season rosters and match history stay the same.'
+                    ? 'Update this team’s name, short code, and optional coach contact details.'
                     : focus === 'identity'
                       ? 'Change the club or team name and short label. Season dates and the saved roster stay the same.'
                       : 'Update the season dates. Club and team identity stay the same.'}
@@ -381,54 +354,13 @@ export function SeasonRosterModal({
                   <View style={styles.fieldRow}>
                     <View style={styles.fieldColumn}>
                       <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
-                      <View
-                        accessibilityLabel="Club contact phone, U.S. format. Enter the ten phone digits; country code and punctuation are fixed."
-                        style={[styles.phoneInputShell, { backgroundColor: colors.card, borderColor: colors.border }]}
-                        testID="season-roster-club-contact-phone"
-                      >
-                        <Text style={[styles.phoneLiteral, { color: colors.foreground }]}>1 (</Text>
-                        <TextInput
-                          ref={areaCodeInputRef}
-                          value={clubPhoneSegments.area}
-                          onChangeText={(value) => setClubPhonePart('area', value)}
-                          onKeyPress={({ nativeEvent }) => handleClubPhoneBackspace('area', clubPhoneSegments.area, nativeEvent.key)}
-                          keyboardType="number-pad"
-                          placeholder="###"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={3}
-                          accessibilityLabel="Club phone area code"
-                          style={[styles.phoneDigitsInput, styles.phoneAreaInput, { color: colors.foreground }]}
-                          testID="season-roster-club-contact-phone-area"
-                        />
-                        <Text style={[styles.phoneLiteral, { color: colors.foreground }]}>{') '}</Text>
-                        <TextInput
-                          ref={exchangeInputRef}
-                          value={clubPhoneSegments.exchange}
-                          onChangeText={(value) => setClubPhonePart('exchange', value)}
-                          onKeyPress={({ nativeEvent }) => handleClubPhoneBackspace('exchange', clubPhoneSegments.exchange, nativeEvent.key)}
-                          keyboardType="number-pad"
-                          placeholder="###"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={3}
-                          accessibilityLabel="Club phone exchange"
-                          style={[styles.phoneDigitsInput, styles.phoneExchangeInput, { color: colors.foreground }]}
-                          testID="season-roster-club-contact-phone-exchange"
-                        />
-                        <Text style={[styles.phoneLiteral, { color: colors.foreground }]}>-</Text>
-                        <TextInput
-                          ref={lastFourInputRef}
-                          value={clubPhoneSegments.lastFour}
-                          onChangeText={(value) => setClubPhonePart('lastFour', value)}
-                          onKeyPress={({ nativeEvent }) => handleClubPhoneBackspace('lastFour', clubPhoneSegments.lastFour, nativeEvent.key)}
-                          keyboardType="number-pad"
-                          placeholder="####"
-                          placeholderTextColor={colors.mutedForeground}
-                          maxLength={4}
-                          accessibilityLabel="Club phone last four digits"
-                          style={[styles.phoneDigitsInput, styles.phoneLastFourInput, { color: colors.foreground }]}
-                          testID="season-roster-club-contact-phone-last-four"
-                        />
-                      </View>
+                    <UsPhoneNumberInput
+                      value={form.clubContactPhone}
+                      onChangeText={(value) => setField('clubContactPhone', value)}
+                      accessibilityLabel="Club contact phone. Enter ten digits; country code and punctuation are fixed."
+                      shellStyle={{ backgroundColor: colors.card, borderColor: colors.border }}
+                      testID="season-roster-club-contact-phone"
+                    />
                     </View>
                     <View style={styles.fieldColumn}>
                       <Text style={[styles.label, { color: colors.foreground }]}>Email</Text>
@@ -485,6 +417,48 @@ export function SeasonRosterModal({
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
               Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
             </Text>
+            {focus === 'all' || focus === 'team' ? (
+              <View style={styles.clubProfileFields} testID="season-roster-team-coach-profile">
+                <Text style={[styles.label, { color: colors.foreground }]}>Coach contact · Optional</Text>
+                <View style={styles.fieldColumn}>
+                  <Text style={[styles.label, { color: colors.foreground }]}>Name</Text>
+                  <TextInput
+                    value={form.teamCoachName ?? ''}
+                    onChangeText={(value) => setField('teamCoachName', value)}
+                    placeholder="Optional"
+                    placeholderTextColor={colors.mutedForeground}
+                    maxLength={60}
+                    style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                    testID="season-roster-team-coach-name"
+                  />
+                </View>
+                <View style={styles.fieldColumn}>
+                  <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
+                  <UsPhoneNumberInput
+                    value={form.teamCoachPhone}
+                    onChangeText={(value) => setField('teamCoachPhone', value)}
+                    accessibilityLabel="Coach phone. Enter ten digits; country code and punctuation are fixed."
+                    shellStyle={{ backgroundColor: colors.card, borderColor: colors.border }}
+                    testID="season-roster-team-coach-phone"
+                  />
+                </View>
+                <View style={styles.fieldColumn}>
+                  <Text style={[styles.label, { color: colors.foreground }]}>Email</Text>
+                  <TextInput
+                    value={form.teamCoachEmail ?? ''}
+                    onChangeText={(value) => setField('teamCoachEmail', value)}
+                    placeholder="name@example.com"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={254}
+                    style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                    testID="season-roster-team-coach-email"
+                  />
+                </View>
+              </View>
+            ) : null}
                 </>
               ) : null}
               </>
@@ -634,12 +608,6 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, gap: 5 },
   clubProfileFields: { gap: 7, paddingTop: 2 },
-  phoneInputShell: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center' },
-  phoneLiteral: { fontSize: TEXT_SIZE.body },
-  phoneDigitsInput: { minHeight: 34, height: 34, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent', textAlign: 'center', fontSize: TEXT_SIZE.body },
-  phoneAreaInput: { width: 33 },
-  phoneExchangeInput: { width: 34 },
-  phoneLastFourInput: { width: 43 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   abbreviationColumn: { flex: 0.66 },

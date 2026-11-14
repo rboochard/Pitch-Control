@@ -415,6 +415,9 @@ const venueOrganizations = normalizeOrganizationData({
     homeVenueAddress: 'Northland Home Field',
     homeVenueMapsUrl: mapLink,
     halfLengthMinutes: 38,
+    coachName: 'Riley Coach',
+    coachPhone: '555-010-3030',
+    coachEmail: 'riley@example.org',
   }],
   seasons: [],
 }, []);
@@ -422,6 +425,12 @@ assert.equal(venueOrganizations.teams[0].homeVenueAddress, 'Northland Home Field
 assert.equal(venueOrganizations.teams[0].homeVenueMapsUrl, mapLink);
 assert.equal(venueOrganizations.teams[0].halfLengthMinutes, 38,
   'team-specific period length survives organization normalization and backup import');
+assert.equal(venueOrganizations.teams[0].coachName, 'Riley Coach',
+  'team coach names survive organization normalization and backup import');
+assert.equal(venueOrganizations.teams[0].coachPhone, '1 (555) 010-3030',
+  'team coach phones are normalized with the U.S. country code');
+assert.equal(venueOrganizations.teams[0].coachEmail, 'riley@example.org',
+  'team coach emails survive organization normalization and backup import');
 assert.equal(venueOrganizations.teams[0].preferOppositeFootForBacks, true,
   'team auto-fill preferences survive organization normalization and backup import');
 assert.equal(venueOrganizations.teams[0].footFitPreferences.backs.left, 'opposite-side',
@@ -2803,6 +2812,9 @@ const seasonsExport = parseSeasonsTransferFile(createSeasonsTransferFile({
     name: 'Northland U14',
     abbreviation: 'N14',
     includeRatings: true,
+    coachName: 'Riley Coach',
+    coachPhone: '555-010-3030',
+    coachEmail: 'riley@example.org',
     homeVenueAddress: 'Northland Home Field',
     homeVenueMapsUrl: mapLink,
   }],
@@ -2821,6 +2833,9 @@ assert.equal(seasonsExport.clubs[0].contactEmail, 'jordan@example.org',
   'season archives include the club contact email');
 assert.equal(seasonsExport.opponents[0].mapsUrl, mapLink, 'season archives include saved opponents and their Maps links');
 assert.equal(seasonsExport.teams[0].homeVenueAddress, 'Northland Home Field', 'season archives include the team home venue');
+assert.equal(seasonsExport.teams[0].coachName, 'Riley Coach', 'season archives include the team coach name');
+assert.equal(seasonsExport.teams[0].coachPhone, '555-010-3030', 'season archives include the team coach phone');
+assert.equal(seasonsExport.teams[0].coachEmail, 'riley@example.org', 'season archives include the team coach email');
 assert.equal(normalizeKit(seasonsExport.rosters[0].kit).numberedFieldKits[0], '#556677',
   'season archives retain expanded kit colors and kit limits');
 const archivedRosterMatch = normalizeGameDayMatches(
@@ -2856,6 +2871,9 @@ const completeBackup = parseBackupTransferFile(createBackupTransferFile({
     name: 'Northland U14',
     abbreviation: 'N14',
     includeRatings: true,
+    coachName: 'Riley Coach',
+    coachPhone: '555-010-3030',
+    coachEmail: 'riley@example.org',
     homeVenueAddress: 'Northland Home Field',
     homeVenueMapsUrl: mapLink,
   }],
@@ -2875,6 +2893,14 @@ assert.equal(restoredClub.affiliation, 'State Youth Soccer', 'full backup restor
 assert.equal(restoredClub.contactName, 'Jordan Coach', 'full backup restore retains the club contact name');
 assert.equal(restoredClub.contactPhone, '1 (555) 010-2026', 'full backup restore retains the formatted club contact phone');
 assert.equal(restoredClub.contactEmail, 'jordan@example.org', 'full backup restore retains the club contact email');
+const restoredTeam = normalizeOrganizationData({
+  clubs: completeBackup.data.clubs,
+  teams: completeBackup.data.teams,
+  seasons: [],
+}, []).teams[0];
+assert.equal(restoredTeam.coachName, 'Riley Coach', 'full backup restore retains the team coach name');
+assert.equal(restoredTeam.coachPhone, '1 (555) 010-3030', 'full backup restore retains the formatted coach phone');
+assert.equal(restoredTeam.coachEmail, 'riley@example.org', 'full backup restore retains the team coach email');
 assert.equal(normalizeOrganizationData({
   clubs: [{ id: 'club-a', name: 'Northland', abbreviation: 'NTH' }],
   teams: completeBackup.data.teams,

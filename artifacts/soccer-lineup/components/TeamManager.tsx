@@ -123,6 +123,9 @@ export function TeamManager({
       clubContactEmail: club?.contactEmail ?? '',
       teamName: squad?.name ?? '',
       teamAbbreviation: squad?.abbreviation ?? '',
+      teamCoachName: squad?.coachName ?? '',
+      teamCoachPhone: squad?.coachPhone ?? '',
+      teamCoachEmail: squad?.coachEmail ?? '',
       seasonName: season?.name === 'Dates not set' ? '' : season?.name ?? '',
       startDate: season?.startDate ?? '',
       endDate: season?.endDate ?? '',
@@ -141,6 +144,9 @@ export function TeamManager({
       clubContactEmail: club?.contactEmail ?? '',
       teamName: squad?.name ?? '',
       teamAbbreviation: squad?.abbreviation ?? '',
+      teamCoachName: squad?.coachName ?? '',
+      teamCoachPhone: squad?.coachPhone ?? '',
+      teamCoachEmail: squad?.coachEmail ?? '',
       seasonName: '',
       startDate: '',
       endDate: '',
@@ -156,6 +162,9 @@ export function TeamManager({
     ...rosterFormInput,
     teamName: '',
     teamAbbreviation: '',
+    teamCoachName: '',
+    teamCoachPhone: '',
+    teamCoachEmail: '',
     seasonName: '',
     startDate: '',
     endDate: '',
@@ -918,6 +927,34 @@ export function TeamManager({
               </View>
             </View>
             <InsetDivider testID="team-overview-divider" />
+            {(activeSquad?.coachName || activeSquad?.coachPhone || activeSquad?.coachEmail) ? (
+              <View style={styles.teamCoachDetails} testID="team-overview-coach-details">
+                {activeSquad.coachName ? (
+                  <View style={styles.teamCoachLine} testID="team-overview-coach-name">
+                    <Feather name="user" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
+                      {activeSquad.coachName}
+                    </Text>
+                  </View>
+                ) : null}
+                {activeSquad.coachPhone ? (
+                  <View style={styles.teamCoachLine} testID="team-overview-coach-phone">
+                    <Feather name="phone" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
+                      {formatUsPhoneNumber(activeSquad.coachPhone)}
+                    </Text>
+                  </View>
+                ) : null}
+                {activeSquad.coachEmail ? (
+                  <View style={styles.teamCoachLine} testID="team-overview-coach-email">
+                    <Feather name="mail" size={13} color={colors.mutedForeground} />
+                    <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
+                      {activeSquad.coachEmail}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             <View style={styles.overviewStats}>
               <View style={styles.overviewStat} testID="team-overview-roster">
                 <View style={styles.overviewStatLabel}>
@@ -1029,6 +1066,9 @@ const styles = StyleSheet.create({
   overviewSeasonLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
   overviewSeason: { flexShrink: 1, fontSize: TEXT_SIZE.caption },
   overviewTeamMark: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  teamCoachDetails: { gap: 4, paddingBottom: 10 },
+  teamCoachLine: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  teamCoachText: { fontSize: TEXT_SIZE.caption, flexShrink: 1 },
   overviewStats: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   overviewStat: { flex: 1, minWidth: 0, gap: 2 },
   overviewStatLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },

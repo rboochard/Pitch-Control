@@ -24,6 +24,9 @@ export interface TeamRecord {
   footFitPreferences: FootFitPreferences;
   homeVenueAddress: string;
   homeVenueMapsUrl: string;
+  coachName?: string;
+  coachPhone?: string;
+  coachEmail?: string;
   /** Per-half override; null/undefined uses the current age-group default. */
   halfLengthMinutes?: number | null;
 }
@@ -136,6 +139,9 @@ export interface SeasonRosterInput {
   clubContactEmail?: string;
   teamName: string;
   teamAbbreviation: string;
+  teamCoachName?: string;
+  teamCoachPhone?: string;
+  teamCoachEmail?: string;
   seasonName: string;
   startDate: string;
   endDate: string;
@@ -312,6 +318,9 @@ function normalizeTeams(value: unknown): TeamRecord[] {
       footFitPreferences,
       homeVenueAddress: cleanText(raw.homeVenueAddress, 160),
       homeVenueMapsUrl: normalizeGoogleMapsUrl(raw.homeVenueMapsUrl),
+      coachName: cleanText(raw.coachName, 60),
+      coachPhone: normalizeUsPhoneNumber(raw.coachPhone),
+      coachEmail: normalizeClubContactEmail(raw.coachEmail),
       halfLengthMinutes: Number.isInteger(raw.halfLengthMinutes) &&
         (raw.halfLengthMinutes as number) >= 5 &&
         (raw.halfLengthMinutes as number) <= 60

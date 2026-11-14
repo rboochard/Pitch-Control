@@ -159,6 +159,12 @@ Store optional U.S. club contact phone numbers in the display format `1 (###) ##
 
 **How to apply:** Format valid ten-digit numbers and eleven-digit numbers with a leading country code consistently in the club editor, club summary, and normalized transfers. Require ten national digits for newly entered nonempty phone values.
 
+Store optional coach name, phone, and email on each canonical team, separate from the club's contact information. Use the same U.S. phone format and include team coach details in backups and season archives.
+
+**Why:** The user asked to keep optional coach contact information for each team.
+
+**How to apply:** Edit these details with the team identity, and show them in the selected team's overview; keep club contacts on the club record.
+
 Custom formations are shared across all teams. Editing a built-in or saved formation creates a new named custom formation rather than overwriting the original.
 
 **Why:** The user wants custom shapes reusable for every team while preserving existing formations.
