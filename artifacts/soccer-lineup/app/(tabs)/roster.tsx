@@ -78,9 +78,9 @@ export default function RosterScreen() {
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
   const [positionFitExpanded, setPositionFitExpanded] = useState(false);
-  const [openSortSection, setOpenSortSection] = useState<
-    'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order' | null
-  >('mode');
+  const [openSortSections, setOpenSortSections] = useState<
+    Set<'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order'>
+  >(() => new Set());
   const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
   const [nameField, setNameField] = useState<'firstName' | 'lastName'>('firstName');
   const [nameDirection, setNameDirection] = useState<'asc' | 'desc'>('asc');
@@ -168,14 +168,19 @@ export default function RosterScreen() {
     summary: string,
     choices: React.ReactNode,
   ) => {
-    const expanded = openSortSection === section;
+    const expanded = openSortSections.has(section);
     return (
       <View style={styles.sortGroup}>
         <RosterDisclosureHeader
           title={title}
           summary={summary}
           expanded={expanded}
-          onPress={() => setOpenSortSection((current) => current === section ? null : section)}
+          onPress={() => setOpenSortSections((current) => {
+            const next = new Set(current);
+            if (next.has(section)) next.delete(section);
+            else next.add(section);
+            return next;
+          })}
           testID={`roster-sort-section-${section}`}
         />
         {expanded ? <View style={styles.sortChoices}>{choices}</View> : null}
@@ -281,6 +286,7 @@ export default function RosterScreen() {
                 aria-expanded={expanded}
                 onPress={() => {
                   setActiveTool((current) => current === tool.id ? null : tool.id);
+                  if (tool.id === 'sort') setOpenSortSections(new Set());
                   setPositionFitExpanded(false);
                 }}
                 style={[

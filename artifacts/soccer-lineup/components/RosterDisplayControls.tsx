@@ -61,7 +61,9 @@ export function RosterDisplayControls({
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const { rosterDisplay, setRosterDisplay } = useSquad();
-  const [openSection, setOpenSection] = React.useState<'fields' | 'ratings' | 'mainLabel' | null>('fields');
+  const [openSections, setOpenSections] = React.useState<Set<'fields' | 'ratings' | 'mainLabel'>>(
+    () => new Set(),
+  );
 
   const toggleOption = (option: DisplayOption) => {
     if (option.kind === 'group') {
@@ -97,13 +99,18 @@ export function RosterDisplayControls({
   ].filter(Boolean).join(' + ') || 'Off';
 
   const sectionHeader = (section: 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
-    const expanded = openSection === section;
+    const expanded = openSections.has(section);
     return (
       <RosterDisclosureHeader
         title={title}
         summary={summary}
         expanded={expanded}
-        onPress={() => setOpenSection((current) => current === section ? null : section)}
+        onPress={() => setOpenSections((current) => {
+          const next = new Set(current);
+          if (next.has(section)) next.delete(section);
+          else next.add(section);
+          return next;
+        })}
         testID={`roster-display-section-${section}`}
         accessory={section === 'fields' && rosterDisplay.positionGroup ? (
           <HelpTooltip
@@ -161,7 +168,7 @@ export function RosterDisplayControls({
   const controls = (
       <View style={[compactCardStyle(styles.controls), embedded ? styles.embeddedControls : null]}>
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
-        {openSection === 'fields' ? (
+        {openSections.has('fields') ? (
           <View style={styles.fieldOptions}>
             {fieldOptions.map((option) => displayOption(option, false))}
           </View>
@@ -169,7 +176,7 @@ export function RosterDisplayControls({
 
         {includeRatings ? <>
           {sectionHeader('ratings', 'Ratings', ratingSummary)}
-          {openSection === 'ratings' ? (
+          {openSections.has('ratings') ? (
             <View style={styles.ratingSettings}>
               <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Color</Text>
               <View style={styles.ratingColorOptions}>
@@ -249,7 +256,7 @@ export function RosterDisplayControls({
         </> : null}
 
         {sectionHeader('mainLabel', 'Main Label', mainLabel)}
-        {openSection === 'mainLabel' ? (
+        {openSections.has('mainLabel') ? (
           <View style={styles.ratingColorOptions}>
             {mainLabelOptions.map((option) => {
               const selected = effectiveMainLabel === option.id;

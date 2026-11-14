@@ -442,6 +442,16 @@ async function runBrowserTest(origin) {
       await clickTestId('lineup-roster-fit-position-toggle');
       await clickTestId('roster-display-toggle');
       await waitFor('Roster Display menu opens', `!!document.querySelector('[data-testid="roster-display-options"]')`);
+      assert.deepEqual(await evaluate(`['fields', 'ratings', 'mainLabel'].map((section) =>
+        document.querySelector('[data-testid="roster-display-section-' + section + '"]')?.getAttribute('aria-expanded')
+      )`), ['false', 'false', 'false'],
+      'Roster Display sections all start collapsed');
+      await clickTestId('roster-display-section-fields');
+      await clickTestId('roster-display-section-mainLabel');
+      assert.deepEqual(await evaluate(`['fields', 'mainLabel'].map((section) =>
+        document.querySelector('[data-testid="roster-display-section-' + section + '"]')?.getAttribute('aria-expanded')
+      )`), ['true', 'true'],
+      'Roster Display allows multiple sections to remain expanded');
       const playerDetailOptions = await evaluate(`(() => {
         const buttons = [...document.querySelectorAll('[data-testid^="roster-display-field-"]')]
           .filter((element) => {
@@ -460,6 +470,8 @@ async function runBrowserTest(origin) {
       assert.equal(new Set(playerDetailOptions.top).size, 1, 'Roster Player details choices fit on one row');
       assert.deepEqual(playerDetailOptions.checkboxIcons, [false, false, false],
         'Roster Player details choices rely on selected styling instead of checkbox icons');
+      await clickTestId('roster-display-section-fields');
+      await clickTestId('roster-display-section-mainLabel');
       const rosterDisplayHeaderStyle = await evaluate(`(() => {
         const style = getComputedStyle(document.querySelector('[data-testid="roster-display-section-fields"]'));
         return {
@@ -470,11 +482,28 @@ async function runBrowserTest(origin) {
           paddingRight: style.paddingRight,
         };
       })()`);
+      await clickTestId('roster-display-section-fields');
+      await clickTestId('roster-display-section-mainLabel');
+      await clickTestId('roster-display-toggle');
+      await clickTestId('roster-display-toggle');
+      assert.deepEqual(await evaluate(`['fields', 'ratings', 'mainLabel'].map((section) =>
+        document.querySelector('[data-testid="roster-display-section-' + section + '"]')?.getAttribute('aria-expanded')
+      )`), ['false', 'false', 'false'],
+      'Roster Display sections reset to collapsed when reopened');
       await clickTestId('roster-display-toggle');
       await clickTestId('roster-sort-toggle');
       await waitFor('Roster Sort menu opens', `!!document.querySelector('[data-testid="roster-sort-options"]')`);
+      assert.deepEqual(await evaluate(`['mode', 'nameField', 'order'].map((section) =>
+        document.querySelector('[data-testid="roster-sort-section-' + section + '"]')?.getAttribute('aria-expanded')
+      )`), ['false', 'false', 'false'],
+      'Roster Sort sections all start collapsed');
       await clickTestId('roster-sort-section-nameField');
       await waitFor('Roster Sort name-field choices expand', `document.querySelector('[data-testid="roster-sort-section-nameField"]')?.getAttribute('aria-expanded') === 'true'`);
+      await clickTestId('roster-sort-section-order');
+      assert.deepEqual(await evaluate(`['nameField', 'order'].map((section) =>
+        document.querySelector('[data-testid="roster-sort-section-' + section + '"]')?.getAttribute('aria-expanded')
+      )`), ['true', 'true'],
+      'Roster Sort allows multiple sections to remain expanded');
       const rosterSortHeaderStyle = await evaluate(`(() => {
         const style = getComputedStyle(document.querySelector('[data-testid="roster-sort-section-nameField"]'));
         return {
@@ -489,6 +518,12 @@ async function runBrowserTest(origin) {
         'Roster Sort disclosure headers match the Roster Display headers');
       assert.ok(await evaluate(`!!document.querySelector('[data-testid="roster-sort-name-first"]')`),
         'Roster Sort expands its existing name choices');
+      await clickTestId('roster-sort-toggle');
+      await clickTestId('roster-sort-toggle');
+      assert.deepEqual(await evaluate(`['mode', 'nameField', 'order'].map((section) =>
+        document.querySelector('[data-testid="roster-sort-section-' + section + '"]')?.getAttribute('aria-expanded')
+      )`), ['false', 'false', 'false'],
+      'Roster Sort sections reset to collapsed when reopened');
     }
     if (page.route === '/') {
       const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);
