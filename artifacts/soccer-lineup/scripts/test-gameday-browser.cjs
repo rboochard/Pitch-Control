@@ -2309,14 +2309,38 @@ async function runBrowserTest(origin) {
     `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
     !!document.querySelector('[data-testid="team-context-stats"]')`);
   await clickTestId('team-context-switcher');
-  await waitFor('Teams page uses the same Team and Season roster picker as other pages',
-    `!!document.querySelector('[data-testid^="team-context-option-"]') &&
-    !document.querySelector('[data-testid^="team-context-team-option-"]') &&
+  await waitFor('Teams page opens the first step of the shared Team and Season picker',
+    `!!document.querySelector('[data-testid="team-context-step-club"]') &&
+    !!document.querySelector('[data-testid="team-context-club-option-stats-club"]') &&
     document.querySelector('[data-testid="team-context-switcher"]')?.getAttribute('aria-label')?.includes('Switch season roster')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid^="team-context-team-option-"]')`),
+    false, 'team choices are not mixed into the initial club step');
+  await clickTestId('team-context-club-option-stats-club');
+  await waitFor('choosing a club opens only its teams',
+    `!!document.querySelector('[data-testid="team-context-step-team"]') &&
+    !!document.querySelector('[data-testid="team-context-team-option-stats-team"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid^="team-context-option-"]')`),
+    false, 'season rosters are not mixed into the team step');
+  await clickTestId('team-context-back');
+  await waitFor('the selector can return from teams to clubs',
+    `!!document.querySelector('[data-testid="team-context-club-option-stats-club"]')`);
+  await clickTestId('team-context-club-option-stats-club');
+  await waitFor('the selected club reopens its teams',
+    `!!document.querySelector('[data-testid="team-context-team-option-stats-team"]')`);
+  await clickTestId('team-context-team-option-stats-team');
+  await waitFor('choosing a team opens only its season rosters',
+    `!!document.querySelector('[data-testid="team-context-step-season"]') &&
+    !!document.querySelector('[data-testid="team-context-option-stats-roster"]')`);
+  await clickTestId('team-context-back');
+  await waitFor('the selector can return from seasons to teams',
+    `!!document.querySelector('[data-testid="team-context-team-option-stats-team"]')`);
+  await clickTestId('team-context-team-option-stats-team');
+  await waitFor('the selected team reopens its season choices',
+    `!!document.querySelector('[data-testid="team-context-option-stats-roster"]')`);
   const currentRosterOption = await evaluate(`document.querySelector('[data-testid^="team-context-option-"]')?.getAttribute('data-testid')`);
-  assert.ok(currentRosterOption, 'the shared roster picker lists a season roster');
+  assert.ok(currentRosterOption, 'the final picker step lists the exact season roster');
   assert.equal(await evaluate(`document.body.innerText.includes('TEAM & SEASON')`), true,
-    'the Teams picker uses the same Team and Season modal as the other pages');
+    'the Teams picker uses the shared three-step Team and Season modal');
   await clickTestId(currentRosterOption);
   await waitFor('roster picker closes after choosing its current roster',
     `!document.querySelector('[data-testid="manage-teams"]')`);

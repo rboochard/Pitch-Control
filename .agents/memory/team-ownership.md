@@ -25,6 +25,12 @@ In Stats, use the selected team at the top as the Team report filter; do not rep
 
 **How to apply:** Team scope filters by the active roster’s team. Club scope keeps its club picker, and the selected team's season choices remain available for either scope. Show a compact report-scope line with the target and season under the report tabs.
 
+The shared team-and-season selector uses a Club → Team → Season flow rather than one flat list of every roster.
+
+**Why:** The user expects the flat roster list to become difficult to use as clubs and seasons accumulate and chose selecting each level.
+
+**How to apply:** Keep the same compact current-selection button; in its modal, show only the next level's choices, allow returning to previous levels, and load the exact selected season roster at the final step.
+
 Generate dated season labels from the roster start date: Winter (December–February), Spring (March–May), Summer (June–July), or Fall (August–November), followed by the start-date year. Keep season IDs and date ranges stable when standardizing an existing label.
 
 **Why:** The user asked for consistent season labels generated from dates instead of manually entered names.

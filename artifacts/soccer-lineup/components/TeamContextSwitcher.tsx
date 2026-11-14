@@ -13,6 +13,8 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/componen
 import { adjustButtonPadding, BUTTON_SPACING_OPTIONS } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
+type PickerStep = 'club' | 'team' | 'season';
+
 export function TeamContextSwitcher({
   showStatsShortcut = true,
   teamOnly = false,
@@ -39,6 +41,9 @@ export function TeamContextSwitcher({
     loadTeam,
   } = useSquad();
   const [visible, setVisible] = useState(false);
+  const [pickerStep, setPickerStep] = useState<PickerStep>('club');
+  const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const teamOptions = teams.flatMap((team) => {
     const teamRosters = savedTeams
@@ -53,6 +58,9 @@ export function TeamContextSwitcher({
     const club = clubs.find((item) => item.id === team.clubId);
     return [{
       teamId: team.id,
+      clubId: team.clubId,
+      name: team.name,
+      abbreviation: team.abbreviation,
       title: [club?.name, team.name].filter(Boolean).join(' · '),
       latestRoster,
       seasonCount: teamRosters.length,
@@ -63,42 +71,74 @@ export function TeamContextSwitcher({
     ? activeTeamOption?.title ?? (teamOptions.length ? 'Choose a team' : 'Set up a team and season')
     : activeRoster
       ? formatSeasonRosterPath(activeRoster, clubs, teams, seasons)
-    : savedTeams.length
-      ? 'Choose a season roster'
-      : 'Set up a team and season';
-  const pickerOptions = teamOnly
-    ? teamOptions.map((option) => ({
-        id: option.teamId,
-        rosterId: option.latestRoster.id,
-        title: option.title,
-        summary: `${option.seasonCount} ${option.seasonCount === 1 ? 'season' : 'seasons'} · ${option.latestRoster.players.length} players in latest roster`,
-        selected: option.teamId === activeRoster?.teamId,
-      }))
-    : savedTeams.map((roster) => ({
-        id: roster.id,
-        rosterId: roster.id,
-        title: formatSeasonRosterPath(roster, clubs, teams, seasons),
-        summary: `${roster.name} · ${roster.players.length} players · ${formationDisplayName(roster.formationId)}`,
-        selected: roster.id === activeTeamId,
-      }));
+      : savedTeams.length
+        ? 'Choose a season roster'
+        : 'Set up a team and season';
+  const selectedClub = clubs.find((club) => club.id === selectedClubId);
+  const selectedTeam = teamOptions.find((option) => option.teamId === selectedTeamId);
+  const selectableClubIds = new Set(teamOptions.map((option) => option.clubId));
+  const clubOptions = clubs
+    .filter((club) => selectableClubIds.has(club.id))
+    .sort((first, second) => first.name.localeCompare(second.name));
+  const unlistedClubIds = [...selectableClubIds].filter((id) => !clubs.some((club) => club.id === id));
+  const teamsForClub = teamOptions
+    .filter((option) => option.clubId === selectedClubId)
+    .sort((first, second) => first.name.localeCompare(second.name));
+  const seasonRosters = selectedTeamId
+    ? savedTeams
+        .filter((roster) => roster.teamId === selectedTeamId)
+        .sort((first, second) => {
+          const firstDate = seasons.find((season) => season.id === first.seasonId)?.startDate ?? '';
+          const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
+          return secondDate.localeCompare(firstDate);
+        })
+    : [];
+  const activeStepIndex = pickerStep === 'club' ? 0 : pickerStep === 'team' ? 1 : 2;
+  const stepCount = teamOnly ? 2 : 3;
+  const stepTitle = pickerStep === 'club'
+    ? 'Choose a club'
+    : pickerStep === 'team'
+      ? 'Choose a team'
+      : 'Choose a season';
+  const stepHint = pickerStep === 'club'
+    ? 'Start with the club. Its teams and seasons will appear in the next steps.'
+    : pickerStep === 'team'
+      ? `Choose a team${selectedClub ? ` in ${selectedClub.name}` : ''}.`
+      : `Choose a season roster for ${selectedTeam?.name ?? 'this team'}.`;
   const switcherPalette = submenuTogglePalette(colors, visible);
+
+  const closeSwitcher = () => setVisible(false);
+  const stepBack = () => {
+    if (pickerStep === 'season') {
+      setPickerStep('team');
+      return;
+    }
+    if (pickerStep === 'team') {
+      setPickerStep('club');
+      return;
+    }
+    closeSwitcher();
+  };
 
   const openSwitcher = () => {
     if (!(teamOnly ? teamOptions.length : savedTeams.length)) {
       router.push('/teams');
       return;
     }
+    setSelectedClubId(activeRoster?.clubId ?? null);
+    setSelectedTeamId(activeRoster?.teamId ?? null);
+    setPickerStep('club');
     setVisible(true);
   };
 
   const selectRoster = (rosterId: string) => {
     if (rosterId === activeTeamId) {
-      setVisible(false);
+      closeSwitcher();
       return;
     }
     const select = () => {
       loadTeam(rosterId);
-      setVisible(false);
+      closeSwitcher();
     };
     if (!activeTeamId && players.length > 0) {
       const message = 'Your current working roster will be replaced. Save it as a season roster first if you want to keep it.';
@@ -114,13 +154,22 @@ export function TeamContextSwitcher({
     }
     select();
   };
+
   const selectTeam = (teamId: string) => {
     const option = teamOptions.find((item) => item.teamId === teamId);
-    if (!option || option.teamId === activeRoster?.teamId) {
-      setVisible(false);
+    if (!option) return;
+    setSelectedTeamId(teamId);
+    if (teamOnly) {
+      selectRoster(option.latestRoster.id);
       return;
     }
-    selectRoster(option.latestRoster.id);
+    setPickerStep('season');
+  };
+
+  const selectClub = (clubId: string) => {
+    setSelectedClubId(clubId);
+    setSelectedTeamId(null);
+    setPickerStep('team');
   };
 
   const openTeamStats = () => {
@@ -129,10 +178,52 @@ export function TeamContextSwitcher({
       pathname: '/stats',
       params: {
         scope: 'team',
-          subview: 'summary',
+        subview: 'summary',
         seasonId: activeRoster.seasonId || undefined,
       },
     });
+  };
+
+  const renderChoice = ({
+    id,
+    title: optionTitle,
+    summary,
+    selected,
+    onPress,
+    testID,
+  }: {
+    id: string;
+    title: string;
+    summary: string;
+    selected: boolean;
+    onPress: () => void;
+    testID: string;
+  }) => {
+    const palette = selectableCardPalette(colors, selected);
+    return (
+      <Pressable
+        key={id}
+        accessibilityRole="button"
+        accessibilityLabel={`${optionTitle}. ${summary}${selected ? ', selected' : ''}`}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        style={[
+          styles.rosterOption,
+          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+        ]}
+        testID={testID}
+      >
+        <View style={styles.rosterCopy}>
+          <Text numberOfLines={1} style={[styles.rosterTitle, { color: colors.foreground }]}>
+            {optionTitle}
+          </Text>
+          <Text numberOfLines={1} style={[styles.rosterSummary, { color: colors.mutedForeground }]}>
+            {summary}
+          </Text>
+        </View>
+        {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+      </Pressable>
+    );
   };
 
   return (
@@ -202,72 +293,150 @@ export function TeamContextSwitcher({
         visible={visible}
         transparent
         animationType="fade"
-        onRequestClose={() => setVisible(false)}
+        onRequestClose={stepBack}
       >
         <View style={styles.overlay}>
           <Pressable
             accessibilityLabel="Close team selector"
-            onPress={() => setVisible(false)}
+            onPress={closeSwitcher}
             style={StyleSheet.absoluteFill}
           />
           <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
-                <Text style={[styles.eyebrow, { color: colors.primary }]}>{teamOnly ? 'TEAM' : 'TEAM & SEASON'}</Text>
-                <Text style={[styles.sheetTitle, { color: colors.foreground }]}>
-                  {teamOnly ? 'Switch team' : 'Switch roster'}
+                <Text style={[styles.eyebrow, { color: colors.primary }]}>
+                  {teamOnly ? `TEAM · STEP ${activeStepIndex + 1} OF 2` : `TEAM & SEASON · STEP ${activeStepIndex + 1} OF 3`}
                 </Text>
+                <Text style={[styles.sheetTitle, { color: colors.foreground }]}>{stepTitle}</Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close team selector"
-                onPress={() => setVisible(false)}
-                hitSlop={8}
-                style={styles.closeButton}
-              >
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>
-              {teamOnly
-                ? 'Switching teams opens its latest season roster. Use the Season menu to choose another season.'
-                : 'Each season roster keeps its own players, lineup, and match history.'}
-            </Text>
-            <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
-              {pickerOptions.map((option) => {
-                const palette = selectableCardPalette(colors, option.selected);
-                return (
+              <View style={styles.headerActions}>
+                {pickerStep !== 'club' ? (
                   <Pressable
-                    key={option.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: option.selected }}
-                    onPress={() => teamOnly ? selectTeam(option.id) : selectRoster(option.rosterId)}
-                    style={[
-                      styles.rosterOption,
-                      {
-                        backgroundColor: palette.backgroundColor,
-                        borderColor: palette.borderColor,
-                      },
-                    ]}
-                    testID={teamOnly ? `team-context-team-option-${option.id}` : `team-context-option-${option.id}`}
+                    accessibilityLabel={`Back to ${pickerStep === 'season' ? 'teams' : 'clubs'}`}
+                    onPress={stepBack}
+                    hitSlop={8}
+                    style={styles.closeButton}
+                    testID="team-context-back"
                   >
-                    <View style={styles.rosterCopy}>
-                      <Text numberOfLines={1} style={[styles.rosterTitle, { color: colors.foreground }]}>
-                        {option.title}
-                      </Text>
-                      <Text numberOfLines={1} style={[styles.rosterSummary, { color: colors.mutedForeground }]}>
-                        {option.summary}
+                    <Feather name="arrow-left" size={19} color={colors.mutedForeground} />
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close team selector"
+                  onPress={closeSwitcher}
+                  hitSlop={8}
+                  style={styles.closeButton}
+                >
+                  <Feather name="x" size={20} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
+            </View>
+            <View style={styles.stepProgress} testID="team-context-step-progress">
+              {(teamOnly ? ['Club', 'Team'] : ['Club', 'Team', 'Season']).map((label, index) => {
+                const isActive = index === activeStepIndex;
+                const isComplete = index < activeStepIndex;
+                return (
+                  <React.Fragment key={label}>
+                    {index > 0 ? (
+                      <View
+                        style={[
+                          styles.stepConnector,
+                          { backgroundColor: isComplete ? colors.primary : colors.border },
+                        ]}
+                      />
+                    ) : null}
+                    <View style={styles.stepItem} testID={`team-context-step-${label.toLowerCase()}`}>
+                      <View
+                        style={[
+                          styles.stepDot,
+                          {
+                            backgroundColor: isActive || isComplete ? colors.primary : 'transparent',
+                            borderColor: isActive || isComplete ? colors.primary : colors.border,
+                          },
+                        ]}
+                      >
+                        {isComplete ? <Feather name="check" size={10} color={colors.primaryForeground} /> : null}
+                      </View>
+                      <Text
+                        style={[
+                          styles.stepText,
+                          { color: isActive ? colors.foreground : colors.mutedForeground },
+                        ]}
+                      >
+                        {label}
                       </Text>
                     </View>
-                    {option.selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                  </Pressable>
+                  </React.Fragment>
                 );
               })}
+            </View>
+            <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>{stepHint}</Text>
+            <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
+              {pickerStep === 'club' ? (
+                <>
+                  {clubOptions.map((club) => {
+                    const clubTeams = teamOptions.filter((option) => option.clubId === club.id);
+                    const rosterCount = savedTeams.filter((roster) => clubTeams.some((option) => option.teamId === roster.teamId)).length;
+                    return renderChoice({
+                      id: club.id,
+                      title: club.name,
+                      summary: `${clubTeams.length} ${clubTeams.length === 1 ? 'team' : 'teams'} · ${rosterCount} season ${rosterCount === 1 ? 'roster' : 'rosters'}`,
+                      selected: club.id === activeRoster?.clubId,
+                      onPress: () => selectClub(club.id),
+                      testID: `team-context-club-option-${club.id}`,
+                    });
+                  })}
+                  {unlistedClubIds.map((clubId) => {
+                    const clubTeams = teamOptions.filter((option) => option.clubId === clubId);
+                    const rosterCount = savedTeams.filter((roster) => clubTeams.some((option) => option.teamId === roster.teamId)).length;
+                    return renderChoice({
+                      id: clubId,
+                      title: 'Club details unavailable',
+                      summary: `${clubTeams.length} ${clubTeams.length === 1 ? 'team' : 'teams'} · ${rosterCount} season ${rosterCount === 1 ? 'roster' : 'rosters'}`,
+                      selected: clubId === activeRoster?.clubId,
+                      onPress: () => selectClub(clubId),
+                      testID: `team-context-club-option-${clubId}`,
+                    });
+                  })}
+                </>
+              ) : null}
+              {pickerStep === 'team' ? (
+                teamsForClub.map((team) => {
+                  const seasonName = seasons.find((season) => season.id === team.latestRoster.seasonId)?.name
+                    ?? 'Season dates needed';
+                  return renderChoice({
+                    id: team.teamId,
+                    title: team.name,
+                    summary: `${team.abbreviation} · ${team.seasonCount} ${team.seasonCount === 1 ? 'season' : 'seasons'} · latest ${seasonName}`,
+                    selected: team.teamId === activeRoster?.teamId,
+                    onPress: () => selectTeam(team.teamId),
+                    testID: `team-context-team-option-${team.teamId}`,
+                  });
+                })
+              ) : null}
+              {pickerStep === 'season' ? (
+                seasonRosters.map((roster) => {
+                  const season = seasons.find((item) => item.id === roster.seasonId);
+                  const rosterTitle = season?.name === 'Dates not set'
+                    ? 'Season dates needed'
+                    : season?.name ?? 'Season';
+                  return renderChoice({
+                    id: roster.id,
+                    title: rosterTitle,
+                    summary: `${roster.players.length} players · ${formationDisplayName(roster.formationId)}`,
+                    selected: roster.id === activeTeamId,
+                    onPress: () => selectRoster(roster.id),
+                    testID: `team-context-option-${roster.id}`,
+                  });
+                })
+              ) : null}
             </ScrollView>
             <Pressable
               accessibilityRole="button"
               onPress={() => {
-                setVisible(false);
+                closeSwitcher();
                 router.push('/teams');
               }}
               style={[styles.manageButton, { borderColor: colors.border, backgroundColor: colors.secondary }]}
@@ -331,11 +500,17 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerCopy: { gap: 3 },
+  headerCopy: { flex: 1, gap: 3 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.1 },
   sheetTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  sheetHint: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 5, marginBottom: 11 },
+  stepProgress: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 2 },
+  stepItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  stepDot: { width: 17, height: 17, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  stepConnector: { height: 1, flex: 1, marginHorizontal: 8 },
+  sheetHint: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 4, marginBottom: 11 },
   rosterList: { flexGrow: 0, maxHeight: 390 },
   rosterOption: {
     minHeight: 54,
