@@ -2597,10 +2597,24 @@ async function runBrowserTest(origin) {
   await waitFor('club identity field updates', `document.querySelector('[data-testid="season-roster-club"]').value === 'Browser Updated Club'`);
   await setInput('season-roster-club-affiliation', 'State Youth Soccer');
   await setInput('season-roster-club-contact-name', 'Jordan Coach');
-  await setInput('season-roster-club-contact-phone', '555-010-2026');
+  await setInput('season-roster-club-contact-phone-area', '555');
+  await setInput('season-roster-club-contact-phone-exchange', '010');
+  await setInput('season-roster-club-contact-phone-last-four', '2026');
   await setInput('season-roster-club-contact-email', 'jordan.updated@example.org');
-  await waitFor('club phone is formatted as it is entered',
-    `document.querySelector('[data-testid="season-roster-club-contact-phone"]').value === '1 (555) 010-2026'`);
+  await waitFor('club phone accepts only the ten editable digits',
+    `(() => {
+      const shell = document.querySelector('[data-testid="season-roster-club-contact-phone"]');
+      const inputs = [
+        'season-roster-club-contact-phone-area',
+        'season-roster-club-contact-phone-exchange',
+        'season-roster-club-contact-phone-last-four',
+      ].map((id) => document.querySelector('[data-testid="' + id + '"]'));
+      return !!shell &&
+        inputs.map((input) => input?.value).join('') === '5550102026' &&
+        inputs.every((input) => /^\\d*$/.test(input?.value ?? '')) &&
+        inputs.map((input) => input?.placeholder).join('') === '##########' &&
+        shell.textContent.replace(/\\s/g, '') === '1()-';
+    })()`);
   await clickTestId('season-roster-save');
   await waitFor('club identity saves without changing season membership',
     `(() => {

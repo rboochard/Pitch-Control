@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View, type TextInput as NativeTextInputType } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { DateTimePickerButton } from '@/components/DateTimePickerButton';
@@ -8,7 +8,6 @@ import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import type { ClubRecord, SeasonRosterInput } from '@/data/organizations';
 import {
-  formatUsPhoneNumber,
   generateTeamAbbreviation,
   isValidClubContactEmail,
   isValidUsPhoneNumber,
@@ -57,6 +56,24 @@ const EMPTY_INPUT: SeasonRosterInput = {
   rosterLabel: '',
 };
 
+type ClubPhoneSegments = { area: string; exchange: string; lastFour: string };
+
+function clubPhoneSegmentsFromValue(value: string | undefined): ClubPhoneSegments {
+  const source = value ?? '';
+  let digits = source.replace(/\D/g, '');
+  const hasCountryPrefix = /^\s*\+?1(?:\s|\(|-)/.test(source) || (digits.length === 11 && digits.startsWith('1'));
+  if (hasCountryPrefix && digits.startsWith('1')) digits = digits.slice(1);
+  return {
+    area: digits.slice(0, 3),
+    exchange: digits.slice(3, 6),
+    lastFour: digits.slice(6, 10),
+  };
+}
+
+function joinClubPhoneSegments(segments: ClubPhoneSegments): string {
+  return `${segments.area}${segments.exchange}${segments.lastFour}`;
+}
+
 export function SeasonRosterModal({
   visible,
   editing,
@@ -76,12 +93,22 @@ export function SeasonRosterModal({
   const [showSavedClubs, setShowSavedClubs] = useState(false);
   const [clubSearch, setClubSearch] = useState('');
   const [teamCodeEdited, setTeamCodeEdited] = useState(false);
+  const [clubPhoneSegments, setClubPhoneSegments] = useState<ClubPhoneSegments>({
+    area: '',
+    exchange: '',
+    lastFour: '',
+  });
+  const areaCodeInputRef = useRef<NativeTextInputType | null>(null);
+  const exchangeInputRef = useRef<NativeTextInputType | null>(null);
+  const lastFourInputRef = useRef<NativeTextInputType | null>(null);
 
   useEffect(() => {
     if (visible) {
+      const phoneSegments = clubPhoneSegmentsFromValue(initialInput.clubContactPhone);
+      setClubPhoneSegments(phoneSegments);
       setForm({
         ...initialInput,
-        clubContactPhone: normalizeUsPhoneNumber(initialInput.clubContactPhone),
+        clubContactPhone: joinClubPhoneSegments(phoneSegments),
         clubContactEmail: normalizeClubContactEmail(initialInput.clubContactEmail),
       });
       setTeamCodeEdited((focus === 'team' || focus === 'identity') && !!initialInput.teamAbbreviation);
@@ -97,6 +124,22 @@ export function SeasonRosterModal({
   const setField = (key: keyof SeasonRosterInput, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
     setIssue(null);
+  };
+  const setClubPhonePart = (part: keyof ClubPhoneSegments, value: string) => {
+    const maxLength = part === 'lastFour' ? 4 : 3;
+    const next = {
+      ...clubPhoneSegments,
+      [part]: value.replace(/\D/g, '').slice(0, maxLength),
+    };
+    setClubPhoneSegments(next);
+    setField('clubContactPhone', joinClubPhoneSegments(next));
+    if (part === 'area' && next.area.length === 3) exchangeInputRef.current?.focus();
+    if (part === 'exchange' && next.exchange.length === 3) lastFourInputRef.current?.focus();
+  };
+  const handleClubPhoneBackspace = (part: keyof ClubPhoneSegments, value: string, key: string) => {
+    if (key !== 'Backspace' || value) return;
+    if (part === 'lastFour') exchangeInputRef.current?.focus();
+    if (part === 'exchange') areaCodeInputRef.current?.focus();
   };
   const setTeamName = (value: string) => {
     setForm((current) => ({
@@ -157,13 +200,15 @@ export function SeasonRosterModal({
   const showTeamFields = focus === 'all' || focus === 'identity' || focus === 'team';
   const showSeasonFields = focus === 'all' || focus === 'season';
   const selectClub = (club: ClubRecord) => {
+    const phoneSegments = clubPhoneSegmentsFromValue(club.contactPhone);
+    setClubPhoneSegments(phoneSegments);
     setForm((current) => ({
       ...current,
       clubName: club.name,
       clubAbbreviation: club.abbreviation,
       clubAffiliation: club.affiliation ?? '',
       clubContactName: club.contactName ?? '',
-      clubContactPhone: normalizeUsPhoneNumber(club.contactPhone),
+      clubContactPhone: joinClubPhoneSegments(phoneSegments),
       clubContactEmail: normalizeClubContactEmail(club.contactEmail),
     }));
     setShowSavedClubs(false);
@@ -334,21 +379,58 @@ export function SeasonRosterModal({
                     />
                   </View>
                   <View style={styles.fieldRow}>
-                    <View style={[styles.fieldColumn, styles.clubPhoneColumn]}>
+                    <View style={styles.fieldColumn}>
                       <Text style={[styles.label, { color: colors.foreground }]}>Phone</Text>
-                      <TextInput
-                        value={form.clubContactPhone ?? ''}
-                        onChangeText={(value) => setField('clubContactPhone', formatUsPhoneNumber(value))}
-                        placeholder="1 (555) 555-5555"
-                        placeholderTextColor={colors.mutedForeground}
-                        keyboardType="phone-pad"
-                        maxLength={16}
-                        accessibilityLabel="Club contact phone, U.S. format"
-                        style={[styles.input, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
+                      <View
+                        accessibilityLabel="Club contact phone, U.S. format. Enter the ten phone digits; country code and punctuation are fixed."
+                        style={[styles.phoneInputShell, { backgroundColor: colors.card, borderColor: colors.border }]}
                         testID="season-roster-club-contact-phone"
-                      />
+                      >
+                        <Text style={[styles.phoneLiteral, { color: colors.foreground }]}>1 (</Text>
+                        <TextInput
+                          ref={areaCodeInputRef}
+                          value={clubPhoneSegments.area}
+                          onChangeText={(value) => setClubPhonePart('area', value)}
+                          onKeyPress={({ nativeEvent }) => handleClubPhoneBackspace('area', clubPhoneSegments.area, nativeEvent.key)}
+                          keyboardType="number-pad"
+                          placeholder="###"
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={3}
+                          accessibilityLabel="Club phone area code"
+                          style={[styles.phoneDigitsInput, styles.phoneAreaInput, { color: colors.foreground }]}
+                          testID="season-roster-club-contact-phone-area"
+                        />
+                        <Text style={[styles.phoneLiteral, { color: colors.foreground }]}>{') '}</Text>
+                        <TextInput
+                          ref={exchangeInputRef}
+                          value={clubPhoneSegments.exchange}
+                          onChangeText={(value) => setClubPhonePart('exchange', value)}
+                          onKeyPress={({ nativeEvent }) => handleClubPhoneBackspace('exchange', clubPhoneSegments.exchange, nativeEvent.key)}
+                          keyboardType="number-pad"
+                          placeholder="###"
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={3}
+                          accessibilityLabel="Club phone exchange"
+                          style={[styles.phoneDigitsInput, styles.phoneExchangeInput, { color: colors.foreground }]}
+                          testID="season-roster-club-contact-phone-exchange"
+                        />
+                        <Text style={[styles.phoneLiteral, { color: colors.foreground }]}>-</Text>
+                        <TextInput
+                          ref={lastFourInputRef}
+                          value={clubPhoneSegments.lastFour}
+                          onChangeText={(value) => setClubPhonePart('lastFour', value)}
+                          onKeyPress={({ nativeEvent }) => handleClubPhoneBackspace('lastFour', clubPhoneSegments.lastFour, nativeEvent.key)}
+                          keyboardType="number-pad"
+                          placeholder="####"
+                          placeholderTextColor={colors.mutedForeground}
+                          maxLength={4}
+                          accessibilityLabel="Club phone last four digits"
+                          style={[styles.phoneDigitsInput, styles.phoneLastFourInput, { color: colors.foreground }]}
+                          testID="season-roster-club-contact-phone-last-four"
+                        />
+                      </View>
                     </View>
-                    <View style={[styles.fieldColumn, styles.clubEmailColumn]}>
+                    <View style={styles.fieldColumn}>
                       <Text style={[styles.label, { color: colors.foreground }]}>Email</Text>
                       <TextInput
                         value={form.clubContactEmail ?? ''}
@@ -552,8 +634,12 @@ const styles = StyleSheet.create({
   fieldRow: { flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, gap: 5 },
   clubProfileFields: { gap: 7, paddingTop: 2 },
-  clubPhoneColumn: { flex: 0.9 },
-  clubEmailColumn: { flex: 1.2 },
+  phoneInputShell: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center' },
+  phoneLiteral: { fontSize: TEXT_SIZE.body },
+  phoneDigitsInput: { minHeight: 34, height: 34, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent', textAlign: 'center', fontSize: TEXT_SIZE.body },
+  phoneAreaInput: { width: 33 },
+  phoneExchangeInput: { width: 34 },
+  phoneLastFourInput: { width: 43 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   abbreviationColumn: { flex: 0.66 },
