@@ -12,6 +12,7 @@ import { useSquad } from '@/store/SquadContext';
 import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 
 const FORMATION_REASONS: Record<string, string> = {
   '4-3-3': 'Three central midfielders support two wingers and a striker.',
@@ -208,7 +209,7 @@ export function RosterFitPanel({
         <FitDropdown
           title="Formation fit"
           summary={formationSummary}
-          icon="target"
+          icon={APP_ICON_REGISTRY.rosterPage.formationFit}
           expanded={expanded ?? false}
           onPress={() => onExpandedChange?.(!(expanded ?? false))}
           testID="lineup-roster-fit-formation"
@@ -219,7 +220,7 @@ export function RosterFitPanel({
         <FitDropdown
           title="Position fit"
           summary={positionSummary}
-          icon="users"
+          icon={APP_ICON_REGISTRY.rosterPage.positionFit}
           expanded={expanded ?? false}
           onPress={() => onExpandedChange?.(!(expanded ?? false))}
           testID="lineup-roster-fit-position"

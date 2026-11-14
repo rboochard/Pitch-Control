@@ -20,6 +20,8 @@ export const APP_ICON_REGISTRY = {
     search: 'search',
     sort: 'layers',
     display: 'eye',
+    formationFit: 'target',
+    positionFit: 'crosshair',
   },
   settingsCategories: {
     theme: 'sun',
