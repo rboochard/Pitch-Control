@@ -6,6 +6,7 @@ import { FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, type FormationFamil
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { InsetDivider } from '@/components/InsetDivider';
 
 export function FormationSelector({ formationId, onChange, testPrefix = 'formation', onCustomize }: {
   formationId: string;
@@ -76,6 +77,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       ) : null}
     </View>}
     {multipleVariations && activeFamily && <>
+      <InsetDivider testID={`${testPrefix}-divider-variation`} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Formation variation: ${activeVariation?.label ?? 'Select variation'}`}
@@ -114,6 +116,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       </View>}
     </>}
     {customFormations.length > 0 && <>
+      <InsetDivider testID={`${testPrefix}-divider-custom`} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Custom formations: ${customFormations.length} saved`}

@@ -11,6 +11,7 @@ import { useSquad } from '@/store/SquadContext';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { InsetDivider } from '@/components/InsetDivider';
 
 type DisplayOption =
   | { kind: 'field'; key: 'number' | 'positions' | 'primaryPosition' | 'positionGroup'; label: string; accessibleLabel: string }
@@ -175,6 +176,7 @@ export function RosterDisplayControls({
         ) : null}
 
         {includeRatings ? <>
+          <InsetDivider testID="roster-display-divider-ratings" />
           {sectionHeader('ratings', 'Ratings', ratingSummary)}
           {openSections.has('ratings') ? (
             <View style={styles.ratingSettings}>
@@ -255,6 +257,7 @@ export function RosterDisplayControls({
           ) : null}
         </> : null}
 
+        <InsetDivider testID="roster-display-divider-mainLabel" />
         {sectionHeader('mainLabel', 'Main Label', mainLabel)}
         {openSections.has('mainLabel') ? (
           <View style={styles.ratingColorOptions}>

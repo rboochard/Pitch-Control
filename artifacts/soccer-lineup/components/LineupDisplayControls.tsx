@@ -9,6 +9,7 @@ import { FIELD_APPEARANCES, type LineupDisplay } from '@/data/lineupDisplay';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { outlineSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { InsetDivider } from '@/components/InsetDivider';
 
 const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
   { key: 'firstName', label: 'First name' },
@@ -87,6 +88,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
         ))}
         </View>
       </>}
+      <InsetDivider testID="lineup-display-divider-shape" />
       {sectionHeader('shape', 'Player shape', lineupDisplay.markerShape === 'jersey' ? 'Jersey' : 'Circle')}
       {sections.shape && <>
         <View style={styles.options}>
@@ -100,6 +102,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
         ))}
         </View>
       </>}
+      <InsetDivider testID="lineup-display-divider-field" />
       {sectionHeader('field', 'Field', fieldLabel)}
       {sections.field && <>
         <View style={styles.options}>

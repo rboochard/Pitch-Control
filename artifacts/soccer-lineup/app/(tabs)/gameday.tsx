@@ -2145,6 +2145,7 @@ export default function GameDayScreen() {
                   );
                 })}
               </View>
+              <InsetDivider testID="gameday-lineup-divider-starting" />
               <View style={styles.startingLineupCard}>
                 <View style={styles.startingLineupHeaderRow}>
                   <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Starting lineup</Text>
@@ -2233,6 +2234,7 @@ export default function GameDayScreen() {
           )}
             {activeMatch.status !== 'scheduled' ? (
               <>
+                <InsetDivider testID="gameday-lineup-divider-history" />
                 <View style={styles.lineupInfoModeRow} testID="gameday-lineup-info-mode">
                   {([
                     ['history', 'History', 'clock'],

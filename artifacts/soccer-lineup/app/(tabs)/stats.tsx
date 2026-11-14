@@ -10,6 +10,7 @@ import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { InsetDivider } from '@/components/InsetDivider';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
@@ -1917,6 +1918,8 @@ export default function PlayerStatsScreen() {
               {(activeReport === 'summary' || activeReport === 'card') &&
               season && seasonClubs.length > 0 &&
               (scope === 'team' || scope === 'club') ? (
+                <>
+                <InsetDivider testID="stats-report-scope-divider" />
                 <View testID="stats-report-scope">
                   <View style={styles.reportContextScopeChoices}>
                     {([
@@ -1950,6 +1953,7 @@ export default function PlayerStatsScreen() {
                     })}
                   </View>
                 </View>
+                </>
               ) : null}
             </ExpandedMenuContent>
           ) : null}
@@ -1959,6 +1963,8 @@ export default function PlayerStatsScreen() {
               <View style={styles.statsFilterContent}>
               {positionPicker}
               {hasSummaryFilters ? (
+                <>
+                {positionPicker ? <InsetDivider testID="stats-filter-divider-summary" /> : null}
                 <View style={styles.summaryFiltersPanel} testID="player-summary-filter-controls">
                   <View style={styles.summaryFilterGroup}>
                     <Text style={[styles.summaryFilterLabel, { color: colors.foreground }]}>Venue</Text>
@@ -2039,8 +2045,11 @@ export default function PlayerStatsScreen() {
                     </View>
                   </View>
                 </View>
+                </>
               ) : null}
-              {filterOptions.length ? <View style={styles.statsFilterList}>
+              {filterOptions.length ? <>
+                {hasSummaryFilters || positionPicker ? <InsetDivider testID="stats-filter-divider-options" /> : null}
+                <View style={styles.statsFilterList}>
                 {filterOptions.map((option) => {
                   const expanded = expandedFilter === option.id;
                   const palette = submenuTogglePalette(colors, expanded);
@@ -2066,7 +2075,8 @@ export default function PlayerStatsScreen() {
                     </View>
                   );
                 })}
-              </View> : null}
+                </View>
+              </> : null}
             </View>
             </ExpandedMenuContent>
           ) : null}

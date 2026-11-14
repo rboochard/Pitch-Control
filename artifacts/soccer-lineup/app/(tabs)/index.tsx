@@ -42,6 +42,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { InsetDivider } from '@/components/InsetDivider';
 
 function displayName(player: Player) {
   return (
@@ -311,6 +312,7 @@ export default function LineupScreen() {
                   selectedFormationId={rosterFitFormationId}
                   onSelectedFormationChange={setRosterFitFormationId}
                 />
+                <InsetDivider testID="lineup-formation-menu-divider-base" />
                 <FormationSelector
                   formationId={formation.id}
                   onChange={setFormation}

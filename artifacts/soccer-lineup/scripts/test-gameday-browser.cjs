@@ -446,6 +446,15 @@ async function runBrowserTest(origin) {
         document.querySelector('[data-testid="roster-display-section-' + section + '"]')?.getAttribute('aria-expanded')
       )`), ['false', 'false', 'false'],
       'Roster Display sections all start collapsed');
+      const rosterDisplayDividerMetrics = await evaluate(`['ratings', 'mainLabel'].map((section) => {
+        const divider = document.querySelector('[data-testid="roster-display-divider-' + section + '"]');
+        const header = document.querySelector('[data-testid="roster-display-section-' + section + '"]');
+        return { width: divider.getBoundingClientRect().width, parent: header.getBoundingClientRect().width,
+          height: divider.getBoundingClientRect().height };
+      })`);
+      assert.ok(rosterDisplayDividerMetrics.every(({ width, parent, height }) =>
+        width < parent * 0.8 && height <= 1),
+      `Roster Display uses short, thin section dividers (${JSON.stringify(rosterDisplayDividerMetrics)})`);
       await clickTestId('roster-display-section-fields');
       await clickTestId('roster-display-section-mainLabel');
       assert.deepEqual(await evaluate(`['fields', 'mainLabel'].map((section) =>
@@ -500,6 +509,15 @@ async function runBrowserTest(origin) {
         document.querySelector('[data-testid="roster-sort-section-' + section + '"]')?.getAttribute('aria-expanded')
       )`), ['false', 'false', 'false'],
       'Roster Sort sections all start collapsed');
+      const rosterSortDividerMetrics = await evaluate(`['nameField', 'order'].map((section) => {
+        const divider = document.querySelector('[data-testid="roster-sort-divider-' + section + '"]');
+        const header = document.querySelector('[data-testid="roster-sort-section-' + section + '"]');
+        return { width: divider.getBoundingClientRect().width, parent: header.getBoundingClientRect().width,
+          height: divider.getBoundingClientRect().height };
+      })`);
+      assert.ok(rosterSortDividerMetrics.every(({ width, parent, height }) =>
+        width < parent * 0.8 && height <= 1),
+      `Roster Sort uses short, thin section dividers (${JSON.stringify(rosterSortDividerMetrics)})`);
       await clickTestId('roster-sort-section-nameField');
       await waitFor('Roster Sort name-field choices expand', `document.querySelector('[data-testid="roster-sort-section-nameField"]')?.getAttribute('aria-expanded') === 'true'`);
       await clickTestId('roster-sort-section-order');
@@ -576,6 +594,18 @@ async function runBrowserTest(origin) {
         await clickTestId(id);
         await waitFor(`${id} closes`, `document.querySelector('[data-testid="${id}"]')?.getAttribute('aria-expanded') === 'false'`);
       }
+      await clickTestId('lineup-control-display');
+      await waitFor('Lineup Display options open', `!!document.querySelector('[data-testid="lineup-display-divider-shape"]')`);
+      const lineupDisplayDividerMetrics = await evaluate(`['shape', 'field'].map((section) => {
+        const divider = document.querySelector('[data-testid="lineup-display-divider-' + section + '"]');
+        const header = document.querySelector('[data-testid="lineup-display-section-' + section + '"]');
+        return { width: divider.getBoundingClientRect().width, parent: header.getBoundingClientRect().width,
+          height: divider.getBoundingClientRect().height };
+      })`);
+      assert.ok(lineupDisplayDividerMetrics.every(({ width, parent, height }) =>
+        width < parent * 0.8 && height <= 1),
+      `Lineup Display uses short, thin section dividers (${JSON.stringify(lineupDisplayDividerMetrics)})`);
+      await clickTestId('lineup-control-display');
       await clickTestId('lineup-control-formation');
       await waitFor('Lineup Formation toolbar expands', `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true'`);
       assert.deepEqual(await evaluate(`(() => {
@@ -583,6 +613,15 @@ async function runBrowserTest(origin) {
         return [style.paddingLeft, style.paddingRight];
       })()`), ['12px', '12px'],
       'Lineup top-menu content uses the shared compact inner inset');
+      const formationDividerMetrics = await evaluate(`(() => {
+        const divider = document.querySelector('[data-testid="lineup-formation-menu-divider-base"]');
+        const selector = document.querySelector('[data-testid="formation-base-toggle"]');
+        return { width: divider.getBoundingClientRect().width,
+          parent: selector.getBoundingClientRect().width, height: divider.getBoundingClientRect().height };
+      })()`);
+      assert.ok(formationDividerMetrics.width < formationDividerMetrics.parent * 0.8 &&
+        formationDividerMetrics.height <= 1,
+      `Formation Fit and Base Formation use a short, thin divider (${JSON.stringify(formationDividerMetrics)})`);
       const formationFitInitially = await evaluate(`(() => {
         const fit = document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]');
         const toolbar = document.querySelector('[data-testid="lineup-menu-row"]');
@@ -1045,6 +1084,15 @@ async function runBrowserTest(origin) {
       warning.includes('Apply the current lineup or choose a saved lineup') &&
       !!document.querySelector('[data-testid="gameday-fix-required-lineup"]');
   })()`);
+  const scheduledLineupDividerMetrics = await evaluate(`(() => {
+    const divider = document.querySelector('[data-testid="gameday-lineup-divider-starting"]');
+    const selector = document.querySelector('[data-testid="gameday-starting-lineup-toggle"]');
+    return { width: divider.getBoundingClientRect().width,
+      parent: selector.getBoundingClientRect().width, height: divider.getBoundingClientRect().height };
+  })()`);
+  assert.ok(scheduledLineupDividerMetrics.width < scheduledLineupDividerMetrics.parent * 0.8 &&
+    scheduledLineupDividerMetrics.height <= 1,
+  `Match Lineup uses a short, thin divider between availability and kickoff lineup (${JSON.stringify(scheduledLineupDividerMetrics)})`);
   await clickTestId('gameday-clock-action');
   await waitFor('kickoff is blocked until a match lineup is applied', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
@@ -2100,6 +2148,15 @@ async function runBrowserTest(origin) {
     'Stats Filters uses the page background instead of a nested panel fill');
   assert.deepEqual(statsFilterSectionWidth.inset, ['12px', '12px'],
     'Stats Filters content uses the shared compact inner inset');
+  const statsFilterDividerMetrics = await evaluate(`Array.from(
+    document.querySelectorAll('[data-testid^="stats-filter-divider-"]')
+  ).map((divider) => ({
+    width: divider.getBoundingClientRect().width,
+    parent: divider.parentElement.getBoundingClientRect().width,
+    height: divider.getBoundingClientRect().height,
+  }))`);
+  assert.ok(statsFilterDividerMetrics.every(({ width, parent, height }) => width < parent * 0.8 && height <= 1),
+  `Stats Filters uses short, thin section dividers (${JSON.stringify(statsFilterDividerMetrics)})`);
   await clickTestId('stats-menu-filters');
   const statsMenuVerticalOffsets = await evaluate(`['report', 'filters'].map((id) => {
     const button = document.querySelector('[data-testid="stats-menu-' + id + '"]');
@@ -2128,6 +2185,15 @@ async function runBrowserTest(origin) {
     ['Player Summary', 'Match Stats', 'Player Card'],
     'the Report menu consistently offers only the three supported destinations',
   );
+  const statsReportDividerMetrics = await evaluate(`(() => {
+    const divider = document.querySelector('[data-testid="stats-report-scope-divider"]');
+    const scope = document.querySelector('[data-testid="stats-report-scope"]');
+    return { width: divider.getBoundingClientRect().width,
+      parent: scope.getBoundingClientRect().width, height: divider.getBoundingClientRect().height };
+  })()`);
+  assert.ok(statsReportDividerMetrics.width < statsReportDividerMetrics.parent * 0.8 &&
+    statsReportDividerMetrics.height <= 1,
+  `Stats Report uses a short, thin divider before context choices (${JSON.stringify(statsReportDividerMetrics)})`);
   await clickTestId('stats-report-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
   assert.deepEqual(

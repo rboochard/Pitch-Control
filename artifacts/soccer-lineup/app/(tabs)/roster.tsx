@@ -22,6 +22,7 @@ import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -356,6 +357,7 @@ export default function RosterScreen() {
               )}
               {effectiveSortMode === 'name' ? (
                 <>
+                  <InsetDivider testID="roster-sort-divider-nameField" />
                   {sortSection(
                     'nameField',
                     'Name field',
@@ -365,6 +367,7 @@ export default function RosterScreen() {
                       {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last', 'half')}
                     </>,
                   )}
+                  <InsetDivider testID="roster-sort-divider-order" />
                   {sortSection(
                     'order',
                     'Order',
@@ -377,6 +380,7 @@ export default function RosterScreen() {
                 </>
               ) : (
                 <>
+                  <InsetDivider testID="roster-sort-divider-ratingGroup" />
                   {sortSection(
                     'ratingGroup',
                     'Attribute group',
@@ -394,6 +398,7 @@ export default function RosterScreen() {
                       ))}
                     </>,
                   )}
+                  <InsetDivider testID="roster-sort-divider-metric" />
                   {sortSection(
                     'metric',
                     'Value to sort by',
@@ -409,6 +414,7 @@ export default function RosterScreen() {
                       ))}
                     </>,
                   )}
+                  <InsetDivider testID="roster-sort-divider-order" />
                   {sortSection(
                     'order',
                     'Order',
