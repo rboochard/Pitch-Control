@@ -11,6 +11,8 @@ const FEATURE_ICONS = {
   matches: 'clipboard',
 } as const;
 
+const FIT_ICON = 'crosshair' as const;
+
 export const APP_ICON_REGISTRY = {
   navigation: FEATURE_ICONS,
   lineupPage: {
@@ -20,8 +22,8 @@ export const APP_ICON_REGISTRY = {
     search: 'search',
     sort: 'layers',
     display: 'eye',
-    formationFit: 'target',
-    positionFit: 'crosshair',
+    formationFit: FIT_ICON,
+    positionFit: FIT_ICON,
   },
   settingsCategories: {
     theme: 'sun',
