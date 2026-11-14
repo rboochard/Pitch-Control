@@ -159,6 +159,12 @@ Store optional U.S. club contact phone numbers in the display format `1 (###) ##
 
 **How to apply:** Format valid ten-digit numbers and eleven-digit numbers with a leading country code consistently in the club editor, club summary, and normalized transfers. Require ten national digits for newly entered nonempty phone values.
 
+Use one phone text field with a freely movable caret; display the country code and punctuation as formatting while accepting and storing only the ten editable phone digits.
+
+**Why:** The user prefers editing a specific digit in one field rather than switching between area-code, exchange, and last-four inputs.
+
+**How to apply:** Use the same cursor-editable phone control for club and team coach contact fields, including pasted values and partial edits.
+
 Store optional coach name, phone, and email on each canonical team, separate from the club's contact information. Use the same U.S. phone format and include team coach details in backups and season archives.
 
 **Why:** The user asked to keep optional coach contact information for each team.

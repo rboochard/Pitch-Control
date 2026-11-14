@@ -109,6 +109,7 @@ export function TeamManager({
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
   const activeSeason = seasons.find((season) => season.id === activeRoster?.seasonId);
+  const hasCoachDetails = Boolean(activeSquad?.coachName || activeSquad?.coachPhone || activeSquad?.coachEmail);
   const makeRosterFormInput = (rosterId: string | null): SeasonRosterInput => {
     const roster = savedTeams.find((item) => item.id === rosterId);
     const club = clubs.find((item) => item.id === roster?.clubId);
@@ -927,8 +928,14 @@ export function TeamManager({
               </View>
             </View>
             <InsetDivider testID="team-overview-divider" />
-            {(activeSquad?.coachName || activeSquad?.coachPhone || activeSquad?.coachEmail) ? (
-              <View style={styles.teamCoachDetails} testID="team-overview-coach-details">
+            {activeSquad ? (
+              <View style={styles.teamCoachSummary} testID="team-overview-coach-details">
+                <View style={styles.teamCoachDetails}>
+                  {!hasCoachDetails ? (
+                    <Text style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
+                      Coach contact not added
+                    </Text>
+                  ) : null}
                 {activeSquad.coachName ? (
                   <View style={styles.teamCoachLine} testID="team-overview-coach-name">
                     <Feather name="user" size={13} color={colors.mutedForeground} />
@@ -953,6 +960,19 @@ export function TeamManager({
                     </Text>
                   </View>
                 ) : null}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={hasCoachDetails ? 'Edit coach contact' : 'Add coach contact'}
+                  onPress={() => editTeam(activeSquad)}
+                  style={[styles.teamCoachAction, { borderColor: colors.border }]}
+                  testID="team-overview-coach-edit"
+                >
+                  <Feather name={hasCoachDetails ? 'edit-2' : 'plus'} size={13} color={colors.primary} />
+                  <Text style={[styles.teamCoachActionText, { color: colors.primary }]}>
+                    {hasCoachDetails ? 'Edit' : 'Add coach'}
+                  </Text>
+                </Pressable>
               </View>
             ) : null}
             <View style={styles.overviewStats}>
@@ -1066,9 +1086,12 @@ const styles = StyleSheet.create({
   overviewSeasonLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
   overviewSeason: { flexShrink: 1, fontSize: TEXT_SIZE.caption },
   overviewTeamMark: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  teamCoachDetails: { gap: 4, paddingBottom: 10 },
+  teamCoachSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  teamCoachDetails: { flex: 1, minWidth: 0, gap: 4 },
   teamCoachLine: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   teamCoachText: { fontSize: TEXT_SIZE.caption, flexShrink: 1 },
+  teamCoachAction: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9 },
+  teamCoachActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   overviewStats: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   overviewStat: { flex: 1, minWidth: 0, gap: 2 },
   overviewStatLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },

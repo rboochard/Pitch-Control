@@ -2605,23 +2605,16 @@ async function runBrowserTest(origin) {
   await waitFor('club identity field updates', `document.querySelector('[data-testid="season-roster-club"]').value === 'Browser Updated Club'`);
   await setInput('season-roster-club-affiliation', 'State Youth Soccer');
   await setInput('season-roster-club-contact-name', 'Jordan Coach');
-  await setInput('season-roster-club-contact-phone-area', '555');
-  await setInput('season-roster-club-contact-phone-exchange', '010');
-  await setInput('season-roster-club-contact-phone-last-four', '2026');
+  await setInput('season-roster-club-contact-phone', '1 (555) 010-2026');
   await setInput('season-roster-club-contact-email', 'jordan.updated@example.org');
-  await waitFor('club phone accepts only the ten editable digits',
+  await waitFor('club phone uses one editable, formatted text field',
     `(() => {
-      const shell = document.querySelector('[data-testid="season-roster-club-contact-phone"]');
-      const inputs = [
-        'season-roster-club-contact-phone-area',
-        'season-roster-club-contact-phone-exchange',
-        'season-roster-club-contact-phone-last-four',
-      ].map((id) => document.querySelector('[data-testid="' + id + '"]'));
-      return !!shell &&
-        inputs.map((input) => input?.value).join('') === '5550102026' &&
-        inputs.every((input) => /^\\d*$/.test(input?.value ?? '')) &&
-        inputs.map((input) => input?.placeholder).join('') === '##########' &&
-        shell.textContent.replace(/\\s/g, '') === '1()-';
+      const input = document.querySelector('[data-testid="season-roster-club-contact-phone"]');
+      const container = document.querySelector('[data-testid="season-roster-club-contact-phone-container"]');
+      return input?.value === '1 (555) 010-2026' &&
+        input?.placeholder === '1 (###) ###-####' &&
+        input?.tagName === 'INPUT' &&
+        container?.querySelectorAll('input').length === 1;
     })()`);
   await clickTestId('season-roster-save');
   await waitFor('club identity saves without changing season membership',
@@ -2652,10 +2645,13 @@ async function runBrowserTest(origin) {
       })() &&
       getComputedStyle(document.querySelector('[data-testid="team-club-profile-details"]')).backgroundColor === 'rgba(0, 0, 0, 0)'`,
   ), true, 'club contact details appear in affiliation, name, phone, email order');
-  await clickTestId('team-club-team-picker');
-  await clickTestId('team-edit-team-stats-team');
+  assert.equal(await evaluate(
+    `document.querySelector('[data-testid="team-overview-coach-edit"]')?.getAttribute('aria-label')`,
+  ), 'Edit coach contact', 'the Team overview exposes a direct coach-contact editor');
+  await clickTestId('team-overview-coach-edit');
   await waitFor('Team-only identity editor',
     `!!document.querySelector('[data-testid="season-roster-team"]') &&
+    !!document.querySelector('[data-testid="season-roster-team-coach-profile"]') &&
     !document.querySelector('[data-testid="season-roster-club"]') &&
     !document.querySelector('[data-testid="season-roster-start-date"]')`);
   await evaluate(`(() => {
@@ -2669,20 +2665,27 @@ async function runBrowserTest(origin) {
   await waitFor('team identity field updates',
     `document.querySelector('[data-testid="season-roster-team"]').value === 'Browser Updated Team'`);
   await setInput('season-roster-team-coach-name', 'Casey Coach');
-  await setInput('season-roster-team-coach-phone-area', '555');
-  await setInput('season-roster-team-coach-phone-exchange', '010');
-  await setInput('season-roster-team-coach-phone-last-four', '3030');
+  await setInput('season-roster-team-coach-phone', '1 (555) 010-3030');
   await setInput('season-roster-team-coach-email', 'casey@example.org');
-  await waitFor('team coach phone fields accept only digits',
+  await waitFor('team coach phone is one editable, formatted field',
     `(() => {
-      const inputs = [
-        'season-roster-team-coach-phone-area',
-        'season-roster-team-coach-phone-exchange',
-        'season-roster-team-coach-phone-last-four',
-      ].map((id) => document.querySelector('[data-testid="' + id + '"]'));
-      return inputs.map((input) => input?.value).join('') === '5550103030' &&
-        inputs.every((input) => /^\\d*$/.test(input?.value ?? ''));
+      const input = document.querySelector('[data-testid="season-roster-team-coach-phone"]');
+      const container = document.querySelector('[data-testid="season-roster-team-coach-phone-container"]');
+      return input?.value === '1 (555) 010-3030' &&
+        input?.tagName === 'INPUT' &&
+        container?.querySelectorAll('input').length === 1;
     })()`);
+  await evaluate(`(() => {
+    const input = document.querySelector('[data-testid="season-roster-team-coach-phone"]');
+    input.focus();
+    input.setSelectionRange(9, 9);
+    input.dispatchEvent(new Event('select', { bubbles: true }));
+    return input.selectionStart === 9;
+  })()`);
+  await cdp('Input.insertText', { text: '9' });
+  await waitFor('a digit can be inserted at an interior phone cursor',
+    `document.querySelector('[data-testid="season-roster-team-coach-phone"]')?.value === '1 (555) 091-0303'`);
+  await setInput('season-roster-team-coach-phone', '1 (555) 010-3030');
   await clickTestId('season-roster-save');
   await waitFor('team identity saves to its team record',
     `(() => {
@@ -2714,7 +2717,13 @@ async function runBrowserTest(origin) {
   })()`), true, 'editing a team does not erase its club profile');
   await waitFor('Club & Season stays open after editing team identity',
     `document.querySelector('[data-testid="teams-menu-team"]')?.getAttribute('aria-expanded') === 'true'`);
-  await clickTestId('team-season-picker');
+  if (!(await evaluate(
+    `document.querySelector('[data-testid="team-season-picker"]')?.getAttribute('aria-expanded') === 'true'`,
+  ))) {
+    await clickTestId('team-season-picker');
+  }
+  await waitFor('season choices remain visible after editing coach details',
+    `!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-season-option-stats-roster"]')`),
     'the combined Club & Season menu expands this team’s season roster choices');
   await clickTestId('team-season-edit-stats-roster');

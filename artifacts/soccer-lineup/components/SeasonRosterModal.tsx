@@ -414,12 +414,10 @@ export function SeasonRosterModal({
                 />
               </View>
             </View>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
-            </Text>
-            {focus === 'all' || focus === 'team' ? (
+            {showTeamFields ? (
               <View style={styles.clubProfileFields} testID="season-roster-team-coach-profile">
-                <Text style={[styles.label, { color: colors.foreground }]}>Coach contact · Optional</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>Coach contact</Text>
+                <Text style={[styles.hint, { color: colors.mutedForeground }]}>Optional · saved with this team</Text>
                 <View style={styles.fieldColumn}>
                   <Text style={[styles.label, { color: colors.foreground }]}>Name</Text>
                   <TextInput
@@ -459,6 +457,9 @@ export function SeasonRosterModal({
                 </View>
               </View>
             ) : null}
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+              Generated from the team name. Edit it if needed; team codes are 3–4 letters or numbers.
+            </Text>
                 </>
               ) : null}
               </>
