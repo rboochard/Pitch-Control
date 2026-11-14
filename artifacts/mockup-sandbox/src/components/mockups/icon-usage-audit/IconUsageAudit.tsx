@@ -25,7 +25,14 @@ type IconName =
   | "shuffle"
   | "layers"
   | "activity"
-  | "shield";
+  | "shield"
+  | "flag"
+  | "home"
+  | "award"
+  | "play-circle"
+  | "clipboard"
+  | "clock"
+  | "folder";
 
 const ICON_CODES: Record<IconName, number> = {
   sliders: 61920,
@@ -51,6 +58,13 @@ const ICON_CODES: Record<IconName, number> = {
   layers: 61835,
   activity: 61696,
   shield: 61910,
+  flag: 61807,
+  home: 61828,
+  award: 61721,
+  "play-circle": 61887,
+  clipboard: 61752,
+  clock: 61753,
+  folder: 61808,
 };
 
 function Glyph({
@@ -139,6 +153,33 @@ const INTENTIONAL: { icon: IconName | "chevrons"; label: string; usage: string }
   { icon: "trash-2", label: "Delete", usage: "Delete an item" },
   { icon: "chevrons", label: "Disclosure", usage: "Expandable content" },
   { icon: "archive", label: "Data & backups", usage: "Settings and roster shortcuts" },
+];
+
+const NAV_ICON_OPTIONS: {
+  label: string;
+  current: IconName;
+  options: { icon: IconName; label: string; meaning: string }[];
+}[] = [
+  {
+    label: "Teams",
+    current: "folder",
+    options: [
+      { icon: "flag", label: "Flag", meaning: "Club identity" },
+      { icon: "shield", label: "Shield", meaning: "Team crest" },
+      { icon: "home", label: "Home", meaning: "Team hub" },
+      { icon: "award", label: "Award", meaning: "Team achievement" },
+    ],
+  },
+  {
+    label: "Matches",
+    current: "calendar",
+    options: [
+      { icon: "play-circle", label: "Play", meaning: "Live match" },
+      { icon: "activity", label: "Activity", meaning: "Match action" },
+      { icon: "clipboard", label: "Clipboard", meaning: "Match record" },
+      { icon: "clock", label: "Clock", meaning: "Match time" },
+    ],
+  },
 ];
 
 function IconChip({ name, quiet = false }: { name: IconName; quiet?: boolean }) {
@@ -290,6 +331,21 @@ export function IconUsageAudit() {
         .keep-pill { padding:4px 6px; border:1px solid #dce8dc; border-radius:4px; color:#56725f; background:#f2f7ef; font:700 7px/1 "SFMono-Regular", Consolas, monospace; letter-spacing:.08em; }
         .reason { margin:0; color:#66756d; font-size:9px; line-height:1.4; }
         .empty-filter { padding:18px; border:1px dashed #d4ddd2; border-radius:10px; color:var(--muted); text-align:center; font-size:11px; }
+        .nav-options-section { margin-top:14px; }
+        .nav-options-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin-bottom:8px; }
+        .nav-options-heading h2 { margin:0; font-family:Georgia, "Times New Roman", serif; font-size:17px; font-weight:600; letter-spacing:-.02em; }
+        .nav-options-heading p { margin:0; color:var(--muted); font-size:9px; }
+        .nav-options-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+        .nav-options-card { min-width:0; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+        .nav-options-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+        .nav-options-title strong { color:#2b4139; font-size:11px; }
+        .current-icon { display:inline-flex; align-items:center; gap:5px; color:#6d7b72; font-size:8px; }
+        .current-icon .audit-glyph { font-size:14px; color:#718279; }
+        .nav-option-list { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
+        .nav-option { min-width:0; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:6px 3px; border:1px solid #e7ebe3; border-radius:7px; background:#f8f9f3; text-align:center; }
+        .nav-option .audit-glyph { color:var(--deep); font-size:18px; }
+        .nav-option strong { color:#40554b; font-size:8px; line-height:1.1; }
+        .nav-option span:last-child { color:#87938a; font-size:7px; line-height:1.1; }
         .intentional-section { margin-top:14px; }
         .intentional-head { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin-bottom:8px; }
         .intentional-head h2 { margin:0; font-family:Georgia, "Times New Roman", serif; font-size:17px; font-weight:600; letter-spacing:-.02em; }
@@ -318,6 +374,9 @@ export function IconUsageAudit() {
           .finding-heading { padding:10px; }
           .finding-heading h2 { font-size:15px; }
           .instance-list { padding:0 10px; }
+          .nav-options-heading { align-items:flex-start; flex-direction:column; gap:4px; }
+          .nav-options-grid { grid-template-columns:1fr; }
+          .nav-option-list { grid-template-columns:repeat(4, minmax(0, 1fr)); }
           .intentional-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
           .intentional-head { align-items:flex-start; flex-direction:column; gap:4px; }
           .audit-footer { align-items:flex-start; flex-direction:column; }
@@ -377,6 +436,32 @@ export function IconUsageAudit() {
           <FindingCard key={finding.title} finding={finding} index={FINDINGS.indexOf(finding)} filter={filter} />
         )) : <div className="empty-filter">No findings in this view.</div>}
       </div>
+
+      <section className="nav-options-section" aria-labelledby="nav-options-title">
+        <div className="nav-options-heading">
+          <h2 id="nav-options-title">Team and Match navigation icon options</h2>
+          <p>Current icons shown beside alternatives</p>
+        </div>
+        <div className="nav-options-grid">
+          {NAV_ICON_OPTIONS.map((group) => (
+            <div className="nav-options-card" key={group.label}>
+              <div className="nav-options-title">
+                <strong>{group.label}</strong>
+                <span className="current-icon">Current <Glyph name={group.current} /> {group.current}</span>
+              </div>
+              <div className="nav-option-list">
+                {group.options.map((option) => (
+                  <div className="nav-option" key={option.icon}>
+                    <Glyph name={option.icon} />
+                    <strong>{option.label}</strong>
+                    <span>{option.meaning}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {filter !== "changes" ? (
         <section className="intentional-section">
