@@ -20,7 +20,12 @@ type IconName =
   | "x"
   | "plus"
   | "edit-2"
-  | "trash-2";
+  | "trash-2"
+  | "briefcase"
+  | "shuffle"
+  | "layers"
+  | "activity"
+  | "shield";
 
 const ICON_CODES: Record<IconName, number> = {
   sliders: 61920,
@@ -41,6 +46,11 @@ const ICON_CODES: Record<IconName, number> = {
   plus: 61888,
   "edit-2": 61792,
   "trash-2": 61942,
+  briefcase: 61734,
+  shuffle: 61914,
+  layers: 61835,
+  activity: 61696,
+  shield: 61910,
 };
 
 function Glyph({
@@ -79,7 +89,7 @@ const FINDINGS: Finding[] = [
     tone: "priority",
     items: [
       { label: "Adjust", screen: "Lineup", current: "sliders", reason: "Keep: the icon directly signals tuning lineup controls." },
-      { label: "Sort", screen: "Roster", current: "sliders", replacement: "list", reason: "A list reads more clearly as ordering roster entries." },
+      { label: "Sort", screen: "Roster", current: "sliders", replacement: "layers", reason: "Layers reads like an ordered stack, matching the sorting role." },
       { label: "Analysis", screen: "Suggestions", current: "sliders", replacement: "compass", reason: "Compass suggests analysis without repeating the Events activity icon." },
       { label: "Layout", screen: "Settings", current: "sliders", replacement: "grid", reason: "A grid is a clearer cue for screen and control layout." },
       { label: "Team", screen: "Settings", current: "sliders", replacement: "settings", reason: "Reserve settings for the team configuration section." },
@@ -91,7 +101,7 @@ const FINDINGS: Finding[] = [
     subtitle: "The people icon already has several people-and-selection roles.",
     tone: "review",
     items: [
-      { label: "Lineup", screen: "Match", current: "users", replacement: "layout", reason: "A lineup is a structured arrangement, not a group selector." },
+      { label: "Lineup", screen: "Match", current: "users", replacement: "layout", reason: "Match Lineup now matches the Lineup tab icon." },
       { label: "Roster, Players, Team settings", screen: "Across the app", current: "users", reason: "Keep users for people and team selectors." },
       { label: "Team / player selectors", screen: "Across the app", current: "users", reason: "Keep users where the action is choosing people or a team." },
     ],
@@ -103,6 +113,16 @@ const FINDINGS: Finding[] = [
     items: [
       { label: "Formation", screen: "Match Lineup Planner", current: "map", replacement: "git-commit", reason: "Match the app’s Formation menu and distinguish a shape from a place." },
       { label: "Map / address", screen: "Team Venue", current: "map", reason: "Keep map for actual maps and venues." },
+    ],
+  },
+  {
+    title: "Club, match, and event cues need distinct meanings",
+    subtitle: "Use organization, match, and turnover symbols consistently.",
+    tone: "review",
+    items: [
+      { label: "Club & Season", screen: "Teams", current: "layers", replacement: "briefcase", reason: "Briefcase gives the club-and-season menu its own organization cue." },
+      { label: "Matches count", screen: "Team overview", current: "activity", replacement: "calendar", reason: "Use the same calendar icon as the Matches tab." },
+      { label: "Interception", screen: "Match buttons and event log", current: "shield", replacement: "shuffle", reason: "A possession-change cue separates interceptions from goalkeeper saves." },
     ],
   },
 ];
@@ -326,8 +346,8 @@ export function IconUsageAudit() {
       </header>
 
       <div className="summary-strip" aria-label="Audit summary">
-        <div className="summary-item"><strong className="summary-value">03</strong><span className="summary-label">reuse findings</span></div>
-        <div className="summary-item"><strong className="summary-value">07</strong><span className="summary-label">suggested swaps</span></div>
+        <div className="summary-item"><strong className="summary-value">04</strong><span className="summary-label">reuse findings</span></div>
+        <div className="summary-item"><strong className="summary-value">10</strong><span className="summary-label">suggested swaps</span></div>
         <div className="summary-item"><strong className="summary-value">11</strong><span className="summary-label">intentional repeats to keep</span></div>
       </div>
 
@@ -380,7 +400,7 @@ export function IconUsageAudit() {
       ) : null}
 
       <footer className="audit-footer">
-        <span><strong>Pitch Control</strong> · icon assignments only · no production changes</span>
+        <span><strong>Pitch Control</strong> · approved icon assignments applied in the app</span>
         <span>REVIEW COPY / 01</span>
       </footer>
     </main>

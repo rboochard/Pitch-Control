@@ -96,12 +96,12 @@ const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'coach', label: 'Coach' },
 ];
 
-const MATCH_EVENT_ICONS: Record<MatchActionType | 'goal', 'corner-up-right' | 'target' | 'check-circle' | 'alert-triangle' | 'shield' | 'award'> = {
+const MATCH_EVENT_ICONS: Record<MatchActionType | 'goal', 'corner-up-right' | 'target' | 'check-circle' | 'alert-triangle' | 'shield' | 'award' | 'shuffle'> = {
   'good-pass': 'corner-up-right',
   shot: 'target',
   'good-tackle': 'check-circle',
   foul: 'alert-triangle',
-  interception: 'shield',
+  interception: 'shuffle',
   'good-save': 'shield',
   card: 'alert-triangle',
   goal: 'award',
@@ -2445,7 +2445,7 @@ export default function GameDayScreen() {
             ) : null}
             <TopMenuRow testID="gameday-menu-row">
               {([
-                ['lineup', 'Lineup', 'users'],
+                ['lineup', 'Lineup', 'layout'],
                 ['events', 'Events', 'activity'],
                 ['display', 'Display', 'eye'],
               ] as const).map(([id, label, icon]) => {

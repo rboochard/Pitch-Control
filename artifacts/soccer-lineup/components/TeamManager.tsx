@@ -265,7 +265,7 @@ export function TeamManager({
         })
     : [];
   const teamsMenus = [
-    { id: 'team', label: 'Club & Season', icon: 'layers' as const, disabled: false },
+    { id: 'team', label: 'Club & Season', icon: 'briefcase' as const, disabled: false },
     { id: 'settings', label: 'Settings', icon: 'sliders' as const, disabled: !activeRoster },
   ] as const;
   const rosterMatches = activeRoster?.matches ?? [];
@@ -991,7 +991,7 @@ export function TeamManager({
               <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
               <View style={styles.overviewStat} testID="team-overview-matches">
                 <View style={styles.overviewStatLabel}>
-                  <Feather name="activity" size={13} color={colors.mutedForeground} />
+                  <Feather name="calendar" size={13} color={colors.mutedForeground} />
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
                 </View>
                 <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">

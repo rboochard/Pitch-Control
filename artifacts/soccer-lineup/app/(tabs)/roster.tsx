@@ -236,7 +236,7 @@ export default function RosterScreen() {
         <TopMenuRow testID="roster-controls">
           {([
             { id: 'search', label: 'Search', icon: 'search' },
-            { id: 'sort', label: 'Sort', icon: 'sliders' },
+            { id: 'sort', label: 'Sort', icon: 'layers' },
             { id: 'display', label: 'Display', icon: 'eye' },
           ] as const).map((tool) => {
             const expanded = activeTool === tool.id;
