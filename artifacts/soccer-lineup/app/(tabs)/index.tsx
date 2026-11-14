@@ -251,7 +251,7 @@ export default function LineupScreen() {
 
         <TopMenuRow testID="lineup-menu-row">
           {([
-            { id: 'formation', label: 'Formation', icon: 'layout' },
+            { id: 'formation', label: 'Formation', icon: 'git-commit' },
             { id: 'tactics', label: 'Adjust', icon: 'sliders' },
             { id: 'display', label: 'Display', icon: 'eye' },
           ] as const).map((control) => {

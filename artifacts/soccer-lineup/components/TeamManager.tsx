@@ -991,7 +991,7 @@ export function TeamManager({
               <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
               <View style={styles.overviewStat} testID="team-overview-matches">
                 <View style={styles.overviewStatLabel}>
-                  <Feather name="calendar" size={13} color={colors.mutedForeground} />
+                  <Feather name="activity" size={13} color={colors.mutedForeground} />
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
                 </View>
                 <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">

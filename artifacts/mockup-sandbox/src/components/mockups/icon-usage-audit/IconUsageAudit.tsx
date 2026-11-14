@@ -121,7 +121,7 @@ const FINDINGS: Finding[] = [
     tone: "review",
     items: [
       { label: "Club & Season", screen: "Teams", current: "layers", replacement: "briefcase", reason: "Briefcase gives the club-and-season menu its own organization cue." },
-      { label: "Matches count", screen: "Team overview", current: "activity", replacement: "calendar", reason: "Use the same calendar icon as the Matches tab." },
+      { label: "Matches count", screen: "Team overview", current: "calendar", replacement: "activity", reason: "Activity distinguishes the match total from the Season calendar." },
       { label: "Interception", screen: "Match buttons and event log", current: "shield", replacement: "shuffle", reason: "A possession-change cue separates interceptions from goalkeeper saves." },
     ],
   },
