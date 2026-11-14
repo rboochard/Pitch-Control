@@ -524,6 +524,21 @@ async function runBrowserTest(origin) {
         document.querySelector('[data-testid="roster-sort-section-' + section + '"]')?.getAttribute('aria-expanded')
       )`), ['false', 'false', 'false'],
       'Roster Sort sections reset to collapsed when reopened');
+      await clickTestId('roster-sort-section-mode');
+      await clickTestId('roster-sort-mode-ratings');
+      await waitFor('Roster Sort rating sections appear',
+        `!!document.querySelector('[data-testid="roster-sort-section-ratingGroup"]')`);
+      await clickTestId('roster-sort-section-metric');
+      const sortMetricWidths = await evaluate(`(() => {
+        const choices = [
+          ...document.querySelectorAll('[data-testid="roster-sort-metric-average"]'),
+          ...document.querySelectorAll('[data-testid^="roster-sort-attribute-"]'),
+        ];
+        return choices.map((choice) => choice.getBoundingClientRect().width);
+      })()`);
+      assert.equal(sortMetricWidths.length, 7, 'Roster Sort shows the average and six physical attributes');
+      assert.ok(Math.max(...sortMetricWidths) - Math.min(...sortMetricWidths) < 1,
+        'Roster Sort keeps a single final-row choice the same width as the other grid choices');
     }
     if (page.route === '/') {
       const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);

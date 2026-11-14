@@ -908,7 +908,7 @@ const styles = StyleSheet.create({
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   sortChoice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },
   sortChoiceHalf: { flex: 1 },
-  sortChoiceThird: { flexBasis: '31%', flexGrow: 1 },
+  sortChoiceThird: { flexBasis: '31%' },
   sortChoiceText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   csvFooter: { marginTop: 4, paddingTop: 11, borderTopWidth: 1, gap: 8 },
   csvFooterTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
