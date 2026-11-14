@@ -10,7 +10,7 @@ import { contentCardPalette } from '@/components/surfacePalette';
 import { formatUsPhoneNumber } from '@/data/organizations';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
-import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
@@ -25,6 +25,7 @@ import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } fr
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 
 const TEAM_HELP = {
   rosters: {
@@ -63,6 +64,7 @@ const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLab
   { id: 'opposite-side', label: 'Opposite', accessibilityLabel: 'Opposite-side foot' },
   { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
 ];
+type TeamSettingsSection = 'team' | 'match' | 'players';
 
 export function TeamManager({
   rosterModalMode,
@@ -98,8 +100,14 @@ export function TeamManager({
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
+  const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(
+    () => new Set(),
+  );
   const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
+  useEffect(() => {
+    if (activeMenu !== 'settings') setOpenSettingsSections(new Set());
+  }, [activeMenu]);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
     setActiveMenu('team');
@@ -238,6 +246,27 @@ export function TeamManager({
   const helpContent = help ? TEAM_HELP[help] : null;
   const selectedAgeProfile = AGE_WEIGHT_PROFILE_OPTIONS.find((option) => option.id === ageGroup);
   const selectedAgeGroupLabel = selectedAgeProfile?.label ?? 'Default';
+  const toggleSettingsSection = (section: TeamSettingsSection) => {
+    setOpenSettingsSections((current) => {
+      const next = new Set(current);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  };
+  const settingsSectionHeader = (
+    section: TeamSettingsSection,
+    title: string,
+    summary: string,
+  ) => (
+    <RosterDisclosureHeader
+      title={title}
+      summary={summary}
+      expanded={openSettingsSections.has(section)}
+      onPress={() => toggleSettingsSection(section)}
+      testID={`team-settings-section-${section}`}
+    />
+  );
   const agePickerPalette = nestedSubmenuTogglePalette(colors, agePickerOpen);
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
@@ -677,18 +706,24 @@ export function TeamManager({
         <ExpandedMenuContent insetContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
             <View style={styles.settingsGroup} testID="team-settings-group-team">
-              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Team details</Text>
-              <View style={styles.settingsGroupContent}>
-                <View style={styles.settingSection} testID="team-kits-setting">
-                  <KitColors onHelp={() => setHelp('kit')} />
+              {settingsSectionHeader('team', 'Team details', 'Kits · Home venue')}
+              {openSettingsSections.has('team') ? (
+                <View style={styles.settingsGroupContent}>
+                  <View style={styles.settingSection} testID="team-kits-setting">
+                    <KitColors onHelp={() => setHelp('kit')} />
+                  </View>
+                  {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
                 </View>
-                {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
-              </View>
+              ) : null}
             </View>
             <InsetDivider testID="team-settings-divider-match" />
             <View style={styles.settingsGroup} testID="team-settings-group-match">
-              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Match timing</Text>
-              <View style={styles.settingsGroupContent}>
+              {settingsSectionHeader(
+                'match',
+                'Match timing',
+                `${selectedAgeGroupLabel} · ${activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup)} min halves`,
+              )}
+              {openSettingsSections.has('match') ? <View style={styles.settingsGroupContent}>
         <View style={styles.settingSection} testID="team-age-profile">
           <View style={styles.agePickerRow} testID="team-age-picker-row">
             <View style={styles.settingTitleRow}>
@@ -834,12 +869,16 @@ export function TeamManager({
             </View>
           </View>
         ) : null}
-              </View>
+              </View> : null}
             </View>
             <InsetDivider testID="team-settings-divider-players" />
             <View style={styles.settingsGroup} testID="team-settings-group-players">
-              <Text style={[styles.settingsGroupHeading, { color: colors.foreground }]}>Player evaluation</Text>
-              <View style={styles.settingsGroupContent}>
+              {settingsSectionHeader(
+                'players',
+                'Player evaluation',
+                `Ratings ${activeSquad?.includeRatings ? 'on' : 'off'} · Foot preferences`,
+              )}
+              {openSettingsSections.has('players') ? <View style={styles.settingsGroupContent}>
         {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
@@ -919,7 +958,7 @@ export function TeamManager({
             </React.Fragment>
           ))}
         </View> : null}
-              </View>
+              </View> : null}
             </View>
           </View>
         </ExpandedMenuContent>
@@ -1094,12 +1133,6 @@ const styles = StyleSheet.create({
   teamManagementSections: { width: '100%', gap: 6 },
   teamSettingsContent: { width: '100%', gap: 7 },
   settingsGroup: { width: '100%', gap: 6 },
-  settingsGroupHeading: {
-    fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
-    fontSize: TEXT_ROLE_SIZE.sectionHeading,
-    lineHeight: 24,
-    fontWeight: TEXT_WEIGHT.bold,
-  },
   settingsGroupContent: { width: '100%', gap: 8 },
   settingSection: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },

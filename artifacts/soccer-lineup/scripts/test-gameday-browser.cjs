@@ -2562,6 +2562,7 @@ async function runBrowserTest(origin) {
   assert.ok(overviewSurface.radius >= 12,
     'the default team overview uses the rounded card shape');
   await clickTestId('teams-menu-settings');
+  await clickTestId('team-settings-section-team');
   await waitFor('Team Settings shows the Home Venue control',
     `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);
   assert.equal(await evaluate(`(() => {
@@ -3003,7 +3004,18 @@ async function runBrowserTest(origin) {
   assert.equal(afterAddSeason.previousMatchCount, beforeAddSeason.matchCount,
     'creating a season preserves the previous roster and its match history');
   await clickTestId('teams-menu-settings');
-  await waitFor('Team position-fit preferences', `!!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
+  await waitFor('Team Settings sections start collapsed', `[
+    'team-settings-section-team', 'team-settings-section-match', 'team-settings-section-players'
+  ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'false')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-kits-setting"]')`), false,
+    'Team Settings hides the section contents until a section is opened');
+  await clickTestId('team-settings-section-team');
+  await clickTestId('team-settings-section-match');
+  await clickTestId('team-settings-section-players');
+  await waitFor('multiple Team Settings sections stay open', `[
+    'team-settings-section-team', 'team-settings-section-match', 'team-settings-section-players'
+  ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'true') &&
+  !!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
   await clickTestId('kit-colors-toggle');
   await waitFor('expanded Team Kits controls',
     `!!document.querySelector('[data-testid="kit-field-count-control"]')`);
@@ -3032,7 +3044,7 @@ async function runBrowserTest(origin) {
     const settingsGroupOrder = ['team-settings-group-team', 'team-settings-group-match',
       'team-settings-group-players'].map((id) => {
       const group = document.querySelector('[data-testid="' + id + '"]');
-      return group.firstElementChild.textContent.trim();
+      return group.firstElementChild.firstElementChild.textContent.trim();
     });
     return {
       settings: getComputedStyle(settings).backgroundColor,
@@ -3048,9 +3060,17 @@ async function runBrowserTest(origin) {
       }),
       settingsGroupOrder,
       groupHeadingStyle: {
-        fontSize: parseFloat(getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild).fontSize),
-        color: getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild).color,
+        fontSize: parseFloat(getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild.firstElementChild).fontSize),
+        color: getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild.firstElementChild).color,
       },
+      groupHeaderSurface: (() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="team-settings-section-team"]'));
+        return {
+          background: style.backgroundColor,
+          borderWidth: style.borderTopWidth,
+          radius: parseFloat(style.borderTopLeftRadius),
+        };
+      })(),
       controlTitleStyle: {
         fontSize: parseFloat(getComputedStyle(periodLengthLabel).fontSize),
         color: getComputedStyle(periodLengthLabel).color,
@@ -3095,14 +3115,17 @@ async function runBrowserTest(origin) {
     background === 'rgba(0, 0, 0, 0)' && borderWidth === '0px'),
     `Team setting sections sit directly on the page background (${JSON.stringify(teamSettingsSurfaceColors.groupSurfaces)})`);
   assert.deepEqual(teamSettingsSurfaceColors.settingsGroupOrder,
-    ['Team details', 'Match timing', 'Player evaluation'],
+    ['Team Details', 'Match Timing', 'Player Evaluation'],
     'Team Settings uses clear, consistent group headings');
   assert.ok(
-    teamSettingsSurfaceColors.groupHeadingStyle.fontSize > teamSettingsSurfaceColors.controlTitleStyle.fontSize &&
-      teamSettingsSurfaceColors.groupHeadingStyle.color === teamSettingsSurfaceColors.controlTitleStyle.color,
-    `Group headings share the standard text color and remain distinct through size (${JSON.stringify({
+    teamSettingsSurfaceColors.groupHeadingStyle.color === teamSettingsSurfaceColors.controlTitleStyle.color &&
+      teamSettingsSurfaceColors.groupHeaderSurface.background !== teamSettingsSurfaceColors.settings &&
+      teamSettingsSurfaceColors.groupHeaderSurface.borderWidth === '1px' &&
+      teamSettingsSurfaceColors.groupHeaderSurface.radius > 0,
+    `Team Settings groups use the shared, outlined disclosure header (${JSON.stringify({
       group: teamSettingsSurfaceColors.groupHeadingStyle,
       control: teamSettingsSurfaceColors.controlTitleStyle,
+      header: teamSettingsSurfaceColors.groupHeaderSurface,
     })})`,
   );
   assert.ok(
