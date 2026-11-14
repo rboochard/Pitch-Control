@@ -344,7 +344,7 @@ export default function RosterScreen() {
 
         {activeTool === 'sort' ? (
           <ExpandedMenuContent testID="roster-sort-options">
-            <View style={styles.sortControls}>
+            <View style={compactCardStyle(styles.sortControls)}>
               {sortSection(
                 'mode',
                 'Sort by',
@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
-  sortControls: { paddingVertical: 10, gap: 6 },
+  sortControls: { width: '100%', paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
   sortGroup: { gap: 6 },
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   sortChoice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },

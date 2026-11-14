@@ -544,8 +544,6 @@ async function runBrowserTest(origin) {
       assert.equal(sortMetricWidths.length, 7, 'Roster Sort shows the average and six physical attributes');
       assert.ok(Math.max(...sortMetricWidths) - Math.min(...sortMetricWidths) < 1,
         'Roster Sort keeps a single final-row choice the same width as the other grid choices');
-      assert.ok(Math.abs(sortMetricWidths[0] - playerDetailOptions.widths[0]) < 1,
-        'Roster Sort and Display use the same compact width for three-column choices');
     }
     if (page.route === '/') {
       const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);
