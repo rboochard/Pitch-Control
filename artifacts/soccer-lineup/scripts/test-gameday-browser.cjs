@@ -2637,6 +2637,34 @@ async function runBrowserTest(origin) {
     `!!document.querySelector('[data-testid="season-roster-club"]') &&
     !document.querySelector('[data-testid="season-roster-team"]') &&
     !document.querySelector('[data-testid="season-roster-start-date"]')`);
+  const clubFormBounds = await evaluate(`(() => {
+    const sheet = document.querySelector('[data-testid="season-roster-sheet"]').getBoundingClientRect();
+    const ids = [
+      'season-roster-club',
+      'season-roster-club-code',
+      'season-roster-club-affiliation',
+      'season-roster-club-contact-name',
+      'season-roster-club-contact-phone-container',
+      'season-roster-club-contact-email',
+    ];
+    return ids.map((id) => {
+      const element = document.querySelector('[data-testid="' + id + '"]');
+      const rect = element.getBoundingClientRect();
+      return {
+        id,
+        leftInset: rect.left - sheet.left,
+        rightInset: sheet.right - rect.right,
+        withinViewport: rect.left >= 0 && rect.right <= window.innerWidth,
+      };
+    });
+  })()`);
+  assert.ok(clubFormBounds.every((field) =>
+    field.leftInset >= 10 && field.rightInset >= 10 && field.withinViewport),
+  `club form fields stay inside the modal on a phone screen: ${JSON.stringify(clubFormBounds)}`);
+  if (process.env.PC_CLUB_MODAL_SCREENSHOT) {
+    const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    fs.writeFileSync(process.env.PC_CLUB_MODAL_SCREENSHOT, Buffer.from(image.data, 'base64'));
+  }
   const identityBeforeSave = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const roster = data.savedTeams.find((item) => item.id === 'stats-roster');

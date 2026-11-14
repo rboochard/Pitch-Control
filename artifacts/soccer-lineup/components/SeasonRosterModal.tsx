@@ -192,7 +192,10 @@ export function SeasonRosterModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.overlay}>
-        <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View
+          style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}
+          testID="season-roster-sheet"
+        >
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text style={[styles.eyebrow, { color: colors.primary }]}>
@@ -606,9 +609,9 @@ const styles = StyleSheet.create({
   close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   content: { gap: 12, paddingTop: 12, paddingBottom: 20 },
   intro: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  fieldRow: { flexDirection: 'row', gap: 9 },
-  fieldColumn: { flex: 1, gap: 5 },
-  clubProfileFields: { gap: 7, paddingTop: 2 },
+  fieldRow: { width: '100%', minWidth: 0, flexDirection: 'row', gap: 9 },
+  fieldColumn: { flex: 1, minWidth: 0, gap: 5 },
+  clubProfileFields: { width: '100%', minWidth: 0, gap: 7, paddingTop: 2 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },
   abbreviationColumn: { flex: 0.66 },
@@ -616,7 +619,18 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
   savedClubsButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   savedClubsText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  input: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 8, fontSize: TEXT_SIZE.body },
+  input: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    flexShrink: 1,
+    minHeight: 42,
+    borderWidth: 1,
+    borderRadius: 11,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    fontSize: TEXT_SIZE.body,
+  },
   clubPicker: { borderWidth: 1, borderRadius: 11, padding: 8, gap: 7 },
   clubOptions: { maxHeight: 160 },
   clubOption: { minHeight: 38, borderRadius: 8, paddingHorizontal: 9, marginBottom: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

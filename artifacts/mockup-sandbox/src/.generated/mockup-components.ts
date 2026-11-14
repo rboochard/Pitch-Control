@@ -5,6 +5,7 @@ export const modules: ModuleMap = {
   "./components/mockups/goal-entry-types/Current.tsx": () => import("../components/mockups/goal-entry-types/Current.tsx"),
   "./components/mockups/goal-entry-types/DirectCards.tsx": () => import("../components/mockups/goal-entry-types/DirectCards.tsx"),
   "./components/mockups/goal-entry-types/PlaySequence.tsx": () => import("../components/mockups/goal-entry-types/PlaySequence.tsx"),
+  "./components/mockups/icon-usage-audit/IconUsageAudit.tsx": () => import("../components/mockups/icon-usage-audit/IconUsageAudit.tsx"),
   "./components/mockups/lineup-expansion-options/AccentRail.tsx": () => import("../components/mockups/lineup-expansion-options/AccentRail.tsx"),
   "./components/mockups/lineup-expansion-options/DividerBreak.tsx": () => import("../components/mockups/lineup-expansion-options/DividerBreak.tsx"),
   "./components/mockups/lineup-expansion-options/InlineReveal.tsx": () => import("../components/mockups/lineup-expansion-options/InlineReveal.tsx"),
