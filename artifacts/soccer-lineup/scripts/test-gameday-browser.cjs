@@ -2901,7 +2901,13 @@ async function runBrowserTest(origin) {
     const footFitDivider = document.querySelector('[data-testid="team-foot-fit-divider-wideMidfielders"]');
     const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
     const settingGroups = ['team-kits-setting', 'team-home-venue', 'team-age-profile',
-      'team-period-length', 'team-rating-setting', 'team-position-fit-preferences'];
+      'team-period-length', 'team-rating-setting', 'team-position-fit-preferences',
+      'team-settings-group-team', 'team-settings-group-match', 'team-settings-group-players'];
+    const settingsGroupOrder = ['team-settings-group-team', 'team-settings-group-match',
+      'team-settings-group-players'].map((id) => {
+      const group = document.querySelector('[data-testid="' + id + '"]');
+      return group.firstElementChild.textContent.trim();
+    });
     return {
       settings: getComputedStyle(settings).backgroundColor,
       kits: getComputedStyle(kits).backgroundColor,
@@ -2914,6 +2920,7 @@ async function runBrowserTest(origin) {
         const style = getComputedStyle(document.querySelector('[data-testid="' + id + '"]'));
         return { background: style.backgroundColor, borderWidth: style.borderTopWidth };
       }),
+      settingsGroupOrder,
       countControl: getComputedStyle(countControl).backgroundColor,
       quantityLabel: countControl.textContent,
       footFit: getComputedStyle(footFit).backgroundColor,
@@ -2929,6 +2936,9 @@ async function runBrowserTest(origin) {
   assert.ok(teamSettingsSurfaceColors.groupSurfaces.every(({ background, borderWidth }) =>
     background === 'rgba(0, 0, 0, 0)' && borderWidth === '0px'),
     `Team setting sections sit directly on the page background (${JSON.stringify(teamSettingsSurfaceColors.groupSurfaces)})`);
+  assert.deepEqual(teamSettingsSurfaceColors.settingsGroupOrder,
+    ['Team setup', 'Match setup', 'Player evaluation'],
+    'Team settings are grouped by purpose and appear in a consistent order');
   assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.settings,
     'The Team Kits disclosure remains a distinct interactive control');
   assert.notEqual(teamSettingsSurfaceColors.homeVenueToggle, teamSettingsSurfaceColors.settings,

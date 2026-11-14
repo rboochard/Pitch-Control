@@ -676,10 +676,19 @@ export function TeamManager({
       {activeMenu === 'settings' && activeRoster ? (
         <ExpandedMenuContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
-        <View style={styles.settingSection} testID="team-kits-setting">
-          <KitColors onHelp={() => setHelp('kit')} />
-        </View>
-        {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
+            <View style={styles.settingsGroup} testID="team-settings-group-team">
+              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Team setup</Text>
+              <View style={styles.settingsGroupContent}>
+                <View style={styles.settingSection} testID="team-kits-setting">
+                  <KitColors onHelp={() => setHelp('kit')} />
+                </View>
+                {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
+              </View>
+            </View>
+            <InsetDivider testID="team-settings-divider-match" />
+            <View style={styles.settingsGroup} testID="team-settings-group-match">
+              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Match setup</Text>
+              <View style={styles.settingsGroupContent}>
         <View style={styles.settingSection} testID="team-age-profile">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
@@ -818,6 +827,12 @@ export function TeamManager({
             </Text>
           </View>
         ) : null}
+              </View>
+            </View>
+            <InsetDivider testID="team-settings-divider-players" />
+            <View style={styles.settingsGroup} testID="team-settings-group-players">
+              <Text style={[styles.settingsGroupHeading, { color: colors.mutedForeground }]}>Player evaluation</Text>
+              <View style={styles.settingsGroupContent}>
         {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
@@ -899,6 +914,8 @@ export function TeamManager({
             </React.Fragment>
           ))}
         </View> : null}
+              </View>
+            </View>
           </View>
         </ExpandedMenuContent>
       ) : null}
@@ -1070,7 +1087,10 @@ const styles = StyleSheet.create({
   manager: { gap: 8 },
   teamMenuContent: { width: '100%', gap: 7 },
   teamManagementSections: { width: '100%', gap: 6 },
-  teamSettingsContent: { width: '100%', gap: 10 },
+  teamSettingsContent: { width: '100%', gap: 7 },
+  settingsGroup: { width: '100%', gap: 6 },
+  settingsGroupHeading: { fontSize: TEXT_SIZE.small, lineHeight: 17, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.25 },
+  settingsGroupContent: { width: '100%', gap: 8 },
   settingSection: { width: '100%', gap: 8 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
