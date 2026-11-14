@@ -2,14 +2,15 @@ import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { ROSTER_RATING_GROUPS, type RosterDisplay } from '@/data/rosterDisplay';
 import { CATEGORY_LABELS, type RatingCategory } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 
 type DisplayOption =
   | { kind: 'field'; key: 'number' | 'positions' | 'primaryPosition' | 'positionGroup'; label: string; accessibleLabel: string }
@@ -97,28 +98,21 @@ export function RosterDisplayControls({
 
   const sectionHeader = (section: 'fields' | 'ratings' | 'mainLabel', title: string, summary: string) => {
     const expanded = openSection === section;
-    const palette = submenuTogglePalette(colors, expanded);
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${title}, ${summary}`}
-        accessibilityState={{ expanded }}
-        aria-expanded={expanded}
+      <RosterDisclosureHeader
+        title={title}
+        summary={summary}
+        expanded={expanded}
         onPress={() => setOpenSection((current) => current === section ? null : section)}
-        style={[styles.sectionHeader, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
         testID={`roster-display-section-${section}`}
-      >
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-        {section === 'fields' && rosterDisplay.positionGroup ? (
+        accessory={section === 'fields' && rosterDisplay.positionGroup ? (
           <HelpTooltip
             title="Position group"
             message="The roster combines player-selected and coach-approved positions, counting each position once. It shows the group or groups with the most selected positions. Ties display together, such as DEF/MID. Groups are compared by position count, not percentage."
             testID="roster-position-group-help"
           />
         ) : null}
-        <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
-      </Pressable>
+      />
     );
   };
 
@@ -300,9 +294,6 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 13, overflow: 'hidden' },
   controls: { width: '100%', paddingHorizontal: 12, paddingVertical: 10, gap: 6 },
   embeddedControls: { paddingHorizontal: 0 },
-  sectionHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
-  sectionTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  sectionSummary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   ratingSettings: { gap: 5 },
   subLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginTop: 2 },
   ratingColorOptions: { flexDirection: 'row', gap: 6 },

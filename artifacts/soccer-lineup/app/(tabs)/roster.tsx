@@ -19,6 +19,7 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -77,6 +78,9 @@ export default function RosterScreen() {
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
   const [positionFitExpanded, setPositionFitExpanded] = useState(false);
+  const [openSortSection, setOpenSortSection] = useState<
+    'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order' | null
+  >('mode');
   const [sortMode, setSortMode] = useState<'name' | 'rating'>('name');
   const [nameField, setNameField] = useState<'firstName' | 'lastName'>('firstName');
   const [nameDirection, setNameDirection] = useState<'asc' | 'desc'>('asc');
@@ -155,6 +159,27 @@ export default function RosterScreen() {
           {label}
         </Text>
       </Pressable>
+    );
+  };
+
+  const sortSection = (
+    section: 'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order',
+    title: string,
+    summary: string,
+    choices: React.ReactNode,
+  ) => {
+    const expanded = openSortSection === section;
+    return (
+      <View style={styles.sortGroup}>
+        <RosterDisclosureHeader
+          title={title}
+          summary={summary}
+          expanded={expanded}
+          onPress={() => setOpenSortSection((current) => current === section ? null : section)}
+          testID={`roster-sort-section-${section}`}
+        />
+        {expanded ? <View style={styles.sortChoices}>{choices}</View> : null}
+      </View>
     );
   };
 
@@ -314,35 +339,43 @@ export default function RosterScreen() {
         {activeTool === 'sort' ? (
           <ExpandedMenuContent testID="roster-sort-options">
             <View style={styles.sortControls}>
-              <View style={styles.sortGroup}>
-                <Text style={[styles.sortLabel, { color: colors.foreground }]}>Sort by</Text>
-                <View style={styles.sortChoices}>
-                    {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name', 'half')}
-                    {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings', 'half') : null}
-                </View>
-              </View>
+              {sortSection(
+                'mode',
+                'Sort by',
+                effectiveSortMode === 'name' ? 'Name' : 'Ratings',
+                <>
+                  {sortChoice('Name', sortMode === 'name', () => setSortMode('name'), 'roster-sort-mode-name', 'half')}
+                  {includeRatings ? sortChoice('Ratings', sortMode === 'rating', () => setSortMode('rating'), 'roster-sort-mode-ratings', 'half') : null}
+                </>,
+              )}
               {effectiveSortMode === 'name' ? (
                 <>
-                  <View style={styles.sortGroup}>
-                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Name field</Text>
-                    <View style={styles.sortChoices}>
+                  {sortSection(
+                    'nameField',
+                    'Name field',
+                    nameField === 'firstName' ? 'First name' : 'Last name',
+                    <>
                       {sortChoice('First name', nameField === 'firstName', () => setNameField('firstName'), 'roster-sort-name-first', 'half')}
                       {sortChoice('Last name', nameField === 'lastName', () => setNameField('lastName'), 'roster-sort-name-last', 'half')}
-                    </View>
-                  </View>
-                  <View style={styles.sortGroup}>
-                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Order</Text>
-                    <View style={styles.sortChoices}>
+                    </>,
+                  )}
+                  {sortSection(
+                    'order',
+                    'Order',
+                    nameDirection === 'asc' ? 'A–Z' : 'Z–A',
+                    <>
                       {sortChoice('A–Z', nameDirection === 'asc', () => setNameDirection('asc'), 'roster-sort-name-asc', 'half')}
                       {sortChoice('Z–A', nameDirection === 'desc', () => setNameDirection('desc'), 'roster-sort-name-desc', 'half')}
-                    </View>
-                  </View>
+                    </>,
+                  )}
                 </>
               ) : (
                 <>
-                  <View style={styles.sortGroup}>
-                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Attribute group</Text>
-                    <View style={styles.sortChoices}>
+                  {sortSection(
+                    'ratingGroup',
+                    'Attribute group',
+                    CATEGORY_LABELS[sortCategory],
+                    <>
                       {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[]).map((category) => sortChoice(
                         CATEGORY_LABELS[category],
                         sortCategory === category,
@@ -353,11 +386,13 @@ export default function RosterScreen() {
                         `roster-sort-category-${category}`,
                         'third',
                       ))}
-                    </View>
-                  </View>
-                  <View style={styles.sortGroup}>
-                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Value to sort by</Text>
-                    <View style={styles.sortChoices}>
+                    </>,
+                  )}
+                  {sortSection(
+                    'metric',
+                    'Value to sort by',
+                    selectedMetricLabel,
+                    <>
                       {sortChoice('Group average', sortMetric === 'average', () => setSortMetric('average'), 'roster-sort-metric-average', 'third')}
                       {RATING_ATTRIBUTES[sortCategory].map(({ key, label }) => sortChoice(
                         label,
@@ -366,15 +401,17 @@ export default function RosterScreen() {
                         `roster-sort-attribute-${key}`,
                         'third',
                       ))}
-                    </View>
-                  </View>
-                  <View style={styles.sortGroup}>
-                    <Text style={[styles.sortLabel, { color: colors.foreground }]}>Order</Text>
-                    <View style={styles.sortChoices}>
+                    </>,
+                  )}
+                  {sortSection(
+                    'order',
+                    'Order',
+                    ratingDirection === 'desc' ? 'High to low' : 'Low to high',
+                    <>
                       {sortChoice('High to low', ratingDirection === 'desc', () => setRatingDirection('desc'), 'roster-sort-rating-desc', 'half')}
                       {sortChoice('Low to high', ratingDirection === 'asc', () => setRatingDirection('asc'), 'roster-sort-rating-asc', 'half')}
-                    </View>
-                  </View>
+                    </>,
+                  )}
                 </>
               )}
             </View>
@@ -860,9 +897,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchInput: { flex: 1, fontSize: TEXT_SIZE.body, height: '100%' },
-  sortControls: { padding: 12, gap: 10 },
+  sortControls: { paddingVertical: 10, gap: 6 },
   sortGroup: { gap: 6 },
-  sortLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   sortChoices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   sortChoice: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1, borderRadius: 9 },
   sortChoiceHalf: { flex: 1 },

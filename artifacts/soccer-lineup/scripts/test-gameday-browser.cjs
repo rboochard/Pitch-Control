@@ -460,6 +460,35 @@ async function runBrowserTest(origin) {
       assert.equal(new Set(playerDetailOptions.top).size, 1, 'Roster Player details choices fit on one row');
       assert.deepEqual(playerDetailOptions.checkboxIcons, [false, false, false],
         'Roster Player details choices rely on selected styling instead of checkbox icons');
+      const rosterDisplayHeaderStyle = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="roster-display-section-fields"]'));
+        return {
+          minHeight: style.minHeight,
+          borderWidth: style.borderWidth,
+          borderRadius: style.borderRadius,
+          paddingLeft: style.paddingLeft,
+          paddingRight: style.paddingRight,
+        };
+      })()`);
+      await clickTestId('roster-display-toggle');
+      await clickTestId('roster-sort-toggle');
+      await waitFor('Roster Sort menu opens', `!!document.querySelector('[data-testid="roster-sort-options"]')`);
+      await clickTestId('roster-sort-section-nameField');
+      await waitFor('Roster Sort name-field choices expand', `document.querySelector('[data-testid="roster-sort-section-nameField"]')?.getAttribute('aria-expanded') === 'true'`);
+      const rosterSortHeaderStyle = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('[data-testid="roster-sort-section-nameField"]'));
+        return {
+          minHeight: style.minHeight,
+          borderWidth: style.borderWidth,
+          borderRadius: style.borderRadius,
+          paddingLeft: style.paddingLeft,
+          paddingRight: style.paddingRight,
+        };
+      })()`);
+      assert.deepEqual(rosterSortHeaderStyle, rosterDisplayHeaderStyle,
+        'Roster Sort disclosure headers match the Roster Display headers');
+      assert.ok(await evaluate(`!!document.querySelector('[data-testid="roster-sort-name-first"]')`),
+        'Roster Sort expands its existing name choices');
     }
     if (page.route === '/') {
       const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);
