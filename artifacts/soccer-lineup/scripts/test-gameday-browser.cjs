@@ -606,6 +606,18 @@ async function runBrowserTest(origin) {
         width < parent * 0.8 && height <= 1),
       `Lineup Display uses short, thin section dividers (${JSON.stringify(lineupDisplayDividerMetrics)})`);
       await clickTestId('lineup-control-display');
+      await clickTestId('lineup-control-tactics');
+      await waitFor('Lineup Adjust options open', `!!document.querySelector('[data-testid="lineup-adjust-divider-transition"]')`);
+      const lineupAdjustDividerMetrics = await evaluate(`['transition', 'defense'].map((section) => {
+        const divider = document.querySelector('[data-testid="lineup-adjust-divider-' + section + '"]');
+        const header = document.querySelector('[data-testid="lineup-adjust-section-' + section + '"]');
+        return { width: divider.getBoundingClientRect().width, parent: header.getBoundingClientRect().width,
+          height: divider.getBoundingClientRect().height };
+      })`);
+      assert.ok(lineupAdjustDividerMetrics.every(({ width, parent, height }) =>
+        width < parent * 0.8 && height <= 1),
+      `Lineup Adjust uses short, thin section dividers (${JSON.stringify(lineupAdjustDividerMetrics)})`);
+      await clickTestId('lineup-control-tactics');
       await clickTestId('lineup-control-formation');
       await waitFor('Lineup Formation toolbar expands', `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'true'`);
       assert.deepEqual(await evaluate(`(() => {

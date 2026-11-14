@@ -68,9 +68,10 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
     ] as const;
     return <View>
       <View style={styles.menuSections}>
-        {groups.map((group) => {
+        {groups.map((group, index) => {
           const palette = submenuTogglePalette(colors, sections[group.id]);
           return <React.Fragment key={group.id}>
+          {index > 0 ? <InsetDivider testID={`lineup-adjust-divider-${group.id}`} /> : null}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: sections[group.id] }}
               aria-expanded={sections[group.id]} testID={`lineup-adjust-section-${group.id}`}
               onPress={() => setSections({ ...sections, [group.id]: !sections[group.id] })}
