@@ -11,6 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { adjustButtonPadding, BUTTON_SPACING_OPTIONS } from '@/constants/uiPreferences';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 type PickerStep = 'club' | 'team' | 'season';
@@ -256,7 +257,7 @@ export function TeamContextSwitcher({
           ]}
           testID="team-context-switcher"
         >
-          <Feather name={teamOnly ? 'users' : 'folder'} size={16} color={switcherPalette.iconColor} />
+          <Feather name={teamOnly ? APP_ICON_REGISTRY.teamContext.team : APP_ICON_REGISTRY.teamContext.seasonRoster} size={16} color={switcherPalette.iconColor} />
           <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
             {title}
           </Text>

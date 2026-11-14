@@ -25,6 +25,7 @@ import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenu
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { useColors } from '@/hooks/useColors';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
@@ -235,9 +236,9 @@ export default function RosterScreen() {
 
         <TopMenuRow testID="roster-controls">
           {([
-            { id: 'search', label: 'Search', icon: 'search' },
-            { id: 'sort', label: 'Sort', icon: 'layers' },
-            { id: 'display', label: 'Display', icon: 'eye' },
+            { id: 'search', label: 'Search', icon: APP_ICON_REGISTRY.rosterPage.search },
+            { id: 'sort', label: 'Sort', icon: APP_ICON_REGISTRY.rosterPage.sort },
+            { id: 'display', label: 'Display', icon: APP_ICON_REGISTRY.rosterPage.display },
           ] as const).map((tool) => {
             const expanded = activeTool === tool.id;
             const palette = submenuTogglePalette(colors, expanded);

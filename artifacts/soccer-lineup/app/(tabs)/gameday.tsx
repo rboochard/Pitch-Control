@@ -36,6 +36,7 @@ import { TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import {
@@ -96,16 +97,8 @@ const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'coach', label: 'Coach' },
 ];
 
-const MATCH_EVENT_ICONS: Record<MatchActionType | 'goal', 'corner-up-right' | 'target' | 'check-circle' | 'alert-triangle' | 'shield' | 'award' | 'shuffle'> = {
-  'good-pass': 'corner-up-right',
-  shot: 'target',
-  'good-tackle': 'check-circle',
-  foul: 'alert-triangle',
-  interception: 'shuffle',
-  'good-save': 'shield',
-  card: 'alert-triangle',
-  goal: 'award',
-};
+const MATCH_EVENT_ICONS: Record<MatchActionType | 'goal', (typeof APP_ICON_REGISTRY.matchEvents)[keyof typeof APP_ICON_REGISTRY.matchEvents]> =
+  APP_ICON_REGISTRY.matchEvents;
 function displayMatchName(match: GameDayMatch, dateFormat: 'MDY' | 'DMY'): string {
   const opponent = match.opponentName.trim() || 'Opponent TBD';
   return `vs. ${opponent} · ${matchDateLabel(match.date, dateFormat)}`;
@@ -2362,7 +2355,7 @@ export default function GameDayScreen() {
             style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
             testID="gameday-match-picker"
           >
-            <Feather name="calendar" size={17} color={colors.primary} />
+            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={colors.primary} />
             <View style={styles.flex}>
               <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
               <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
@@ -2379,7 +2372,7 @@ export default function GameDayScreen() {
             style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
             testID="gameday-match-picker"
           >
-            <Feather name="calendar" size={17} color={colors.primary} />
+            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={colors.primary} />
             <View style={styles.flex}>
               <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
                 {displayMatchName(activeMatch, dateFormat)}
@@ -2394,7 +2387,7 @@ export default function GameDayScreen() {
 
         {!matches.length ? (
           <EmptyStateCard
-            icon="calendar"
+            icon={APP_ICON_REGISTRY.matchPage.emptyState}
             title="No matches saved"
             message={`Create a match to save the opponent, formation, and match stats for ${activeTeamName}.`}
             testID="empty-matches"

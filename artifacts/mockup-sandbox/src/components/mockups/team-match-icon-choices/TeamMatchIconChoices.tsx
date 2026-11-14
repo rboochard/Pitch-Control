@@ -25,14 +25,14 @@ const GROUPS: {
   title: string;
   current: IconName;
   currentLabel: string;
-  options: { icon: IconName; name: string; meaning: string }[];
+  options: { icon: IconName; name: string; meaning: string; selected?: boolean }[];
 }[] = [
   {
     title: "Teams",
-    current: "folder",
-    currentLabel: "Current · Folder",
+    current: "flag",
+    currentLabel: "Selected · Flag",
     options: [
-      { icon: "flag", name: "Flag", meaning: "Club or team identity" },
+      { icon: "flag", name: "Flag", meaning: "Club or team identity", selected: true },
       { icon: "shield", name: "Shield", meaning: "Classic team crest" },
       { icon: "home", name: "Home", meaning: "Team hub" },
       { icon: "award", name: "Award", meaning: "Team achievement" },
@@ -40,12 +40,12 @@ const GROUPS: {
   },
   {
     title: "Matches",
-    current: "calendar",
-    currentLabel: "Current · Calendar",
+    current: "clipboard",
+    currentLabel: "Selected · Clipboard",
     options: [
       { icon: "play-circle", name: "Play circle", meaning: "Match action" },
       { icon: "activity", name: "Activity", meaning: "Live play" },
-      { icon: "clipboard", name: "Clipboard", meaning: "Match record" },
+      { icon: "clipboard", name: "Clipboard", meaning: "Match record", selected: true },
       { icon: "clock", name: "Clock", meaning: "Match timing" },
     ],
   },
@@ -166,9 +166,24 @@ export function TeamMatchIconChoices() {
           background: #213027;
           text-align: center;
         }
+        .option-selected {
+          border-color: #80c99d;
+          background: #25382b;
+          box-shadow: inset 0 0 0 1px #80c99d;
+        }
         .option .choice-glyph { color: #8bd1a4; }
         .option strong { color: #f0f4ee; font-size: 13px; }
-        .option span:last-child { color: #a6b6aa; font-size: 10px; line-height: 1.3; }
+        .option > span:not(.selected-tag) { color: #a6b6aa; font-size: 10px; line-height: 1.3; }
+        .selected-tag {
+          padding: 3px 7px;
+          border-radius: 999px;
+          color: #102018;
+          background: #80c99d;
+          font-size: 8px;
+          font-weight: 800;
+          letter-spacing: .06em;
+          text-transform: uppercase;
+        }
         .bottom-note {
           margin: 16px 2px 0;
           color: #829188;
@@ -188,8 +203,7 @@ export function TeamMatchIconChoices() {
           <h1>Choose clearer Team and Match icons</h1>
         </div>
         <p className="head-note">
-          Each group shows the current icon first, then four distinct alternatives.
-          No choice has been applied yet.
+          The selected choices are highlighted. The other icons remain visible for reference.
         </p>
       </header>
       <div className="choice-grid">
@@ -204,17 +218,18 @@ export function TeamMatchIconChoices() {
             </div>
             <div className="options">
               {group.options.map((option) => (
-                <div className="option" key={option.icon}>
+                <div className={`option${option.selected ? " option-selected" : ""}`} key={option.icon}>
                   <Glyph name={option.icon} />
                   <strong>{option.name}</strong>
                   <span>{option.meaning}</span>
+                  {option.selected ? <span className="selected-tag">Selected</span> : null}
                 </div>
               ))}
             </div>
           </section>
         ))}
       </div>
-      <p className="bottom-note">The Team and Match tab icons stay as they are until you choose one from each group.</p>
+      <p className="bottom-note">These assignments are now shared through the app’s icon registry.</p>
     </main>
   );
 }

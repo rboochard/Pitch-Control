@@ -3,6 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { lineupMatches } from '@/data/lineups';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formationDisplayName } from '@/data/squad';
 import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES } from '@/data/phases';
 import { useColors } from '@/hooks/useColors';
@@ -82,7 +83,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
           },
         ]}
       >
-        <Feather name="layout" size={18} color={selectorPalette.iconColor} />
+        <Feather name={APP_ICON_REGISTRY.lineupPage.savedLineupSelector} size={18} color={selectorPalette.iconColor} />
         <View style={styles.copy}>
           <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineup</Text>
           <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>

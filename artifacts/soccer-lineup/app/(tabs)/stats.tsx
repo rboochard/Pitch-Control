@@ -26,6 +26,7 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -754,7 +755,7 @@ export default function PlayerStatsScreen() {
       id: 'season',
       label: 'Season',
       value: season?.name ?? 'Choose',
-      icon: 'calendar',
+      icon: APP_ICON_REGISTRY.statsContext.season,
       interactive: true,
     });
   }
@@ -764,7 +765,7 @@ export default function PlayerStatsScreen() {
       id: 'club',
       label: 'Club',
       value: selectedClub?.abbreviation || selectedClub?.name || 'Choose',
-      icon: 'briefcase',
+      icon: APP_ICON_REGISTRY.statsContext.club,
       interactive: true,
     });
   }
@@ -785,7 +786,7 @@ export default function PlayerStatsScreen() {
       value: `${selectedMatch.opponentName.trim() || `Match ${selectedMatch.gameNumber}`} · ${
         selectedMatch.date ? formatIsoDate(selectedMatch.date, dateFormat) : 'No date'
       }`,
-      icon: 'calendar',
+      icon: APP_ICON_REGISTRY.statsContext.match,
       interactive: matches.length > 1,
     });
   }
@@ -2280,7 +2281,7 @@ export default function PlayerStatsScreen() {
               </>
             ) : (
               <EmptyStateCard
-                icon="calendar"
+                icon={APP_ICON_REGISTRY.matchPage.emptyState}
                 title={titleCaseHeader('No matches yet')}
                 message="Create a match in Game Day to see its report here."
               />

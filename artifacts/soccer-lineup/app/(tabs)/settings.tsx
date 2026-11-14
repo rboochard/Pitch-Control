@@ -11,6 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { formatSeasonRosterPath } from '@/data/organizations';
@@ -50,11 +51,11 @@ function stableJson(value: unknown): string {
 }
 
 const SETTINGS_CATEGORIES = [
-  { id: 'theme', label: 'Theme', icon: 'sun' },
-  { id: 'layout', label: 'Layout', icon: 'sliders' },
-  { id: 'match', label: 'Match', icon: 'calendar' },
-  { id: 'team', label: 'Team', icon: 'users' },
-  { id: 'data', label: 'Data', icon: 'archive' },
+  { id: 'theme', label: 'Theme', icon: APP_ICON_REGISTRY.settingsCategories.theme },
+  { id: 'layout', label: 'Layout', icon: APP_ICON_REGISTRY.settingsCategories.layout },
+  { id: 'match', label: 'Match', icon: APP_ICON_REGISTRY.settingsCategories.match },
+  { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.settingsCategories.team },
+  { id: 'data', label: 'Data', icon: APP_ICON_REGISTRY.settingsCategories.data },
 ] as const;
 type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number]['id'];
 

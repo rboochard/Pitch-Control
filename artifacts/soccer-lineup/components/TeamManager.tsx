@@ -17,6 +17,7 @@ import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { EmptyStateCard } from './EmptyStateCard';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formatSeasonRosterPath, type SeasonRosterInput, type TeamRecord } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
@@ -265,8 +266,8 @@ export function TeamManager({
         })
     : [];
   const teamsMenus = [
-    { id: 'team', label: 'Club & Season', icon: 'briefcase' as const, disabled: false },
-    { id: 'settings', label: 'Settings', icon: 'sliders' as const, disabled: !activeRoster },
+    { id: 'team', label: 'Club & Season', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason, disabled: false },
+    { id: 'settings', label: 'Settings', icon: APP_ICON_REGISTRY.teamPage.settings, disabled: !activeRoster },
   ] as const;
   const rosterMatches = activeRoster?.matches ?? [];
   const completedMatchCount = rosterMatches.filter((match) => match.status === 'ended').length;
@@ -532,7 +533,7 @@ export function TeamManager({
               </View>
             ) : clubTeams.length === 0 ? (
               <EmptyStateCard
-                icon="users"
+                icon={APP_ICON_REGISTRY.teamPage.identity}
                 title="No teams yet"
                 message="Add a team to this club from the Add team action."
                 variant="embedded"
@@ -543,7 +544,7 @@ export function TeamManager({
           </>
           ) : (
             <EmptyStateCard
-              icon="shield"
+              icon={APP_ICON_REGISTRY.teamPage.identity}
               title="No team selected"
               message="Add or select a team to manage its club identity and teams."
               variant="embedded"
@@ -661,7 +662,7 @@ export function TeamManager({
               </>
             ) : (
               <EmptyStateCard
-                icon="calendar"
+                icon={APP_ICON_REGISTRY.teamPage.identity}
                 title="No team selected"
                 message="Select a team above to view its season rosters."
                 variant="embedded"
@@ -917,14 +918,14 @@ export function TeamManager({
                   {activeSquad?.name ?? 'Team not set'}
                 </Text>
                 <View style={styles.overviewSeasonLine}>
-                  <Feather name="calendar" size={13} color={colors.primary} />
+                  <Feather name={APP_ICON_REGISTRY.teamPage.season} size={13} color={colors.primary} />
                   <Text numberOfLines={1} style={[styles.overviewSeason, { color: colors.mutedForeground }]} testID="team-overview-season">
                     {activeSeason?.name ?? 'Season dates not set'} · {activeSeasonRange}
                   </Text>
                 </View>
               </View>
               <View style={[styles.overviewTeamMark, { backgroundColor: colors.primarySoft }]}>
-                <Feather name="shield" size={19} color={colors.primary} />
+                <Feather name={APP_ICON_REGISTRY.teamPage.identity} size={19} color={colors.primary} />
               </View>
             </View>
             <InsetDivider testID="team-overview-divider" />
@@ -978,7 +979,7 @@ export function TeamManager({
             <View style={styles.overviewStats}>
               <View style={styles.overviewStat} testID="team-overview-roster">
                 <View style={styles.overviewStatLabel}>
-                  <Feather name="users" size={13} color={colors.mutedForeground} />
+                  <Feather name={APP_ICON_REGISTRY.teamPage.roster} size={13} color={colors.mutedForeground} />
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Roster</Text>
                 </View>
                 <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-roster-count">
@@ -991,7 +992,7 @@ export function TeamManager({
               <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
               <View style={styles.overviewStat} testID="team-overview-matches">
                 <View style={styles.overviewStatLabel}>
-                  <Feather name="activity" size={13} color={colors.mutedForeground} />
+                  <Feather name={APP_ICON_REGISTRY.teamPage.matches} size={13} color={colors.mutedForeground} />
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
                 </View>
                 <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">
@@ -1006,7 +1007,7 @@ export function TeamManager({
         ) : (
           <View style={styles.overviewEmpty}>
             <View style={[styles.overviewTeamMark, { backgroundColor: colors.primarySoft }]}>
-              <Feather name="shield" size={19} color={colors.primary} />
+              <Feather name={APP_ICON_REGISTRY.teamPage.identity} size={19} color={colors.primary} />
             </View>
             <View style={styles.overviewTitleCopy}>
               <Text style={[styles.overviewTeamName, { color: colors.foreground }]} testID="team-overview-empty-title">

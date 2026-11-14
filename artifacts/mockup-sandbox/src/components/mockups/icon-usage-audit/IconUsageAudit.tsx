@@ -117,7 +117,7 @@ const FINDINGS: Finding[] = [
     items: [
       { label: "Lineup", screen: "Match", current: "users", replacement: "layout", reason: "Match Lineup now matches the Lineup tab icon." },
       { label: "Roster, Players, Team settings", screen: "Across the app", current: "users", reason: "Keep users for people and team selectors." },
-      { label: "Team / player selectors", screen: "Across the app", current: "users", reason: "Keep users where the action is choosing people or a team." },
+      { label: "Player selectors", screen: "Across the app", current: "users", reason: "Keep users for choosing players and viewing roster counts." },
     ],
   },
   {
@@ -134,16 +134,17 @@ const FINDINGS: Finding[] = [
     subtitle: "Use organization, match, and turnover symbols consistently.",
     tone: "review",
     items: [
-      { label: "Club & Season", screen: "Teams", current: "layers", replacement: "briefcase", reason: "Briefcase gives the club-and-season menu its own organization cue." },
-      { label: "Matches count", screen: "Team overview", current: "calendar", replacement: "activity", reason: "Activity distinguishes the match total from the Season calendar." },
-      { label: "Interception", screen: "Match buttons and event log", current: "shield", replacement: "shuffle", reason: "A possession-change cue separates interceptions from goalkeeper saves." },
+      { label: "Club & Season", screen: "Teams", current: "briefcase", reason: "Briefcase gives the club-and-season menu its own organization cue." },
+      { label: "Roster Sort", screen: "Roster", current: "layers", reason: "Layers reads as an ordered stack." },
+      { label: "Matches count", screen: "Team overview", current: "clipboard", reason: "Clipboard identifies saved match records and matches the navigation icon." },
+      { label: "Interception", screen: "Match buttons and event log", current: "shuffle", reason: "A possession-change cue separates interceptions from goalkeeper saves." },
     ],
   },
 ];
 
 const INTENTIONAL: { icon: IconName | "chevrons"; label: string; usage: string }[] = [
   { icon: "eye", label: "Display", usage: "Across screens" },
-  { icon: "calendar", label: "Date selection", usage: "Match, season, and date selection" },
+  { icon: "calendar", label: "Date selection", usage: "Season and date selection" },
   { icon: "git-commit", label: "Formation / Lineup", usage: "Across formation and lineup menus" },
   { icon: "user", label: "One person", usage: "Profile or contact" },
   { icon: "check-circle", label: "Selected", usage: "Selected records" },
@@ -162,9 +163,8 @@ const NAV_ICON_OPTIONS: {
 }[] = [
   {
     label: "Teams",
-    current: "folder",
+    current: "flag",
     options: [
-      { icon: "flag", label: "Flag", meaning: "Club identity" },
       { icon: "shield", label: "Shield", meaning: "Team crest" },
       { icon: "home", label: "Home", meaning: "Team hub" },
       { icon: "award", label: "Award", meaning: "Team achievement" },
@@ -172,11 +172,10 @@ const NAV_ICON_OPTIONS: {
   },
   {
     label: "Matches",
-    current: "calendar",
+    current: "clipboard",
     options: [
       { icon: "play-circle", label: "Play", meaning: "Live match" },
       { icon: "activity", label: "Activity", meaning: "Match action" },
-      { icon: "clipboard", label: "Clipboard", meaning: "Match record" },
       { icon: "clock", label: "Clock", meaning: "Match time" },
     ],
   },

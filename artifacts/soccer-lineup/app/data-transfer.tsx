@@ -15,6 +15,7 @@ import {
 import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
+import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
@@ -593,7 +594,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           description={matches.length
             ? 'Match files include the saved match details, lineup history, and all recorded events with their details, timestamps, and notes. Imports add matches to the selected saved season roster.'
             : 'No match history is saved in this roster yet. Match files include event details and recalculate stats when imported.'}
-          icon="calendar"
+          icon={APP_ICON_REGISTRY.matchPage.dataTransfer}
         >
           <TransferButton
             label="Export matches JSON"
