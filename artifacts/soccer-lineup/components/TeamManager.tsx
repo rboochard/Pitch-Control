@@ -782,7 +782,9 @@ export function TeamManager({
             testID="team-period-length"
           >
             <View style={styles.settingTitleRow}>
-              <Text style={[styles.title, { color: colors.foreground }]}>Match Period Length</Text>
+              <Text style={[styles.title, { color: colors.foreground }]} testID="team-period-length-label">
+                Half length
+              </Text>
               <HelpTooltip
                 title="Match period length"
                 message="Age group supplies the starting value. Change this team setting to match your competition rules. For quarters, each quarter is half the selected half length."
@@ -790,7 +792,6 @@ export function TeamManager({
               />
             </View>
             <View style={styles.periodLengthRow}>
-              <Text style={[styles.body, { color: colors.foreground }]}>Minutes per half</Text>
               <TextInput
                 accessibilityLabel="Minutes per half"
                 defaultValue={String(activeSquad.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup))}
@@ -811,7 +812,9 @@ export function TeamManager({
                 style={[styles.periodLengthInput, { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.foreground }]}
                 testID="team-period-length-input"
               />
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>min</Text>
+              <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: 0 }]} testID="team-period-length-unit">
+                min
+              </Text>
               {activeSquad.halfLengthMinutes != null ? (
                 <Pressable
                   accessibilityRole="button"
@@ -825,7 +828,7 @@ export function TeamManager({
               ) : null}
             </View>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Age default: {getDefaultHalfLengthMinutes(ageGroup)} minutes per half
+              Age default: {getDefaultHalfLengthMinutes(ageGroup)} min
             </Text>
           </View>
         ) : null}
@@ -856,6 +859,7 @@ export function TeamManager({
             />
           </View>
         </View> : null}
+        {activeSquad ? <InsetDivider testID="team-player-fit-divider" /> : null}
         {activeSquad ? <View style={styles.settingSection} testID="team-position-fit-preferences">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Foot Preferences')}</Text>

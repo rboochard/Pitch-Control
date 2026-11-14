@@ -2899,7 +2899,11 @@ async function runBrowserTest(origin) {
     const age = document.querySelector('[data-testid="team-age-profile"]');
     const agePickerRow = document.querySelector('[data-testid="team-age-picker-row"]');
     const agePicker = document.querySelector('[data-testid="age-group-picker-toggle"]');
+    const periodLength = document.querySelector('[data-testid="team-period-length"]');
+    const periodLengthLabel = document.querySelector('[data-testid="team-period-length-label"]');
+    const periodLengthUnit = document.querySelector('[data-testid="team-period-length-unit"]');
     const footFit = document.querySelector('[data-testid="team-position-fit-preferences"]');
+    const playerFitDivider = document.querySelector('[data-testid="team-player-fit-divider"]');
     const footFitDivider = document.querySelector('[data-testid="team-foot-fit-divider-wideMidfielders"]');
     const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
     const settingGroups = ['team-kits-setting', 'team-home-venue', 'team-age-profile',
@@ -2939,6 +2943,14 @@ async function runBrowserTest(origin) {
         controlRight: agePicker.getBoundingClientRect().right,
         rowRight: agePickerRow.getBoundingClientRect().right,
       },
+      periodLengthLabel: periodLengthLabel.textContent.trim(),
+      periodLengthUnit: periodLengthUnit.textContent.trim(),
+      periodLengthHasRedundantVisibleLabel: periodLength.textContent.includes('Minutes per half'),
+      playerFitDivider: {
+        width: playerFitDivider.getBoundingClientRect().width,
+        containerWidth: footFit.parentElement.getBoundingClientRect().width,
+        height: getComputedStyle(playerFitDivider).height,
+      },
     };
   })()`);
   assert.ok(teamSettingsSurfaceColors.groupSurfaces.every(({ background, borderWidth }) =>
@@ -2951,6 +2963,17 @@ async function runBrowserTest(origin) {
     teamSettingsSurfaceColors.agePickerLayout.controlWidth > teamSettingsSurfaceColors.agePickerLayout.rowWidth * 0.55 &&
       teamSettingsSurfaceColors.agePickerLayout.controlRight <= teamSettingsSurfaceColors.agePickerLayout.rowRight + 1,
     `Age group label and selector share one aligned row (${JSON.stringify(teamSettingsSurfaceColors.agePickerLayout)})`,
+  );
+  assert.equal(teamSettingsSurfaceColors.periodLengthLabel, 'Half length',
+    'Period length uses one concise visible label');
+  assert.equal(teamSettingsSurfaceColors.periodLengthUnit, 'min',
+    'The editable value shows its unit without repeating the label');
+  assert.equal(teamSettingsSurfaceColors.periodLengthHasRedundantVisibleLabel, false,
+    'Period length does not repeat “Minutes per half” below its heading');
+  assert.ok(
+    teamSettingsSurfaceColors.playerFitDivider.width < teamSettingsSurfaceColors.playerFitDivider.containerWidth * 0.8 &&
+      parseFloat(teamSettingsSurfaceColors.playerFitDivider.height) <= 1,
+    `Player Ratings and Foot Preferences are separated by a short, thin divider (${JSON.stringify(teamSettingsSurfaceColors.playerFitDivider)})`,
   );
   assert.notEqual(teamSettingsSurfaceColors.kitToggle, teamSettingsSurfaceColors.settings,
     'The Team Kits disclosure remains a distinct interactive control');
