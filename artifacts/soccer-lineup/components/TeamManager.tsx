@@ -781,51 +781,53 @@ export function TeamManager({
             style={styles.settingSection}
             testID="team-period-length"
           >
-            <View style={styles.settingTitleRow}>
-              <Text style={[styles.title, { color: colors.foreground }]} testID="team-period-length-label">
-                Half length
-              </Text>
-              <HelpTooltip
-                title="Match period length"
-                message="Age group supplies the starting value. Change this team setting to match your competition rules. For quarters, each quarter is half the selected half length."
-                testID="team-period-length-help"
-              />
-            </View>
-            <View style={styles.periodLengthRow}>
-              <TextInput
-                accessibilityLabel="Minutes per half"
-                defaultValue={String(activeSquad.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup))}
-                keyboardType="number-pad"
-                maxLength={2}
-                onEndEditing={(event) => {
-                  const text = event.nativeEvent.text.trim();
-                  if (!text) {
-                    setTeamHalfLengthMinutes(activeSquad.id, null);
-                    return;
-                  }
-                  const minutes = Number(text);
-                  if (Number.isInteger(minutes) && minutes >= 5 && minutes <= 60) {
-                    setTeamHalfLengthMinutes(activeSquad.id, minutes);
-                  }
-                }}
-                selectTextOnFocus
-                style={[styles.periodLengthInput, { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.foreground }]}
-                testID="team-period-length-input"
-              />
-              <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: 0 }]} testID="team-period-length-unit">
-                min
-              </Text>
-              {activeSquad.halfLengthMinutes != null ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Use age group default"
-                  onPress={() => setTeamHalfLengthMinutes(activeSquad.id, null)}
-                  style={[styles.resetPeriodLength, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID="team-period-length-reset"
-                >
-                  <Feather name="rotate-ccw" size={14} color={colors.primary} />
-                </Pressable>
-              ) : null}
+            <View style={styles.periodLengthControlRow} testID="team-period-length-row">
+              <View style={styles.settingTitleRow}>
+                <Text style={[styles.title, { color: colors.foreground }]} testID="team-period-length-label">
+                  Half length
+                </Text>
+                <HelpTooltip
+                  title="Match period length"
+                  message="Age group supplies the starting value. Change this team setting to match your competition rules. For quarters, each quarter is half the selected half length."
+                  testID="team-period-length-help"
+                />
+              </View>
+              <View style={styles.periodLengthRow}>
+                <TextInput
+                  accessibilityLabel="Minutes per half"
+                  defaultValue={String(activeSquad.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup))}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  onEndEditing={(event) => {
+                    const text = event.nativeEvent.text.trim();
+                    if (!text) {
+                      setTeamHalfLengthMinutes(activeSquad.id, null);
+                      return;
+                    }
+                    const minutes = Number(text);
+                    if (Number.isInteger(minutes) && minutes >= 5 && minutes <= 60) {
+                      setTeamHalfLengthMinutes(activeSquad.id, minutes);
+                    }
+                  }}
+                  selectTextOnFocus
+                  style={[styles.periodLengthInput, { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.foreground }]}
+                  testID="team-period-length-input"
+                />
+                <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: 0 }]} testID="team-period-length-unit">
+                  min
+                </Text>
+                {activeSquad.halfLengthMinutes != null ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Use age group default"
+                    onPress={() => setTeamHalfLengthMinutes(activeSquad.id, null)}
+                    style={[styles.resetPeriodLength, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                    testID="team-period-length-reset"
+                  >
+                    <Feather name="rotate-ccw" size={14} color={colors.primary} />
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
               Age default: {getDefaultHalfLengthMinutes(ageGroup)} min
@@ -1173,6 +1175,7 @@ const styles = StyleSheet.create({
   footFitOptions: { flex: 1, flexDirection: 'row', gap: 5 },
   footFitOption: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1, borderRadius: 9 },
   footFitOptionText: { fontSize: 11, fontWeight: TEXT_WEIGHT.medium },
+  periodLengthControlRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   periodLengthRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   periodLengthInput: { width: 58, height: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, textAlign: 'center', fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   resetPeriodLength: { width: 34, height: 34, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
