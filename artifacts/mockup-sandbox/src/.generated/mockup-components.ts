@@ -34,8 +34,8 @@ export const modules: ModuleMap = {
   "./components/mockups/player-details-dropdowns/NeutralOutline.tsx": () => import("../components/mockups/player-details-dropdowns/NeutralOutline.tsx"),
   "./components/mockups/player-details-dropdowns/NeutralRecessed.tsx": () => import("../components/mockups/player-details-dropdowns/NeutralRecessed.tsx"),
   "./components/mockups/player-details-dropdowns/OutlineOnly.tsx": () => import("../components/mockups/player-details-dropdowns/OutlineOnly.tsx"),
-  "./components/mockups/position-fit-icon-preview/PositionFitIconPreview.tsx": () => import("../components/mockups/position-fit-icon-preview/PositionFitIconPreview.tsx"),
   "./components/mockups/team-match-icon-choices/TeamMatchIconChoices.tsx": () => import("../components/mockups/team-match-icon-choices/TeamMatchIconChoices.tsx"),
-  "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx"),
-  "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx")
+  "./components/mockups/position-fit-icon-preview/PositionFitIconPreview.tsx": () => import("../components/mockups/position-fit-icon-preview/PositionFitIconPreview.tsx"),
+  "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx"),
+  "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx")
 };

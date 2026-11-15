@@ -439,12 +439,12 @@ export default function LineupScreen() {
         ) : null}
 
         {hasLineupDraft ? (
-          <View
-            style={[styles.draftActions, { backgroundColor: colors.card, borderColor: colors.border }]}
-            testID="lineup-draft-actions"
-          >
+          <ExpandedMenuContent style={styles.draftActions} testID="lineup-draft-actions">
             <View style={styles.draftCopy}>
-              <Text style={[styles.draftTitle, { color: colors.foreground }]}>Previewing changes</Text>
+              <View style={styles.draftHeading}>
+                <Feather name="edit-3" size={14} color={colors.primary} />
+                <Text style={[styles.draftTitle, { color: colors.foreground }]}>Previewing changes</Text>
+              </View>
               <Text style={[styles.draftDescription, { color: colors.mutedForeground }]}>
                 {formationDisplayName(previewFormation.id)} · Save applies; use Lineup above for a named preset
               </Text>
@@ -457,7 +457,7 @@ export default function LineupScreen() {
                   setLineupDraft(null);
                   setSelectedSlot(null);
                 }}
-                style={[styles.draftButton, styles.discardDraftButton, { borderColor: colors.border }]}
+                style={[styles.draftButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 testID="lineup-draft-discard"
               >
                 <Feather name="x" size={15} color={colors.foreground} />
@@ -479,7 +479,7 @@ export default function LineupScreen() {
                 <Text style={[styles.draftButtonText, { color: colors.primaryForeground }]}>Save</Text>
               </Pressable>
             </View>
-          </View>
+          </ExpandedMenuContent>
         ) : null}
 
         {storageError ? (
@@ -743,23 +743,23 @@ const styles = StyleSheet.create({
   controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   formationControls: { gap: 9 },
-  draftActions: { padding: 10, gap: 8, borderWidth: 1, borderRadius: 12 },
-  draftCopy: { gap: 2 },
+  draftActions: { gap: 8 },
+  draftCopy: { gap: 3 },
+  draftHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   draftTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   draftDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
   draftButtons: { flexDirection: 'row', gap: 8 },
   draftButton: {
     flex: 1,
-    minHeight: 38,
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
     paddingHorizontal: 10,
   },
-  discardDraftButton: { backgroundColor: 'transparent' },
   draftButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
