@@ -168,3 +168,17 @@ mtime_ms = 1794767863083
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/c5b8d9f6-f84f-4bff-bd2e-b00d02a6813f/6b72e62e-dced-431b-8d51-7630216f850d"
 storage_version_token = "1794767885228443"
 content_type = "image/png"
+
+[[outputs]]
+id = "nzsp-DnheGPQgDk2kMjlg"
+uri = "file://generated-artifacts/android-icon-circular-estimate.png"
+type = "image"
+title = "Corrected Android icon estimate"
+description = "Phone-only before/after estimate using a circular launcher mask. Wear OS icon is shown unchanged from its prior scale."
+logical_id = "91bc2278-fcca-41cb-89ee-a1268b564a92"
+content_hash = "sha256:debf9aef3fefec6f3232d06130ba36a2a4c0e55c044b03ad941f8e737af58295"
+size = 166850
+mtime_ms = 1794768122587
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/91bc2278-fcca-41cb-89ee-a1268b564a92/d4ab9551-3a10-456d-94f5-6fcb7f95f062"
+storage_version_token = "1794768167905437"
+content_type = "image/png"
