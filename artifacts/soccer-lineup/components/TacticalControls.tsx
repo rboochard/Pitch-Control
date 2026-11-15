@@ -11,7 +11,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { ATTACK_SHAPES, TRANSITION_STYLES, DEFENSE_STYLES, type PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { outlineSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
 
@@ -83,14 +83,13 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>
           {sections[group.id] && <>
             <View style={styles.menuChoices}>{group.choices.map((choice) => {
-            const palette = outlineSubmenuChoicePalette(colors, choice.selected);
+            const palette = nestedSubmenuChoicePalette(colors, choice.selected);
             return (
               <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
                 aria-pressed={choice.selected} testID={choice.id} onPress={choice.select}
                 style={[styles.menuChip, {
                   backgroundColor: palette.backgroundColor,
                   borderColor: palette.borderColor,
-                  borderWidth: choice.selected ? 1 : 1.5,
                 }]}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
                   style={[styles.menuChipText, { color: palette.textColor }]}>{choice.label}</Text>

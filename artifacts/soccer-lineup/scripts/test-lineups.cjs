@@ -973,9 +973,8 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   find(render(), 'lineup-display-section-labels').props.onPress();
   assert.equal(find(render(), 'lineup-display-number').props.accessibilityState.selected, false);
   const unselectedDisplayStyle = find(render(), 'lineup-display-lastName').props.style[1];
-  assert.equal(unselectedDisplayStyle.backgroundColor, 'background', 'unselected display buttons use the main background');
-  assert.equal(unselectedDisplayStyle.borderColor, 'border', 'unselected display buttons use a visible outline');
-  assert.equal(unselectedDisplayStyle.borderWidth, 1.5, 'unselected display outlines are stronger than selected borders');
+  assert.equal(unselectedDisplayStyle.backgroundColor, 'secondary', 'unselected display buttons use the filled formation-choice surface');
+  assert.equal(unselectedDisplayStyle.borderColor, 'border', 'unselected display buttons use the same neutral outline as formation choices');
   find(render(), 'lineup-display-number').props.onPress();
   assert.equal(display.number, true, 'label button updates saved display state');
   assert.equal(find(render(), 'lineup-display-number').props.style[1].backgroundColor, 'primary');
@@ -1039,8 +1038,8 @@ assert.equal(normalizeLineupDisplay({ number: 'false', position: false }).number
   assert.equal(tacticalChoiceStyle.minWidth, 0, 'adjust choices can shrink to fit one row');
   assert.equal(tacticalChoiceStyle.alignItems, 'center', 'adjust choice labels remain centered');
   const unselectedTacticalStyle = find(renderTactics(), 'tactic-attack-shape-balanced').props.style[1];
-  assert.equal(unselectedTacticalStyle.backgroundColor, 'background', 'unselected adjustment buttons use the main background');
-  assert.equal(unselectedTacticalStyle.borderColor, 'border', 'unselected adjustment buttons use the same visible outline');
+  assert.equal(unselectedTacticalStyle.backgroundColor, 'secondary', 'unselected adjustment buttons use the filled formation-choice surface');
+  assert.equal(unselectedTacticalStyle.borderColor, 'border', 'unselected adjustment buttons use the same neutral outline as formation choices');
   assert.equal(JSON.stringify(find(renderTactics(), 'lineup-adjust-section-attackShape').props.style), JSON.stringify(displayRowStyle),
     'adjust and display use matching disclosure layouts');
   find(renderTactics(), 'lineup-adjust-section-transition').props.onPress();
