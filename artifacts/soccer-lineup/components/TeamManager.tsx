@@ -64,7 +64,7 @@ const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLab
   { id: 'opposite-side', label: 'Opposite', accessibilityLabel: 'Opposite-side foot' },
   { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
 ];
-type TeamSettingsSection = 'team' | 'match' | 'players';
+type TeamSettingsSection = 'kits' | 'venue' | 'match' | 'players';
 
 export function TeamManager({
   rosterModalMode,
@@ -705,14 +705,22 @@ export function TeamManager({
       {activeMenu === 'settings' && activeRoster ? (
         <ExpandedMenuContent insetContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
-            <View style={styles.settingsGroup} testID="team-settings-group-team">
-              {settingsSectionHeader('team', 'Team details', 'Kits · Home venue')}
-              {openSettingsSections.has('team') ? (
+            <View style={styles.settingsGroup} testID="team-settings-group-kits">
+              {settingsSectionHeader('kits', 'Team Kits', 'Jersey colors')}
+              {openSettingsSections.has('kits') ? (
                 <View style={styles.settingsGroupContent}>
                   <View style={styles.settingSection} testID="team-kits-setting">
-                    <KitColors onHelp={() => setHelp('kit')} />
+                    <KitColors collapsible={false} showTitle={false} onHelp={() => setHelp('kit')} />
                   </View>
-                  {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} /> : null}
+                </View>
+              ) : null}
+            </View>
+            <InsetDivider testID="team-settings-divider-venue" />
+            <View style={styles.settingsGroup} testID="team-settings-group-venue">
+              {settingsSectionHeader('venue', 'Team Venue', activeSquad?.homeVenueAddress || 'Set home field')}
+              {openSettingsSections.has('venue') && activeSquad ? (
+                <View style={styles.settingsGroupContent}>
+                  <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} />
                 </View>
               ) : null}
             </View>

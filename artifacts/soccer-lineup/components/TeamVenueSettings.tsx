@@ -9,7 +9,7 @@ import { nestedSubmenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useSquad } from '@/store/SquadContext';
 
-export function TeamVenueSettings({ team }: { team: TeamRecord }) {
+export function TeamVenueSettings({ team, showHeader = true }: { team: TeamRecord; showHeader?: boolean }) {
   const colors = useColors();
   const { setTeamHomeVenue } = useSquad();
   const [expanded, setExpanded] = useState(false);
@@ -44,31 +44,33 @@ export function TeamVenueSettings({ team }: { team: TeamRecord }) {
 
   return (
     <View style={styles.section} testID="team-home-venue">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((current) => !current)}
-        style={[
-          styles.header,
-          {
-            backgroundColor: togglePalette.backgroundColor,
-            borderColor: togglePalette.borderColor,
-            borderWidth: 1,
-            borderRadius: TOP_MENU_CONTROL_RADIUS,
-          },
-        ]}
-        testID="team-home-venue-toggle"
-      >
-        <Feather name="map-pin" size={17} color={togglePalette.iconColor} />
-        <View style={styles.copy}>
-          <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Home Venue')}</Text>
-          <Text style={[styles.summary, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {team.homeVenueAddress || 'Set an address or Maps link'}
-          </Text>
-        </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={togglePalette.chevronColor} />
-      </Pressable>
-      {expanded ? (
+      {showHeader ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded((current) => !current)}
+          style={[
+            styles.header,
+            {
+              backgroundColor: togglePalette.backgroundColor,
+              borderColor: togglePalette.borderColor,
+              borderWidth: 1,
+              borderRadius: TOP_MENU_CONTROL_RADIUS,
+            },
+          ]}
+          testID="team-home-venue-toggle"
+        >
+          <Feather name="map-pin" size={17} color={togglePalette.iconColor} />
+          <View style={styles.copy}>
+            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Home Venue')}</Text>
+            <Text style={[styles.summary, { color: colors.mutedForeground }]} numberOfLines={1}>
+              {team.homeVenueAddress || 'Set an address or Maps link'}
+            </Text>
+          </View>
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={togglePalette.chevronColor} />
+        </Pressable>
+      ) : null}
+      {!showHeader || expanded ? (
         <View style={styles.details}>
           <Text style={[styles.label, { color: colors.foreground }]}>Address / Field</Text>
           <TextInput

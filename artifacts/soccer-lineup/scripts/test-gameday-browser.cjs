@@ -2712,9 +2712,9 @@ async function runBrowserTest(origin) {
   assert.ok(overviewSurface.radius >= 12,
     'the default team overview uses the rounded card shape');
   await clickTestId('teams-menu-settings');
-  await clickTestId('team-settings-section-team');
-  await waitFor('Team Settings shows the Home Venue control',
-    `!!document.querySelector('[data-testid="team-home-venue-toggle"]')`);
+  await clickTestId('team-settings-section-venue');
+  await waitFor('Team Settings shows the Home Venue fields',
+    `!!document.querySelector('[data-testid="team-home-venue-address"]')`);
   assert.equal(await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-settings"]');
     const overview = document.querySelector('[data-testid="team-overview"]');
@@ -2739,11 +2739,12 @@ async function runBrowserTest(origin) {
     'Team Settings content uses the same compact inner inset as Roster Display');
   assert.equal(teamSettingsSectionWidth.dividerHeight, '1px',
     'Team Settings ends with the shared subtle divider');
-  const homeVenueToggleHeight = await evaluate(
-    `document.querySelector('[data-testid="team-home-venue-toggle"]').getBoundingClientRect().height`,
-  );
-  assert.ok(homeVenueToggleHeight >= 48,
-    `the Home Venue disclosure has a comfortable tap height (${homeVenueToggleHeight}px)`);
+  const disclosureHeights = await evaluate(`[
+    document.querySelector('[data-testid="team-settings-section-kits"]').getBoundingClientRect().height,
+    document.querySelector('[data-testid="team-settings-section-venue"]').getBoundingClientRect().height,
+  ]`);
+  assert.ok(disclosureHeights.every((height) => height > 0) && disclosureHeights[0] === disclosureHeights[1],
+    `Team Kits and Team Venue share the same dropdown sizing (${JSON.stringify(disclosureHeights)})`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page reloads for the Club identity checks',
     `!!document.querySelector('[data-testid="teams-menu-team"]')`);
@@ -3155,26 +3156,28 @@ async function runBrowserTest(origin) {
     'creating a season preserves the previous roster and its match history');
   await clickTestId('teams-menu-settings');
   await waitFor('Team Settings sections start collapsed', `[
-    'team-settings-section-team', 'team-settings-section-match', 'team-settings-section-players'
+    'team-settings-section-kits', 'team-settings-section-venue',
+    'team-settings-section-match', 'team-settings-section-players'
   ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'false')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-kits-setting"]')`), false,
     'Team Settings hides the section contents until a section is opened');
-  await clickTestId('team-settings-section-team');
+  await clickTestId('team-settings-section-kits');
+  await clickTestId('team-settings-section-venue');
   await clickTestId('team-settings-section-match');
   await clickTestId('team-settings-section-players');
   await waitFor('multiple Team Settings sections stay open', `[
-    'team-settings-section-team', 'team-settings-section-match', 'team-settings-section-players'
+    'team-settings-section-kits', 'team-settings-section-venue',
+    'team-settings-section-match', 'team-settings-section-players'
   ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'true') &&
   !!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
-  await clickTestId('kit-colors-toggle');
   await waitFor('expanded Team Kits controls',
     `!!document.querySelector('[data-testid="kit-field-count-control"]')`);
   const teamSettingsSurfaceColors = await evaluate(`(() => {
     const settings = document.querySelector('[data-testid="team-settings"]');
     const kits = document.querySelector('[data-testid="team-kits-setting"]');
-    const kitToggle = document.querySelector('[data-testid="kit-colors-toggle"]');
+    const kitToggle = document.querySelector('[data-testid="team-settings-section-kits"]');
     const homeVenue = document.querySelector('[data-testid="team-home-venue"]');
-    const homeVenueToggle = document.querySelector('[data-testid="team-home-venue-toggle"]');
+    const homeVenueToggle = document.querySelector('[data-testid="team-settings-section-venue"]');
     const countControl = document.querySelector('[data-testid="kit-field-count-control"]');
     const age = document.querySelector('[data-testid="team-age-profile"]');
     const agePickerRow = document.querySelector('[data-testid="team-age-picker-row"]');
@@ -3190,9 +3193,10 @@ async function runBrowserTest(origin) {
     const unselectedFootChoice = document.querySelector('[data-testid="team-foot-fit-backs-left-opposite-side"]');
     const settingGroups = ['team-kits-setting', 'team-home-venue', 'team-age-profile',
       'team-period-length', 'team-rating-setting', 'team-position-fit-preferences',
-      'team-settings-group-team', 'team-settings-group-match', 'team-settings-group-players'];
-    const settingsGroupOrder = ['team-settings-group-team', 'team-settings-group-match',
-      'team-settings-group-players'].map((id) => {
+      'team-settings-group-kits', 'team-settings-group-venue',
+      'team-settings-group-match', 'team-settings-group-players'];
+    const settingsGroupOrder = ['team-settings-group-kits', 'team-settings-group-venue',
+      'team-settings-group-match', 'team-settings-group-players'].map((id) => {
       const group = document.querySelector('[data-testid="' + id + '"]');
       return group.firstElementChild.firstElementChild.textContent.trim();
     });
@@ -3210,11 +3214,11 @@ async function runBrowserTest(origin) {
       }),
       settingsGroupOrder,
       groupHeadingStyle: {
-        fontSize: parseFloat(getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild.firstElementChild).fontSize),
-        color: getComputedStyle(document.querySelector('[data-testid="team-settings-group-team"]').firstElementChild.firstElementChild).color,
+        fontSize: parseFloat(getComputedStyle(document.querySelector('[data-testid="team-settings-group-kits"]').firstElementChild.firstElementChild).fontSize),
+        color: getComputedStyle(document.querySelector('[data-testid="team-settings-group-kits"]').firstElementChild.firstElementChild).color,
       },
       groupHeaderSurface: (() => {
-        const style = getComputedStyle(document.querySelector('[data-testid="team-settings-section-team"]'));
+        const style = getComputedStyle(document.querySelector('[data-testid="team-settings-section-kits"]'));
         return {
           background: style.backgroundColor,
           borderWidth: style.borderTopWidth,
@@ -3265,7 +3269,7 @@ async function runBrowserTest(origin) {
     background === 'rgba(0, 0, 0, 0)' && borderWidth === '0px'),
     `Team setting sections sit directly on the page background (${JSON.stringify(teamSettingsSurfaceColors.groupSurfaces)})`);
   assert.deepEqual(teamSettingsSurfaceColors.settingsGroupOrder,
-    ['Team Details', 'Match Timing', 'Player Evaluation'],
+    ['Team Kits', 'Team Venue', 'Match Timing', 'Player Evaluation'],
     'Team Settings uses clear, consistent group headings');
   assert.ok(
     teamSettingsSurfaceColors.groupHeadingStyle.color === teamSettingsSurfaceColors.controlTitleStyle.color &&
@@ -3310,7 +3314,7 @@ async function runBrowserTest(origin) {
   assert.notEqual(teamSettingsSurfaceColors.homeVenueToggle, teamSettingsSurfaceColors.settings,
     'The Home Venue disclosure remains a distinct interactive control');
   assert.equal(teamSettingsSurfaceColors.homeVenueToggleRadius, teamSettingsSurfaceColors.kitToggleRadius,
-    'Nested Team Settings disclosures share the same control shape');
+    'Team Kits and Team Venue disclosures share the same control shape');
   assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.settings,
     'The Field Kits control group uses a distinct secondary surface');
   assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,
@@ -3350,7 +3354,7 @@ async function runBrowserTest(origin) {
   })()`);
   assert.equal(kitPalettePanelColors.parent, 'rgba(0, 0, 0, 0)',
     'Expanded kit choices remain on the page background');
-  await clickTestId('kit-colors-toggle');
+  await clickTestId('team-settings-section-kits');
   assert.deepEqual(
     await evaluate(`[
       ...document.querySelectorAll('[data-testid^="team-foot-fit-"][aria-pressed]')
@@ -3413,9 +3417,9 @@ async function runBrowserTest(origin) {
         })()`);
 
         await clickTestId('settings-back');
-        await waitFor('the Team Kits dropdown', `!!document.querySelector('[data-testid="kit-colors-toggle"]')`);
+        await waitFor('the Team Kits dropdown', `!!document.querySelector('[data-testid="team-settings-section-kits"]')`);
         const metrics = await evaluate(`(() => {
-          const button = document.querySelector('[data-testid="kit-colors-toggle"]');
+          const button = document.querySelector('[data-testid="team-settings-section-kits"]');
           const style = getComputedStyle(button);
           const rect = button.getBoundingClientRect();
           return {
@@ -3429,7 +3433,7 @@ async function runBrowserTest(origin) {
         assert.ok(metrics.height > 0 && metrics.borderWidth > 0,
           `Team Kits remains a visible outlined dropdown for ${shape}/${buttonSpacing}/${interfaceScale}`);
         if (shape === 'theme') {
-          const expectedRadius = 11 * ({ small: 0.9, standard: 1, large: 1.1 }[interfaceScale]);
+          const expectedRadius = 10 * ({ small: 0.9, standard: 1, large: 1.1 }[interfaceScale]);
           assert.ok(Math.abs(metrics.radius - expectedRadius) < 0.2,
             `Team Kits keeps the shared ${expectedRadius}px theme radius at ${interfaceScale} scale; found ${JSON.stringify(metrics)}`);
         }
