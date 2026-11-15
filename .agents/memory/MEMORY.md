@@ -25,3 +25,4 @@
 - [Launcher icon consistency](launcher-icon-consistency.md) — use the same PC shield artwork on phone and Wear OS; don’t add a separate circular badge.
 - [Wear OS layout editing](wear-layout-editing.md) — keep the round watch face compact, with a match identifier, larger primary controls, and both layout editors.
 - [Windows APK disk space](windows-apk-disk-space.md) — native phone and Wear OS builds can exhaust the project drive during C++ compilation; check free space before starting.
+- [Settings scope](settings-scope.md) — keep account/phone-wide preferences in main Settings; put context controls on the page where they apply.
