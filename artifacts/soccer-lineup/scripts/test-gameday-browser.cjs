@@ -2450,6 +2450,16 @@ async function runBrowserTest(origin) {
     ['Overview', 'Def.', 'Off.', 'Pass', 'GK', 'All'],
     'category choices use compact labels',
   );
+  assert.ok(await evaluate(`(() => {
+    const choices = document.querySelector('[data-testid="player-summary-category-choices"]');
+    const divider = document.querySelector('[data-testid="player-summary-category-divider"]');
+    const firstChoice = choices?.querySelector('button');
+    const reportChoice = document.querySelector('[data-testid="stats-report-summary"]');
+    const choiceHeight = firstChoice?.getBoundingClientRect().height ?? 0;
+    const reportChoiceHeight = reportChoice?.getBoundingClientRect().height ?? 0;
+    return !!choices && !!divider && divider.getBoundingClientRect().top >= choices.getBoundingClientRect().bottom &&
+      choiceHeight > 0 && Math.abs(choiceHeight - reportChoiceHeight) <= 1;
+  })()`), 'category choices use shared dropdown button sizing and end with a short divider');
   await clickTestId('player-summary-category-defensive');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="player-summary-category-choices"]')`), false,
     'choosing a category closes its dropdown');

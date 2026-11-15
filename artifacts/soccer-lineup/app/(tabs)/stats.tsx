@@ -1392,42 +1392,46 @@ export default function PlayerStatsScreen() {
           />
         </Pressable>
         {summaryCategoryExpanded ? (
-          <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
-            {SUMMARY_CATEGORIES.map((category) => {
-              const selected = summaryCategory === category.id;
-              const palette = submenuChoicePalette(colors, selected);
-              return (
-                <Pressable
-                  key={category.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={category.label}
-                  accessibilityState={{ selected }}
-                  aria-pressed={selected}
-                  onPress={() => {
-                    setSummaryCategory(category.id);
-                    const firstSort = category.id === 'summary'
-                      ? 'goals' as const
-                      : SUMMARY_COLUMNS[category.id][0].metric;
-                    setSummarySortMetric(firstSort);
-                    setSummarySortDirection('desc');
-                    setSummaryCategoryExpanded(false);
-                  }}
-                  style={[
-                    styles.summaryCategoryChip,
-                    {
-                      backgroundColor: palette.backgroundColor,
-                      borderColor: palette.borderColor,
-                    },
-                  ]}
-                  testID={`player-summary-category-${category.id}`}
-                >
-                  <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                    {SUMMARY_CATEGORY_SHORT_LABELS[category.id]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <>
+            <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
+              {SUMMARY_CATEGORIES.map((category) => {
+                const selected = summaryCategory === category.id;
+                const palette = submenuChoicePalette(colors, selected);
+                return (
+                  <Pressable
+                    key={category.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={category.label}
+                    accessibilityState={{ selected }}
+                    aria-pressed={selected}
+                    onPress={() => {
+                      setSummaryCategory(category.id);
+                      const firstSort = category.id === 'summary'
+                        ? 'goals' as const
+                        : SUMMARY_COLUMNS[category.id][0].metric;
+                      setSummarySortMetric(firstSort);
+                      setSummarySortDirection('desc');
+                      setSummaryCategoryExpanded(false);
+                    }}
+                    style={[
+                      styles.statsChoiceButton,
+                      styles.summaryCategoryChoice,
+                      {
+                        backgroundColor: palette.backgroundColor,
+                        borderColor: palette.borderColor,
+                      },
+                    ]}
+                    testID={`player-summary-category-${category.id}`}
+                  >
+                    <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>
+                      {SUMMARY_CATEGORY_SHORT_LABELS[category.id]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <InsetDivider testID="player-summary-category-divider" />
+          </>
         ) : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
@@ -2499,7 +2503,7 @@ const styles = StyleSheet.create({
   summaryCategoryGroup: { alignItems: 'stretch', gap: 6, paddingBottom: 3 },
   summaryCategorySelect: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   summaryCategoryChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  summaryCategoryChip: { flexBasis: '30%', flexGrow: 1, minWidth: 82, minHeight: 36, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  summaryCategoryChoice: { flexBasis: '30%', flexGrow: 1, minWidth: 82 },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { alignItems: 'stretch', gap: 4 },
   summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
