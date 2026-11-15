@@ -2026,6 +2026,8 @@ export default function PlayerStatsScreen() {
                           </Pressable>
                         );
                       })}
+                    </View>
+                    <View style={styles.summaryFilterChoices}>
                       {(() => {
                         const palette = submenuChoicePalette(colors, summaryAllPlayers);
                         return (
@@ -2037,6 +2039,7 @@ export default function PlayerStatsScreen() {
                             onPress={() => setSummaryAllPlayers((value) => !value)}
                             style={[
                               styles.summaryFilterChip,
+                              styles.summaryFilterFullRow,
                               { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                             ]}
                             testID="player-summary-all-players"
@@ -2485,7 +2488,7 @@ const styles = StyleSheet.create({
   statsFilterContent: { width: '100%', gap: 6 },
   statsExpandedChoiceContent: { width: '100%', paddingTop: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  statsChoiceButton: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  statsChoiceButton: { flexGrow: 1, flexBasis: '30%', minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
   reportContextScopeChoices: { width: '100%', flexDirection: 'row', gap: 6 },
   reportScopeChoice: { flex: 1, minWidth: 0 },
@@ -2506,8 +2509,9 @@ const styles = StyleSheet.create({
   summaryCategoryChoice: { flexBasis: '30%', flexGrow: 1, minWidth: 82 },
   summaryFiltersPanel: { gap: 6 },
   summaryFilterGroup: { alignItems: 'stretch', gap: 4 },
-  summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
-  summaryFilterChip: { minHeight: 30, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  summaryFilterChoices: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 4 },
+  summaryFilterChip: { flex: 1, flexBasis: 0, minWidth: 0, minHeight: 30, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  summaryFilterFullRow: { flexBasis: '100%' },
   summaryFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
   summaryFilterLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 14, fontWeight: TEXT_WEIGHT.bold },
   subtitle: { fontSize: TEXT_SIZE.small, lineHeight: 19, marginTop: 3 },
@@ -2519,8 +2523,8 @@ const styles = StyleSheet.create({
   filterGroup: { gap: 4 },
   metricChip: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, justifyContent: 'center' },
   positionFilterGroup: { gap: 4 },
-  positionFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  positionFilter: { minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 11, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
+  positionFilters: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  positionFilter: { flexGrow: 1, flexBasis: '22%', minWidth: 68, minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
   positionFilterText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold },
   leaderboardCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   metricListCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
