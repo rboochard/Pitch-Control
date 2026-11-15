@@ -12,6 +12,7 @@ type Props = {
   expanded: boolean;
   onPress: () => void;
   testID: string;
+  titleTestID?: string;
   accessory?: ReactNode;
 };
 
@@ -21,6 +22,7 @@ export function RosterDisclosureHeader({
   expanded,
   onPress,
   testID,
+  titleTestID,
   accessory,
 }: Props) {
   const colors = useColors();
@@ -39,7 +41,7 @@ export function RosterDisclosureHeader({
       ]}
       testID={testID}
     >
-      <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
+      <Text testID={titleTestID} style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
       {accessory}
       <Text numberOfLines={1} style={[styles.summary, { color: colors.mutedForeground }]}>
         {summary}
@@ -62,7 +64,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
   },
-  title: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  title: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   summary: { flex: 1, textAlign: 'right', fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   chevron: { width: 16, alignItems: 'flex-end' },
 });

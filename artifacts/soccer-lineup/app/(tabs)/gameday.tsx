@@ -35,6 +35,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGr
 import { TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
@@ -383,6 +384,9 @@ export default function GameDayScreen() {
   const [isAddingMatch, setIsAddingMatch] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
+  const [openDisplayCategories, setOpenDisplayCategories] = useState<Set<'scoreboard' | 'trackEvents' | 'substitutions'>>(
+    () => new Set(),
+  );
   const [lineupInfoMode, setLineupInfoMode] = useState<'history' | 'minutes'>('history');
   const [watchSyncExpanded, setWatchSyncExpanded] = useState(true);
   const [allWatchSyncIssuesVisible, setAllWatchSyncIssuesVisible] = useState(false);
@@ -397,6 +401,17 @@ export default function GameDayScreen() {
   const [substitutionModalVisible, setSubstitutionModalVisible] = useState(false);
   const [substitutionModalInitialMode, setSubstitutionModalInitialMode] = useState<'current' | 'saved'>('current');
   const [, setClockTick] = useState(0);
+  useEffect(() => {
+    if (activeMatchMenu !== 'display') setOpenDisplayCategories(new Set());
+  }, [activeMatchMenu]);
+  const toggleDisplayCategory = (category: 'scoreboard' | 'trackEvents' | 'substitutions') => {
+    setOpenDisplayCategories((current) => {
+      const next = new Set(current);
+      if (next.has(category)) next.delete(category);
+      else next.add(category);
+      return next;
+    });
+  };
 
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
@@ -2502,12 +2517,15 @@ export default function GameDayScreen() {
                 {activeMatchMenu === 'display' ? (
                   <View style={styles.matchDisplayOptions}>
                   <View style={styles.displaySection} testID="gameday-display-scoreboard">
-                    <Text
-                      style={[styles.displaySectionTitle, { color: colors.foreground }]}
-                      testID="gameday-display-scoreboard-heading"
-                    >
-                      Scoreboard
-                    </Text>
+                    <RosterDisclosureHeader
+                      title="Scoreboard"
+                      summary={SCOREBOARD_LAYOUT_OPTIONS.find((option) => option.id === scoreboardLayout)?.label ?? 'Layout'}
+                      expanded={openDisplayCategories.has('scoreboard')}
+                      onPress={() => toggleDisplayCategory('scoreboard')}
+                      testID="gameday-display-scoreboard-category"
+                      titleTestID="gameday-display-scoreboard-heading"
+                    />
+                    {openDisplayCategories.has('scoreboard') ? (
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Layout</Text>
@@ -2645,18 +2663,22 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                     </View>
+                    ) : null}
                   </View>
                   <InsetDivider testID="gameday-display-divider-track-events" />
                   <View
                     style={styles.displaySection}
                     testID="gameday-display-track-events"
                   >
-                    <Text
-                      style={[styles.displaySectionTitle, { color: colors.foreground }]}
-                      testID="gameday-display-track-events-heading"
-                    >
-                      Track Events
-                    </Text>
+                    <RosterDisclosureHeader
+                      title="Track Events"
+                      summary={`${showEventTrackingHeader ? 'Header on' : 'Header off'} · ${centerEventTeamLabels ? 'Center' : 'Left'}`}
+                      expanded={openDisplayCategories.has('trackEvents')}
+                      onPress={() => toggleDisplayCategory('trackEvents')}
+                      testID="gameday-display-track-events-category"
+                      titleTestID="gameday-display-track-events-heading"
+                    />
+                    {openDisplayCategories.has('trackEvents') ? (
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Section heading</Text>
@@ -2730,18 +2752,22 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                     </View>
+                    ) : null}
                   </View>
                   <InsetDivider testID="gameday-display-divider-substitutions" />
                   <View
                     style={styles.displaySection}
                     testID="gameday-display-substitutions"
                   >
-                    <Text
-                      style={[styles.displaySectionTitle, { color: colors.foreground }]}
-                      testID="gameday-display-substitutions-heading"
-                    >
-                      Substitutions
-                    </Text>
+                    <RosterDisclosureHeader
+                      title="Substitutions"
+                      summary={showMinuteSubstitutionPlanning ? 'Plan shown' : 'Plan hidden'}
+                      expanded={openDisplayCategories.has('substitutions')}
+                      onPress={() => toggleDisplayCategory('substitutions')}
+                      testID="gameday-display-substitutions-category"
+                      titleTestID="gameday-display-substitutions-heading"
+                    />
+                    {openDisplayCategories.has('substitutions') ? (
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Plan by minute</Text>
@@ -2772,6 +2798,7 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                     </View>
+                    ) : null}
                   </View>
                   </View>
                 ) : null}

@@ -1128,13 +1128,14 @@ async function runBrowserTest(origin) {
   await clickAccessibleLabel('Close starting lineup picker');
 
   await clickTestId('gameday-menu-display');
-  await waitFor('display choices open directly under Display', `(() => {
-    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+  await waitFor('Display categories open directly under Display', `(() => {
     const menu = document.querySelector('[data-testid="gameday-menu-display"]');
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
-    return data.scoreboardLayout === 'scores-up' &&
-      !!document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
+    return !!document.querySelector('[data-testid="gameday-display-scoreboard-category"]') &&
+      !!document.querySelector('[data-testid="gameday-display-track-events-category"]') &&
+      !!document.querySelector('[data-testid="gameday-display-substitutions-category"]') &&
+      !document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
       !!menu && !!panel && !!scoreboard &&
       panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
   })()`);
@@ -1143,6 +1144,20 @@ async function runBrowserTest(origin) {
     return [style.paddingLeft, style.paddingRight];
   })()`), ['12px', '12px'],
   'Match menu content uses the shared compact inner inset');
+  await clickTestId('gameday-display-scoreboard-category');
+  await clickTestId('gameday-display-track-events-category');
+  await clickTestId('gameday-display-substitutions-category');
+  await waitFor('Display categories expand independently', `(() => {
+    const expanded = ['scoreboard', 'track-events', 'substitutions'].map((category) =>
+      document.querySelector('[data-testid="gameday-display-' + category + '-category"]')?.getAttribute('aria-expanded'));
+    const scoreboard = document.querySelector('[data-testid="gameday-display-scoreboard"]');
+    const trackEvents = document.querySelector('[data-testid="gameday-display-track-events"]');
+    const substitutions = document.querySelector('[data-testid="gameday-display-substitutions"]');
+    return expanded.every((value) => value === 'true') &&
+      !!scoreboard?.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
+      !!trackEvents?.querySelector('[data-testid="gameday-event-header-hide"]') &&
+      !!substitutions?.querySelector('[data-testid="gameday-display-plan-by-minute-show"]');
+  })()`);
   await waitFor('Display settings are grouped by what they change', `(() => {
     const scoreboard = document.querySelector('[data-testid="gameday-display-scoreboard"]');
     const trackEvents = document.querySelector('[data-testid="gameday-display-track-events"]');
@@ -1153,16 +1168,14 @@ async function runBrowserTest(origin) {
       !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]') &&
       !!trackEvents?.querySelector('[data-testid="gameday-display-track-events-heading"]');
   })()`);
-  await waitFor('Display headings share the app section-heading style', `(() => {
+  await waitFor('Display category titles share the disclosure style', `(() => {
     const headings = [
       'gameday-display-scoreboard-heading',
       'gameday-display-track-events-heading',
       'gameday-display-substitutions-heading',
     ].map((id) => document.querySelector('[data-testid="' + id + '"]'));
-    const option = document.querySelector('[data-testid="gameday-scoreboard-layout-scores-up"] div');
-    if (headings.some((heading) => !heading) || !option) return false;
+    if (headings.some((heading) => !heading)) return false;
     const headingStyles = headings.map((heading) => getComputedStyle(heading));
-    const optionStyle = getComputedStyle(option);
     const first = headingStyles[0];
     return headingStyles.every((style) =>
       style.fontSize === first.fontSize &&
@@ -1170,7 +1183,6 @@ async function runBrowserTest(origin) {
       style.textAlign === 'left' &&
       style.color === first.color &&
       style.backgroundColor === 'rgba(0, 0, 0, 0)') &&
-      parseFloat(first.fontSize) > parseFloat(optionStyle.fontSize) &&
       parseInt(first.fontWeight, 10) >= 700;
   })()`);
   await waitFor('Display subsection dividers are shorter than the outer menu divider', `(() => {
@@ -1407,6 +1419,7 @@ async function runBrowserTest(origin) {
   await clickAccessibleLabel('Close substitution form');
   await waitFor('the direct Quick Sub picker closes', `!document.querySelector('[aria-label="Close substitution form"]')`);
   await clickTestId('gameday-menu-display');
+  await clickTestId('gameday-display-substitutions-category');
   await clickTestId('gameday-display-plan-by-minute-show');
   await waitFor('Plan by minute display preference saves', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === true`);
   await clickTestId('gameday-menu-lineup');
@@ -1486,6 +1499,7 @@ async function runBrowserTest(origin) {
     .matches.find((item) => item.id === 'match-browser-test').substitutionPlans[0].id`);
   await clickTestId('gameday-plan-sub-toggle');
   await clickTestId('gameday-menu-display');
+  await clickTestId('gameday-display-substitutions-category');
   await clickTestId('gameday-display-plan-by-minute-hide');
   await waitFor('hiding Plan by minute preserves the existing scheduled substitution', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).showMinuteSubstitutionPlanning === false &&
     JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0].substitutionPlans.length === 1`);
