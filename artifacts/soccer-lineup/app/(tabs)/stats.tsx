@@ -1924,7 +1924,10 @@ export default function PlayerStatsScreen() {
               season && seasonClubs.length > 0 &&
               (scope === 'team' || scope === 'club') ? (
                 <>
-                <InsetDivider testID="stats-report-scope-divider" />
+                <InsetDivider
+                  testID="stats-report-scope-divider"
+                  style={styles.reportScopeDivider}
+                />
                 <View testID="stats-report-scope">
                   <View style={styles.reportContextScopeChoices}>
                     {([
@@ -2494,6 +2497,7 @@ const styles = StyleSheet.create({
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   reportContextScopeChoices: { width: '76%', alignSelf: 'center', flexDirection: 'row', gap: 6 },
   reportScopeChoice: { flex: 1, minWidth: 0, minHeight: 34, paddingHorizontal: 6 },
+  reportScopeDivider: { marginTop: 8, marginBottom: 8 },
   contextSelectors: { marginTop: 10, gap: 4 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },
