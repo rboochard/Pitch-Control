@@ -153,11 +153,11 @@ Keep saved opponents in an app-wide directory independent of season rosters. Sto
 
 **How to apply:** Reuse opponent records when creating away matches; use the canonical team's home venue for home matches. Keep past match locations unchanged when directory or team venue details are edited, and include these records in backups and match transfers.
 
-Use a keyless Google Maps search link for venue lookup; Maps does not return a selected place to the app automatically.
+Use a keyless Google Maps search link for venue lookup. Show the selected team's venue address in the Team Venue dropdown; when a saved Maps URL embeds readable address text, extract and save it. Short links and coordinate-only URLs need the user to enter the address manually.
 
 **Why:** Venue search should stay optional and avoid a paid API key; the user can paste the address or share link back into the form.
 
-**How to apply:** Make the Maps search open with the typed venue or team/opponent name. Be clear that autofill requires a Places API integration and is not part of the keyless flow.
+**How to apply:** Make the Maps search open with the typed venue or team/opponent name. Parse address text from Maps place/search URLs locally, abbreviate common street suffixes in the compact one-line menu summary, and explain that keyless short links do not provide an address without a network lookup.
 
 Store optional U.S. club contact phone numbers in the display format `1 (###) ###-####`.
 

@@ -57,6 +57,70 @@ export function normalizeGoogleMapsUrl(value: unknown): string {
   return isGoogleMapsHost ? candidate : '';
 }
 
+export function getGoogleMapsAddress(value: unknown): string {
+  const normalizedUrl = normalizeGoogleMapsUrl(value);
+  if (!normalizedUrl) return '';
+
+  const coordinateOnly = (value: string) =>
+    /^-?\d+(?:\.\d+)?\s*[, ]\s*-?\d+(?:\.\d+)?$/.test(value);
+  const decode = (value: string) => {
+    try {
+      return decodeURIComponent(value.replace(/\+/g, ' '));
+    } catch {
+      return value.replace(/\+/g, ' ');
+    }
+  };
+  const cleanCandidate = (value: string | null | undefined) => {
+    if (!value) return '';
+    const candidate = decode(value).replace(/\s+/g, ' ').trim();
+    return candidate && !coordinateOnly(candidate) ? cleanText(candidate, 160) : '';
+  };
+
+  const queryKeys = ['query', 'q', 'destination', 'daddr', 'address', 'place'];
+  const parts = normalizedUrl.match(/^https:\/\/[^/?#]+([^?#]*)(?:\?([^#]*))?(?:#(.*))?$/i);
+  if (!parts) return '';
+  for (const rawParams of [parts[2] ?? '', (parts[3] ?? '').replace(/^\??/, '')]) {
+    for (const rawPair of rawParams.split('&')) {
+      const separator = rawPair.indexOf('=');
+      if (separator < 0) continue;
+      const key = decode(rawPair.slice(0, separator)).toLowerCase();
+      if (queryKeys.includes(key)) {
+        const candidate = cleanCandidate(rawPair.slice(separator + 1));
+        if (candidate) return candidate;
+      }
+    }
+  }
+
+  const placeOrSearchPath = (parts[1] ?? '').match(/\/maps\/(?:place|search)\/([^/]+)/i);
+  return placeOrSearchPath ? cleanCandidate(placeOrSearchPath[1]) : '';
+}
+
+export function getTeamVenueAddress(address: string, mapsUrl?: string): string {
+  return cleanText(address, 160) || getGoogleMapsAddress(mapsUrl);
+}
+
+export function compactVenueAddress(address: string): string {
+  const abbreviations: Record<string, string> = {
+    avenue: 'Ave',
+    boulevard: 'Blvd',
+    circle: 'Cir',
+    court: 'Ct',
+    drive: 'Dr',
+    highway: 'Hwy',
+    lane: 'Ln',
+    parkway: 'Pkwy',
+    place: 'Pl',
+    road: 'Rd',
+    street: 'St',
+    terrace: 'Ter',
+    trail: 'Trl',
+  };
+  return cleanText(address, 160).replace(
+    /\b(Avenue|Boulevard|Circle|Court|Drive|Highway|Lane|Parkway|Place|Road|Street|Terrace|Trail)\b/gi,
+    (word) => abbreviations[word.toLowerCase()],
+  );
+}
+
 export function googleMapsUrlForVenue(address: string, mapsUrl?: string): string | null {
   const directUrl = normalizeGoogleMapsUrl(mapsUrl);
   if (directUrl) return directUrl;

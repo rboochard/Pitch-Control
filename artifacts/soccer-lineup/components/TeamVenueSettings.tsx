@@ -3,7 +3,14 @@ import React, { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
-import { googleMapsSearchUrl, googleMapsUrlForVenue, type TeamRecord } from '@/data/organizations';
+import {
+  compactVenueAddress,
+  getGoogleMapsAddress,
+  getTeamVenueAddress,
+  googleMapsSearchUrl,
+  googleMapsUrlForVenue,
+  type TeamRecord,
+} from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
 import { nestedSubmenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
@@ -19,8 +26,16 @@ export function TeamVenueSettings({ team, showHeader = true }: { team: TeamRecor
   const togglePalette = nestedSubmenuTogglePalette(colors, expanded);
 
   const save = () => {
-    const error = setTeamHomeVenue(team.id, address, mapsUrl);
-    setNotice(error || 'Home venue saved.');
+    const resolvedAddress = address.trim() || getGoogleMapsAddress(mapsUrl);
+    const error = setTeamHomeVenue(team.id, resolvedAddress, mapsUrl);
+    if (error) {
+      setNotice(error);
+      return;
+    }
+    if (resolvedAddress && resolvedAddress !== address) setAddress(resolvedAddress);
+    setNotice(!resolvedAddress && mapsUrl.trim()
+      ? 'Maps link saved, but it has no readable address. Enter an address to show it in the menu.'
+      : 'Home venue saved.');
   };
   const openMaps = async () => {
     const url = googleMapsUrlForVenue(address, mapsUrl);
@@ -64,7 +79,8 @@ export function TeamVenueSettings({ team, showHeader = true }: { team: TeamRecor
           <View style={styles.copy}>
             <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Home Venue')}</Text>
             <Text style={[styles.summary, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {team.homeVenueAddress || 'Set an address or Maps link'}
+              {compactVenueAddress(getTeamVenueAddress(team.homeVenueAddress, team.homeVenueMapsUrl)) ||
+                (team.homeVenueMapsUrl ? 'Maps location saved' : 'Set an address or Maps link')}
             </Text>
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={togglePalette.chevronColor} />

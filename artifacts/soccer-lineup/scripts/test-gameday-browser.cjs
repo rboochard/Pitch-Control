@@ -2715,6 +2715,16 @@ async function runBrowserTest(origin) {
   await clickTestId('team-settings-section-venue');
   await waitFor('Team Settings shows the Home Venue fields',
     `!!document.querySelector('[data-testid="team-home-venue-address"]')`);
+  await setInput('team-home-venue-address', '');
+  await setInput('team-home-venue-map-link',
+    'https://www.google.com/maps/place/1100+Main+St,+Grand+Rapids,+MI+49503/');
+  await clickTestId('team-home-venue-save');
+  await waitFor('a Google Maps place link fills and shows its readable address', `(() => {
+    const address = document.querySelector('[data-testid="team-home-venue-address"]');
+    const venueToggle = document.querySelector('[data-testid="team-settings-section-venue"]');
+    return address?.value === '1100 Main St, Grand Rapids, MI 49503' &&
+      venueToggle?.innerText.includes('1100 Main St, Grand Rapids, MI 49503');
+  })()`);
   assert.equal(await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-settings"]');
     const overview = document.querySelector('[data-testid="team-overview"]');

@@ -18,7 +18,13 @@ import { TeamVenueSettings } from './TeamVenueSettings';
 import { EmptyStateCard } from './EmptyStateCard';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { formatSeasonRosterPath, type SeasonRosterInput, type TeamRecord } from '@/data/organizations';
+import {
+  compactVenueAddress,
+  formatSeasonRosterPath,
+  getTeamVenueAddress,
+  type SeasonRosterInput,
+  type TeamRecord,
+} from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import { getFieldKitOptions } from '@/data/kit';
@@ -121,6 +127,10 @@ export function TeamManager({
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
   const activeSeason = seasons.find((season) => season.id === activeRoster?.seasonId);
   const teamKitOptions = getFieldKitOptions(kit);
+  const venueAddressSummary = activeSquad
+    ? compactVenueAddress(getTeamVenueAddress(activeSquad.homeVenueAddress, activeSquad.homeVenueMapsUrl)) ||
+      (activeSquad.homeVenueMapsUrl ? 'Maps location saved' : 'Set home field')
+    : 'Set home field';
   const hasCoachDetails = Boolean(activeSquad?.coachName || activeSquad?.coachPhone || activeSquad?.coachEmail);
   const makeRosterFormInput = (rosterId: string | null): SeasonRosterInput => {
     const roster = savedTeams.find((item) => item.id === rosterId);
@@ -744,7 +754,7 @@ export function TeamManager({
             </View>
             <InsetDivider testID="team-settings-divider-venue" />
             <View style={styles.settingsGroup} testID="team-settings-group-venue">
-              {settingsSectionHeader('venue', 'Team Venue', activeSquad?.homeVenueAddress || 'Set home field')}
+              {settingsSectionHeader('venue', 'Team Venue', venueAddressSummary)}
               {openSettingsSections.has('venue') && activeSquad ? (
                 <View style={styles.settingsGroupContent}>
                   <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} />

@@ -137,6 +137,7 @@ assert.equal(normalizeOtherEventsHeaderMode('hidden'), 'hidden');
 assert.equal(normalizeOtherEventsHeaderMode('invalid'), 'left');
 const {
   normalizeOrganizationData, normalizeOpponents, normalizeGoogleMapsUrl,
+  getGoogleMapsAddress, getTeamVenueAddress, compactVenueAddress,
   googleMapsUrlForVenue, googleMapsSearchUrl, mergeOpponentDirectory,
   isValidDateValue, generateTeamAbbreviation, normalizeTeamAbbreviation,
   seasonNameForStartDate, getTeamSeasons, formatUsPhoneNumber, isValidUsPhoneNumber,
@@ -368,6 +369,30 @@ assert.deepEqual(
 const mapLink = 'https://maps.app.goo.gl/example';
 assert.equal(normalizeGoogleMapsUrl(mapLink), mapLink);
 assert.equal(normalizeGoogleMapsUrl('http://maps.google.com/example'), '');
+assert.equal(
+  getGoogleMapsAddress('https://www.google.com/maps/place/1100+Main+St,+Grand+Rapids,+MI+49503/'),
+  '1100 Main St, Grand Rapids, MI 49503',
+  'Google Maps place links expose their readable address',
+);
+assert.equal(
+  getGoogleMapsAddress('https://www.google.com/maps/search/?api=1&query=1100+Main+St,+Grand+Rapids,+MI+49503'),
+  '1100 Main St, Grand Rapids, MI 49503',
+  'Google Maps search links expose their query address',
+);
+assert.equal(getGoogleMapsAddress('https://maps.app.goo.gl/example'), '',
+  'shortened Google Maps links do not pretend to contain a readable address');
+assert.equal(getGoogleMapsAddress('https://www.google.com/maps/@42.9634,-85.6681,15z'), '',
+  'coordinate-only Google Maps links are not presented as street addresses');
+assert.equal(
+  getTeamVenueAddress('', 'https://www.google.com/maps/place/1100+Main+St,+Grand+Rapids,+MI+49503/'),
+  '1100 Main St, Grand Rapids, MI 49503',
+  'venue labels fall back to addresses embedded in Maps links',
+);
+assert.equal(
+  compactVenueAddress('1100 Main Street, North Grand Rapids Road'),
+  '1100 Main St, North Grand Rapids Rd',
+  'venue menu summaries abbreviate common street suffixes without rewriting place names',
+);
 assert.equal(
   googleMapsUrlForVenue('Northland Home Field'),
   'https://www.google.com/maps/search/?api=1&query=Northland%20Home%20Field',

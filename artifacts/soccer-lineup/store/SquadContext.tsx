@@ -92,6 +92,7 @@ import {
 import { normalizeColorTheme, type ColorThemeId } from '@/constants/colors';
 import {
   isValidDateValue,
+  getGoogleMapsAddress,
   mergeOpponentDirectory,
   makeOrganizationId,
   normalizeGoogleMapsUrl,
@@ -1130,11 +1131,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
   };
   const setTeamHomeVenue = (teamId: string, address: string, mapsUrl: string): string | null => {
-    const normalizedAddress = address.trim().slice(0, 160);
     const normalizedMapsUrl = normalizeGoogleMapsUrl(mapsUrl);
     if (mapsUrl.trim() && !normalizedMapsUrl) {
       return 'Paste a valid HTTPS Google Maps link.';
     }
+    const normalizedAddress = (address.trim() || getGoogleMapsAddress(normalizedMapsUrl)).slice(0, 160);
     beginEdit();
     setData((previous) => ({
       ...previous,
