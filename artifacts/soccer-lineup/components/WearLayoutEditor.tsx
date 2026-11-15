@@ -716,7 +716,7 @@ export function WearLayoutEditor({
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
+  container: { gap: 8 },
   intro: { fontSize: 12, lineHeight: 17 },
   screenModePanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 7 },
   modeTitle: { fontSize: 13, fontWeight: '800' },
