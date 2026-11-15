@@ -182,3 +182,17 @@ mtime_ms = 1794768122587
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/91bc2278-fcca-41cb-89ee-a1268b564a92/d4ab9551-3a10-456d-94f5-6fcb7f95f062"
 storage_version_token = "1794768167905437"
 content_type = "image/png"
+
+[[outputs]]
+id = "qklcJrOo9uKP8Vx8B9uLG"
+uri = "file://generated-artifacts/android-icon-screenshot-based-estimate.png"
+type = "image"
+title = "Phone icon estimate from your screenshot"
+description = "The before panel is cropped directly from your Samsung launcher screenshot. The after panel approximates the phone icon with a circular mask and a 10% smaller shield; Wear OS remains at its previous scale."
+logical_id = "30adc0a3-28f4-4b65-a385-6d572413e287"
+content_hash = "sha256:067590d9574f010dd5acd40722865bfb794a552290384185dd8e277875991168"
+size = 304291
+mtime_ms = 1794769033659
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/30adc0a3-28f4-4b65-a385-6d572413e287/76e8fe7f-7ecb-49fd-a9fc-1b398f6f7dbd"
+storage_version_token = "1794769046686294"
+content_type = "image/png"
