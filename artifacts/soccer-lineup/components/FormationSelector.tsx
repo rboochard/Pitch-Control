@@ -5,7 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { InsetDivider } from '@/components/InsetDivider';
 
 export function FormationSelector({ formationId, onChange, testPrefix = 'formation', onCustomize }: {
@@ -27,7 +27,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
 
   const familyChip = (family: FormationFamily) => {
     const selected = family.id === activeFamily?.id;
-    const palette = submenuChoicePalette(colors, selected);
+    const palette = nestedSubmenuChoicePalette(colors, selected);
     return <Pressable key={family.id} accessibilityRole="button"
       accessibilityLabel={`Formation ${family.label}`} accessibilityState={{ selected }}
       aria-pressed={selected} testID={`${testPrefix}-family-${family.id}`}
@@ -98,7 +98,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       {variationExpanded && <View style={styles.choices}>
         {activeFamily.variations.map((variation) => {
           const selected = variation.id === formationId;
-          const palette = submenuChoicePalette(colors, selected);
+          const palette = nestedSubmenuChoicePalette(colors, selected);
           return <Pressable key={variation.id} accessibilityRole="button"
             accessibilityLabel={`${activeFamily.label} ${variation.label}`}
             accessibilityState={{ selected }} aria-pressed={selected}
@@ -137,7 +137,7 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
       {customExpanded && <View style={styles.choices}>
         {customFormations.map((custom) => {
           const selected = custom.id === formationId;
-          const palette = submenuChoicePalette(colors, selected);
+          const palette = nestedSubmenuChoicePalette(colors, selected);
           return <Pressable key={custom.id} accessibilityRole="button"
             accessibilityLabel={`Use custom formation ${custom.name}`}
             accessibilityState={{ selected }} aria-pressed={selected}

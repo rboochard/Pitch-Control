@@ -745,7 +745,8 @@ async function runBrowserTest(origin) {
       const baseFormationChoices = await evaluate(`(() => {
         const choices = document.querySelector('[data-testid="formation-base-choices"]');
         const customize = document.querySelector('[data-testid="formation-customize"]');
-        const familyChip = choices?.querySelector('[data-testid^="formation-family-"]');
+        const familyChip = choices?.querySelector('[data-testid^="formation-family-"][aria-pressed="false"]');
+        const customizeStyle = customize ? getComputedStyle(customize) : null;
         if (!choices) return { present: false };
         const style = getComputedStyle(choices);
         const familyStyle = familyChip ? getComputedStyle(familyChip) : null;
@@ -756,8 +757,12 @@ async function runBrowserTest(origin) {
           scrollsHorizontally: choices.scrollWidth > choices.clientWidth + 1,
           familyChipFlexGrow: familyStyle?.flexGrow,
           familyChipFlexBasis: familyStyle?.flexBasis,
+          familyChipBackground: familyStyle?.backgroundColor,
+          familyChipBorder: familyStyle?.borderColor,
           customizeInside: !!customize && choices.contains(customize),
           customizeVisible: !!customize && customize.getBoundingClientRect().width > 0,
+          customizeBackground: customizeStyle?.backgroundColor,
+          customizeBorder: customizeStyle?.borderColor,
           customizeFillsRow: !!customize &&
             Math.abs(customize.getBoundingClientRect().width - choices.getBoundingClientRect().width) < 2,
         };
@@ -768,6 +773,10 @@ async function runBrowserTest(origin) {
       assert.equal(baseFormationChoices.familyChipFlexGrow, '1', 'Base Formation choices expand to use row space');
       assert.equal(baseFormationChoices.customizeInside, true, 'Customize Current Formation is inside Base Formation choices');
       assert.equal(baseFormationChoices.customizeVisible, true, 'Customize Current Formation is visible while Base Formation is expanded');
+      assert.equal(baseFormationChoices.familyChipBackground, baseFormationChoices.customizeBackground,
+        'Unselected Base Formation options use the same fill as the other choices');
+      assert.equal(baseFormationChoices.familyChipBorder, baseFormationChoices.customizeBorder,
+        'Unselected Base Formation options use the same outline as the other choices');
       assert.equal(baseFormationChoices.customizeFillsRow, true, 'Customize Current Formation fills the available row');
       const expandedFitPaletteMatch = await evaluate(`(() => {
         const fit = getComputedStyle(document.querySelector('[data-testid="lineup-roster-fit-formation-toggle"]'));
@@ -791,12 +800,19 @@ async function runBrowserTest(origin) {
       await clickTestId('formation-variation-toggle');
       await waitFor('Formation Variation choices open',
         `!!document.querySelector('[data-testid="formation-variation-4-3-3"]')`);
-      const variationChipFlex = await evaluate(`(() => {
+      const variationChipStyle = await evaluate(`(() => {
         const chips = [...document.querySelectorAll('[data-testid^="formation-variation-"]')]
-          .filter((element) => !element.getAttribute('data-testid').endsWith('-toggle'));
-        return chips.map((chip) => getComputedStyle(chip).flexGrow);
+          .filter((element) => !element.getAttribute('data-testid').endsWith('-toggle') &&
+            element.getAttribute('aria-pressed') === 'false');
+        return chips.map((chip) => {
+          const style = getComputedStyle(chip);
+          return { flexGrow: style.flexGrow, background: style.backgroundColor, border: style.borderColor };
+        });
       })()`);
-      assert.ok(variationChipFlex.length > 1 && variationChipFlex.every((value) => value === '1'),
+      assert.ok(variationChipStyle.length > 1 && variationChipStyle.every((value) =>
+        value.flexGrow === '1' &&
+        value.background === baseFormationChoices.familyChipBackground &&
+        value.border === baseFormationChoices.familyChipBorder),
         'Formation Variation choices expand to use row space');
       await clickTestId('formation-variation-toggle');
       const formationBeforeComparison = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))`);
