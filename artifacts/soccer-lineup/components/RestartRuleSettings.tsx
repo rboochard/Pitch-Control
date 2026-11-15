@@ -66,7 +66,7 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
         })}
         {!clubs.length ? <Text style={[styles.note, { color: colors.mutedForeground }]}>Create a club from Teams before configuring club-specific rules.</Text> : null}
       </View>
-      <Text style={[styles.label, { color: colors.foreground }]}>Age levels</Text>
+      <Text style={[styles.label, { color: colors.foreground }]}>Apply rules to age levels</Text>
       <View style={styles.ageOptions}>
         {AGE_WEIGHT_PROFILE_OPTIONS.map((item) => {
           const selected = ages.includes(item.id);
