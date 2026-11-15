@@ -1193,13 +1193,17 @@ async function runBrowserTest(origin) {
     ].map((id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().width ?? 0);
     return sectionWidth > 0 && dividerWidths.every((width) => width > 0 && width < sectionWidth * 0.8);
   })()`);
-  await assertInsetDividers([
-    'gameday-display-scoreboard-divider-labels',
-    'gameday-display-scoreboard-divider-period',
-    'gameday-display-scoreboard-divider-counters',
-    'gameday-display-track-events-divider-other',
-    'gameday-display-track-events-divider-alignment',
-  ], 'Match Display settings');
+  await waitFor('Match Display uses category separators without extra lines between options', `(() => {
+    const internalDividerIds = [
+      'gameday-display-scoreboard-divider-labels',
+      'gameday-display-scoreboard-divider-side',
+      'gameday-display-scoreboard-divider-period',
+      'gameday-display-scoreboard-divider-counters',
+      'gameday-display-track-events-divider-other',
+      'gameday-display-track-events-divider-alignment',
+    ];
+    return internalDividerIds.every((id) => !document.querySelector('[data-testid="' + id + '"]'));
+  })()`);
   await waitFor('Display choices fill their rows evenly', `(() => {
     const widths = (ids) => ids.map((id) =>
       document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().width ?? 0);

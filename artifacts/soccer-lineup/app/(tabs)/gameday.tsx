@@ -2551,7 +2551,6 @@ export default function GameDayScreen() {
                           })}
                         </View>
                       </View>
-                      <InsetDivider testID="gameday-display-scoreboard-divider-labels" />
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Scoreboard labels</Text>
                         <View style={styles.matchDisplayChoices}>
@@ -2578,7 +2577,6 @@ export default function GameDayScreen() {
                       </View>
                       {scoreboardLabelMode !== 'home-away' ? (
                         <>
-                        <InsetDivider testID="gameday-display-scoreboard-divider-side" />
                         <View style={styles.matchDisplayGroup}>
                           <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Your team’s side</Text>
                           <View style={styles.matchDisplayChoices}>
@@ -2605,7 +2603,6 @@ export default function GameDayScreen() {
                         </View>
                         </>
                       ) : null}
-                      <InsetDivider testID="gameday-display-scoreboard-divider-period" />
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Period indicator</Text>
                         <View style={styles.matchDisplayChoices}>
@@ -2633,7 +2630,6 @@ export default function GameDayScreen() {
                           })}
                         </View>
                       </View>
-                      <InsetDivider testID="gameday-display-scoreboard-divider-counters" />
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Optional counters</Text>
                         <View style={styles.matchDisplayChoices}>
@@ -2701,7 +2697,6 @@ export default function GameDayScreen() {
                           })}
                         </View>
                       </View>
-                      <InsetDivider testID="gameday-display-track-events-divider-other" />
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Other Events heading</Text>
                         <View style={styles.matchDisplayChoices}>
@@ -2729,7 +2724,6 @@ export default function GameDayScreen() {
                           })}
                         </View>
                       </View>
-                      <InsetDivider testID="gameday-display-track-events-divider-alignment" />
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Team label alignment</Text>
                         <View style={styles.matchDisplayChoices}>
