@@ -93,7 +93,7 @@ export function LineupPitch({
     <View
       style={[
         styles.pitch,
-        { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
+        { backgroundColor: colors.pitch },
         pitchSize ? { ...pitchSize, alignSelf: 'center' } : null,
       ]}
       testID="lineup-pitch"
@@ -113,7 +113,6 @@ const styles = StyleSheet.create({
   pitch: {
     width: '100%',
     aspectRatio: 68 / 105,
-    borderWidth: 1,
     borderRadius: 20,
     paddingHorizontal: 11,
     paddingVertical: 18,
