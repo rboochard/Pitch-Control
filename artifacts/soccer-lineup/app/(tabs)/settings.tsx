@@ -9,7 +9,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
-import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
+import { insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -32,10 +32,11 @@ import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreb
 import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuRow } from '@/components/TopMenuRow';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
-import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { WearLayoutEditor } from '@/components/WearLayoutEditor';
 import { InsetDivider } from '@/components/InsetDivider';
 
@@ -321,6 +322,7 @@ export default function SettingsScreen() {
       <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
         {SETTINGS_CATEGORIES.map((category) => {
           const expanded = activeSettingsCategory === category.id;
+          const palette = submenuTogglePalette(colors, expanded);
           return (
             <Pressable
               key={category.id}
@@ -334,8 +336,8 @@ export default function SettingsScreen() {
               style={[
                 styles.categoryButton,
                 {
-                  backgroundColor: expanded ? colors.secondary : colors.card,
-                  borderColor: expanded ? colors.primary : colors.border,
+                  backgroundColor: palette.backgroundColor,
+                  borderColor: palette.borderColor,
                 },
               ]}
               testID={`settings-category-${category.id}`}
@@ -343,14 +345,14 @@ export default function SettingsScreen() {
               <View style={styles.categoryButtonContent}>
                 <View style={styles.categoryButtonTitleSlot}>
                   <View style={styles.categoryButtonTitleGroup} testID={`settings-category-${category.id}-title-group`}>
-                    <Feather name={category.icon} size={15} color={expanded ? colors.primary : colors.mutedForeground} />
+                    <Feather name={category.icon} size={15} color={palette.iconColor} />
                     <Text numberOfLines={1} style={[styles.categoryButtonText, { color: colors.foreground }]}>
                       {category.label}
                     </Text>
                   </View>
                 </View>
                 <View style={styles.categoryButtonChevron}>
-                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
+                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
                 </View>
               </View>
             </Pressable>
@@ -359,7 +361,7 @@ export default function SettingsScreen() {
       </TopMenuRow>
 
       {activeSettingsCategory === 'theme' ? (
-      <>
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-theme-content">
       <SettingsSection
           title="Color & theme"
           summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel}`}
@@ -486,11 +488,11 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </SettingsSection>
-      </>
+      </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'layout' ? (
-      <>
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-layout-content">
       <SettingsSection
         title="Text & controls"
         summary={`${textSizeLabel} text · ${buttonSpacingLabel} spacing · ${interfaceScaleLabel} scale`}
@@ -567,11 +569,11 @@ export default function SettingsScreen() {
           teamAbbreviation={teams.find((team) => team.id === activeTeamId)?.abbreviation ?? ''}
         />
       </SettingsSection>
-      </>
+      </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'data' ? (
-      <>
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-data-content">
         <View
         onLayout={(event) => {
           const offset = event.nativeEvent.layout.y;
@@ -624,11 +626,11 @@ export default function SettingsScreen() {
           <DataTransferScreen embedded />
         </SettingsSection>
         </View>
-      </>
+      </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'match' ? (
-      <>
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-match-content">
       <SettingsSection
         title="Match display"
         summary={matchDisplaySummary}
@@ -676,11 +678,11 @@ export default function SettingsScreen() {
           testID="date-format"
         />
       </SettingsSection>
-      </>
+      </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'team' ? (
-      <>
+      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-team-content">
       <SettingsSection
         title="Lineup"
         summary={`Keeper at ${keeperAtTop ? 'top' : 'bottom'}`}
@@ -884,7 +886,7 @@ export default function SettingsScreen() {
           </View>
         ) : null}
       </SettingsSection>
-      </>
+      </ExpandedMenuContent>
       ) : null}
     </ScrollView>
     <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
@@ -988,40 +990,16 @@ function SettingsSection({
   testID: string;
   children: React.ReactNode;
 }) {
-  const colors = useColors();
-  const compactCardStyle = useCompactCardStyle();
-  const palette = submenuTogglePalette(colors, expanded);
   return (
-    <View
-      style={[
-        compactCardStyle(styles.section),
-        contentCardPalette(colors),
-      ]}
-      testID={testID}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${title}: ${summary}`}
-        accessibilityState={{ expanded }}
-        aria-expanded={expanded}
+    <View style={styles.settingsSubsection} testID={testID}>
+      <RosterDisclosureHeader
+        title={title}
+        summary={summary}
+        expanded={expanded}
         onPress={onToggle}
-        style={[
-          styles.sectionHeader,
-          {
-            backgroundColor: palette.backgroundColor,
-            borderColor: palette.borderColor,
-            borderWidth: 1,
-          },
-        ]}
         testID={`${testID}-toggle`}
-      >
-        <View style={styles.sectionHeaderCopy}>
-          <Text style={[styles.sectionTitle, { color: palette.textColor }]}>{titleCaseHeader(title)}</Text>
-          <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
-        </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
-      </Pressable>
-      {expanded ? <View style={compactCardStyle(styles.sectionContent)}>{children}</View> : null}
+      />
+      {expanded ? <View style={styles.sectionContent}>{children}</View> : null}
     </View>
   );
 }
@@ -1049,12 +1027,10 @@ const styles = StyleSheet.create({
   categoryButtonTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   categoryButtonChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   categoryButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  section: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  sectionHeader: { minHeight: 50, marginTop: 2, marginHorizontal: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 14 },
-  sectionHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
+  settingsMenuContent: { gap: 0 },
+  settingsSubsection: { gap: 0 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  sectionSummary: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  sectionContent: { paddingHorizontal: 16, paddingBottom: 12, gap: 9 },
+  sectionContent: { paddingTop: 8, paddingBottom: 8, gap: 9 },
   themeBlock: { gap: 6 },
   themeOptions: { flexDirection: 'row', gap: 6 },
   themeOptionsNarrow: { flexWrap: 'wrap' },
