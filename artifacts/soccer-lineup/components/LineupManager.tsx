@@ -12,7 +12,7 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { useSquad } from '@/store/SquadContext';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 
-export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
+export function LineupManager({ addRequest = 0, disabled = false }: { addRequest?: number; disabled?: boolean }) {
   const colors = useColors();
   const squad = useSquad();
   const { savedLineups, activeLineupId, saveLineup, loadLineup, deleteLineup } = squad;
@@ -63,8 +63,9 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Manage saved lineups. ${active?.name ?? 'Current draft'}; ${savedLineups.length} saved${dirty ? ', unsaved changes' : ''}`}
+        accessibilityLabel={`Manage saved lineups. ${active?.name ?? 'Current draft'}; ${savedLineups.length} saved${dirty ? ', unsaved changes' : ''}${disabled ? '. Save or discard the current preview first' : ''}`}
         accessibilityState={{ expanded }}
+        disabled={disabled}
         onPress={() => {
           if (!expanded) {
             setAddFlow(false);
@@ -80,6 +81,7 @@ export function LineupManager({ addRequest = 0 }: { addRequest?: number }) {
           {
             backgroundColor: selectorPalette.backgroundColor,
             borderColor: selectorPalette.borderColor,
+            opacity: disabled ? 0.55 : 1,
           },
         ]}
       >

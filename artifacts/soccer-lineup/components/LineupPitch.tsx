@@ -8,7 +8,7 @@ import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from './KitColors';
 import { PitchMarkings, type PitchSize } from './PitchMarkings';
 import { getFormationSlotCoordinates, toPitchScreenPoint } from '@/data/formationLayout';
-import type { FormationSlot, Player } from '@/data/squad';
+import type { Formation, FormationSlot, Player } from '@/data/squad';
 
 function accessiblePlayerName(player: Player) {
   return (
@@ -22,13 +22,20 @@ export function LineupPitch({
   onSelectSlot,
   pitchSize,
   pitchActions,
+  previewFormation,
+  previewAssignments,
 }: {
   onSelectSlot: (slot: FormationSlot) => void;
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
+  previewFormation?: Formation;
+  previewAssignments?: Record<string, string | null>;
 }) {
   const colors = usePitchColors();
-  const { formation, keeperAtTop, assignments, players, displayKit, lineupDisplay } = useSquad();
+  const squad = useSquad();
+  const formation = previewFormation ?? squad.formation;
+  const assignments = previewAssignments ?? squad.assignments;
+  const { keeperAtTop, players, displayKit, lineupDisplay } = squad;
   const formationPositions = getFormationSlotCoordinates(formation);
   const renderSlot = (slot: FormationSlot, longitudinal: number, lateral: number) => {
     const player = players.find((candidate) => candidate.id === assignments[slot.id]);

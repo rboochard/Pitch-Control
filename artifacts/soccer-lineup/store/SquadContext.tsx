@@ -28,7 +28,7 @@ import {
   normalizeLineup, normalizeSavedLineups, pruneSavedLineups,
   type LineupState, type SavedLineup,
 } from '@/data/lineups';
-import { DEFAULT_TACTICS, type TacticalSettings } from '@/data/tactics';
+import { DEFAULT_TACTICS, normalizeTactics, type TacticalSettings } from '@/data/tactics';
 import {
   DEFAULT_WEIGHT_PROFILE,
   normalizeTacticalWeightProfile,
@@ -238,6 +238,12 @@ interface SquadContextValue extends SquadData {
   deletePlayer: (playerId: string) => void;
   replaceRoster: (players: Player[]) => void;
   setFormation: (formationId: string) => void;
+  applyLineupDraft: (draft: {
+    formationId: string;
+    assignments: Record<string, string | null>;
+    tactics: TacticalSettings;
+    phases: PhaseSettings;
+  }) => void;
   saveCustomFormation: (formation: Formation) => string | null;
   setTactics: (tactics: TacticalSettings) => void;
   setPhases: (phases: PhaseSettings) => void;
@@ -1044,6 +1050,39 @@ export function SquadProvider({ children }: { children: ReactNode }) {
                 next.rows.some((row) => row.slots.some((slot) => slot.id === id)),
               ),
             ),
+      };
+    });
+  };
+  const applyLineupDraft = (draft: {
+    formationId: string;
+    assignments: Record<string, string | null>;
+    tactics: TacticalSettings;
+    phases: PhaseSettings;
+  }) => {
+    const nextFormation = [...FORMATIONS, ...getCustomFormations()]
+      .find((item) => item.id === draft.formationId);
+    if (!nextFormation) return;
+    updateSquad((previous) => {
+      const allowedSlots = new Set(nextFormation.rows.flatMap((row) => row.slots.map((slot) => slot.id)));
+      const playerIds = new Set(previous.players.map((player) => player.id));
+      const usedPlayerIds = new Set<string>();
+      const nextAssignments: Record<string, string | null> = {};
+      for (const [slotId, playerId] of Object.entries(draft.assignments)) {
+        if (!allowedSlots.has(slotId)) continue;
+        if (playerId === null) {
+          nextAssignments[slotId] = null;
+        } else if (typeof playerId === 'string' && playerIds.has(playerId) && !usedPlayerIds.has(playerId)) {
+          nextAssignments[slotId] = playerId;
+          usedPlayerIds.add(playerId);
+        }
+      }
+      const nextTactics = normalizeTactics(draft.tactics);
+      return {
+        ...previous,
+        formationId: nextFormation.id,
+        assignments: nextAssignments,
+        tactics: nextTactics,
+        phases: normalizePhases(draft.phases, nextTactics),
       };
     });
   };
@@ -3577,6 +3616,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       deletePlayer,
       replaceRoster,
       setFormation,
+      applyLineupDraft,
       saveCustomFormation,
       setTactics,
       setPhases,

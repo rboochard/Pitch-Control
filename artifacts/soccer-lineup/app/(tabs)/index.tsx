@@ -18,7 +18,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors as useColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
 import {
+  FORMATIONS,
   autoFillLineup,
+  formationDisplayName,
   getAutoFitScore,
   type Formation,
   type FormationSlot,
@@ -34,16 +36,38 @@ import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
-import { WhatIfPreview } from '@/components/WhatIfPreview';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
 import { replaceLineupPlayer } from '@/data/lineups';
+import { remapFormationAssignments } from '@/data/formationLayout';
+import type { PhaseSettings } from '@/data/phases';
+import type { TacticalSettings } from '@/data/tactics';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { InsetDivider } from '@/components/InsetDivider';
+
+type LineupDraft = {
+  formationId: string;
+  assignments: Record<string, string | null>;
+  tactics: TacticalSettings;
+  phases: PhaseSettings;
+};
+
+function sameLineupDraft(a: LineupDraft, b: LineupDraft) {
+  if (
+    a.formationId !== b.formationId ||
+    JSON.stringify(a.tactics) !== JSON.stringify(b.tactics) ||
+    JSON.stringify(a.phases) !== JSON.stringify(b.phases)
+  ) return false;
+  const slotIds = new Set([...Object.keys(a.assignments), ...Object.keys(b.assignments)]);
+  for (const slotId of slotIds) {
+    if ((a.assignments[slotId] ?? null) !== (b.assignments[slotId] ?? null)) return false;
+  }
+  return true;
+}
 
 function displayName(player: Player) {
   return (
@@ -69,8 +93,11 @@ export default function LineupScreen() {
     setFormation,
     assignPlayer,
     setAssignments,
+    applyLineupDraft,
     savedTeams,
     activeTeamId,
+    activeLineupId,
+    customFormations,
     clubs,
     teams,
     seasons,
@@ -91,6 +118,7 @@ export default function LineupScreen() {
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
   const [formationFitExpanded, setFormationFitExpanded] = useState(false);
+  const [lineupDraft, setLineupDraft] = useState<LineupDraft | null>(null);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
@@ -98,15 +126,60 @@ export default function LineupScreen() {
     setActiveControl(null);
     setRosterFitFormationId(null);
     setFormationFitExpanded(false);
-  }, [activeTeamId]);
+    setLineupDraft(null);
+  }, [activeTeamId, activeLineupId]);
+
+  const committedLineup: LineupDraft = { formationId: formation.id, assignments, tactics, phases };
+  const stagedLineup = lineupDraft ?? committedLineup;
+  const availableFormations = useMemo(
+    () => [...FORMATIONS, ...customFormations],
+    [customFormations],
+  );
+  const previewFormation = useMemo(
+    () => availableFormations.find((item) => item.id === stagedLineup.formationId) ?? formation,
+    [availableFormations, stagedLineup.formationId, formation],
+  );
+  const previewAssignments = stagedLineup.assignments;
+  const hasLineupDraft = !!lineupDraft && !sameLineupDraft(lineupDraft, committedLineup);
+  const updateLineupDraft = (update: (current: LineupDraft) => LineupDraft) => {
+    setLineupDraft((previous) => {
+      const next = update(previous ?? committedLineup);
+      return sameLineupDraft(next, committedLineup) ? null : next;
+    });
+  };
+  const chooseDraftFormation = (formationId: string) => {
+    const nextFormation = availableFormations.find((item) => item.id === formationId);
+    if (!nextFormation) return;
+    setSelectedSlot(null);
+    updateLineupDraft((current) => {
+      if (current.formationId === formationId) return current;
+      const previousFormation = availableFormations.find((item) => item.id === current.formationId) ?? formation;
+      return {
+        ...current,
+        formationId,
+        assignments: remapFormationAssignments(previousFormation, nextFormation, current.assignments),
+      };
+    });
+  };
+  const updateTacticalDraft = (next: {
+    formationId: string;
+    tactics: TacticalSettings;
+    phases: PhaseSettings;
+  }) => updateLineupDraft((current) => ({
+    ...current,
+    formationId: next.formationId,
+    tactics: next.tactics,
+    phases: next.phases,
+  }));
+
   const slots = useMemo(
-    () => formation.rows.flatMap((formationRow) => formationRow.slots),
-    [formation],
+    () => previewFormation.rows.flatMap((formationRow) => formationRow.slots),
+    [previewFormation],
   );
   const filledCount = slots.filter(
     (slot) =>
-      assignments[slot.id] &&
-      players.some((player) => player.id === assignments[slot.id]),
+      previewAssignments[slot.id] &&
+      players.some((player) => player.id === previewAssignments[slot.id]),
   ).length;
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
@@ -141,6 +214,7 @@ export default function LineupScreen() {
     if (matchSetupId) {
       setEditingLineup(true);
       setActiveControl(null);
+      setLineupDraft(null);
       const plannedStart = matchSetup?.lineupPlans?.find((plan) => plan.timing === 'start');
       if (plannedStart && matchSetup?.status === 'scheduled') {
         setFormation(plannedStart.formationId);
@@ -151,8 +225,19 @@ export default function LineupScreen() {
   }, [matchSetupId]);
 
   const runAutoFill = () => {
-    const nextAssignments = autoFillLineup(players, formation, tactics, modelProfile, includeRatings, footFitPreferences);
-    setAssignments(nextAssignments);
+    const nextAssignments = autoFillLineup(
+      players,
+      previewFormation,
+      stagedLineup.tactics,
+      modelProfile,
+      includeRatings,
+      footFitPreferences,
+    );
+    if (lineupDraft) {
+      updateLineupDraft((current) => ({ ...current, assignments: nextAssignments }));
+    } else {
+      setAssignments(nextAssignments);
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
       () => undefined,
     );
@@ -163,18 +248,27 @@ export default function LineupScreen() {
     return sortBenchPlayersFirst(
       players.filter((player) => selectedSlot.code !== 'GK' || player.goalkeeper),
       slots.map((slot) => slot.id),
-      assignments,
+      previewAssignments,
       (a, b) =>
-        getAutoFitScore(b, selectedSlot.code, { formationId: formation.id, tactics, modelProfile, footFitPreferences }, includeRatings) -
-          getAutoFitScore(a, selectedSlot.code, { formationId: formation.id, tactics, modelProfile, footFitPreferences }, includeRatings) ||
+        getAutoFitScore(b, selectedSlot.code, { formationId: previewFormation.id, tactics: stagedLineup.tactics, modelProfile, footFitPreferences }, includeRatings) -
+          getAutoFitScore(a, selectedSlot.code, { formationId: previewFormation.id, tactics: stagedLineup.tactics, modelProfile, footFitPreferences }, includeRatings) ||
         displayName(a).localeCompare(displayName(b)),
     );
-  }, [players, selectedSlot, formation.id, tactics, modelProfile, footFitPreferences, slots, assignments]);
+  }, [players, selectedSlot, previewFormation.id, stagedLineup.tactics, modelProfile, footFitPreferences, slots, previewAssignments, includeRatings]);
 
   const choosePlayer = (playerId: string | null) => {
     if (!selectedSlot) return;
     if (playerId) {
-      setAssignments(replaceLineupPlayer(assignments, selectedSlot, playerId, slots, players));
+      if (lineupDraft) {
+        updateLineupDraft((current) => ({
+          ...current,
+          assignments: replaceLineupPlayer(current.assignments, selectedSlot, playerId, slots, players),
+        }));
+      } else {
+        setAssignments(replaceLineupPlayer(assignments, selectedSlot, playerId, slots, players));
+      }
+    } else if (lineupDraft) {
+      updateLineupDraft((current) => ({ ...current, assignments: { ...current.assignments, [selectedSlot.id]: null } }));
     } else {
       assignPlayer(selectedSlot.id, null);
     }
@@ -211,6 +305,7 @@ export default function LineupScreen() {
                   label="Add lineup"
                   onPress={() => setAddLineupRequest((value) => value + 1)}
                   testID="add-lineup"
+                  disabled={hasLineupDraft}
                 />
                 <SettingsShortcut />
               </View>
@@ -221,7 +316,11 @@ export default function LineupScreen() {
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
-        <LineupManager key={`lineup-manager:${activeTeamId ?? 'current-team'}`} addRequest={addLineupRequest} />
+        <LineupManager
+          key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+          addRequest={addLineupRequest}
+          disabled={hasLineupDraft}
+        />
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -316,16 +415,9 @@ export default function LineupScreen() {
                 />
                 <InsetDivider testID="lineup-formation-menu-divider-base" />
                 <FormationSelector
-                  formationId={formation.id}
-                  onChange={setFormation}
-                  onCustomize={() => setFormationEditorSource(formation)}
-                />
-                <InsetDivider testID="lineup-formation-menu-divider-preview" />
-                <WhatIfPreview
-                  key={JSON.stringify([activeTeamId, formation.id, tactics, phases])}
-                  formationId={formation.id}
-                  tactics={tactics}
-                  phases={phases}
+                  formationId={stagedLineup.formationId}
+                  onChange={chooseDraftFormation}
+                  onCustomize={() => setFormationEditorSource(previewFormation)}
                 />
               </View>
             ) : null}
@@ -334,6 +426,8 @@ export default function LineupScreen() {
                 embedded
                 showFormation={false}
                 initiallyOpen
+                model={stagedLineup}
+                onModelChange={updateTacticalDraft}
                 onEdit={(phase) => {
                   setEditingLineup(false);
                   if (phase) setPreviewPhase(phase);
@@ -342,6 +436,50 @@ export default function LineupScreen() {
             ) : null}
             {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
           </ExpandedMenuContent>
+        ) : null}
+
+        {hasLineupDraft ? (
+          <View
+            style={[styles.draftActions, { backgroundColor: colors.card, borderColor: colors.border }]}
+            testID="lineup-draft-actions"
+          >
+            <View style={styles.draftCopy}>
+              <Text style={[styles.draftTitle, { color: colors.foreground }]}>Previewing changes</Text>
+              <Text style={[styles.draftDescription, { color: colors.mutedForeground }]}>
+                {formationDisplayName(previewFormation.id)} · Save applies; use Lineup above for a named preset
+              </Text>
+            </View>
+            <View style={styles.draftButtons}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Discard lineup preview changes"
+                onPress={() => {
+                  setLineupDraft(null);
+                  setSelectedSlot(null);
+                }}
+                style={[styles.draftButton, styles.discardDraftButton, { borderColor: colors.border }]}
+                testID="lineup-draft-discard"
+              >
+                <Feather name="x" size={15} color={colors.foreground} />
+                <Text style={[styles.draftButtonText, { color: colors.foreground }]}>Discard</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save lineup preview changes to the working lineup"
+                onPress={() => {
+                  if (!lineupDraft) return;
+                  applyLineupDraft(lineupDraft);
+                  setLineupDraft(null);
+                  setSelectedSlot(null);
+                }}
+                style={[styles.draftButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                testID="lineup-draft-save"
+              >
+                <Feather name="check" size={15} color={colors.primaryForeground} />
+                <Text style={[styles.draftButtonText, { color: colors.primaryForeground }]}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
         ) : null}
 
         {storageError ? (
@@ -357,6 +495,8 @@ export default function LineupScreen() {
           <LineupPitch
             onSelectSlot={setSelectedSlot}
             pitchActions={pitchActions(false)}
+            previewFormation={hasLineupDraft ? previewFormation : undefined}
+            previewAssignments={hasLineupDraft ? previewAssignments : undefined}
           />
         ) : (
           <PhaseBoard
@@ -365,6 +505,12 @@ export default function LineupScreen() {
             onPhaseChange={setPreviewPhase}
             compact
             pitchActions={pitchActions(false)}
+            previewModel={hasLineupDraft ? {
+              formation: previewFormation,
+              assignments: previewAssignments,
+              tactics: stagedLineup.tactics,
+              phases: stagedLineup.phases,
+            } : undefined}
           />
         )}
 
@@ -448,6 +594,8 @@ export default function LineupScreen() {
                 onSelectSlot={setSelectedSlot}
                 pitchSize={fullScreenPitchSize}
                 pitchActions={pitchActions(true)}
+                previewFormation={hasLineupDraft ? previewFormation : undefined}
+                previewAssignments={hasLineupDraft ? previewAssignments : undefined}
               />
             ) : (
               <PhaseBoard
@@ -457,6 +605,12 @@ export default function LineupScreen() {
                 compact
                 pitchSize={fullScreenPitchSize}
                 pitchActions={pitchActions(true)}
+                previewModel={hasLineupDraft ? {
+                  formation: previewFormation,
+                  assignments: previewAssignments,
+                  tactics: stagedLineup.tactics,
+                  phases: stagedLineup.phases,
+                } : undefined}
               />
             )}
           </ScrollView>
@@ -468,7 +622,7 @@ export default function LineupScreen() {
         slot={selectedSlot}
         rosterPlayers={players}
         eligiblePlayers={availablePlayers}
-        assignments={assignments}
+        assignments={previewAssignments}
         slots={slots}
         onClose={() => setSelectedSlot(null)}
         onChoose={choosePlayer}
@@ -589,6 +743,24 @@ const styles = StyleSheet.create({
   controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   formationControls: { gap: 9 },
+  draftActions: { padding: 10, gap: 8, borderWidth: 1, borderRadius: 12 },
+  draftCopy: { gap: 2 },
+  draftTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  draftDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  draftButtons: { flexDirection: 'row', gap: 8 },
+  draftButton: {
+    flex: 1,
+    minHeight: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingHorizontal: 10,
+  },
+  discardDraftButton: { backgroundColor: 'transparent' },
+  draftButtonText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   sectionHint: { fontSize: TEXT_SIZE.small, marginTop: 3 },
   storageWarning: {

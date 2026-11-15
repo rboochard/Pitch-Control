@@ -823,32 +823,53 @@ async function runBrowserTest(origin) {
         true,
         'Reopening Lineup → Formation never leaves Formation Fit permanently expanded',
       );
-      await clickTestId('lineup-what-if-preview-toggle');
-      await waitFor('What-if preview expands',
-        `document.querySelector('[data-testid="lineup-what-if-preview-toggle"]')?.getAttribute('aria-expanded') === 'true' &&
-          !!document.querySelector('[data-testid="lineup-what-if-preview-content"]')`);
-      assert.equal(
-        await evaluate(`!!document.querySelector('[data-testid="lineup-preview-formation-base-toggle"]')`),
-        true,
-        'What-if preview includes a separate formation selector',
-      );
-      const savedLineupBeforePreview = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))`);
-      await clickTestId('lineup-preview-formation-base-toggle');
-      const previewFormationOption = await evaluate(`(() => {
-        const options = [...document.querySelectorAll('[data-testid^="lineup-preview-formation-family-"]')];
+      const savedLineupBeforeDraft = await evaluate(`localStorage.getItem('soccer-lineup.local-data.v1')`);
+      const pitchBeforeDraft = await evaluate(`(() => {
+        const pitch = document.querySelector('[data-testid="lineup-pitch"]') ??
+          document.querySelector('[data-testid="phase-pitch-attack"]');
+        const positions = [...document.querySelectorAll('[data-testid^="lineup-slot-"], [data-testid^="phase-player-"]')]
+          .map((slot) => [slot.getAttribute('data-testid'), slot.style.left, slot.style.top])
+          .sort((a, b) => a[0].localeCompare(b[0]));
+        return { pitch: pitch?.getAttribute('data-testid'), text: pitch?.innerText, positions };
+      })()`);
+      await clickTestId('formation-base-toggle');
+      const draftFormationOption = await evaluate(`(() => {
+        const options = [...document.querySelectorAll('[data-testid^="formation-family-"]')];
         return options.find((option) => option.getAttribute('aria-pressed') !== 'true')?.getAttribute('data-testid') ?? null;
       })()`);
-      assert.ok(previewFormationOption, 'What-if preview offers an alternate formation');
-      await clickTestId(previewFormationOption);
+      assert.ok(draftFormationOption, 'Formation choices include an alternative to preview');
+      await clickTestId(draftFormationOption);
+      await waitFor('The changed formation previews on the real pitch',
+        `!!document.querySelector('[data-testid="lineup-draft-actions"]')`);
+      const pitchDuringDraft = await evaluate(`(() => {
+        const pitch = document.querySelector('[data-testid="lineup-pitch"]') ??
+          document.querySelector('[data-testid="phase-pitch-attack"]');
+        const positions = [...document.querySelectorAll('[data-testid^="lineup-slot-"], [data-testid^="phase-player-"]')]
+          .map((slot) => [slot.getAttribute('data-testid'), slot.style.left, slot.style.top])
+          .sort((a, b) => a[0].localeCompare(b[0]));
+        return { pitch: pitch?.getAttribute('data-testid'), text: pitch?.innerText, positions };
+      })()`);
+      assert.notDeepEqual(pitchDuringDraft, pitchBeforeDraft,
+        'Changing formation updates the real lineup pitch during the draft');
       assert.equal(
+        await evaluate(`localStorage.getItem('soccer-lineup.local-data.v1')`),
+        savedLineupBeforeDraft,
+        'Formation preview does not persist before Save',
+      );
+      await clickTestId('lineup-draft-discard');
+      await waitFor('Discard restores the current lineup pitch',
+        `!document.querySelector('[data-testid="lineup-draft-actions"]')`);
+      assert.deepEqual(
         await evaluate(`(() => {
-          const before = ${JSON.stringify(savedLineupBeforePreview)};
-          const after = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
-          return before.formationId === after.formationId &&
-            JSON.stringify(before.savedLineups) === JSON.stringify(after.savedLineups);
+          const pitch = document.querySelector('[data-testid="lineup-pitch"]') ??
+            document.querySelector('[data-testid="phase-pitch-attack"]');
+          const positions = [...document.querySelectorAll('[data-testid^="lineup-slot-"], [data-testid^="phase-player-"]')]
+            .map((slot) => [slot.getAttribute('data-testid'), slot.style.left, slot.style.top])
+            .sort((a, b) => a[0].localeCompare(b[0]));
+          return { pitch: pitch?.getAttribute('data-testid'), text: pitch?.innerText, positions };
         })()`),
-        true,
-        'Changing the What-if formation never changes the active or saved lineup',
+        pitchBeforeDraft,
+        'Discard restores the real pitch without changing the current lineup',
       );
     }
     if (page.route === '/stats') {

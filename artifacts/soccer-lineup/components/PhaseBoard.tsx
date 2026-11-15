@@ -12,8 +12,11 @@ import {
   DEFENSE_STYLES,
   getPhasePositions,
   type PlayPhase,
+  type PhaseSettings,
   type PhasePosition,
 } from '@/data/phases';
+import type { Formation } from '@/data/squad';
+import type { TacticalSettings } from '@/data/tactics';
 import { PlayerMarker } from './KitColors';
 import { positionLabel } from '@/data/recommendations';
 import { lineupPlayerName } from '@/data/lineupDisplay';
@@ -28,16 +31,28 @@ export function PhaseBoard({
   compact = false,
   pitchSize,
   pitchActions,
+  previewModel,
 }: {
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
   compact?: boolean;
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
+  previewModel?: {
+    formation: Formation;
+    phases: PhaseSettings;
+    tactics: TacticalSettings;
+    assignments: Record<string, string | null>;
+  };
 }) {
   const colors = usePitchColors();
   const insets = useSafeAreaInsets();
-  const { formation, phases, tactics, keeperAtTop, assignments, players, displayKit, lineupDisplay, ageGroup } = useSquad();
+  const squad = useSquad();
+  const formation = previewModel?.formation ?? squad.formation;
+  const phases = previewModel?.phases ?? squad.phases;
+  const tactics = previewModel?.tactics ?? squad.tactics;
+  const assignments = previewModel?.assignments ?? squad.assignments;
+  const { keeperAtTop, players, displayKit, lineupDisplay, ageGroup } = squad;
   const [detail, setDetail] = useState<PhasePosition | null>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop, ageGroup);
   const displayedDetail = detail
