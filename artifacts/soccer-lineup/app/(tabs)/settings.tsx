@@ -386,6 +386,7 @@ export default function SettingsScreen() {
             thumbColor={colors.foreground}
           />
         </View>
+        <InsetDivider testID="settings-theme-divider-color" />
         <View style={styles.themeBlock}>
           <View style={styles.settingTitleRow}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
@@ -434,6 +435,7 @@ export default function SettingsScreen() {
           </View>
         </View>
       </SettingsSection>
+      <InsetDivider testID="settings-theme-divider-button-appearance" />
       <SettingsSection
         title="Button appearance"
         summary={`${buttonShapeLabel} · ${buttonTextureLabel} · ${buttonOutlineLabel} outline`}
@@ -450,6 +452,7 @@ export default function SettingsScreen() {
           onChange={setButtonShape}
           testID="button-shape"
         />
+        <InsetDivider testID="settings-button-divider-texture" />
         <PreferenceOptions
           title="Texture"
           description="Flat has no depth, Soft Lift adds a light shadow, and Bubble adds a glossy top highlight and lower edge so buttons look physically raised."
@@ -459,6 +462,7 @@ export default function SettingsScreen() {
           onChange={setButtonTexture}
           testID="button-texture"
         />
+        <InsetDivider testID="settings-button-divider-outline" />
         <PreferenceOptions
           title="Outline"
           description="Choose the theme default, a subtle edge, a bold contrasting edge, or no outline."
@@ -468,6 +472,7 @@ export default function SettingsScreen() {
           onChange={setButtonOutline}
           testID="button-outline"
         />
+        <InsetDivider testID="settings-button-divider-preview" />
         <View style={[styles.preferencePreview, insetSurfacePalette(colors)]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Live preview · {buttonShapeLabel} · {buttonTextureLabel} · {buttonOutlineLabel} outline
@@ -502,6 +507,7 @@ export default function SettingsScreen() {
           onChange={setTextSize}
           testID="text-size"
         />
+        <InsetDivider testID="settings-layout-divider-scale" />
         <PreferenceOptions
           title="Interface scale"
           description="Scale controls, icons, player displays, and text throughout the app. Text size remains a separate setting."
@@ -511,6 +517,7 @@ export default function SettingsScreen() {
           onChange={setInterfaceScale}
           testID="interface-scale"
         />
+        <InsetDivider testID="settings-layout-divider-button-size" />
         <PreferenceOptions
           title="Button size"
           description="Compact is tighter than before. Standard matches the old Compact size; Spacious matches the old Standard size."
@@ -520,6 +527,7 @@ export default function SettingsScreen() {
           onChange={setButtonSpacing}
           testID="button-spacing"
         />
+        <InsetDivider testID="settings-layout-divider-navigation" />
         <PreferenceOptions
           title="Bottom navigation spacing"
           description="Adjust the space below the tab icons on every screen. Device navigation safe areas stay protected."
@@ -529,6 +537,7 @@ export default function SettingsScreen() {
           onChange={setTabBarSpacing}
           testID="tab-bar-spacing"
         />
+        <InsetDivider testID="settings-layout-divider-preview" />
         <View style={[styles.preferencePreview, insetSurfacePalette(colors)]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale
@@ -542,6 +551,7 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </SettingsSection>
+      <InsetDivider testID="settings-layout-divider-wear" />
       <SettingsSection
         title="Wear OS Layout"
         summary="Arrange watch controls"
@@ -610,6 +620,7 @@ export default function SettingsScreen() {
               thumbColor={colors.foreground}
             />
           </View>
+          <InsetDivider testID="settings-data-divider-transfer" />
           <DataTransferScreen embedded />
         </SettingsSection>
         </View>
@@ -634,6 +645,7 @@ export default function SettingsScreen() {
           onChange={setScoreboardLabelMode}
           testID="scoreboard-label-mode"
         />
+        <InsetDivider testID="settings-match-divider-side" />
         <PreferenceOptions
           title="Your team’s side"
           description="Keep your score and event buttons together on this side; the other team goes opposite."
@@ -643,6 +655,7 @@ export default function SettingsScreen() {
           onChange={setOurScoreSide}
           testID="scoreboard-our-side"
         />
+        <InsetDivider testID="settings-match-divider-player-view" />
         <PreferenceOptions
           title="Default event player view"
           description="Choose whether event player selection opens as a list or the match formation."
@@ -652,6 +665,7 @@ export default function SettingsScreen() {
           onChange={setEventPlayerView}
           testID="event-player-view"
         />
+        <InsetDivider testID="settings-match-divider-date" />
         <PreferenceOptions
           title="Date format"
           description="Choose how match, season, and other dates appear and how you enter them."
@@ -705,6 +719,7 @@ export default function SettingsScreen() {
         </View>
       </SettingsSection>
 
+      <InsetDivider testID="settings-team-divider-restarts" />
       <SettingsSection
         title="Restart rules"
         summary="Club-specific · by age level"
@@ -718,6 +733,7 @@ export default function SettingsScreen() {
         )} />
       </SettingsSection>
 
+      <InsetDivider testID="settings-team-divider-weights" />
       <SettingsSection
         title="Position & formation weights"
         summary={`${modelProfile.name} · v${modelProfile.modelVersion}`}

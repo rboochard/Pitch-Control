@@ -222,6 +222,18 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible test control "${testId}"`);
 }
 
+async function assertInsetDividers(testIds, description) {
+  const metrics = await evaluate(`(${JSON.stringify(testIds)}).map((id) => {
+    const divider = document.querySelector('[data-testid="' + id + '"]');
+    if (!divider) return { id, missing: true };
+    const rect = divider.getBoundingClientRect();
+    return { id, width: rect.width, parent: divider.parentElement.getBoundingClientRect().width, height: rect.height };
+  })`);
+  assert.ok(metrics.every(({ missing, width, parent, height }) =>
+    !missing && width < parent * 0.8 && height <= 1),
+  `${description} uses short, thin inset dividers (${JSON.stringify(metrics)})`);
+}
+
 async function clickAccessibleLabel(label) {
   const clicked = await evaluate(`(() => {
     const target = [...document.querySelectorAll('[aria-label]')]
@@ -1169,6 +1181,13 @@ async function runBrowserTest(origin) {
     ].map((id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().width ?? 0);
     return sectionWidth > 0 && dividerWidths.every((width) => width > 0 && width < sectionWidth * 0.8);
   })()`);
+  await assertInsetDividers([
+    'gameday-display-scoreboard-divider-labels',
+    'gameday-display-scoreboard-divider-period',
+    'gameday-display-scoreboard-divider-counters',
+    'gameday-display-track-events-divider-other',
+    'gameday-display-track-events-divider-alignment',
+  ], 'Match Display settings');
   await waitFor('Display choices fill their rows evenly', `(() => {
     const widths = (ids) => ids.map((id) =>
       document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect().width ?? 0);
@@ -1854,7 +1873,21 @@ async function runBrowserTest(origin) {
     const style = getComputedStyle(document.querySelector('[data-testid="button-appearance-settings-toggle"]'));
     return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius];
   })()`), ['14px', '14px', '14px', '14px'], 'Button appearance header has rounded corners on all sides');
+  await assertInsetDividers([
+    'settings-theme-divider-color',
+    'settings-theme-divider-button-appearance',
+    'settings-button-divider-texture',
+    'settings-button-divider-outline',
+    'settings-button-divider-preview',
+  ], 'Theme settings');
   await clickTestId('settings-category-layout');
+  await assertInsetDividers([
+    'settings-layout-divider-scale',
+    'settings-layout-divider-button-size',
+    'settings-layout-divider-navigation',
+    'settings-layout-divider-preview',
+    'settings-layout-divider-wear',
+  ], 'Layout settings');
   await clickTestId('interface-scale-small');
   await waitFor('90% interface scale is applied', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).interfaceScale === 'small'`);
   await clickTestId('settings-category-theme');
@@ -2014,6 +2047,11 @@ async function runBrowserTest(origin) {
     .wearableLayout.screenMode === 'round'`);
   await clickTestId('settings-category-match');
   await waitFor('the Match settings group', `!!document.querySelector('[data-testid="match-display-settings"]')`);
+  await assertInsetDividers([
+    'settings-match-divider-side',
+    'settings-match-divider-player-view',
+    'settings-match-divider-date',
+  ], 'Match settings');
   assert.equal(await evaluate(`document.querySelector('[data-testid="match-display-settings-toggle"]')?.getAttribute('aria-expanded')`),
     'true', 'the only Match settings group opens by default');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,
@@ -2022,6 +2060,10 @@ async function runBrowserTest(origin) {
     'Lineup settings are not grouped under Match');
   await clickTestId('settings-category-team');
   await waitFor('the Team settings group', `!!document.querySelector('[data-testid="lineup-settings"]')`);
+  await assertInsetDividers([
+    'settings-team-divider-restarts',
+    'settings-team-divider-weights',
+  ], 'Team settings');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="restart-rule-settings"]')`),
     'Team includes age-level restart rules');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="tactical-weight-settings"]')`),
@@ -2043,6 +2085,7 @@ async function runBrowserTest(origin) {
   assert.equal(keeperAtTopSwitch.label, 'Goalkeeper at top', 'the switch label explains what its on state means');
   await clickTestId('settings-category-data');
   await waitFor('the Data & backups section', `!!document.querySelector('[data-testid="data-transfer-settings"]')`);
+  await assertInsetDividers(['settings-data-divider-transfer'], 'Data settings');
   assert.equal(await evaluate(`document.querySelector('[data-testid="data-transfer-settings-toggle"]')?.getAttribute('aria-expanded')`),
     'true', 'the only Data settings group opens by default');
   assert.equal(await evaluate(`document.querySelector('[data-testid="download-club-demo-json"]')?.textContent.includes('Download club demo JSON')`),
@@ -2451,6 +2494,7 @@ async function runBrowserTest(origin) {
     return panel?.innerText.includes('Minimum Appearances') &&
       panel?.innerText.includes('Include zero-stat players');
   })()`), 'summary filter controls use clear, stable labels');
+  await assertInsetDividers(['stats-filter-divider-minimum'], 'Stats Summary Filters');
   assert.equal(
     await evaluate(`getComputedStyle(document.querySelector('[data-testid="player-summary-side-overall"]').firstElementChild).fontSize`),
     '14px',

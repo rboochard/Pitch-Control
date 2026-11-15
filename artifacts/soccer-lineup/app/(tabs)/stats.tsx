@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -1995,6 +1995,7 @@ export default function PlayerStatsScreen() {
                       })}
                     </View>
                   </View>
+                  <InsetDivider testID="stats-filter-divider-minimum" />
                   <View style={styles.summaryFilterGroup}>
                     <Text style={[styles.summaryFilterLabel, { color: colors.foreground }]}>Minimum Appearances</Text>
                     <View style={styles.summaryFilterChoices}>
@@ -2050,11 +2051,13 @@ export default function PlayerStatsScreen() {
               {filterOptions.length ? <>
                 {hasSummaryFilters || positionPicker ? <InsetDivider testID="stats-filter-divider-options" /> : null}
                 <View style={styles.statsFilterList}>
-                {filterOptions.map((option) => {
+                {filterOptions.map((option, index) => {
                   const expanded = expandedFilter === option.id;
                   const palette = submenuTogglePalette(colors, expanded);
                   return (
-                    <View key={option.id} style={styles.statsFilterGroup}>
+                    <Fragment key={option.id}>
+                    {index > 0 ? <InsetDivider testID={`stats-filter-divider-${option.id}`} /> : null}
+                    <View style={styles.statsFilterGroup}>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`${option.label}: ${option.value}`}
@@ -2073,6 +2076,7 @@ export default function PlayerStatsScreen() {
                       </Pressable>
                       {expanded ? renderFilterChoices() : null}
                     </View>
+                    </Fragment>
                   );
                 })}
                 </View>
