@@ -34,6 +34,7 @@ import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
+import { WhatIfPreview } from '@/components/WhatIfPreview';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, type PitchSize } from '@/components/PitchMarkings';
 import { LineupAssignmentPicker } from '@/components/LineupAssignmentPicker';
@@ -60,6 +61,7 @@ export default function LineupScreen() {
     players,
     formation,
     tactics,
+    phases,
     modelProfile,
     assignments,
     ready,
@@ -317,6 +319,13 @@ export default function LineupScreen() {
                   formationId={formation.id}
                   onChange={setFormation}
                   onCustomize={() => setFormationEditorSource(formation)}
+                />
+                <InsetDivider testID="lineup-formation-menu-divider-preview" />
+                <WhatIfPreview
+                  key={JSON.stringify([activeTeamId, formation.id, tactics, phases])}
+                  formationId={formation.id}
+                  tactics={tactics}
+                  phases={phases}
                 />
               </View>
             ) : null}

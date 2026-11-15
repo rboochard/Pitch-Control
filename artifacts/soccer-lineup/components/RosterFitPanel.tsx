@@ -9,7 +9,7 @@ import { TOP_MENU_CONTROL_RADIUS, TOP_MENU_CONTROL_MIN_HEIGHT } from '@/componen
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
-import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit } from '@/data/recommendations';
+import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit, type PositionSuggestion } from '@/data/recommendations';
 import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
@@ -90,14 +90,25 @@ export function RosterFitPanel({
     footFitPreferences,
   }), [selected?.formation.id, formation.id, tactics, modelProfile, footFitPreferences]);
 
+  const positionFitsByPlayer = useMemo(() => {
+    const fitsByPlayer = new Map<string, PositionSuggestion[]>();
+    for (const player of players) {
+      fitsByPlayer.set(player.id, suggestPositions(player, analysisContext));
+    }
+    return fitsByPlayer;
+  }, [players, analysisContext]);
+
   const unassignedPlayers = useMemo(() => {
     if (!selected) return [];
     const assignedIds = new Set(selected.placements.flatMap(({ player }) => player ? [player.id] : []));
     return players
       .filter((player) => !assignedIds.has(player.id))
-      .map((player) => ({ player, fit: suggestPositions(player, analysisContext)[0] ?? null }))
+      .map((player) => {
+        const fits = positionFitsByPlayer.get(player.id) ?? [];
+        return { player, fit: fits[0] ?? null, alternativeFits: fits.slice(1, 3) };
+      })
       .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0));
-  }, [players, selected, analysisContext]);
+  }, [players, selected, positionFitsByPlayer]);
 
   const formationSummary = selected
     ? `Best fit: ${formationDisplayName(selected.formation.id)} · ${Math.round(selected.score)}/100`
@@ -172,11 +183,16 @@ export function RosterFitPanel({
       </Text>
       {selected.placements.map(({ slotId, code, player, fit }) => (
         <RoleRecommendation
-          key={slotId}
+            key={`${selected.formation.id}:${slotId}:${player?.id ?? 'empty'}`}
           code={code}
           player={player}
           fit={fit}
-          onDetails={() => player && fit && setDetail({ player, code })}
+            alternativeFits={player
+              ? (positionFitsByPlayer.get(player.id) ?? [])
+                  .filter((alternative) => !alternative.codes.includes(code))
+                  .slice(0, 3)
+              : []}
+            onDetails={(detailCode) => player && setDetail({ player, code: detailCode })}
           darkText={darkText}
           mutedText={mutedText}
           surface={surface}
@@ -186,16 +202,17 @@ export function RosterFitPanel({
         <>
           <Text style={[styles.subheading, darkText]}>Other roster options</Text>
           <Text style={[styles.meta, mutedText]}>Not used in the best one-to-one starting assignment.</Text>
-          {unassignedPlayers.map(({ player, fit }) => (
+            {unassignedPlayers.map(({ player, fit, alternativeFits }) => (
             <RoleRecommendation
-              key={player.id}
-              code={fit?.code ?? null}
-              player={player}
-              fit={fit}
-              onDetails={() => fit && setDetail({ player, code: fit.code })}
-              darkText={darkText}
-              mutedText={mutedText}
-              surface={surface}
+                key={`${selected.formation.id}:other:${player.id}`}
+                code={fit?.code ?? null}
+                player={player}
+                fit={fit}
+                alternativeFits={alternativeFits}
+                onDetails={(detailCode) => setDetail({ player, code: detailCode })}
+                darkText={darkText}
+                mutedText={mutedText}
+                surface={surface}
             />
           ))}
         </>
@@ -371,6 +388,7 @@ function RoleRecommendation({
   code,
   player,
   fit,
+  alternativeFits = [],
   onDetails,
   darkText,
   mutedText,
@@ -379,41 +397,89 @@ function RoleRecommendation({
   code: PositionCode | null;
   player: Player | null;
   fit: PositionFit | null;
-  onDetails: () => void;
+  alternativeFits?: PositionSuggestion[];
+  onDetails: (code: PositionCode) => void;
   darkText: { color: string };
   mutedText: { color: string };
   surface: { backgroundColor: string; borderColor: string };
 }) {
   const colors = useColors();
+  const [alternativesExpanded, setAlternativesExpanded] = useState(false);
   return (
-    <View style={[styles.roleRow, surface]}>
-      <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
-      <View style={styles.roleCopy}>
-        <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
-          {player ? playerName(player) : 'No rated match'}
-        </Text>
-        {fit ? (
-          <>
-            {fitSummary(fit).map((summary, index) => (
-              <Text key={`${index}-${summary}`} style={[styles.roleReason, mutedText]}>{summary}</Text>
-            ))}
-          </>
-        ) : (
-          <Text style={[styles.roleReason, mutedText]}>
-            {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
+    <View style={styles.roleRecommendation}>
+      <View style={[styles.roleRow, surface]}>
+        <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
+        <View style={styles.roleCopy}>
+          <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
+            {player ? playerName(player) : 'No rated match'}
           </Text>
-        )}
+          {fit ? (
+            <>
+              {fitSummary(fit).map((summary, index) => (
+                <Text key={`${index}-${summary}`} style={[styles.roleReason, mutedText]}>{summary}</Text>
+              ))}
+            </>
+          ) : (
+            <Text style={[styles.roleReason, mutedText]}>
+              {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
+            </Text>
+          )}
+        </View>
+        {fit && player ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Explain ${code} fit for ${playerName(player)}, ${Math.round(fit.score)} out of 100`}
+            onPress={() => onDetails(code!)}
+            hitSlop={5}
+            testID={`lineup-roster-fit-detail-${player.id}-${code}`}
+          >
+            <FitScore value={fit.score} />
+          </Pressable>
+        ) : null}
       </View>
-      {fit && player ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Explain ${code} fit for ${playerName(player)}, ${Math.round(fit.score)} out of 100`}
-          onPress={onDetails}
-          hitSlop={5}
-          testID={`lineup-roster-fit-detail-${player.id}-${code}`}
-        >
-          <FitScore value={fit.score} />
-        </Pressable>
+      {player && fit && alternativeFits.length ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Other position fits for ${playerName(player)}`}
+            accessibilityState={{ expanded: alternativesExpanded }}
+            aria-expanded={alternativesExpanded}
+            onPress={() => setAlternativesExpanded((current) => !current)}
+            style={styles.alternativeToggle}
+            testID={`position-fit-alternatives-toggle-${player.id}-${code}`}
+          >
+            <Text style={[styles.alternativeToggleText, { color: colors.primary }]}>
+              Other position fits
+            </Text>
+            <Text style={[styles.alternativeCount, mutedText]}>{alternativeFits.length}</Text>
+            <Feather
+              name={alternativesExpanded ? 'chevron-up' : 'chevron-down'}
+              size={15}
+              color={colors.mutedForeground}
+            />
+          </Pressable>
+          {alternativesExpanded ? (
+            <View style={styles.alternativeList} testID={`position-fit-alternatives-${player.id}-${code}`}>
+              {alternativeFits.map((alternative) => (
+                <Pressable
+                  key={alternative.code}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
+                  onPress={() => onDetails(alternative.code)}
+                  style={styles.alternativeRow}
+                  testID={`position-fit-alternative-${player.id}-${alternative.code}`}
+                >
+                  <Text numberOfLines={1} style={[styles.alternativeName, darkText]}>
+                    {alternative.codes.join('/')} · {alternative.label}
+                  </Text>
+                  <Text style={[styles.alternativeScore, { color: colors.primary }]}>
+                    {Math.round(alternative.score)}<Text style={[styles.alternativeDenominator, mutedText]}>/100</Text>
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </>
       ) : null}
     </View>
   );
@@ -454,9 +520,18 @@ const styles = StyleSheet.create({
   scoreText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   scoreDenominator: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.normal },
   roleRow: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
+  roleRecommendation: { gap: 2 },
   roleCode: { width: 34, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy, paddingTop: 1 },
   roleCopy: { flex: 1, minWidth: 0, gap: 2 },
   roleName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
   roleReason: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
+  alternativeToggle: { minHeight: 32, flexDirection: 'row', alignItems: 'center', paddingLeft: 56, paddingRight: 14, gap: 6 },
+  alternativeToggleText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  alternativeCount: { fontSize: TEXT_SIZE.caption },
+  alternativeList: { paddingLeft: 56, paddingRight: 14, gap: 2 },
+  alternativeRow: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  alternativeName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption },
+  alternativeScore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  alternativeDenominator: { fontWeight: TEXT_WEIGHT.normal },
   subheading: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, marginTop: 4, paddingHorizontal: 10 },
 });

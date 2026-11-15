@@ -360,7 +360,6 @@ async function runBrowserTest(origin) {
   for (const page of [
     { route: '/roster', buttons: ['roster-search-toggle', 'roster-sort-toggle', 'roster-display-toggle'] },
     { route: '/', buttons: ['lineup-control-formation', 'lineup-control-tactics', 'lineup-control-display'] },
-    { route: '/suggestions', buttons: ['suggestions-section-analysis', 'suggestions-section-formations', 'suggestions-section-players'] },
     { route: '/stats', buttons: ['stats-menu-report', 'stats-menu-filters'] },
     { route: '/gameday', buttons: ['gameday-menu-lineup', 'gameday-menu-events', 'gameday-menu-display'] },
     { route: '/settings', buttons: ['settings-category-theme', 'settings-category-layout', 'settings-category-match', 'settings-category-team', 'settings-category-data'] },
@@ -429,6 +428,7 @@ async function runBrowserTest(origin) {
         return {
           hasContent: panel.innerText.trim().length > 0,
           hasFormationCards: !!panel.querySelector('[data-testid^="lineup-roster-fit-formation-"]'),
+          hasOtherPositionFits: !!panel.querySelector('[data-testid^="position-fit-alternatives-toggle-"]'),
           background: getComputedStyle(panel).backgroundColor,
           borderWidth: getComputedStyle(panel).borderWidth,
           dividerHeight: panel.lastElementChild?.getBoundingClientRect().height ?? 0,
@@ -440,6 +440,7 @@ async function runBrowserTest(origin) {
       })()`);
       assert.equal(rosterPositionContent.hasContent, true, 'Roster Position Fit shows guidance or a useful empty state');
       assert.equal(rosterPositionContent.hasFormationCards, false, 'Roster Position Fit does not repeat Formation Fit choices');
+      assert.equal(rosterPositionContent.hasOtherPositionFits, true, 'Roster Position Fit offers per-player alternative positions');
       assert.equal(rosterPositionContent.background, 'rgba(0, 0, 0, 0)', 'Roster Position Fit expanded content stays on the page background');
       assert.equal(rosterPositionContent.borderWidth, '0px', 'Roster Position Fit has no enclosing card outline');
       assert.equal(rosterPositionContent.dividerHeight, 1, 'Roster Position Fit keeps the ExpandedMenuContent bottom divider');
@@ -821,6 +822,33 @@ async function runBrowserTest(origin) {
         await evaluate(`!document.querySelector('[data-testid="lineup-roster-fit-formation-options"]')`),
         true,
         'Reopening Lineup → Formation never leaves Formation Fit permanently expanded',
+      );
+      await clickTestId('lineup-what-if-preview-toggle');
+      await waitFor('What-if preview expands',
+        `document.querySelector('[data-testid="lineup-what-if-preview-toggle"]')?.getAttribute('aria-expanded') === 'true' &&
+          !!document.querySelector('[data-testid="lineup-what-if-preview-content"]')`);
+      assert.equal(
+        await evaluate(`!!document.querySelector('[data-testid="lineup-preview-formation-base-toggle"]')`),
+        true,
+        'What-if preview includes a separate formation selector',
+      );
+      const savedLineupBeforePreview = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))`);
+      await clickTestId('lineup-preview-formation-base-toggle');
+      const previewFormationOption = await evaluate(`(() => {
+        const options = [...document.querySelectorAll('[data-testid^="lineup-preview-formation-family-"]')];
+        return options.find((option) => option.getAttribute('aria-pressed') !== 'true')?.getAttribute('data-testid') ?? null;
+      })()`);
+      assert.ok(previewFormationOption, 'What-if preview offers an alternate formation');
+      await clickTestId(previewFormationOption);
+      assert.equal(
+        await evaluate(`(() => {
+          const before = ${JSON.stringify(savedLineupBeforePreview)};
+          const after = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+          return before.formationId === after.formationId &&
+            JSON.stringify(before.savedLineups) === JSON.stringify(after.savedLineups);
+        })()`),
+        true,
+        'Changing the What-if formation never changes the active or saved lineup',
       );
     }
     if (page.route === '/stats') {

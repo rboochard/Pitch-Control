@@ -94,10 +94,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="suggestions"
-        options={{ href: null, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
         name="settings"
         options={{ href: null }}
       />

@@ -33,7 +33,6 @@ export function SettingsBackButton({ returnTo }: { returnTo?: string }) {
         else if (returnTo === '/teams') router.replace('/teams');
         else if (returnTo === '/roster') router.replace('/roster');
         else if (returnTo === '/gameday') router.replace('/gameday');
-        else if (returnTo === '/suggestions') router.replace('/suggestions');
         else if (router.canGoBack()) router.back();
         else router.replace('/stats');
       }}
