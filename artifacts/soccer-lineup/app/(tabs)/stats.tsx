@@ -1928,7 +1928,10 @@ export default function PlayerStatsScreen() {
                   testID="stats-report-scope-divider"
                   style={styles.reportScopeDivider}
                 />
-                <View testID="stats-report-scope">
+                <View style={styles.reportScopeGroup} testID="stats-report-scope">
+                  <Text style={[styles.reportScopeLabel, { color: colors.mutedForeground }]}>
+                    Scope
+                  </Text>
                   <View style={styles.reportContextScopeChoices}>
                     {([
                       { id: 'team', label: 'Team' },
@@ -2496,6 +2499,8 @@ const styles = StyleSheet.create({
   statsChoiceSummaryButton: { flexGrow: 1.2 },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   reportContextScopeChoices: { width: '76%', alignSelf: 'center', flexDirection: 'row', gap: 6 },
+  reportScopeGroup: { alignItems: 'center', gap: 5 },
+  reportScopeLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   reportScopeChoice: { flex: 1, minWidth: 0, minHeight: 34, paddingHorizontal: 6 },
   reportScopeDivider: { marginTop: 8, marginBottom: 8 },
   contextSelectors: { marginTop: 10, gap: 4 },
