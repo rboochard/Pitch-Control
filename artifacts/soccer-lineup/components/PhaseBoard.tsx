@@ -101,7 +101,7 @@ export function PhaseBoard({
     </Text>
     <View style={[
       styles.pitch,
-      { backgroundColor: colors.pitch, borderColor: colors.pitchLine },
+      { backgroundColor: colors.pitch },
       pitchSize ? { width: pitchSize.width, height: pitchSize.height } : null,
     ]} testID={`phase-pitch-${phase}`}>
       <PitchMarkings color={colors.pitchLine} testID={`phase-pitch-${phase}-markings`} />
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   compactSummary: { fontSize: 10, lineHeight: 14, marginVertical: 5 },
-  pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderWidth: 1, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
+  pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
   pitchActions: { position: 'absolute', top: 6, left: 7, right: 7, zIndex: 10, elevation: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   player: { position: 'absolute', width: 68, marginLeft: -34, marginTop: -27, alignItems: 'center', minHeight: 54 },
   name: { fontSize: 10, fontWeight: '800', lineHeight: 13, maxWidth: 52 },
