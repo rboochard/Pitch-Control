@@ -223,7 +223,7 @@ export function KitColors({
           ) : null}
         </View>
       ) : null}
-      <View style={styles.previewRow}>
+      <View style={styles.previewRow} testID="kit-colors-preview">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.previewList}>
           {previewOptions.map((option) => (
             <Jersey key={`${option.id}-${activeTeamId}`} color={option.color} number={option.number} size={29} />

@@ -12,7 +12,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { AGE_WEIGHT_PROFILE_OPTIONS } from '@/data/ageWeightProfiles';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
-import { KitColors } from './KitColors';
+import { Jersey, KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { EmptyStateCard } from './EmptyStateCard';
@@ -21,6 +21,7 @@ import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formatSeasonRosterPath, type SeasonRosterInput, type TeamRecord } from '@/data/organizations';
 import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
+import { getFieldKitOptions } from '@/data/kit';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
@@ -85,6 +86,7 @@ export function TeamManager({
     teams,
     seasons,
     dateFormat,
+    kit,
     ageGroup,
     setAgeGroup,
     saveSeasonRoster,
@@ -118,6 +120,7 @@ export function TeamManager({
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
   const activeSeason = seasons.find((season) => season.id === activeRoster?.seasonId);
+  const teamKitOptions = getFieldKitOptions(kit);
   const hasCoachDetails = Boolean(activeSquad?.coachName || activeSquad?.coachPhone || activeSquad?.coachEmail);
   const makeRosterFormInput = (rosterId: string | null): SeasonRosterInput => {
     const roster = savedTeams.find((item) => item.id === rosterId);
@@ -706,7 +709,31 @@ export function TeamManager({
         <ExpandedMenuContent insetContent testID="team-settings">
           <View style={styles.teamSettingsContent}>
             <View style={styles.settingsGroup} testID="team-settings-group-kits">
-              {settingsSectionHeader('kits', 'Team Kits', 'Jersey colors')}
+              <RosterDisclosureHeader
+                title="Team Kits"
+                summary={`${kit.fieldKitCount ?? 3} field kits + GK`}
+                expanded={openSettingsSections.has('kits')}
+                onPress={() => toggleSettingsSection('kits')}
+                testID="team-settings-section-kits"
+                accessory={!openSettingsSections.has('kits') ? (
+                  <View style={styles.teamKitPreview} testID="team-kits-jersey-preview">
+                    {teamKitOptions.slice(0, 3).map((option) => (
+                      <Jersey
+                        key={option.id}
+                        color={option.color}
+                        number={option.abbreviation}
+                        size={22}
+                      />
+                    ))}
+                    {teamKitOptions.length > 3 ? (
+                      <Text style={[styles.teamKitPreviewMore, { color: colors.mutedForeground }]}>
+                        +{teamKitOptions.length - 3}
+                      </Text>
+                    ) : null}
+                    <Jersey color={kit.keeper} number="GK" size={22} />
+                  </View>
+                ) : null}
+              />
               {openSettingsSections.has('kits') ? (
                 <View style={styles.settingsGroupContent}>
                   <View style={styles.settingSection} testID="team-kits-setting">
@@ -1143,6 +1170,8 @@ const styles = StyleSheet.create({
   settingsGroup: { width: '100%', gap: 6 },
   settingsGroupContent: { width: '100%', gap: 8 },
   settingSection: { width: '100%', gap: 8 },
+  teamKitPreview: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 1 },
+  teamKitPreviewMore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginHorizontal: 2 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   menuButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },

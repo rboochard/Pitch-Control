@@ -3159,6 +3159,8 @@ async function runBrowserTest(origin) {
     'team-settings-section-kits', 'team-settings-section-venue',
     'team-settings-section-match', 'team-settings-section-players'
   ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'false')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-kits-jersey-preview"]')`), true,
+    'the collapsed Team Kits dropdown previews the jersey colors');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-kits-setting"]')`), false,
     'Team Settings hides the section contents until a section is opened');
   await clickTestId('team-settings-section-kits');
@@ -3170,6 +3172,10 @@ async function runBrowserTest(origin) {
     'team-settings-section-match', 'team-settings-section-players'
   ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'true') &&
   !!document.querySelector('[data-testid="team-position-fit-preferences"]')`);
+  assert.equal(await evaluate(`(() =>
+    !document.querySelector('[data-testid="team-kits-jersey-preview"]') &&
+    !!document.querySelector('[data-testid="kit-colors-preview"]')
+  )()`), true, 'expanded Team Kits shows the full jersey preview inside the section');
   await waitFor('expanded Team Kits controls',
     `!!document.querySelector('[data-testid="kit-field-count-control"]')`);
   const teamSettingsSurfaceColors = await evaluate(`(() => {
