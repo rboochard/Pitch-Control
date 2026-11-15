@@ -154,3 +154,17 @@ mtime_ms = 1794610702507
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/5850ba92-0997-4fa3-abad-beae46b7ff95/3de47abc-5ba9-4203-b5d9-238534e04986"
 storage_version_token = "1794610928106085"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "JGXraf9y3f5CFbCVMhkxB"
+uri = "file://generated-artifacts/launcher-icon-estimate.png"
+type = "image"
+title = "Launcher icon estimate"
+description = "Approximate phone and Wear OS launcher previews using the smaller shield artwork. Actual launcher masks may vary by device."
+logical_id = "c5b8d9f6-f84f-4bff-bd2e-b00d02a6813f"
+content_hash = "sha256:9116395d8e5ee4292d779873b0c52955fd47e1d328587993fcba821187e42974"
+size = 108405
+mtime_ms = 1794767863083
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/c5b8d9f6-f84f-4bff-bd2e-b00d02a6813f/6b72e62e-dced-431b-8d51-7630216f850d"
+storage_version_token = "1794767885228443"
+content_type = "image/png"
