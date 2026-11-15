@@ -52,25 +52,32 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
           </Pressable>
         ) : null}
       </View>
-      <View style={styles.options}>
+      <View style={styles.clubOptions}>
         {clubs.map((club) => {
           const selected = clubId === club.id;
           const palette = submenuChoicePalette(colors, selected);
           return (
             <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }}
-              style={[styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
-              <Text style={{ color: palette.textColor }}>{club.name}</Text>
+              style={[styles.chip, styles.clubChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+                style={[styles.clubChipText, { color: palette.textColor }]}>{club.name}</Text>
             </Pressable>
           );
         })}
         {!clubs.length ? <Text style={[styles.note, { color: colors.mutedForeground }]}>Create a club from Teams before configuring club-specific rules.</Text> : null}
       </View>
       <Text style={[styles.label, { color: colors.foreground }]}>Age levels</Text>
-      <View style={styles.options}>
+      <View style={styles.ageOptions}>
         {AGE_WEIGHT_PROFILE_OPTIONS.map((item) => {
           const selected = ages.includes(item.id);
           const palette = submenuChoicePalette(colors, selected);
-          return <Pressable key={item.id} accessibilityState={{ selected }} onPress={() => changeAge(item.id)} style={[styles.chip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}><Text style={{ color: palette.textColor }}>{item.label}</Text></Pressable>;
+          return (
+            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.label} age level`}
+              accessibilityState={{ selected }} aria-pressed={selected} onPress={() => changeAge(item.id)}
+              style={[styles.chip, styles.ageChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+              <Text numberOfLines={1} style={[styles.ageChipText, { color: palette.textColor }]}>{item.label}</Text>
+            </Pressable>
+          );
         })}
       </View>
       {FOUL_INFRACTION_OPTIONS.map((item) => {
@@ -103,6 +110,12 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '700', marginTop: 3 },
   labelHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  clubOptions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  clubChip: { flexGrow: 1, flexBasis: 140, minWidth: 120, alignItems: 'center' },
+  clubChipText: { textAlign: 'center', fontWeight: '700' },
+  ageOptions: { width: '100%', flexDirection: 'row', flexWrap: 'nowrap', gap: 4 },
+  ageChip: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 2 },
+  ageChipText: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: { minHeight: 36, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderRadius: 10, justifyContent: 'center' },
   rule: { borderWidth: 1, borderRadius: 11, padding: 9, gap: 8 },
