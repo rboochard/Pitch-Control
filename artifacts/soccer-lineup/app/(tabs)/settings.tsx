@@ -362,6 +362,7 @@ export default function SettingsScreen() {
 
       {activeSettingsCategory === 'theme' ? (
       <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-theme-content">
+      <View style={styles.settingsSectionStack}>
       <SettingsSection
           title="Color & theme"
           summary={`Dark mode ${darkMode ? 'on' : 'off'} · ${colorThemeLabel}`}
@@ -488,11 +489,13 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </SettingsSection>
+      </View>
       </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'layout' ? (
       <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-layout-content">
+      <View style={styles.settingsSectionStack}>
       <SettingsSection
         title="Text & controls"
         summary={`${textSizeLabel} text · ${buttonSpacingLabel} spacing · ${interfaceScaleLabel} scale`}
@@ -569,12 +572,14 @@ export default function SettingsScreen() {
           teamAbbreviation={teams.find((team) => team.id === activeTeamId)?.abbreviation ?? ''}
         />
       </SettingsSection>
+      </View>
       </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'data' ? (
       <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-data-content">
         <View
+        style={styles.settingsSectionStack}
         onLayout={(event) => {
           const offset = event.nativeEvent.layout.y;
           dataSectionY.current = offset;
@@ -631,6 +636,7 @@ export default function SettingsScreen() {
 
       {activeSettingsCategory === 'match' ? (
       <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-match-content">
+      <View style={styles.settingsSectionStack}>
       <SettingsSection
         title="Match display"
         summary={matchDisplaySummary}
@@ -678,11 +684,13 @@ export default function SettingsScreen() {
           testID="date-format"
         />
       </SettingsSection>
+      </View>
       </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'team' ? (
       <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-team-content">
+      <View style={styles.settingsSectionStack}>
       <SettingsSection
         title="Lineup"
         summary={`Keeper at ${keeperAtTop ? 'top' : 'bottom'}`}
@@ -886,6 +894,7 @@ export default function SettingsScreen() {
           </View>
         ) : null}
       </SettingsSection>
+      </View>
       </ExpandedMenuContent>
       ) : null}
     </ScrollView>
@@ -1028,10 +1037,11 @@ const styles = StyleSheet.create({
   categoryButtonChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   categoryButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   settingsMenuContent: { gap: 12 },
+  settingsSectionStack: { gap: 6 },
   settingsSubsection: { gap: 0 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  sectionContent: { paddingTop: 8, paddingBottom: 8, gap: 8 },
-  themeBlock: { gap: 8 },
+  sectionContent: { paddingTop: 6, paddingBottom: 6, gap: 6 },
+  themeBlock: { gap: 6 },
   themeOptions: { flexDirection: 'row', gap: 6 },
   themeOptionsNarrow: { flexWrap: 'wrap' },
   themeOption: { flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 3, borderWidth: 1, borderRadius: 10 },
@@ -1039,7 +1049,7 @@ const styles = StyleSheet.create({
   themeSwatches: { flexDirection: 'row', gap: 4 },
   themeSwatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  preferenceBlock: { gap: 8 },
+  preferenceBlock: { gap: 6 },
   preferenceChoices: { flexDirection: 'row', gap: 6 },
   preferenceOption: { flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: 10 },
   preferenceOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
@@ -1056,8 +1066,8 @@ const styles = StyleSheet.create({
   profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  remoteProfile: { gap: 8 },
-  ageProfiles: { gap: 8 },
+  remoteProfile: { gap: 6 },
+  ageProfiles: { gap: 6 },
   ageProfileRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8 },
   ageProfileLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },

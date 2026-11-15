@@ -924,9 +924,9 @@ function TransferButton({
 }
 
 const styles = StyleSheet.create({
-  panelContent: { gap: 8 },
+  panelContent: { gap: 6 },
   contextLine: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 8 },
+  section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
   sectionHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   sectionCopy: { flex: 1, gap: 4 },

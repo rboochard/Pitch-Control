@@ -98,7 +98,7 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 8 },
+  content: { gap: 6 },
   note: { fontSize: 13, lineHeight: 18 },
   label: { fontSize: 14, fontWeight: '700', marginTop: 3 },
   labelHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
