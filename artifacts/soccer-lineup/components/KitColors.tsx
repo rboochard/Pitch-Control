@@ -18,7 +18,7 @@ import {
 } from '@/data/kit';
 import { OutlinedText } from './OutlinedText';
 import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
-import { TEXT_ROLE_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 
 const COMMON_COLOR_NAMES = ['White', 'Black', 'Blue', 'Red'];
 const COMMON_COLORS = COMMON_COLOR_NAMES
@@ -198,8 +198,8 @@ export function KitColors({ collapsible = true, onHelp }: { collapsible?: boolea
               styles.sectionToggle,
               { backgroundColor: nestedSubmenuTogglePalette(colors, open).backgroundColor, borderColor: nestedSubmenuTogglePalette(colors, open).borderColor },
             ]}>
-            <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
-            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={nestedSubmenuTogglePalette(colors, open).chevronColor} />
+            <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
+            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={nestedSubmenuTogglePalette(colors, open).chevronColor} />
           </Pressable>
         ) : (
           <View style={styles.sectionToggle}>
@@ -465,7 +465,7 @@ function ColorWheel({ color, onChange }: { color: string; onChange: (hex: string
 const styles = StyleSheet.create({
   kitHeader: { gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  sectionToggle: { flex: 1, minWidth: 0, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9, paddingHorizontal: 12, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
+  sectionToggle: { flex: 1, minWidth: 0, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 10, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   previewList: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: 4 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
