@@ -162,10 +162,10 @@ const styles = StyleSheet.create({
   disclosureSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   choices: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingVertical: 2 },
-  familyChip: { minWidth: 65, minHeight: 38, paddingHorizontal: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 9 },
+  familyChip: { flexGrow: 1, flexBasis: '22%', minWidth: 65, minHeight: 38, paddingHorizontal: 11, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 9 },
   familyText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  variationChip: { minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
+  variationChip: { flexGrow: 1, flexBasis: '30%', minHeight: 38, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 9, borderWidth: 1, justifyContent: 'center' },
   variationText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  customizeButton: { minHeight: 38, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  customizeButton: { flexBasis: '100%', minHeight: 38, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   customizeText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
 });
