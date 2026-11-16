@@ -2509,6 +2509,16 @@ async function runBrowserTest(origin) {
     /Browser Test Season/,
     'the Season button shows the currently selected season',
   );
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-report-scope-season"]').getAttribute('aria-expanded')`),
+    null,
+    'the Season display is a static scope button, not a dropdown',
+  );
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="stats-season-selector"]')`),
+    false,
+    'the Season display does not open a second season picker',
+  );
   const reportToTeamContextGap = await evaluate(`(() => {
     const reportChoice = document.querySelector('[data-testid="stats-report-summary"]');
     const teamChoice = document.querySelector('[data-testid="stats-report-scope-team"]');
@@ -2527,14 +2537,6 @@ async function runBrowserTest(origin) {
     'switching Player Summary to Club keeps the same report and changes only its context');
   await clickTestId('stats-report-scope-team');
   await waitFor('Team context restored for Player Summary', `document.querySelector('[data-testid="stats-report-scope-team"]')?.getAttribute('aria-pressed') === 'true'`);
-  await clickTestId('stats-report-scope-season');
-  await waitFor('season choices under Stats scope', `!!document.querySelector('[data-testid="stats-season-selector"]')`);
-  await clickTestId('stats-season-option-stats-season-next');
-  await waitFor('the selected Stats season updates in scope', `document.querySelector('[data-testid="stats-report-scope-season"]')?.innerText.includes('Spring 2027')`);
-  await clickTestId('stats-report-scope-season');
-  await waitFor('season choices reopen from Stats scope', `!!document.querySelector('[data-testid="stats-season-selector"]')`);
-  await clickTestId('stats-season-option-stats-season');
-  await waitFor('the original Stats season is restored', `document.querySelector('[data-testid="stats-report-scope-season"]')?.innerText.includes('Browser Test Season')`);
   const teamSummaryShell = await evaluate(`(() => {
     const style = getComputedStyle(document.querySelector('[data-testid="player-summary-table"]'));
     return {

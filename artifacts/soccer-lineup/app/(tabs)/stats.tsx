@@ -724,6 +724,7 @@ export default function PlayerStatsScreen() {
   const seasonInReportScope =
     (scope === 'team' || scope === 'club') &&
     (activeReport === 'summary' || activeReport === 'card');
+  const scopeSeasonPalette = submenuChoicePalette(colors, false);
   const activeSubviewLabel = REPORT_OPTIONS.find((item) => item.id === activeReport)?.label ?? 'Match Stats';
   const activeScopeLabel = SCOPES.find((item) => item.id === scope)?.label ?? 'Stats';
   const statsHelpText = activeReport === 'summary'
@@ -1967,56 +1968,24 @@ export default function PlayerStatsScreen() {
                         </Pressable>
                       );
                     })}
-                    <View style={[styles.statsFilterGroup, styles.reportScopeSeasonGroup]}>
-                      {(() => {
-                        const expanded = expandedFilter === 'season';
-                        const interactive = validSeasons.length > 1;
-                        const palette = submenuTogglePalette(colors, expanded);
-                        return (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Season: ${season?.name ?? 'Choose'}`}
-                            accessibilityState={{ expanded, disabled: !interactive }}
-                            aria-expanded={expanded}
-                            disabled={!interactive}
-                            onPress={() => setExpandedFilter((current) => current === 'season' ? null : 'season')}
-                            style={[
-                              styles.statsChoiceButton,
-                              styles.reportScopeChoice,
-                              styles.reportScopeSeasonButton,
-                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                            ]}
-                            testID="stats-report-scope-season"
-                          >
-                            <Feather
-                              name={APP_ICON_REGISTRY.statsContext.season}
-                              size={13}
-                              color={palette.iconColor}
-                            />
-                            <Text
-                              numberOfLines={1}
-                              ellipsizeMode="tail"
-                              style={[styles.statsChoiceText, styles.reportScopeSeasonText, { color: palette.textColor }]}
-                            >
-                              {season?.name ?? 'Season'}
-                            </Text>
-                            {interactive ? (
-                              <Feather
-                                name={expanded ? 'chevron-up' : 'chevron-down'}
-                                size={13}
-                                color={palette.chevronColor}
-                              />
-                            ) : null}
-                          </Pressable>
-                        );
-                      })()}
+                    <View
+                      accessibilityLabel={`Selected season: ${season?.name ?? 'Season'}`}
+                      style={[
+                        styles.statsChoiceButton,
+                        styles.reportScopeChoice,
+                        { backgroundColor: scopeSeasonPalette.backgroundColor, borderColor: scopeSeasonPalette.borderColor },
+                      ]}
+                      testID="stats-report-scope-season"
+                    >
+                      <Text
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        style={[styles.statsChoiceText, { color: scopeSeasonPalette.textColor }]}
+                      >
+                        {season?.name ?? 'Season'}
+                      </Text>
                     </View>
                   </View>
-                  {expandedFilter === 'season' ? (
-                    <View style={styles.reportScopeSeasonOptions}>
-                      {renderFilterChoices()}
-                    </View>
-                  ) : null}
                 </View>
                 </>
               ) : null}
@@ -2554,12 +2523,8 @@ const styles = StyleSheet.create({
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   reportContextScopeChoices: { width: '100%', alignSelf: 'center', flexDirection: 'row', gap: 6 },
   reportScopeGroup: { alignItems: 'center', gap: 5 },
-  reportScopeSeasonGroup: { flex: 1, minWidth: 0 },
-  reportScopeSeasonOptions: { width: '100%' },
   reportScopeLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold },
   reportScopeChoice: { flex: 1, minWidth: 0, minHeight: 34, paddingHorizontal: 6 },
-  reportScopeSeasonButton: { flexDirection: 'row', gap: 3 },
-  reportScopeSeasonText: { flex: 1, minWidth: 0 },
   reportScopeDivider: { marginTop: 8, marginBottom: 8 },
   contextSelectors: { marginTop: 10, gap: 4 },
   statsFilterList: { gap: 5 },
