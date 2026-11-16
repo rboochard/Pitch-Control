@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { TextInput, View } from 'react-native';
-import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { View } from 'react-native';
+import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {

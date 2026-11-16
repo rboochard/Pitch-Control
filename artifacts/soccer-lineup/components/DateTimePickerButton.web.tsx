@@ -73,6 +73,8 @@ export function DateTimePickerButton({
           opacity: 0.02,
           zIndex: 2,
           cursor: 'pointer',
+          boxSizing: 'border-box',
+          outline: 'none',
           border: 0,
           padding: 0,
           margin: 0,
