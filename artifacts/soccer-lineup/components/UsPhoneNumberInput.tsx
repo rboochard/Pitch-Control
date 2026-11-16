@@ -194,5 +194,9 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     includeFontPadding: false,
   },
-  webInput: { outlineWidth: 0 },
+  webInput: {
+    outlineStyle: 'none' as TextStyle['outlineStyle'],
+    outlineWidth: 0,
+    outlineColor: 'transparent',
+  },
 });

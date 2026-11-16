@@ -139,7 +139,9 @@ const webInputStyles = StyleSheet.create({
     boxSizing: 'border-box',
     maxWidth: '100%',
     minWidth: 0,
+    outlineStyle: 'none' as TextStyle['outlineStyle'],
     outlineWidth: 0,
+    outlineColor: 'transparent',
   },
 });
 

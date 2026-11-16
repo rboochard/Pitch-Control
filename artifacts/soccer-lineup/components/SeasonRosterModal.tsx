@@ -314,7 +314,7 @@ export function SeasonRosterModal({
                   </View>
                 ) : null}
               </View>
-              <View style={[styles.fieldColumn, styles.abbreviationColumn]}>
+              <View style={[styles.fieldColumn, styles.clubCodeColumn]}>
                 <Text style={[styles.label, { color: colors.foreground }]}>Club code</Text>
                 <TextInput
                   value={form.clubAbbreviation}
@@ -611,6 +611,7 @@ const styles = StyleSheet.create({
   intro: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   fieldRow: { width: '100%', minWidth: 0, flexDirection: 'row', gap: 9 },
   fieldColumn: { flex: 1, minWidth: 0, gap: 5 },
+  clubCodeColumn: { flex: 0.42, minWidth: 0, gap: 5 },
   clubProfileFields: { width: '100%', minWidth: 0, gap: 7, paddingTop: 2 },
   pickerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pickerTextInput: { flex: 1, minWidth: 0 },

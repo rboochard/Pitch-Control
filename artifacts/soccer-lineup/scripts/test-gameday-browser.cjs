@@ -1111,6 +1111,13 @@ async function runBrowserTest(origin) {
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
+  const clubFieldWidths = await evaluate(`(() => {
+    const name = document.querySelector('[data-testid="season-roster-club"]').getBoundingClientRect();
+    const code = document.querySelector('[data-testid="season-roster-club-code"]').getBoundingClientRect();
+    return { name: name.width, code: code.width, ratio: name.width / (name.width + code.width) };
+  })()`);
+  assert.ok(clubFieldWidths.ratio >= 0.68,
+    `Club name gets most of the row, leaving a compact code field: ${JSON.stringify(clubFieldWidths)}`);
   const clubFieldIdleBorder = await evaluate(`(() => {
     const input = document.querySelector('[data-testid="season-roster-club"]');
     const rect = input.getBoundingClientRect();
@@ -1150,6 +1157,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.equal(focusedClubField.outlineWidth, '0px',
     'focused text fields do not add an external browser outline');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-testid="season-roster-club"]')).outlineStyle`),
+    'none', 'focused text fields suppress the browser-generated white focus ring');
   assert.ok(focusedClubField.left >= 0 && focusedClubField.right <= focusedClubField.viewportWidth,
     `the focused text field stays within the viewport (${JSON.stringify(focusedClubField)})`);
   await cdp('Page.navigate', { url: `${origin}/gameday` });
