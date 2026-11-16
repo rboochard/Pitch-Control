@@ -8,7 +8,15 @@ export const PITCH_ASPECT_RATIO = PITCH_WIDTH / PITCH_LENGTH;
 
 export type PitchSize = { width: number; height: number };
 
-export function PitchMarkings({ color, testID }: { color: string; testID: string }) {
+export function PitchMarkings({
+  color,
+  backgroundColor,
+  testID,
+}: {
+  color: string;
+  backgroundColor?: string;
+  testID: string;
+}) {
   const lineProps = {
     fill: 'none' as const,
     stroke: color,
@@ -25,7 +33,17 @@ export function PitchMarkings({ color, testID }: { color: string; testID: string
       style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
       testID={testID}
     >
-      <Rect x="1" y="1" width="66" height="103" rx="1.3" {...lineProps} />
+      <Rect
+        x="1"
+        y="1"
+        width="66"
+        height="103"
+        rx="1.3"
+        fill={backgroundColor ?? 'none'}
+        stroke={color}
+        strokeOpacity={0.58}
+        strokeWidth={0.28}
+      />
       <Path d="M1 52.5 H67" {...lineProps} />
       <Circle cx="34" cy="52.5" r="9.15" {...lineProps} />
       <Circle cx="34" cy="52.5" r="0.3" fill={color} />

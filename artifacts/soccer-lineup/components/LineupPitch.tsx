@@ -93,12 +93,15 @@ export function LineupPitch({
     <View
       style={[
         styles.pitch,
-        { backgroundColor: colors.pitch },
         pitchSize ? { ...pitchSize, alignSelf: 'center' } : null,
       ]}
       testID="lineup-pitch"
     >
-      <PitchMarkings color={colors.pitchLine} testID="lineup-pitch-markings" />
+      <PitchMarkings
+        color={colors.pitchLine}
+        backgroundColor={colors.pitch}
+        testID="lineup-pitch-markings"
+      />
       <View pointerEvents="box-none" style={styles.customSlots}>
         {formationPositions.map(({ slot, longitudinal, lateral }) =>
           renderSlot(slot, longitudinal, lateral),

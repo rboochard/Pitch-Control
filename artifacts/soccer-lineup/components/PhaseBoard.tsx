@@ -101,10 +101,13 @@ export function PhaseBoard({
     </Text>
     <View style={[
       styles.pitch,
-      { backgroundColor: colors.pitch },
       pitchSize ? { width: pitchSize.width, height: pitchSize.height } : null,
     ]} testID={`phase-pitch-${phase}`}>
-      <PitchMarkings color={colors.pitchLine} testID={`phase-pitch-${phase}-markings`} />
+      <PitchMarkings
+        color={colors.pitchLine}
+        backgroundColor={colors.pitch}
+        testID={`phase-pitch-${phase}-markings`}
+      />
       <Text style={[styles.direction, { color: colors.pitchText, top: keeperAtTop ? undefined : 8, bottom: keeperAtTop ? 8 : undefined }]}>{keeperAtTop ? '↓' : '↑'} ATTACKING GOAL</Text>
       {positions.map((item) => {
         const player = players.find((player) => player.id === assignments[item.slot.id]);
