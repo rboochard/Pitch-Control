@@ -840,14 +840,19 @@ export default function PlayerStatsScreen() {
     const clubName = selectedClub?.name
       ?? clubs.find((item) => item.id === activeRoster?.clubId)?.name
       ?? 'Club';
+    const clubAbbreviation = selectedClub?.abbreviation?.trim();
     const teamName = activeTeam?.name ?? activeRoster?.name ?? 'Team';
-    return scope === 'club'
-      ? clubName
+    const formatContext = (clubLabel: string) => scope === 'club'
+      ? clubLabel
       : scope === 'team'
-        ? `${clubName} · ${teamName}`
+        ? `${clubLabel} · ${teamName}`
         : scope === 'season'
-          ? `${clubName} · ${teamName} · ${season?.name ?? 'Season'}`
+          ? `${clubLabel} · ${teamName} · ${season?.name ?? 'Season'}`
           : activeScopeLabel;
+    const fullContext = formatContext(clubName);
+    return fullContext.length > 34 && clubAbbreviation
+      ? formatContext(clubAbbreviation)
+      : fullContext;
   };
   const statsHelpText = activeReport === 'summary'
     ? scope === 'season'
@@ -1492,7 +1497,7 @@ export default function PlayerStatsScreen() {
       style={[compactCardStyle(styles.playerSummaryCard), contentCardPalette(colors)]}
       testID="player-summary-table"
     >
-      {renderReportTitle('Player Summary')}
+      {renderReportTitle(`Player Summary by ${activeScopeLabel}`)}
       <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
         <Pressable
           accessibilityRole="button"
@@ -1671,7 +1676,7 @@ export default function PlayerStatsScreen() {
         style={[compactCardStyle(styles.playerCard), contentCardPalette(colors)]}
         testID="player-card-view"
       >
-        {renderReportTitle('Player Card')}
+        {renderReportTitle('Player Performance')}
         <View
           style={[
             styles.playerCardHero,
@@ -1694,7 +1699,7 @@ export default function PlayerStatsScreen() {
               {selectedPlayer.playerName}
             </Text>
             <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {reportScopeContext()}
+              {scope === 'season' ? 'Selected season totals' : 'Across all seasons'}
             </Text>
           </View>
         </View>

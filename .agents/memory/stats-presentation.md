@@ -49,4 +49,4 @@ Make Club, Team, and Season mutually exclusive report scopes. Club covers the se
 
 **Why:** The user wants one clear scope at a time and report headings that show which club, team, and season the numbers describe, but the full path was too long to fit in the prominent title.
 
-**How to apply:** Use the top context picker for the current club/team/season, including the Club scope’s source club. Keep exactly one scope choice selected; use the short report name as the primary heading, then display the selected path as a one-line muted subtitle.
+**How to apply:** Use “Player Summary by Club/Team/Season” for the Summary heading. Use “Player Performance” for the Player Card heading, since Player Card is already named in the Report menu. Show the selected path as a one-line muted subtitle; if it exceeds 34 characters, use the club abbreviation when available. In the Player Card hero, show its coverage (“Selected season totals” or “Across all seasons”) instead of repeating the scope path.

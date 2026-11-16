@@ -2216,7 +2216,7 @@ async function runBrowserTest(origin) {
     };
     data.clubs = [{
       id: 'stats-club',
-      name: 'Browser Test Club',
+      name: 'Browser Test Soccer Club Association',
       abbreviation: 'BTC',
       affiliation: 'State Youth Soccer',
       contactName: 'Jordan Coach',
@@ -2299,7 +2299,7 @@ async function runBrowserTest(origin) {
     await evaluate(`(() => {
       const report = document.querySelector('[data-testid="stats-report-heading"]')?.innerText;
       const context = document.querySelector('[data-testid="stats-report-context"]')?.innerText;
-      return report === 'Player Summary' && context === 'Browser Test Club · Browser Test Team';
+      return report === 'Player Summary by Team' && context === 'BTC · Browser Test Team';
     })()`),
     'the short Player Summary heading sits above its smaller club and team context',
   );
@@ -2533,12 +2533,12 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
-    /^Player Summary$/,
+    /^Player Summary by Team$/,
     'the report heading stays short and names the report',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-report-context"]').innerText`),
-    /^Browser Test Club · Browser Test Team$/,
+    /^BTC · Browser Test Team$/,
     'the smaller context line identifies the current club and team',
   );
   const reportToTeamContextGap = await evaluate(`(() => {
@@ -2566,12 +2566,12 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
-    /^Player Summary$/,
+    /^Player Summary by Club$/,
     'switching scope leaves the report heading unchanged',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-report-context"]').innerText`),
-    /^Browser Test Club$/,
+    /^BTC$/,
     'the Club scope shows only the club name in the context line',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"]')`),
@@ -2582,6 +2582,11 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-report-scope-season');
   await waitFor('Season scope selected', `document.querySelector('[data-testid="stats-report-scope-season"]')?.getAttribute('aria-pressed') === 'true'`);
   assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
+    'Player Summary by Season',
+    'the Summary heading names the selected Season scope',
+  );
+  assert.equal(
     await evaluate(`['club', 'team', 'season'].filter((id) =>
       document.querySelector('[data-testid="stats-report-scope-' + id + '"]')?.getAttribute('aria-pressed') === 'true'
     ).join(',')`),
@@ -2590,7 +2595,7 @@ async function runBrowserTest(origin) {
   );
   assert.ok(await evaluate(`(() => {
     const context = document.querySelector('[data-testid="stats-report-context"]').innerText;
-    return context === 'Browser Test Club · Browser Test Team · Browser Test Season';
+    return context === 'BTC · Browser Test Team · Browser Test Season';
   })()`), 'the Season scope adds the selected season after the club and team');
   const selectedSeasonSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
   assert.notEqual(selectedSeasonSummary, teamAcrossSeasonsSummary,
@@ -2723,9 +2728,16 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-menu-report');
   await clickTestId('stats-report-card');
   await waitFor('the FIFA-inspired season player card', `!!document.querySelector('[data-testid="player-card-view"]')`);
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
+    'Player Performance',
+    'the Player Card report uses a distinct heading rather than repeating its menu label',
+  );
   const playerCardText = await evaluate(`document.querySelector('[data-testid="player-card-view"]').innerText`);
   assert.match(playerCardText, /SEASON PLAYER CARD[\s\S]*Apps[\s\S]*Goals[\s\S]*Assists/,
     'the player card emphasizes real season totals rather than an invented overall rating');
+  assert.match(playerCardText, /Selected season totals/,
+    'the Player Card hero shows coverage rather than repeating the context line above');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-context-player"]')`),
     'the Player Card view provides a player selector in Team scope');
   await clickTestId('stats-context-player');
