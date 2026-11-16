@@ -1111,14 +1111,36 @@ async function runBrowserTest(origin) {
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
+  const clubFieldIdleBorder = await evaluate(`(() => {
+    const input = document.querySelector('[data-testid="season-roster-club"]');
+    const rect = input.getBoundingClientRect();
+    return {
+      border: getComputedStyle(input).borderColor,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+  })()`);
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: clubFieldIdleBorder.x,
+    y: clubFieldIdleBorder.y,
+    button: 'left',
+    clickCount: 1,
+  });
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: clubFieldIdleBorder.x,
+    y: clubFieldIdleBorder.y,
+    button: 'left',
+    clickCount: 1,
+  });
+  await waitFor('focused club field receives the app accent',
+    `getComputedStyle(document.querySelector('[data-testid="season-roster-club"]')).borderColor !== ${JSON.stringify(clubFieldIdleBorder.border)}`);
   const focusedClubField = await evaluate(`(() => {
     const input = document.querySelector('[data-testid="season-roster-club"]');
-    const idleBorder = getComputedStyle(input).borderColor;
-    input.focus();
     const style = getComputedStyle(input);
     const rect = input.getBoundingClientRect();
     return {
-      idleBorder,
       focusedBorder: style.borderColor,
       outlineWidth: style.outlineWidth,
       left: rect.left,
@@ -1126,8 +1148,6 @@ async function runBrowserTest(origin) {
       viewportWidth: window.innerWidth,
     };
   })()`);
-  assert.notEqual(focusedClubField.focusedBorder, focusedClubField.idleBorder,
-    'a focused text field uses the app accent as its in-bounds focus cue');
   assert.equal(focusedClubField.outlineWidth, '0px',
     'focused text fields do not add an external browser outline');
   assert.ok(focusedClubField.left >= 0 && focusedClubField.right <= focusedClubField.viewportWidth,
