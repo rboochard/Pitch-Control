@@ -49,7 +49,7 @@ type StatRow = {
   attempts?: number;
 };
 type StatsMenu = 'report' | 'filters';
-type StatsFilter = 'season' | 'club' | 'player' | 'stat' | 'match';
+type StatsFilter = 'season' | 'player' | 'stat' | 'match';
 type SummaryCategory = 'summary' | 'defensive' | 'offensive' | 'passing' | 'goalkeeping' | 'detailed';
 type SummarySide = 'overall' | 'home' | 'away';
 type SummaryColumnMetric = StatMetric | 'apps';
@@ -472,7 +472,6 @@ export default function PlayerStatsScreen() {
   const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
-  const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
   const [selectedPositionGroups, setSelectedPositionGroups] = useState<string[] | null>(null);
   const [summaryCategory, setSummaryCategory] = useState<SummaryCategory>('summary');
@@ -530,12 +529,7 @@ export default function PlayerStatsScreen() {
     () => clubs.filter((club) => allSeasonRosters.some((roster) => roster.clubId === club.id)),
     [clubs, allSeasonRosters],
   );
-  const selectedClub = (scope === 'club'
-    ? allSeasonClubs.find((club) => club.id === selectedClubId)
-    : allSeasonClubs.find((club) => club.id === activeRoster?.clubId))
-    ?? allSeasonClubs.find((club) => club.id === activeRoster?.clubId)
-    ?? allSeasonClubs[0]
-    ?? null;
+  const selectedClub = clubs.find((club) => club.id === activeRoster?.clubId) ?? null;
   const showingAllSeasons =
     (scope === 'team' || scope === 'club') &&
     (subview === 'summary' || subview === 'card');
@@ -907,16 +901,6 @@ export default function PlayerStatsScreen() {
       interactive: true,
     });
   }
-  if (scope === 'club' && allSeasonClubs.length > 1 &&
-    (activeReport === 'summary' || activeReport === 'card')) {
-    contextOptions.push({
-      id: 'club',
-      label: 'Club',
-      value: selectedClub?.abbreviation || selectedClub?.name || 'Choose',
-      icon: APP_ICON_REGISTRY.statsContext.club,
-      interactive: true,
-    });
-  }
   const playerPickerVisible = activeReport === 'card';
   if (playerPickerVisible && visiblePlayers.length > 1) {
     contextOptions.push({
@@ -977,13 +961,6 @@ export default function PlayerStatsScreen() {
   ].filter(Boolean).join(' · ');
   const topInset = screenHeaderTopPadding(insets.top);
   const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
-  useEffect(() => {
-    setSelectedClubId((current) =>
-      allSeasonClubs.some((club) => club.id === current)
-        ? current
-        : allSeasonClubs.find((club) => club.id === activeRoster?.clubId)?.id ?? allSeasonClubs[0]?.id ?? null,
-    );
-  }, [activeRoster?.clubId, activeRoster?.teamId, allSeasonClubs]);
   useEffect(() => {
     if (!matches.length) {
       setSelectedMatchId(null);
@@ -1824,34 +1801,6 @@ export default function PlayerStatsScreen() {
                     <Text style={[styles.chipText, { color: palette.textColor }]}>
                       {item.name} · {formatIsoDate(item.startDate, dateFormat)}
                     </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        );
-      case 'club':
-        return (
-          <View style={styles.filterChoicePanel}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {allSeasonClubs.map((club) => {
-                const selected = selectedClub?.id === club.id;
-                const palette = submenuChoicePalette(colors, selected);
-                return (
-                  <Pressable
-                    key={club.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    aria-pressed={selected}
-                    onPress={() => {
-                      setSelectedClubId(club.id);
-                      setSelectedPositionGroups(null);
-                      setExpandedFilter(null);
-                    }}
-                    style={[styles.seasonChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                    testID={`stats-club-option-${club.id}`}
-                  >
-                    <Text style={[styles.chipText, { color: palette.textColor }]}>{club.name}</Text>
                   </Pressable>
                 );
               })}

@@ -2555,6 +2555,8 @@ async function runBrowserTest(origin) {
   );
   await clickTestId('stats-report-scope-club');
   await waitFor('Club context for Player Summary', `document.querySelector('[data-testid="stats-report-scope-club"]')?.getAttribute('aria-pressed') === 'true'`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-context-club"]')`), false,
+    'Club scope uses the shared top context picker instead of a duplicate in-page Club selector');
   assert.equal(
     await evaluate(`['club', 'team', 'season'].filter((id) =>
       document.querySelector('[data-testid="stats-report-scope-' + id + '"]')?.getAttribute('aria-pressed') === 'true'
