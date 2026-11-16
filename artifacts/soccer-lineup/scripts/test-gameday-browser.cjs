@@ -2295,10 +2295,13 @@ async function runBrowserTest(origin) {
     await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="stats-help"]')`),
     'Stats help sits beside the Player Summary report heading',
   );
-  assert.match(
-    await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`),
-    /Team - Browser Test Club - Browser Test Team - Player Summary/,
-    'the Player Summary heading identifies its report level',
+  assert.ok(
+    await evaluate(`(() => {
+      const report = document.querySelector('[data-testid="stats-report-heading"]')?.innerText;
+      const context = document.querySelector('[data-testid="stats-report-context"]')?.innerText;
+      return report === 'Player Summary' && context === 'Browser Test Club · Browser Test Team';
+    })()`),
+    'the short Player Summary heading sits above its smaller club and team context',
   );
   assert.ok(
     await evaluate(`!!document.querySelector('[data-testid="screen-header-title"]') && !document.querySelector('[data-testid="screen-header-actions"] [data-testid="stats-help"]')`),
@@ -2529,9 +2532,14 @@ async function runBrowserTest(origin) {
     'exactly one report scope is selected by default',
   );
   assert.match(
-    await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText.split('\\n')[0]`),
-    /^Team - Browser Test Club - Browser Test Team - Player Summary/,
-    'the report title starts with Team and names the current club and team',
+    await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
+    /^Player Summary$/,
+    'the report heading stays short and names the report',
+  );
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-report-context"]').innerText`),
+    /^Browser Test Club · Browser Test Team$/,
+    'the smaller context line identifies the current club and team',
   );
   const reportToTeamContextGap = await evaluate(`(() => {
     const reportChoice = document.querySelector('[data-testid="stats-report-summary"]');
@@ -2555,9 +2563,14 @@ async function runBrowserTest(origin) {
     'selecting Club deselects the other scope choices',
   );
   assert.match(
-    await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText.split('\\n')[0]`),
-    /^Club - Browser Test Club - Player Summary/,
-    'the report title reflects the selected Club scope',
+    await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
+    /^Player Summary$/,
+    'switching scope leaves the report heading unchanged',
+  );
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-report-context"]').innerText`),
+    /^Browser Test Club$/,
+    'the Club scope shows only the club name in the context line',
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"]')`),
     'switching Player Summary to Club keeps the same report and changes only its context');
@@ -2574,10 +2587,9 @@ async function runBrowserTest(origin) {
     'selecting Season deselects Club and Team',
   );
   assert.ok(await evaluate(`(() => {
-    const title = document.querySelector('[data-testid="player-summary-table"]').innerText.split('\\n')[0];
-    return title.startsWith('Season - Browser Test Club - Browser Test Team - ') &&
-      title.endsWith(' - Player Summary') && title.split(' - ').length === 5;
-  })()`), 'the report title includes the selected season after the club and team');
+    const context = document.querySelector('[data-testid="stats-report-context"]').innerText;
+    return context === 'Browser Test Club · Browser Test Team · Browser Test Season';
+  })()`), 'the Season scope adds the selected season after the club and team');
   const selectedSeasonSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
   assert.notEqual(selectedSeasonSummary, teamAcrossSeasonsSummary,
     'Season scope excludes stats from the team’s other seasons');

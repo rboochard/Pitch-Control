@@ -842,19 +842,18 @@ export default function PlayerStatsScreen() {
     (activeReport === 'summary' || activeReport === 'card');
   const activeSubviewLabel = REPORT_OPTIONS.find((item) => item.id === activeReport)?.label ?? 'Match Stats';
   const activeScopeLabel = SCOPES.find((item) => item.id === scope)?.label ?? 'Stats';
-  const reportScopeTitle = (reportLabel: string) => {
+  const reportScopeContext = () => {
     const clubName = selectedClub?.name
       ?? clubs.find((item) => item.id === activeRoster?.clubId)?.name
       ?? 'Club';
     const teamName = activeTeam?.name ?? activeRoster?.name ?? 'Team';
-    const scopeParts = scope === 'club'
-      ? ['Club', clubName]
+    return scope === 'club'
+      ? clubName
       : scope === 'team'
-        ? ['Team', clubName, teamName]
+        ? `${clubName} · ${teamName}`
         : scope === 'season'
-          ? ['Season', clubName, teamName, season?.name ?? 'Season']
-          : [activeScopeLabel];
-    return [...scopeParts, reportLabel].join(' - ');
+          ? `${clubName} · ${teamName} · ${season?.name ?? 'Season'}`
+          : activeScopeLabel;
   };
   const statsHelpText = activeReport === 'summary'
     ? scope === 'season'
@@ -868,15 +867,28 @@ export default function PlayerStatsScreen() {
     text: statsHelpText,
   });
   const renderReportTitle = (title: string) => (
-    <View style={styles.reportTitleGroup}>
-      <Text style={[styles.sectionTitle, styles.reportTitleText, { color: colors.foreground }]} numberOfLines={1}>
-        {titleCaseHeader(title)}
+    <View style={styles.reportTitleGroup} testID="stats-report-title-group">
+      <View style={styles.reportTitleHeading}>
+        <Text
+          style={[styles.sectionTitle, styles.reportTitleText, { color: colors.foreground }]}
+          numberOfLines={1}
+          testID="stats-report-heading"
+        >
+          {titleCaseHeader(title)}
+        </Text>
+        <InfoButton
+          label={`About ${activeScopeLabel} ${activeSubviewLabel}`}
+          onPress={openStatsHelp}
+          testID="stats-help"
+        />
+      </View>
+      <Text
+        style={[styles.reportContextText, { color: colors.mutedForeground }]}
+        numberOfLines={1}
+        testID="stats-report-context"
+      >
+        {reportScopeContext()}
       </Text>
-      <InfoButton
-        label={`About ${activeScopeLabel} ${activeSubviewLabel}`}
-        onPress={openStatsHelp}
-        testID="stats-help"
-      />
     </View>
   );
   const contextOptions: {
@@ -1503,7 +1515,7 @@ export default function PlayerStatsScreen() {
       style={[compactCardStyle(styles.playerSummaryCard), contentCardPalette(colors)]}
       testID="player-summary-table"
     >
-      {renderReportTitle(reportScopeTitle('Player Summary'))}
+      {renderReportTitle('Player Summary')}
       <View style={styles.summaryCategoryGroup} testID="player-summary-category-options">
         <Pressable
           accessibilityRole="button"
@@ -1682,7 +1694,7 @@ export default function PlayerStatsScreen() {
         style={[compactCardStyle(styles.playerCard), contentCardPalette(colors)]}
         testID="player-card-view"
       >
-        {renderReportTitle(reportScopeTitle('Player Card'))}
+        {renderReportTitle('Player Card')}
         <View
           style={[
             styles.playerCardHero,
@@ -1705,7 +1717,7 @@ export default function PlayerStatsScreen() {
               {selectedPlayer.playerName}
             </Text>
             <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {reportScopeTitle('').replace(/ - $/, '')}
+              {reportScopeContext()}
             </Text>
           </View>
         </View>
@@ -2623,8 +2635,10 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5, marginBottom: -3 },
-  reportTitleGroup: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  reportTitleGroup: { minWidth: 0, gap: 2 },
+  reportTitleHeading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
+  reportContextText: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.medium },
   statsMenuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
   statsMenuContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   statsMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },

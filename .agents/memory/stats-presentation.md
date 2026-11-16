@@ -45,8 +45,8 @@ Stats should focus on two reports—Player Summary and Match Stats—plus a Play
 
 **How to apply:** Prefer `aria-label` assertions for menus, and account for icon text when reading a whole button’s `innerText`.
 
-Make Club, Team, and Season mutually exclusive report scopes. Club covers the selected club across seasons, Team covers the selected team across seasons, and Season limits results to the selected team's season. Start report headings with the active scope and list its selected organization path before the report name.
+Make Club, Team, and Season mutually exclusive report scopes. Club covers the selected club across seasons, Team covers the selected team across seasons, and Season limits results to the selected team's season. Keep the report name as the prominent heading and show the applicable club, team, and season names beneath it in smaller muted text.
 
-**Why:** The user wants one clear scope at a time and report headings that show which club, team, and season the numbers describe.
+**Why:** The user wants one clear scope at a time and report headings that show which club, team, and season the numbers describe, but the full path was too long to fit in the prominent title.
 
-**How to apply:** Use the top context picker for the current club/team/season. Keep exactly one scope choice selected; format headings as `Club - Club Name - Report`, `Team - Club Name - Team Name - Report`, or `Season - Club Name - Team Name - Season Name - Report`.
+**How to apply:** Use the top context picker for the current club/team/season. Keep exactly one scope choice selected; use the short report name as the primary heading, then display the selected path as a one-line muted subtitle.
