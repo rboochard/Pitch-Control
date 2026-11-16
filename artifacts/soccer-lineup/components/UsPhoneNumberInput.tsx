@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   TextInput as NativeTextInput,
   View,
@@ -93,6 +94,7 @@ export function UsPhoneNumberInput({
   const currentDigits = phoneDigits(value);
   const displayValue = formatPhoneDigits(currentDigits);
   const [selection, setSelection] = useState<Selection | undefined>();
+  const [focused, setFocused] = useState(false);
   const selectionRef = useRef<Selection>({ start: 0, end: 0 });
   const lastKeyRef = useRef('');
 
@@ -152,6 +154,8 @@ export function UsPhoneNumberInput({
           lastKeyRef.current = nativeEvent.key;
         }}
         onSelectionChange={handleSelectionChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder="1 (###) ###-####"
         placeholderTextColor={colors.mutedForeground}
         selection={selection}
@@ -169,6 +173,8 @@ export function UsPhoneNumberInput({
             paddingHorizontal: 10 * interfaceScale,
           },
           shellStyle,
+          Platform.OS === 'web' ? styles.webInput : null,
+          focused ? { borderColor: colors.primary } : null,
         ]}
         testID={testID}
         value={displayValue}
@@ -182,7 +188,11 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
     textAlign: 'left',
     includeFontPadding: false,
   },
+  webInput: { outlineWidth: 0 },
 });

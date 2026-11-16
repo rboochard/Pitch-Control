@@ -1,5 +1,6 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import {
+  Platform,
   Pressable as NativePressable,
   Text as NativeText,
   TextInput as NativeTextInput,
@@ -69,6 +70,7 @@ export const AppTextInput = forwardRef<
   TextInputProps
 >(({ style, placeholderTextColor, ...props }, ref) => {
   const colors = useColors();
+  const [focused, setFocused] = useState(false);
   const size = useSquadTextSize();
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === size)?.scale ?? 1) * interfaceScale;
@@ -111,14 +113,35 @@ export const AppTextInput = forwardRef<
     <NativeTextInput
       {...props}
       ref={ref}
+      onFocus={(event) => {
+        setFocused(true);
+        props.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        props.onBlur?.(event);
+      }}
       placeholderTextColor={getGuideTextColor(
         typeof placeholderTextColor === 'string' ? placeholderTextColor : colors.mutedForeground,
       )}
-      style={scaled}
+      style={[
+        scaled,
+        Platform.OS === 'web' ? webInputStyles.webTextInput : null,
+        focused ? { borderColor: colors.primary } : null,
+      ]}
     />
   );
 });
 AppTextInput.displayName = 'AppTextInput';
+
+const webInputStyles = StyleSheet.create({
+  webTextInput: {
+    boxSizing: 'border-box',
+    maxWidth: '100%',
+    minWidth: 0,
+    outlineWidth: 0,
+  },
+});
 
 function hasTextChild(node: React.ReactNode): boolean {
   if (typeof node === 'string') return node.trim().length > 0;

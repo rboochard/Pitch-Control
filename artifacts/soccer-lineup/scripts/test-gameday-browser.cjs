@@ -1111,6 +1111,27 @@ async function runBrowserTest(origin) {
   await clickTestId('add-team');
   await waitFor('the season menu opens the create team and season form',
     `!!document.querySelector('[data-testid="season-roster-club"]')`);
+  const focusedClubField = await evaluate(`(() => {
+    const input = document.querySelector('[data-testid="season-roster-club"]');
+    const idleBorder = getComputedStyle(input).borderColor;
+    input.focus();
+    const style = getComputedStyle(input);
+    const rect = input.getBoundingClientRect();
+    return {
+      idleBorder,
+      focusedBorder: style.borderColor,
+      outlineWidth: style.outlineWidth,
+      left: rect.left,
+      right: rect.right,
+      viewportWidth: window.innerWidth,
+    };
+  })()`);
+  assert.notEqual(focusedClubField.focusedBorder, focusedClubField.idleBorder,
+    'a focused text field uses the app accent as its in-bounds focus cue');
+  assert.equal(focusedClubField.outlineWidth, '0px',
+    'focused text fields do not add an external browser outline');
+  assert.ok(focusedClubField.left >= 0 && focusedClubField.right <= focusedClubField.viewportWidth,
+    `the focused text field stays within the viewport (${JSON.stringify(focusedClubField)})`);
   await cdp('Page.navigate', { url: `${origin}/gameday` });
   await waitFor('the Game Day screen after menu picker checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 
