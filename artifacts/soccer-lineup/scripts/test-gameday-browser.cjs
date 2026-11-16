@@ -2245,6 +2245,23 @@ async function runBrowserTest(origin) {
     secondMatch.goals = [];
     secondMatch.actions = [];
     secondMatch.opponentEvents = [];
+    const nextSeasonMatch = JSON.parse(JSON.stringify(match));
+    nextSeasonMatch.id = 'match-browser-test-next-season';
+    nextSeasonMatch.gameNumber = 1;
+    nextSeasonMatch.opponentName = 'Spring Test FC';
+    nextSeasonMatch.date = '2027-03-15';
+    nextSeasonMatch.goals = [{
+      id: 'next-season-test-goal',
+      scorerPlayerId: data.players[0].id,
+      scorerName: data.players[0].nickname || data.players[0].firstName,
+      assisterPlayerId: null,
+      assisterName: null,
+      type: 'open-play',
+      notes: '',
+      recordedAt: '2027-03-15T19:01:00.000Z',
+    }];
+    nextSeasonMatch.actions = [];
+    nextSeasonMatch.opponentEvents = [];
     data.matches = [match, secondMatch];
     data.savedTeams = [
       {
@@ -2262,8 +2279,8 @@ async function runBrowserTest(origin) {
         clubId: 'stats-club',
         teamId: 'stats-team',
         seasonId: 'stats-season-next',
-        players: [],
-        matches: [],
+        players: JSON.parse(JSON.stringify(data.players)),
+        matches: [nextSeasonMatch],
       },
     ];
     data.activeTeamId = 'stats-roster';
@@ -2504,20 +2521,18 @@ async function runBrowserTest(origin) {
     ['stats-report-scope-club', 'stats-report-scope-team', 'stats-report-scope-season'],
     'Player Summary scope choices are ordered Club, Team, Season',
   );
-  assert.match(
-    await evaluate(`document.querySelector('[data-testid="stats-report-scope-season"]').innerText`),
-    /Browser Test Season/,
-    'the Season button shows the currently selected season',
+  assert.ok(
+    await evaluate(`(() => {
+      const seasonLabel = document.querySelector('[data-testid="stats-report-scope-season"]')?.innerText.trim();
+      const teamContext = document.querySelector('[data-testid="team-context-switcher"]')?.innerText ?? '';
+      return !!seasonLabel && teamContext.includes(seasonLabel);
+    })()`),
+    'the Season button shows the season selected in the top context picker',
   );
   assert.equal(
-    await evaluate(`document.querySelector('[data-testid="stats-report-scope-season"]').getAttribute('aria-expanded')`),
-    null,
-    'the Season display is a static scope button, not a dropdown',
-  );
-  assert.equal(
-    await evaluate(`!!document.querySelector('[data-testid="stats-season-selector"]')`),
-    false,
-    'the Season display does not open a second season picker',
+    await evaluate(`document.querySelector('[data-testid="stats-report-scope-season"]').getAttribute('aria-pressed')`),
+    'true',
+    'the current-season filter starts selected',
   );
   const reportToTeamContextGap = await evaluate(`(() => {
     const reportChoice = document.querySelector('[data-testid="stats-report-summary"]');
@@ -2537,6 +2552,15 @@ async function runBrowserTest(origin) {
     'switching Player Summary to Club keeps the same report and changes only its context');
   await clickTestId('stats-report-scope-team');
   await waitFor('Team context restored for Player Summary', `document.querySelector('[data-testid="stats-report-scope-team"]')?.getAttribute('aria-pressed') === 'true'`);
+  const currentSeasonSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
+  await clickTestId('stats-report-scope-season');
+  await waitFor('all-season filter is selected', `document.querySelector('[data-testid="stats-report-scope-season"]')?.getAttribute('aria-pressed') === 'false'`);
+  await waitFor('the summary reflects all seasons', `document.querySelector('[data-testid="stats-report-scope-season"]')?.innerText.includes('All Seasons')`);
+  const allSeasonsSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
+  assert.notEqual(allSeasonsSummary, currentSeasonSummary,
+    'turning off the current-season filter changes the summary to include the other season');
+  await clickTestId('stats-report-scope-season');
+  await waitFor('current-season filter is restored', `document.querySelector('[data-testid="stats-report-scope-season"]')?.getAttribute('aria-pressed') === 'true'`);
   const teamSummaryShell = await evaluate(`(() => {
     const style = getComputedStyle(document.querySelector('[data-testid="player-summary-table"]'));
     return {

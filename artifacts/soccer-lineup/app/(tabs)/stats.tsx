@@ -333,6 +333,79 @@ function collectExtraStats(rosters: PlayerStatsRoster[], season: { startDate: st
   return { byIdentity, byRosterIdentity };
 }
 
+function collectExtraStatsAcrossSeasons(
+  rosters: (PlayerStatsRoster & { seasonId: string })[],
+  seasons: { id: string; name: string; startDate: string; endDate: string }[],
+) {
+  const combined = { byIdentity: new Map<string, ExtraStats>(), byRosterIdentity: new Map<string, ExtraStats>() };
+  for (const season of seasons) {
+    const result = collectExtraStats(
+      rosters.filter((roster) => roster.seasonId === season.id),
+      season,
+    );
+    for (const [identity, stats] of result.byIdentity) {
+      if (!combined.byIdentity.has(identity)) combined.byIdentity.set(identity, emptyExtraStats());
+      const total = combined.byIdentity.get(identity)!;
+      for (const metric of EXTRA_METRICS) total[metric] += stats[metric];
+    }
+    for (const [rosterIdentity, stats] of result.byRosterIdentity) {
+      if (!combined.byRosterIdentity.has(rosterIdentity)) {
+        combined.byRosterIdentity.set(rosterIdentity, emptyExtraStats());
+      }
+      const total = combined.byRosterIdentity.get(rosterIdentity)!;
+      for (const metric of EXTRA_METRICS) total[metric] += stats[metric];
+    }
+  }
+  return combined;
+}
+
+function getUnassignedGoalkeepingStatsAcrossSeasons(
+  rosters: (PlayerStatsRoster & { seasonId: string })[],
+  seasons: { id: string; name: string; startDate: string; endDate: string }[],
+): GoalkeeperMatchStats {
+  const total: GoalkeeperMatchStats = { shotsFaced: 0, saves: 0, goalsConceded: 0 };
+  const seasonById = new Map(seasons.map((season) => [season.id, season]));
+  for (const roster of rosters) {
+    const season = seasonById.get(roster.seasonId);
+    if (!season) continue;
+    for (const match of roster.matches) {
+      if (match.date < season.startDate || match.date > season.endDate) continue;
+      sumGoalkeeperStats(total, getMatchGoalkeepingStats(match).get(null));
+    }
+  }
+  return total;
+}
+
+function getPlayerSeasonStatsAcrossSeasons(
+  seasons: { id: string; name: string; startDate: string; endDate: string }[],
+  rosters: (PlayerStatsRoster & { seasonId: string })[],
+): PlayerSeasonStats[] {
+  const merged = new Map<string, PlayerSeasonStats>();
+  for (const season of seasons) {
+    const seasonStats = getPlayerSeasonStats(
+      season,
+      rosters.filter((roster) => roster.seasonId === season.id),
+    );
+    for (const player of seasonStats) {
+      const existing = merged.get(player.identityId);
+      if (!existing) {
+        merged.set(player.identityId, {
+          ...player,
+          totals: { ...player.totals },
+          rosters: [...player.rosters],
+        });
+        continue;
+      }
+      for (const metric of Object.keys(existing.totals) as (keyof PlayerStatValues)[]) {
+        existing.totals[metric] += player.totals[metric];
+      }
+      existing.rosters.push(...player.rosters);
+      if (!existing.jerseyNumber && player.jerseyNumber) existing.jerseyNumber = player.jerseyNumber;
+    }
+  }
+  return [...merged.values()].sort((first, second) => first.playerName.localeCompare(second.playerName));
+}
+
 function getPositionGroups(player: Player): Set<string> {
   const positions = [
     player.primaryPosition,
@@ -389,6 +462,7 @@ export default function PlayerStatsScreen() {
     match: 'total',
   });
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
+  const [currentSeasonOnly, setCurrentSeasonOnly] = useState(true);
   const [statsRosterId, setStatsRosterId] = useState<string | null>(null);
   const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
@@ -412,6 +486,7 @@ export default function PlayerStatsScreen() {
   const [goalkeeperEditor, setGoalkeeperEditor] = useState<Pick<MatchGoalkeepingEvent, 'source' | 'id'> | null>(null);
   const activeRosterInitialized = useRef(false);
   const previousActiveTeamId = useRef<string | null>(activeTeamId);
+  const subview = subviews[scope];
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const validSeasons = useMemo(
@@ -422,15 +497,15 @@ export default function PlayerStatsScreen() {
     ?? validSeasons.find((item) => item.id === activeRoster?.seasonId)
     ?? validSeasons[0]
     ?? null;
-  const seasonRosters = useMemo(
-    () => season
-      ? savedTeams.filter((roster) => roster.seasonId === season.id).map((roster) => {
+  const allSeasonRosters = useMemo(
+    () => savedTeams.map((roster) => {
           const club = clubs.find((item) => item.id === roster.clubId);
           const team = teams.find((item) => item.id === roster.teamId);
           return {
             id: roster.id,
-             clubId: roster.clubId,
-             teamId: roster.teamId,
+            clubId: roster.clubId,
+            teamId: roster.teamId,
+            seasonId: roster.seasonId,
             clubName: club?.name ?? 'Club',
             clubAbbreviation: club?.abbreviation ?? '',
             teamName: team?.name ?? roster.name,
@@ -439,9 +514,12 @@ export default function PlayerStatsScreen() {
             players: roster.players,
             matches: roster.matches,
           };
-        })
-      : [],
-    [season, savedTeams, clubs, teams],
+        }),
+    [savedTeams, clubs, teams],
+  );
+  const seasonRosters = useMemo(
+    () => season ? allSeasonRosters.filter((roster) => roster.seasonId === season.id) : [],
+    [season, allSeasonRosters],
   );
   const seasonClubs = useMemo(
     () => clubs.filter((club) => seasonRosters.some((roster) => roster.clubId === club.id)),
@@ -451,23 +529,42 @@ export default function PlayerStatsScreen() {
     ?? seasonClubs.find((club) => club.id === activeRoster?.clubId)
     ?? seasonClubs[0]
     ?? null;
+  const showingAllSeasons =
+    !currentSeasonOnly &&
+    (scope === 'team' || scope === 'club') &&
+    (subview === 'summary' || subview === 'card');
+  const scopeSeasonRecords = useMemo(
+    () => showingAllSeasons
+      ? seasons.filter((item) => allSeasonRosters.some((roster) =>
+          roster.seasonId === item.id &&
+          ((scope === 'team' && roster.teamId === activeTeam?.id) ||
+            (scope === 'club' && roster.clubId === selectedClub?.id))) &&
+          !!item.startDate && !!item.endDate)
+      : season ? [season] : [],
+    [showingAllSeasons, seasons, allSeasonRosters, scope, activeTeam?.id, selectedClub?.id, season],
+  );
   const playerStats = useMemo(
     () => season ? getPlayerSeasonStats(season, seasonRosters) : [],
     [season, seasonRosters],
   );
   const identityOptions = useMemo(() => getSeasonPlayerIdentityOptions(seasonRosters), [seasonRosters]);
   const scopeRosters = useMemo(() => {
-    if (scope === 'club') return selectedClub ? seasonRosters.filter((roster) => roster.clubId === selectedClub.id) : [];
-    if (scope === 'team') return activeTeam ? seasonRosters.filter((roster) => roster.teamId === activeTeam.id) : [];
-    return seasonRosters;
-  }, [scope, selectedClub, activeTeam, seasonRosters]);
+    const rosters = showingAllSeasons ? allSeasonRosters : seasonRosters;
+    if (scope === 'club') return selectedClub ? rosters.filter((roster) => roster.clubId === selectedClub.id) : [];
+    if (scope === 'team') return activeTeam ? rosters.filter((roster) => roster.teamId === activeTeam.id) : [];
+    return rosters;
+  }, [scope, selectedClub, activeTeam, seasonRosters, allSeasonRosters, showingAllSeasons]);
   const scopedPlayerStats = useMemo(
-    () => season ? getPlayerSeasonStats(season, scope === 'player' ? seasonRosters : scopeRosters) : [],
-    [season, scope, seasonRosters, scopeRosters],
+    () => showingAllSeasons
+      ? getPlayerSeasonStatsAcrossSeasons(scopeSeasonRecords, scopeRosters)
+      : season ? getPlayerSeasonStats(season, scope === 'player' ? seasonRosters : scopeRosters) : [],
+    [showingAllSeasons, scopeSeasonRecords, scopeRosters, season, scope, seasonRosters],
   );
   const extraStats = useMemo(
-    () => collectExtraStats(scope === 'player' ? seasonRosters : scopeRosters, season),
-    [scope, seasonRosters, scopeRosters, season],
+    () => showingAllSeasons
+      ? collectExtraStatsAcrossSeasons(scopeRosters, scopeSeasonRecords)
+      : collectExtraStats(scope === 'player' ? seasonRosters : scopeRosters, season),
+    [showingAllSeasons, scopeSeasonRecords, scope, seasonRosters, scopeRosters, season],
   );
   const positionGroupsByIdentity = useMemo(() => {
     const result = new Map<string, Set<string>>();
@@ -481,7 +578,6 @@ export default function PlayerStatsScreen() {
     }
     return result;
   }, [scope, seasonRosters, scopeRosters]);
-  const subview = subviews[scope];
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ??
     matches.find((match) => match.id === activeMatchId) ??
     matches[0] ??
@@ -635,7 +731,7 @@ export default function PlayerStatsScreen() {
     }))
     .sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
   const playerSummaryRows = useMemo<PlayerSummaryRow[]>(() => {
-    if (!season) return [];
+    if (!scopeSeasonRecords.length) return [];
     const rows = new Map<string, PlayerSummaryRow & { appearanceMatchIds: Set<string> }>();
     scopedPlayerStats.forEach((player) => {
       rows.set(player.identityId, {
@@ -649,8 +745,10 @@ export default function PlayerStatsScreen() {
     });
 
     for (const roster of scopeRosters) {
+      const rosterSeason = scopeSeasonRecords.find((item) => item.id === roster.seasonId);
+      if (!rosterSeason) continue;
       for (const match of roster.matches) {
-        if (match.date < season.startDate || match.date > season.endDate) continue;
+        if (match.date < rosterSeason.startDate || match.date > rosterSeason.endDate) continue;
         if (summarySide !== 'overall' && match.teamSide !== summarySide) continue;
         const matchStats = getMatchReportStats(match, roster.players);
         const lineupPlayerIds = match.status === 'scheduled'
@@ -669,7 +767,7 @@ export default function PlayerStatsScreen() {
           const loggedStat = Object.entries(line).some(([key, value]) =>
             key !== 'minutesPlayed' && value > 0);
           if (line.minutesPlayed > 0 || lineupPlayerIds.has(player.id) || loggedStat) {
-            row.appearanceMatchIds.add(match.id);
+            row.appearanceMatchIds.add(`${roster.id}:${match.id}`);
           }
         }
       }
@@ -679,7 +777,7 @@ export default function PlayerStatsScreen() {
       .map(({ appearanceMatchIds, ...row }) => ({ ...row, apps: appearanceMatchIds.size }))
       .filter((row) => matchesPositionSelection(positionGroupsByIdentity.get(row.id)))
       .sort((first, second) => first.name.localeCompare(second.name));
-  }, [season, scopedPlayerStats, scopeRosters, summarySide, matchesPositionSelection, positionGroupsByIdentity]);
+  }, [scopeSeasonRecords, scopedPlayerStats, scopeRosters, summarySide, matchesPositionSelection, positionGroupsByIdentity]);
   const summaryColumns = SUMMARY_COLUMNS[summaryCategory];
   const visibleSummaryRows = playerSummaryRows
     .filter((row) => row.apps >= summaryMinimumApps)
@@ -724,11 +822,11 @@ export default function PlayerStatsScreen() {
   const seasonInReportScope =
     (scope === 'team' || scope === 'club') &&
     (activeReport === 'summary' || activeReport === 'card');
-  const scopeSeasonPalette = submenuChoicePalette(colors, false);
+  const scopeSeasonPalette = submenuChoicePalette(colors, currentSeasonOnly);
   const activeSubviewLabel = REPORT_OPTIONS.find((item) => item.id === activeReport)?.label ?? 'Match Stats';
   const activeScopeLabel = SCOPES.find((item) => item.id === scope)?.label ?? 'Stats';
   const statsHelpText = activeReport === 'summary'
-    ? 'Compare players in the selected team or club for the chosen season.'
+    ? `Compare players in the selected team or club for ${currentSeasonOnly ? 'the current season' : 'all seasons'}.`
     : activeReport === 'match'
       ? 'Review the selected match and compare both teams’ recorded stats.'
       : 'Choose a player to see their season card and recorded stats.';
@@ -923,13 +1021,15 @@ export default function PlayerStatsScreen() {
       }
     }
     if (scope !== 'player') {
-      const unassigned = getUnassignedGoalkeepingStats(scopeRosters, season);
+      const unassigned = showingAllSeasons
+        ? getUnassignedGoalkeepingStatsAcrossSeasons(scopeRosters, scopeSeasonRecords)
+        : getUnassignedGoalkeepingStats(scopeRosters, season);
       totals.shotsFaced += unassigned.shotsFaced;
       totals.saves += unassigned.saves;
       totals.goalsConceded += unassigned.goalsConceded;
     }
     return totals;
-  }, [scope, selectedPlayer, scopedPlayerStats, extraStats, scopeRosters, season, statsRosterId]);
+  }, [scope, selectedPlayer, scopedPlayerStats, extraStats, scopeRosters, season, statsRosterId, showingAllSeasons, scopeSeasonRecords]);
   const playerGroupRows = useMemo<StatRow[]>(() => {
     if (scope !== 'player' || !selectedPlayer || (subview !== 'club' && subview !== 'team')) return [];
     return getPlayerSeasonGroupStats([selectedPlayer], seasonRosters, subview)
@@ -970,7 +1070,9 @@ export default function PlayerStatsScreen() {
         for (const rosterId of rosterIds) {
           const roster = scopeRosters.find((item) => item.id === rosterId);
           if (!roster) continue;
-          const unassignedGoalkeeping = getUnassignedGoalkeepingStats([roster], season);
+          const unassignedGoalkeeping = showingAllSeasons
+            ? getUnassignedGoalkeepingStatsAcrossSeasons([roster], scopeSeasonRecords)
+            : getUnassignedGoalkeepingStats([roster], season);
           if (selectedMetric === 'shotsFaced') value += unassignedGoalkeeping.shotsFaced;
           if (selectedMetric === 'saves') value += unassignedGoalkeeping.saves;
           if (selectedMetric === 'goalsConceded') value += unassignedGoalkeeping.goalsConceded;
@@ -991,7 +1093,7 @@ export default function PlayerStatsScreen() {
         };
       })
       .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-  }, [scope, subview, scopeRosters, scopedPlayerStats, selectedMetric, extraStats]);
+  }, [scope, subview, scopeRosters, scopedPlayerStats, selectedMetric, extraStats, showingAllSeasons, scopeSeasonRecords, season]);
   const playerMatchRows = useMemo<StatRow[]>(() => {
     if (scope !== 'player' || subview !== 'match' || !selectedPlayer) return [];
     const rows: StatRow[] = [];
@@ -1571,7 +1673,7 @@ export default function PlayerStatsScreen() {
               {selectedPlayer.playerName}
             </Text>
             <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {[activeScopeLabel, season?.name].filter(Boolean).join(' · ')}
+              {[activeScopeLabel, currentSeasonOnly ? season?.name : 'All Seasons'].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </View>
@@ -1968,8 +2070,14 @@ export default function PlayerStatsScreen() {
                         </Pressable>
                       );
                     })}
-                    <View
-                      accessibilityLabel={`Selected season: ${season?.name ?? 'Season'}`}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={currentSeasonOnly
+                        ? `Filter stats by ${season?.name ?? 'current season'}`
+                        : 'Show stats from all seasons'}
+                      accessibilityState={{ selected: currentSeasonOnly }}
+                      aria-pressed={currentSeasonOnly}
+                      onPress={() => setCurrentSeasonOnly((current) => !current)}
                       style={[
                         styles.statsChoiceButton,
                         styles.reportScopeChoice,
@@ -1982,9 +2090,9 @@ export default function PlayerStatsScreen() {
                         ellipsizeMode="tail"
                         style={[styles.statsChoiceText, { color: scopeSeasonPalette.textColor }]}
                       >
-                        {season?.name ?? 'Season'}
+                        {currentSeasonOnly ? season?.name ?? 'Season' : 'All Seasons'}
                       </Text>
-                    </View>
+                    </Pressable>
                   </View>
                 </View>
                 </>
