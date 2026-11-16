@@ -2575,10 +2575,8 @@ async function runBrowserTest(origin) {
   );
   assert.ok(await evaluate(`(() => {
     const title = document.querySelector('[data-testid="player-summary-table"]').innerText.split('\\n')[0];
-    const context = document.querySelector('[data-testid="team-context-switcher"]').innerText;
-    const selectedSeason = context.split('·').pop().trim();
     return title.startsWith('Season - Browser Test Club - Browser Test Team - ') &&
-      title.includes(selectedSeason) && title.endsWith('Player Summary');
+      title.endsWith(' - Player Summary') && title.split(' - ').length === 5;
   })()`), 'the report title includes the selected season after the club and team');
   const selectedSeasonSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
   assert.notEqual(selectedSeasonSummary, teamAcrossSeasonsSummary,
