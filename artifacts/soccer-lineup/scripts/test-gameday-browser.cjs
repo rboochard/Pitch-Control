@@ -580,6 +580,13 @@ async function runBrowserTest(origin) {
       const lineupCollapsedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="lineup-control-formation-title-group"]').firstElementChild).color`);
       assert.equal(lineupCollapsedIconColor, sharedTopMenuCollapsedIconColor,
         'Lineup toolbar icons use the same muted default color as Roster');
+      const lineupToolbarToPhaseGap = await evaluate(`(() => {
+        const toolbar = document.querySelector('[data-testid="lineup-menu-row"]')?.getBoundingClientRect();
+        const phaseOptions = document.querySelector('[data-testid="tactical-preview-attack"]')?.parentElement?.getBoundingClientRect();
+        return toolbar && phaseOptions ? Math.round(phaseOptions.top - toolbar.bottom) : null;
+      })()`);
+      assert.equal(lineupToolbarToPhaseGap, 12,
+        `Lineup phase controls use the shared 12px page-section gap (${lineupToolbarToPhaseGap}px)`);
       const lineupToolbarSurfaces = await evaluate(`(${JSON.stringify(page.buttons)}).map((id) => {
         const style = getComputedStyle(document.querySelector('[data-testid="' + id + '"]'));
         return { id, background: style.backgroundColor, border: style.borderColor };
@@ -973,6 +980,15 @@ async function runBrowserTest(origin) {
   });
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('Stats controls at Spacious button size', `!!document.querySelector('[data-testid="stats-menu-report"]')`);
+  const spaciousStatsSectionGap = await evaluate(`(() => {
+    const block = document.querySelector('[data-testid="stats-controls"]')?.parentElement;
+    const nextSection = block?.nextElementSibling;
+    return block && nextSection
+      ? Math.round(nextSection.getBoundingClientRect().top - block.getBoundingClientRect().bottom)
+      : null;
+  })()`);
+  assert.equal(spaciousStatsSectionGap, 12,
+    `Stats keeps the shared 12px section gap at Spacious button size (${spaciousStatsSectionGap}px)`);
   const spaciousStatsAndContextHeights = await evaluate(`({
     context: document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height,
     menus: ['report', 'filters'].map((id) =>
@@ -1006,6 +1022,14 @@ async function runBrowserTest(origin) {
   await waitFor('Teams page shows its two menus', `!!document.querySelector('[data-testid="teams-menu-team"]') &&
     !!document.querySelector('[data-testid="teams-menu-settings"]') &&
     !!document.querySelector('[data-testid="screen-context-row"]')`);
+  await waitFor('the collapsed Teams overview', `!!document.querySelector('[data-testid="team-overview"]')`);
+  const teamsToolbarToOverviewGap = await evaluate(`(() => {
+    const toolbar = document.querySelector('[data-testid="teams-menu-row"]')?.getBoundingClientRect();
+    const overview = document.querySelector('[data-testid="team-overview"]')?.getBoundingClientRect();
+    return toolbar && overview ? Math.round(overview.top - toolbar.bottom) : null;
+  })()`);
+  assert.equal(teamsToolbarToOverviewGap, 12,
+    `Teams uses the shared 12px gap between its menus and overview (${teamsToolbarToOverviewGap}px)`);
   const teamsHeaderContextGap = await evaluate(`(() => {
     const header = document.querySelector('[data-testid="screen-header"]')?.getBoundingClientRect();
     const context = document.querySelector('[data-testid="screen-context-row"]')?.getBoundingClientRect();
@@ -2293,6 +2317,14 @@ async function runBrowserTest(origin) {
   });
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
+  await waitFor('the initial Stats report card', `!!document.querySelector('[data-testid="player-summary-table"]')`);
+  const statsToolbarToReportGap = await evaluate(`(() => {
+    const toolbarBlock = document.querySelector('[data-testid="stats-controls"]')?.parentElement?.getBoundingClientRect();
+    const report = document.querySelector('[data-testid="player-summary-table"]')?.getBoundingClientRect();
+    return toolbarBlock && report ? Math.round(report.top - toolbarBlock.bottom) : null;
+  })()`);
+  assert.equal(statsToolbarToReportGap, 12,
+    `Stats uses the shared 12px gap between its controls and report (${statsToolbarToReportGap}px)`);
   assert.ok(
     await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="stats-help"]')`),
     'Stats help sits beside the Player Summary report heading',

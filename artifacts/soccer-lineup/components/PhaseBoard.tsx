@@ -182,7 +182,7 @@ export function PhaseBoard({
 }
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, marginTop: 8 },
-  compactOptions: { marginTop: 4, padding: 3 },
+  compactOptions: { marginTop: 0, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
   optionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },

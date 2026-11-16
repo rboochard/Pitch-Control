@@ -30,6 +30,7 @@ import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import { getFieldKitOptions } from '@/data/kit';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
@@ -1173,7 +1174,7 @@ export function TeamManager({
 }
 
 const styles = StyleSheet.create({
-  manager: { gap: 8 },
+  manager: { gap: SCREEN_STACK_GAP },
   teamMenuContent: { width: '100%', gap: 7 },
   teamManagementSections: { width: '100%', gap: 6 },
   teamSettingsContent: { width: '100%', gap: 7 },

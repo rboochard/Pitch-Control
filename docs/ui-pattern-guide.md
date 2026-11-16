@@ -75,6 +75,7 @@ For nested surfaces, use `card` for the outer content card and `background` for 
 - Use the reusable `SubsectionHeader` for PC-11 rather than styling section titles separately.
 - Use PC-12 for app popouts; center the dialog, round all corners, and avoid bottom-sheet handles.
 - Use `useSquadButtonSpacing()` for compact-button insets and `useCompactCardStyle()` for content-card density.
+- Keep the vertical gap between major page sections at the shared 12px `SCREEN_STACK_GAP`; tune spacing inside a section rather than adding local margins that change the page rhythm.
 - Use the same `chevron-up` / `chevron-down` disclosure behavior. Expose expanded or selected state to accessibility APIs.
 - For Stats Player Summary, keep stat categories in one compact horizontal row and put venue, appearance, and player-inclusion choices inside the Filters panel.
 - Use **PC-11** for named content groups; reserve compact disclosure-row typography for settings controls.

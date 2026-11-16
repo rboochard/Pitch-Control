@@ -2588,7 +2588,7 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  scopeBlock: { gap: 5, marginBottom: -3 },
+  scopeBlock: { gap: 5 },
   reportTitleGroup: { minWidth: 0, gap: 2 },
   reportTitleHeading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
