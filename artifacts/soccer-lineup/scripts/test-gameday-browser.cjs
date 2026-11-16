@@ -1252,6 +1252,8 @@ async function runBrowserTest(origin) {
       !!trackEvents?.querySelector('[data-testid="gameday-event-labels-left"]') &&
       !!trackEvents?.querySelector('[data-testid="gameday-display-track-events-heading"]');
   })()`);
+  assert.equal(await evaluate(`Math.round(document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]').getBoundingClientRect().height)`),
+    32, 'Match Display choices follow the standard button-spacing preference');
   await waitFor('Display category titles share the disclosure style', `(() => {
     const headings = [
       'gameday-display-scoreboard-heading',
@@ -2517,6 +2519,14 @@ async function runBrowserTest(origin) {
   await waitFor('the player summary table', `!!document.querySelector('[data-testid="player-summary-table"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="stats-report-scope"]')`),
     'Player Summary exposes Club/Team/Season context directly below the report controls');
+  assert.deepEqual(await evaluate(`(() => {
+    const choices = document.querySelector('[data-testid="stats-report-scope"]');
+    return {
+      heights: [...choices.querySelectorAll('button')].map((button) => Math.round(button.getBoundingClientRect().height)),
+      gap: getComputedStyle(choices.querySelector('[data-testid="stats-report-scope-club"]').parentElement).gap,
+    };
+  })()`), { heights: [32, 32, 32], gap: '6px' },
+  'Club, Team, and Season choices match the standard rendered height and gap');
   assert.deepEqual(
     await evaluate(`['club', 'team', 'season'].map((id) =>
       document.querySelector('[data-testid="stats-report-scope-' + id + '"]')?.getAttribute('data-testid')
@@ -3444,6 +3454,7 @@ async function runBrowserTest(origin) {
         height: getComputedStyle(footFitDivider).height,
       },
       unselectedFootChoice: getComputedStyle(unselectedFootChoice).backgroundColor,
+      unselectedFootChoiceHeight: Math.round(unselectedFootChoice.getBoundingClientRect().height),
       age: getComputedStyle(age).backgroundColor,
       agePickerLayout: {
         rowWidth: agePickerRow.getBoundingClientRect().width,
@@ -3540,6 +3551,8 @@ async function runBrowserTest(origin) {
     'The field-kit count control uses the clearer Kit Quantity label');
   assert.equal(teamSettingsSurfaceColors.footFit, teamSettingsSurfaceColors.settings,
     'Position Fit preferences sit directly on the page background');
+  assert.equal(teamSettingsSurfaceColors.unselectedFootChoiceHeight, 32,
+    'Team Position Fit choices follow the standard button-spacing preference');
   assert.ok(
     teamSettingsSurfaceColors.footFitDivider.width < teamSettingsSurfaceColors.footFitDivider.containerWidth * 0.8 &&
       parseFloat(teamSettingsSurfaceColors.footFitDivider.height) <= 1,
