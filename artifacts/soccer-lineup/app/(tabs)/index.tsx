@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   matchSetupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   controlToolButton: {
     flex: 1,
     minWidth: 0,
