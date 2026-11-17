@@ -73,6 +73,7 @@ const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLab
   { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
 ];
 type TeamSettingsSection = 'kits' | 'venue' | 'match' | 'players';
+type TeamDetailSection = 'kits' | 'venue';
 
 export function TeamManager({
   rosterModalMode,
@@ -114,6 +115,7 @@ export function TeamManager({
   const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [teamSettingsExpanded, setTeamSettingsExpanded] = useState(false);
   const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(() => new Set());
+  const [openTeamDetailSections, setOpenTeamDetailSections] = useState<Set<TeamDetailSection>>(() => new Set());
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
@@ -269,6 +271,14 @@ export function TeamManager({
       return next;
     });
   };
+  const toggleTeamDetailSection = (section: TeamDetailSection) => {
+    setOpenTeamDetailSections((current) => {
+      const next = new Set(current);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  };
   const settingsSectionHeader = (
     section: TeamSettingsSection,
     title: string,
@@ -282,12 +292,6 @@ export function TeamManager({
       testID={`team-settings-section-${section}`}
     />
   );
-  const openTeamSettings = (section?: TeamSettingsSection) => {
-    setTeamSettingsExpanded(true);
-    if (section) {
-      setOpenSettingsSections((current) => new Set(current).add(section));
-    }
-  };
   const agePickerPalette = nestedSubmenuTogglePalette(colors, agePickerOpen);
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
@@ -368,7 +372,7 @@ export function TeamManager({
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
                 onPress={editClub}
-                style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 testID="team-club-edit"
               >
                 <Feather name="edit-2" size={13} color={colors.primary} />
@@ -424,7 +428,7 @@ export function TeamManager({
                 accessibilityRole="button"
                 accessibilityLabel={hasCoachDetails ? 'Edit coach contact' : 'Edit team details'}
                 onPress={() => activeSquad && editTeam(activeSquad)}
-                style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 testID="team-overview-coach-edit"
               >
                 <Feather name="edit-2" size={13} color={colors.primary} />
@@ -462,38 +466,6 @@ export function TeamManager({
                 </View>
               ) : null}
             </View>
-            <InsetDivider testID="team-details-divider-resources" />
-            <View style={styles.teamResourceRows}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Edit team venue: ${venueAddressSummary}`}
-                onPress={() => openTeamSettings('venue')}
-                style={styles.teamResourceLine}
-                testID="team-details-venue"
-              >
-                <Feather name="map-pin" size={13} color={colors.mutedForeground} />
-                <Text numberOfLines={1} style={[styles.entityMeta, styles.teamResourceSummary, { color: colors.mutedForeground }]}>{venueAddressSummary}</Text>
-                <Feather name="edit-2" size={12} color={colors.primary} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit team kits"
-                onPress={() => openTeamSettings('kits')}
-                style={styles.teamResourceLine}
-                testID="team-details-kits"
-              >
-                <View style={styles.teamKitPreview}>
-                  {teamKitOptions.slice(0, 3).map((option) => (
-                    <Jersey key={option.id} color={option.color} number={option.abbreviation} size={20} />
-                  ))}
-                  <Jersey color={kit.keeper} number="GK" size={20} />
-                </View>
-                <Text style={[styles.entityMeta, styles.teamResourceSummary, { color: colors.mutedForeground }]}>
-                  {kit.fieldKitCount ?? 3} kits + goalkeeper
-                </Text>
-                <Feather name="edit-2" size={12} color={colors.primary} />
-              </Pressable>
-            </View>
           </View>
 
           <View
@@ -507,7 +479,7 @@ export function TeamManager({
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${activeSeason?.name ?? 'season'}`}
                   onPress={() => activeRoster && editSeason(activeRoster.id)}
-                  style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID="team-season-edit-active"
                 >
                   <Feather name="edit-2" size={13} color={colors.primary} />
@@ -517,7 +489,7 @@ export function TeamManager({
                   accessibilityRole="button"
                   accessibilityLabel="Add season"
                   onPress={addSeason}
-                  style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   testID="team-add-season"
                 >
                   <Feather name="plus" size={13} color={colors.primary} />
@@ -573,56 +545,111 @@ export function TeamManager({
         />
       )}
       {activeRoster ? (
+        <>
+          <View
+            style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
+            testID="team-kits-card"
+          >
+            <View style={styles.entityHeading}>
+              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Team Kits</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${openTeamDetailSections.has('kits') ? 'Close' : 'Edit'} team kits`}
+                accessibilityState={{ expanded: openTeamDetailSections.has('kits') }}
+                aria-expanded={openTeamDetailSections.has('kits')}
+                onPress={() => toggleTeamDetailSection('kits')}
+                style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="team-kits-card-toggle"
+              >
+                <Feather
+                  name={openTeamDetailSections.has('kits') ? 'check' : 'edit-2'}
+                  size={13}
+                  color={colors.primary}
+                />
+                <Text style={[styles.entityActionText, { color: colors.primary }]}>
+                  {openTeamDetailSections.has('kits') ? 'Done' : 'Edit'}
+                </Text>
+              </Pressable>
+            </View>
+            {!openTeamDetailSections.has('kits') ? (
+              <>
+                <Text style={[styles.entityName, { color: colors.foreground }]}>
+                  {kit.fieldKitCount ?? 3} field kits + goalkeeper
+                </Text>
+                <View style={styles.teamKitPreview} testID="team-kits-jersey-preview">
+                  {teamKitOptions.slice(0, 3).map((option) => (
+                    <Jersey key={option.id} color={option.color} number={option.abbreviation} size={22} />
+                  ))}
+                  {teamKitOptions.length > 3 ? (
+                    <Text style={[styles.teamKitPreviewMore, { color: colors.mutedForeground }]}>
+                      +{teamKitOptions.length - 3}
+                    </Text>
+                  ) : null}
+                  <Jersey color={kit.keeper} number="GK" size={22} />
+                </View>
+              </>
+            ) : (
+              <View style={styles.settingsGroupContent}>
+                <View style={styles.settingSection} testID="team-kits-setting">
+                  <KitColors collapsible={false} showTitle={false} onHelp={() => setHelp('kit')} />
+                </View>
+              </View>
+            )}
+          </View>
+
+          <View
+            style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
+            testID="team-venue-card"
+          >
+            <View style={styles.entityHeading}>
+              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Team Venue</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${openTeamDetailSections.has('venue') ? 'Close' : 'Edit'} team venue`}
+                accessibilityState={{ expanded: openTeamDetailSections.has('venue') }}
+                aria-expanded={openTeamDetailSections.has('venue')}
+                onPress={() => toggleTeamDetailSection('venue')}
+                style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="team-venue-card-toggle"
+              >
+                <Feather
+                  name={openTeamDetailSections.has('venue') ? 'check' : 'edit-2'}
+                  size={13}
+                  color={colors.primary}
+                />
+                <Text style={[styles.entityActionText, { color: colors.primary }]}>
+                  {openTeamDetailSections.has('venue') ? 'Done' : 'Edit'}
+                </Text>
+              </Pressable>
+            </View>
+            {!openTeamDetailSections.has('venue') ? (
+              <View style={styles.overviewSeasonLine} testID="team-venue-summary">
+                <Feather name="map-pin" size={13} color={colors.primary} />
+                <Text numberOfLines={1} style={[styles.overviewSeason, { color: colors.mutedForeground }]}>
+                  {venueAddressSummary}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.settingsGroupContent}>
+                {activeSquad ? (
+                  <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} />
+                ) : null}
+              </View>
+            )}
+          </View>
+        </>
+      ) : null}
+      {activeRoster ? (
         <View style={styles.teamSettingsSection} testID="team-settings-container">
           <RosterDisclosureHeader
             title="Team Settings"
-            summary="Kits · Venue · Match timing · Player evaluation"
+            summary="Match timing · Player evaluation"
             expanded={teamSettingsExpanded}
             onPress={() => setTeamSettingsExpanded((expanded) => !expanded)}
             testID="teams-open-settings"
           />
           {teamSettingsExpanded ? (
             <View style={styles.teamSettingsContent} testID="team-settings">
-              {/* The familiar settings sections expand in place below the team details. */}
-              <View style={styles.settingsGroup} testID="team-settings-group-kits">
-                <RosterDisclosureHeader
-                  title="Team Kits"
-                  summary={`${kit.fieldKitCount ?? 3} field kits + GK`}
-                  expanded={openSettingsSections.has('kits')}
-                  onPress={() => toggleSettingsSection('kits')}
-                  testID="team-settings-section-kits"
-                  accessory={!openSettingsSections.has('kits') ? (
-                    <View style={styles.teamKitPreview} testID="team-kits-jersey-preview">
-                      {teamKitOptions.slice(0, 3).map((option) => (
-                        <Jersey key={option.id} color={option.color} number={option.abbreviation} size={22} />
-                      ))}
-                      {teamKitOptions.length > 3 ? (
-                        <Text style={[styles.teamKitPreviewMore, { color: colors.mutedForeground }]}>
-                          +{teamKitOptions.length - 3}
-                        </Text>
-                      ) : null}
-                      <Jersey color={kit.keeper} number="GK" size={22} />
-                    </View>
-                  ) : null}
-                />
-                {openSettingsSections.has('kits') ? (
-                  <View style={styles.settingsGroupContent}>
-                    <View style={styles.settingSection} testID="team-kits-setting">
-                      <KitColors collapsible={false} showTitle={false} onHelp={() => setHelp('kit')} />
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-              <InsetDivider testID="team-settings-divider-venue" />
-              <View style={styles.settingsGroup} testID="team-settings-group-venue">
-                {settingsSectionHeader('venue', 'Team Venue', venueAddressSummary)}
-                {openSettingsSections.has('venue') && activeSquad ? (
-                  <View style={styles.settingsGroupContent}>
-                    <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} />
-                  </View>
-                ) : null}
-              </View>
-              <InsetDivider testID="team-settings-divider-match" />
               <View style={styles.settingsGroup} testID="team-settings-group-match">
                 {settingsSectionHeader(
                   'match',
@@ -1658,9 +1685,6 @@ const styles = StyleSheet.create({
   entityAction: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   entityActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   teamSettingsSection: { width: '100%', gap: 8 },
-  teamResourceSummary: { flex: 1, minWidth: 0 },
-  teamResourceRows: { gap: 6 },
-  teamResourceLine: { minHeight: 23, flexDirection: 'row', alignItems: 'center', gap: 7 },
   seasonActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   teamMenuContent: { width: '100%', gap: 7 },
   teamManagementSections: { width: '100%', gap: 6 },
