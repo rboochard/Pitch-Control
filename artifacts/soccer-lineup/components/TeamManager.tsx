@@ -109,20 +109,23 @@ export function TeamManager({
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
+  const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(
     () => new Set(),
   );
-  const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (activeMenu !== 'settings') setOpenSettingsSections(new Set());
   }, [activeMenu]);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
-    setActiveMenu('team');
     if (routeParams.openSetup === 'team') setRosterModalMode('create');
+    if (routeParams.openSetup === 'season' && activeTeamId) {
+      setEditingRosterId(null);
+      setRosterModalMode('add-season');
+    }
     router.setParams({ openSetup: undefined });
-  }, [routeParams.openSetup, router, setRosterModalMode]);
+  }, [routeParams.openSetup, router, setRosterModalMode, activeTeamId]);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
@@ -211,7 +214,7 @@ export function TeamManager({
       if (!editingIdentityTarget) return 'Could not find this club and team.';
       const error = updateClubTeamIdentity(editingIdentityTarget.clubId, editingIdentityTarget.teamId, input);
       if (!error) {
-        setActiveMenu('team');
+        setActiveMenu(null);
         setEditingIdentityTarget(null);
         continueAddingPlayer();
       }
@@ -220,7 +223,7 @@ export function TeamManager({
     const targetRosterId = editingRosterId ?? activeTeamId;
     const error = saveSeasonRoster(input, empty, rosterModalMode === 'edit-season' ? targetRosterId ?? undefined : undefined);
     if (!error) {
-      setActiveMenu('team');
+      setActiveMenu(null);
       setEditingRosterId(null);
       continueAddingPlayer();
     }
@@ -229,7 +232,7 @@ export function TeamManager({
   const selectTeam = (id: string) => {
     loadTeam(id);
     setExpandedManagementPicker(null);
-    setActiveMenu('team');
+    setActiveMenu(null);
     continueAddingPlayer();
   };
   const editSeason = (rosterId: string) => {
@@ -285,6 +288,9 @@ export function TeamManager({
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
     : helpContent?.text;
+  const teamSeasonCount = activeSquad
+    ? savedTeams.filter((roster) => roster.teamId === activeSquad.id).length
+    : 0;
   const teamSeasonRosters = activeRoster
     ? savedTeams
         .filter((roster) => roster.teamId === activeRoster.teamId)
@@ -309,7 +315,6 @@ export function TeamManager({
         })
     : [];
   const teamsMenus = [
-    { id: 'team', label: 'Club & Season', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason, disabled: false },
     { id: 'settings', label: 'Settings', icon: APP_ICON_REGISTRY.teamPage.settings, disabled: !activeRoster },
   ] as const;
   const rosterMatches = activeRoster?.matches ?? [];
@@ -356,10 +361,7 @@ export function TeamManager({
             <Pressable
               key={menu.id}
               accessibilityRole="button"
-              accessibilityLabel={
-                menu.id === 'team' ? 'Club and season'
-                  : 'Team settings'
-              }
+              accessibilityLabel="Team settings"
               accessibilityState={{ expanded: selected, disabled: menu.disabled }}
               aria-expanded={selected}
               disabled={menu.disabled}
@@ -396,7 +398,211 @@ export function TeamManager({
           );
         })}
       </TopMenuRow>
-      {activeMenu === 'team' ? (
+      {activeRoster ? (
+        <View style={styles.selectedDetails} testID="team-selected-details">
+          <View
+            style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
+            testID="team-club-section"
+          >
+            <View style={styles.entityHeading}>
+              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]} testID="team-club-heading">
+                Club
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${activeClub?.name ?? 'club'}`}
+                onPress={editClub}
+                style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="team-club-edit"
+              >
+                <Feather name="edit-2" size={13} color={colors.primary} />
+                <Text style={[styles.entityActionText, { color: colors.primary }]}>Edit</Text>
+              </Pressable>
+            </View>
+            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-club-name">
+              {activeClub?.name ?? 'Club not set'}
+            </Text>
+            {activeClub?.abbreviation ? (
+              <Text style={[styles.entityMeta, { color: colors.mutedForeground }]} testID="team-club-code">
+                {activeClub.abbreviation}
+              </Text>
+            ) : null}
+            <View style={styles.clubProfileDetails} testID="team-club-profile-details">
+              {activeClub?.affiliation ? (
+                <View accessibilityLabel={`Club affiliation: ${activeClub.affiliation}`} style={styles.clubProfileLine} testID="team-club-affiliation-row">
+                  <Feather name="award" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>{activeClub.affiliation}</Text>
+                </View>
+              ) : null}
+              {activeClub?.contactName ? (
+                <View accessibilityLabel={`Club contact name: ${activeClub.contactName}`} style={styles.clubProfileLine} testID="team-club-contact-name-row">
+                  <Feather name="user" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>{activeClub.contactName}</Text>
+                </View>
+              ) : null}
+              {activeClub?.contactPhone ? (
+                <View accessibilityLabel={`Club contact phone: ${formatUsPhoneNumber(activeClub.contactPhone)}`} style={styles.clubProfileLine} testID="team-club-contact-phone-row">
+                  <Feather name="phone" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>{formatUsPhoneNumber(activeClub.contactPhone)}</Text>
+                </View>
+              ) : null}
+              {activeClub?.contactEmail ? (
+                <View accessibilityLabel={`Club contact email: ${activeClub.contactEmail}`} style={styles.clubProfileLine} testID="team-club-contact-email-row">
+                  <Feather name="mail" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>{activeClub.contactEmail}</Text>
+                </View>
+              ) : null}
+              {!activeClub?.affiliation && !activeClub?.contactName && !activeClub?.contactPhone && !activeClub?.contactEmail ? (
+                <Text style={[styles.entityEmptyMeta, { color: colors.mutedForeground }]}>Affiliation and contact details not added</Text>
+              ) : null}
+            </View>
+          </View>
+
+          <View
+            style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
+            testID="team-identity-section"
+          >
+            <View style={styles.entityHeading}>
+              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Team</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={hasCoachDetails ? 'Edit coach contact' : 'Edit team details'}
+                onPress={() => activeSquad && editTeam(activeSquad)}
+                style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="team-overview-coach-edit"
+              >
+                <Feather name="edit-2" size={13} color={colors.primary} />
+                <Text style={[styles.entityActionText, { color: colors.primary }]}>Edit</Text>
+              </Pressable>
+            </View>
+            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-overview-team">
+              {activeSquad?.name ?? 'Team not set'}
+            </Text>
+            {activeSquad?.abbreviation ? (
+              <Text style={[styles.entityMeta, { color: colors.mutedForeground }]} testID="team-team-code">
+                {activeSquad.abbreviation}
+              </Text>
+            ) : null}
+            <View style={styles.teamCoachDetails} testID="team-overview-coach-details">
+              {!hasCoachDetails ? (
+                <Text style={[styles.teamCoachText, { color: colors.mutedForeground }]}>Coach contact not added</Text>
+              ) : null}
+              {activeSquad?.coachName ? (
+                <View style={styles.teamCoachLine} testID="team-overview-coach-name">
+                  <Feather name="user" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>{activeSquad.coachName}</Text>
+                </View>
+              ) : null}
+              {activeSquad?.coachPhone ? (
+                <View style={styles.teamCoachLine} testID="team-overview-coach-phone">
+                  <Feather name="phone" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>{formatUsPhoneNumber(activeSquad.coachPhone)}</Text>
+                </View>
+              ) : null}
+              {activeSquad?.coachEmail ? (
+                <View style={styles.teamCoachLine} testID="team-overview-coach-email">
+                  <Feather name="mail" size={13} color={colors.mutedForeground} />
+                  <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>{activeSquad.coachEmail}</Text>
+                </View>
+              ) : null}
+            </View>
+            <InsetDivider testID="team-details-divider-resources" />
+            <View style={styles.teamResourceRows}>
+              <View style={styles.teamResourceLine} testID="team-details-venue">
+                <Feather name="map-pin" size={13} color={colors.mutedForeground} />
+                <Text numberOfLines={1} style={[styles.entityMeta, { color: colors.mutedForeground }]}>{venueAddressSummary}</Text>
+              </View>
+              <View style={styles.teamResourceLine} testID="team-details-kits">
+                <View style={styles.teamKitPreview}>
+                  {teamKitOptions.slice(0, 3).map((option) => (
+                    <Jersey key={option.id} color={option.color} number={option.abbreviation} size={20} />
+                  ))}
+                  <Jersey color={kit.keeper} number="GK" size={20} />
+                </View>
+                <Text style={[styles.entityMeta, { color: colors.mutedForeground }]}>
+                  {kit.fieldKitCount ?? 3} kits + goalkeeper
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View
+            style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
+            testID="team-overview"
+          >
+            <View style={styles.entityHeading}>
+              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Season</Text>
+              <View style={styles.seasonActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${activeSeason?.name ?? 'season'}`}
+                  onPress={() => activeRoster && editSeason(activeRoster.id)}
+                  style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="team-season-edit-active"
+                >
+                  <Feather name="edit-2" size={13} color={colors.primary} />
+                  <Text style={[styles.entityActionText, { color: colors.primary }]}>Edit</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add season"
+                  onPress={addSeason}
+                  style={[styles.entityAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID="team-add-season"
+                >
+                  <Feather name="plus" size={13} color={colors.primary} />
+                  <Text style={[styles.entityActionText, { color: colors.primary }]}>Add season</Text>
+                </Pressable>
+              </View>
+            </View>
+            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-overview-season">
+              {activeSeason?.name ?? 'Season dates not set'}
+            </Text>
+            <View style={styles.overviewSeasonLine}>
+              <Feather name={APP_ICON_REGISTRY.teamPage.season} size={13} color={colors.primary} />
+              <Text numberOfLines={1} style={[styles.overviewSeason, { color: colors.mutedForeground }]} testID="team-season-range">
+                {activeSeasonRange}
+              </Text>
+            </View>
+            <View style={styles.overviewStats}>
+              <View style={styles.overviewStat} testID="team-overview-roster">
+                <View style={styles.overviewStatLabel}>
+                  <Feather name={APP_ICON_REGISTRY.teamPage.roster} size={13} color={colors.mutedForeground} />
+                  <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Roster</Text>
+                </View>
+                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-roster-count">
+                  {activeRoster.players.length}
+                </Text>
+                <Text style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]}>
+                  {teamSeasonCount} {teamSeasonCount === 1 ? 'season' : 'seasons'}
+                </Text>
+              </View>
+              <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.overviewStat} testID="team-overview-matches">
+                <View style={styles.overviewStatLabel}>
+                  <Feather name={APP_ICON_REGISTRY.teamPage.matches} size={13} color={colors.mutedForeground} />
+                  <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
+                </View>
+                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">
+                  {rosterMatches.length}
+                </Text>
+                <Text numberOfLines={1} style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]} testID="team-overview-match-summary">
+                  {completedMatchCount} played · {scheduledMatchCount} scheduled{inProgressMatchCount ? ` · ${inProgressMatchCount} in progress` : ''}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <EmptyStateCard
+          icon={APP_ICON_REGISTRY.teamPage.identity}
+          title="No team selected"
+          message="Add or select a team above to see its club, team, and season details."
+          variant="embedded"
+          testID="team-overview-empty"
+        />
+      )}
+      {false && activeMenu === 'team' ? (
         <ExpandedMenuContent insetContent testID="team-management-section">
           <View style={styles.teamManagementSections}>
           <View style={styles.teamMenuContent} testID="team-club-section">
@@ -413,7 +619,7 @@ export function TeamManager({
                   </Text>
                   <Text numberOfLines={1} style={[styles.clubName, { color: colors.foreground }]} testID="team-club-name">
                   {activeClub?.name ?? 'Club not set'}
-                    {activeClub?.abbreviation ? ` · ${activeClub.abbreviation}` : null}
+                    {activeClub?.abbreviation ? ` · ${activeClub?.abbreviation}` : null}
                   </Text>
                 </View>
                 <Pressable
@@ -431,51 +637,51 @@ export function TeamManager({
                 style={styles.clubProfileDetails}
                 testID="team-club-profile-details"
               >
-                {activeClub.affiliation ? (
+                {activeClub?.affiliation ? (
                   <View
-                    accessibilityLabel={`Club affiliation: ${activeClub.affiliation}`}
+                    accessibilityLabel={`Club affiliation: ${activeClub?.affiliation}`}
                     style={styles.clubProfileLine}
                     testID="team-club-affiliation-row"
                   >
                     <Feather name="award" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      {activeClub.affiliation}
+                      {activeClub?.affiliation}
                     </Text>
                   </View>
                 ) : null}
-                {activeClub.contactName ? (
+                {activeClub?.contactName ? (
                   <View
-                    accessibilityLabel={`Club contact name: ${activeClub.contactName}`}
+                    accessibilityLabel={`Club contact name: ${activeClub?.contactName}`}
                     style={styles.clubProfileLine}
                     testID="team-club-contact-name-row"
                   >
                     <Feather name="user" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      {activeClub.contactName}
+                      {activeClub?.contactName}
                     </Text>
                   </View>
                 ) : null}
-                {activeClub.contactPhone ? (
+                {activeClub?.contactPhone ? (
                   <View
-                    accessibilityLabel={`Club contact phone: ${formatUsPhoneNumber(activeClub.contactPhone)}`}
+                    accessibilityLabel={`Club contact phone: ${formatUsPhoneNumber(activeClub?.contactPhone ?? '')}`}
                     style={styles.clubProfileLine}
                     testID="team-club-contact-phone-row"
                   >
                     <Feather name="phone" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      {formatUsPhoneNumber(activeClub.contactPhone)}
+                      {formatUsPhoneNumber(activeClub?.contactPhone ?? '')}
                     </Text>
                   </View>
                 ) : null}
-                {activeClub.contactEmail ? (
+                {activeClub?.contactEmail ? (
                   <View
-                    accessibilityLabel={`Club contact email: ${activeClub.contactEmail}`}
+                    accessibilityLabel={`Club contact email: ${activeClub?.contactEmail}`}
                     style={styles.clubProfileLine}
                     testID="team-club-contact-email-row"
                   >
                     <Feather name="mail" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.clubProfileText, { color: colors.mutedForeground }]}>
-                      {activeClub.contactEmail}
+                      {activeClub?.contactEmail}
                     </Text>
                   </View>
                 ) : null}
@@ -505,7 +711,7 @@ export function TeamManager({
                   {activeSquad?.name ?? 'No team selected'}
                 </Text>
                 <Text numberOfLines={1} style={[styles.managementPickerMeta, { color: colors.mutedForeground }]}>
-                  {activeSquad?.abbreviation ? `${activeSquad.abbreviation} · ` : ''}{clubTeams.length} {clubTeams.length === 1 ? 'team' : 'teams'} in this club
+                  {activeSquad?.abbreviation ? `${activeSquad?.abbreviation} · ` : ''}{clubTeams.length} {clubTeams.length === 1 ? 'team' : 'teams'} in this club
                 </Text>
               </View>
               <Feather
@@ -622,7 +828,7 @@ export function TeamManager({
                         {activeSeason?.name ?? 'Season dates not set'}
                       </Text>
                       <Text numberOfLines={1} style={[styles.managementPickerMeta, { color: colors.mutedForeground }]}>
-                        {activeSeasonRangeLabel} · {activeRoster.players.length} {activeRoster.players.length === 1 ? 'player' : 'players'}
+                        {activeSeasonRangeLabel} · {activeRoster?.players.length ?? 0} {(activeRoster?.players.length ?? 0) === 1 ? 'player' : 'players'}
                       </Text>
                     </View>
                     <Feather
@@ -1009,7 +1215,7 @@ export function TeamManager({
           </View>
         </ExpandedMenuContent>
       ) : null}
-      <View
+      {false ? <View
         style={[compactCardStyle(styles.teamOverview), contentCardPalette(colors)]}
         testID="team-overview"
         accessibilityLabel={activeRoster ? 'Selected team overview' : 'No team selected'}
@@ -1044,27 +1250,27 @@ export function TeamManager({
                       Coach contact not added
                     </Text>
                   ) : null}
-                {activeSquad.coachName ? (
+                {activeSquad?.coachName ? (
                   <View style={styles.teamCoachLine} testID="team-overview-coach-name">
                     <Feather name="user" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
-                      {activeSquad.coachName}
+                      {activeSquad?.coachName}
                     </Text>
                   </View>
                 ) : null}
-                {activeSquad.coachPhone ? (
+                {activeSquad?.coachPhone ? (
                   <View style={styles.teamCoachLine} testID="team-overview-coach-phone">
                     <Feather name="phone" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
-                      {formatUsPhoneNumber(activeSquad.coachPhone)}
+                      {formatUsPhoneNumber(activeSquad?.coachPhone ?? '')}
                     </Text>
                   </View>
                 ) : null}
-                {activeSquad.coachEmail ? (
+                {activeSquad?.coachEmail ? (
                   <View style={styles.teamCoachLine} testID="team-overview-coach-email">
                     <Feather name="mail" size={13} color={colors.mutedForeground} />
                     <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>
-                      {activeSquad.coachEmail}
+                      {activeSquad?.coachEmail}
                     </Text>
                   </View>
                 ) : null}
@@ -1072,7 +1278,7 @@ export function TeamManager({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={hasCoachDetails ? 'Edit coach contact' : 'Add coach contact'}
-                  onPress={() => editTeam(activeSquad)}
+                  onPress={() => activeSquad && editTeam(activeSquad)}
                   style={[styles.teamCoachAction, { borderColor: colors.border }]}
                   testID="team-overview-coach-edit"
                 >
@@ -1090,7 +1296,7 @@ export function TeamManager({
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Roster</Text>
                 </View>
                 <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-roster-count">
-                  {activeRoster.players.length}
+                  {activeRoster?.players.length ?? 0}
                 </Text>
                 <Text style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]}>
                   {teamSeasonRosters.length} {teamSeasonRosters.length === 1 ? 'season' : 'seasons'}
@@ -1126,7 +1332,7 @@ export function TeamManager({
             </View>
           </View>
         )}
-      </View>
+      </View> : null}
       <Modal visible={help !== null} transparent animationType="fade"
         onRequestClose={() => setHelp(null)}>
         <View style={styles.helpOverlay}>
@@ -1175,6 +1381,18 @@ export function TeamManager({
 
 const styles = StyleSheet.create({
   manager: { gap: SCREEN_STACK_GAP },
+  selectedDetails: { width: '100%', gap: 8 },
+  entityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
+  entityHeading: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  entityEyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  entityName: { fontSize: 17, lineHeight: 21, fontWeight: TEXT_WEIGHT.bold },
+  entityMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
+  entityEmptyMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
+  entityAction: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  entityActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  teamResourceRows: { gap: 6 },
+  teamResourceLine: { minHeight: 23, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  seasonActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   teamMenuContent: { width: '100%', gap: 7 },
   teamManagementSections: { width: '100%', gap: 6 },
   teamSettingsContent: { width: '100%', gap: 7 },

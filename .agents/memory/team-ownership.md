@@ -111,17 +111,11 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
-Start the Teams page with its Season, Club, and Settings menus collapsed. Keep the team overview visible below any expanded menu, and show expanded menu content above it. Use the same single-line top-menu labels, sizing, and palette as other pages; use the standard card surface for the team overview and Club identity block, while expanded menu wrappers stay on the page background with their shared divider.
+Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, show the selected Club, Team, and Season details in that order, with edit actions on the relevant detail card. Keep Settings as a separate top-level menu.
 
-**Why:** The user approved a Team overview because the page otherwise becomes empty when no dropdown is open, and said Season and Club felt too plain.
+**Why:** The user approved a details-first Teams page so the current selections can be reviewed and edited without duplicating the header picker or hiding useful content in management menus.
 
-**How to apply:** Keep the existing Team & Season picker and menu actions. Derive overview values from the active season roster and its actual matches; do not invent or duplicate roster data. Do not replace the overview when Season, Club, or Settings opens. Keep the three expanded panels on the same spacing rhythm and preserve distinct selectable record rows and setting cards.
-
-Use two Teams-page top menus: **Club & Season** contains both season-roster management and club/team identity; **Settings** remains separate. Keep the Team & Season context picker in the header.
-
-**Why:** The user wants fewer top-level menus by combining season and club management without removing either workflow.
-
-**How to apply:** Keep both management sections visible together when Club & Season is open, keep the team overview below the expanded panel, and preserve Settings as its own menu.
+**How to apply:** Derive each card from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate Club, Team, or Season selectors to the detail cards.
 
 Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
 
