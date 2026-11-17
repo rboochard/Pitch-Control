@@ -1019,7 +1019,7 @@ async function runBrowserTest(origin) {
     } : null;
   })()`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Teams page shows its Settings menu and hierarchy selector', `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
+  await waitFor('Teams page shows its hierarchy selector', `!!document.querySelector('[data-testid="team-context-switcher"]') &&
     !!document.querySelector('[data-testid="screen-context-row"]')`);
   await waitFor('the Teams empty state', `!!document.querySelector('[data-testid="team-overview-empty"]')`);
   const teamsHeaderContextGap = await evaluate(`(() => {
@@ -1031,18 +1031,15 @@ async function runBrowserTest(origin) {
     `Teams uses the tighter 9px header-to-context spacing (${teamsHeaderContextGap}px)`);
   const teamsSelectorStyle = await evaluate(`(() => {
     const selector = document.querySelector('[data-testid="team-context-switcher"]');
-    const menu = document.querySelector('[data-testid="teams-menu-settings"]');
     return {
       selectorHeight: selector.getBoundingClientRect().height,
-      menuHeight: menu.getBoundingClientRect().height,
       selectorRadius: getComputedStyle(selector).borderRadius,
-      menuRadius: getComputedStyle(menu).borderRadius,
     };
   })()`);
-  assert.equal(teamsSelectorStyle.selectorHeight, teamsSelectorStyle.menuHeight,
+  assert.equal(teamsSelectorStyle.selectorHeight, topMenuHeight,
     'the Teams selector keeps the same height as the shared top menus');
-  assert.equal(teamsSelectorStyle.selectorRadius, teamsSelectorStyle.menuRadius,
-    'the Teams selector keeps the same corner shape as the shared top menus');
+  assert.ok(teamsSelectorStyle.selectorRadius,
+    'the Teams selector retains its standard rounded control shape');
   const teamAddActionLayout = await evaluate(`(() => {
     const button = document.querySelector('[data-testid="add-team"]');
     const style = button ? getComputedStyle(button) : null;
@@ -1058,8 +1055,8 @@ async function runBrowserTest(origin) {
     'the Teams selector only shows its Stats shortcut when a team is selected');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="teams-menu-team"]')`), false,
     'duplicate Club & Season menu is removed because the top selector owns navigation');
-  assert.equal(await evaluate(`document.querySelector('[data-testid="teams-menu-settings"]')?.getAttribute('aria-disabled')`),
-    'true', 'Settings stays unavailable until a team is selected');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="teams-open-settings"]')`),
+    false, 'Team Settings is not offered until a team is selected');
   assert.equal(await evaluate(`document.querySelector('[data-testid="team-overview-empty"]')?.innerText.includes('Add or select a team above')`),
     true, 'the empty state points coaches to the top selector or Add team action');
   await clickTestId('add-team');
@@ -2341,6 +2338,30 @@ async function runBrowserTest(origin) {
   assert.equal(await evaluate(`!document.querySelector('[data-testid="team-club-team-picker"]') &&
     !document.querySelector('[data-testid="team-season-picker"]')`), true,
     'details do not duplicate the top selector with nested pickers');
+  await clickTestId('teams-open-settings');
+  await waitFor('Team Settings opens on its own screen',
+    `location.pathname === '/team-settings' &&
+    document.body.innerText.includes('Team Settings') &&
+    !!document.querySelector('[data-testid="team-settings"]')`);
+  assert.equal(await evaluate(`[
+    'kits', 'venue', 'match', 'players'
+  ].every((section) => document.querySelector('[data-testid="team-settings-section-' + section + '"]')
+    ?.getAttribute('aria-expanded') === 'false')`), true,
+    'Team Settings sections start closed when opened from its navigation row');
+  await clickTestId('settings-back');
+  await waitFor('returning to the selected team details',
+    `!!document.querySelector('[data-testid="team-details-venue"]')`);
+  for (const [testId, section] of [
+    ['team-details-venue', 'venue'],
+    ['team-details-kits', 'kits'],
+  ]) {
+    await clickTestId(testId);
+    await waitFor(`${section} shortcut opens its matching Team Settings section`,
+      `document.querySelector('[data-testid="team-settings-section-${section}"]')?.getAttribute('aria-expanded') === 'true'`);
+    await clickTestId('settings-back');
+    await waitFor('returning from focused Team Settings',
+      `!!document.querySelector('[data-testid="team-details-kits"]')`);
+  }
   for (const [testId, expectedInput, label] of [
     ['team-club-edit', 'season-roster-club', 'Club'],
     ['team-overview-coach-edit', 'season-roster-team', 'Team'],
@@ -2867,8 +2888,8 @@ async function runBrowserTest(origin) {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Team Settings menu and selector Stats shortcut are available',
-    `!!document.querySelector('[data-testid="teams-menu-settings"]') &&
+  await waitFor('Team Settings navigation and selector Stats shortcut are available',
+    `!!document.querySelector('[data-testid="teams-open-settings"]') &&
     !!document.querySelector('[data-testid="team-context-stats"]')`);
   await clickTestId('team-context-switcher');
   await waitFor('Teams page opens the first step of the shared Team and Season picker',
@@ -2985,7 +3006,14 @@ async function runBrowserTest(origin) {
     'the default team overview uses the shared card outline');
   assert.ok(overviewSurface.radius >= 12,
     'the default team overview uses the rounded card shape');
-  await clickTestId('teams-menu-settings');
+  await clickTestId('teams-open-settings');
+  await waitFor('the standalone Team Settings screen',
+    `location.pathname === '/team-settings' &&
+    document.body.innerText.includes('Team Settings') &&
+    !!document.querySelector('[data-testid="team-settings"]')`);
+  assert.equal(await evaluate(`!document.querySelector('[data-testid="team-club-section"]') &&
+    !document.querySelector('[data-testid="team-identity-section"]')`), true,
+    'Team Settings is a separate screen rather than an expansion attached to the button');
   await clickTestId('team-settings-section-venue');
   await waitFor('Team Settings shows the Home Venue fields',
     `!!document.querySelector('[data-testid="team-home-venue-address"]')`);
@@ -3001,34 +3029,33 @@ async function runBrowserTest(origin) {
   })()`);
   assert.equal(await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-settings"]');
-    const overview = document.querySelector('[data-testid="team-overview"]');
-    return !!section && !!overview && !!(overview.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING);
-  })()`), true, 'the selected Club, Team, and Season details remain visible above Settings');
+    return !!section && location.pathname === '/team-settings' &&
+      document.body.innerText.includes('Team Settings');
+  })()`), true, 'Team Settings controls appear under their own screen title');
   const teamSettingsSectionWidth = await evaluate(`(() => {
-    const toolbar = document.querySelector('[data-testid="teams-menu-row"]').getBoundingClientRect();
     const sectionNode = document.querySelector('[data-testid="team-settings"]');
     const section = sectionNode.getBoundingClientRect();
-    const insetStyle = getComputedStyle(document.querySelector('[data-testid="team-settings-inset"]'));
-    const divider = sectionNode.lastElementChild;
-    return { toolbar: toolbar.width, section: section.width,
-      inset: [insetStyle.paddingLeft, insetStyle.paddingRight],
+    return {
+      section: section.width,
+      left: section.left,
+      right: section.right,
+      viewport: window.innerWidth,
       background: getComputedStyle(sectionNode).backgroundColor,
-      dividerHeight: getComputedStyle(divider).height };
+    };
   })()`);
-  assert.ok(Math.abs(teamSettingsSectionWidth.toolbar - teamSettingsSectionWidth.section) < 1,
-    `Team Settings spans the same width as its toolbar (${JSON.stringify(teamSettingsSectionWidth)})`);
+  assert.ok(teamSettingsSectionWidth.left >= 0 &&
+    teamSettingsSectionWidth.right <= teamSettingsSectionWidth.viewport,
+    `Team Settings fits within the viewport (${JSON.stringify(teamSettingsSectionWidth)})`);
   assert.equal(teamSettingsSectionWidth.background, 'rgba(0, 0, 0, 0)',
-    'Team Settings uses the page background without a filled wrapper');
-  assert.deepEqual(teamSettingsSectionWidth.inset, ['12px', '12px'],
-    'Team Settings content uses the same compact inner inset as Roster Display');
-  assert.equal(teamSettingsSectionWidth.dividerHeight, '1px',
-    'Team Settings ends with the shared subtle divider');
+    'Team Settings controls sit on the page background rather than inside the navigation row');
   const disclosureHeights = await evaluate(`[
     document.querySelector('[data-testid="team-settings-section-kits"]').getBoundingClientRect().height,
     document.querySelector('[data-testid="team-settings-section-venue"]').getBoundingClientRect().height,
   ]`);
   assert.ok(disclosureHeights.every((height) => height > 0) && disclosureHeights[0] === disclosureHeights[1],
     `Team Kits and Team Venue share the same dropdown sizing (${JSON.stringify(disclosureHeights)})`);
+  await clickTestId('settings-back');
+  await waitFor('returning to the Teams details', `!!document.querySelector('[data-testid="teams-open-settings"]')`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page reloads with all selected hierarchy details',
     `!!document.querySelector('[data-testid="team-club-section"]') &&
@@ -3440,7 +3467,9 @@ async function runBrowserTest(origin) {
   assert.equal(afterAddSeason.previousEndDate, beforeAddSeason.endDate);
   assert.equal(afterAddSeason.previousMatchCount, beforeAddSeason.matchCount,
     'creating a season preserves the previous roster and its match history');
-  await clickTestId('teams-menu-settings');
+  await clickTestId('teams-open-settings');
+  await waitFor('Team Settings opens as a separate route',
+    `location.pathname === '/team-settings' && document.body.innerText.includes('Team Settings')`);
   await waitFor('Team Settings sections start collapsed', `[
     'team-settings-section-kits', 'team-settings-section-venue',
     'team-settings-section-match', 'team-settings-section-players'

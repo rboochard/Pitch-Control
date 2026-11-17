@@ -111,11 +111,11 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
-Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, show the selected Club, Team, and Season details in that order, with edit actions on the relevant detail card. Keep Settings as a separate top-level menu.
+Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, show the selected Club, Team, and Season details in that order, with edit actions on the relevant detail card. Open Team Settings as a separate screen, not an accordion attached to a button.
 
-**Why:** The user approved a details-first Teams page so the current selections can be reviewed and edited without duplicating the header picker or hiding useful content in management menus.
+**Why:** The user approved a details-first Teams page and chose a separate Team Settings screen because settings controls looked visually attached to the navigation button.
 
-**How to apply:** Derive each card from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate Club, Team, or Season selectors to the detail cards.
+**How to apply:** Derive each card from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate selectors to the detail cards. Keep settings categories as independent accordions on the dedicated screen; Team card venue and kit summaries should link directly to their matching settings section.
 
 Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
 

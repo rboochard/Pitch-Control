@@ -5,7 +5,7 @@ import { Alert, Modal, Platform, StyleSheet, Switch, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
-import { nestedSubmenuChoicePalette, nestedSubmenuTogglePalette, selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { nestedSubmenuChoicePalette, nestedSubmenuTogglePalette, selectableCardPalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { formatUsPhoneNumber } from '@/data/organizations';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -29,7 +29,7 @@ import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import { getFieldKitOptions } from '@/data/kit';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
@@ -73,18 +73,25 @@ const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLab
   { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
 ];
 type TeamSettingsSection = 'kits' | 'venue' | 'match' | 'players';
+const TEAM_SETTINGS_SECTIONS: TeamSettingsSection[] = ['kits', 'venue', 'match', 'players'];
+
+function isTeamSettingsSection(value: string | undefined): value is TeamSettingsSection {
+  return TEAM_SETTINGS_SECTIONS.includes(value as TeamSettingsSection);
+}
 
 export function TeamManager({
   rosterModalMode,
   setRosterModalMode,
+  mode = 'overview',
 }: {
   rosterModalMode: 'create' | 'add-season' | 'edit-season' | 'edit-identity' | null;
   setRosterModalMode: (mode: 'create' | 'add-season' | 'edit-season' | 'edit-identity' | null) => void;
+  mode?: 'overview' | 'settings';
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const router = useRouter();
-  const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string }>();
+  const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string; section?: string }>();
   const {
     players,
     savedTeams,
@@ -111,12 +118,11 @@ export function TeamManager({
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
   const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(
-    () => new Set(),
+    () => mode === 'settings' && isTeamSettingsSection(routeParams.section)
+      ? new Set([routeParams.section])
+      : new Set(),
   );
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
-  useEffect(() => {
-    if (activeMenu !== 'settings') setOpenSettingsSections(new Set());
-  }, [activeMenu]);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
     if (routeParams.openSetup === 'team') setRosterModalMode('create');
@@ -284,6 +290,12 @@ export function TeamManager({
       testID={`team-settings-section-${section}`}
     />
   );
+  const openTeamSettings = (section?: TeamSettingsSection) => {
+    router.push({
+      pathname: '/team-settings',
+      params: section ? { section } : undefined,
+    });
+  };
   const agePickerPalette = nestedSubmenuTogglePalette(colors, agePickerOpen);
   const helpText = help === 'age' && selectedAgeProfile
     ? `${selectedAgeProfile.description} This profile applies only to this season roster.`
@@ -314,9 +326,6 @@ export function TeamManager({
           return first.name.localeCompare(second.name);
         })
     : [];
-  const teamsMenus = [
-    { id: 'settings', label: 'Settings', icon: APP_ICON_REGISTRY.teamPage.settings, disabled: !activeRoster },
-  ] as const;
   const rosterMatches = activeRoster?.matches ?? [];
   const completedMatchCount = rosterMatches.filter((match) => match.status === 'ended').length;
   const scheduledMatchCount = rosterMatches.filter((match) => match.status === 'scheduled').length;
@@ -353,52 +362,7 @@ export function TeamManager({
   };
   return (
     <View style={styles.manager}>
-      <TopMenuRow testID="teams-menu-row">
-        {teamsMenus.map((menu) => {
-          const selected = activeMenu === menu.id;
-          const palette = submenuTogglePalette(colors, selected);
-          return (
-            <Pressable
-              key={menu.id}
-              accessibilityRole="button"
-              accessibilityLabel="Team settings"
-              accessibilityState={{ expanded: selected, disabled: menu.disabled }}
-              aria-expanded={selected}
-              disabled={menu.disabled}
-              onPress={() => setActiveMenu((current) => (
-                current === menu.id
-                  ? null
-                  : menu.id
-              ))}
-              style={[
-                styles.menuButton,
-                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                menu.disabled ? styles.menuButtonDisabled : null,
-              ]}
-              testID={`teams-menu-${menu.id}`}
-            >
-              <View style={styles.menuButtonContent}>
-                <View style={styles.menuButtonTitleSlot}>
-                  <View style={styles.menuLabelGroup}>
-                    <Feather name={menu.icon} size={16} color={palette.iconColor} />
-                    <Text numberOfLines={1} style={[styles.menuButtonText, { color: palette.textColor }]}>
-                      {menu.label}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.menuChevron}>
-                  <Feather
-                    name={selected ? 'chevron-up' : 'chevron-down'}
-                    size={16}
-                    color={palette.chevronColor}
-                  />
-                </View>
-              </View>
-            </Pressable>
-          );
-        })}
-      </TopMenuRow>
-      {activeRoster ? (
+      {mode === 'overview' && activeRoster ? (
         <View style={styles.selectedDetails} testID="team-selected-details">
           <View
             style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
@@ -508,21 +472,35 @@ export function TeamManager({
             </View>
             <InsetDivider testID="team-details-divider-resources" />
             <View style={styles.teamResourceRows}>
-              <View style={styles.teamResourceLine} testID="team-details-venue">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Edit team venue: ${venueAddressSummary}`}
+                onPress={() => openTeamSettings('venue')}
+                style={styles.teamResourceLine}
+                testID="team-details-venue"
+              >
                 <Feather name="map-pin" size={13} color={colors.mutedForeground} />
-                <Text numberOfLines={1} style={[styles.entityMeta, { color: colors.mutedForeground }]}>{venueAddressSummary}</Text>
-              </View>
-              <View style={styles.teamResourceLine} testID="team-details-kits">
+                <Text numberOfLines={1} style={[styles.entityMeta, styles.teamResourceSummary, { color: colors.mutedForeground }]}>{venueAddressSummary}</Text>
+                <Feather name="edit-2" size={12} color={colors.primary} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit team kits"
+                onPress={() => openTeamSettings('kits')}
+                style={styles.teamResourceLine}
+                testID="team-details-kits"
+              >
                 <View style={styles.teamKitPreview}>
                   {teamKitOptions.slice(0, 3).map((option) => (
                     <Jersey key={option.id} color={option.color} number={option.abbreviation} size={20} />
                   ))}
                   <Jersey color={kit.keeper} number="GK" size={20} />
                 </View>
-                <Text style={[styles.entityMeta, { color: colors.mutedForeground }]}>
+                <Text style={[styles.entityMeta, styles.teamResourceSummary, { color: colors.mutedForeground }]}>
                   {kit.fieldKitCount ?? 3} kits + goalkeeper
                 </Text>
-              </View>
+                <Feather name="edit-2" size={12} color={colors.primary} />
+              </Pressable>
             </View>
           </View>
 
@@ -593,7 +571,7 @@ export function TeamManager({
             </View>
           </View>
         </View>
-      ) : (
+      ) : mode === 'overview' ? (
         <EmptyStateCard
           icon={APP_ICON_REGISTRY.teamPage.identity}
           title="No team selected"
@@ -601,7 +579,27 @@ export function TeamManager({
           variant="embedded"
           testID="team-overview-empty"
         />
-      )}
+      ) : null}
+      {mode === 'overview' && activeRoster ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Team Settings"
+          onPress={() => openTeamSettings()}
+          style={[styles.settingsDestination, { backgroundColor: colors.card, borderColor: colors.border }]}
+          testID="teams-open-settings"
+        >
+          <View style={[styles.settingsDestinationIcon, { backgroundColor: colors.primarySoft }]}>
+            <Feather name={APP_ICON_REGISTRY.teamPage.settings} size={17} color={colors.primary} />
+          </View>
+          <View style={styles.settingsDestinationCopy}>
+            <Text style={[styles.settingsDestinationTitle, { color: colors.foreground }]}>Team Settings</Text>
+            <Text numberOfLines={1} style={[styles.settingsDestinationSummary, { color: colors.mutedForeground }]}>
+              Age group · Match timing · Player evaluation
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+        </Pressable>
+      ) : null}
       {false && activeMenu === 'team' ? (
         <ExpandedMenuContent insetContent testID="team-management-section">
           <View style={styles.teamManagementSections}>
@@ -922,9 +920,8 @@ export function TeamManager({
           </View>
         </ExpandedMenuContent>
       ) : null}
-      {activeMenu === 'settings' && activeRoster ? (
-        <ExpandedMenuContent insetContent testID="team-settings">
-          <View style={styles.teamSettingsContent}>
+      {mode === 'settings' && activeRoster ? (
+        <View style={styles.teamSettingsContent} testID="team-settings">
             <View style={styles.settingsGroup} testID="team-settings-group-kits">
               <RosterDisclosureHeader
                 title="Team Kits"
@@ -1212,8 +1209,16 @@ export function TeamManager({
         </View> : null}
               </View> : null}
             </View>
-          </View>
-        </ExpandedMenuContent>
+        </View>
+      ) : null}
+      {mode === 'settings' && !activeRoster ? (
+        <EmptyStateCard
+          icon={APP_ICON_REGISTRY.teamPage.identity}
+          title="No team selected"
+          message="Select a team before changing team settings."
+          variant="embedded"
+          testID="team-settings-empty"
+        />
       ) : null}
       {false ? <View
         style={[compactCardStyle(styles.teamOverview), contentCardPalette(colors)]}
@@ -1390,6 +1395,12 @@ const styles = StyleSheet.create({
   entityEmptyMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
   entityAction: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   entityActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  settingsDestination: { minHeight: 58, width: '100%', borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  settingsDestinationIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  settingsDestinationCopy: { flex: 1, minWidth: 0, gap: 2 },
+  settingsDestinationTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  settingsDestinationSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  teamResourceSummary: { flex: 1, minWidth: 0 },
   teamResourceRows: { gap: 6 },
   teamResourceLine: { minHeight: 23, flexDirection: 'row', alignItems: 'center', gap: 7 },
   seasonActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
