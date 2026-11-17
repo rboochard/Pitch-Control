@@ -73,11 +73,6 @@ const FOOT_FIT_OPTIONS: { id: FootFitPreference; label: string; accessibilityLab
   { id: 'neutral', label: 'No pref.', accessibilityLabel: 'No foot preference' },
 ];
 type TeamSettingsSection = 'kits' | 'venue' | 'match' | 'players';
-const TEAM_SETTINGS_SECTIONS: TeamSettingsSection[] = ['kits', 'venue', 'match', 'players'];
-
-function isTeamSettingsSection(value: string | undefined): value is TeamSettingsSection {
-  return TEAM_SETTINGS_SECTIONS.includes(value as TeamSettingsSection);
-}
 
 export function TeamManager({
   rosterModalMode,
@@ -91,7 +86,7 @@ export function TeamManager({
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const router = useRouter();
-  const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string; section?: string }>();
+  const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string }>();
   const {
     players,
     savedTeams,
@@ -117,11 +112,8 @@ export function TeamManager({
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
   const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
-  const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(
-    () => mode === 'settings' && isTeamSettingsSection(routeParams.section)
-      ? new Set([routeParams.section])
-      : new Set(),
-  );
+  const [teamSettingsExpanded, setTeamSettingsExpanded] = useState(false);
+  const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(() => new Set());
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
@@ -291,10 +283,10 @@ export function TeamManager({
     />
   );
   const openTeamSettings = (section?: TeamSettingsSection) => {
-    router.push({
-      pathname: '/team-settings',
-      params: section ? { section } : undefined,
-    });
+    setTeamSettingsExpanded(true);
+    if (section) {
+      setOpenSettingsSections((current) => new Set(current).add(section));
+    }
   };
   const agePickerPalette = nestedSubmenuTogglePalette(colors, agePickerOpen);
   const helpText = help === 'age' && selectedAgeProfile
@@ -362,7 +354,7 @@ export function TeamManager({
   };
   return (
     <View style={styles.manager}>
-      {mode === 'overview' && activeRoster ? (
+      {activeRoster ? (
         <View style={styles.selectedDetails} testID="team-selected-details">
           <View
             style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
@@ -571,7 +563,7 @@ export function TeamManager({
             </View>
           </View>
         </View>
-      ) : mode === 'overview' ? (
+      ) : (
         <EmptyStateCard
           icon={APP_ICON_REGISTRY.teamPage.identity}
           title="No team selected"
@@ -579,26 +571,296 @@ export function TeamManager({
           variant="embedded"
           testID="team-overview-empty"
         />
-      ) : null}
-      {mode === 'overview' && activeRoster ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open Team Settings"
-          onPress={() => openTeamSettings()}
-          style={[styles.settingsDestination, { backgroundColor: colors.card, borderColor: colors.border }]}
-          testID="teams-open-settings"
-        >
-          <View style={[styles.settingsDestinationIcon, { backgroundColor: colors.primarySoft }]}>
-            <Feather name={APP_ICON_REGISTRY.teamPage.settings} size={17} color={colors.primary} />
-          </View>
-          <View style={styles.settingsDestinationCopy}>
-            <Text style={[styles.settingsDestinationTitle, { color: colors.foreground }]}>Team Settings</Text>
-            <Text numberOfLines={1} style={[styles.settingsDestinationSummary, { color: colors.mutedForeground }]}>
-              Age group · Match timing · Player evaluation
-            </Text>
-          </View>
-          <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
-        </Pressable>
+      )}
+      {activeRoster ? (
+        <View style={styles.teamSettingsSection} testID="team-settings-container">
+          <RosterDisclosureHeader
+            title="Team Settings"
+            summary="Kits · Venue · Match timing · Player evaluation"
+            expanded={teamSettingsExpanded}
+            onPress={() => setTeamSettingsExpanded((expanded) => !expanded)}
+            testID="teams-open-settings"
+          />
+          {teamSettingsExpanded ? (
+            <View style={styles.teamSettingsContent} testID="team-settings">
+              {/* The familiar settings sections expand in place below the team details. */}
+              <View style={styles.settingsGroup} testID="team-settings-group-kits">
+                <RosterDisclosureHeader
+                  title="Team Kits"
+                  summary={`${kit.fieldKitCount ?? 3} field kits + GK`}
+                  expanded={openSettingsSections.has('kits')}
+                  onPress={() => toggleSettingsSection('kits')}
+                  testID="team-settings-section-kits"
+                  accessory={!openSettingsSections.has('kits') ? (
+                    <View style={styles.teamKitPreview} testID="team-kits-jersey-preview">
+                      {teamKitOptions.slice(0, 3).map((option) => (
+                        <Jersey key={option.id} color={option.color} number={option.abbreviation} size={22} />
+                      ))}
+                      {teamKitOptions.length > 3 ? (
+                        <Text style={[styles.teamKitPreviewMore, { color: colors.mutedForeground }]}>
+                          +{teamKitOptions.length - 3}
+                        </Text>
+                      ) : null}
+                      <Jersey color={kit.keeper} number="GK" size={22} />
+                    </View>
+                  ) : null}
+                />
+                {openSettingsSections.has('kits') ? (
+                  <View style={styles.settingsGroupContent}>
+                    <View style={styles.settingSection} testID="team-kits-setting">
+                      <KitColors collapsible={false} showTitle={false} onHelp={() => setHelp('kit')} />
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+              <InsetDivider testID="team-settings-divider-venue" />
+              <View style={styles.settingsGroup} testID="team-settings-group-venue">
+                {settingsSectionHeader('venue', 'Team Venue', venueAddressSummary)}
+                {openSettingsSections.has('venue') && activeSquad ? (
+                  <View style={styles.settingsGroupContent}>
+                    <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} />
+                  </View>
+                ) : null}
+              </View>
+              <InsetDivider testID="team-settings-divider-match" />
+              <View style={styles.settingsGroup} testID="team-settings-group-match">
+                {settingsSectionHeader(
+                  'match',
+                  'Match timing',
+                  `${selectedAgeGroupLabel} · ${activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup)} min halves`,
+                )}
+                {openSettingsSections.has('match') ? <View style={styles.settingsGroupContent}>
+                  <View style={styles.settingSection} testID="team-age-profile">
+                    <View style={styles.agePickerRow} testID="team-age-picker-row">
+                      <View style={styles.settingTitleRow}>
+                        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Age Group')}</Text>
+                        <HelpTooltip
+                          title="Age group"
+                          message={`${selectedAgeProfile?.description ?? 'Use the default age profile.'} This profile applies only to this season roster.`}
+                          testID="team-age-help"
+                        />
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Age group: ${selectedAgeGroupLabel}`}
+                        accessibilityState={{ expanded: agePickerOpen }}
+                        aria-expanded={agePickerOpen}
+                        onPress={() => setAgePickerOpen((open) => !open)}
+                        style={[
+                          styles.agePickerButton,
+                          {
+                            backgroundColor: agePickerPalette.backgroundColor,
+                            borderColor: agePickerPalette.borderColor,
+                          },
+                        ]}
+                        testID="age-group-picker-toggle"
+                      >
+                        <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
+                          {selectedAgeGroupLabel}
+                        </Text>
+                        <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={agePickerPalette.chevronColor} />
+                      </Pressable>
+                    </View>
+                    {agePickerOpen ? (
+                      <View style={[styles.agePickerOptions, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: ageGroup === null }}
+                          onPress={() => {
+                            setAgeGroup(null);
+                            setAgePickerOpen(false);
+                          }}
+                          style={[
+                            styles.agePickerOption,
+                            {
+                              backgroundColor: nestedSubmenuChoicePalette(colors, ageGroup === null).backgroundColor,
+                              borderColor: nestedSubmenuChoicePalette(colors, ageGroup === null).borderColor,
+                            },
+                          ]}
+                          testID="age-group-default"
+                        >
+                          <Text style={[styles.agePickerOptionText, { color: nestedSubmenuChoicePalette(colors, ageGroup === null).textColor }]}>
+                            Default
+                          </Text>
+                          {ageGroup === null ? <Feather name="check" size={16} color={colors.primaryForeground} /> : null}
+                        </Pressable>
+                        {AGE_WEIGHT_PROFILE_OPTIONS.map((option) => {
+                          const selected = ageGroup === option.id;
+                          const palette = nestedSubmenuChoicePalette(colors, selected);
+                          return (
+                            <Pressable
+                              key={option.id}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${option.label}: ${option.description}`}
+                              accessibilityState={{ selected }}
+                              onPress={() => {
+                                setAgeGroup(option.id);
+                                setAgePickerOpen(false);
+                              }}
+                              style={[
+                                styles.agePickerOption,
+                                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                              ]}
+                              testID={`age-group-${option.id}`}
+                            >
+                              <Text style={[styles.agePickerOptionText, { color: palette.textColor }]}>{option.label}</Text>
+                              {selected ? <Feather name="check" size={16} color={colors.primaryForeground} /> : null}
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    ) : null}
+                  </View>
+                  {activeSquad ? (
+                    <View
+                      key={`${activeSquad.id}:${ageGroup ?? 'default'}:${activeSquad.halfLengthMinutes ?? 'age'}`}
+                      style={styles.settingSection}
+                      testID="team-period-length"
+                    >
+                      <View style={styles.periodLengthControlRow} testID="team-period-length-row">
+                        <View style={styles.settingTitleRow}>
+                          <Text style={[styles.title, { color: colors.foreground }]} testID="team-period-length-label">Half length</Text>
+                          <HelpTooltip
+                            title="Match period length"
+                            message="Age group supplies the starting value. Change this team setting to match your competition rules. For quarters, each quarter is half the selected half length."
+                            testID="team-period-length-help"
+                          />
+                        </View>
+                        <View style={styles.periodLengthRow}>
+                          <TextInput
+                            accessibilityLabel="Minutes per half"
+                            defaultValue={String(activeSquad.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup))}
+                            keyboardType="number-pad"
+                            maxLength={2}
+                            onEndEditing={(event) => {
+                              const text = event.nativeEvent.text.trim();
+                              if (!text) {
+                                setTeamHalfLengthMinutes(activeSquad.id, null);
+                                return;
+                              }
+                              const minutes = Number(text);
+                              if (Number.isInteger(minutes) && minutes >= 5 && minutes <= 60) {
+                                setTeamHalfLengthMinutes(activeSquad.id, minutes);
+                              }
+                            }}
+                            selectTextOnFocus
+                            style={[styles.periodLengthInput, { backgroundColor: colors.secondary, borderColor: colors.border, color: colors.foreground }]}
+                            testID="team-period-length-input"
+                          />
+                          <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: 0 }]} testID="team-period-length-unit">min</Text>
+                          {activeSquad.halfLengthMinutes != null ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel="Use age group default"
+                              onPress={() => setTeamHalfLengthMinutes(activeSquad.id, null)}
+                              style={[styles.resetPeriodLength, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                              testID="team-period-length-reset"
+                            >
+                              <Feather name="rotate-ccw" size={14} color={colors.primary} />
+                            </Pressable>
+                          ) : null}
+                        </View>
+                        <Text style={[styles.ageDefaultInline, { color: colors.mutedForeground }]} testID="team-period-length-age-default">
+                          Age default: {getDefaultHalfLengthMinutes(ageGroup)} min
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+                </View> : null}
+              </View>
+              <InsetDivider testID="team-settings-divider-players" />
+              <View style={styles.settingsGroup} testID="team-settings-group-players">
+                {settingsSectionHeader(
+                  'players',
+                  'Player evaluation',
+                  `Ratings ${activeSquad?.includeRatings ? 'on' : 'off'} · Foot preferences`,
+                )}
+                {openSettingsSections.has('players') ? <View style={styles.settingsGroupContent}>
+                  {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
+                    <View style={styles.row}>
+                      <View style={[styles.copy, styles.settingTitleRow]}>
+                        <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Player Ratings')}</Text>
+                        <HelpTooltip
+                          title="Player ratings"
+                          message="Turning ratings off disables rating entry, roster scores, player-fit suggestions, formation rankings, and rating-based auto-fill for this team."
+                          testID="team-ratings-help"
+                        />
+                      </View>
+                      <Switch
+                        value={activeSquad.includeRatings}
+                        onValueChange={(enabled) => setTeamRatingsEnabled(activeSquad.id, enabled)}
+                        trackColor={{ false: colors.border, true: colors.primary }}
+                        thumbColor={colors.primaryForeground}
+                        accessibilityLabel="Include player ratings for this team"
+                        testID="team-include-ratings"
+                      />
+                    </View>
+                  </View> : null}
+                  {activeSquad ? <InsetDivider testID="team-player-fit-divider" /> : null}
+                  {activeSquad ? <View style={styles.settingSection} testID="team-position-fit-preferences">
+                    <View style={styles.settingTitleRow}>
+                      <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Foot Preferences')}</Text>
+                      <HelpTooltip
+                        title="Position fit preferences"
+                        message={TEAM_HELP.autoFill.text}
+                        testID="team-auto-fill-help"
+                      />
+                    </View>
+                    {FOOT_FIT_GROUPS.map((group, groupIndex) => (
+                      <React.Fragment key={group.id}>
+                        {groupIndex > 0 ? <InsetDivider testID={`team-foot-fit-divider-${group.id}`} /> : null}
+                        <View style={styles.footFitGroup} testID={`team-foot-fit-${group.id}`}>
+                          <Text style={[styles.footFitGroupTitle, { color: colors.foreground }]}>{group.label}</Text>
+                          {FOOT_FIT_SIDES.map((side) => (
+                            <View key={side.id} style={styles.footFitRow}>
+                              <Text style={[styles.footFitSide, { color: colors.mutedForeground }]}>{side.label}</Text>
+                              <View style={styles.footFitOptions}>
+                                {FOOT_FIT_OPTIONS.map((option) => {
+                                  const selected = (activeSquad.footFitPreferences?.[group.id]?.[side.id] ?? 'neutral') === option.id;
+                                  const palette = nestedSubmenuChoicePalette(colors, selected);
+                                  return (
+                                    <Pressable
+                                      key={option.id}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={`${group.label}, ${side.label}: ${option.accessibilityLabel}`}
+                                      accessibilityState={{ selected }}
+                                      onPress={() => {
+                                        const currentPreferences: FootFitPreferences = activeSquad.footFitPreferences ?? {
+                                          backs: { left: 'neutral', right: 'neutral' },
+                                          wideMidfielders: { left: 'neutral', right: 'neutral' },
+                                          wingers: { left: 'neutral', right: 'neutral' },
+                                        };
+                                        const preferences: FootFitPreferences = {
+                                          ...currentPreferences,
+                                          [group.id]: {
+                                            ...currentPreferences[group.id],
+                                            [side.id]: option.id,
+                                          },
+                                        };
+                                        setTeamFootFitPreferences(activeSquad.id, preferences);
+                                      }}
+                                      style={[
+                                        styles.footFitOption,
+                                        { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                      ]}
+                                      testID={`team-foot-fit-${group.id}-${side.id}-${option.id}`}
+                                    >
+                                      <Text style={[styles.footFitOptionText, { color: palette.textColor }]}>{option.label}</Text>
+                                    </Pressable>
+                                  );
+                                })}
+                              </View>
+                            </View>
+                          ))}
+                        </View>
+                      </React.Fragment>
+                    ))}
+                  </View> : null}
+                </View> : null}
+              </View>
+            </View>
+          ) : null}
+        </View>
       ) : null}
       {false && activeMenu === 'team' ? (
         <ExpandedMenuContent insetContent testID="team-management-section">
@@ -1395,11 +1657,7 @@ const styles = StyleSheet.create({
   entityEmptyMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 17 },
   entityAction: { minHeight: 32, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   entityActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  settingsDestination: { minHeight: 58, width: '100%', borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  settingsDestinationIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  settingsDestinationCopy: { flex: 1, minWidth: 0, gap: 2 },
-  settingsDestinationTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  settingsDestinationSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  teamSettingsSection: { width: '100%', gap: 8 },
   teamResourceSummary: { flex: 1, minWidth: 0 },
   teamResourceRows: { gap: 6 },
   teamResourceLine: { minHeight: 23, flexDirection: 'row', alignItems: 'center', gap: 7 },

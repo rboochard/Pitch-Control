@@ -111,11 +111,11 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
-Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, show the selected Club, Team, and Season details in that order, with edit actions on the relevant detail card. Present Team Settings as a full-screen modal over Teams that closes back to the same selection and scroll position.
+Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, show the selected Club, Team, and Season details in that order, with edit actions on the relevant detail card. Expand Team Settings inline on the Teams page using a disclosure row, with its setting groups nested beneath it.
 
-**Why:** The user said the separate settings page felt disconnected and chose an overlay that covers Teams temporarily.
+**Why:** The user said the separate settings screen felt out of place and asked for a dropdown that expands settings in place.
 
-**How to apply:** Derive each card from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate selectors to the detail cards. Keep settings categories as independent accordions in the modal; Team card venue and kit summaries should open their matching section directly.
+**How to apply:** Derive each card from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate selectors to the detail cards. Keep settings categories as independent accordions inside the expanded Team Settings section; Team card venue and kit summaries should expand their matching section directly.
 
 Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
 
