@@ -2339,16 +2339,17 @@ async function runBrowserTest(origin) {
     !document.querySelector('[data-testid="team-season-picker"]')`), true,
     'details do not duplicate the top selector with nested pickers');
   await clickTestId('teams-open-settings');
-  await waitFor('Team Settings opens on its own screen',
+  await waitFor('Team Settings covers the Teams page',
     `location.pathname === '/team-settings' &&
     document.body.innerText.includes('Team Settings') &&
-    !!document.querySelector('[data-testid="team-settings"]')`);
+    !!document.querySelector('[data-testid="team-settings"]') &&
+    !!document.querySelector('[data-testid="team-settings-close"]')`);
   assert.equal(await evaluate(`[
     'kits', 'venue', 'match', 'players'
   ].every((section) => document.querySelector('[data-testid="team-settings-section-' + section + '"]')
     ?.getAttribute('aria-expanded') === 'false')`), true,
     'Team Settings sections start closed when opened from its navigation row');
-  await clickTestId('settings-back');
+  await clickTestId('team-settings-close');
   await waitFor('returning to the selected team details',
     `!!document.querySelector('[data-testid="team-details-venue"]')`);
   for (const [testId, section] of [
@@ -2358,7 +2359,7 @@ async function runBrowserTest(origin) {
     await clickTestId(testId);
     await waitFor(`${section} shortcut opens its matching Team Settings section`,
       `document.querySelector('[data-testid="team-settings-section-${section}"]')?.getAttribute('aria-expanded') === 'true'`);
-    await clickTestId('settings-back');
+    await clickTestId('team-settings-close');
     await waitFor('returning from focused Team Settings',
       `!!document.querySelector('[data-testid="team-details-kits"]')`);
   }
@@ -3007,13 +3008,11 @@ async function runBrowserTest(origin) {
   assert.ok(overviewSurface.radius >= 12,
     'the default team overview uses the rounded card shape');
   await clickTestId('teams-open-settings');
-  await waitFor('the standalone Team Settings screen',
+  await waitFor('Team Settings is presented over the Teams page',
     `location.pathname === '/team-settings' &&
     document.body.innerText.includes('Team Settings') &&
+    !!document.querySelector('[data-testid="team-settings-close"]') &&
     !!document.querySelector('[data-testid="team-settings"]')`);
-  assert.equal(await evaluate(`!document.querySelector('[data-testid="team-club-section"]') &&
-    !document.querySelector('[data-testid="team-identity-section"]')`), true,
-    'Team Settings is a separate screen rather than an expansion attached to the button');
   await clickTestId('team-settings-section-venue');
   await waitFor('Team Settings shows the Home Venue fields',
     `!!document.querySelector('[data-testid="team-home-venue-address"]')`);
@@ -3054,7 +3053,7 @@ async function runBrowserTest(origin) {
   ]`);
   assert.ok(disclosureHeights.every((height) => height > 0) && disclosureHeights[0] === disclosureHeights[1],
     `Team Kits and Team Venue share the same dropdown sizing (${JSON.stringify(disclosureHeights)})`);
-  await clickTestId('settings-back');
+  await clickTestId('team-settings-close');
   await waitFor('returning to the Teams details', `!!document.querySelector('[data-testid="teams-open-settings"]')`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('Teams page reloads with all selected hierarchy details',
@@ -3468,8 +3467,9 @@ async function runBrowserTest(origin) {
   assert.equal(afterAddSeason.previousMatchCount, beforeAddSeason.matchCount,
     'creating a season preserves the previous roster and its match history');
   await clickTestId('teams-open-settings');
-  await waitFor('Team Settings opens as a separate route',
-    `location.pathname === '/team-settings' && document.body.innerText.includes('Team Settings')`);
+  await waitFor('Team Settings opens over Teams',
+    `location.pathname === '/team-settings' && document.body.innerText.includes('Team Settings') &&
+    !!document.querySelector('[data-testid="team-settings-close"]')`);
   await waitFor('Team Settings sections start collapsed', `[
     'team-settings-section-kits', 'team-settings-section-venue',
     'team-settings-section-match', 'team-settings-section-players'
