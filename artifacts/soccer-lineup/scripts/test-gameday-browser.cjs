@@ -2319,25 +2319,49 @@ async function runBrowserTest(origin) {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('selected Club, Team, and Season details',
-    `!!document.querySelector('[data-testid="team-club-section"]') &&
-    !!document.querySelector('[data-testid="team-identity-section"]') &&
+  await waitFor('the Teams top menu and overview',
+    `!!document.querySelector('[data-testid="teams-detail-menus"]') &&
     !!document.querySelector('[data-testid="team-overview"]')`);
   assert.equal(await evaluate(`(() => {
-    const club = document.querySelector('[data-testid="team-club-section"]');
-    const team = document.querySelector('[data-testid="team-identity-section"]');
-    const season = document.querySelector('[data-testid="team-overview"]');
-    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
-    const roster = data.savedTeams.find((item) => item.id === data.activeTeamId);
-    return club.getBoundingClientRect().top < team.getBoundingClientRect().top &&
-      team.getBoundingClientRect().top < season.getBoundingClientRect().top &&
-      club.innerText.includes(data.clubs.find((item) => item.id === roster.clubId).name) &&
-      team.innerText.includes(data.teams.find((item) => item.id === roster.teamId).name) &&
-      season.innerText.includes(data.seasons.find((item) => item.id === roster.seasonId).name);
-  })()`), true, 'the selected Club → Team → Season appears in order with current details');
+    const menus = ['club', 'team', 'season'].map((key) => document.querySelector('[data-testid="teams-menu-' + key + '"]'));
+    return menus.every((menu) => menu?.getAttribute('aria-expanded') === 'false') &&
+      !!document.querySelector('[data-testid="team-overview"]') &&
+      !document.querySelector('[data-testid="team-club-section"]') &&
+      !document.querySelector('[data-testid="team-identity-section"]') &&
+      !document.querySelector('[data-testid="team-season-details"]');
+  })()`), true, 'entity menus start closed and show the team overview by default');
+  const teamsMenuRowMetrics = await evaluate(`(() => {
+    const row = document.querySelector('[data-testid="teams-detail-menus"]').getBoundingClientRect();
+    const buttons = ['club', 'team', 'season'].map((key) =>
+      document.querySelector('[data-testid="teams-menu-' + key + '"]').getBoundingClientRect());
+    return {
+      rowWidth: row.width,
+      buttonWidths: buttons.map((rect) => rect.width),
+      inRow: buttons.every((rect) => rect.left >= row.left && rect.right <= row.right),
+    };
+  })()`);
+  assert.ok(teamsMenuRowMetrics.inRow &&
+    Math.max(...teamsMenuRowMetrics.buttonWidths) - Math.min(...teamsMenuRowMetrics.buttonWidths) <= 1,
+  `the three Teams menus share one row with even widths (${JSON.stringify(teamsMenuRowMetrics)})`);
+  for (const [menuId, detailId, otherIds] of [
+    ['teams-menu-club', 'team-club-section', ['team-identity-section', 'team-season-details']],
+    ['teams-menu-team', 'team-identity-section', ['team-club-section', 'team-season-details']],
+    ['teams-menu-season', 'team-season-details', ['team-club-section', 'team-identity-section']],
+  ]) {
+    await clickTestId(menuId);
+    await waitFor(`${detailId} opens from its top menu`,
+      `!!document.querySelector('[data-testid="${detailId}"]')`);
+    assert.equal(await evaluate(`(${JSON.stringify(otherIds)}).every((id) =>
+      !document.querySelector('[data-testid="' + id + '"]'))`), true,
+      `${detailId} is shown without the other entity cards`);
+  }
+  await clickTestId('teams-menu-season');
+  await waitFor('closing the Season menu returns to Team overview',
+    `!!document.querySelector('[data-testid="team-overview"]') &&
+    !document.querySelector('[data-testid="team-season-details"]')`);
   assert.equal(await evaluate(`!document.querySelector('[data-testid="team-club-team-picker"]') &&
     !document.querySelector('[data-testid="team-season-picker"]')`), true,
-    'details do not duplicate the top selector with nested pickers');
+    'details do not duplicate the shared top context picker');
   await clickTestId('teams-open-settings');
   await waitFor('Team Settings expands inline on the Teams page',
     `location.pathname === '/teams' &&
@@ -2353,7 +2377,15 @@ async function runBrowserTest(origin) {
   await waitFor('Team Settings collapses without leaving Teams',
     `location.pathname === '/teams' && !document.querySelector('[data-testid="team-settings"]')`);
   await waitFor('returning to the selected team details',
-    `!!document.querySelector('[data-testid="team-venue-card"]')`);
+    `!!document.querySelector('[data-testid="team-overview"]')`);
+  await clickTestId('teams-menu-team');
+  await waitFor('Team menu shows team, kit, and venue details',
+    `!!document.querySelector('[data-testid="team-identity-section"]') &&
+    !!document.querySelector('[data-testid="team-venue-card"]')`);
+  if (process.env.PC_TEAMS_TOP_MENU_SCREENSHOT) {
+    const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+    fs.writeFileSync(process.env.PC_TEAMS_TOP_MENU_SCREENSHOT, Buffer.from(image.data, 'base64'));
+  }
   for (const [testId, section, editorTestId] of [
     ['team-venue-card-toggle', 'venue', 'team-home-venue-address'],
     ['team-kits-card-toggle', 'kits', 'team-kits-setting'],
@@ -2367,12 +2399,13 @@ async function runBrowserTest(origin) {
     await waitFor(`closing the ${section} editor`,
       `!document.querySelector('[data-testid="${editorTestId}"]')`);
   }
-  for (const [testId, expectedInput, label] of [
-    ['team-club-edit', 'season-roster-club', 'Club'],
-    ['team-overview-coach-edit', 'season-roster-team', 'Team'],
-    ['team-season-edit-active', 'season-roster-start-date', 'Season'],
+  for (const [menuId, editorId, expectedInput, label] of [
+    ['teams-menu-club', 'team-club-edit', 'season-roster-club', 'Club'],
+    ['teams-menu-team', 'team-overview-coach-edit', 'season-roster-team', 'Team'],
+    ['teams-menu-season', 'team-season-edit-active', 'season-roster-start-date', 'Season'],
   ]) {
-    await clickTestId(testId);
+    await clickTestId(menuId);
+    await clickTestId(editorId);
     await waitFor(`${label} edit form opens from its details`,
       `!!document.querySelector('[data-testid="${expectedInput}"]')`);
     await clickTestId('season-roster-close');
@@ -2969,34 +3002,30 @@ async function runBrowserTest(origin) {
     const team = data.teams.find((item) => item.id === roster.teamId);
     const season = data.seasons.find((item) => item.id === roster.seasonId);
     return {
-      clubName: document.querySelector('[data-testid="team-club-name"]').innerText,
       teamName: document.querySelector('[data-testid="team-overview-team"]').innerText,
-      seasonName: document.querySelector('[data-testid="team-overview-season"]').innerText,
+      context: document.querySelector('[data-testid="team-overview-season"]').innerText,
       rosterCount: Number(document.querySelector('[data-testid="team-overview-roster-count"]').innerText),
       matchCount: Number(document.querySelector('[data-testid="team-overview-match-count"]').innerText),
       expected: {
         clubName: data.clubs.find((item) => item.id === roster.clubId).name,
+        clubCode: data.clubs.find((item) => item.id === roster.clubId).abbreviation,
         teamName: team.name,
         seasonName: season.name,
         rosterCount: roster.players.length,
         matchCount: roster.matches.length,
       },
-      clubDisplayed: document.querySelector('[data-testid="team-club-section"]').innerText.includes(
-        data.clubs.find((item) => item.id === roster.clubId).name),
     };
   })()`);
-  assert.equal(selectedTeamOverview.clubName, selectedTeamOverview.expected.clubName,
-    'the Club card displays the current club');
   assert.equal(selectedTeamOverview.teamName, selectedTeamOverview.expected.teamName,
-    'the collapsed overview uses the selected team name');
-  assert.equal(selectedTeamOverview.seasonName.includes(selectedTeamOverview.expected.seasonName), true,
-    'the collapsed overview shows the active season and date context');
+    'the default overview uses the selected team name');
+  assert.equal(selectedTeamOverview.context.includes(selectedTeamOverview.expected.clubCode), true,
+    'the default overview shows the active club context');
+  assert.equal(selectedTeamOverview.context.includes(selectedTeamOverview.expected.seasonName), true,
+    'the default overview shows the active season context');
   assert.equal(selectedTeamOverview.rosterCount, selectedTeamOverview.expected.rosterCount,
-    'the collapsed overview uses the selected season roster player count');
+    'the default overview uses the selected season roster player count');
   assert.equal(selectedTeamOverview.matchCount, selectedTeamOverview.expected.matchCount,
-    'the collapsed overview uses the selected season match count');
-  assert.equal(selectedTeamOverview.clubDisplayed, true,
-    'the selected hierarchy includes the club details alongside team and season details');
+    'the default overview uses the selected season match count');
   const overviewSurface = await evaluate(`(() => {
     const style = getComputedStyle(document.querySelector('[data-testid="team-overview"]'));
     return {
@@ -3011,6 +3040,14 @@ async function runBrowserTest(origin) {
     'the default team overview uses the shared card outline');
   assert.ok(overviewSurface.radius >= 12,
     'the default team overview uses the rounded card shape');
+  await clickTestId('teams-menu-club');
+  await waitFor('Club menu shows the selected club details',
+    `document.querySelector('[data-testid="team-club-name"]')?.innerText.includes(${JSON.stringify(selectedTeamOverview.expected.clubName)})`);
+  await clickTestId('teams-menu-team');
+  await waitFor('Team menu shows its identity and detail cards',
+    `!!document.querySelector('[data-testid="team-identity-section"]') &&
+    !!document.querySelector('[data-testid="team-kits-card"]') &&
+    !!document.querySelector('[data-testid="team-venue-card"]')`);
   await clickTestId('team-venue-card-toggle');
   await waitFor('the Team Venue card opens its own editor',
     `!!document.querySelector('[data-testid="team-home-venue-address"]')`);
@@ -3066,24 +3103,22 @@ async function runBrowserTest(origin) {
   await clickTestId('teams-open-settings');
   await waitFor('returning to the Teams details', `!!document.querySelector('[data-testid="teams-open-settings"]')`);
   await cdp('Page.navigate', { url: `${origin}/teams` });
-  await waitFor('Teams page reloads with all selected hierarchy details',
-    `!!document.querySelector('[data-testid="team-club-section"]') &&
-    !!document.querySelector('[data-testid="team-identity-section"]') &&
-    !!document.querySelector('[data-testid="team-overview"]')`);
-  assert.equal(await evaluate(`(() => {
-    const club = document.querySelector('[data-testid="team-club-section"]');
-    const team = document.querySelector('[data-testid="team-identity-section"]');
-    const season = document.querySelector('[data-testid="team-overview"]');
-    return club.getBoundingClientRect().top < team.getBoundingClientRect().top &&
-      team.getBoundingClientRect().top < season.getBoundingClientRect().top;
-  })()`), true, 'the selected details appear in Club → Team → Season order');
+  await waitFor('Teams page reloads to the default overview',
+    `!!document.querySelector('[data-testid="team-overview"]') &&
+    !!document.querySelector('[data-testid="teams-detail-menus"]')`);
+  for (const [menuId, detailId] of [
+    ['teams-menu-club', 'team-club-section'],
+    ['teams-menu-team', 'team-identity-section'],
+    ['teams-menu-season', 'team-season-details'],
+  ]) {
+    await clickTestId(menuId);
+    await waitFor(`${detailId} is available from its menu`,
+      `!!document.querySelector('[data-testid="${detailId}"]')`);
+    await clickTestId(menuId);
+  }
   assert.equal(await evaluate(`!document.querySelector('[data-testid="team-club-team-picker"]') &&
     !document.querySelector('[data-testid="team-season-picker"]')`), true,
     'the detail cards do not repeat selectors already available in the top picker');
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-club-edit"]') &&
-    !!document.querySelector('[data-testid="team-overview-coach-edit"]') &&
-    !!document.querySelector('[data-testid="team-season-edit-active"]')`), true,
-    'each selected entity has a direct edit action');
   if (false) {
     await waitFor('legacy team selector menu', `!!document.querySelector('[data-testid="teams-menu-team"]')`);
   assert.equal(await evaluate(`(() => {
@@ -3266,6 +3301,7 @@ async function runBrowserTest(origin) {
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     fs.writeFileSync(process.env.PC_CLUB_MODAL_SCREENSHOT, Buffer.from(image.data, 'base64'));
   }
+  await clickTestId('teams-menu-club');
   const identityBeforeSave = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const roster = data.savedTeams.find((item) => item.id === 'stats-roster');
@@ -3323,6 +3359,7 @@ async function runBrowserTest(origin) {
       })() &&
       getComputedStyle(document.querySelector('[data-testid="team-club-profile-details"]')).backgroundColor === 'rgba(0, 0, 0, 0)'`,
   ), true, 'club contact details appear in affiliation, name, phone, email order');
+  await clickTestId('teams-menu-team');
   assert.equal(await evaluate(
     `document.querySelector('[data-testid="team-overview-coach-edit"]')?.getAttribute('aria-label')`,
   ), 'Edit coach contact', 'the Team overview exposes a direct coach-contact editor');
@@ -3395,6 +3432,7 @@ async function runBrowserTest(origin) {
   })()`), true, 'editing a team does not erase its club profile');
   await waitFor('the selected team details remain visible after editing',
     `document.querySelector('[data-testid="team-identity-section"]')?.textContent.includes('Browser Updated Team')`);
+  await clickTestId('teams-menu-season');
   await clickTestId('team-season-edit-active');
   await waitFor('Season-only editor',
     `!!document.querySelector('[data-testid="season-roster-start-date"]') &&
@@ -3476,6 +3514,7 @@ async function runBrowserTest(origin) {
   assert.equal(afterAddSeason.previousEndDate, beforeAddSeason.endDate);
   assert.equal(afterAddSeason.previousMatchCount, beforeAddSeason.matchCount,
     'creating a season preserves the previous roster and its match history');
+  await clickTestId('teams-menu-team');
   await clickTestId('teams-open-settings');
   await waitFor('Team Settings expands inline',
     `location.pathname === '/teams' &&

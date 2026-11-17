@@ -111,11 +111,11 @@ Keep team and season management on a permanent Teams tab; keep Roster focused on
 
 **How to apply:** Preserve five main tabs—Lineup, Teams, Roster, Games, and Stats—and use contextual links to open the matching suggestion view.
 
-Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, show the selected Club, Team, and Season details in that order, with edit actions on the relevant detail card. Expand Team Settings inline on the Teams page using a disclosure row, with its setting groups nested beneath it.
+Keep the header’s Club → Team → Season picker as the single source of selection on the Teams page. Below it, use the shared top-menu row for Club, Team, and Season details; show a compact Team overview when all three menus are closed. Team details include separate Kits and Venue cards, while Team Settings remains a distinct inline disclosure with its setting groups nested beneath it.
 
-**Why:** The user said a separate settings screen felt out of place and that repeated jersey previews looked redundant; they chose separate Kits and Venue cards because those editors can be large.
+**Why:** The user said the Teams page felt structurally different from the other pages and chose Club, Team, and Season top menus. They also rejected a separate settings screen and chose separate Kits and Venue cards because those editors can be large.
 
-**How to apply:** Derive each card from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate selectors to the detail cards. Keep Team Kits and Team Venue in separate editable detail cards rather than repeating them in Team Settings. Team Settings holds match timing and player evaluation only.
+**How to apply:** Derive each menu’s details from the active season roster and its linked Club and Team records. Keep the top picker responsible for changing context; do not add duplicate selectors to the detail cards. Keep Team Kits and Team Venue as separate editable cards under Team rather than repeating them in Team Settings. Team Settings holds match timing and player evaluation only.
 
 Match half length is a per-team override, with an age-group default sourced from that team’s active season roster. Four-quarter matches divide the configured half duration evenly.
 
