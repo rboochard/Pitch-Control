@@ -16,7 +16,15 @@ import { nestedSubmenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useSquad } from '@/store/SquadContext';
 
-export function TeamVenueSettings({ team, showHeader = true }: { team: TeamRecord; showHeader?: boolean }) {
+export function TeamVenueSettings({
+  team,
+  showHeader = true,
+  toggleTestID = 'team-home-venue-toggle',
+}: {
+  team: TeamRecord;
+  showHeader?: boolean;
+  toggleTestID?: string;
+}) {
   const colors = useColors();
   const { setTeamHomeVenue } = useSquad();
   const [expanded, setExpanded] = useState(false);
@@ -63,6 +71,7 @@ export function TeamVenueSettings({ team, showHeader = true }: { team: TeamRecor
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded }}
+          aria-expanded={expanded}
           onPress={() => setExpanded((current) => !current)}
           style={[
             styles.header,
@@ -73,7 +82,7 @@ export function TeamVenueSettings({ team, showHeader = true }: { team: TeamRecor
               borderRadius: TOP_MENU_CONTROL_RADIUS,
             },
           ]}
-          testID="team-home-venue-toggle"
+          testID={toggleTestID}
         >
           <Feather name="map-pin" size={17} color={togglePalette.iconColor} />
           <View style={styles.copy}>
