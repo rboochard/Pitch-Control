@@ -3529,6 +3529,18 @@ async function runBrowserTest(origin) {
   await waitFor('Team menu exposes its settings sections',
     `location.pathname === '/teams' &&
     !!document.querySelector('[data-testid="team-settings"]')`);
+  assert.equal(await evaluate(`(() => {
+    const bounds = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+    const between = (topId, dividerId, bottomId) => {
+      const top = bounds(topId);
+      const divider = bounds(dividerId);
+      const bottom = bounds(bottomId);
+      return divider.top >= top.bottom && divider.bottom <= bottom.top;
+    };
+    return between('team-kits-card', 'team-settings-divider-kits-venue', 'team-venue-card') &&
+      between('team-venue-card', 'team-settings-divider-venue-match', 'team-settings-section-match') &&
+      between('team-settings-section-match', 'team-settings-divider-players', 'team-settings-section-players');
+  })()`), true, 'inset dividers separate all adjacent Team dropdowns');
   await waitFor('Team settings sections start collapsed', `[
     'team-settings-section-match', 'team-settings-section-players'
   ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'false')`);

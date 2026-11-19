@@ -652,7 +652,7 @@ export function TeamManager({
         />
       )}
       {activeRoster && activeEntityMenu === 'team' ? (
-        <>
+        <View style={styles.teamMenuContent} testID="team-settings-container">
           <View
             style={styles.teamDetailDisclosure}
             testID="team-kits-card"
@@ -687,7 +687,7 @@ export function TeamManager({
               </View>
             )}
           </View>
-
+          <InsetDivider testID="team-settings-divider-kits-venue" />
           <View
             style={styles.teamDetailDisclosure}
             testID="team-venue-card"
@@ -700,10 +700,8 @@ export function TeamManager({
               />
             ) : null}
           </View>
-        </>
-      ) : null}
-      {activeRoster && activeEntityMenu === 'team' ? (
-        <View style={styles.teamSettingsSection} testID="team-settings-container">
+          <InsetDivider testID="team-settings-divider-venue-match" />
+          <View style={styles.teamSettingsSection}>
           <View style={styles.teamSettingsContent} testID="team-settings">
               <View style={styles.settingsGroup} testID="team-settings-group-match">
                 {settingsSectionHeader(
@@ -941,6 +939,7 @@ export function TeamManager({
                 </View> : null}
               </View>
           </View>
+        </View>
         </View>
       ) : null}
       {false && activeMenu === 'team' ? (
