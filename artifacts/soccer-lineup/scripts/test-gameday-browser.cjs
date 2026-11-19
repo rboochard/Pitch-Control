@@ -540,20 +540,47 @@ async function runBrowserTest(origin) {
         `!!document.querySelector('[data-testid="${alternativeListId}"]')`);
       const alternativeRowMetrics = await evaluate(`(() => {
         const list = document.querySelector('[data-testid="${alternativeListId}"]');
-        const rows = [...(list?.querySelectorAll('[data-testid^="position-fit-alternative-"]') ?? [])];
-        return rows.map((row) => ({
-          text: row.innerText.trim(),
-          width: row.getBoundingClientRect().width,
-          height: row.getBoundingClientRect().height,
-        }));
+        const rows = [...(list?.children ?? [])].filter((row) =>
+          row.getAttribute('data-testid')?.startsWith('position-fit-alternative-'));
+        const text = (row, testIdPrefix) => row.querySelector('[data-testid^="' + testIdPrefix + '"]')?.innerText.trim() ?? '';
+        return rows.map((row) => {
+          const rank = text(row, 'position-fit-alternative-rank-');
+          const code = text(row, 'position-fit-alternative-code-');
+          const score = text(row, 'position-fit-alternative-score-');
+          return {
+            testId: row.getAttribute('data-testid') ?? '',
+            rank,
+            code,
+            score,
+            ariaLabel: row.getAttribute('aria-label') ?? '',
+            compactVisibleText: row.innerText.replace(/\\s/g, ''),
+            width: row.getBoundingClientRect().width,
+            height: row.getBoundingClientRect().height,
+          };
+        });
       })()`);
       assert.ok(alternativeRowMetrics.length > 0, 'Expanded alternate positions appear as individual choices');
-      assert.ok(alternativeRowMetrics.every(({ text, width, height }) =>
-        text.includes('/100') && width > 0 && width <= 360 && height >= 32),
-      `Alternate position choices show their fit scores and fit the narrow row (${JSON.stringify(alternativeRowMetrics)})`);
+      assert.ok(alternativeRowMetrics.every(({ testId, rank, code, score, ariaLabel, compactVisibleText, width, height }, index) =>
+        testId.startsWith('position-fit-alternative-') &&
+        rank === String(index + 1) &&
+        /^[A-Z/]+$/.test(code) &&
+        /^\d{1,3}\/100$/.test(score) &&
+        compactVisibleText === `${rank}${code}${score}` &&
+        ariaLabel.includes(`Rank ${rank}`) &&
+        ariaLabel.includes(code) &&
+        ariaLabel.includes(`${score.split('/')[0]} out of 100`) &&
+        width > 0 && width <= 360 && height >= 32),
+      `Ranked alternatives show only rank, code, and score while fitting the narrow row (${JSON.stringify(alternativeRowMetrics)})`);
       await evaluate(`document.querySelector('[data-testid="${alternativeListId}"]')?.scrollIntoView({ block: 'center' })`);
       const alternativesScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync('/tmp/roster-position-fit-alternatives.png', Buffer.from(alternativesScreenshot.data, 'base64'));
+
+      await clickTestId(alternativeRowMetrics[0].testId);
+      await waitFor('alternate-position suitability details',
+        `(() => { const element = document.querySelector('[data-testid="suitability-details"]'); return !!element && element.getBoundingClientRect().width > 0; })()`);
+      await clickTestId('suitability-close');
+      await waitFor('the ranked alternatives remain available',
+        `!!document.querySelector('[data-testid="${alternativeListId}"]')`);
 
       await clickTestId('position-fit-other-roster-options-toggle');
       await waitFor('collapsed other roster options',

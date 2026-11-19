@@ -543,32 +543,39 @@ function RoleRecommendation({
           </Pressable>
           {alternativesExpanded ? (
             <View style={styles.alternativeList} testID={`position-fit-alternatives-${player.id}-${code}`}>
-              {alternativeFits.map((alternative) => (
+              {alternativeFits.map((alternative, index) => (
                 <Pressable
                   key={alternative.code}
                   accessibilityRole="button"
-                  accessibilityLabel={`${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
+                  accessibilityLabel={`Rank ${index + 1}, ${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
                   onPress={() => onDetails(alternative.code)}
                   style={[
                     styles.alternativeRow,
-                    { backgroundColor: colors.background, borderColor: colors.border },
+                    { backgroundColor: colors.secondary, borderColor: colors.border },
                   ]}
                   testID={`position-fit-alternative-${player.id}-${alternative.code}`}
                 >
-                  <View style={[styles.alternativeCodeBadge, { backgroundColor: colors.secondary }]}>
-                    <Text style={[styles.alternativeCode, { color: colors.foreground }]}>
-                      {alternative.codes.join('/')}
+                  <View style={[styles.alternativeRankBadge, { backgroundColor: colors.background }]}>
+                    <Text
+                      style={[styles.alternativeRank, { color: colors.mutedForeground }]}
+                      testID={`position-fit-alternative-rank-${player.id}-${code}-${alternative.code}`}
+                    >
+                      {index + 1}
                     </Text>
                   </View>
-                  <Text numberOfLines={1} style={[styles.alternativeName, mutedText]}>
-                    {alternative.label}
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.alternativeCode, { color: colors.primary }]}
+                    testID={`position-fit-alternative-code-${player.id}-${code}-${alternative.code}`}
+                  >
+                    {alternative.codes.join('/')}
                   </Text>
-                  <View style={[styles.alternativeScoreBadge, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.alternativeScore, { color: colors.foreground }]}>
-                      {Math.round(alternative.score)}
-                      <Text style={[styles.alternativeDenominator, mutedText]}>/100</Text>
-                    </Text>
-                  </View>
+                  <Text
+                    style={[styles.alternativeScore, { color: colors.foreground }]}
+                    testID={`position-fit-alternative-score-${player.id}-${code}-${alternative.code}`}
+                  >
+                    {Math.round(alternative.score)}<Text style={[styles.alternativeDenominator, mutedText]}>/100</Text>
+                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -674,20 +681,22 @@ const styles = StyleSheet.create({
   },
   alternativeToggleText: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   alternativeCount: { fontSize: TEXT_SIZE.caption },
-  alternativeList: { gap: 5 },
+  alternativeList: { flexDirection: 'row', gap: 5 },
   alternativeRow: {
+    flex: 1,
+    minWidth: 0,
     minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
     borderWidth: 1,
-    borderRadius: 8,
-    gap: 8,
+    borderRadius: 9,
+    gap: 4,
   },
-  alternativeCodeBadge: { minWidth: 38, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 6, alignItems: 'center' },
-  alternativeCode: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  alternativeName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption },
-  alternativeScoreBadge: { minWidth: 48, paddingHorizontal: 5, paddingVertical: 4, borderRadius: 6, alignItems: 'center' },
-  alternativeScore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  alternativeRankBadge: { width: 16, height: 16, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  alternativeRank: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, lineHeight: 14 },
+  alternativeCode: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy },
+  alternativeScore: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   alternativeDenominator: { fontWeight: TEXT_WEIGHT.normal },
 });
