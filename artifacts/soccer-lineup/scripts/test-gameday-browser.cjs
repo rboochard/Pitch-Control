@@ -415,11 +415,15 @@ async function runBrowserTest(origin) {
           present: !!fit,
           outsideToolbar: !!fit && !toolbar?.contains(fit),
           collapsedInitially: fit?.getAttribute('aria-expanded') === 'false',
+          height: fit?.getBoundingClientRect().height ?? 0,
+          compactControlHeight: document.querySelector('[data-testid="roster-search-toggle"]')?.getBoundingClientRect().height ?? 0,
         };
       })()`);
       assert.equal(rosterPositionFit.present, true, 'Position Fit is available on the Roster page');
       assert.equal(rosterPositionFit.outsideToolbar, true, 'Position Fit is its own Roster section, not another crowded toolbar choice');
       assert.equal(rosterPositionFit.collapsedInitially, true, 'Roster Position Fit starts collapsed');
+      assert.ok(rosterPositionFit.height > rosterPositionFit.compactControlHeight,
+        `Position Fit is roomier than the compact toolbar control (${JSON.stringify(rosterPositionFit)})`);
       await clickTestId('lineup-roster-fit-position-toggle');
       await waitFor('Roster Position Fit expands',
         `!!document.querySelector('[data-testid="lineup-roster-fit-position-options"]')`);
@@ -678,6 +682,9 @@ async function runBrowserTest(origin) {
               background: style.backgroundColor,
               border: style.borderColor,
               iconColor: getComputedStyle(fit.firstElementChild).color,
+              height: fit.getBoundingClientRect().height,
+              compactControlHeight: document.querySelector('[data-testid="lineup-control-formation"]').getBoundingClientRect().height,
+              lineupSelectorHeight: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height,
               baseBackground: baseStyle.backgroundColor,
               baseBorder: baseStyle.borderColor,
             };
@@ -690,6 +697,11 @@ async function runBrowserTest(origin) {
       assert.equal(formationFitInitially.insideFormation, true, 'Formation Fit is inside the expanded Lineup → Formation section');
       assert.equal(formationFitInitially.precedesSelector, true, 'Formation Fit precedes Base Formation');
       assert.equal(formationFitInitially.beforePitch, true, 'Formation Fit appears before the pitch content');
+      assert.ok(
+        formationFitInitially.header.height > formationFitInitially.header.compactControlHeight &&
+          formationFitInitially.header.height < formationFitInitially.header.lineupSelectorHeight,
+        `Formation Fit sits between compact controls and the Lineup selector (${JSON.stringify(formationFitInitially.header)})`,
+      );
       assert.equal(formationFitInitially.header.iconColor, sharedTopMenuCollapsedIconColor,
         'collapsed Formation Fit uses the shared muted icon color');
       assert.deepEqual(

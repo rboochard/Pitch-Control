@@ -5,7 +5,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
-import { TOP_MENU_CONTROL_RADIUS, TOP_MENU_CONTROL_MIN_HEIGHT } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
@@ -489,9 +489,9 @@ const styles = StyleSheet.create({
   container: { width: '100%', gap: 8 },
   header: {
     width: '100%',
-    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
+    minHeight: 50,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
