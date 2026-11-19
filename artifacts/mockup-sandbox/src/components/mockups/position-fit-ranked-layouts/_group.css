@@ -1,0 +1,17 @@
+:root {
+  --pc-background: #111b15;
+  --pc-card: #1b2a20;
+  --pc-secondary: #26372b;
+  --pc-muted: #26332a;
+  --pc-foreground: #f0f4ed;
+  --pc-primary: #81c997;
+  --pc-primary-foreground: #102117;
+  --pc-secondary-foreground: #d8e8dc;
+  --pc-muted-foreground: #a2b1a5;
+  --pc-border: #394b3d;
+  --pc-input: #405343;
+}
+
+* {
+  box-sizing: border-box;
+}

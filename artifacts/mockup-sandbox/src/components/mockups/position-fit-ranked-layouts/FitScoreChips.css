@@ -1,0 +1,107 @@
+.fit-score-chip-area {
+  min-width: 0;
+}
+
+.fit-score-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fit-score-chip {
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 7px 7px 6px;
+  border: 1px solid var(--pc-border);
+  border-radius: 10px;
+  color: var(--pc-foreground);
+  background: var(--pc-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.fit-score-chip:active {
+  transform: scale(.98);
+}
+
+.fit-score-chip:focus-visible {
+  outline: 2px solid var(--pc-primary);
+  outline-offset: 2px;
+}
+
+.fit-score-chip.is-open {
+  border-color: var(--pc-primary);
+}
+
+.fit-score-chip-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.fit-score-chip-rank {
+  color: var(--pc-muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fit-score-chip-score {
+  color: var(--pc-primary);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fit-score-chip-score small {
+  color: var(--pc-muted-foreground);
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.fit-score-chip-name {
+  min-height: 26px;
+  color: var(--pc-foreground);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 13px;
+  overflow-wrap: anywhere;
+}
+
+.fit-score-chip-code {
+  display: none;
+}
+
+.fit-score-chip-detail {
+  min-height: 29px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 0 3px;
+  color: var(--pc-muted-foreground);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.fit-score-chip-detail strong {
+  overflow: hidden;
+  color: var(--pc-foreground);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fit-score-chip-detail span {
+  flex: 0 0 auto;
+}
