@@ -663,9 +663,7 @@ export function TeamManager({
               expanded={openTeamDetailSections.has('kits')}
               onPress={() => toggleTeamDetailSection('kits')}
               testID="team-kits-card-toggle"
-            />
-            {!openTeamDetailSections.has('kits') ? (
-              <>
+              accessory={!openTeamDetailSections.has('kits') ? (
                 <View style={styles.teamKitPreview} testID="team-kits-jersey-preview">
                   {teamKitOptions.slice(0, 3).map((option) => (
                     <Jersey key={option.id} color={option.color} number={option.abbreviation} size={22} />
@@ -677,7 +675,10 @@ export function TeamManager({
                   ) : null}
                   <Jersey color={kit.keeper} number="GK" size={22} />
                 </View>
-              </>
+              ) : null}
+            />
+            {!openTeamDetailSections.has('kits') ? (
+              null
             ) : (
               <View style={styles.settingsGroupContent}>
                 <View style={styles.settingSection} testID="team-kits-setting">

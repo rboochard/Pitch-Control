@@ -3532,8 +3532,11 @@ async function runBrowserTest(origin) {
   await waitFor('Team settings sections start collapsed', `[
     'team-settings-section-match', 'team-settings-section-players'
   ].every((id) => document.querySelector('[data-testid="' + id + '"]')?.getAttribute('aria-expanded') === 'false')`);
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-kits-jersey-preview"]')`), true,
-    'the closed Team Kits card previews the jersey colors');
+  assert.equal(await evaluate(`(() => {
+    const toggle = document.querySelector('[data-testid="team-kits-card-toggle"]');
+    const preview = document.querySelector('[data-testid="team-kits-jersey-preview"]');
+    return !!toggle && !!preview && toggle.contains(preview);
+  })()`), true, 'the closed Team Kits dropdown shows jersey previews in its header');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-kits-setting"]')`), false,
     'the Team Kits editor stays closed until its card is opened');
   await clickTestId('team-kits-card-toggle');
