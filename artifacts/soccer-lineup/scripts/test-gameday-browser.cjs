@@ -434,7 +434,7 @@ async function runBrowserTest(origin) {
         return {
           hasContent: panel.innerText.trim().length > 0,
           hasFormationCards: !!panel.querySelector('[data-testid^="lineup-roster-fit-formation-"]'),
-          hasOtherPositionFits: !!panel.querySelector('[data-testid^="position-fit-alternatives-toggle-"]'),
+          hasRankedPositionRow: !!panel.querySelector('[data-testid^="position-fit-ranked-positions-"]'),
           background: getComputedStyle(panel).backgroundColor,
           borderWidth: getComputedStyle(panel).borderWidth,
           surface: surface ? {
@@ -455,7 +455,7 @@ async function runBrowserTest(origin) {
       })()`);
       assert.equal(rosterPositionContent.hasContent, true, 'Roster Position Fit shows guidance or a useful empty state');
       assert.equal(rosterPositionContent.hasFormationCards, false, 'Roster Position Fit does not repeat Formation Fit choices');
-      assert.equal(rosterPositionContent.hasOtherPositionFits, true, 'Roster Position Fit offers per-player alternative positions');
+      assert.equal(rosterPositionContent.hasRankedPositionRow, true, 'Roster Position Fit shows the current and alternate positions in one row');
       assert.equal(rosterPositionContent.background, 'rgba(0, 0, 0, 0)', 'Roster Position Fit expanded content stays on the page background');
       assert.equal(rosterPositionContent.borderWidth, '0px', 'Roster Position Fit has no enclosing card outline');
       assert.ok(rosterPositionContent.surface, 'Roster Position Fit uses a distinct raised content surface');
@@ -529,58 +529,72 @@ async function runBrowserTest(origin) {
       fs.writeFileSync('/tmp/roster-position-fit-expanded.png', Buffer.from(positionFitScreenshot.data, 'base64'));
       const unassignedPlayerCount = await evaluate(`document.querySelectorAll('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-role-row-position-fit-reserve-"]').length`);
       assert.ok(unassignedPlayerCount > 0, 'Expanded other roster options retain unassigned player recommendations');
-      const alternativeToggleId = await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-alternatives-toggle-"]')?.getAttribute('data-testid')`);
-      assert.ok(alternativeToggleId, 'Position Fit keeps the alternate-position action available');
-      await clickTestId(alternativeToggleId);
-      const alternativeListId = alternativeToggleId.replace(
-        'position-fit-alternatives-toggle-',
-        'position-fit-alternatives-',
-      );
-      await waitFor('alternate positions for an unassigned player',
-        `!!document.querySelector('[data-testid="${alternativeListId}"]')`);
-      const alternativeRowMetrics = await evaluate(`(() => {
-        const list = document.querySelector('[data-testid="${alternativeListId}"]');
-        const rows = [...(list?.children ?? [])].filter((row) =>
-          row.getAttribute('data-testid')?.startsWith('position-fit-alternative-'));
-        const text = (row, testIdPrefix) => row.querySelector('[data-testid^="' + testIdPrefix + '"]')?.innerText.trim() ?? '';
-        return rows.map((row) => {
-          const rank = text(row, 'position-fit-alternative-rank-');
-          const code = text(row, 'position-fit-alternative-code-');
-          const score = text(row, 'position-fit-alternative-score-');
+      const rankedRowId = await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-ranked-positions-"]')?.getAttribute('data-testid')`);
+      assert.ok(rankedRowId, 'Position Fit keeps the ranked current and alternate positions visible');
+      const rankedPositionMetrics = await evaluate(`(() => {
+        const row = document.querySelector('[data-testid="${rankedRowId}"]');
+        const chips = [...(row?.children ?? [])];
+        const text = (chip, testIdPrefix) => chip.querySelector('[data-testid^="' + testIdPrefix + '"]')?.innerText.trim() ?? '';
+        return chips.map((chip, index) => {
+          const isMain = chip.getAttribute('data-testid')?.startsWith('position-fit-main-position-') ?? false;
+          const rank = text(chip, isMain ? 'position-fit-main-rank-' : 'position-fit-alternative-rank-');
+          const code = text(chip, isMain ? 'position-fit-main-code-' : 'position-fit-alternative-code-');
+          const score = text(chip, isMain ? 'position-fit-main-score-' : 'position-fit-alternative-score-');
           return {
-            testId: row.getAttribute('data-testid') ?? '',
+            testId: chip.getAttribute('data-testid') ?? '',
+            isMain,
             rank,
             code,
             score,
-            ariaLabel: row.getAttribute('aria-label') ?? '',
-            compactVisibleText: row.innerText.replace(/\\s/g, ''),
-            width: row.getBoundingClientRect().width,
-            height: row.getBoundingClientRect().height,
+            expanded: chip.getAttribute('aria-expanded'),
+            ariaLabel: chip.getAttribute('aria-label') ?? '',
+            compactVisibleText: chip.innerText.replace(/\\s/g, ''),
+            width: chip.getBoundingClientRect().width,
+            height: chip.getBoundingClientRect().height,
           };
         });
       })()`);
-      assert.ok(alternativeRowMetrics.length > 0, 'Expanded alternate positions appear as individual choices');
-      assert.ok(alternativeRowMetrics.every(({ testId, rank, code, score, ariaLabel, compactVisibleText, width, height }, index) =>
-        testId.startsWith('position-fit-alternative-') &&
+      assert.equal(rankedPositionMetrics.length, 3, 'The current position and top two alternatives share one row');
+      assert.ok(rankedPositionMetrics.every(({ testId, isMain, rank, code, score, expanded, ariaLabel, compactVisibleText, width, height }, index) =>
+        testId.startsWith(isMain ? 'position-fit-main-position-' : 'position-fit-alternative-') &&
         rank === String(index + 1) &&
         /^[A-Z/]+$/.test(code) &&
-        /^\d{1,3}\/100$/.test(score) &&
+        /^\d{1,3}$/.test(score) &&
         compactVisibleText === `${rank}${code}${score}` &&
-        ariaLabel.includes(`Rank ${rank}`) &&
+        (isMain ? ariaLabel.includes('Top recommended position') : ariaLabel.includes(`Rank ${rank}`)) &&
         ariaLabel.includes(code) &&
-        ariaLabel.includes(`${score.split('/')[0]} out of 100`) &&
+        ariaLabel.includes(`${score} out of 100`) &&
+        expanded !== 'true' &&
         width > 0 && width <= 360 && height >= 32),
-      `Ranked alternatives show only rank, code, and score while fitting the narrow row (${JSON.stringify(alternativeRowMetrics)})`);
-      await evaluate(`document.querySelector('[data-testid="${alternativeListId}"]')?.scrollIntoView({ block: 'center' })`);
-      const alternativesScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync('/tmp/roster-position-fit-alternatives.png', Buffer.from(alternativesScreenshot.data, 'base64'));
+      `The ranked row shows only rank, code, and score, fits 360px, and does not expand as a dropdown (${JSON.stringify(rankedPositionMetrics)})`);
 
-      await clickTestId(alternativeRowMetrics[0].testId);
+      const reserveRoleText = await evaluate(`document.querySelector('[data-testid^="position-fit-role-row-position-fit-reserve-"]')?.innerText ?? ''`);
+      assert.doesNotMatch(reserveRoleText, /Supports:|Limits:|key skills rated/,
+        'The rating explanation is hidden from the player row');
+      const explanationId = await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-explanation-"]')?.getAttribute('data-testid')`);
+      assert.ok(explanationId, 'The rating explanation remains available through its help tooltip');
+      await clickTestId(explanationId);
+      await waitFor('the hidden rating explanation',
+        `document.body.innerText.includes('key skills rated')`);
+      await clickTestId(`${explanationId}-close`);
+      await waitFor('the rating explanation closes',
+        `(() => { const close = document.querySelector('[data-testid="${explanationId}-close"]'); return !close || close.getBoundingClientRect().width === 0; })()`);
+
+      await evaluate(`document.querySelector('[data-testid="${rankedRowId}"]')?.scrollIntoView({ block: 'center' })`);
+      const rankedPositionsScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync('/tmp/roster-position-fit-ranked-row.png', Buffer.from(rankedPositionsScreenshot.data, 'base64'));
+
+      await clickTestId(rankedPositionMetrics[2].testId);
       await waitFor('alternate-position suitability details',
         `(() => { const element = document.querySelector('[data-testid="suitability-details"]'); return !!element && element.getBoundingClientRect().width > 0; })()`);
       await clickTestId('suitability-close');
-      await waitFor('the ranked alternatives remain available',
-        `!!document.querySelector('[data-testid="${alternativeListId}"]')`);
+      await waitFor('the ranked positions remain available',
+        `!!document.querySelector('[data-testid="${rankedRowId}"]')`);
+
+      await clickTestId(rankedPositionMetrics[0].testId);
+      await waitFor('main-position suitability details',
+        `(() => { const element = document.querySelector('[data-testid="suitability-details"]'); return !!element && element.getBoundingClientRect().width > 0; })()`);
+      await clickTestId('suitability-close');
 
       await clickTestId('position-fit-other-roster-options-toggle');
       await waitFor('collapsed other roster options',
@@ -596,7 +610,7 @@ async function runBrowserTest(origin) {
       await clickTestId('position-fit-other-roster-options-toggle');
       await waitFor('other roster options closed again',
         `!document.querySelector('[data-testid="position-fit-other-roster-options"]')`);
-      const detailId = await evaluate(`document.querySelector('[data-testid^="lineup-roster-fit-detail-"]')?.getAttribute('data-testid')`);
+      const detailId = await evaluate(`document.querySelector('[data-testid^="position-fit-main-position-"]')?.getAttribute('data-testid')`);
       assert.ok(detailId, 'Position Fit keeps score details available after the option group is collapsed');
       await clickTestId(detailId);
       await waitFor('the Position Fit score explanation',

@@ -28,15 +28,6 @@ function playerName(player: Player) {
   return player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 }
 
-function FitScore({ value }: { value: number }) {
-  const colors = useColors();
-  return (
-    <View style={[styles.scoreBadge, { backgroundColor: colors.card }]}>
-      <Text style={[styles.scoreText, { color: colors.primary }]}>{Math.round(value)}<Text style={styles.scoreDenominator}>/100</Text></Text>
-    </View>
-  );
-}
-
 function fitSummary(fit: PositionFit) {
   const parts = [
     fit.strengths.length ? `Supports: ${fit.strengths.slice(0, 2).join(' · ')}` : 'No standout skill rated yet.',
@@ -208,8 +199,9 @@ export function RosterFitPanel({
             alternativeFits={player
               ? (positionFitsByPlayer.get(player.id) ?? [])
                   .filter((alternative) => !alternative.codes.includes(code))
-                  .slice(0, 3)
+                  .slice(0, 2)
               : []}
+            mainPositionStatus="assigned"
             onDetails={(detailCode) => player && setDetail({ player, code: detailCode })}
             darkText={darkText}
             mutedText={mutedText}
@@ -253,6 +245,7 @@ export function RosterFitPanel({
                     player={player}
                     fit={fit}
                     alternativeFits={alternativeFits}
+                    mainPositionStatus="recommended"
                     onDetails={(detailCode) => setDetail({ player, code: detailCode })}
                     darkText={darkText}
                     mutedText={mutedText}
@@ -464,6 +457,7 @@ function RoleRecommendation({
   player,
   fit,
   alternativeFits = [],
+  mainPositionStatus,
   onDetails,
   darkText,
   mutedText,
@@ -473,114 +467,123 @@ function RoleRecommendation({
   player: Player | null;
   fit: PositionFit | null;
   alternativeFits?: PositionSuggestion[];
+  mainPositionStatus: 'assigned' | 'recommended';
   onDetails: (code: PositionCode) => void;
   darkText: { color: string };
   mutedText: { color: string };
   surface: { backgroundColor: string; borderColor: string };
 }) {
   const colors = useColors();
-  const [alternativesExpanded, setAlternativesExpanded] = useState(false);
   return (
     <View style={styles.roleRecommendation}>
       <View
         style={[styles.roleRow, surface]}
         testID={`position-fit-role-row-${player?.id ?? 'unassigned'}-${code ?? 'none'}`}
       >
-        <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
-        <View style={styles.roleCopy}>
-          <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
-            {player ? playerName(player) : 'No rated match'}
-          </Text>
-          {fit ? (
-            <>
-              {fitSummary(fit).map((summary, index) => (
-                <Text key={`${index}-${summary}`} style={[styles.roleReason, mutedText]}>{summary}</Text>
-              ))}
-            </>
-          ) : (
-            <Text style={[styles.roleReason, mutedText]}>
-              {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
-            </Text>
-          )}
-        </View>
-        {fit && player ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Explain ${code} fit for ${playerName(player)}, ${Math.round(fit.score)} out of 100`}
-            onPress={() => onDetails(code!)}
-            hitSlop={5}
-            testID={`lineup-roster-fit-detail-${player.id}-${code}`}
-          >
-            <FitScore value={fit.score} />
-          </Pressable>
-        ) : null}
-      </View>
-      {player && fit && alternativeFits.length ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Other position fits for ${playerName(player)}`}
-            accessibilityState={{ expanded: alternativesExpanded }}
-            aria-expanded={alternativesExpanded}
-            onPress={() => setAlternativesExpanded((current) => !current)}
-            style={[
-              styles.alternativeToggle,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-            testID={`position-fit-alternatives-toggle-${player.id}-${code}`}
-          >
-            <Text style={[styles.alternativeToggleText, { color: colors.foreground }]}>
-              Other position fits
-            </Text>
-            <Text style={[styles.alternativeCount, mutedText]}>
-              {alternativeFits.length} {alternativeFits.length === 1 ? 'option' : 'options'}
-            </Text>
-            <Feather
-              name={alternativesExpanded ? 'chevron-up' : 'chevron-down'}
-              size={15}
-              color={colors.mutedForeground}
-            />
-          </Pressable>
-          {alternativesExpanded ? (
-            <View style={styles.alternativeList} testID={`position-fit-alternatives-${player.id}-${code}`}>
-              {alternativeFits.map((alternative, index) => (
-                <Pressable
-                  key={alternative.code}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Rank ${index + 1}, ${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
-                  onPress={() => onDetails(alternative.code)}
-                  style={[
-                    styles.alternativeRow,
-                    { backgroundColor: colors.secondary, borderColor: colors.border },
-                  ]}
-                  testID={`position-fit-alternative-${player.id}-${alternative.code}`}
-                >
-                  <View style={[styles.alternativeRankBadge, { backgroundColor: colors.background }]}>
-                    <Text
-                      style={[styles.alternativeRank, { color: colors.mutedForeground }]}
-                      testID={`position-fit-alternative-rank-${player.id}-${code}-${alternative.code}`}
-                    >
-                      {index + 1}
-                    </Text>
-                  </View>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.alternativeCode, { color: colors.primary }]}
-                    testID={`position-fit-alternative-code-${player.id}-${code}-${alternative.code}`}
-                  >
-                    {alternative.codes.join('/')}
-                  </Text>
-                  <Text
-                    style={[styles.alternativeScore, { color: colors.foreground }]}
-                    testID={`position-fit-alternative-score-${player.id}-${code}-${alternative.code}`}
-                  >
-                    {Math.round(alternative.score)}<Text style={[styles.alternativeDenominator, mutedText]}>/100</Text>
-                  </Text>
-                </Pressable>
-              ))}
+        {player && fit ? (
+          <View style={styles.roleCopy}>
+            <View style={styles.roleNameLine}>
+              <Text style={[styles.roleName, darkText]} numberOfLines={1}>
+                {playerName(player)}
+              </Text>
+              <HelpTooltip
+                title={`Position fit for ${playerName(player)}`}
+                message={fitSummary(fit).join('\n')}
+                testID={`position-fit-explanation-${player.id}-${code}`}
+              />
             </View>
-          ) : null}
-        </>
+          </View>
+        ) : (
+          <>
+            <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
+            <View style={styles.roleCopy}>
+              <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
+                {player ? playerName(player) : 'No rated match'}
+              </Text>
+              <Text style={[styles.roleReason, mutedText]}>
+                {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
+              </Text>
+            </View>
+          </>
+        )}
+      </View>
+      {player && fit && code ? (
+        <View style={styles.positionFitChips} testID={`position-fit-ranked-positions-${player.id}-${code}`}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${mainPositionStatus === 'assigned' ? 'Current' : 'Top recommended'} position ${code} for ${playerName(player)}, fit score ${Math.round(fit.score)} out of 100. Opens suitability details.`}
+            onPress={() => onDetails(code)}
+            style={[
+              styles.positionFitChip,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID={`position-fit-main-position-${player.id}-${code}`}
+          >
+            <View style={[styles.positionFitMarker, { backgroundColor: colors.background }]}>
+              {mainPositionStatus === 'assigned' ? (
+                <Feather name="check" size={10} color={colors.primary} />
+              ) : (
+                <Text
+                  style={[styles.positionFitRank, { color: colors.mutedForeground }]}
+                  testID={`position-fit-main-rank-${player.id}-${code}`}
+                >
+                  1
+                </Text>
+              )}
+            </View>
+            <Text
+              numberOfLines={1}
+              style={[styles.positionFitCode, { color: colors.primary }]}
+              testID={`position-fit-main-code-${player.id}-${code}`}
+            >
+              {code}
+            </Text>
+            <Text
+              style={[styles.positionFitScore, { color: colors.foreground }]}
+              testID={`position-fit-main-score-${player.id}-${code}`}
+            >
+              {Math.round(fit.score)}
+            </Text>
+          </Pressable>
+          {alternativeFits.map((alternative, index) => {
+            const rank = index + (mainPositionStatus === 'assigned' ? 1 : 2);
+            return (
+              <Pressable
+                key={alternative.code}
+                accessibilityRole="button"
+                accessibilityLabel={`Rank ${rank}, ${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
+                onPress={() => onDetails(alternative.code)}
+                style={[
+                  styles.positionFitChip,
+                  { backgroundColor: colors.secondary, borderColor: colors.border },
+                ]}
+                testID={`position-fit-alternative-${player.id}-${alternative.code}`}
+              >
+                <View style={[styles.positionFitMarker, { backgroundColor: colors.background }]}>
+                  <Text
+                    style={[styles.positionFitRank, { color: colors.mutedForeground }]}
+                    testID={`position-fit-alternative-rank-${player.id}-${code}-${alternative.code}`}
+                  >
+                    {rank}
+                  </Text>
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.positionFitCode, { color: colors.primary }]}
+                  testID={`position-fit-alternative-code-${player.id}-${code}-${alternative.code}`}
+                >
+                  {alternative.codes.join('/')}
+                </Text>
+                <Text
+                  style={[styles.positionFitScore, { color: colors.foreground }]}
+                  testID={`position-fit-alternative-score-${player.id}-${code}-${alternative.code}`}
+                >
+                  {Math.round(alternative.score)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       ) : null}
     </View>
   );
@@ -660,29 +663,16 @@ const styles = StyleSheet.create({
   optionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   optionReason: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: 1 },
   optionScore: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
-  scoreBadge: { minWidth: 42, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 7, alignItems: 'center' },
-  scoreText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   scoreDenominator: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.normal },
-  roleRow: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
-  roleRecommendation: { gap: 2 },
+  roleRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
+  roleRecommendation: { gap: 4 },
   roleCode: { width: 34, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy, paddingTop: 1 },
   roleCopy: { flex: 1, minWidth: 0, gap: 2 },
+  roleNameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   roleName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
   roleReason: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  alternativeToggle: {
-    minHeight: 36,
-    marginTop: 2,
-    paddingHorizontal: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 8,
-    gap: 7,
-  },
-  alternativeToggleText: { flex: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  alternativeCount: { fontSize: TEXT_SIZE.caption },
-  alternativeList: { flexDirection: 'row', gap: 5 },
-  alternativeRow: {
+  positionFitChips: { width: '100%', flexDirection: 'row', gap: 5 },
+  positionFitChip: {
     flex: 1,
     minWidth: 0,
     minHeight: 36,
@@ -694,9 +684,8 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     gap: 4,
   },
-  alternativeRankBadge: { width: 16, height: 16, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  alternativeRank: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, lineHeight: 14 },
-  alternativeCode: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy },
-  alternativeScore: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  alternativeDenominator: { fontWeight: TEXT_WEIGHT.normal },
+  positionFitMarker: { width: 16, height: 16, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  positionFitRank: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, lineHeight: 15 },
+  positionFitCode: { flexShrink: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy },
+  positionFitScore: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
 });
