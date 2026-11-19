@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   compactVenueAddress,
   getGoogleMapsAddress,
@@ -12,8 +13,6 @@ import {
   type TeamRecord,
 } from '@/data/organizations';
 import { useColors } from '@/hooks/useColors';
-import { nestedSubmenuTogglePalette } from '@/components/submenuChoicePalette';
-import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useSquad } from '@/store/SquadContext';
 
 export function TeamVenueSettings({
@@ -31,7 +30,9 @@ export function TeamVenueSettings({
   const [address, setAddress] = useState(team.homeVenueAddress);
   const [mapsUrl, setMapsUrl] = useState(team.homeVenueMapsUrl);
   const [notice, setNotice] = useState('');
-  const togglePalette = nestedSubmenuTogglePalette(colors, expanded);
+  const venueSummary =
+    compactVenueAddress(getTeamVenueAddress(team.homeVenueAddress, team.homeVenueMapsUrl)) ||
+    (team.homeVenueMapsUrl ? 'Maps location saved' : 'Set an address or Maps link');
 
   const save = () => {
     const resolvedAddress = address.trim() || getGoogleMapsAddress(mapsUrl);
@@ -68,32 +69,13 @@ export function TeamVenueSettings({
   return (
     <View style={styles.section} testID="team-home-venue">
       {showHeader ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          aria-expanded={expanded}
+        <RosterDisclosureHeader
+          title="Home Venue"
+          summary={venueSummary}
+          expanded={expanded}
           onPress={() => setExpanded((current) => !current)}
-          style={[
-            styles.header,
-            {
-              backgroundColor: togglePalette.backgroundColor,
-              borderColor: togglePalette.borderColor,
-              borderWidth: 1,
-              borderRadius: TOP_MENU_CONTROL_RADIUS,
-            },
-          ]}
           testID={toggleTestID}
-        >
-          <Feather name="map-pin" size={17} color={togglePalette.iconColor} />
-          <View style={styles.copy}>
-            <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Home Venue')}</Text>
-            <Text style={[styles.summary, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {compactVenueAddress(getTeamVenueAddress(team.homeVenueAddress, team.homeVenueMapsUrl)) ||
-                (team.homeVenueMapsUrl ? 'Maps location saved' : 'Set an address or Maps link')}
-            </Text>
-          </View>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={togglePalette.chevronColor} />
-        </Pressable>
+        />
       ) : null}
       {!showHeader || expanded ? (
         <View style={styles.details}>
@@ -160,10 +142,6 @@ export function TeamVenueSettings({
 
 const styles = StyleSheet.create({
   section: { width: '100%', gap: 9 },
-  header: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 4 },
-  copy: { flex: 1, minWidth: 0 },
-  title: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
-  summary: { fontSize: TEXT_SIZE.small, marginTop: 2 },
   details: { gap: 7 },
   label: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, marginTop: 3 },
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: TEXT_SIZE.body },

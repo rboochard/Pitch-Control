@@ -3593,6 +3593,8 @@ async function runBrowserTest(origin) {
       homeVenueCard: getComputedStyle(homeVenueCard).backgroundColor,
       kitToggleRadius: getComputedStyle(kitToggle).borderRadius,
       homeVenueToggleRadius: getComputedStyle(homeVenueToggle).borderRadius,
+      kitToggleHeight: kitToggle.getBoundingClientRect().height,
+      homeVenueToggleHeight: homeVenueToggle.getBoundingClientRect().height,
       groupSurfaces: settingGroups.map((id) => {
         const style = getComputedStyle(document.querySelector('[data-testid="' + id + '"]'));
         return { background: style.backgroundColor, borderWidth: style.borderTopWidth };
@@ -3706,6 +3708,12 @@ async function runBrowserTest(origin) {
   assert.ok(teamSettingsSurfaceColors.homeVenueToggleRadius > 0 &&
     teamSettingsSurfaceColors.kitToggleRadius > 0,
     'Team Kits and Team Venue dropdowns retain rounded control shapes');
+  assert.ok(
+    teamSettingsSurfaceColors.homeVenueToggle === teamSettingsSurfaceColors.kitToggle &&
+      teamSettingsSurfaceColors.homeVenueToggleRadius === teamSettingsSurfaceColors.kitToggleRadius &&
+      teamSettingsSurfaceColors.homeVenueToggleHeight === teamSettingsSurfaceColors.kitToggleHeight,
+    'Team Venue uses the same fill, outline shape, and height as Team Kits',
+  );
   assert.notEqual(teamSettingsSurfaceColors.countControl, teamSettingsSurfaceColors.settings,
     'The Field Kits control group uses a distinct secondary surface');
   assert.notEqual(teamSettingsSurfaceColors.unselectedFootChoice, teamSettingsSurfaceColors.countControl,
