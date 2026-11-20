@@ -341,7 +341,7 @@ export function PlayerEditor({
             {sections.basic && <View style={styles.sectionPanel} testID="player-section-basic-content">
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                <Text testID="player-first-name-label" style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
                   FIRST NAME
                 </Text>
                 <TextInput
@@ -468,7 +468,7 @@ export function PlayerEditor({
                     testID="player-help-foot"
                   />
                 </View>
-                <View style={styles.footChoices}>
+                <View style={styles.footChoices} testID="player-foot-choices">
                   {FOOT_OPTIONS.map(({ field, label }) => {
                     const checked = player[field];
                     return (
@@ -1109,10 +1109,10 @@ const styles = StyleSheet.create({
   editorSection: { gap: 9 },
   sectionPanel: { gap: 9 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
-  nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
+  nameRow: { flexDirection: 'row', gap: 9 },
   nameField: { flex: 1 },
   numberField: { flex: 0.56 },
-  experienceFootRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 10 },
+  experienceFootRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   experienceField: { flex: 0.62 },
   footField: { flex: 1.38 },
   footChoices: { flexDirection: 'row', gap: 7, marginTop: 6 },

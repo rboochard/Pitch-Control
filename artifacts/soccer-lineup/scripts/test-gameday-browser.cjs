@@ -476,6 +476,15 @@ async function runBrowserTest(origin) {
         'Expanded Player Details content adds no nested card outline');
       assert.equal(basicEditorStyles.input.background, basicEditorStyles.cancel.background,
         'Player text fields use the same control fill as the standard secondary button');
+      const basicInfoSpacing = await evaluate(`(() => {
+        const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+        return {
+          headerToFirstField: rect('player-first-name-label').top - rect('editor-section-basic').bottom,
+          lastFieldToNextHeader: rect('editor-section-positions').top - rect('player-foot-choices').bottom,
+        };
+      })()`);
+      assert.ok(Math.abs(basicInfoSpacing.headerToFirstField - basicInfoSpacing.lastFieldToNextHeader) < 3,
+        `Basic Info has balanced spacing above and below its fields (${JSON.stringify(basicInfoSpacing)})`);
       await clickTestId('editor-section-positions');
       await waitFor('the selected player Position Fit section expands',
         `!!document.querySelector('[data-testid^="position-group-"]')`);
