@@ -704,7 +704,21 @@ function PlayerCard({
           <RosterPlayerIdentity player={player} display={identityDisplay} />
           {showOverallAtRight ? (
             <View style={styles.playerRight}>
-              <Text style={[styles.overallValue, { color: colors.primary }]}>{overall ?? '—'}</Text>
+              {overall !== null && display.attributeColorMode === 'gradient' ? (
+                <View
+                  style={[styles.overallRatingBadge, { backgroundColor: getRatingBadgeColor(overall) }]}
+                  testID={`roster-overall-rating-${player.id}`}
+                >
+                  <Text style={[styles.overallValue, { color: ratingScale.badgeText }]}>{overall}</Text>
+                </View>
+              ) : (
+                <Text
+                  style={[styles.overallValue, { color: colors.primary }]}
+                  testID={`roster-overall-rating-${player.id}`}
+                >
+                  {overall ?? '—'}
+                </Text>
+              )}
               <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
             </View>
           ) : null}
@@ -941,6 +955,7 @@ const styles = StyleSheet.create({
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 38 },
+  overallRatingBadge: { minWidth: 30, minHeight: 25, paddingHorizontal: 4, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
   numberAtRight: { fontSize: TEXT_SIZE.section },
   overallLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },

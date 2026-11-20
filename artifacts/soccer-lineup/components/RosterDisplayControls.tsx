@@ -189,7 +189,7 @@ export function RosterDisplayControls({
                     <Pressable
                       key={option.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`Use ${option.accessibleLabel} for attribute-group ratings`}
+                      accessibilityLabel={`Use ${option.accessibleLabel} for overall and attribute-group ratings`}
                       accessibilityState={{ selected }}
                       aria-pressed={selected}
                       onPress={() => setRosterDisplay({ ...rosterDisplay, attributeColorMode: option.id })}

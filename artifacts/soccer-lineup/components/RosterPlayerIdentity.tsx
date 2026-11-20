@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/AppControls';
 import { PlayerBadges } from '@/components/PlayerBadges';
 import { rosterIdentityLayout, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
-import type { Player } from '@/data/squad';
+import { getOverallRating, type Player } from '@/data/squad';
+import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
@@ -13,6 +14,8 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
   const colors = useColors();
   const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const { box, inlineNumber, inlinePosition, primaryInBox, mainLabel } = rosterIdentityLayout(player, display);
+  const overall = mainLabel === 'overall' ? getOverallRating(player) : null;
+  const gradientOverall = overall !== null && display.attributeColorMode === 'gradient';
   const group = display.positionGroup ? rosterPositionGroup(player) : null;
   const showDetails = Boolean(inlineNumber || inlinePosition || group || player.leftFoot || player.rightFoot);
   const identityStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.identity) ?? {}, interfaceScale);
@@ -29,7 +32,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
             paddingHorizontal: 6 * interfaceScale,
             paddingVertical: 2 * interfaceScale,
             borderRadius: 8 * interfaceScale,
-            backgroundColor: colors.primarySoft,
+            backgroundColor: gradientOverall ? getRatingBadgeColor(overall) : colors.primarySoft,
           },
         ]}
           testID={`player-identity-box-${player.id}`}
@@ -38,7 +41,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
             : primaryInBox
               ? `Primary position ${player.primaryPosition || 'not assigned'}`
               : `Jersey number ${player.jerseyNumber || 'not set'}`}>
-          <Text style={[styles.boxText, { color: colors.primary }]}>{box}</Text>
+          <Text style={[styles.boxText, { color: gradientOverall ? ratingScale.badgeText : colors.primary }]}>{box}</Text>
         </View>
       ) : null}
       <View style={identityStyle}>
