@@ -597,12 +597,29 @@ async function runBrowserTest(origin) {
             value: element.textContent.trim(),
           };
         };
+        const frame = (id) => {
+          const element = document.querySelector('[data-testid="' + id + '-frame"]');
+          const style = getComputedStyle(element);
+          const bounds = element.getBoundingClientRect();
+          return {
+            width: bounds.width,
+            height: bounds.height,
+            padding: style.padding,
+            background: style.backgroundColor,
+          };
+        };
+        const background = (id) =>
+          getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).backgroundColor;
         return {
           positionHeaderToRows: gap('position-group-attack', 'position-group-content-attack'),
           categoryHeaderToRows: gap('rating-category-toggle-physical', 'rating-category-content-physical'),
           firstPositionRowGap: gap('position-fit-row-LW', 'position-fit-row-CF'),
           positionOverall: badge('position-fit-group-overall-attack'),
           categoryOverall: badge('rating-category-score-physical'),
+          positionOverallFrame: frame('position-fit-group-overall-attack'),
+          categoryOverallFrame: frame('rating-category-score-physical'),
+          positionHeaderBackground: background('position-group-attack'),
+          categoryHeaderBackground: background('rating-category-toggle-physical'),
         };
       })()`);
       assert.ok(Math.abs(submenuSpacingMetrics.positionHeaderToRows - 8) < 1,
@@ -619,6 +636,29 @@ async function runBrowserTest(origin) {
       if (submenuSpacingMetrics.positionOverall.value === submenuSpacingMetrics.categoryOverall.value) {
         assert.equal(submenuSpacingMetrics.positionOverall.background, submenuSpacingMetrics.categoryOverall.background,
           'Equal sub-group overall scores use the same color');
+      }
+      for (const [label, frame, badge, buttonBackground] of [
+        [
+          'Position Fit',
+          submenuSpacingMetrics.positionOverallFrame,
+          submenuSpacingMetrics.positionOverall,
+          submenuSpacingMetrics.positionHeaderBackground,
+        ],
+        [
+          'Player Ratings',
+          submenuSpacingMetrics.categoryOverallFrame,
+          submenuSpacingMetrics.categoryOverall,
+          submenuSpacingMetrics.categoryHeaderBackground,
+        ],
+      ]) {
+        assert.equal(frame.background, buttonBackground,
+          `${label} Overall frame uses the same color as its section button`);
+        assert.equal(frame.padding, '4px',
+          `${label} Overall frame leaves a visible button-color band around the outlined score`);
+        assert.deepEqual([frame.width, frame.height], [50, 40],
+          `${label} Overall frame scales with the section control`);
+        assert.deepEqual([badge.width, badge.height], [42, 32],
+          `${label} outlined score sits inside the larger frame`);
       }
       const initialPrimarySummary = await evaluate(`document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? ''`);
       const currentPrimary = initialPrimarySummary.match(/Primary ([A-Z]+)/)?.[1] ?? null;

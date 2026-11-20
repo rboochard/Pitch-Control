@@ -581,7 +581,12 @@ export function PlayerEditor({
                     <Text style={[styles.categoryName, { color: palette.textColor }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
-                    <RatingBadge value={categoryRatings[category]} prominent testID={`rating-category-score-${category}`} />
+                    <RatingBadge
+                      value={categoryRatings[category]}
+                      prominent
+                      frameColor={palette.backgroundColor}
+                      testID={`rating-category-score-${category}`}
+                    />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
                   {expanded ? <View style={styles.attributeList} testID={`rating-category-content-${category}`}>
@@ -786,29 +791,57 @@ function RatingBadge({
   value,
   approximate = false,
   prominent = false,
+  frameColor,
   testID,
 }: {
   value: number | null;
   approximate?: boolean;
   prominent?: boolean;
+  frameColor?: string;
   testID?: string;
 }) {
   const colors = useColors();
-  return <View style={{
-    width: prominent ? 42 : undefined,
-    minWidth: prominent ? 42 : 44,
-    maxWidth: prominent ? 42 : undefined,
-    height: prominent ? 32 : 30,
-    paddingHorizontal: prominent ? 0 : 8,
-    borderRadius: 8,
-    borderWidth: prominent ? 1 : 0,
-    borderColor: prominent ? ratingScale.text : 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: value === null ? colors.secondary : getRatingColor(value),
-  }} testID={testID}>
-    <Text style={{ color: ratingScale.text, fontSize: prominent ? TEXT_SIZE.subsection : TEXT_SIZE.body, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
-  </View>;
+  const scoreBox = (
+    <View
+      style={{
+        width: prominent ? 42 : undefined,
+        minWidth: prominent ? 42 : 44,
+        maxWidth: prominent ? 42 : undefined,
+        height: prominent ? 32 : 30,
+        paddingHorizontal: prominent ? 0 : 8,
+        borderRadius: 7,
+        borderWidth: prominent ? 1 : 0,
+        borderColor: prominent ? ratingScale.text : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: value === null ? colors.secondary : getRatingColor(value),
+      }}
+      testID={testID}
+    >
+      <Text style={{ color: ratingScale.text, fontSize: prominent ? TEXT_SIZE.subsection : TEXT_SIZE.body, fontWeight: '800' }}>
+        {value === null ? '—' : `${approximate ? '~' : ''}${value}`}
+      </Text>
+    </View>
+  );
+
+  if (!prominent) return scoreBox;
+
+  return (
+    <View
+      style={{
+        width: 50,
+        height: 40,
+        padding: 4,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: frameColor ?? colors.secondary,
+      }}
+      testID={testID ? `${testID}-frame` : undefined}
+    >
+      {scoreBox}
+    </View>
+  );
 }
 
 function PositionMatrix({
@@ -920,6 +953,7 @@ function PositionMatrix({
                 value={groupFits[group.id]?.score ?? null}
                 approximate={groupFits[group.id]?.limited ?? false}
                 prominent
+                frameColor={palette.backgroundColor}
                 testID={`position-fit-group-overall-${group.id}`}
               />
             ) : null}
