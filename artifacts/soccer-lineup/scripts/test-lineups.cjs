@@ -3313,6 +3313,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(rosterIdentityLayout({ ...numbered, primaryPosition: 'CM' }, overallView).inlinePosition, 'CM');
   assert.equal(normalizeRosterDisplay({ identityBox: 'invalid' }).mainLabel, 'number');
   const identityModule = { exports: {} };
+  let identityScale = 1;
   vm.runInNewContext(ts.transpileModule(
     fs.readFileSync(path.resolve(__dirname, '../components/RosterPlayerIdentity.tsx'), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true } },
@@ -3326,7 +3327,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
       };
       if (name === '@/components/AppControls') return { AppText: 'Text' };
       if (name === '@/constants/uiPreferences') return {
-        getInterfaceScaleFactor: () => 1,
+        getInterfaceScaleFactor: () => identityScale,
         scaleUiLayoutMetrics: (style) => style,
       };
       if (name === '@/store/SquadContext') return { useSquadInterfaceScale: () => 'standard' };
@@ -3334,7 +3335,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
       if (name === '@/data/squad') return loadTypeScript('data/squad.ts');
       if (name === '@/constants/ratingScale') return loadTypeScript('constants/ratingScale.ts');
       if (name === '@/hooks/useColors') return { useColors: () => ({
-        secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217', primarySoft: '#314f3a',
+        card: '#1b2b23', secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217', primarySoft: '#314f3a',
       }) };
       if (name === '@/data/rosterDisplay') return loadTypeScript('data/rosterDisplay.ts');
       if (name === '@/constants/typography') return loadTypeScript('constants/typography.ts');
@@ -3344,7 +3345,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const renderIdentity = identityModule.exports.RosterPlayerIdentity;
   const standardRow = renderIdentity({ player: numbered, display: defaultView }).props.children;
   assert.equal(standardRow[0].props.children.props.children, '#23');
-  assert.equal(standardRow[0].props.style[2].backgroundColor, '#314f3a', 'all player boxes use the dimmed theme surface');
+  assert.equal(standardRow[0].props.style[3].backgroundColor, '#314f3a', 'all player boxes use the dimmed theme surface');
   assert.equal(standardRow[0].props.children.props.style[2].color, '#8ccb9b', 'box text matches the inline theme accent');
   assert.equal(standardRow[0].props.children.props.style[0].fontSize, 24, 'box text is larger without adding excess padding');
   assert.equal(standardRow[1].props.children[0].props.style[0].fontSize, 18, 'name text fills the compact row more prominently');
@@ -3365,17 +3366,38 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const overallScore = getOverallRating(ratedNumbered);
   assert.notEqual(overallScore, null);
   const overallBadge = renderIdentity({ player: ratedNumbered, display: overallView }).props.children[0];
-  assert.equal(overallBadge.props.style[2].backgroundColor, getRatingColor(overallScore),
-    'overall main labels use the selected rating gradient');
-  assert.equal(overallBadge.props.children.props.style[2].color, ratingScale.text,
+  const overallScoreBox = overallBadge.props.children;
+  assert.equal(overallBadge.props.style[3].backgroundColor, '#1b2b23',
+    'gradient overall main labels show the player-card surface around the score');
+  assert.equal(overallScoreBox.props.style[1].backgroundColor, getRatingColor(overallScore),
+    'overall main labels use the selected rating gradient inside the frame');
+  assert.equal(overallScoreBox.props.style[1].borderColor, ratingScale.text,
+    'gradient overall main labels outline the score with readable contrast');
+  assert.deepEqual([overallScoreBox.props.style[1].width, overallScoreBox.props.style[1].height], [34, 24],
+    'overall main-label score box is inset inside its existing footprint');
+  assert.equal(overallScoreBox.props.children.props.style[2].color, ratingScale.text,
     'gradient overall labels use the readable rating-badge text color');
-  assert.equal(overallBadge.props.style[2].minHeight, 28, 'roster overall badge is smaller than the Player Details badge');
-  assert.equal(overallBadge.props.children.props.style[1].fontSize, 16, 'roster overall text is between detail and compact roster sizes');
+  assert.equal(overallBadge.props.style[3].height, 28, 'roster overall badge preserves its existing height');
+  assert.equal(overallScoreBox.props.children.props.style[1].fontSize, 16, 'roster overall text is between detail and compact roster sizes');
+  identityScale = 0.9;
+  const scaledOverallBadge = renderIdentity({ player: ratedNumbered, display: overallView }).props.children[0];
+  const scaledOverallScore = scaledOverallBadge.props.children;
+  assert.deepEqual(
+    [scaledOverallBadge.props.style[3].width, scaledOverallBadge.props.style[3].height],
+    [34.2, 25.2],
+    'roster Overall frame follows the selected interface scale',
+  );
+  assert.deepEqual(
+    [scaledOverallScore.props.style[1].width, scaledOverallScore.props.style[1].height],
+    [30.6, 21.6],
+    'roster Overall score box keeps scaling proportionally inside its frame',
+  );
+  identityScale = 1;
   const themedOverall = renderIdentity({
     player: numbered,
     display: normalizeRosterDisplay({ mainLabel: 'overall', attributeColorMode: 'theme' }),
   }).props.children[0];
-  assert.equal(themedOverall.props.style[2].backgroundColor, '#314f3a',
+  assert.equal(themedOverall.props.style[3].backgroundColor, '#314f3a',
     'theme-colored overall labels retain the theme surface');
   assert.equal(themedOverall.props.children.props.style[2].color, '#8ccb9b',
     'theme-colored overall labels retain the theme text');

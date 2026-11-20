@@ -430,6 +430,38 @@ async function runBrowserTest(origin) {
       });
       await cdp('Page.navigate', { url: `${origin}/roster` });
       await waitFor('Roster on a narrow phone viewport', `!!document.querySelector('[data-testid="roster-controls"]')`);
+      await waitFor('the Roster Overall score frame',
+        `!!document.querySelector('[data-testid="roster-overall-rating-frame-starter"]')`);
+      const rosterOverallFrameMetrics = await evaluate(`(() => {
+        const frame = document.querySelector('[data-testid="roster-overall-rating-frame-starter"]');
+        const score = document.querySelector('[data-testid="roster-overall-rating-starter"]');
+        const card = document.querySelector('[data-testid="player-card-container-starter"]');
+        const rect = (element) => {
+          const bounds = element.getBoundingClientRect();
+          return { width: bounds.width, height: bounds.height };
+        };
+        return {
+          frame: rect(frame),
+          score: rect(score),
+          frameBackground: getComputedStyle(frame).backgroundColor,
+          cardBackground: getComputedStyle(card).backgroundColor,
+          scoreBorderWidth: getComputedStyle(score).borderWidth,
+        };
+      })()`);
+      assert.deepEqual(
+        [rosterOverallFrameMetrics.frame.width, rosterOverallFrameMetrics.frame.height],
+        [38, 28],
+        'Roster Overall preserves its existing outer badge size',
+      );
+      assert.deepEqual(
+        [rosterOverallFrameMetrics.score.width, rosterOverallFrameMetrics.score.height],
+        [34, 24],
+        'Roster Overall adds the inset outlined score box',
+      );
+      assert.equal(rosterOverallFrameMetrics.frameBackground, rosterOverallFrameMetrics.cardBackground,
+        'Roster Overall frame uses the surrounding player-card color');
+      assert.equal(rosterOverallFrameMetrics.scoreBorderWidth, '1px',
+        'Roster Overall score keeps its visible outline');
       assert.equal(
         await evaluate(`!!document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]')`),
         false,

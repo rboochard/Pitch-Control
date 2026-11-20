@@ -26,14 +26,18 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
       {box ? (
         <View style={[
           styles.box,
-           mainLabel === 'overall' ? styles.overallBox : null,
+          mainLabel === 'overall' && !gradientOverall ? styles.overallBox : null,
+          gradientOverall ? styles.overallRatingFrame : null,
           {
-             minWidth: (mainLabel === 'overall' ? 38 : 48) * interfaceScale,
-             minHeight: (mainLabel === 'overall' ? 28 : 32) * interfaceScale,
-            paddingHorizontal: 6 * interfaceScale,
-            paddingVertical: 2 * interfaceScale,
+            minWidth: (mainLabel === 'overall' ? 38 : 48) * interfaceScale,
+            minHeight: (mainLabel === 'overall' ? 28 : 32) * interfaceScale,
+            width: gradientOverall ? 38 * interfaceScale : undefined,
+            height: gradientOverall ? 28 * interfaceScale : undefined,
+            padding: gradientOverall ? 2 * interfaceScale : undefined,
+            paddingHorizontal: gradientOverall ? 2 * interfaceScale : 6 * interfaceScale,
+            paddingVertical: gradientOverall ? 2 * interfaceScale : 2 * interfaceScale,
             borderRadius: 8 * interfaceScale,
-             backgroundColor: gradientOverall ? getRatingColor(overall) : colors.primarySoft,
+            backgroundColor: gradientOverall ? colors.card : colors.primarySoft,
           },
         ]}
           testID={`player-identity-box-${player.id}`}
@@ -42,11 +46,29 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
             : primaryInBox
               ? `Primary position ${player.primaryPosition || 'not assigned'}`
               : `Jersey number ${player.jerseyNumber || 'not set'}`}>
-          <Text style={[
-            styles.boxText,
-            mainLabel === 'overall' ? styles.overallBoxText : null,
-            { color: gradientOverall ? ratingScale.text : colors.primary },
-          ]}>{box}</Text>
+          {gradientOverall ? (
+            <View
+              style={[
+                styles.overallRatingScore,
+                {
+                  width: 34 * interfaceScale,
+                  height: 24 * interfaceScale,
+                  borderRadius: 6 * interfaceScale,
+                  backgroundColor: getRatingColor(overall),
+                  borderColor: ratingScale.text,
+                },
+              ]}
+              testID={`player-identity-score-${player.id}`}
+            >
+              <Text style={[styles.boxText, styles.overallBoxText, { color: ratingScale.text }]}>{box}</Text>
+            </View>
+          ) : (
+            <Text style={[
+              styles.boxText,
+              mainLabel === 'overall' ? styles.overallBoxText : null,
+              { color: colors.primary },
+            ]}>{box}</Text>
+          )}
         </View>
       ) : null}
       <View style={identityStyle}>
@@ -73,6 +95,8 @@ const styles = StyleSheet.create({
   boxText: { fontSize: 24, fontWeight: '800' },
   overallBox: { paddingHorizontal: 5 },
   overallBoxText: { fontSize: 16 },
+  overallRatingFrame: { alignItems: 'center', justifyContent: 'center' },
+  overallRatingScore: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   details: { flexGrow: 0, flexShrink: 1, maxWidth: '70%', alignSelf: 'stretch' },

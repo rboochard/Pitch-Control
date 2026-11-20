@@ -647,6 +647,8 @@ function PlayerCard({
   const playerDetailGroupStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetailGroup) ?? {}, interfaceScale);
   const playerDetailRowStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerDetailRow) ?? {}, interfaceScale);
   const playerActionStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.playerAction) ?? {}, interfaceScale);
+  const overallRatingFrameStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.overallRatingFrame) ?? {}, interfaceScale);
+  const overallRatingBadgeStyle = scaleUiLayoutMetrics(StyleSheet.flatten(styles.overallRatingBadge) ?? {}, interfaceScale);
   const detailGroups = [
     {
       title: 'Player',
@@ -706,10 +708,21 @@ function PlayerCard({
             <View style={styles.playerRight}>
               {overall !== null && display.attributeColorMode === 'gradient' ? (
                 <View
-                  style={[styles.overallRatingBadge, { backgroundColor: getRatingColor(overall) }]}
-                  testID={`roster-overall-rating-${player.id}`}
+                  style={[overallRatingFrameStyle, { backgroundColor: colors.card }]}
+                  testID={`roster-overall-rating-frame-${player.id}`}
                 >
-                  <Text style={[styles.overallValue, styles.gradientOverallValue, { color: ratingScale.text }]}>{overall}</Text>
+                  <View
+                    style={[
+                      overallRatingBadgeStyle,
+                      {
+                        backgroundColor: getRatingColor(overall),
+                        borderColor: ratingScale.text,
+                      },
+                    ]}
+                    testID={`roster-overall-rating-${player.id}`}
+                  >
+                    <Text style={[styles.overallValue, styles.gradientOverallValue, { color: ratingScale.text }]}>{overall}</Text>
+                  </View>
                 </View>
               ) : (
                 <Text
@@ -955,7 +968,8 @@ const styles = StyleSheet.create({
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 38 },
-  overallRatingBadge: { minWidth: 38, minHeight: 28, paddingHorizontal: 5, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  overallRatingFrame: { width: 38, height: 28, padding: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  overallRatingBadge: { width: 34, height: 24, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
   gradientOverallValue: { fontSize: 16, lineHeight: 19 },
   numberAtRight: { fontSize: TEXT_SIZE.section },
