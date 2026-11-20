@@ -516,6 +516,45 @@ async function runBrowserTest(origin) {
         'Each listed position has an inline primary-position control');
       assert.equal(nestedEditorStyles.ratingContent.background, 'rgba(0, 0, 0, 0)',
         'Rating categories expand on the content surface without another nested panel');
+      const submenuSpacingMetrics = await evaluate(`(() => {
+        const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+        const gap = (first, second) => rect(second).top - rect(first).bottom;
+        const badge = (id) => {
+          const element = document.querySelector('[data-testid="' + id + '"]');
+          const style = getComputedStyle(element);
+          const bounds = element.getBoundingClientRect();
+          return {
+            width: bounds.width,
+            height: bounds.height,
+            borderWidth: style.borderWidth,
+            borderRadius: style.borderRadius,
+            background: style.backgroundColor,
+            value: element.textContent.trim(),
+          };
+        };
+        return {
+          positionHeaderToRows: gap('position-group-attack', 'position-group-content-attack'),
+          categoryHeaderToRows: gap('rating-category-toggle-physical', 'rating-category-content-physical'),
+          firstPositionRowGap: gap('position-fit-row-LW', 'position-fit-row-CF'),
+          positionOverall: badge('position-fit-group-overall-attack'),
+          categoryOverall: badge('rating-category-score-physical'),
+        };
+      })()`);
+      assert.ok(Math.abs(submenuSpacingMetrics.positionHeaderToRows - 8) < 1,
+        `Position Fit group headers use the standard 8px content gap (${JSON.stringify(submenuSpacingMetrics)})`);
+      assert.ok(Math.abs(submenuSpacingMetrics.categoryHeaderToRows - 8) < 1,
+        `Player Ratings category headers use the same 8px content gap (${JSON.stringify(submenuSpacingMetrics)})`);
+      assert.ok(Math.abs(submenuSpacingMetrics.firstPositionRowGap - 6) < 1,
+        `Position rows use consistent 6px internal spacing (${JSON.stringify(submenuSpacingMetrics)})`);
+      assert.deepEqual(
+        ['width', 'height', 'borderWidth', 'borderRadius'].map((key) => submenuSpacingMetrics.positionOverall[key]),
+        ['width', 'height', 'borderWidth', 'borderRadius'].map((key) => submenuSpacingMetrics.categoryOverall[key]),
+        'Position Fit and Player Ratings sub-group overall boxes use the same dimensions and outline',
+      );
+      if (submenuSpacingMetrics.positionOverall.value === submenuSpacingMetrics.categoryOverall.value) {
+        assert.equal(submenuSpacingMetrics.positionOverall.background, submenuSpacingMetrics.categoryOverall.background,
+          'Equal sub-group overall scores use the same color');
+      }
       const initialPrimarySummary = await evaluate(`document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? ''`);
       const currentPrimary = initialPrimarySummary.match(/Primary ([A-Z]+)/)?.[1] ?? null;
       const targetPrimary = currentPrimary === 'ST' ? 'LW' : 'ST';

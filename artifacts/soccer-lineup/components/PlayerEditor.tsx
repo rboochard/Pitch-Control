@@ -577,7 +577,7 @@ export function PlayerEditor({
                     <Text style={[styles.categoryName, { color: palette.textColor }]}>
                       {CATEGORY_LABELS[category]}
                     </Text>
-                    <RatingBadge value={categoryRatings[category]} prominent />
+                    <RatingBadge value={categoryRatings[category]} prominent testID={`rating-category-score-${category}`} />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
                   {expanded ? <View style={styles.attributeList} testID={`rating-category-content-${category}`}>
@@ -777,7 +777,17 @@ function RatingSlider({
   );
 }
 
-function RatingBadge({ value, approximate = false, prominent = false }: { value: number | null; approximate?: boolean; prominent?: boolean }) {
+function RatingBadge({
+  value,
+  approximate = false,
+  prominent = false,
+  testID,
+}: {
+  value: number | null;
+  approximate?: boolean;
+  prominent?: boolean;
+  testID?: string;
+}) {
   const colors = useColors();
   return <View style={{
     width: prominent ? 42 : undefined,
@@ -791,7 +801,7 @@ function RatingBadge({ value, approximate = false, prominent = false }: { value:
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: value === null ? colors.secondary : getRatingColor(value),
-  }}>
+  }} testID={testID}>
     <Text style={{ color: ratingScale.text, fontSize: prominent ? TEXT_SIZE.subsection : TEXT_SIZE.body, fontWeight: '800' }}>{value === null ? '—' : `${approximate ? '~' : ''}${value}`}</Text>
   </View>;
 }
@@ -877,8 +887,8 @@ function PositionMatrix({
                 borderColor: palette.borderColor,
                 borderWidth: 1,
                 borderRadius: 9,
-                paddingHorizontal: 8,
-                paddingVertical: 4,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
               },
             ]}
           >
@@ -900,9 +910,11 @@ function PositionMatrix({
               <RatingBadge
                 value={groupFits[group.id]?.score ?? null}
                 approximate={groupFits[group.id]?.limited ?? false}
+                prominent
+                testID={`position-fit-group-overall-${group.id}`}
               />
             ) : null}
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
           </Pressable>
         {expanded ? (
           <View style={styles.positionGroupPanel} testID={`position-group-content-${group.id}`}>
@@ -1131,26 +1143,24 @@ const styles = StyleSheet.create({
   goalkeeperCopy: { flex: 1 },
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
-  positionSection: { marginTop: 4 },
+  positionSection: { gap: 8 },
   positionLegend: {
     flexDirection: 'row',
     gap: 6,
-    marginTop: 4,
-    marginBottom: 2,
     paddingHorizontal: 6,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   primaryLegend: { width: 28, textAlign: 'center' },
-  positionGrid: { gap: 3 },
-  positionGroup: { gap: 5, marginTop: 5 },
-  positionGroupPanel: { gap: 6, marginTop: 6 },
+  positionGrid: { gap: 8 },
+  positionGroup: { gap: 8 },
+  positionGroupPanel: { gap: 6 },
   positionGroupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
     minHeight: 38,
-    paddingVertical: 3,
+    paddingVertical: 6,
   },
   positionGroupHeading: { flex: 1, minWidth: 62, flexDirection: 'row', alignItems: 'center', gap: 4 },
   positionGroupName: { flexShrink: 1, fontSize: 16, fontWeight: '800' },
