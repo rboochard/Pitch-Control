@@ -502,6 +502,12 @@ async function runBrowserTest(origin) {
       for (const groupId of positionGroupIds) await clickTestId(groupId);
       await waitFor('ranked positions appear inside the selected player Position Fit',
         `document.querySelectorAll('[data-testid^="position-fit-rank-"]').length === 3`);
+      const ratingCategoryGap = await evaluate(`(() => {
+        const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+        return rect('rating-category-group-offense').top - rect('rating-category-group-physical').bottom;
+      })()`);
+      assert.ok(Math.abs(ratingCategoryGap - 6) < 1,
+        `Player Ratings categories use the same 6px inter-dropdown gap as Position Fit (${ratingCategoryGap})`);
       await clickTestId('rating-category-toggle-physical');
       await waitFor('Player Ratings category uses the shared expanded surface',
         `!!document.querySelector('[data-testid="rating-category-content-physical"]')`);
