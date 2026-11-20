@@ -3331,6 +3331,8 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
       };
       if (name === '@/store/SquadContext') return { useSquadInterfaceScale: () => 'standard' };
       if (name === '@/components/PlayerBadges') return { PlayerBadges: renderBadges };
+      if (name === '@/data/squad') return loadTypeScript('data/squad.ts');
+      if (name === '@/constants/ratingScale') return loadTypeScript('constants/ratingScale.ts');
       if (name === '@/hooks/useColors') return { useColors: () => ({
         secondary: '#25332c', foreground: '#f0f4ed', primary: '#8ccb9b', primaryForeground: '#122217', primarySoft: '#314f3a',
       }) };
@@ -3354,6 +3356,27 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(standardRow[1].props.children[1].props.children[1].props.children, 'CM', 'position is in the identity column beside the box');
   assert.equal(standardRow[0].props.children.props.style[1].color,
     standardRow[1].props.children[1].props.children[1].props.style[1].color, 'box and inline position share the same color');
+  const { getOverallRating } = loadTypeScript('data/squad.ts');
+  const { getRatingBadgeColor, ratingScale } = loadTypeScript('constants/ratingScale.ts');
+  const ratedNumbered = {
+    ...numbered,
+    ratings: Object.fromEntries(Object.keys(numbered.ratings).map((key) => [key, 41])),
+  };
+  const overallScore = getOverallRating(ratedNumbered);
+  assert.notEqual(overallScore, null);
+  const overallBadge = renderIdentity({ player: ratedNumbered, display: overallView }).props.children[0];
+  assert.equal(overallBadge.props.style[1].backgroundColor, getRatingBadgeColor(overallScore),
+    'overall main labels use the selected rating gradient');
+  assert.equal(overallBadge.props.children.props.style[1].color, ratingScale.badgeText,
+    'gradient overall labels use the readable rating-badge text color');
+  const themedOverall = renderIdentity({
+    player: numbered,
+    display: normalizeRosterDisplay({ mainLabel: 'overall', attributeColorMode: 'theme' }),
+  }).props.children[0];
+  assert.equal(themedOverall.props.style[1].backgroundColor, '#314f3a',
+    'theme-colored overall labels retain the theme surface');
+  assert.equal(themedOverall.props.children.props.style[1].color, '#8ccb9b',
+    'theme-colored overall labels retain the theme text');
   const swappedRow = renderIdentity({ player: numbered, display: swappedView }).props.children;
   assert.equal(swappedRow[0].props.children.props.children, 'CM');
   assert.equal(swappedRow[1].props.children[1].props.children[0].props.children, '#23', 'number appears beside the primary-position box');
