@@ -858,12 +858,14 @@ function PositionMatrix({
   return (
     <View style={styles.positionSection}>
       <View style={styles.positionLegend}>
-        <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
-        <HelpTooltip
-          title="Position groups"
-          message="Player preferences and coach approvals are independent. Tap the star to set one primary position. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Ranks 1–3 mark the player's top positions for the team's current formation and tactics."
-          testID="player-help-position-groups"
-        />
+        <View style={styles.positionLegendHeading}>
+          <Text testID="position-legend-label" style={[styles.legendLabel, { color: colors.mutedForeground }]}>POSITION</Text>
+          <HelpTooltip
+            title="Position groups"
+            message="Player preferences and coach approvals are independent. Tap the star to set one primary position. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Ranks 1–3 mark the player's top positions for the team's current formation and tactics."
+            testID="player-help-position-groups"
+          />
+        </View>
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
         <Text style={[styles.legendLabel, styles.primaryLegend, { color: colors.mutedForeground }]}>MAIN</Text>
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
@@ -872,6 +874,9 @@ function PositionMatrix({
         {POSITION_GROUPS.map((group) => {
           const expanded = !!groups[group.id];
           const palette = submenuTogglePalette(colors, expanded);
+          const selectedCodes = group.codes.filter(
+            (code) => code === primaryPosition || playerSelected.includes(code) || coachSelected.includes(code),
+          );
           return (
           <View key={group.id} style={styles.positionGroup}>
           <Pressable
@@ -888,7 +893,7 @@ function PositionMatrix({
                 borderWidth: 1,
                 borderRadius: 9,
                 paddingHorizontal: 10,
-                paddingVertical: 6,
+                paddingVertical: 4,
               },
             ]}
           >
@@ -900,12 +905,11 @@ function PositionMatrix({
                 </Text>
               ) : null}
             </View>
-            <Text numberOfLines={1} style={[styles.positionGroupSelection, { color: colors.mutedForeground }]}>
-              {group.codes
-                .filter((code) => code === primaryPosition || playerSelected.includes(code) || coachSelected.includes(code))
-                .map((code) => code === primaryPosition ? `Main ${code}` : code)
-                .join(', ') || '—'}
-            </Text>
+            {selectedCodes.length ? (
+              <Text testID={`position-group-selection-${group.id}`} numberOfLines={1} style={[styles.positionGroupSelection, { color: colors.mutedForeground }]}>
+                {selectedCodes.map((code) => code === primaryPosition ? `Main ${code}` : code).join(', ')}
+              </Text>
+            ) : null}
             {includeRatings ? (
               <RatingBadge
                 value={groupFits[group.id]?.score ?? null}
@@ -1143,7 +1147,8 @@ const styles = StyleSheet.create({
   goalkeeperCopy: { flex: 1 },
   goalkeeperTitle: { fontSize: 13, fontWeight: '700' },
   goalkeeperHint: { fontSize: 11, marginTop: 3 },
-  positionSection: { gap: 8 },
+  positionSection: { gap: 6 },
+  positionLegendHeading: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
   positionLegend: {
     flexDirection: 'row',
     gap: 6,
@@ -1152,7 +1157,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   primaryLegend: { width: 28, textAlign: 'center' },
-  positionGrid: { gap: 8 },
+  positionGrid: { gap: 6 },
   positionGroup: { gap: 8 },
   positionGroupPanel: { gap: 6 },
   positionGroupHeader: {
@@ -1160,7 +1165,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 38,
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   positionGroupHeading: { flex: 1, minWidth: 62, flexDirection: 'row', alignItems: 'center', gap: 4 },
   positionGroupName: { flexShrink: 1, fontSize: 16, fontWeight: '800' },

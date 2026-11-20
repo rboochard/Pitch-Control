@@ -481,6 +481,24 @@ async function runBrowserTest(origin) {
         `!!document.querySelector('[data-testid^="position-group-"]')`);
       const positionGroupIds = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="position-group-"]')).map((group) => group.getAttribute('data-testid'))`);
       assert.ok(positionGroupIds.length > 0, 'Player Position Fit shows its position groups');
+      const collapsedPositionMetrics = await evaluate(`(() => {
+        const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+        const label = rect('position-legend-label');
+        const help = rect('player-help-position-groups');
+        const firstGroup = rect('position-group-goalkeeper');
+        const secondGroup = rect('position-group-defense');
+        return {
+          helpGap: help.left - label.right,
+          collapsedGroupGap: secondGroup.top - firstGroup.bottom,
+          emptySelectionShown: !!document.querySelector('[data-testid="position-group-selection-defense"]'),
+        };
+      })()`);
+      assert.ok(collapsedPositionMetrics.helpGap >= 0 && collapsedPositionMetrics.helpGap <= 5,
+        `Position groups help is adjacent to its label (${JSON.stringify(collapsedPositionMetrics)})`);
+      assert.ok(Math.abs(collapsedPositionMetrics.collapsedGroupGap - 6) < 1,
+        `Collapsed Position Fit groups use a compact 6px gap (${JSON.stringify(collapsedPositionMetrics)})`);
+      assert.equal(collapsedPositionMetrics.emptySelectionShown, false,
+        'Empty position groups do not show a stray dash');
       for (const groupId of positionGroupIds) await clickTestId(groupId);
       await waitFor('ranked positions appear inside the selected player Position Fit',
         `document.querySelectorAll('[data-testid^="position-fit-rank-"]').length === 3`);
