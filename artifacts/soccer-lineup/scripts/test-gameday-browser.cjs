@@ -444,6 +444,14 @@ async function runBrowserTest(origin) {
       }))()`);
       assert.equal(collapsedEditorHeaderStyles.editor, collapsedEditorHeaderStyles.shared,
         'Collapsed Player Details disclosure headers use the shared dropdown fill');
+      const positionFitSummary = await evaluate(`document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? ''`);
+      assert.ok(positionFitSummary.includes('\nTop fits:') && positionFitSummary.includes('#3'),
+        `The Position Fit header moves its top three ranks to a second line (${JSON.stringify(positionFitSummary)})`);
+      assert.equal(
+        await evaluate(`!!document.querySelector('[data-testid="primary-position-toggle"]')`),
+        false,
+        'Primary position is no longer selected from a separate dropdown',
+      );
       await clickTestId('editor-section-basic');
       await waitFor('Basic Info expands on the shared page background',
         `!!document.querySelector('[data-testid="player-section-basic-content"]')`);
@@ -475,7 +483,7 @@ async function runBrowserTest(origin) {
       assert.ok(positionGroupIds.length > 0, 'Player Position Fit shows its position groups');
       for (const groupId of positionGroupIds) await clickTestId(groupId);
       await waitFor('ranked positions appear inside the selected player Position Fit',
-        `document.querySelectorAll('[data-testid^="position-fit-rank-"]').length === 2`);
+        `document.querySelectorAll('[data-testid^="position-fit-rank-"]').length === 3`);
       await clickTestId('rating-category-toggle-physical');
       await waitFor('Player Ratings category uses the shared expanded surface',
         `!!document.querySelector('[data-testid="rating-category-content-physical"]')`);
@@ -504,8 +512,42 @@ async function runBrowserTest(origin) {
         'Player and Coach choices use the shared secondary button fill');
       assert.equal(nestedEditorStyles.playerChoice.borderWidth, '1px',
         'Unselected Player and Coach choices retain a visible standard outline');
+      assert.ok(await evaluate(`!!document.querySelector('[data-testid="primary-position-ST"]')`),
+        'Each listed position has an inline primary-position control');
       assert.equal(nestedEditorStyles.ratingContent.background, 'rgba(0, 0, 0, 0)',
         'Rating categories expand on the content surface without another nested panel');
+      const initialPrimarySummary = await evaluate(`document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? ''`);
+      const currentPrimary = initialPrimarySummary.match(/Primary ([A-Z]+)/)?.[1] ?? null;
+      const targetPrimary = currentPrimary === 'ST' ? 'LW' : 'ST';
+      const primarySelectionBefore = await evaluate(`(() => {
+        const color = (id) => getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).backgroundColor;
+        return {
+          primary: color('primary-position-${targetPrimary}'),
+          player: color('player-position-${targetPrimary}'),
+          coach: color('coach-position-${targetPrimary}'),
+        };
+      })()`);
+      await clickTestId(`primary-position-${targetPrimary}`);
+      const primarySelectionAfter = await evaluate(`(() => {
+        const color = (id) => getComputedStyle(document.querySelector('[data-testid="' + id + '"]')).backgroundColor;
+        return {
+          summary: document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? '',
+          primary: color('primary-position-${targetPrimary}'),
+          player: color('player-position-${targetPrimary}'),
+          coach: color('coach-position-${targetPrimary}'),
+        };
+      })()`);
+      assert.ok(primarySelectionAfter.summary.includes(`Primary ${targetPrimary}`),
+        'Selecting a position in the matrix sets it as primary');
+      assert.notEqual(primarySelectionAfter.primary, primarySelectionBefore.primary,
+        'The selected primary position receives its selected button treatment');
+      assert.equal(primarySelectionAfter.player, primarySelectionBefore.player,
+        'Setting the primary position does not change the player preference');
+      assert.equal(primarySelectionAfter.coach, primarySelectionBefore.coach,
+        'Setting the primary position does not change coach approval');
+      await clickTestId(`primary-position-${targetPrimary}`);
+      assert.ok((await evaluate(`document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? ''`)).includes('Primary not set'),
+        'Tapping the current primary position clears it');
       const playerDetailsStyleScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync('/tmp/player-details-style-preview.png', Buffer.from(playerDetailsStyleScreenshot.data, 'base64'));
       const rankedPlayerPositions = await evaluate(`(() => {
@@ -521,10 +563,10 @@ async function runBrowserTest(origin) {
           };
         });
       })()`);
-      assert.deepEqual(rankedPlayerPositions.map(({ rank }) => rank).sort(), ['#1 ·', '#2 ·'],
-        `Each player Position Fit identifies only the top two ranked positions (${JSON.stringify(rankedPlayerPositions)})`);
-      assert.equal(new Set(rankedPlayerPositions.map(({ code }) => code)).size, 2,
-        'The two ranks point to different positions');
+      assert.deepEqual(rankedPlayerPositions.map(({ rank }) => rank).sort(), ['#1 ·', '#2 ·', '#3 ·'],
+        `Each player Position Fit identifies the top three ranked positions (${JSON.stringify(rankedPlayerPositions)})`);
+      assert.equal(new Set(rankedPlayerPositions.map(({ code }) => code)).size, 3,
+        'The three ranks point to different positions');
       assert.ok(rankedPlayerPositions.every(({ code, fitText, label }) =>
         fitText.includes('/100') && label.includes('attribute fit') && code.length > 0),
       `Ranked positions retain their individual score details (${JSON.stringify(rankedPlayerPositions)})`);

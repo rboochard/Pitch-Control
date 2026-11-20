@@ -19,7 +19,7 @@ import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { nestedSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
@@ -52,6 +52,13 @@ const FOOT_OPTIONS = [
   { field: 'leftFoot', label: 'Left' },
   { field: 'rightFoot', label: 'Right' },
 ] as const;
+
+const POSITION_LINEUP_ORDER: PositionCode[] = [
+  'GK',
+  'LWB', 'LB', 'CB', 'RB', 'RWB',
+  'LM', 'CDM', 'CM', 'CAM', 'RM',
+  'LW', 'CF', 'ST', 'RW',
+];
 
 function copyPlayer(player: Player | null): Player {
   if (!player) return createPlayer();
@@ -88,21 +95,33 @@ export function PlayerEditor({
     null,
   );
   const isEditing = initialPlayer !== null;
-  const [primaryPositionOpen, setPrimaryPositionOpen] = useState(false);
   const categoryRatings = getCategoryRatings(player.ratings);
   const topPositionFits = useMemo(
-    () => includeRatings ? rankPositionFits(player, tacticalContext).slice(0, 2) : [],
-    [includeRatings, player, tacticalContext],
+    () => {
+      if (!includeRatings) return [];
+      const lineupOrder = new Map<PositionCode, number>();
+      let slotIndex = 0;
+      formation.rows.forEach((row) => row.slots.forEach(({ code }) => {
+        if (!lineupOrder.has(code)) lineupOrder.set(code, slotIndex);
+        slotIndex += 1;
+      }));
+      return rankPositionFits(player, tacticalContext)
+        .slice(0, 3)
+        .map((fit, rank) => ({ fit, rank: rank + 1 }))
+        .sort((first, second) =>
+          (lineupOrder.get(first.fit.code) ?? Number.POSITIVE_INFINITY)
+          - (lineupOrder.get(second.fit.code) ?? Number.POSITIVE_INFINITY));
+    },
+    [includeRatings, player, tacticalContext, formation.rows],
   );
   const positionSummary = [
-    player.primaryPosition ? `Primary ${player.primaryPosition}` : 'Primary not set',
-    `Player ${player.preferredPositions.length} · Coach ${player.coachPositions.length}`,
+    `${player.primaryPosition ? `Primary ${player.primaryPosition}` : 'Primary not set'} · Player ${player.preferredPositions.length} · Coach ${player.coachPositions.length}`,
     includeRatings
       ? topPositionFits.length
-        ? `Top: ${topPositionFits.map((fit, index) => `#${index + 1} ${fit.code}${fit.coverage < 0.65 ? '~' : ''} ${Math.round(fit.score)}`).join(' · ')}`
+        ? `Top fits: ${topPositionFits.map(({ fit, rank }) => `#${rank} ${fit.code}${fit.coverage < 0.65 ? '~' : ''} ${Math.round(fit.score)}`).join(' · ')}`
         : 'No rated position fit'
       : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join('\n');
   const [sections, setSections] = useState({ basic: !isEditing, positions: false, ratings: true });
   const [categories, setCategories] = useState<Partial<Record<RatingCategory, boolean>>>({});
   const scrollRef = useRef<ScrollView>(null);
@@ -122,6 +141,20 @@ export function PlayerEditor({
       const next = { ...current, [list]: current[list].includes(code)
         ? current[list].filter((item) => item !== code) : [...current[list], code] };
       return { ...next, goalkeeper: next.primaryPosition === 'GK' || next.preferredPositions.includes('GK') || next.coachPositions.includes('GK') };
+    });
+    setValidationMessage(null);
+  };
+
+  const togglePrimaryPosition = (code: PositionCode) => {
+    setPlayer((current) => {
+      const primaryPosition = current.primaryPosition === code ? null : code;
+      return {
+        ...current,
+        primaryPosition,
+        goalkeeper: primaryPosition === 'GK'
+          || current.preferredPositions.includes('GK')
+          || current.coachPositions.includes('GK'),
+      };
     });
     setValidationMessage(null);
   };
@@ -208,8 +241,6 @@ export function PlayerEditor({
 
   const topInset = Platform.OS === 'web' ? 16 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const primaryPositionPalette = submenuTogglePalette(colors, primaryPositionOpen);
-
   return (
     <Modal
       visible
@@ -481,76 +512,21 @@ export function PlayerEditor({
           </View>
 
           <View style={styles.editorSection}>
-            <EditorSectionHeader title="Position fit" summary={positionSummary}
+            <EditorSectionHeader title="Position fit" summary={positionSummary} summaryTestID="player-position-fit-summary"
               expanded={sections.positions} onPress={() => toggleSection('positions')} testID="editor-section-positions"
               help={{
                 title: 'Position fit',
-                message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown.",
+                message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown. Tap a star to set the player's primary position.",
                 testID: 'player-help-position-fit',
               }} />
             {sections.positions && <View style={styles.sectionPanel} testID="player-section-position-content">
-            <View style={{ gap: 5, marginTop: 6 }}>
-              <View style={styles.fieldLabelRow}>
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
-                <HelpTooltip
-                  title="Primary position"
-                  message="This sets the player's main position badge. Player-preferred and coach-approved positions remain separate."
-                  testID="player-help-primary-position"
-                />
-              </View>
-              <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
-                onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
-                style={[
-                  styles.primaryPositionToggle,
-                  {
-                    backgroundColor: primaryPositionPalette.backgroundColor,
-                    borderColor: primaryPositionPalette.borderColor,
-                  },
-                ]}>
-                <Text style={{ flex: 1, color: colors.foreground, fontSize: 13, fontWeight: '700' }}>
-                  {player.primaryPosition ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}` : 'Not set'}
-                </Text>
-                <Feather name={primaryPositionOpen ? 'chevron-up' : 'chevron-down'} size={16} color={primaryPositionPalette.chevronColor} />
-              </Pressable>
-              {primaryPositionOpen ? (
-                <View style={styles.primaryPositionPanel} testID="primary-position-options">
-                  <Pressable accessibilityRole="button" testID="primary-position-clear" onPress={() => {
-                    update({ primaryPosition: null, goalkeeper: player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
-                    setPrimaryPositionOpen(false);
-                  }}>
-                    <Text style={{ color: colors.primary, fontSize: 13, fontWeight: '700', paddingVertical: 6 }}>Clear primary position</Text>
-                  </Pressable>
-                  {POSITION_GROUPS.map((group) => (
-                    <View key={group.id} style={{ gap: 3 }}>
-                      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: '700' }}>{group.label}</Text>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                        {group.codes.map((code) => {
-                          const palette = nestedSubmenuChoicePalette(colors, player.primaryPosition === code);
-                          return <Pressable key={code} accessibilityRole="button"
-                            accessibilityState={{ selected: player.primaryPosition === code }}
-                            accessibilityLabel={`Primary position ${POSITION_OPTIONS.find((option) => option.code === code)?.label}`}
-                            testID={`primary-position-${code}`} onPress={() => {
-                              update({ primaryPosition: code, goalkeeper: code === 'GK' || player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
-                              setPrimaryPositionOpen(false);
-                            }}
-                            style={[
-                              styles.primaryPositionOption,
-                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                            ]}>
-                            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.textColor }}>{code}</Text>
-                          </Pressable>
-                        })}
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </View>
             <PositionMatrix
               player={player}
+              primaryPosition={player.primaryPosition}
               playerSelected={player.preferredPositions}
               coachSelected={player.coachPositions}
               onToggle={togglePosition}
+              onPrimaryToggle={togglePrimaryPosition}
               allExpanded={allPositionGroupsExpanded}
               includeRatings={includeRatings}
               footFitPreferences={activeTeam?.footFitPreferences}
@@ -822,17 +798,21 @@ function RatingBadge({ value, approximate = false, prominent = false }: { value:
 
 function PositionMatrix({
   player,
+  primaryPosition,
   playerSelected,
   coachSelected,
   onToggle,
+  onPrimaryToggle,
   allExpanded,
   includeRatings = true,
   footFitPreferences,
 }: {
   player: Player;
+  primaryPosition: PositionCode | null;
   playerSelected: PositionCode[];
   coachSelected: PositionCode[];
   onToggle: (list: 'preferredPositions' | 'coachPositions', code: PositionCode) => void;
+  onPrimaryToggle: (code: PositionCode) => void;
   allExpanded?: { expanded: boolean };
   includeRatings?: boolean;
   footFitPreferences?: FootFitPreferences;
@@ -853,7 +833,7 @@ function PositionMatrix({
   const positionRanks = useMemo(
     () => new Map<PositionCode, number>(
       includeRatings
-        ? rankPositionFits(player, context).slice(0, 2).map((fit, index) => [fit.code, index + 1] as const)
+        ? rankPositionFits(player, context).slice(0, 3).map((fit, index) => [fit.code, index + 1] as const)
         : [],
     ),
     [includeRatings, player, context],
@@ -871,10 +851,11 @@ function PositionMatrix({
         <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
         <HelpTooltip
           title="Position groups"
-          message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Ranks 1 and 2 mark this player's top positions for the team's current formation and tactics."
+          message="Player preferences and coach approvals are independent. Tap the star to set one primary position. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Ranks 1–3 mark the player's top positions for the team's current formation and tactics."
           testID="player-help-position-groups"
         />
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
+        <Text style={[styles.legendLabel, styles.primaryLegend, { color: colors.mutedForeground }]}>MAIN</Text>
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
       <View style={styles.positionGrid}>
@@ -910,7 +891,10 @@ function PositionMatrix({
               ) : null}
             </View>
             <Text numberOfLines={1} style={[styles.positionGroupSelection, { color: colors.mutedForeground }]}>
-              {group.codes.filter((code) => playerSelected.includes(code) || coachSelected.includes(code)).join(', ') || '—'}
+              {group.codes
+                .filter((code) => code === primaryPosition || playerSelected.includes(code) || coachSelected.includes(code))
+                .map((code) => code === primaryPosition ? `Main ${code}` : code)
+                .join(', ') || '—'}
             </Text>
             {includeRatings ? (
               <RatingBadge
@@ -922,7 +906,10 @@ function PositionMatrix({
           </Pressable>
         {expanded ? (
           <View style={styles.positionGroupPanel} testID={`position-group-content-${group.id}`}>
-          {POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
+          {POSITION_OPTIONS
+            .filter(({ code }) => group.codes.includes(code))
+            .sort((first, second) => POSITION_LINEUP_ORDER.indexOf(first.code) - POSITION_LINEUP_ORDER.indexOf(second.code))
+            .map(
           ({ code, label }) => {
             const fit = includeRatings ? getPositionFit(player, code, context) : null;
             const positionRank = positionRanks.get(code);
@@ -966,6 +953,27 @@ function PositionMatrix({
                   testID={`coach-position-${code}`}
                 />
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: primaryPosition === code }}
+                accessibilityLabel={`${label}, ${primaryPosition === code ? 'primary position' : 'set as primary position'}`}
+                onPress={() => onPrimaryToggle(code)}
+                testID={`primary-position-${code}`}
+                style={[
+                  styles.primaryPositionButton,
+                  {
+                    backgroundColor: primaryPosition === code ? colors.primary : colors.secondary,
+                    borderColor: primaryPosition === code ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Feather
+                  name="star"
+                  size={13}
+                  color={primaryPosition === code ? colors.primaryForeground : colors.mutedForeground}
+                  fill={primaryPosition === code ? colors.primaryForeground : undefined}
+                />
+              </Pressable>
               {includeRatings ? <Pressable style={styles.attributeFitSection} accessibilityRole="button" onPress={() => setDetail(code)}
                 testID={`attribute-fit-${code}`} accessibilityLabel={`${label}, attribute fit ${fit ? `${Math.round(fit.score)} out of 100` : 'not enough ratings'}`}>
                   <Text style={{ color: fit ? colors.primary : colors.mutedForeground, fontSize: 12, fontWeight: '800' }}>
@@ -1133,6 +1141,7 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  primaryLegend: { width: 28, textAlign: 'center' },
   positionGrid: { gap: 3 },
   positionGroup: { gap: 5, marginTop: 5 },
   positionGroupPanel: { gap: 6, marginTop: 6 },
@@ -1162,6 +1171,15 @@ const styles = StyleSheet.create({
   attributeFitSection: { width: 52, alignItems: 'center', gap: 1 },
   attributeFitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
   positionChoiceRow: { width: 104, flexShrink: 0, flexDirection: 'row', gap: 3 },
+  primaryPositionButton: {
+    width: 28,
+    height: 28,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+  },
   positionToggle: {
     flex: 1,
     minHeight: 28,
@@ -1188,24 +1206,6 @@ const styles = StyleSheet.create({
   categoryName: { flex: 1, fontSize: TEXT_SIZE.subsection, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
   attributeList: { marginTop: 8, gap: 6 },
-  primaryPositionToggle: {
-    minHeight: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  primaryPositionPanel: { gap: 8, marginTop: 6 },
-  primaryPositionOption: {
-    minHeight: 34,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 8,
-  },
   attributeRow: {
     minHeight: 32,
     flexDirection: 'row',

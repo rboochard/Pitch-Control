@@ -7,8 +7,9 @@ import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCas
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
-export function EditorSectionHeader({ title, summary, expanded, onPress, testID, help }: {
+export function EditorSectionHeader({ title, summary, expanded, onPress, testID, summaryTestID, help }: {
   title: string; summary: string; expanded: boolean; onPress: () => void; testID: string;
+  summaryTestID?: string;
   help?: { title: string; message: string; testID: string };
 }) {
   const colors = useColors();
@@ -32,7 +33,7 @@ export function EditorSectionHeader({ title, summary, expanded, onPress, testID,
           <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
           {help ? <HelpTooltip title={help.title} message={help.message} testID={help.testID} /> : null}
         </View>
-        <Text style={[styles.summary, { color: colors.mutedForeground }]}>{summary}</Text>
+        <Text testID={summaryTestID} style={[styles.summary, { color: colors.mutedForeground }]}>{summary}</Text>
       </View>
       <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={palette.chevronColor} />
     </Pressable>
