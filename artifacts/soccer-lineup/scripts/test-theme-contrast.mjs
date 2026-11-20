@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '../constants/colors.ts';
-import { playerEditorDisclosurePalette } from '../components/playerEditorSurfacePalette.ts';
 import { contentCardPalette, insetSurfacePalette } from '../components/surfacePalette.ts';
 import {
   nestedSubmenuChoicePalette,
   submenuChoicePalette,
+  submenuTogglePalette,
 } from '../components/submenuChoicePalette.ts';
 
 function rgb(hex) {
@@ -56,31 +56,18 @@ for (const theme of COLOR_THEME_OPTIONS) {
       borderColor: palette.primary,
       textColor: palette.primaryForeground,
     }, `${theme.label} ${darkMode ? 'dark' : 'light'} selected nested choice`);
-    const disclosureColors = {
-      card: palette.card,
-      secondary: palette.secondary,
-      primarySoft: palette.primarySoft,
-      primary: palette.primary,
-      foreground: palette.foreground,
-      border: palette.border,
-      mutedForeground: palette.mutedForeground,
-    };
-    assert.equal(
-      playerEditorDisclosurePalette(disclosureColors, 2, false).backgroundColor,
-      palette.secondary,
-      `${theme.label} ${darkMode ? 'dark' : 'light'} nested Player Details controls match Track Events buttons`,
-    );
-    const collapsedEditorSection = playerEditorDisclosurePalette(disclosureColors, 1, false);
-    const expandedEditorSection = playerEditorDisclosurePalette(disclosureColors, 1, true);
+    const collapsedEditorSection = submenuTogglePalette(palette, false);
+    const expandedEditorSection = submenuTogglePalette(palette, true);
     assert.equal(
       collapsedEditorSection.backgroundColor,
-      palette.secondary,
-      `${theme.label} ${darkMode ? 'dark' : 'light'} Player Details section fill`,
+      palette.card,
+      `${theme.label} ${darkMode ? 'dark' : 'light'} Player Details uses the shared collapsed dropdown fill`,
     );
     assert.equal(collapsedEditorSection.borderColor, palette.border, 'Keep the collapsed outline unchanged.');
     assert.equal(collapsedEditorSection.chevronColor, palette.mutedForeground, 'Keep the collapsed chevron unchanged.');
+    assert.equal(expandedEditorSection.backgroundColor, palette.secondary, 'Expanded Player Details uses the shared selected fill.');
     assert.equal(expandedEditorSection.borderColor, palette.primary, 'Keep the expanded outline highlight unchanged.');
-    assert.equal(expandedEditorSection.chevronColor, palette.primary, 'Keep the expanded chevron highlight unchanged.');
+    assert.equal(expandedEditorSection.chevronColor, palette.mutedForeground, 'Use the shared muted chevron color when expanded.');
     const pairs = [
       ['foreground / background', palette.foreground, palette.background],
       ['card foreground / card', palette.cardForeground, palette.card],

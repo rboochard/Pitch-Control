@@ -438,6 +438,36 @@ async function runBrowserTest(origin) {
       await clickTestId('player-card-starter');
       await waitFor('Player Details opens for the selected roster player',
         `!!document.querySelector('[data-testid="editor-section-positions"]')`);
+      const collapsedEditorHeaderStyles = await evaluate(`(() => ({
+        editor: getComputedStyle(document.querySelector('[data-testid="editor-section-basic"]')).backgroundColor,
+        shared: getComputedStyle(document.querySelector('[data-testid="roster-search-toggle"]')).backgroundColor,
+      }))()`);
+      assert.equal(collapsedEditorHeaderStyles.editor, collapsedEditorHeaderStyles.shared,
+        'Collapsed Player Details disclosure headers use the shared dropdown fill');
+      await clickTestId('editor-section-basic');
+      await waitFor('Basic Info expands on the shared page background',
+        `!!document.querySelector('[data-testid="player-section-basic-content"]')`);
+      const basicEditorStyles = await evaluate(`(() => {
+        const style = (id) => {
+          const element = document.querySelector('[data-testid="' + id + '"]');
+          const computed = getComputedStyle(element);
+          return { background: computed.backgroundColor, borderWidth: computed.borderWidth };
+        };
+        return {
+          section: style('player-section-basic-content'),
+          header: style('editor-section-basic'),
+          input: style('player-first-name'),
+          cancel: style('player-editor-cancel'),
+        };
+      })()`);
+      assert.equal(basicEditorStyles.header.background, basicEditorStyles.cancel.background,
+        'Expanded Player Details headers use the same selected fill as other controls');
+      assert.equal(basicEditorStyles.section.background, 'rgba(0, 0, 0, 0)',
+        'Expanded Player Details content stays on the page background');
+      assert.equal(basicEditorStyles.section.borderWidth, '0px',
+        'Expanded Player Details content adds no nested card outline');
+      assert.equal(basicEditorStyles.input.background, basicEditorStyles.cancel.background,
+        'Player text fields use the same control fill as the standard secondary button');
       await clickTestId('editor-section-positions');
       await waitFor('the selected player Position Fit section expands',
         `!!document.querySelector('[data-testid^="position-group-"]')`);
@@ -446,6 +476,38 @@ async function runBrowserTest(origin) {
       for (const groupId of positionGroupIds) await clickTestId(groupId);
       await waitFor('ranked positions appear inside the selected player Position Fit',
         `document.querySelectorAll('[data-testid^="position-fit-rank-"]').length === 2`);
+      await clickTestId('rating-category-toggle-physical');
+      await waitFor('Player Ratings category uses the shared expanded surface',
+        `!!document.querySelector('[data-testid="rating-category-content-physical"]')`);
+      const nestedEditorStyles = await evaluate(`(() => {
+        const style = (id) => {
+          const element = document.querySelector('[data-testid="' + id + '"]');
+          const computed = getComputedStyle(element);
+          return { background: computed.backgroundColor, borderWidth: computed.borderWidth };
+        };
+        return {
+          sharedButton: style('player-editor-cancel'),
+          positionContent: style('player-section-position-content'),
+          positionGroupContent: style('position-group-content-attack'),
+          positionRow: style('position-fit-row-ST'),
+          playerChoice: style('player-position-ST'),
+          ratingContent: style('rating-category-content-physical'),
+        };
+      })()`);
+      assert.equal(nestedEditorStyles.positionContent.background, 'rgba(0, 0, 0, 0)',
+        'Position Fit content has no extra background panel');
+      assert.equal(nestedEditorStyles.positionGroupContent.background, 'rgba(0, 0, 0, 0)',
+        'Position groups expand directly on the content surface');
+      assert.equal(nestedEditorStyles.positionRow.background, 'rgba(0, 0, 0, 0)',
+        'Position rows do not introduce another nested card fill');
+      assert.equal(nestedEditorStyles.playerChoice.background, nestedEditorStyles.sharedButton.background,
+        'Player and Coach choices use the shared secondary button fill');
+      assert.equal(nestedEditorStyles.playerChoice.borderWidth, '1px',
+        'Unselected Player and Coach choices retain a visible standard outline');
+      assert.equal(nestedEditorStyles.ratingContent.background, 'rgba(0, 0, 0, 0)',
+        'Rating categories expand on the content surface without another nested panel');
+      const playerDetailsStyleScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync('/tmp/player-details-style-preview.png', Buffer.from(playerDetailsStyleScreenshot.data, 'base64'));
       const rankedPlayerPositions = await evaluate(`(() => {
         const ranks = [...document.querySelectorAll('[data-testid^="position-fit-rank-"]')];
         return ranks.map((rank) => {
@@ -3918,7 +3980,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: browser Game Day flow, per-player Position Fit rankings, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
+    console.log('PASS: browser Game Day flow, shared Player Details styles and Position Fit rankings, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
   } finally {
     await cleanup();
   }

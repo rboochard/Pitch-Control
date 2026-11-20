@@ -19,9 +19,7 @@ import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import {
-  playerEditorDisclosurePalette,
-} from '@/components/playerEditorSurfacePalette';
+import { nestedSubmenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
@@ -210,6 +208,7 @@ export function PlayerEditor({
 
   const topInset = Platform.OS === 'web' ? 16 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
+  const primaryPositionPalette = submenuTogglePalette(colors, primaryPositionOpen);
 
   return (
     <Modal
@@ -307,7 +306,7 @@ export function PlayerEditor({
           <View style={styles.editorSection}>
             <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
-            {sections.basic && <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {sections.basic && <View style={styles.sectionPanel} testID="player-section-basic-content">
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -324,8 +323,8 @@ export function PlayerEditor({
                     styles.input,
                     {
                       color: colors.foreground,
-                      backgroundColor: colors.background,
-                      borderColor: colors.input,
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
                     },
                   ]}
                   testID="player-first-name"
@@ -346,8 +345,8 @@ export function PlayerEditor({
                     styles.input,
                     {
                       color: colors.foreground,
-                      backgroundColor: colors.background,
-                      borderColor: colors.input,
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
                     },
                   ]}
                   testID="player-last-name"
@@ -370,8 +369,8 @@ export function PlayerEditor({
                     styles.input,
                     {
                       color: colors.foreground,
-                      backgroundColor: colors.background,
-                      borderColor: colors.input,
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
                     },
                   ]}
                   testID="player-nickname"
@@ -393,8 +392,8 @@ export function PlayerEditor({
                     styles.input,
                     {
                       color: colors.foreground,
-                      backgroundColor: colors.background,
-                      borderColor: colors.input,
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
                     },
                   ]}
                   testID="player-number"
@@ -421,8 +420,8 @@ export function PlayerEditor({
                     styles.input,
                     {
                       color: colors.foreground,
-                      backgroundColor: colors.background,
-                      borderColor: colors.input,
+                      backgroundColor: colors.secondary,
+                      borderColor: colors.border,
                     },
                   ]}
                   testID="player-experience"
@@ -451,8 +450,8 @@ export function PlayerEditor({
                         style={[
                           styles.footChoice,
                           {
-                            backgroundColor: checked ? colors.primary : colors.background,
-                            borderColor: checked ? colors.primary : colors.input,
+                            backgroundColor: checked ? colors.primary : colors.secondary,
+                            borderColor: checked ? colors.primary : colors.border,
                           },
                         ]}
                         testID={`player-foot-${field}`}
@@ -489,7 +488,7 @@ export function PlayerEditor({
                 message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown.",
                 testID: 'player-help-position-fit',
               }} />
-            {sections.positions && <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {sections.positions && <View style={styles.sectionPanel} testID="player-section-position-content">
             <View style={{ gap: 5, marginTop: 6 }}>
               <View style={styles.fieldLabelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PRIMARY POSITION · OPTIONAL</Text>
@@ -501,23 +500,20 @@ export function PlayerEditor({
               </View>
               <Pressable accessibilityRole="button" aria-expanded={primaryPositionOpen}
                 onPress={() => setPrimaryPositionOpen((open) => !open)} testID="primary-position-toggle"
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: 10,
-                  borderRadius: 10,
-                  backgroundColor: colors.secondary,
-                  borderWidth: 1,
-                  borderColor: primaryPositionOpen ? colors.primary : colors.border,
-                }}>
+                style={[
+                  styles.primaryPositionToggle,
+                  {
+                    backgroundColor: primaryPositionPalette.backgroundColor,
+                    borderColor: primaryPositionPalette.borderColor,
+                  },
+                ]}>
                 <Text style={{ flex: 1, color: colors.foreground, fontSize: 13, fontWeight: '700' }}>
                   {player.primaryPosition ? `${player.primaryPosition} · ${POSITION_OPTIONS.find(({ code }) => code === player.primaryPosition)?.label}` : 'Not set'}
                 </Text>
-                <Feather name={primaryPositionOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+                <Feather name={primaryPositionOpen ? 'chevron-up' : 'chevron-down'} size={16} color={primaryPositionPalette.chevronColor} />
               </Pressable>
               {primaryPositionOpen ? (
-                <View style={[styles.primaryPositionPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <View style={styles.primaryPositionPanel} testID="primary-position-options">
                   <Pressable accessibilityRole="button" testID="primary-position-clear" onPress={() => {
                     update({ primaryPosition: null, goalkeeper: player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
                     setPrimaryPositionOpen(false);
@@ -528,18 +524,22 @@ export function PlayerEditor({
                     <View key={group.id} style={{ gap: 3 }}>
                       <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: '700' }}>{group.label}</Text>
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                        {group.codes.map((code) => (
-                          <Pressable key={code} accessibilityRole="button"
+                        {group.codes.map((code) => {
+                          const palette = nestedSubmenuChoicePalette(colors, player.primaryPosition === code);
+                          return <Pressable key={code} accessibilityRole="button"
                             accessibilityState={{ selected: player.primaryPosition === code }}
                             accessibilityLabel={`Primary position ${POSITION_OPTIONS.find((option) => option.code === code)?.label}`}
                             testID={`primary-position-${code}`} onPress={() => {
                               update({ primaryPosition: code, goalkeeper: code === 'GK' || player.preferredPositions.includes('GK') || player.coachPositions.includes('GK') });
                               setPrimaryPositionOpen(false);
                             }}
-                            style={{ paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: player.primaryPosition === code ? colors.primary : colors.secondary }}>
-                            <Text style={{ fontSize: 13, fontWeight: '700', color: player.primaryPosition === code ? colors.primaryForeground : colors.foreground }}>{code}</Text>
+                            style={[
+                              styles.primaryPositionOption,
+                              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                            ]}>
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.textColor }}>{code}</Text>
                           </Pressable>
-                        ))}
+                        })}
                       </View>
                     </View>
                   ))}
@@ -567,12 +567,12 @@ export function PlayerEditor({
                 testID: 'player-help-ratings',
               }} />
 
-            {sections.ratings ? <View style={[styles.sectionPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            {sections.ratings ? <View style={styles.sectionPanel} testID="player-section-ratings-content">
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category, categoryIndex) => {
                 const expanded = !!categories[category];
-                const palette = playerEditorDisclosurePalette(colors, 2, expanded);
+                const palette = submenuTogglePalette(colors, expanded);
                 return (
                 <View
                   key={category}
@@ -604,7 +604,7 @@ export function PlayerEditor({
                     <RatingBadge value={categoryRatings[category]} prominent />
                     <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
                   </Pressable>
-                  {expanded ? <View style={[styles.attributeList, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  {expanded ? <View style={styles.attributeList} testID={`rating-category-content-${category}`}>
                     {RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
                     <View style={[styles.attributeRow, {
@@ -689,11 +689,12 @@ export function PlayerEditor({
                         style={[
                           styles.unsureButton,
                           {
-                            backgroundColor:
-                              player.ratings[key] === null
-                                ? colors.secondary
-                                : colors.background,
-                            borderColor: colors.border,
+                              backgroundColor: player.ratings[key] === null
+                                ? colors.primarySoft
+                                : colors.secondary,
+                              borderColor: player.ratings[key] === null
+                                ? colors.primary
+                                : colors.border,
                           },
                         ]}
                         testID={`rating-unsure-${key}`}
@@ -879,7 +880,7 @@ function PositionMatrix({
       <View style={styles.positionGrid}>
         {POSITION_GROUPS.map((group) => {
           const expanded = !!groups[group.id];
-          const palette = playerEditorDisclosurePalette(colors, 2, expanded);
+          const palette = submenuTogglePalette(colors, expanded);
           return (
           <View key={group.id} style={styles.positionGroup}>
           <Pressable
@@ -920,7 +921,7 @@ function PositionMatrix({
             <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
           </Pressable>
         {expanded ? (
-          <View style={[styles.positionGroupPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={styles.positionGroupPanel} testID={`position-group-content-${group.id}`}>
           {POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
           ({ code, label }) => {
             const fit = includeRatings ? getPositionFit(player, code, context) : null;
@@ -930,8 +931,8 @@ function PositionMatrix({
               key={code}
               style={[
                 styles.positionChip,
-                { backgroundColor: colors.card, borderColor: colors.border },
               ]}
+              testID={`position-fit-row-${code}`}
             >
               <View style={styles.positionName}>
               <Text style={[styles.positionCode, { color: colors.foreground }]}>
@@ -943,7 +944,7 @@ function PositionMatrix({
                 {label}
               </Text>
               </View>
-              <View style={[styles.positionChoiceRow, { backgroundColor: colors.secondary }]}>
+              <View style={styles.positionChoiceRow}>
                 <PositionHalf
                   label="PLAYER"
                   icon="user"
@@ -953,9 +954,6 @@ function PositionMatrix({
                   onPress={() => onToggle('preferredPositions', code)}
                   accessibilityLabel={`${label}, player preference`}
                   testID={`player-position-${code}`}
-                />
-                <View
-                  style={[styles.positionChoiceDivider, { backgroundColor: colors.border }]}
                 />
                 <PositionHalf
                   label="COACH"
@@ -1026,7 +1024,10 @@ function PositionHalf({
       onPress={onPress}
       style={[
         styles.positionToggle,
-        { backgroundColor: selected ? color : 'transparent' },
+        {
+          backgroundColor: selected ? color : colors.secondary,
+          borderColor: selected ? color : colors.border,
+        },
       ]}
       testID={testID}
     >
@@ -1073,7 +1074,7 @@ const styles = StyleSheet.create({
   sectionActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   editorSection: { gap: 9 },
-  sectionPanel: { padding: 10, borderRadius: 13, borderWidth: 1 },
+  sectionPanel: { gap: 9 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   nameRow: { flexDirection: 'row', gap: 9, marginTop: 10 },
   nameField: { flex: 1 },
@@ -1133,12 +1134,13 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   positionGrid: { gap: 3 },
-  positionGroup: { gap: 3, marginTop: 6, paddingTop: 5 },
-  positionGroupPanel: { gap: 3, marginTop: 5, padding: 7, borderWidth: 1, borderRadius: 9 },
+  positionGroup: { gap: 5, marginTop: 5 },
+  positionGroupPanel: { gap: 6, marginTop: 6 },
   positionGroupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
+    minHeight: 38,
     paddingVertical: 3,
   },
   positionGroupHeading: { flex: 1, minWidth: 62, flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -1147,12 +1149,10 @@ const styles = StyleSheet.create({
   positionGroupCount: { fontSize: 8, lineHeight: 11, flexShrink: 0 },
   positionChip: {
     width: '100%',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
+    minHeight: 40,
+    paddingVertical: 4,
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -1161,8 +1161,7 @@ const styles = StyleSheet.create({
   positionLabel: { fontSize: 10, marginTop: 1, lineHeight: 14 },
   attributeFitSection: { width: 52, alignItems: 'center', gap: 1 },
   attributeFitHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
-  positionChoiceRow: { width: 104, flexShrink: 0, flexDirection: 'row', borderRadius: 6, overflow: 'hidden' },
-  positionChoiceDivider: { width: 1, height: 15, alignSelf: 'center' },
+  positionChoiceRow: { width: 104, flexShrink: 0, flexDirection: 'row', gap: 3 },
   positionToggle: {
     flex: 1,
     minHeight: 28,
@@ -1171,6 +1170,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
     paddingHorizontal: 1,
+    borderWidth: 1,
+    borderRadius: 6,
   },
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -1181,13 +1182,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 32,
+    minHeight: 38,
     gap: 8,
   },
   categoryName: { flex: 1, fontSize: TEXT_SIZE.subsection, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
-  attributeList: { marginTop: 6, padding: 8, borderWidth: 1, borderRadius: 9 },
-  primaryPositionPanel: { gap: 5, marginTop: 5, padding: 8, borderWidth: 1, borderRadius: 9 },
+  attributeList: { marginTop: 8, gap: 6 },
+  primaryPositionToggle: {
+    minHeight: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderRadius: 10,
+  },
+  primaryPositionPanel: { gap: 8, marginTop: 6 },
+  primaryPositionOption: {
+    minHeight: 34,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 8,
+  },
   attributeRow: {
     minHeight: 32,
     flexDirection: 'row',

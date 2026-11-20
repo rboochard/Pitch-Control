@@ -5,14 +5,14 @@ import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { HelpTooltip } from '@/components/HelpTooltip';
-import { playerEditorDisclosurePalette } from '@/components/playerEditorSurfacePalette';
+import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function EditorSectionHeader({ title, summary, expanded, onPress, testID, help }: {
   title: string; summary: string; expanded: boolean; onPress: () => void; testID: string;
   help?: { title: string; message: string; testID: string };
 }) {
   const colors = useColors();
-  const palette = playerEditorDisclosurePalette(colors, 1, expanded);
+  const palette = submenuTogglePalette(colors, expanded);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} ${title}`}
       accessibilityState={{ expanded }} aria-expanded={expanded} testID={testID}
