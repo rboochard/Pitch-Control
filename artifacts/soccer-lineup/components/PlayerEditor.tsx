@@ -338,7 +338,7 @@ export function PlayerEditor({
           <View style={styles.editorSection}>
             <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
-            {sections.basic && <View style={styles.sectionPanel} testID="player-section-basic-content">
+            {sections.basic && <View style={[styles.sectionPanel, styles.basicInfoPanel]} testID="player-section-basic-content">
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text testID="player-first-name-label" style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -385,6 +385,7 @@ export function PlayerEditor({
                 />
               </View>
             </View>
+            <InsetDivider testID="player-basic-info-divider-name" style={styles.basicInfoDivider} />
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -432,6 +433,7 @@ export function PlayerEditor({
                 />
               </View>
             </View>
+            <InsetDivider testID="player-basic-info-divider-contact" style={styles.basicInfoDivider} />
             <View style={styles.experienceFootRow}>
               <View style={[styles.nameField, styles.experienceField]}>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -1108,6 +1110,8 @@ const styles = StyleSheet.create({
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   editorSection: { gap: 9 },
   sectionPanel: { gap: 9 },
+  basicInfoPanel: { gap: 4 },
+  basicInfoDivider: { width: '100%', marginVertical: 0 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   nameRow: { flexDirection: 'row', gap: 9 },
   nameField: { flex: 1 },

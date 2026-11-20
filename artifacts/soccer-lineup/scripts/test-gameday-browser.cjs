@@ -476,6 +476,21 @@ async function runBrowserTest(origin) {
         'Expanded Player Details content adds no nested card outline');
       assert.equal(basicEditorStyles.input.background, basicEditorStyles.cancel.background,
         'Player text fields use the same control fill as the standard secondary button');
+      const basicInfoDividers = await evaluate(`(() => {
+        const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+        const panel = rect('player-section-basic-content');
+        const first = rect('player-basic-info-divider-name');
+        const second = rect('player-basic-info-divider-contact');
+        return {
+          fullWidth: Math.abs(first.width - panel.width) < 1 && Math.abs(second.width - panel.width) < 1,
+          separateRows: first.top > rect('player-first-name').bottom
+            && first.bottom < rect('player-nickname').top
+            && second.top > rect('player-nickname').bottom
+            && second.bottom < rect('player-experience').top,
+        };
+      })()`);
+      assert.equal(basicInfoDividers.fullWidth, true, 'Basic Info separators span the full content width');
+      assert.equal(basicInfoDividers.separateRows, true, 'Basic Info separators sit between paired field rows');
       const basicInfoSpacing = await evaluate(`(() => {
         const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
         return {
