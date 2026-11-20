@@ -507,8 +507,11 @@ async function runBrowserTest(origin) {
           lastFieldToNextHeader: rect('editor-section-positions').top - rect('player-foot-choices').bottom,
         };
       })()`);
-      assert.ok(Math.abs(basicInfoSpacing.headerToFirstField - basicInfoSpacing.lastFieldToNextHeader) < 3,
-        `Basic Info has balanced spacing above and below its fields (${JSON.stringify(basicInfoSpacing)})`);
+      assert.ok(
+        basicInfoSpacing.lastFieldToNextHeader >= basicInfoSpacing.headerToFirstField + 4
+          && basicInfoSpacing.lastFieldToNextHeader <= basicInfoSpacing.headerToFirstField + 8,
+        `Basic Info has a modestly larger gap around its section divider (${JSON.stringify(basicInfoSpacing)})`,
+      );
       await clickTestId('editor-section-positions');
       await waitFor('the selected player Position Fit section expands',
         `!!document.querySelector('[data-testid^="position-group-"]')`);

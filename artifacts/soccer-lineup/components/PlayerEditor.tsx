@@ -1111,7 +1111,7 @@ const styles = StyleSheet.create({
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   editorSection: { gap: 9 },
   sectionPanel: { gap: 9 },
-  playerSectionDivider: { width: '100%', marginVertical: -4 },
+  playerSectionDivider: { width: '100%', marginVertical: -2 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   nameRow: { flexDirection: 'row', gap: 9 },
   nameField: { flex: 1 },
