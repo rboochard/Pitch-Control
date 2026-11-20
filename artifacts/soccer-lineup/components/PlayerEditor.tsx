@@ -543,17 +543,18 @@ export function PlayerEditor({
                 testID: 'player-help-ratings',
               }} />
 
-            {sections.ratings ? <View style={styles.sectionPanel} testID="player-section-ratings-content">
+            {sections.ratings ? <View style={[styles.sectionPanel, styles.ratingSectionPanel]} testID="player-section-ratings-content">
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
-              .map((category, categoryIndex) => {
+              .map((category) => {
                 const expanded = !!categories[category];
                 const palette = submenuTogglePalette(colors, expanded);
                 return (
                 <View
                   key={category}
                   nativeID={`rating-category-${category}`}
-                  style={[styles.ratingGroup, categoryIndex === 0 && styles.firstRatingGroup]}
+                  testID={`rating-category-group-${category}`}
+                  style={styles.ratingGroup}
                 >
                   <Pressable
                     style={[
@@ -1209,8 +1210,8 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  ratingGroup: { marginTop: 6, paddingTop: 5 },
-  firstRatingGroup: { marginTop: 0, paddingTop: 0 },
+  ratingSectionPanel: { gap: 6 },
+  ratingGroup: {},
   categoryHeader: {
     flexDirection: 'row',
     alignItems: 'center',
