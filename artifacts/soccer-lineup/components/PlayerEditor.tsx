@@ -93,7 +93,7 @@ export function PlayerEditor({
   const [primaryPositionOpen, setPrimaryPositionOpen] = useState(false);
   const categoryRatings = getCategoryRatings(player.ratings);
   const topPositionFits = useMemo(
-    () => includeRatings ? rankPositionFits(player, tacticalContext).slice(0, 5) : [],
+    () => includeRatings ? rankPositionFits(player, tacticalContext).slice(0, 2) : [],
     [includeRatings, player, tacticalContext],
   );
   const positionSummary = [
@@ -101,7 +101,7 @@ export function PlayerEditor({
     `Player ${player.preferredPositions.length} · Coach ${player.coachPositions.length}`,
     includeRatings
       ? topPositionFits.length
-        ? `Top: ${topPositionFits.map((fit) => `${fit.code}${fit.coverage < 0.65 ? '~' : ''} ${Math.round(fit.score)}`).join(' · ')}`
+        ? `Top: ${topPositionFits.map((fit, index) => `#${index + 1} ${fit.code}${fit.coverage < 0.65 ? '~' : ''} ${Math.round(fit.score)}`).join(' · ')}`
         : 'No rated position fit'
       : null,
   ].filter(Boolean).join(' · ');
@@ -849,8 +849,12 @@ function PositionMatrix({
   useEffect(() => {
     if (allExpanded !== undefined) setGroups(Object.fromEntries(POSITION_GROUPS.map((group) => [group.id, allExpanded.expanded])));
   }, [allExpanded]);
-  const recommended = useMemo(
-    () => new Set(includeRatings ? rankPositionFits(player, context).slice(0, 5).map((fit) => fit.code) : []),
+  const positionRanks = useMemo(
+    () => new Map<PositionCode, number>(
+      includeRatings
+        ? rankPositionFits(player, context).slice(0, 2).map((fit, index) => [fit.code, index + 1] as const)
+        : [],
+    ),
     [includeRatings, player, context],
   );
   const groupFits = useMemo(
@@ -866,7 +870,7 @@ function PositionMatrix({
         <Text style={[styles.legendLabel, { flex: 1, color: colors.mutedForeground }]}>POSITION</Text>
         <HelpTooltip
           title="Position groups"
-          message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Top suggestions use this team's current formation and tactics when ratings are enabled."
+          message="Player preferences and coach approvals are independent. The group score averages available position-fit scores; the count shows rated roles. A dash means there is not enough rated evidence. Select goalkeeper here. Ranks 1 and 2 mark this player's top positions for the team's current formation and tactics."
           testID="player-help-position-groups"
         />
         <Text style={[styles.legendLabel, { width: 104, textAlign: 'center', color: colors.mutedForeground }]}>PLAYER / COACH</Text>
@@ -920,6 +924,7 @@ function PositionMatrix({
           {POSITION_OPTIONS.filter(({ code }) => group.codes.includes(code)).map(
           ({ code, label }) => {
             const fit = includeRatings ? getPositionFit(player, code, context) : null;
+            const positionRank = positionRanks.get(code);
             return (
             <View
               key={code}
@@ -969,7 +974,12 @@ function PositionMatrix({
                     {fit ? `${Math.round(fit.score)}/100` : '—'}
                   </Text>
                 <Text style={{ color: colors.mutedForeground, fontSize: 8, lineHeight: 12, textAlign: 'center' }}>
-                  {fit ? `${recommended.has(code) ? 'Top · ' : ''}${fit.known}/${fit.total}${fit.coverage < 0.65 ? ' · Limited' : ''}` : 'Not rated'}
+                  {positionRank ? (
+                    <Text testID={`position-fit-rank-${code}`} style={{ color: colors.primary, fontWeight: '800' }}>
+                      #{positionRank} ·
+                    </Text>
+                  ) : null}
+                  {fit ? ` ${fit.known}/${fit.total}${fit.coverage < 0.65 ? ' · Limited' : ''}` : 'Not rated'}
                 </Text>
               </Pressable> : null}
             </View>

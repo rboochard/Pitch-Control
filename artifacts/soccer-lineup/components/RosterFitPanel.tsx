@@ -1,16 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
-import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
-import { suggestFormations, suggestPositions, type FormationSuggestion, type PositionFit, type PositionSuggestion } from '@/data/recommendations';
-import { formationDisplayName, type Player, type PositionCode } from '@/data/squad';
+import { suggestFormations, type FormationSuggestion } from '@/data/recommendations';
+import { formationDisplayName, type Player } from '@/data/squad';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 
@@ -28,23 +27,12 @@ function playerName(player: Player) {
   return player.nickname || [player.firstName, player.lastName].filter(Boolean).join(' ') || 'Player';
 }
 
-function fitSummary(fit: PositionFit) {
-  const parts = [
-    fit.strengths.length ? `Supports: ${fit.strengths.slice(0, 2).join(' · ')}` : 'No standout skill rated yet.',
-    fit.weaknesses.length ? `Limits: ${fit.weaknesses[0]}` : null,
-    `${fit.known}/${fit.total} key skills rated${fit.coverage < 0.65 ? ' · Provisional' : ''}`,
-  ].filter(Boolean);
-  return parts as string[];
-}
-
 export function RosterFitPanel({
-  section,
   expanded,
   onExpandedChange,
   selectedFormationId,
   onSelectedFormationChange,
 }: {
-  section: 'formation' | 'position';
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   selectedFormationId: string | null;
@@ -56,7 +44,6 @@ export function RosterFitPanel({
     activeTeamId,
     savedTeams,
     teams,
-    formation,
     tactics,
     modelProfile,
   } = useSquad();
@@ -64,8 +51,6 @@ export function RosterFitPanel({
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const includeRatings = activeTeam?.includeRatings ?? true;
   const footFitPreferences = activeTeam?.footFitPreferences;
-  const [detail, setDetail] = useState<{ player: Player; code: PositionCode } | null>(null);
-  const [otherRosterOptionsExpanded, setOtherRosterOptionsExpanded] = useState(false);
 
   const formationFits = useMemo(
     () => includeRatings
@@ -75,250 +60,58 @@ export function RosterFitPanel({
   );
 
   const selected = formationFits.find((item) => item.formation.id === selectedFormationId) ?? formationFits[0] ?? null;
-  const analysisContext = useMemo(() => ({
-    formationId: selected?.formation.id ?? formation.id,
-    tactics,
-    modelProfile,
-    footFitPreferences,
-  }), [selected?.formation.id, formation.id, tactics, modelProfile, footFitPreferences]);
-
-  const positionFitsByPlayer = useMemo(() => {
-    const fitsByPlayer = new Map<string, PositionSuggestion[]>();
-    for (const player of players) {
-      fitsByPlayer.set(player.id, suggestPositions(player, analysisContext));
-    }
-    return fitsByPlayer;
-  }, [players, analysisContext]);
-
-  const unassignedPlayers = useMemo(() => {
-    if (!selected) return [];
-    const assignedIds = new Set(selected.placements.flatMap(({ player }) => player ? [player.id] : []));
-    return players
-      .filter((player) => !assignedIds.has(player.id))
-      .map((player) => {
-        const fits = positionFitsByPlayer.get(player.id) ?? [];
-        return { player, fit: fits[0] ?? null, alternativeFits: fits.slice(1, 3) };
-      })
-      .sort((a, b) => (b.fit?.score ?? 0) - (a.fit?.score ?? 0));
-  }, [players, selected, positionFitsByPlayer]);
 
   const formationSummary = selected
     ? `Best fit: ${formationDisplayName(selected.formation.id)} · ${Math.round(selected.score)}/100`
     : includeRatings ? 'Rate your roster to see formation fit' : 'Ratings are off for this team';
-  const positionSummary = selected
-    ? expanded
-      ? `${formationDisplayName(selected.formation.id)}${selected.filled < 11 || selected.coverage < 0.65 ? ' · Provisional' : ''}`
-      : `${selected.filled}/11 rated roles · ${formationDisplayName(selected.formation.id)}`
-    : !includeRatings ? 'Ratings are off for this team'
-      : players.length === 0 ? 'Add and rate players'
-        : 'More ratings needed';
   const emptyMessage = !includeRatings
     ? 'Player ratings are off for this team. Turn them on in Team settings to compare formation and role fit.'
     : players.length === 0
       ? 'Add players and rate relevant attributes to see roster recommendations.'
       : 'More player ratings are needed before formations can be compared.';
-  const positionEmptyMessage = !includeRatings
-    ? emptyMessage
-    : players.length === 0
-      ? 'Add players and rate relevant attributes to compare recommended positions.'
-      : 'More player ratings are needed before positions can be compared for this formation.';
 
   const darkText = { color: colors.foreground };
   const mutedText = { color: colors.mutedForeground };
   const surface = { backgroundColor: colors.background, borderColor: colors.border };
-  const isFormationFit = section === 'formation';
-  const positionFitContent = !includeRatings || players.length === 0 || !selected ? (
-    <View
-      style={[
-        styles.positionFitSurface,
-        { backgroundColor: colors.card, borderColor: colors.border },
-      ]}
-      testID="position-fit-content-surface"
-    >
-      <Text style={[styles.notice, mutedText]}>{positionEmptyMessage}</Text>
-    </View>
+  const fitContent = !includeRatings || players.length === 0 || formationFits.length === 0 ? (
+    <Text style={[styles.notice, mutedText]}>{emptyMessage}</Text>
   ) : (
-    <View
-      style={[
-        styles.positionFitSurface,
-        { backgroundColor: colors.card, borderColor: colors.border },
-      ]}
-      testID="position-fit-content-surface"
-    >
-      <View style={styles.positionSummaryRow}>
-        <View style={styles.positionSummaryCopy}>
-          <View style={styles.positionSummaryHeading}>
-            <Text style={[styles.positionEyebrow, mutedText]}>Top role matches</Text>
-            <HelpTooltip
-              title="Recommended player roles"
-              message="These assignments use each player no more than once. Supports and limits summarize the rated skills that contributed most to the role fit. Tap a score for the full breakdown."
-              testID="lineup-roster-fit-players-help"
-            />
-          </View>
-          <Text style={[styles.positionFormation, darkText]}>
-            {formationDisplayName(selected.formation.id)}
-          </Text>
-        </View>
-        <View style={styles.coverageBadge}>
-          <Text style={[styles.coverageValue, { color: colors.primary }]}>
-            {Math.round(selected.coverage * 100)}%
-          </Text>
-          <Text style={[styles.coverageLabel, mutedText]}>skill coverage</Text>
-        </View>
+    <>
+      <View style={styles.sectionTitleRow}>
+        <Text style={[styles.sectionTitle, darkText]}>{titleCaseHeader('Formation options')}</Text>
+        <HelpTooltip
+          title="Formation recommendations"
+          message="Formation scores compare the best unique player-to-position assignment and account for rated-skill coverage. The score is a coaching aid, not a probability, and choosing a recommendation does not change your lineup."
+          testID="lineup-roster-fit-formations-help"
+        />
       </View>
-
-      <Text style={[styles.positionReason, mutedText]}>
-        {FORMATION_REASONS[selected.formation.id] ?? 'A tactical shape selected by the roster’s weighted role fit.'}
-      </Text>
-
-      <View style={styles.positionCoverageRow}>
-        <View style={[styles.positionCoverageTrack, { backgroundColor: colors.secondary }]}>
-          <View
-            style={[
-              styles.positionCoverageFill,
-              {
-                backgroundColor: colors.primary,
-                width: `${Math.round(Math.max(0, Math.min(1, selected.coverage)) * 100)}%`,
-              },
-            ]}
-          />
-        </View>
-        <Text style={[styles.positionCoverageMeta, mutedText]}>
-          {selected.filled}/11 roles matched
-        </Text>
-      </View>
-
-      <View style={styles.positionRoleList}>
-        {selected.placements.map(({ slotId, code, player, fit }) => (
-          <RoleRecommendation
-            key={`${selected.formation.id}:${slotId}:${player?.id ?? 'empty'}`}
-            code={code}
-            player={player}
-            fit={fit}
-            alternativeFits={player
-              ? (positionFitsByPlayer.get(player.id) ?? [])
-                  .filter((alternative) => !alternative.codes.includes(code))
-                  .slice(0, 2)
-              : []}
-            mainPositionStatus="assigned"
-            onDetails={(detailCode) => player && setDetail({ player, code: detailCode })}
-            darkText={darkText}
-            mutedText={mutedText}
-          />
-        ))}
-      </View>
-
-      {unassignedPlayers.length > 0 ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Other roster options, ${unassignedPlayers.length} players`}
-            accessibilityState={{ expanded: otherRosterOptionsExpanded }}
-            aria-expanded={otherRosterOptionsExpanded}
-            onPress={() => setOtherRosterOptionsExpanded((current) => !current)}
-            style={[
-              styles.otherRosterHeader,
-              { borderTopColor: colors.border },
-            ]}
-            testID="position-fit-other-roster-options-toggle"
-          >
-            <Text style={[styles.otherRosterTitle, darkText]}>Other roster options</Text>
-            <Text style={[styles.otherRosterCount, mutedText]}>{unassignedPlayers.length}</Text>
-            <Feather
-              name={otherRosterOptionsExpanded ? 'chevron-up' : 'chevron-down'}
-              size={15}
-              color={colors.mutedForeground}
-            />
-          </Pressable>
-          {otherRosterOptionsExpanded ? (
-            <>
-              <Text style={[styles.otherRosterDescription, mutedText]}>
-                Not used in the best one-to-one starting assignment.
-              </Text>
-              <View style={styles.positionRoleList} testID="position-fit-other-roster-options">
-                {unassignedPlayers.map(({ player, fit, alternativeFits }) => (
-                  <RoleRecommendation
-                    key={`${selected.formation.id}:other:${player.id}`}
-                    code={fit?.code ?? null}
-                    player={player}
-                    fit={fit}
-                    alternativeFits={alternativeFits}
-                    mainPositionStatus="recommended"
-                    onDetails={(detailCode) => setDetail({ player, code: detailCode })}
-                    darkText={darkText}
-                    mutedText={mutedText}
-                  />
-                ))}
-              </View>
-            </>
-          ) : null}
-        </>
-      ) : null}
-    </View>
+      {formationFits.map((suggestion, index) => (
+        <FormationOption
+          key={suggestion.formation.id}
+          suggestion={suggestion}
+          rank={index + 1}
+          selected={suggestion.formation.id === selected?.formation.id}
+          onPress={() => onSelectedFormationChange?.(suggestion.formation.id)}
+          darkText={darkText}
+          mutedText={mutedText}
+          surface={surface}
+        />
+      ))}
+    </>
   );
-  const fitContent = isFormationFit ? (
-    !includeRatings || players.length === 0 || formationFits.length === 0 ? (
-      <Text style={[styles.notice, mutedText]}>{emptyMessage}</Text>
-    ) : (
-      <>
-        <View style={styles.sectionTitleRow}>
-          <Text style={[styles.sectionTitle, darkText]}>{titleCaseHeader('Formation options')}</Text>
-          <HelpTooltip
-            title="Formation recommendations"
-            message="Formation scores compare the best unique player-to-position assignment and account for rated-skill coverage. The score is a coaching aid, not a probability, and choosing a recommendation does not change your lineup."
-            testID="lineup-roster-fit-formations-help"
-          />
-        </View>
-        {formationFits.map((suggestion, index) => (
-          <FormationOption
-            key={suggestion.formation.id}
-            suggestion={suggestion}
-            rank={index + 1}
-            selected={suggestion.formation.id === selected?.formation.id}
-            onPress={() => onSelectedFormationChange?.(suggestion.formation.id)}
-            darkText={darkText}
-            mutedText={mutedText}
-            surface={surface}
-          />
-        ))}
-      </>
-    )
-  ) : positionFitContent;
 
   return (
     <View style={styles.container}>
-      {isFormationFit ? (
-        <FitDropdown
-          title="Formation fit"
-          summary={formationSummary}
-          icon={APP_ICON_REGISTRY.rosterPage.formationFit}
-          expanded={expanded ?? false}
-          onPress={() => onExpandedChange?.(!(expanded ?? false))}
-          testID="lineup-roster-fit-formation"
-        >
-          {fitContent}
-        </FitDropdown>
-      ) : (
-        <FitDropdown
-          title="Position fit"
-          summary={positionSummary}
-          icon={APP_ICON_REGISTRY.rosterPage.positionFit}
-          expanded={expanded ?? false}
-          onPress={() => onExpandedChange?.(!(expanded ?? false))}
-          testID="lineup-roster-fit-position"
-        >
-          {fitContent}
-        </FitDropdown>
-      )}
-
-      {!isFormationFit && detail ? (
-        <SuitabilityDetails
-          player={detail.player}
-          code={detail.code}
-          context={analysisContext}
-          onClose={() => setDetail(null)}
-        />
-      ) : null}
+      <FitDropdown
+        title="Formation fit"
+        summary={formationSummary}
+        icon={APP_ICON_REGISTRY.rosterPage.formationFit}
+        expanded={expanded ?? false}
+        onPress={() => onExpandedChange?.(!(expanded ?? false))}
+        testID="lineup-roster-fit-formation"
+      >
+        {fitContent}
+      </FitDropdown>
     </View>
   );
 }
@@ -449,134 +242,6 @@ function FormationOption({
   );
 }
 
-function RoleRecommendation({
-  code,
-  player,
-  fit,
-  alternativeFits = [],
-  mainPositionStatus,
-  onDetails,
-  darkText,
-  mutedText,
-}: {
-  code: PositionCode | null;
-  player: Player | null;
-  fit: PositionFit | null;
-  alternativeFits?: PositionSuggestion[];
-  mainPositionStatus: 'assigned' | 'recommended';
-  onDetails: (code: PositionCode) => void;
-  darkText: { color: string };
-  mutedText: { color: string };
-}) {
-  const colors = useColors();
-  return (
-    <View
-      style={styles.roleRecommendation}
-      testID={`position-fit-role-row-${player?.id ?? 'unassigned'}-${code ?? 'none'}`}
-    >
-      <View style={styles.roleNameLine}>
-        {(!player || !fit) ? (
-          <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
-        ) : null}
-        <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
-          {player ? playerName(player) : 'No rated match'}
-        </Text>
-        {player && fit && code ? (
-          <HelpTooltip
-            title={`Position fit for ${playerName(player)}`}
-            message={fitSummary(fit).join('\n')}
-            testID={`position-fit-explanation-${player.id}-${code}`}
-          />
-        ) : null}
-      </View>
-      {!fit ? (
-        <Text style={[styles.roleReason, mutedText]}>
-          {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
-        </Text>
-      ) : null}
-      {player && fit && code ? (
-        <View style={styles.rankedPositionList} testID={`position-fit-ranked-positions-${player.id}-${code}`}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={mainPositionStatus === 'assigned'
-              ? `Current position ${code} for ${playerName(player)}, fit score ${Math.round(fit.score)} out of 100. Opens suitability details.`
-              : `Rank 1, top recommended position ${code} for ${playerName(player)}, fit score ${Math.round(fit.score)} out of 100. Opens suitability details.`}
-            onPress={() => onDetails(code)}
-            style={styles.rankedPositionRow}
-            testID={`position-fit-main-position-${player.id}-${code}`}
-          >
-            <View style={styles.positionFitMarker}>
-              {mainPositionStatus === 'assigned' ? (
-                <Feather name="check" size={10} color={colors.primary} />
-              ) : (
-                <Text
-                  style={[styles.positionFitRank, { color: colors.mutedForeground }]}
-                  testID={`position-fit-main-rank-${player.id}-${code}`}
-                >
-                  1
-                </Text>
-              )}
-            </View>
-            <Text
-              numberOfLines={1}
-              style={[styles.positionFitCode, { color: colors.primary }]}
-              testID={`position-fit-main-code-${player.id}-${code}`}
-            >
-              {code}
-            </Text>
-            <View style={styles.positionFitSpacer} />
-            <Text
-              style={[styles.positionFitScore, { color: colors.foreground }]}
-              testID={`position-fit-main-score-${player.id}-${code}`}
-            >
-              {Math.round(fit.score)}
-            </Text>
-          </Pressable>
-          {alternativeFits.length ? (
-            <View style={[styles.positionListDivider, { backgroundColor: colors.border }]} />
-          ) : null}
-          {alternativeFits.map((alternative, index) => {
-            const rank = index + (mainPositionStatus === 'assigned' ? 1 : 2);
-            return (
-              <Pressable
-                key={alternative.code}
-                accessibilityRole="button"
-                accessibilityLabel={`Rank ${rank}, ${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
-                onPress={() => onDetails(alternative.code)}
-                style={styles.rankedPositionRow}
-                testID={`position-fit-alternative-${player.id}-${alternative.code}`}
-              >
-                <View style={styles.positionFitMarker}>
-                  <Text
-                    style={[styles.positionFitRank, { color: colors.mutedForeground }]}
-                    testID={`position-fit-alternative-rank-${player.id}-${code}-${alternative.code}`}
-                  >
-                    {rank}
-                  </Text>
-                </View>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.positionFitCode, { color: colors.primary }]}
-                  testID={`position-fit-alternative-code-${player.id}-${code}-${alternative.code}`}
-                >
-                  {alternative.codes.join('/')}
-                </Text>
-                <View style={styles.positionFitSpacer} />
-                <Text
-                  style={[styles.positionFitScore, { color: colors.foreground }]}
-                  testID={`position-fit-alternative-score-${player.id}-${code}-${alternative.code}`}
-                >
-                  {Math.round(alternative.score)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { width: '100%', gap: 8 },
   header: {
@@ -601,50 +266,6 @@ const styles = StyleSheet.create({
   },
   meta: { fontSize: TEXT_SIZE.caption, lineHeight: 15, paddingHorizontal: 10 },
   notice: { padding: 12, fontSize: TEXT_SIZE.small, lineHeight: 17 },
-  positionFitSurface: {
-    width: '100%',
-    borderWidth: 1,
-    borderRadius: TOP_MENU_CONTROL_RADIUS,
-    padding: 12,
-    gap: 10,
-  },
-  positionSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  positionSummaryCopy: { flex: 1, minWidth: 0 },
-  positionSummaryHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  positionEyebrow: {
-    fontSize: TEXT_SIZE.caption,
-    fontWeight: TEXT_WEIGHT.bold,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  positionFormation: {
-    fontSize: TEXT_ROLE_SIZE.cardHeading,
-    fontWeight: TEXT_WEIGHT.bold,
-    lineHeight: 21,
-    marginTop: 1,
-  },
-  coverageBadge: { alignItems: 'flex-end', minWidth: 62 },
-  coverageValue: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy, lineHeight: 21 },
-  coverageLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  positionReason: { fontSize: TEXT_SIZE.small, lineHeight: 16 },
-  positionCoverageRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  positionCoverageTrack: { flex: 1, height: 6, borderRadius: 6, overflow: 'hidden' },
-  positionCoverageFill: { height: 6, borderRadius: 6 },
-  positionCoverageMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  positionRoleList: { gap: 10 },
-  otherRosterHeader: {
-    minHeight: 36,
-    marginTop: 2,
-    paddingTop: 8,
-    paddingHorizontal: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderTopWidth: 1,
-  },
-  otherRosterTitle: { flex: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  otherRosterCount: { fontSize: TEXT_SIZE.caption },
-  otherRosterDescription: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: -4 },
   formationOption: { borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14, gap: 5 },
   optionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   optionTitleCopy: { flex: 1, minWidth: 0 },
@@ -652,23 +273,4 @@ const styles = StyleSheet.create({
   optionReason: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: 1 },
   optionScore: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   scoreDenominator: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.normal },
-  roleRecommendation: { gap: 3 },
-  roleCode: { width: 34, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
-  roleNameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  roleName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
-  roleReason: { paddingLeft: 40, fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  rankedPositionList: { width: '100%', gap: 1 },
-  rankedPositionRow: {
-    minHeight: 31,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 0,
-    gap: 7,
-  },
-  positionFitMarker: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
-  positionFitRank: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, lineHeight: 15 },
-  positionFitCode: { flexShrink: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  positionFitSpacer: { flex: 1 },
-  positionFitScore: { flexShrink: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
-  positionListDivider: { height: 1, marginLeft: 24, marginVertical: 1 },
 });

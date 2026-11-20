@@ -20,7 +20,6 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
-import { RosterFitPanel } from '@/components/RosterFitPanel';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -68,7 +67,6 @@ export default function RosterScreen() {
     savedTeams,
     seasons,
     teams,
-    formation,
     addPlayer,
     updatePlayer,
     deletePlayer,
@@ -78,7 +76,6 @@ export default function RosterScreen() {
   const includeRatings = activeTeam?.includeRatings ?? true;
   const [search, setSearch] = useState('');
   const [activeTool, setActiveTool] = useState<'search' | 'sort' | 'display' | null>(null);
-  const [positionFitExpanded, setPositionFitExpanded] = useState(false);
   const [openSortSections, setOpenSortSections] = useState<
     Set<'mode' | 'nameField' | 'ratingGroup' | 'metric' | 'order'>
   >(() => new Set());
@@ -288,7 +285,6 @@ export default function RosterScreen() {
                 onPress={() => {
                   setActiveTool((current) => current === tool.id ? null : tool.id);
                   if (tool.id === 'sort') setOpenSortSections(new Set());
-                  setPositionFitExpanded(false);
                 }}
                 style={[
                   styles.rosterToolButton,
@@ -434,19 +430,6 @@ export default function RosterScreen() {
           <ExpandedMenuContent insetContent testID="roster-display-options">
             <RosterDisplayControls includeRatings={includeRatings} embedded />
           </ExpandedMenuContent>
-        ) : null}
-
-        {ready ? (
-          <RosterFitPanel
-            key={`roster-position-fit:${activeTeamId ?? 'no-active-team'}`}
-            section="position"
-            expanded={positionFitExpanded}
-            selectedFormationId={formation.id}
-            onExpandedChange={(expanded) => {
-              setPositionFitExpanded(expanded);
-              if (expanded) setActiveTool(null);
-            }}
-          />
         ) : null}
 
         {transferNotice ? (

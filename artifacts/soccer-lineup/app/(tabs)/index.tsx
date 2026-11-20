@@ -407,7 +407,6 @@ export default function LineupScreen() {
               <View style={styles.formationControls}>
                 <RosterFitPanel
                   key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
-                  section="formation"
                   expanded={formationFitExpanded}
                   onExpandedChange={setFormationFitExpanded}
                   selectedFormationId={rosterFitFormationId}

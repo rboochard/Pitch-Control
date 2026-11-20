@@ -408,76 +408,11 @@ async function runBrowserTest(origin) {
       sharedTopMenuExpandedIconColor = await evaluate(`getComputedStyle(document.querySelector('[data-testid="roster-search-toggle-title-group"]').firstElementChild).color`);
       await clickTestId('roster-search-toggle');
       await waitFor('Roster top menu collapsed style', `document.querySelector('[data-testid="roster-search-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
-      const rosterPositionFit = await evaluate(`(() => {
-        const fit = document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]');
-        const toolbar = document.querySelector('[data-testid="roster-controls"]');
-        return {
-          present: !!fit,
-          outsideToolbar: !!fit && !toolbar?.contains(fit),
-          collapsedInitially: fit?.getAttribute('aria-expanded') === 'false',
-          height: fit?.getBoundingClientRect().height ?? 0,
-          compactControlHeight: document.querySelector('[data-testid="roster-search-toggle"]')?.getBoundingClientRect().height ?? 0,
-        };
-      })()`);
-      assert.equal(rosterPositionFit.present, true, 'Position Fit is available on the Roster page');
-      assert.equal(rosterPositionFit.outsideToolbar, true, 'Position Fit is its own Roster section, not another crowded toolbar choice');
-      assert.equal(rosterPositionFit.collapsedInitially, true, 'Roster Position Fit starts collapsed');
-      assert.ok(rosterPositionFit.height > rosterPositionFit.compactControlHeight,
-        `Position Fit is roomier than the compact toolbar control (${JSON.stringify(rosterPositionFit)})`);
-      await clickTestId('lineup-roster-fit-position-toggle');
-      await waitFor('Roster Position Fit expands',
-        `!!document.querySelector('[data-testid="lineup-roster-fit-position-options"]')`);
-      const rosterPositionContent = await evaluate(`(() => {
-        const panel = document.querySelector('[data-testid="lineup-roster-fit-position-options"]');
-        const surface = panel.querySelector('[data-testid="position-fit-content-surface"]');
-        const roleRow = surface?.querySelector('[data-testid^="position-fit-role-row-"]');
-        return {
-          hasContent: panel.innerText.trim().length > 0,
-          hasFormationCards: !!panel.querySelector('[data-testid^="lineup-roster-fit-formation-"]'),
-          hasRankedPositionRow: !!panel.querySelector('[data-testid^="position-fit-ranked-positions-"]'),
-          background: getComputedStyle(panel).backgroundColor,
-          borderWidth: getComputedStyle(panel).borderWidth,
-          surface: surface ? {
-            background: getComputedStyle(surface).backgroundColor,
-            borderColor: getComputedStyle(surface).borderColor,
-            borderWidth: getComputedStyle(surface).borderWidth,
-          } : null,
-          roleGroup: roleRow ? {
-            background: getComputedStyle(roleRow).backgroundColor,
-            borderWidth: getComputedStyle(roleRow).borderWidth,
-          } : null,
-          dividerHeight: panel.lastElementChild?.getBoundingClientRect().height ?? 0,
-          header: (() => {
-            const style = getComputedStyle(document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]'));
-            return { background: style.backgroundColor, border: style.borderColor, radius: style.borderRadius };
-          })(),
-        };
-      })()`);
-      assert.equal(rosterPositionContent.hasContent, true, 'Roster Position Fit shows guidance or a useful empty state');
-      assert.equal(rosterPositionContent.hasFormationCards, false, 'Roster Position Fit does not repeat Formation Fit choices');
-      assert.equal(rosterPositionContent.hasRankedPositionRow, true, 'Roster Position Fit shows the current and alternate positions in one row');
-      assert.equal(rosterPositionContent.background, 'rgba(0, 0, 0, 0)', 'Roster Position Fit expanded content stays on the page background');
-      assert.equal(rosterPositionContent.borderWidth, '0px', 'Roster Position Fit has no enclosing card outline');
-      assert.ok(rosterPositionContent.surface, 'Roster Position Fit uses a distinct raised content surface');
-      assert.notEqual(rosterPositionContent.surface.background, rosterPositionContent.background,
-        'Position Fit content is visibly raised from the page background');
-      assert.equal(rosterPositionContent.surface.borderWidth, '1px',
-        'Position Fit content has a restrained outline');
-      assert.ok(rosterPositionContent.roleGroup, 'Position Fit keeps player recommendations grouped');
-      assert.equal(rosterPositionContent.roleGroup.background, 'rgba(0, 0, 0, 0)',
-        'Player recommendations stay on the shared content surface instead of adding another card');
-      assert.equal(rosterPositionContent.roleGroup.borderWidth, '0px',
-        'Player recommendations do not add nested card outlines');
-      assert.equal(rosterPositionContent.dividerHeight, 1, 'Roster Position Fit keeps the ExpandedMenuContent bottom divider');
-      globalThis.rosterPositionFitTheme = {
-        header: rosterPositionContent.header,
-        expandedSurface: {
-          background: rosterPositionContent.background,
-          borderWidth: rosterPositionContent.borderWidth,
-          dividerHeight: rosterPositionContent.dividerHeight,
-        },
-      };
-      await clickTestId('lineup-roster-fit-position-toggle');
+      assert.equal(
+        await evaluate(`!!document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]')`),
+        false,
+        'Roster no longer has a separate team-wide Position Fit panel',
+      );
 
       const positionFitFixture = {
         ...testData,
@@ -495,136 +430,50 @@ async function runBrowserTest(origin) {
       });
       await cdp('Page.navigate', { url: `${origin}/roster` });
       await waitFor('Roster on a narrow phone viewport', `!!document.querySelector('[data-testid="roster-controls"]')`);
-      await clickTestId('lineup-roster-fit-position-toggle');
-      await waitFor('the other roster options disclosure',
-        `!!document.querySelector('[data-testid="position-fit-other-roster-options-toggle"]')`);
       assert.equal(
-        await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options-toggle"]')?.getAttribute('aria-expanded')`),
-        'false',
-        'Other roster options start collapsed',
+        await evaluate(`!!document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]')`),
+        false,
+        'The Roster page keeps Position Fit inside each player instead of showing a team-wide panel',
       );
-      const narrowFitMetrics = await evaluate(`(() => {
-        const surface = document.querySelector('[data-testid="position-fit-content-surface"]');
-        const role = surface?.querySelector('[data-testid^="position-fit-role-row-"]');
-        return {
-          viewport: window.innerWidth,
-          document: document.documentElement.scrollWidth,
-          surface: surface?.getBoundingClientRect().width ?? 0,
-          roleRight: role?.getBoundingClientRect().right ?? 0,
-        };
-      })()`);
-      assert.ok(narrowFitMetrics.surface > 0 && narrowFitMetrics.roleRight <= narrowFitMetrics.viewport,
-        `Position Fit stays within a 360px phone viewport (${JSON.stringify(narrowFitMetrics)})`);
-      assert.ok(narrowFitMetrics.document <= narrowFitMetrics.viewport,
-        `Position Fit does not cause horizontal page overflow (${JSON.stringify(narrowFitMetrics)})`);
-
-      await clickTestId('position-fit-other-roster-options-toggle');
-      await waitFor('expanded other roster options',
-        `!!document.querySelector('[data-testid="position-fit-other-roster-options"]')`);
-      assert.equal(
-        await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options-toggle"]')?.getAttribute('aria-expanded')`),
-        'true',
-        'Other roster options expand on request',
-      );
-      await evaluate(`document.querySelector('[data-testid="position-fit-content-surface"]')?.scrollIntoView({ block: 'start' })`);
-      const positionFitScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync('/tmp/roster-position-fit-expanded.png', Buffer.from(positionFitScreenshot.data, 'base64'));
-      const unassignedPlayerCount = await evaluate(`document.querySelectorAll('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-role-row-position-fit-reserve-"]').length`);
-      assert.ok(unassignedPlayerCount > 0, 'Expanded other roster options retain unassigned player recommendations');
-      const rankedRowId = await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-ranked-positions-"]')?.getAttribute('data-testid')`);
-      assert.ok(rankedRowId, 'Position Fit keeps the ranked current and alternate positions visible');
-      const rankedPositionMetrics = await evaluate(`(() => {
-        const row = document.querySelector('[data-testid="${rankedRowId}"]');
-        const choices = [...(row?.children ?? [])].filter((item) => {
-          const id = item.getAttribute('data-testid') ?? '';
-          return id.startsWith('position-fit-main-position-') || id.startsWith('position-fit-alternative-');
-        });
-        const text = (choice, testIdPrefix) => choice.querySelector('[data-testid^="' + testIdPrefix + '"]')?.innerText.trim() ?? '';
-        return choices.map((choice, index) => {
-          const isMain = choice.getAttribute('data-testid')?.startsWith('position-fit-main-position-') ?? false;
-          const rank = text(choice, isMain ? 'position-fit-main-rank-' : 'position-fit-alternative-rank-');
-          const code = text(choice, isMain ? 'position-fit-main-code-' : 'position-fit-alternative-code-');
-          const score = text(choice, isMain ? 'position-fit-main-score-' : 'position-fit-alternative-score-');
+      await clickTestId('player-card-starter');
+      await waitFor('Player Details opens for the selected roster player',
+        `!!document.querySelector('[data-testid="editor-section-positions"]')`);
+      await clickTestId('editor-section-positions');
+      await waitFor('the selected player Position Fit section expands',
+        `!!document.querySelector('[data-testid^="position-group-"]')`);
+      const positionGroupIds = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="position-group-"]')).map((group) => group.getAttribute('data-testid'))`);
+      assert.ok(positionGroupIds.length > 0, 'Player Position Fit shows its position groups');
+      for (const groupId of positionGroupIds) await clickTestId(groupId);
+      await waitFor('ranked positions appear inside the selected player Position Fit',
+        `document.querySelectorAll('[data-testid^="position-fit-rank-"]').length === 2`);
+      const rankedPlayerPositions = await evaluate(`(() => {
+        const ranks = [...document.querySelectorAll('[data-testid^="position-fit-rank-"]')];
+        return ranks.map((rank) => {
+          const code = rank.getAttribute('data-testid').replace('position-fit-rank-', '');
+          const fit = document.querySelector('[data-testid="attribute-fit-' + code + '"]');
           return {
-            testId: choice.getAttribute('data-testid') ?? '',
-            isMain,
-            rank,
+            rank: rank.innerText.trim(),
             code,
-            score,
-            expanded: choice.getAttribute('aria-expanded'),
-            ariaLabel: choice.getAttribute('aria-label') ?? '',
-            background: getComputedStyle(choice).backgroundColor,
-            borderWidth: getComputedStyle(choice).borderWidth,
-            compactVisibleText: choice.innerText.replace(/\\s/g, ''),
-            width: choice.getBoundingClientRect().width,
-            height: choice.getBoundingClientRect().height,
+            fitText: fit?.innerText.replace(/\\s+/g, ' ').trim() ?? '',
+            label: fit?.getAttribute('aria-label') ?? '',
           };
         });
       })()`);
-      assert.equal(rankedPositionMetrics.length, 3, 'The current position and top two alternatives share one row');
-      assert.ok(rankedPositionMetrics.every(({ testId, isMain, rank, code, score, expanded, ariaLabel, background, borderWidth, compactVisibleText, width, height }, index) =>
-        testId.startsWith(isMain ? 'position-fit-main-position-' : 'position-fit-alternative-') &&
-        rank === String(index + 1) &&
-        /^[A-Z/]+$/.test(code) &&
-        /^\d{1,3}$/.test(score) &&
-        compactVisibleText === `${rank}${code}${score}` &&
-        (isMain ? ariaLabel.toLowerCase().includes('top recommended position') : ariaLabel.includes(`Rank ${rank}`)) &&
-        ariaLabel.includes(code) &&
-        ariaLabel.includes(`${score} out of 100`) &&
-        expanded !== 'true' &&
-        background === 'rgba(0, 0, 0, 0)' &&
-        borderWidth === '0px' &&
-        width > 0 && width <= 360 && height >= 28),
-      `The ranked list uses plain rows rather than button boxes and fits 360px (${JSON.stringify(rankedPositionMetrics)})`);
-
-      const reserveRoleText = await evaluate(`document.querySelector('[data-testid^="position-fit-role-row-position-fit-reserve-"]')?.innerText ?? ''`);
-      assert.doesNotMatch(reserveRoleText, /Supports:|Limits:|key skills rated/,
-        'The rating explanation is hidden from the player row');
-      const explanationId = await evaluate(`document.querySelector('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-explanation-"]')?.getAttribute('data-testid')`);
-      assert.ok(explanationId, 'The rating explanation remains available through its help tooltip');
-      await clickTestId(explanationId);
-      await waitFor('the hidden rating explanation',
-        `document.body.innerText.includes('key skills rated')`);
-      await clickTestId(`${explanationId}-close`);
-      await waitFor('the rating explanation closes',
-        `(() => { const close = document.querySelector('[data-testid="${explanationId}-close"]'); return !close || close.getBoundingClientRect().width === 0; })()`);
-
-      await evaluate(`document.querySelector('[data-testid="${rankedRowId}"]')?.scrollIntoView({ block: 'center' })`);
-      const rankedPositionsScreenshot = await cdp('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync('/tmp/roster-position-fit-ranked-row.png', Buffer.from(rankedPositionsScreenshot.data, 'base64'));
-
-      await clickTestId(rankedPositionMetrics[2].testId);
-      await waitFor('alternate-position suitability details',
+      assert.deepEqual(rankedPlayerPositions.map(({ rank }) => rank).sort(), ['#1 ·', '#2 ·'],
+        `Each player Position Fit identifies only the top two ranked positions (${JSON.stringify(rankedPlayerPositions)})`);
+      assert.equal(new Set(rankedPlayerPositions.map(({ code }) => code)).size, 2,
+        'The two ranks point to different positions');
+      assert.ok(rankedPlayerPositions.every(({ code, fitText, label }) =>
+        fitText.includes('/100') && label.includes('attribute fit') && code.length > 0),
+      `Ranked positions retain their individual score details (${JSON.stringify(rankedPlayerPositions)})`);
+      const rankDetailId = `attribute-fit-${rankedPlayerPositions[0].code}`;
+      await clickTestId(rankDetailId);
+      await waitFor('ranked player position score details',
         `(() => { const element = document.querySelector('[data-testid="suitability-details"]'); return !!element && element.getBoundingClientRect().width > 0; })()`);
       await clickTestId('suitability-close');
-      await waitFor('the ranked positions remain available',
-        `!!document.querySelector('[data-testid="${rankedRowId}"]')`);
-
-      await clickTestId(rankedPositionMetrics[0].testId);
-      await waitFor('main-position suitability details',
-        `(() => { const element = document.querySelector('[data-testid="suitability-details"]'); return !!element && element.getBoundingClientRect().width > 0; })()`);
-      await clickTestId('suitability-close');
-
-      await clickTestId('position-fit-other-roster-options-toggle');
-      await waitFor('collapsed other roster options',
-        `!document.querySelector('[data-testid="position-fit-other-roster-options"]')`);
-      await clickTestId('position-fit-other-roster-options-toggle');
-      await waitFor('reopened other roster options',
-        `!!document.querySelector('[data-testid="position-fit-other-roster-options"]')`);
-      assert.equal(
-        await evaluate(`document.querySelectorAll('[data-testid="position-fit-other-roster-options"] [data-testid^="position-fit-role-row-position-fit-reserve-"]').length`),
-        unassignedPlayerCount,
-        'Collapsing and reopening Other roster options retains the recommendations',
-      );
-      await clickTestId('position-fit-other-roster-options-toggle');
-      await waitFor('other roster options closed again',
-        `!document.querySelector('[data-testid="position-fit-other-roster-options"]')`);
-      const detailId = await evaluate(`document.querySelector('[data-testid^="position-fit-main-position-"]')?.getAttribute('data-testid')`);
-      assert.ok(detailId, 'Position Fit keeps score details available after the option group is collapsed');
-      await clickTestId(detailId);
-      await waitFor('the Position Fit score explanation',
-        `(() => { const element = document.querySelector('[data-testid="suitability-details"]'); return !!element && element.getBoundingClientRect().width > 0; })()`);
-      await clickTestId('suitability-close');
+      await clickTestId('player-editor-cancel');
+      await waitFor('Player Details closes without changing the player',
+        `!document.querySelector('[data-testid="editor-section-positions"]')`);
       await cdp('Page.removeScriptToEvaluateOnNewDocument', {
         identifier: positionFitFixtureScript.identifier,
       });
@@ -918,20 +767,6 @@ async function runBrowserTest(origin) {
       assert.equal(formationFitExpanded.background, 'rgba(0, 0, 0, 0)', 'Formation Fit content stays on the page background');
       assert.equal(formationFitExpanded.borderWidth, '0px', 'Formation Fit has no extra enclosing card outline');
       assert.equal(formationFitExpanded.dividerHeight, 1, 'Formation Fit keeps the ExpandedMenuContent bottom divider');
-      assert.deepEqual(
-        {
-          background: formationFitExpanded.background,
-          borderWidth: formationFitExpanded.borderWidth,
-          dividerHeight: formationFitExpanded.dividerHeight,
-        },
-        globalThis.rosterPositionFitTheme.expandedSurface,
-        'Formation Fit shares Position Fit’s transparent content surface and bottom divider',
-      );
-      assert.deepEqual(
-        formationFitExpanded.header,
-        globalThis.rosterPositionFitTheme.header,
-        'Formation Fit and Roster Position Fit headers share the theme-driven expanded palette',
-      );
       assert.equal(
         await evaluate(`document.body.innerText.includes('Formation changes keep assigned players')`),
         false,
@@ -4083,7 +3918,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: browser Game Day flow, Roster Position Fit layout and collapse behavior, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
+    console.log('PASS: browser Game Day flow, per-player Position Fit rankings, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
   } finally {
     await cleanup();
   }
