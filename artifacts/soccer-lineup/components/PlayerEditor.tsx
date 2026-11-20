@@ -804,10 +804,10 @@ function RatingBadge({
   const scoreBox = (
     <View
       style={{
-        width: prominent ? 42 : undefined,
-        minWidth: prominent ? 42 : 44,
-        maxWidth: prominent ? 42 : undefined,
-        height: prominent ? 32 : 30,
+        width: prominent ? 34 : undefined,
+        minWidth: prominent ? 34 : 44,
+        maxWidth: prominent ? 34 : undefined,
+        height: prominent ? 24 : 30,
         paddingHorizontal: prominent ? 0 : 8,
         borderRadius: 7,
         borderWidth: prominent ? 1 : 0,
@@ -829,8 +829,8 @@ function RatingBadge({
   return (
     <View
       style={{
-        width: 50,
-        height: 40,
+        width: 42,
+        height: 32,
         padding: 4,
         borderRadius: 10,
         alignItems: 'center',
