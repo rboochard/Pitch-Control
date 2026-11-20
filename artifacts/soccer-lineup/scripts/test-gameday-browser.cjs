@@ -2506,6 +2506,18 @@ async function runBrowserTest(origin) {
     'settings-team-divider-restarts',
     'settings-team-divider-weights',
   ], 'Team settings');
+  const teamDividerSpacing = await evaluate(`(() => {
+    const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
+    return [
+      ['lineup-settings', 'settings-team-divider-restarts', 'restart-rule-settings'],
+      ['restart-rule-settings', 'settings-team-divider-weights', 'tactical-weight-settings'],
+    ].map(([previous, divider, next]) => ({
+      before: rect(divider).top - rect(previous).bottom,
+      after: rect(next).top - rect(divider).bottom,
+    }));
+  })()`);
+  assert.ok(teamDividerSpacing.every(({ before, after }) => Math.abs(before - after) < 1),
+    `Team settings dividers have balanced spacing on both sides (${JSON.stringify(teamDividerSpacing)})`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="restart-rule-settings"]')`),
     'Team includes age-level restart rules');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="tactical-weight-settings"]')`),

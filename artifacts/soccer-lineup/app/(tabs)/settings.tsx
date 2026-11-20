@@ -1039,7 +1039,7 @@ const styles = StyleSheet.create({
   settingsMenuContent: { gap: 12 },
   settingsSectionStack: { gap: 6 },
   settingsSubsection: { gap: 0 },
-  settingsInsetDivider: { marginBottom: -2 },
+  settingsInsetDivider: { marginVertical: 0 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   sectionContent: { paddingTop: 6, paddingBottom: 6, gap: 6 },
   themeBlock: { gap: 6 },
