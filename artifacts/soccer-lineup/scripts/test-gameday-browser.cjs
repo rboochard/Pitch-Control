@@ -653,11 +653,11 @@ async function runBrowserTest(origin) {
       ]) {
         assert.equal(frame.background, buttonBackground,
           `${label} Overall frame uses the same color as its section button`);
-        assert.equal(frame.padding, '4px',
+        assert.equal(frame.padding, '2px',
           `${label} Overall frame leaves a visible button-color band around the outlined score`);
         assert.deepEqual([frame.width, frame.height], [42, 32],
           `${label} Overall frame preserves the original score-box footprint`);
-        assert.deepEqual([badge.width, badge.height], [34, 24],
+        assert.deepEqual([badge.width, badge.height], [38, 28],
           `${label} outlined score leaves a button-colored margin inside the frame`);
       }
       const initialPrimarySummary = await evaluate(`document.querySelector('[data-testid="player-position-fit-summary"]')?.textContent ?? ''`);

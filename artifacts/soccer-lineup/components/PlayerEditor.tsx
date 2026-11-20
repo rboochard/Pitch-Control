@@ -19,9 +19,10 @@ import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
 import { useColors } from '@/hooks/useColors';
+import { getInterfaceScaleFactor } from '@/constants/uiPreferences';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
-import { useSquad } from '@/store/SquadContext';
+import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import type { FootFitPreferences } from '@/data/footFitPreferences';
 import { SuitabilityDetails } from '@/components/SuitabilityDetails';
 import { getRatingColor, getRatingTrackColor, ratingScale } from '@/constants/ratingScale';
@@ -801,15 +802,16 @@ function RatingBadge({
   testID?: string;
 }) {
   const colors = useColors();
+  const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
   const scoreBox = (
     <View
       style={{
-        width: prominent ? 34 : undefined,
-        minWidth: prominent ? 34 : 44,
-        maxWidth: prominent ? 34 : undefined,
-        height: prominent ? 24 : 30,
+        width: prominent ? 38 * interfaceScale : undefined,
+        minWidth: prominent ? 38 * interfaceScale : 44,
+        maxWidth: prominent ? 38 * interfaceScale : undefined,
+        height: prominent ? 28 * interfaceScale : 30,
         paddingHorizontal: prominent ? 0 : 8,
-        borderRadius: 7,
+        borderRadius: prominent ? 7 * interfaceScale : 7,
         borderWidth: prominent ? 1 : 0,
         borderColor: prominent ? ratingScale.text : 'transparent',
         alignItems: 'center',
@@ -829,10 +831,10 @@ function RatingBadge({
   return (
     <View
       style={{
-        width: 42,
-        height: 32,
-        padding: 4,
-        borderRadius: 10,
+        width: 42 * interfaceScale,
+        height: 32 * interfaceScale,
+        padding: 2 * interfaceScale,
+        borderRadius: 10 * interfaceScale,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: frameColor ?? colors.secondary,
