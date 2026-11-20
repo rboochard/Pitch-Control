@@ -3344,8 +3344,8 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const renderIdentity = identityModule.exports.RosterPlayerIdentity;
   const standardRow = renderIdentity({ player: numbered, display: defaultView }).props.children;
   assert.equal(standardRow[0].props.children.props.children, '#23');
-  assert.equal(standardRow[0].props.style[1].backgroundColor, '#314f3a', 'all player boxes use the dimmed theme surface');
-  assert.equal(standardRow[0].props.children.props.style[1].color, '#8ccb9b', 'box text matches the inline theme accent');
+  assert.equal(standardRow[0].props.style[2].backgroundColor, '#314f3a', 'all player boxes use the dimmed theme surface');
+  assert.equal(standardRow[0].props.children.props.style[2].color, '#8ccb9b', 'box text matches the inline theme accent');
   assert.equal(standardRow[0].props.children.props.style[0].fontSize, 24, 'box text is larger without adding excess padding');
   assert.equal(standardRow[1].props.children[0].props.style[0].fontSize, 18, 'name text fills the compact row more prominently');
   assert.equal(standardRow[0].props.style[0].minHeight, 32, 'box is compact without shrinking its text');
@@ -3354,7 +3354,7 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   assert.equal(standardRow[1].props.children[1].props.horizontal, true, 'long details remain accessible on narrow screens');
   assert.equal(standardRow[1].props.children[1].props.contentContainerStyle.flexWrap, 'nowrap', 'metadata never creates a second row');
   assert.equal(standardRow[1].props.children[1].props.children[1].props.children, 'CM', 'position is in the identity column beside the box');
-  assert.equal(standardRow[0].props.children.props.style[1].color,
+  assert.equal(standardRow[0].props.children.props.style[2].color,
     standardRow[1].props.children[1].props.children[1].props.style[1].color, 'box and inline position share the same color');
   const { getOverallRating } = loadTypeScript('data/squad.ts');
   const { getRatingColor, ratingScale } = loadTypeScript('constants/ratingScale.ts');
@@ -3365,19 +3365,19 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
   const overallScore = getOverallRating(ratedNumbered);
   assert.notEqual(overallScore, null);
   const overallBadge = renderIdentity({ player: ratedNumbered, display: overallView }).props.children[0];
-  assert.equal(overallBadge.props.style[1].backgroundColor, getRatingColor(overallScore),
+  assert.equal(overallBadge.props.style[2].backgroundColor, getRatingColor(overallScore),
     'overall main labels use the selected rating gradient');
-  assert.equal(overallBadge.props.children.props.style[1].color, ratingScale.text,
+  assert.equal(overallBadge.props.children.props.style[2].color, ratingScale.text,
     'gradient overall labels use the readable rating-badge text color');
-  assert.equal(overallBadge.props.style[1].minHeight, 28, 'roster overall badge is smaller than the Player Details badge');
+  assert.equal(overallBadge.props.style[2].minHeight, 28, 'roster overall badge is smaller than the Player Details badge');
   assert.equal(overallBadge.props.children.props.style[1].fontSize, 16, 'roster overall text is between detail and compact roster sizes');
   const themedOverall = renderIdentity({
     player: numbered,
     display: normalizeRosterDisplay({ mainLabel: 'overall', attributeColorMode: 'theme' }),
   }).props.children[0];
-  assert.equal(themedOverall.props.style[1].backgroundColor, '#314f3a',
+  assert.equal(themedOverall.props.style[2].backgroundColor, '#314f3a',
     'theme-colored overall labels retain the theme surface');
-  assert.equal(themedOverall.props.children.props.style[1].color, '#8ccb9b',
+  assert.equal(themedOverall.props.children.props.style[2].color, '#8ccb9b',
     'theme-colored overall labels retain the theme text');
   const swappedRow = renderIdentity({ player: numbered, display: swappedView }).props.children;
   assert.equal(swappedRow[0].props.children.props.children, 'CM');
