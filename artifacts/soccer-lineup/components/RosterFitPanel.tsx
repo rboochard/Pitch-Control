@@ -126,7 +126,6 @@ export function RosterFitPanel({
   const darkText = { color: colors.foreground };
   const mutedText = { color: colors.mutedForeground };
   const surface = { backgroundColor: colors.background, borderColor: colors.border };
-  const positionSurface = { backgroundColor: colors.secondary, borderColor: colors.border };
   const isFormationFit = section === 'formation';
   const positionFitContent = !includeRatings || players.length === 0 || !selected ? (
     <View
@@ -205,7 +204,6 @@ export function RosterFitPanel({
             onDetails={(detailCode) => player && setDetail({ player, code: detailCode })}
             darkText={darkText}
             mutedText={mutedText}
-            surface={positionSurface}
           />
         ))}
       </View>
@@ -249,7 +247,6 @@ export function RosterFitPanel({
                     onDetails={(detailCode) => setDetail({ player, code: detailCode })}
                     darkText={darkText}
                     mutedText={mutedText}
-                    surface={positionSurface}
                   />
                 ))}
               </View>
@@ -461,7 +458,6 @@ function RoleRecommendation({
   onDetails,
   darkText,
   mutedText,
-  surface,
 }: {
   code: PositionCode | null;
   player: Player | null;
@@ -471,55 +467,45 @@ function RoleRecommendation({
   onDetails: (code: PositionCode) => void;
   darkText: { color: string };
   mutedText: { color: string };
-  surface: { backgroundColor: string; borderColor: string };
 }) {
   const colors = useColors();
   return (
-    <View style={styles.roleRecommendation}>
-      <View
-        style={[styles.roleRow, surface]}
-        testID={`position-fit-role-row-${player?.id ?? 'unassigned'}-${code ?? 'none'}`}
-      >
-        {player && fit ? (
-          <View style={styles.roleCopy}>
-            <View style={styles.roleNameLine}>
-              <Text style={[styles.roleName, darkText]} numberOfLines={1}>
-                {playerName(player)}
-              </Text>
-              <HelpTooltip
-                title={`Position fit for ${playerName(player)}`}
-                message={fitSummary(fit).join('\n')}
-                testID={`position-fit-explanation-${player.id}-${code}`}
-              />
-            </View>
-          </View>
-        ) : (
-          <>
-            <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
-            <View style={styles.roleCopy}>
-              <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
-                {player ? playerName(player) : 'No rated match'}
-              </Text>
-              <Text style={[styles.roleReason, mutedText]}>
-                {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
-              </Text>
-            </View>
-          </>
-        )}
+    <View
+      style={styles.roleRecommendation}
+      testID={`position-fit-role-row-${player?.id ?? 'unassigned'}-${code ?? 'none'}`}
+    >
+      <View style={styles.roleNameLine}>
+        {(!player || !fit) ? (
+          <Text style={[styles.roleCode, { color: colors.primary }]}>{code ?? '—'}</Text>
+        ) : null}
+        <Text style={[styles.roleName, player ? darkText : mutedText]} numberOfLines={1}>
+          {player ? playerName(player) : 'No rated match'}
+        </Text>
+        {player && fit && code ? (
+          <HelpTooltip
+            title={`Position fit for ${playerName(player)}`}
+            message={fitSummary(fit).join('\n')}
+            testID={`position-fit-explanation-${player.id}-${code}`}
+          />
+        ) : null}
       </View>
+      {!fit ? (
+        <Text style={[styles.roleReason, mutedText]}>
+          {player ? 'Not enough relevant attributes are rated for a role recommendation.' : 'No player had enough relevant ratings for this role.'}
+        </Text>
+      ) : null}
       {player && fit && code ? (
-        <View style={styles.positionFitChips} testID={`position-fit-ranked-positions-${player.id}-${code}`}>
+        <View style={styles.rankedPositionList} testID={`position-fit-ranked-positions-${player.id}-${code}`}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${mainPositionStatus === 'assigned' ? 'Current' : 'Top recommended'} position ${code} for ${playerName(player)}, fit score ${Math.round(fit.score)} out of 100. Opens suitability details.`}
+            accessibilityLabel={mainPositionStatus === 'assigned'
+              ? `Current position ${code} for ${playerName(player)}, fit score ${Math.round(fit.score)} out of 100. Opens suitability details.`
+              : `Rank 1, top recommended position ${code} for ${playerName(player)}, fit score ${Math.round(fit.score)} out of 100. Opens suitability details.`}
             onPress={() => onDetails(code)}
-            style={[
-              styles.positionFitChip,
-              { backgroundColor: colors.secondary, borderColor: colors.border },
-            ]}
+            style={styles.rankedPositionRow}
             testID={`position-fit-main-position-${player.id}-${code}`}
           >
-            <View style={[styles.positionFitMarker, { backgroundColor: colors.background }]}>
+            <View style={styles.positionFitMarker}>
               {mainPositionStatus === 'assigned' ? (
                 <Feather name="check" size={10} color={colors.primary} />
               ) : (
@@ -538,6 +524,7 @@ function RoleRecommendation({
             >
               {code}
             </Text>
+            <View style={styles.positionFitSpacer} />
             <Text
               style={[styles.positionFitScore, { color: colors.foreground }]}
               testID={`position-fit-main-score-${player.id}-${code}`}
@@ -545,6 +532,9 @@ function RoleRecommendation({
               {Math.round(fit.score)}
             </Text>
           </Pressable>
+          {alternativeFits.length ? (
+            <View style={[styles.positionListDivider, { backgroundColor: colors.border }]} />
+          ) : null}
           {alternativeFits.map((alternative, index) => {
             const rank = index + (mainPositionStatus === 'assigned' ? 1 : 2);
             return (
@@ -553,13 +543,10 @@ function RoleRecommendation({
                 accessibilityRole="button"
                 accessibilityLabel={`Rank ${rank}, ${alternative.label}, ${alternative.codes.join('/')} fit for ${playerName(player)}, ${Math.round(alternative.score)} out of 100`}
                 onPress={() => onDetails(alternative.code)}
-                style={[
-                  styles.positionFitChip,
-                  { backgroundColor: colors.secondary, borderColor: colors.border },
-                ]}
+                style={styles.rankedPositionRow}
                 testID={`position-fit-alternative-${player.id}-${alternative.code}`}
               >
-                <View style={[styles.positionFitMarker, { backgroundColor: colors.background }]}>
+                <View style={styles.positionFitMarker}>
                   <Text
                     style={[styles.positionFitRank, { color: colors.mutedForeground }]}
                     testID={`position-fit-alternative-rank-${player.id}-${code}-${alternative.code}`}
@@ -574,6 +561,7 @@ function RoleRecommendation({
                 >
                   {alternative.codes.join('/')}
                 </Text>
+                <View style={styles.positionFitSpacer} />
                 <Text
                   style={[styles.positionFitScore, { color: colors.foreground }]}
                   testID={`position-fit-alternative-score-${player.id}-${code}-${alternative.code}`}
@@ -643,7 +631,7 @@ const styles = StyleSheet.create({
   positionCoverageTrack: { flex: 1, height: 6, borderRadius: 6, overflow: 'hidden' },
   positionCoverageFill: { height: 6, borderRadius: 6 },
   positionCoverageMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  positionRoleList: { gap: 6 },
+  positionRoleList: { gap: 10 },
   otherRosterHeader: {
     minHeight: 36,
     marginTop: 2,
@@ -664,28 +652,23 @@ const styles = StyleSheet.create({
   optionReason: { fontSize: TEXT_SIZE.caption, lineHeight: 15, marginTop: 1 },
   optionScore: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   scoreDenominator: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.normal },
-  roleRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, gap: 8 },
-  roleRecommendation: { gap: 4 },
-  roleCode: { width: 34, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy, paddingTop: 1 },
-  roleCopy: { flex: 1, minWidth: 0, gap: 2 },
+  roleRecommendation: { gap: 3 },
+  roleCode: { width: 34, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
   roleNameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  roleName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
-  roleReason: { fontSize: TEXT_SIZE.caption, lineHeight: 14 },
-  positionFitChips: { width: '100%', flexDirection: 'row', gap: 5 },
-  positionFitChip: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 36,
+  roleName: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, lineHeight: 17 },
+  roleReason: { paddingLeft: 40, fontSize: TEXT_SIZE.caption, lineHeight: 14 },
+  rankedPositionList: { width: '100%', gap: 1 },
+  rankedPositionRow: {
+    minHeight: 31,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    borderWidth: 1,
-    borderRadius: 9,
-    gap: 4,
+    paddingHorizontal: 0,
+    gap: 7,
   },
-  positionFitMarker: { width: 16, height: 16, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  positionFitMarker: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   positionFitRank: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, lineHeight: 15 },
-  positionFitCode: { flexShrink: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.heavy },
-  positionFitScore: { flexShrink: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  positionFitCode: { flexShrink: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  positionFitSpacer: { flex: 1 },
+  positionFitScore: { flexShrink: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  positionListDivider: { height: 1, marginLeft: 24, marginVertical: 1 },
 });

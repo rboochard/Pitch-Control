@@ -19,7 +19,9 @@ Evaluate role suitability in the chosen formation and tactical instructions, wit
 
 **Why:** The user requested formation-specific weighting, high pressing and inverted-fullback modifiers, and indicated that player-to-position fit belongs on the Roster page.
 
-**How to apply:** Keep Formation Fit as a collapsed nested dropdown inside the expanded Lineup → Formation section, before Base Formation and using the same themed disclosure palette; reset it closed when the top-level menu closes or changes. Keep Position Fit as a separate expandable Roster section against the active formation. Its expanded recommendations use a subtle raised card with distinct nested role rows; keep the Formation Fit treatment unchanged. Selecting a suggested formation updates only its comparison view; it must not silently change the working formation, assignments, or saved lineup snapshots.
+**How to apply:** Keep Formation Fit as a collapsed nested dropdown inside the expanded Lineup → Formation section, before Base Formation and using the same themed disclosure palette; reset it closed when the top-level menu closes or changes. Keep Position Fit as a separate expandable Roster section against the active formation. Present each player's current position as a checked plain-text row, followed by two ranked alternatives and a restrained divider; do not render alternatives as a grid of bordered buttons. Put the rating explanation behind a `?` tooltip, and let position rows open suitability details without changing assignments. Selecting a suggested formation updates only its comparison view; it must not silently change the working formation, assignments, or saved lineup snapshots.
+
+**Why:** The bordered position chips read as a large box of buttons and obscured the ranking hierarchy.
 
 Reuse the existing attribute taxonomy rather than inventing or reclassifying ratings when interpreting tactical language.
 

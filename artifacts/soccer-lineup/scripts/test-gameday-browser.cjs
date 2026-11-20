@@ -442,7 +442,7 @@ async function runBrowserTest(origin) {
             borderColor: getComputedStyle(surface).borderColor,
             borderWidth: getComputedStyle(surface).borderWidth,
           } : null,
-          roleRow: roleRow ? {
+          roleGroup: roleRow ? {
             background: getComputedStyle(roleRow).backgroundColor,
             borderWidth: getComputedStyle(roleRow).borderWidth,
           } : null,
@@ -463,9 +463,11 @@ async function runBrowserTest(origin) {
         'Position Fit content is visibly raised from the page background');
       assert.equal(rosterPositionContent.surface.borderWidth, '1px',
         'Position Fit content has a restrained outline');
-      assert.ok(rosterPositionContent.roleRow, 'Position Fit role recommendations remain individually grouped');
-      assert.notEqual(rosterPositionContent.roleRow.background, rosterPositionContent.surface.background,
-        'Role recommendations use a distinct nested surface');
+      assert.ok(rosterPositionContent.roleGroup, 'Position Fit keeps player recommendations grouped');
+      assert.equal(rosterPositionContent.roleGroup.background, 'rgba(0, 0, 0, 0)',
+        'Player recommendations stay on the shared content surface instead of adding another card');
+      assert.equal(rosterPositionContent.roleGroup.borderWidth, '0px',
+        'Player recommendations do not add nested card outlines');
       assert.equal(rosterPositionContent.dividerHeight, 1, 'Roster Position Fit keeps the ExpandedMenuContent bottom divider');
       globalThis.rosterPositionFitTheme = {
         header: rosterPositionContent.header,
@@ -533,40 +535,47 @@ async function runBrowserTest(origin) {
       assert.ok(rankedRowId, 'Position Fit keeps the ranked current and alternate positions visible');
       const rankedPositionMetrics = await evaluate(`(() => {
         const row = document.querySelector('[data-testid="${rankedRowId}"]');
-        const chips = [...(row?.children ?? [])];
-        const text = (chip, testIdPrefix) => chip.querySelector('[data-testid^="' + testIdPrefix + '"]')?.innerText.trim() ?? '';
-        return chips.map((chip, index) => {
-          const isMain = chip.getAttribute('data-testid')?.startsWith('position-fit-main-position-') ?? false;
-          const rank = text(chip, isMain ? 'position-fit-main-rank-' : 'position-fit-alternative-rank-');
-          const code = text(chip, isMain ? 'position-fit-main-code-' : 'position-fit-alternative-code-');
-          const score = text(chip, isMain ? 'position-fit-main-score-' : 'position-fit-alternative-score-');
+        const choices = [...(row?.children ?? [])].filter((item) => {
+          const id = item.getAttribute('data-testid') ?? '';
+          return id.startsWith('position-fit-main-position-') || id.startsWith('position-fit-alternative-');
+        });
+        const text = (choice, testIdPrefix) => choice.querySelector('[data-testid^="' + testIdPrefix + '"]')?.innerText.trim() ?? '';
+        return choices.map((choice, index) => {
+          const isMain = choice.getAttribute('data-testid')?.startsWith('position-fit-main-position-') ?? false;
+          const rank = text(choice, isMain ? 'position-fit-main-rank-' : 'position-fit-alternative-rank-');
+          const code = text(choice, isMain ? 'position-fit-main-code-' : 'position-fit-alternative-code-');
+          const score = text(choice, isMain ? 'position-fit-main-score-' : 'position-fit-alternative-score-');
           return {
-            testId: chip.getAttribute('data-testid') ?? '',
+            testId: choice.getAttribute('data-testid') ?? '',
             isMain,
             rank,
             code,
             score,
-            expanded: chip.getAttribute('aria-expanded'),
-            ariaLabel: chip.getAttribute('aria-label') ?? '',
-            compactVisibleText: chip.innerText.replace(/\\s/g, ''),
-            width: chip.getBoundingClientRect().width,
-            height: chip.getBoundingClientRect().height,
+            expanded: choice.getAttribute('aria-expanded'),
+            ariaLabel: choice.getAttribute('aria-label') ?? '',
+            background: getComputedStyle(choice).backgroundColor,
+            borderWidth: getComputedStyle(choice).borderWidth,
+            compactVisibleText: choice.innerText.replace(/\\s/g, ''),
+            width: choice.getBoundingClientRect().width,
+            height: choice.getBoundingClientRect().height,
           };
         });
       })()`);
       assert.equal(rankedPositionMetrics.length, 3, 'The current position and top two alternatives share one row');
-      assert.ok(rankedPositionMetrics.every(({ testId, isMain, rank, code, score, expanded, ariaLabel, compactVisibleText, width, height }, index) =>
+      assert.ok(rankedPositionMetrics.every(({ testId, isMain, rank, code, score, expanded, ariaLabel, background, borderWidth, compactVisibleText, width, height }, index) =>
         testId.startsWith(isMain ? 'position-fit-main-position-' : 'position-fit-alternative-') &&
         rank === String(index + 1) &&
         /^[A-Z/]+$/.test(code) &&
         /^\d{1,3}$/.test(score) &&
         compactVisibleText === `${rank}${code}${score}` &&
-        (isMain ? ariaLabel.includes('Top recommended position') : ariaLabel.includes(`Rank ${rank}`)) &&
+        (isMain ? ariaLabel.toLowerCase().includes('top recommended position') : ariaLabel.includes(`Rank ${rank}`)) &&
         ariaLabel.includes(code) &&
         ariaLabel.includes(`${score} out of 100`) &&
         expanded !== 'true' &&
-        width > 0 && width <= 360 && height >= 32),
-      `The ranked row shows only rank, code, and score, fits 360px, and does not expand as a dropdown (${JSON.stringify(rankedPositionMetrics)})`);
+        background === 'rgba(0, 0, 0, 0)' &&
+        borderWidth === '0px' &&
+        width > 0 && width <= 360 && height >= 28),
+      `The ranked list uses plain rows rather than button boxes and fits 360px (${JSON.stringify(rankedPositionMetrics)})`);
 
       const reserveRoleText = await evaluate(`document.querySelector('[data-testid^="position-fit-role-row-position-fit-reserve-"]')?.innerText ?? ''`);
       assert.doesNotMatch(reserveRoleText, /Supports:|Limits:|key skills rated/,
