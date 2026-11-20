@@ -716,7 +716,6 @@ function PlayerCard({
                       overallRatingBadgeStyle,
                       {
                         backgroundColor: getRatingColor(overall),
-                        borderColor: colors.primary,
                       },
                     ]}
                     testID={`roster-overall-rating-${player.id}`}
@@ -968,7 +967,7 @@ const styles = StyleSheet.create({
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 46 },
   overallRatingFrame: { width: 46, height: 34, padding: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  overallRatingBadge: { width: 42, height: 30, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  overallRatingBadge: { width: 42, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
   gradientOverallValue: { fontSize: 18, lineHeight: 22 },
   numberAtRight: { fontSize: TEXT_SIZE.section },

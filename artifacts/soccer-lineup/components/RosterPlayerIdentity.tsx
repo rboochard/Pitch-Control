@@ -55,7 +55,6 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
                   height: 24 * interfaceScale,
                   borderRadius: 6 * interfaceScale,
                   backgroundColor: getRatingColor(overall),
-                  borderColor: colors.primary,
                 },
               ]}
               testID={`player-identity-score-${player.id}`}
@@ -96,7 +95,7 @@ const styles = StyleSheet.create({
   overallBox: { paddingHorizontal: 5 },
   overallBoxText: { fontSize: 16 },
   overallRatingFrame: { alignItems: 'center', justifyContent: 'center' },
-  overallRatingScore: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  overallRatingScore: { alignItems: 'center', justifyContent: 'center' },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   details: { flexGrow: 0, flexShrink: 1, maxWidth: '70%', alignSelf: 'stretch' },

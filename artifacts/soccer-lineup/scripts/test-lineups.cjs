@@ -3371,8 +3371,8 @@ console.log('PASS: immutable match plans, starting/halftime scheduling, formatio
     'gradient overall main labels show the player-card surface around the score');
   assert.equal(overallScoreBox.props.style[1].backgroundColor, getRatingColor(overallScore),
     'overall main labels use the selected rating gradient inside the frame');
-  assert.equal(overallScoreBox.props.style[1].borderColor, '#8ccb9b',
-    'gradient overall main labels outline the score with the theme accent');
+  assert.equal(overallScoreBox.props.style[0].borderWidth, undefined,
+    'gradient overall main labels have no score outline');
   assert.deepEqual([overallScoreBox.props.style[1].width, overallScoreBox.props.style[1].height], [34, 24],
     'overall main-label score box is inset inside its existing footprint');
   assert.equal(overallScoreBox.props.children.props.style[2].color, ratingScale.text,
