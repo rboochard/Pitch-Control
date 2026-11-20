@@ -31,7 +31,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing, useSquadInterfaceScale } from '@/store/SquadContext';
-import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingColor, getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
 import { ROSTER_RATING_GROUPS, rosterPlayerName, type RosterDisplay } from '@/data/rosterDisplay';
 import { getPlayerStatsSeasonId } from '@/data/playerStats';
 import {
@@ -706,10 +706,10 @@ function PlayerCard({
             <View style={styles.playerRight}>
               {overall !== null && display.attributeColorMode === 'gradient' ? (
                 <View
-                  style={[styles.overallRatingBadge, { backgroundColor: getRatingBadgeColor(overall) }]}
+                  style={[styles.overallRatingBadge, { backgroundColor: getRatingColor(overall) }]}
                   testID={`roster-overall-rating-${player.id}`}
                 >
-                  <Text style={[styles.overallValue, { color: ratingScale.badgeText }]}>{overall}</Text>
+                  <Text style={[styles.overallValue, styles.gradientOverallValue, { color: ratingScale.text }]}>{overall}</Text>
                 </View>
               ) : (
                 <Text
@@ -955,8 +955,9 @@ const styles = StyleSheet.create({
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
   playerRight: { alignItems: 'center', minWidth: 38 },
-  overallRatingBadge: { minWidth: 30, minHeight: 25, paddingHorizontal: 4, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  overallRatingBadge: { minWidth: 38, minHeight: 28, paddingHorizontal: 5, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
+  gradientOverallValue: { fontSize: 16, lineHeight: 19 },
   numberAtRight: { fontSize: TEXT_SIZE.section },
   overallLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
   ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },

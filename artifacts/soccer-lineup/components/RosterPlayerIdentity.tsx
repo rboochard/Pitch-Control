@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/AppControls';
 import { PlayerBadges } from '@/components/PlayerBadges';
 import { rosterIdentityLayout, rosterPlayerName, rosterPositionGroup, type RosterDisplay } from '@/data/rosterDisplay';
 import { getOverallRating, type Player } from '@/data/squad';
-import { getRatingBadgeColor, ratingScale } from '@/constants/ratingScale';
+import { getRatingColor, ratingScale } from '@/constants/ratingScale';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { getInterfaceScaleFactor, scaleUiLayoutMetrics } from '@/constants/uiPreferences';
@@ -26,13 +26,14 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
       {box ? (
         <View style={[
           styles.box,
+           mainLabel === 'overall' ? styles.overallBox : null,
           {
-            minWidth: 48 * interfaceScale,
-            minHeight: 32 * interfaceScale,
+             minWidth: (mainLabel === 'overall' ? 38 : 48) * interfaceScale,
+             minHeight: (mainLabel === 'overall' ? 28 : 32) * interfaceScale,
             paddingHorizontal: 6 * interfaceScale,
             paddingVertical: 2 * interfaceScale,
             borderRadius: 8 * interfaceScale,
-            backgroundColor: gradientOverall ? getRatingBadgeColor(overall) : colors.primarySoft,
+             backgroundColor: gradientOverall ? getRatingColor(overall) : colors.primarySoft,
           },
         ]}
           testID={`player-identity-box-${player.id}`}
@@ -41,7 +42,11 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
             : primaryInBox
               ? `Primary position ${player.primaryPosition || 'not assigned'}`
               : `Jersey number ${player.jerseyNumber || 'not set'}`}>
-          <Text style={[styles.boxText, { color: gradientOverall ? ratingScale.badgeText : colors.primary }]}>{box}</Text>
+          <Text style={[
+            styles.boxText,
+            mainLabel === 'overall' ? styles.overallBoxText : null,
+            { color: gradientOverall ? ratingScale.text : colors.primary },
+          ]}>{box}</Text>
         </View>
       ) : null}
       <View style={identityStyle}>
@@ -66,6 +71,8 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
 const styles = StyleSheet.create({
   box: { minWidth: 48, minHeight: 32, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   boxText: { fontSize: 24, fontWeight: '800' },
+  overallBox: { paddingHorizontal: 5 },
+  overallBoxText: { fontSize: 16 },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, maxWidth: '45%', minWidth: 30, fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   details: { flexGrow: 0, flexShrink: 1, maxWidth: '70%', alignSelf: 'stretch' },
