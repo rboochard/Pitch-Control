@@ -481,22 +481,29 @@ async function runBrowserTest(origin) {
         `!!document.querySelector('[data-testid^="position-group-"]')`);
       const positionGroupIds = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="position-group-"]')).map((group) => group.getAttribute('data-testid'))`);
       assert.ok(positionGroupIds.length > 0, 'Player Position Fit shows its position groups');
+      const positionDividerIds = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="position-divider-"]')).map((divider) => divider.getAttribute('data-testid'))`);
+      assert.equal(positionDividerIds.length, positionGroupIds.length - 1,
+        'Position Fit has inset dividers only between its groups');
       const collapsedPositionMetrics = await evaluate(`(() => {
         const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
         const label = rect('position-legend-label');
         const help = rect('player-help-position-groups');
         const firstGroup = rect('position-group-goalkeeper');
         const secondGroup = rect('position-group-defense');
+        const divider = rect('position-divider-goalkeeper');
         return {
           helpGap: help.left - label.right,
           collapsedGroupGap: secondGroup.top - firstGroup.bottom,
+          dividerBetweenGroups: divider.top > firstGroup.bottom && divider.bottom < secondGroup.top,
           emptySelectionShown: !!document.querySelector('[data-testid="position-group-selection-defense"]'),
         };
       })()`);
       assert.ok(collapsedPositionMetrics.helpGap >= 0 && collapsedPositionMetrics.helpGap <= 5,
         `Position groups help is adjacent to its label (${JSON.stringify(collapsedPositionMetrics)})`);
-      assert.ok(Math.abs(collapsedPositionMetrics.collapsedGroupGap - 6) < 1,
-        `Collapsed Position Fit groups use a compact 6px gap (${JSON.stringify(collapsedPositionMetrics)})`);
+      assert.ok(collapsedPositionMetrics.collapsedGroupGap > 15 && collapsedPositionMetrics.collapsedGroupGap < 18,
+        `Position Fit groups use the shared inset-divider spacing (${JSON.stringify(collapsedPositionMetrics)})`);
+      assert.equal(collapsedPositionMetrics.dividerBetweenGroups, true,
+        'Position Fit divider sits between, not inside, adjacent dropdowns');
       assert.equal(collapsedPositionMetrics.emptySelectionShown, false,
         'Empty position groups do not show a stray dash');
       for (const groupId of positionGroupIds) await clickTestId(groupId);
@@ -506,8 +513,12 @@ async function runBrowserTest(origin) {
         const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
         return rect('rating-category-group-offense').top - rect('rating-category-group-physical').bottom;
       })()`);
-      assert.ok(Math.abs(ratingCategoryGap - 6) < 1,
-        `Player Ratings categories use the same 6px inter-dropdown gap as Position Fit (${ratingCategoryGap})`);
+      const ratingCategoryDividerCount = await evaluate(`document.querySelectorAll('[data-testid^="rating-divider-"]').length`);
+      const ratingCategoryCount = await evaluate(`document.querySelectorAll('[data-testid^="rating-category-group-"]').length`);
+      assert.equal(ratingCategoryDividerCount, ratingCategoryCount - 1,
+        'Player Ratings has inset dividers only between its categories');
+      assert.ok(ratingCategoryGap > 15 && ratingCategoryGap < 18,
+        `Player Ratings categories use the same inset-divider spacing as Position Fit (${ratingCategoryGap})`);
       await clickTestId('rating-category-toggle-physical');
       await waitFor('Player Ratings category uses the shared expanded surface',
         `!!document.querySelector('[data-testid="rating-category-content-physical"]')`);
