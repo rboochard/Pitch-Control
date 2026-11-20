@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { InsetDivider } from '@/components/InsetDivider';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -546,12 +547,12 @@ export function PlayerEditor({
             {sections.ratings ? <View style={[styles.sectionPanel, styles.ratingSectionPanel]} testID="player-section-ratings-content">
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
-              .map((category) => {
+              .map((category, categoryIndex, ratingCategories) => {
                 const expanded = !!categories[category];
                 const palette = submenuTogglePalette(colors, expanded);
                 return (
+                <React.Fragment key={category}>
                 <View
-                  key={category}
                   nativeID={`rating-category-${category}`}
                   testID={`rating-category-group-${category}`}
                   style={styles.ratingGroup}
@@ -693,6 +694,10 @@ export function PlayerEditor({
                     ))}
                   </View> : null}
                 </View>
+                {categoryIndex < ratingCategories.length - 1 ? (
+                  <InsetDivider testID={`rating-divider-${category}`} />
+                ) : null}
+                </React.Fragment>
               );
               })}
             </View> : null}
@@ -872,14 +877,15 @@ function PositionMatrix({
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
       <View style={styles.positionGrid}>
-        {POSITION_GROUPS.map((group) => {
+        {POSITION_GROUPS.map((group, groupIndex, positionGroups) => {
           const expanded = !!groups[group.id];
           const palette = submenuTogglePalette(colors, expanded);
           const selectedCodes = group.codes.filter(
             (code) => code === primaryPosition || playerSelected.includes(code) || coachSelected.includes(code),
           );
           return (
-          <View key={group.id} style={styles.positionGroup}>
+          <React.Fragment key={group.id}>
+          <View style={styles.positionGroup}>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded }}
@@ -1012,6 +1018,8 @@ function PositionMatrix({
           </View>
         ) : null}
         </View>
+        {groupIndex < positionGroups.length - 1 ? <InsetDivider testID={`position-divider-${group.id}`} /> : null}
+        </React.Fragment>
         );
         })}
       </View>
