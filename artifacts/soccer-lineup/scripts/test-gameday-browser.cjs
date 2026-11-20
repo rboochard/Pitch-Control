@@ -476,21 +476,30 @@ async function runBrowserTest(origin) {
         'Expanded Player Details content adds no nested card outline');
       assert.equal(basicEditorStyles.input.background, basicEditorStyles.cancel.background,
         'Player text fields use the same control fill as the standard secondary button');
-      const basicInfoDividers = await evaluate(`(() => {
+      const playerSectionDividers = await evaluate(`(() => {
         const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
-        const panel = rect('player-section-basic-content');
-        const first = rect('player-basic-info-divider-name');
-        const second = rect('player-basic-info-divider-contact');
+        const basic = rect('player-section-basic-content');
+        const basicDivider = rect('player-section-divider-basic');
+        const positionDivider = rect('player-section-divider-positions');
+        const ratingsDivider = rect('player-section-divider-ratings');
+        const positionHeader = rect('editor-section-positions');
+        const ratingsHeader = rect('editor-section-ratings');
+        const save = rect('player-editor-cancel');
+        const allDividers = Array.from(document.querySelectorAll('[data-testid^="player-section-divider-"]'));
         return {
-          fullWidth: Math.abs(first.width - panel.width) < 1 && Math.abs(second.width - panel.width) < 1,
-          separateRows: first.top > rect('player-first-name').bottom
-            && first.bottom < rect('player-nickname').top
-            && second.top > rect('player-nickname').bottom
-            && second.bottom < rect('player-experience').top,
+          count: allDividers.length,
+          fullWidth: allDividers.every((divider) => Math.abs(divider.getBoundingClientRect().width - basic.width) < 1),
+          separateSections: basicDivider.top > basic.bottom && basicDivider.bottom < positionHeader.top
+            && positionDivider.top > positionHeader.bottom && positionDivider.bottom < ratingsHeader.top
+            && ratingsDivider.top > ratingsHeader.bottom && ratingsDivider.bottom < save.top,
+          fieldRowDividers: document.querySelectorAll('[data-testid^="player-basic-info-divider-"]').length,
         };
       })()`);
-      assert.equal(basicInfoDividers.fullWidth, true, 'Basic Info separators span the full content width');
-      assert.equal(basicInfoDividers.separateRows, true, 'Basic Info separators sit between paired field rows');
+      assert.equal(playerSectionDividers.count, 3, 'Player Details has one separator after each main section');
+      assert.equal(playerSectionDividers.fullWidth, true, 'Player Details separators span the full content width');
+      assert.equal(playerSectionDividers.separateSections, true,
+        'Player Details separators follow Basic Info, Position Fit, and Player Ratings');
+      assert.equal(playerSectionDividers.fieldRowDividers, 0, 'Basic Info field rows do not have extra dividers');
       const basicInfoSpacing = await evaluate(`(() => {
         const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
         return {
