@@ -549,12 +549,12 @@ export function PlayerEditor({
             {sections.ratings ? <View style={[styles.sectionPanel, styles.ratingSectionPanel]} testID="player-section-ratings-content">
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
-              .map((category, categoryIndex, ratingCategories) => {
+              .map((category) => {
                 const expanded = !!categories[category];
                 const palette = submenuTogglePalette(colors, expanded);
                 return (
-                <React.Fragment key={category}>
                 <View
+                  key={category}
                   nativeID={`rating-category-${category}`}
                   testID={`rating-category-group-${category}`}
                   style={styles.ratingGroup}
@@ -696,10 +696,6 @@ export function PlayerEditor({
                     ))}
                   </View> : null}
                 </View>
-                {categoryIndex < ratingCategories.length - 1 ? (
-                  <InsetDivider testID={`rating-divider-${category}`} />
-                ) : null}
-                </React.Fragment>
               );
               })}
             </View> : null}
@@ -880,15 +876,14 @@ function PositionMatrix({
         {includeRatings ? <Text style={[styles.legendLabel, { width: 52, textAlign: 'center', color: colors.mutedForeground }]}>ATTR. FIT</Text> : null}
       </View>
       <View style={styles.positionGrid}>
-        {POSITION_GROUPS.map((group, groupIndex, positionGroups) => {
+        {POSITION_GROUPS.map((group) => {
           const expanded = !!groups[group.id];
           const palette = submenuTogglePalette(colors, expanded);
           const selectedCodes = group.codes.filter(
             (code) => code === primaryPosition || playerSelected.includes(code) || coachSelected.includes(code),
           );
           return (
-          <React.Fragment key={group.id}>
-          <View style={styles.positionGroup}>
+          <View key={group.id} style={styles.positionGroup}>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded }}
@@ -1021,8 +1016,6 @@ function PositionMatrix({
           </View>
         ) : null}
         </View>
-        {groupIndex < positionGroups.length - 1 ? <InsetDivider testID={`position-divider-${group.id}`} /> : null}
-        </React.Fragment>
         );
         })}
       </View>
@@ -1111,7 +1104,7 @@ const styles = StyleSheet.create({
   sectionAction: { fontSize: 13, fontWeight: '700', paddingVertical: 6 },
   editorSection: { gap: 9 },
   sectionPanel: { gap: 9 },
-  playerSectionDivider: { width: '100%', marginVertical: -2 },
+  playerSectionDivider: { width: '100%', marginVertical: 2 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   nameRow: { flexDirection: 'row', gap: 9 },
   nameField: { flex: 1 },
@@ -1170,7 +1163,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   primaryLegend: { width: 28, textAlign: 'center' },
-  positionGrid: { gap: 6 },
+  positionGrid: { gap: 4 },
   positionGroup: { gap: 8 },
   positionGroupPanel: { gap: 6 },
   positionGroupHeader: {
@@ -1222,7 +1215,7 @@ const styles = StyleSheet.create({
   positionToggleText: { fontSize: 8, fontWeight: '800', letterSpacing: 0.15 },
   ratingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ratingHeading: { flex: 1 },
-  ratingSectionPanel: { gap: 6 },
+  ratingSectionPanel: { gap: 4 },
   ratingGroup: {},
   categoryHeader: {
     flexDirection: 'row',

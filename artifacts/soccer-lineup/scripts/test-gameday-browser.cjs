@@ -508,9 +508,9 @@ async function runBrowserTest(origin) {
         };
       })()`);
       assert.ok(
-        basicInfoSpacing.lastFieldToNextHeader >= basicInfoSpacing.headerToFirstField + 4
-          && basicInfoSpacing.lastFieldToNextHeader <= basicInfoSpacing.headerToFirstField + 8,
-        `Basic Info has a modestly larger gap around its section divider (${JSON.stringify(basicInfoSpacing)})`,
+        basicInfoSpacing.lastFieldToNextHeader > 20
+          && basicInfoSpacing.lastFieldToNextHeader < 26,
+        `Basic Info has clear space around its full-width section divider (${JSON.stringify(basicInfoSpacing)})`,
       );
       await clickTestId('editor-section-positions');
       await waitFor('the selected player Position Fit section expands',
@@ -518,28 +518,23 @@ async function runBrowserTest(origin) {
       const positionGroupIds = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="position-group-"]')).map((group) => group.getAttribute('data-testid'))`);
       assert.ok(positionGroupIds.length > 0, 'Player Position Fit shows its position groups');
       const positionDividerIds = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="position-divider-"]')).map((divider) => divider.getAttribute('data-testid'))`);
-      assert.equal(positionDividerIds.length, positionGroupIds.length - 1,
-        'Position Fit has inset dividers only between its groups');
+      assert.equal(positionDividerIds.length, 0, 'Position Fit groups do not add short divider lines');
       const collapsedPositionMetrics = await evaluate(`(() => {
         const rect = (id) => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect();
         const label = rect('position-legend-label');
         const help = rect('player-help-position-groups');
         const firstGroup = rect('position-group-goalkeeper');
         const secondGroup = rect('position-group-defense');
-        const divider = rect('position-divider-goalkeeper');
         return {
           helpGap: help.left - label.right,
           collapsedGroupGap: secondGroup.top - firstGroup.bottom,
-          dividerBetweenGroups: divider.top > firstGroup.bottom && divider.bottom < secondGroup.top,
           emptySelectionShown: !!document.querySelector('[data-testid="position-group-selection-defense"]'),
         };
       })()`);
       assert.ok(collapsedPositionMetrics.helpGap >= 0 && collapsedPositionMetrics.helpGap <= 5,
         `Position groups help is adjacent to its label (${JSON.stringify(collapsedPositionMetrics)})`);
-      assert.ok(collapsedPositionMetrics.collapsedGroupGap > 15 && collapsedPositionMetrics.collapsedGroupGap < 18,
-        `Position Fit groups use the shared inset-divider spacing (${JSON.stringify(collapsedPositionMetrics)})`);
-      assert.equal(collapsedPositionMetrics.dividerBetweenGroups, true,
-        'Position Fit divider sits between, not inside, adjacent dropdowns');
+      assert.ok(collapsedPositionMetrics.collapsedGroupGap >= 3 && collapsedPositionMetrics.collapsedGroupGap <= 5,
+        `Position Fit groups use a compact gap without a divider (${JSON.stringify(collapsedPositionMetrics)})`);
       assert.equal(collapsedPositionMetrics.emptySelectionShown, false,
         'Empty position groups do not show a stray dash');
       for (const groupId of positionGroupIds) await clickTestId(groupId);
@@ -551,10 +546,9 @@ async function runBrowserTest(origin) {
       })()`);
       const ratingCategoryDividerCount = await evaluate(`document.querySelectorAll('[data-testid^="rating-divider-"]').length`);
       const ratingCategoryCount = await evaluate(`document.querySelectorAll('[data-testid^="rating-category-group-"]').length`);
-      assert.equal(ratingCategoryDividerCount, ratingCategoryCount - 1,
-        'Player Ratings has inset dividers only between its categories');
-      assert.ok(ratingCategoryGap > 15 && ratingCategoryGap < 18,
-        `Player Ratings categories use the same inset-divider spacing as Position Fit (${ratingCategoryGap})`);
+      assert.equal(ratingCategoryDividerCount, 0, 'Player Ratings categories do not add short divider lines');
+      assert.ok(ratingCategoryCount > 1 && ratingCategoryGap >= 3 && ratingCategoryGap <= 5,
+        `Player Ratings categories use a compact gap without dividers (${ratingCategoryGap})`);
       await clickTestId('rating-category-toggle-physical');
       await waitFor('Player Ratings category uses the shared expanded surface',
         `!!document.querySelector('[data-testid="rating-category-content-physical"]')`);
