@@ -813,7 +813,7 @@ function RatingBadge({
         paddingHorizontal: prominent ? 0 : 8,
         borderRadius: prominent ? 7 * interfaceScale : 7,
         borderWidth: prominent ? 1 : 0,
-        borderColor: prominent ? ratingScale.text : 'transparent',
+        borderColor: prominent ? colors.primary : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: value === null ? colors.secondary : getRatingColor(value),

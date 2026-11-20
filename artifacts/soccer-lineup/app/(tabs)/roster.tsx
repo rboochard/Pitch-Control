@@ -716,7 +716,7 @@ function PlayerCard({
                       overallRatingBadgeStyle,
                       {
                         backgroundColor: getRatingColor(overall),
-                        borderColor: ratingScale.text,
+                        borderColor: colors.primary,
                       },
                     ]}
                     testID={`roster-overall-rating-${player.id}`}
@@ -732,7 +732,6 @@ function PlayerCard({
                   {overall ?? '—'}
                 </Text>
               )}
-              <Text style={[styles.overallLabel, { color: colors.mutedForeground }]}>OVR</Text>
             </View>
           ) : null}
           {showNumberAtRight ? (
@@ -967,11 +966,11 @@ const styles = StyleSheet.create({
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
-  playerRight: { alignItems: 'center', minWidth: 38 },
-  overallRatingFrame: { width: 38, height: 28, padding: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  overallRatingBadge: { width: 34, height: 24, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  playerRight: { alignItems: 'center', minWidth: 46 },
+  overallRatingFrame: { width: 46, height: 34, padding: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  overallRatingBadge: { width: 42, height: 30, borderWidth: 1, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   overallValue: { fontSize: 20, lineHeight: 23, fontWeight: '800' },
-  gradientOverallValue: { fontSize: 16, lineHeight: 19 },
+  gradientOverallValue: { fontSize: 18, lineHeight: 22 },
   numberAtRight: { fontSize: TEXT_SIZE.section },
   overallLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, marginTop: 1 },
   ratingSummaryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },

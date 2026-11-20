@@ -55,7 +55,7 @@ export function RosterPlayerIdentity({ player, display }: { player: Player; disp
                   height: 24 * interfaceScale,
                   borderRadius: 6 * interfaceScale,
                   backgroundColor: getRatingColor(overall),
-                  borderColor: ratingScale.text,
+                  borderColor: colors.primary,
                 },
               ]}
               testID={`player-identity-score-${player.id}`}

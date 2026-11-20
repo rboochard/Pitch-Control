@@ -446,22 +446,31 @@ async function runBrowserTest(origin) {
           frameBackground: getComputedStyle(frame).backgroundColor,
           cardBackground: getComputedStyle(card).backgroundColor,
           scoreBorderWidth: getComputedStyle(score).borderWidth,
+          scoreBorderColor: getComputedStyle(score).borderColor,
+          themeColor: getComputedStyle(document.querySelector('[data-testid="add-player"]')).backgroundColor,
+          cardText: card.innerText,
         };
       })()`);
       assert.deepEqual(
         [rosterOverallFrameMetrics.frame.width, rosterOverallFrameMetrics.frame.height],
-        [38, 28],
-        'Roster Overall preserves its existing outer badge size',
+        [46, 34],
+        'Roster Overall uses the larger badge space freed by removing its label',
       );
       assert.deepEqual(
         [rosterOverallFrameMetrics.score.width, rosterOverallFrameMetrics.score.height],
-        [34, 24],
+        [42, 30],
         'Roster Overall adds the inset outlined score box',
       );
       assert.equal(rosterOverallFrameMetrics.frameBackground, rosterOverallFrameMetrics.cardBackground,
         'Roster Overall frame uses the surrounding player-card color');
       assert.equal(rosterOverallFrameMetrics.scoreBorderWidth, '1px',
         'Roster Overall score keeps its visible outline');
+      assert.equal(rosterOverallFrameMetrics.scoreBorderColor, rosterOverallFrameMetrics.themeColor,
+        'Roster Overall score outline uses the theme accent');
+      assert.notEqual(rosterOverallFrameMetrics.scoreBorderColor, 'rgb(255, 255, 255)',
+        'Roster Overall score outline is not white');
+      assert.equal(/\bOVR\b/.test(rosterOverallFrameMetrics.cardText), false,
+        'Roster Overall no longer repeats the OVR label below the score');
       assert.equal(
         await evaluate(`!!document.querySelector('[data-testid="lineup-roster-fit-position-toggle"]')`),
         false,
@@ -625,6 +634,7 @@ async function runBrowserTest(origin) {
             height: bounds.height,
             borderWidth: style.borderWidth,
             borderRadius: style.borderRadius,
+            borderColor: style.borderColor,
             background: style.backgroundColor,
             value: element.textContent.trim(),
           };
@@ -652,6 +662,7 @@ async function runBrowserTest(origin) {
           categoryOverallFrame: frame('rating-category-score-physical'),
           positionHeaderBackground: background('position-group-attack'),
           categoryHeaderBackground: background('rating-category-toggle-physical'),
+          themeColor: getComputedStyle(document.querySelector('[data-testid="add-player"]')).backgroundColor,
         };
       })()`);
       assert.ok(Math.abs(submenuSpacingMetrics.positionHeaderToRows - 8) < 1,
@@ -665,6 +676,10 @@ async function runBrowserTest(origin) {
         ['width', 'height', 'borderWidth', 'borderRadius'].map((key) => submenuSpacingMetrics.categoryOverall[key]),
         'Position Fit and Player Ratings sub-group overall boxes use the same dimensions and outline',
       );
+      assert.equal(submenuSpacingMetrics.positionOverall.borderColor, submenuSpacingMetrics.themeColor,
+        'Player Details Position Fit score outline uses the theme accent');
+      assert.equal(submenuSpacingMetrics.categoryOverall.borderColor, submenuSpacingMetrics.themeColor,
+        'Player Details rating score outline uses the theme accent');
       if (submenuSpacingMetrics.positionOverall.value === submenuSpacingMetrics.categoryOverall.value) {
         assert.equal(submenuSpacingMetrics.positionOverall.background, submenuSpacingMetrics.categoryOverall.background,
           'Equal sub-group overall scores use the same color');
