@@ -8,16 +8,17 @@ import {
 import "./_group.css";
 import { TeamOverviewFrame } from "./_TeamOverviewFrame";
 
-const roster = [
-  { name: "Ace", number: 1, initial: "A" },
-  { name: "Bailey", number: 2, initial: "B" },
-  { name: "Cam", number: 3, initial: "C" },
+const positionGroups = [
+  { name: "Goalkeeper", positions: "GK", count: 1 },
+  { name: "Defense", positions: "LB · CB · RB", count: 5 },
+  { name: "Midfield", positions: "CM", count: 4 },
+  { name: "Forward", positions: "LW · ST · RW", count: 4 },
 ];
 
-const matches = [
-  { opponent: "Cedar Valley United", state: "Played" },
-  { opponent: "River Town SC", state: "Played" },
-  { opponent: "Pine Hill FC", state: "Played" },
+const matches: { opponent: string; state: "Played" | "Scheduled"; score?: string }[] = [
+  { opponent: "Cedar Valley United", state: "Played", score: "0–2" },
+  { opponent: "River Town SC", state: "Played", score: "1–1" },
+  { opponent: "Pine Hill FC", state: "Played", score: "3–1" },
   { opponent: "East Ridge FC", state: "Scheduled" },
 ];
 
@@ -43,14 +44,16 @@ export function RosterSeasonHybrid() {
               <span className="rsh-icon"><Users size={15} /></span>
               <h3>Roster</h3>
             </div>
-            <span className="rsh-preview-label">Preview · 3 of 14</span>
+            <span className="rsh-preview-label">14 players · 4 groups</span>
           </header>
-          <div className="rsh-player-list">
-            {roster.map((player) => (
-              <div className="rsh-player" key={player.number}>
-                <span className="rsh-player-mark">{player.initial}</span>
-                <span className="rsh-player-name">{player.name}</span>
-                <span className="rsh-player-number">#{player.number}</span>
+          <div className="rsh-position-grid">
+            {positionGroups.map((group) => (
+              <div className="rsh-position-group" key={group.name}>
+                <span className="rsh-position-copy">
+                  <strong>{group.name}</strong>
+                  <small>{group.positions}</small>
+                </span>
+                <span className="rsh-position-count">{group.count}</span>
               </div>
             ))}
           </div>
@@ -62,7 +65,7 @@ export function RosterSeasonHybrid() {
               <span className="rsh-season-icon"><CalendarDays size={15} /></span>
               <div>
                 <h3>Season snapshot</h3>
-                <p>Match activity</p>
+                <p>Team–opponent</p>
               </div>
             </div>
             <div className="rsh-match-total"><strong>4</strong><span>matches</span></div>
@@ -81,7 +84,11 @@ export function RosterSeasonHybrid() {
                     {played ? <Check size={12} strokeWidth={2.5} /> : <Clock3 size={12} />}
                   </span>
                   <span className="rsh-opponent">{match.opponent}</span>
-                  <span className="rsh-status">{match.state}</span>
+                  {played ? (
+                    <span className="rsh-score" aria-label={`Score ${match.score}`}>{match.score}</span>
+                  ) : (
+                    <span className="rsh-status">{match.state}</span>
+                  )}
                 </div>
               );
             })}
@@ -117,12 +124,12 @@ export function RosterSeasonHybrid() {
         .rsh-section-title h3 { margin:0; color:var(--pc-foreground); font-size:13px; font-weight:730; letter-spacing:-.015em; line-height:17px; }
         .rsh-section-title p { margin:1px 0 0; color:var(--pc-muted-foreground); font-size:9px; line-height:12px; }
         .rsh-preview-label { color:#91a394; font-size:9px; white-space:nowrap; }
-        .rsh-player-list { margin-top:7px; border-top:1px solid #334439; }
-        .rsh-player { min-height:35px; display:flex; align-items:center; gap:9px; border-bottom:1px solid #334439; }
-        .rsh-player:last-child { border-bottom:0; }
-        .rsh-player-mark { width:23px; height:23px; display:grid; place-items:center; flex:0 0 auto; border-radius:8px; color:#dce9dd; background:#314538; font-size:9px; font-weight:750; }
-        .rsh-player-name { flex:1; color:#e5ece4; font-size:11px; font-weight:650; }
-        .rsh-player-number { color:#b4c4b6; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; font-variant-numeric:tabular-nums; }
+        .rsh-position-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 8px; margin-top:9px; }
+        .rsh-position-group { min-width:0; min-height:39px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px; border:1px solid #334439; border-radius:10px; background:rgba(48,69,54,.34); }
+        .rsh-position-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }
+        .rsh-position-copy strong { overflow:hidden; color:#e5ece4; font-size:10px; font-weight:680; text-overflow:ellipsis; white-space:nowrap; }
+        .rsh-position-copy small { color:#91a394; font-size:8px; line-height:1; letter-spacing:.035em; white-space:nowrap; }
+        .rsh-position-count { width:22px; height:22px; display:grid; place-items:center; flex:0 0 auto; border-radius:7px; color:#dceddc; background:#314538; font-size:11px; font-weight:750; font-variant-numeric:tabular-nums; }
         .rsh-season { padding:11px 12px 9px; background:linear-gradient(145deg,rgba(129,201,151,.045),transparent 42%),#1b2a20; }
         .rsh-season-icon { color:#b9c7b5; background:#303d31; }
         .rsh-match-total { display:flex; align-items:baseline; gap:4px; color:var(--pc-muted-foreground); white-space:nowrap; }
@@ -136,13 +143,14 @@ export function RosterSeasonHybrid() {
         .rsh-progress { height:3px; min-width:18px; flex:1; overflow:hidden; border-radius:5px; background:#344538; }
         .rsh-progress i { display:block; width:75%; height:100%; border-radius:inherit; background:#85c596; }
         .rsh-match-list { border-top:1px solid rgba(162,177,165,.12); }
-        .rsh-match { min-height:30px; display:flex; align-items:center; gap:7px; border-bottom:1px solid rgba(162,177,165,.1); }
+        .rsh-match { min-height:31px; display:flex; align-items:center; gap:7px; border-bottom:1px solid rgba(162,177,165,.1); }
         .rsh-match:last-child { border-bottom:0; }
         .rsh-status-icon { width:17px; height:17px; flex:0 0 auto; display:grid; place-items:center; border:1px solid #44644c; border-radius:50%; color:#a5d7ae; background:#23392a; }
         .rsh-status-icon:not(.is-played) { border-color:#665a3c; color:#d2bd80; background:#302f22; }
         .rsh-opponent { min-width:0; overflow:hidden; color:#e2ebe3; font-size:10px; font-weight:580; text-overflow:ellipsis; white-space:nowrap; }
         .rsh-status { flex:0 0 auto; margin-left:auto; color:#819487; font-size:9px; }
         .rsh-match.is-scheduled .rsh-status { color:#c4b278; font-weight:650; }
+        .rsh-score { flex:0 0 auto; min-width:34px; margin-left:auto; color:#dce9dc; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; font-weight:750; letter-spacing:.015em; text-align:right; font-variant-numeric:tabular-nums; }
         @media (max-width:360px) {
           .rsh-identity, .rsh-roster, .rsh-season { padding-right:10px; padding-left:10px; }
           .rsh-team-copy h2 { font-size:15px; }
