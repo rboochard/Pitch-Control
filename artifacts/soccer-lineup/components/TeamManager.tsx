@@ -113,12 +113,20 @@ export function TeamManager({
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
-  const [activeEntityMenu, setActiveEntityMenu] = useState<TeamEntityMenu | null>(null);
+  const [openEntityMenus, setOpenEntityMenus] = useState<Set<TeamEntityMenu>>(() => new Set());
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
   const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(() => new Set());
   const [openTeamDetailSections, setOpenTeamDetailSections] = useState<Set<TeamDetailSection>>(() => new Set());
   const [help, setHelp] = useState<keyof typeof TEAM_HELP | null>(null);
+  const toggleEntityMenu = (menu: TeamEntityMenu) => {
+    setOpenEntityMenus((current) => {
+      const next = new Set(current);
+      if (next.has(menu)) next.delete(menu);
+      else next.add(menu);
+      return next;
+    });
+  };
   useEffect(() => {
     if (routeParams.openSetup !== 'season' && routeParams.openSetup !== 'team') return;
     if (routeParams.openSetup === 'team') setRosterModalMode('create');
@@ -368,7 +376,7 @@ export function TeamManager({
             { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity },
             { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season },
           ] as const).map((menu) => {
-            const expanded = activeEntityMenu === menu.id;
+            const expanded = openEntityMenus.has(menu.id);
             const palette = submenuTogglePalette(colors, expanded);
             return (
               <Pressable
@@ -377,7 +385,7 @@ export function TeamManager({
                 accessibilityLabel={menu.label}
                 accessibilityState={{ expanded }}
                 aria-expanded={expanded}
-                onPress={() => setActiveEntityMenu((current) => current === menu.id ? null : menu.id)}
+                onPress={() => toggleEntityMenu(menu.id)}
                 style={[
                   compactCardStyle(styles.menuButton),
                   {
@@ -404,16 +412,8 @@ export function TeamManager({
             );
           })}
         </TopMenuRow>
-        {activeEntityMenu === null ? (
-          <TeamOverviewSummary
-            teamName={activeSquad?.name ?? 'Team not set'}
-            players={activeRoster.players}
-            matches={rosterMatches}
-            onOpenDetails={() => setActiveEntityMenu('team')}
-          />
-        ) : null}
         <View style={styles.selectedDetails} testID="team-selected-details">
-          {activeEntityMenu === 'club' ? (
+          {openEntityMenus.has('club') ? (
           <View
             style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
             testID="team-club-section"
@@ -473,7 +473,7 @@ export function TeamManager({
           </View>
           ) : null}
 
-          {activeEntityMenu === 'team' ? (
+          {openEntityMenus.has('team') ? (
           <View
             style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
             testID="team-identity-section"
@@ -491,7 +491,7 @@ export function TeamManager({
                 <Text style={[styles.entityActionText, { color: colors.primary }]}>Edit</Text>
               </Pressable>
             </View>
-            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-overview-team">
+            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-identity-name">
               {activeSquad?.name ?? 'Team not set'}
             </Text>
             {activeSquad?.abbreviation ? (
@@ -525,7 +525,7 @@ export function TeamManager({
           </View>
           ) : null}
 
-          {activeEntityMenu === 'season' ? (
+          {openEntityMenus.has('season') ? (
           <View
             style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
             testID="team-season-details"
@@ -565,12 +565,12 @@ export function TeamManager({
               </Text>
             </View>
             <View style={styles.overviewStats}>
-              <View style={styles.overviewStat} testID="team-overview-roster">
+              <View style={styles.overviewStat} testID="team-season-roster">
                 <View style={styles.overviewStatLabel}>
                   <Feather name={APP_ICON_REGISTRY.teamPage.roster} size={13} color={colors.mutedForeground} />
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Roster</Text>
                 </View>
-                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-roster-count">
+                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-season-roster-count">
                   {activeRoster.players.length}
                 </Text>
                 <Text style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]}>
@@ -578,15 +578,15 @@ export function TeamManager({
                 </Text>
               </View>
               <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.overviewStat} testID="team-overview-matches">
+              <View style={styles.overviewStat} testID="team-season-matches">
                 <View style={styles.overviewStatLabel}>
                   <Feather name={APP_ICON_REGISTRY.teamPage.matches} size={13} color={colors.mutedForeground} />
                   <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
                 </View>
-                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">
+                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-season-match-count">
                   {rosterMatches.length}
                 </Text>
-                <Text numberOfLines={1} style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]} testID="team-overview-match-summary">
+                <Text numberOfLines={1} style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]} testID="team-season-match-summary">
                   {completedMatchCount} played · {scheduledMatchCount} scheduled{inProgressMatchCount ? ` · ${inProgressMatchCount} in progress` : ''}
                 </Text>
               </View>
@@ -604,7 +604,7 @@ export function TeamManager({
           testID="team-overview-empty"
         />
       )}
-      {activeRoster && activeEntityMenu === 'team' ? (
+      {activeRoster && openEntityMenus.has('team') ? (
         <View style={styles.teamMenuContent} testID="team-settings-container">
           <View
             style={styles.teamDetailDisclosure}
@@ -894,6 +894,14 @@ export function TeamManager({
           </View>
         </View>
         </View>
+      ) : null}
+      {activeRoster ? (
+        <TeamOverviewSummary
+          teamName={activeSquad?.name ?? 'Team not set'}
+          players={activeRoster.players}
+          matches={rosterMatches}
+          onOpenDetails={() => setOpenEntityMenus((current) => new Set(current).add('team'))}
+        />
       ) : null}
       {false && activeMenu === 'team' ? (
         <ExpandedMenuContent insetContent testID="team-management-section">

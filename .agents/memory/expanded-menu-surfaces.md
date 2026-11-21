@@ -5,6 +5,10 @@ description: Shared appearance and scope for simple expanded toolbar menus.
 
 Use the page-background expansion with a subtle full-width bottom divider for top toolbar menus. The outer panel spans the toolbar width, while its content uses the shared 12px horizontal inset established by the compact Roster Display menu. Use short, inset, hairline dividers for breaks between sections inside an element, with consistent left-aligned section headings. Keep selected/unselected controls on their normal theme palettes and preserve distinct surfaces for selectable records and dense content. Teams Settings groups sit directly on the page background.
 
+For top-level page menus, start all menus closed, allow each to stay open independently, and keep the page's default section visible below the expanded menu content.
+
+**Why:** The user wants the page's normal content to remain available while one or more related menu sections are expanded.
+
 Group Teams Settings as Team Kits, Team Venue, Match Timing (age and period length), and Player Evaluation (ratings and position-fit preferences). Make each group an independent disclosure section using the shared roster disclosure header. Start them closed, allow several to stay open, and keep expanded content on the page background with short inset dividers rather than adding nested cards.
 
 Keep Team Settings helper copy brief; use the help tip for explanations that do not need to stay visible.
@@ -14,6 +18,8 @@ Keep Team Settings helper copy brief; use the help tip for explanations that do 
 The user later asked to split Team Details into separate Team Kits and Team Venue dropdowns because the nested dropdown structure did not read clearly. Show a compact jersey preview in the collapsed Team Kits header; keep the full preview and editing controls inside the expanded section.
 
 **How to apply:** Reuse `ExpandedMenuContent` for toolbar expansions, including Filters and Team Settings. Enable its shared content inset for top-level two- and three-button page menus while keeping the outer panel and bottom divider full width. Use `RosterDisclosureHeader` for Team Kits, Team Venue, Match Timing, and Player Evaluation as four independently toggleable groups, resetting them closed when the parent menu closes. Avoid nesting another disclosure inside Team Kits or Team Venue. Keep Team Settings group wrappers transparent and use the shared inset divider for internal group breaks; retain fills on their actual controls and on selectable records. Keep full-width separators for dense table/list rows when they improve scanning; use inset lines for section breaks, not as a blanket replacement. Use the shared section-heading alignment/typography.
+
+For top-level page menus, track expansion per menu rather than as one exclusive selection, render expanded content before the persistent default section, and reset all top-level menus to closed when the page is newly mounted.
 
 Use distinct icons for adjacent menu controls with different purposes. For disclosure controls, use the shared palette consistently: muted icon and chevron when closed, primary-colored icon when selected, and foreground-colored label.
 
