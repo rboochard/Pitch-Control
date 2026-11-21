@@ -15,7 +15,8 @@ import {
 } from '@expo-google-fonts/inter';
 import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { SquadProvider } from '@/store/SquadContext';
+import { SquadProvider, useSquad } from '@/store/SquadContext';
+import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -26,7 +27,73 @@ function RootLayoutNav() {
   const router = useRouter();
   const pathname = usePathname();
   const { matchSetup } = useGlobalSearchParams<{ matchSetup?: string }>();
+  const {
+    ready,
+    activeTeamId,
+    players,
+    savedTeams,
+    clubs,
+    teams,
+    seasons,
+    matches,
+    importSeasonArchive,
+    loadTeam,
+  } = useSquad();
   const startupHandled = useRef(false);
+  const previewSeedAttempted = useRef(false);
+  const previewRosterSelectionPending = useRef(false);
+
+  useEffect(() => {
+    if (
+      !__DEV__ ||
+      Platform.OS !== 'web' ||
+      !ready ||
+      previewSeedAttempted.current
+    ) return;
+
+    previewSeedAttempted.current = true;
+    if (
+      activeTeamId ||
+      players.length > 0 ||
+      savedTeams.length > 0 ||
+      clubs.length > 0 ||
+      teams.length > 0 ||
+      seasons.length > 0 ||
+      matches.length > 0
+    ) return;
+
+    const result = importSeasonArchive(demoClubArchive);
+    if (result.error) {
+      console.error(`Could not load preview demo data: ${result.error}`);
+      return;
+    }
+    previewRosterSelectionPending.current = result.added > 0;
+  }, [
+    activeTeamId,
+    clubs.length,
+    importSeasonArchive,
+    matches.length,
+    players.length,
+    ready,
+    savedTeams.length,
+    seasons.length,
+    teams.length,
+  ]);
+
+  useEffect(() => {
+    if (
+      !previewRosterSelectionPending.current ||
+      activeTeamId ||
+      players.length > 0
+    ) return;
+    const previewRoster = savedTeams.find(
+      (team) => team.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
+    );
+    if (!previewRoster) return;
+    previewRosterSelectionPending.current = false;
+    loadTeam(previewRoster.id);
+  }, [activeTeamId, loadTeam, players.length, savedTeams]);
+
   useEffect(() => {
     if (startupHandled.current) return;
     startupHandled.current = true;
