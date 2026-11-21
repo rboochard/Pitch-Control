@@ -68,9 +68,13 @@ export function RosterSeasonHybrid() {
                 <p>Team–opponent</p>
               </div>
             </div>
-            <div className="rsh-match-total"><strong>4</strong><span>matches</span></div>
+            <div className="rsh-record" aria-label="Fall 2026 record: 1 win, 1 loss, 1 tie">
+              <span>W–L–T</span>
+              <strong>1–1–1</strong>
+            </div>
           </header>
           <div className="rsh-season-stats">
+            <span className="rsh-match-total"><strong>4</strong> matches</span>
             <span><i className="rsh-dot rsh-played-dot" />3 played</span>
             <span><i className="rsh-dot rsh-scheduled-dot" />1 scheduled</span>
             <span className="rsh-progress" aria-label="3 of 4 matches played"><i /></span>
@@ -132,10 +136,12 @@ export function RosterSeasonHybrid() {
         .rsh-position-count { width:22px; height:22px; display:grid; place-items:center; flex:0 0 auto; border-radius:7px; color:#dceddc; background:#314538; font-size:11px; font-weight:750; font-variant-numeric:tabular-nums; }
         .rsh-season { padding:11px 12px 9px; background:linear-gradient(145deg,rgba(129,201,151,.045),transparent 42%),#1b2a20; }
         .rsh-season-icon { color:#b9c7b5; background:#303d31; }
-        .rsh-match-total { display:flex; align-items:baseline; gap:4px; color:var(--pc-muted-foreground); white-space:nowrap; }
-        .rsh-match-total strong { color:#dce9dc; font-size:18px; line-height:1; font-variant-numeric:tabular-nums; }
-        .rsh-match-total span { font-size:9px; }
-        .rsh-season-stats { display:flex; align-items:center; gap:12px; margin:9px 0 6px; color:#b2c0b3; font-size:9px; }
+        .rsh-record { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:2px; padding:5px 8px 4px; border:1px solid #47644d; border-radius:9px; background:rgba(128,198,148,.09); }
+        .rsh-record span { color:#a6bdab; font-size:8px; font-weight:750; letter-spacing:.11em; line-height:1; }
+        .rsh-record strong { color:#dceddc; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:14px; font-weight:800; letter-spacing:.01em; line-height:16px; font-variant-numeric:tabular-nums; }
+        .rsh-match-total { display:flex; align-items:baseline; gap:3px; color:var(--pc-muted-foreground); white-space:nowrap; }
+        .rsh-match-total strong { color:#dce9dc; font-size:11px; line-height:1; font-variant-numeric:tabular-nums; }
+        .rsh-season-stats { display:flex; align-items:center; gap:10px; margin:9px 0 6px; color:#b2c0b3; font-size:9px; }
         .rsh-season-stats > span:not(.rsh-progress) { display:flex; align-items:center; gap:5px; white-space:nowrap; }
         .rsh-dot { width:6px; height:6px; border-radius:50%; }
         .rsh-played-dot { background:#80c694; }
@@ -154,7 +160,7 @@ export function RosterSeasonHybrid() {
         @media (max-width:360px) {
           .rsh-identity, .rsh-roster, .rsh-season { padding-right:10px; padding-left:10px; }
           .rsh-team-copy h2 { font-size:15px; }
-          .rsh-season-stats { gap:8px; }
+          .rsh-season-stats { gap:7px; }
           .rsh-match { gap:6px; }
           .rsh-opponent { font-size:9px; }
         }
