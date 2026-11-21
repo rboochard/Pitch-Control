@@ -196,3 +196,17 @@ mtime_ms = 1794769033659
 storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/30adc0a3-28f4-4b65-a385-6d572413e287/76e8fe7f-7ecb-49fd-a9fc-1b398f6f7dbd"
 storage_version_token = "1794769046686294"
 content_type = "image/png"
+
+[[outputs]]
+id = "mwzvIE6GSnz_XtrV0E7B1"
+uri = "file://artifacts/soccer-lineup/assets/images/soccer-tactics-icon-phone.png"
+type = "image"
+title = "Smaller Android app icon"
+description = "Preview of the revised launcher shield with added safe margin."
+logical_id = "fd4de087-2b43-4e5d-bad2-f2977fe5660c"
+content_hash = "sha256:c159c4bb62a20e7726d0e24801552bad9c5080465c3a88194abec9d04d6dc197"
+size = 381117
+mtime_ms = 1795299926216
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:1d7a9cae-3af6-49c6-a397-bba954e10946/fd4de087-2b43-4e5d-bad2-f2977fe5660c/ccf74088-d0f0-4b44-ae81-16d4b262c424"
+storage_version_token = "1795299943845335"
+content_type = "image/png"
