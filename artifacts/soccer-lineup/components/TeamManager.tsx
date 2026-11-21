@@ -15,6 +15,7 @@ import { useSquad } from '@/store/SquadContext';
 import { Jersey, KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
+import { TeamOverviewSummary } from './TeamOverviewSummary';
 import { EmptyStateCard } from './EmptyStateCard';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
@@ -404,60 +405,12 @@ export function TeamManager({
           })}
         </TopMenuRow>
         {activeEntityMenu === null ? (
-          <View
-            style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
-            testID="team-overview"
-          >
-            <View style={styles.entityHeading}>
-              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Team overview</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Team details"
-                onPress={() => setActiveEntityMenu('team')}
-                style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="team-overview-open-details"
-              >
-                <Feather name="arrow-right" size={13} color={colors.primary} />
-                <Text style={[styles.entityActionText, { color: colors.primary }]}>Details</Text>
-              </Pressable>
-            </View>
-            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-overview-team">
-              {activeSquad?.name ?? 'Team not set'}
-            </Text>
-            <View style={styles.overviewSeasonLine}>
-              <Feather name={APP_ICON_REGISTRY.teamPage.season} size={13} color={colors.primary} />
-              <Text numberOfLines={1} style={[styles.overviewSeason, { color: colors.mutedForeground }]} testID="team-overview-season">
-                {[activeClub?.abbreviation || activeClub?.name, activeSeason?.name].filter(Boolean).join(' · ') || 'Club and season not set'}
-              </Text>
-            </View>
-            <View style={styles.overviewStats}>
-              <View style={styles.overviewStat} testID="team-overview-roster">
-                <View style={styles.overviewStatLabel}>
-                  <Feather name={APP_ICON_REGISTRY.teamPage.roster} size={13} color={colors.mutedForeground} />
-                  <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Roster</Text>
-                </View>
-                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-roster-count">
-                  {activeRoster.players.length}
-                </Text>
-                <Text style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]}>
-                  {teamSeasonCount} {teamSeasonCount === 1 ? 'season' : 'seasons'}
-                </Text>
-              </View>
-              <View style={[styles.overviewStatDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.overviewStat} testID="team-overview-matches">
-                <View style={styles.overviewStatLabel}>
-                  <Feather name={APP_ICON_REGISTRY.teamPage.matches} size={13} color={colors.mutedForeground} />
-                  <Text style={[styles.overviewStatCaption, { color: colors.mutedForeground }]}>Matches</Text>
-                </View>
-                <Text style={[styles.overviewStatValue, { color: colors.foreground }]} testID="team-overview-match-count">
-                  {rosterMatches.length}
-                </Text>
-                <Text numberOfLines={1} style={[styles.overviewStatFootnote, { color: colors.mutedForeground }]} testID="team-overview-match-summary">
-                  {completedMatchCount} played · {scheduledMatchCount} scheduled{inProgressMatchCount ? ` · ${inProgressMatchCount} in progress` : ''}
-                </Text>
-              </View>
-            </View>
-          </View>
+          <TeamOverviewSummary
+            teamName={activeSquad?.name ?? 'Team not set'}
+            players={activeRoster.players}
+            matches={rosterMatches}
+            onOpenDetails={() => setActiveEntityMenu('team')}
+          />
         ) : null}
         <View style={styles.selectedDetails} testID="team-selected-details">
           {activeEntityMenu === 'club' ? (

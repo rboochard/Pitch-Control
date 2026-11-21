@@ -3348,34 +3348,64 @@ async function runBrowserTest(origin) {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     const roster = data.savedTeams.find((item) => item.id === data.activeTeamId);
     const team = data.teams.find((item) => item.id === roster.teamId);
-    const season = data.seasons.find((item) => item.id === roster.seasonId);
+    const completed = roster.matches.filter((item) => item.status === 'ended');
+    const scores = completed.map((item) => ({
+      team: item.goals.length,
+      opponent: item.opponentEvents.filter((event) => event.type === 'goal').length,
+    }));
+    const record = scores.reduce((current, score) => {
+      if (score.team > score.opponent) current.wins += 1;
+      else if (score.team < score.opponent) current.losses += 1;
+      else current.ties += 1;
+      return current;
+    }, { wins: 0, losses: 0, ties: 0 });
+    const groupForPosition = (position) => {
+      if (position === 'GK') return 'goalkeeper';
+      if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(position)) return 'defense';
+      if (['CDM', 'CM', 'CAM', 'LM', 'RM'].includes(position)) return 'midfield';
+      if (['LW', 'RW', 'CF', 'ST'].includes(position)) return 'attack';
+      return null;
+    };
+    const expectedGroups = { goalkeeper: 0, defense: 0, midfield: 0, attack: 0 };
+    roster.players.forEach((player) => {
+      const group = groupForPosition(player.primaryPosition);
+      if (group) expectedGroups[group] += 1;
+    });
     return {
       teamName: document.querySelector('[data-testid="team-overview-team"]').innerText,
-      context: document.querySelector('[data-testid="team-overview-season"]').innerText,
       rosterCount: Number(document.querySelector('[data-testid="team-overview-roster-count"]').innerText),
       matchCount: Number(document.querySelector('[data-testid="team-overview-match-count"]').innerText),
+      record: document.querySelector('[data-testid="team-overview-record-value"]').innerText,
+      groupCounts: Object.fromEntries(Object.keys(expectedGroups).map((group) => [
+        group,
+        Number(document.querySelector('[data-testid="team-overview-group-count-' + group + '"]').innerText),
+      ])),
+      scores: Array.from(document.querySelectorAll('[data-testid^="team-overview-match-score-"]'))
+        .map((node) => node.innerText.trim()).sort(),
       expected: {
-        clubName: data.clubs.find((item) => item.id === roster.clubId).name,
-        clubCode: data.clubs.find((item) => item.id === roster.clubId).abbreviation,
         teamName: team.name,
-        seasonName: season.name,
         rosterCount: roster.players.length,
         matchCount: roster.matches.length,
+        record: record.wins + '–' + record.losses + '–' + record.ties,
+        groupCounts: expectedGroups,
+        scores: scores.map((score) => score.team + '–' + score.opponent).sort(),
       },
     };
   })()`);
   assert.equal(selectedTeamOverview.teamName, selectedTeamOverview.expected.teamName,
     'the default overview uses the selected team name');
-  assert.equal(selectedTeamOverview.context.includes(selectedTeamOverview.expected.clubCode), true,
-    'the default overview shows the active club context');
-  assert.equal(selectedTeamOverview.context.includes(selectedTeamOverview.expected.seasonName), true,
-    'the default overview shows the active season context');
   assert.equal(selectedTeamOverview.rosterCount, selectedTeamOverview.expected.rosterCount,
     'the default overview uses the selected season roster player count');
   assert.equal(selectedTeamOverview.matchCount, selectedTeamOverview.expected.matchCount,
     'the default overview uses the selected season match count');
+  assert.equal(selectedTeamOverview.record, selectedTeamOverview.expected.record,
+    'the default overview derives the W-L-T record from completed match goals');
+  assert.deepEqual(selectedTeamOverview.groupCounts, selectedTeamOverview.expected.groupCounts,
+    'the default overview counts roster players by their primary position groups');
+  assert.deepEqual(selectedTeamOverview.scores, selectedTeamOverview.expected.scores,
+    'the default overview shows the team-opponent score for each completed match');
   const overviewSurface = await evaluate(`(() => {
-    const style = getComputedStyle(document.querySelector('[data-testid="team-overview"]'));
+    const style = getComputedStyle(document.querySelector('[data-testid="team-overview-identity"]'));
     return {
       background: style.backgroundColor,
       borderWidth: style.borderTopWidth,
@@ -3519,7 +3549,7 @@ async function runBrowserTest(origin) {
   const clubMenuShape = await evaluate(`(() => {
     const section = document.querySelector('[data-testid="team-club-section"]');
     const club = section.querySelector('[data-testid="team-club-identity"]');
-    const overview = document.querySelector('[data-testid="team-overview"]');
+    const overview = document.querySelector('[data-testid="team-overview-identity"]');
     const teamDivider = section.querySelector('[data-testid="team-club-teams-divider"]');
     const managementDivider = document.querySelector('[data-testid="team-management-section-divider"]');
     const clubHeading = document.querySelector('[data-testid="team-club-heading"]');
