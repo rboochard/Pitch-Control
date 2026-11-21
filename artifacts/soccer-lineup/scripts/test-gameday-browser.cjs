@@ -587,6 +587,19 @@ async function runBrowserTest(origin) {
       await clickTestId('rating-category-toggle-physical');
       await waitFor('Player Ratings category uses the shared expanded surface',
         `!!document.querySelector('[data-testid="rating-category-content-physical"]')`);
+      const ratingSliderBounds = await evaluate(`(() => {
+        const slider = document.querySelector('[data-testid="rating-slider-pace"]');
+        const row = document.querySelector('[data-testid="rating-bar-pace"]');
+        const sliderRect = slider.getBoundingClientRect();
+        const rowRect = row.getBoundingClientRect();
+        return {
+          ratio: sliderRect.width / rowRect.width,
+          x: sliderRect.left + sliderRect.width * 0.5,
+          y: sliderRect.top + sliderRect.height * 0.5,
+        };
+      })()`);
+      assert.ok(ratingSliderBounds.ratio > 0.7 && ratingSliderBounds.ratio < 0.74,
+        `Player Details rating sliders use a narrower centered drag area (${ratingSliderBounds.ratio})`);
       const nestedEditorStyles = await evaluate(`(() => {
         const style = (id) => {
           const element = document.querySelector('[data-testid="' + id + '"]');

@@ -771,7 +771,7 @@ function RatingSlider({
       onAccessibilityAction={(event) => onChange(Math.max(1, Math.min(99,
         (value ?? 50) + (event.nativeEvent.actionName === 'increment' ? 5 : -5),
       )))}
-      style={{ height: 32, justifyContent: 'center', marginBottom: 8, marginHorizontal: 16 }}
+      style={{ width: '72%', height: 32, alignSelf: 'center', justifyContent: 'center', marginBottom: 8 }}
       testID={`rating-slider-${ratingKey}`}
     >
       <View pointerEvents="none" style={{ height: 8, borderRadius: 5, backgroundColor: colors.secondary }}>
