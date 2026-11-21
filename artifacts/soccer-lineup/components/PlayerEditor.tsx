@@ -1259,7 +1259,7 @@ const styles = StyleSheet.create({
     minHeight: 38,
     gap: 8,
   },
-  categoryName: { flex: 1, fontSize: TEXT_SIZE.subsection, fontWeight: '800' },
+  categoryName: { flex: 1, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: '800' },
   categoryAverage: { fontSize: 12, fontWeight: '700' },
   attributeList: { marginTop: 8, gap: 6 },
   attributeRow: {

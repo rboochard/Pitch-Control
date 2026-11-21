@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: {
     fontFamily: TEXT_ROLE_FONT_FAMILY.heading,
-    fontSize: TEXT_ROLE_SIZE.subsectionHeading,
+    fontSize: TEXT_ROLE_SIZE.cardHeading,
     fontWeight: TEXT_WEIGHT.bold,
   },
   summary: { fontSize: TEXT_SIZE.small, lineHeight: 17 },
