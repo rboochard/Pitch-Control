@@ -1,8 +1,8 @@
 import {
   CalendarDays,
   Check,
+  Clipboard,
   Clock3,
-  Shield,
   Users,
 } from "lucide-react";
 import "./_group.css";
@@ -317,8 +317,47 @@ export function FixtureFocus() {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        .fixture-focus .ff-identity { padding-top: 8px; }
+        .fixture-focus .ff-season-tag { display: none; }
+        .fixture-focus .ff-match { padding: 14px; }
+        .fixture-focus .ff-match-kicker { letter-spacing: .09em; }
+        .fixture-focus .ff-versus {
+          grid-template-columns: 1fr;
+          margin: 14px 0 2px;
+        }
+        .fixture-focus .ff-versus-mark { display: none; }
+        .fixture-focus .ff-side strong { font-size: 18px; }
+        .fixture-focus .ff-match-foot { display: none; }
+        .fixture-focus .ff-stat { min-height: 66px; }
+        .fixture-focus .ff-history { padding: 11px 12px 8px; }
+        .fixture-focus .ff-history-head { margin-bottom: 4px; }
+        .fixture-focus .ff-opponents {
+          flex-direction: column;
+          gap: 0;
+        }
+        .fixture-focus .ff-opponent {
+          width: 100%;
+          min-height: 32px;
+          justify-content: space-between;
+          padding: 0 2px;
+          border: 0;
+          border-bottom: 1px solid rgba(220,240,222,.08);
+          border-radius: 0;
+          background: transparent;
+          font-size: 10px;
+        }
+        .fixture-focus .ff-opponent:last-child { border-bottom: 0; }
+        .fixture-focus .ff-opponent-name {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .fixture-focus .ff-opponent small {
+          color: var(--pc-muted-foreground);
+          font-size: 9px;
+        }
+        .fixture-focus .ff-roster-preview { display: none; }
         @media (max-width: 360px) {
-          .fixture-focus .ff-season-tag { padding: 6px 7px; font-size: 9px; }
           .fixture-focus .ff-team-name { font-size: 19px; }
           .fixture-focus .ff-side strong { font-size: 13px; }
         }
@@ -328,27 +367,21 @@ export function FixtureFocus() {
           <div>
             <div className="ff-team-label">Team overview</div>
             <h2 className="ff-team-name">Northstar U12 Blue</h2>
+            <div className="team-overview-season"><CalendarDays size={13} /><span>NSC · Fall 2026</span></div>
           </div>
-          <div className="ff-season-tag"><CalendarDays size={12} />Fall 2026</div>
         </div>
 
-        <section className="ff-match" aria-label="Next scheduled match">
+        <section className="ff-match" aria-label="Scheduled match">
           <div className="ff-match-top">
-            <div className="ff-match-kicker"><CalendarDays size={13} />Next fixture</div>
+            <div className="ff-match-kicker"><Clipboard size={13} />Match 4</div>
             <span className="ff-status"><Clock3 size={11} />Scheduled</span>
           </div>
           <div className="ff-versus">
-            <div className="ff-side">
-              <small>Our team</small>
-              <strong>Northstar U12 Blue</strong>
-            </div>
-            <span className="ff-versus-mark">VS</span>
             <div className="ff-side">
               <small>Opponent</small>
               <strong>East Ridge FC</strong>
             </div>
           </div>
-          <div className="ff-match-foot"><Shield size={13} />Northstar Soccer Club · Fall 2026</div>
         </section>
 
         <div className="ff-context-row" aria-label="Team totals">
@@ -362,33 +395,21 @@ export function FixtureFocus() {
           <div className="ff-stat">
             <div className="ff-stat-icon"><CalendarDays size={16} /></div>
             <div className="ff-stat-copy">
-              <div className="ff-stat-label">Season record</div>
-              <div className="ff-stat-line">4 <span>matches · 4 seasons</span></div>
+              <div className="ff-stat-label">Matches</div>
+              <div className="ff-stat-line">4 <span>total</span></div>
+              <div className="ff-stat-label">3 played · 1 scheduled</div>
             </div>
           </div>
         </div>
 
-        <section className="ff-history" aria-label="Played opponents">
+        <section className="ff-history" aria-label="Previous matches">
           <div className="ff-history-head">
-            <span className="ff-history-title">Played opponents</span>
-            <span className="ff-history-count">3 played · 1 scheduled</span>
+            <span className="ff-history-title">Previous matches</span>
           </div>
           <div className="ff-opponents">
-            <span className="ff-opponent"><Check size={11} />Cedar Valley United</span>
-            <span className="ff-opponent"><Check size={11} />River Town SC</span>
-            <span className="ff-opponent"><Check size={11} />Pine Hill FC</span>
-          </div>
-        </section>
-
-        <section className="ff-roster-preview" aria-label="Roster sample">
-          <div className="ff-roster-heading">
-            <strong>Roster snapshot</strong>
-            <span>14 players</span>
-          </div>
-          <div className="ff-player-list">
-            <div className="ff-player"><span className="ff-player-number">1</span><span className="ff-player-name">Ace</span></div>
-            <div className="ff-player"><span className="ff-player-number">2</span><span className="ff-player-name">Bailey</span></div>
-            <div className="ff-player"><span className="ff-player-number">3</span><span className="ff-player-name">Cam</span></div>
+            <span className="ff-opponent"><span className="ff-opponent-name"><Check size={11} />Cedar Valley United</span><small>Played</small></span>
+            <span className="ff-opponent"><span className="ff-opponent-name"><Check size={11} />River Town SC</span><small>Played</small></span>
+            <span className="ff-opponent"><span className="ff-opponent-name"><Check size={11} />Pine Hill FC</span><small>Played</small></span>
           </div>
         </section>
       </section>
