@@ -49,6 +49,6 @@ export const modules: ModuleMap = {
   "./components/mockups/team-overview/RosterFocus.tsx": () => import("../components/mockups/team-overview/RosterFocus.tsx"),
   "./components/mockups/team-overview/RosterSeasonHybrid.tsx": () => import("../components/mockups/team-overview/RosterSeasonHybrid.tsx"),
   "./components/mockups/team-overview/SeasonSnapshot.tsx": () => import("../components/mockups/team-overview/SeasonSnapshot.tsx"),
-  "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx"),
-  "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx")
+  "./components/mockups/wear-round-edge-face/RoundEdgeFace.tsx": () => import("../components/mockups/wear-round-edge-face/RoundEdgeFace.tsx"),
+  "./components/mockups/wear-layout-editor/WearLayoutEditor.tsx": () => import("../components/mockups/wear-layout-editor/WearLayoutEditor.tsx")
 };
