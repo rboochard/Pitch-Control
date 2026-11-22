@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -92,6 +92,7 @@ import { useSquad } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
@@ -235,6 +236,8 @@ function confirmAction(title: string, message: string, action: () => void): void
 
 export default function GameDayScreen() {
   const colors = useColors();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const {
@@ -2336,6 +2339,7 @@ export default function GameDayScreen() {
         style={styles.flex}
         contentContainerStyle={[
           styles.content,
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
           { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -2799,11 +2803,17 @@ export default function GameDayScreen() {
               </View>
             </ExpandedMenuContent>
             ) : null}
-            {renderScoreboard()}
-            {renderMatchControlRow()}
-            {renderEventTrackingContent()}
-            {renderWearableSyncReview()}
-            {renderWearableSyncIssues()}
+            <View style={[styles.matchWorkspace, wideWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
+              <View style={[styles.matchWorkspaceColumn, wideWorkspace && styles.matchScoreColumn]}>
+                {renderScoreboard()}
+                {renderMatchControlRow()}
+              </View>
+              <View style={[styles.matchWorkspaceColumn, wideWorkspace && styles.matchEventColumn]}>
+                {renderEventTrackingContent()}
+                {renderWearableSyncReview()}
+                {renderWearableSyncIssues()}
+              </View>
+            </View>
             <MatchSubstitutionPlanner
               key={`sub-plans-${activeMatch.id}`}
               match={activeMatch}
@@ -4286,7 +4296,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  matchWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  matchWorkspaceColumn: { width: '100%', gap: 9 },
+  matchScoreColumn: { flex: 0.9, minWidth: 0 },
+  matchEventColumn: { flex: 1.1, minWidth: 0 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },

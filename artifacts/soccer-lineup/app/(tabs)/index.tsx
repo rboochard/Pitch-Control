@@ -48,6 +48,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionBut
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { InsetDivider } from '@/components/InsetDivider';
+import { isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 type LineupDraft = {
   formationId: string;
@@ -81,6 +82,7 @@ export default function LineupScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const wideWorkspace = isWideWorkspace(windowWidth, windowHeight);
   const {
     players,
     formation,
@@ -292,6 +294,7 @@ export default function LineupScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
           { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         showsVerticalScrollIndicator={false}
@@ -351,6 +354,8 @@ export default function LineupScreen() {
         ) : null}
         {matchSetupIssue ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: TEXT_SIZE.small }}>{matchSetupIssue}</Text> : null}
 
+        <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
+          <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
         <TopMenuRow testID="lineup-menu-row">
           {([
             { id: 'formation', label: 'Formation', icon: 'git-commit' },
@@ -489,7 +494,9 @@ export default function LineupScreen() {
             </Text>
           </View>
         ) : null}
+          </View>
 
+          <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
         {editingLineup ? (
           <LineupPitch
             onSelectSlot={setSelectedSlot}
@@ -565,6 +572,8 @@ export default function LineupScreen() {
             <Feather name="arrow-right" size={15} color={colors.primary} />
           </Pressable>
         ) : null}
+          </View>
+        </View>
       </ScrollView>
 
       <Modal
@@ -706,7 +715,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingLabel: { fontSize: 12 },
-  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  adaptiveWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  controlWorkspaceWide: { flex: 0.82, minWidth: 0 },
+  pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  pitchWorkspaceWide: { flex: 1.18, minWidth: 0 },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,

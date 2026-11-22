@@ -28,7 +28,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
+import { MAX_SCREEN_CONTENT_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -1933,6 +1933,7 @@ export default function PlayerStatsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
           { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         showsVerticalScrollIndicator={false}
@@ -2608,7 +2609,7 @@ function InfoButton({ label, onPress, testID }: { label: string; onPress: () => 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },

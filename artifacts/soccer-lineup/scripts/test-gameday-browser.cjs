@@ -1300,6 +1300,158 @@ async function runBrowserTest(origin) {
       await clickTestId('lineup-manager-close');
     }
   }
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
+  });
+  await cdp('Page.navigate', { url: `${origin}/` });
+  await waitFor('wide Lineup workspace', `!!document.querySelector('[data-testid="lineup-adaptive-workspace"]')`);
+  const lineupWideLayout = await evaluate(`(() => {
+    const workspace = document.querySelector('[data-testid="lineup-adaptive-workspace"]');
+    const controls = document.querySelector('[data-testid="lineup-control-workspace"]');
+    const pitch = document.querySelector('[data-testid="lineup-pitch-workspace"]');
+    const controlBounds = controls.getBoundingClientRect();
+    const pitchBounds = pitch.getBoundingClientRect();
+    return {
+      direction: getComputedStyle(workspace).flexDirection,
+      controlRight: controlBounds.right,
+      pitchLeft: pitchBounds.left,
+      pitchWidth: pitchBounds.width,
+    };
+  })()`);
+  assert.equal(lineupWideLayout.direction, 'row',
+    'wide Lineup puts controls beside the pitch');
+  assert.ok(lineupWideLayout.pitchLeft >= lineupWideLayout.controlRight,
+    `wide Lineup columns do not overlap (${JSON.stringify(lineupWideLayout)})`);
+  assert.ok(lineupWideLayout.pitchWidth > 0,
+    'wide Lineup keeps a visible pitch area');
+
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 720, height: 412, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('Fold landscape Lineup layout',
+    `getComputedStyle(document.querySelector('[data-testid="lineup-adaptive-workspace"]')).flexDirection === 'row'`);
+  const foldLandscapeDirection = await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="lineup-adaptive-workspace"]')).flexDirection`,
+  );
+  assert.equal(foldLandscapeDirection, 'row',
+    'shorter Fold-sized landscape windows also use the side-by-side Lineup');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 720, height: 1000, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('Fold portrait Lineup layout',
+    `getComputedStyle(document.querySelector('[data-testid="lineup-adaptive-workspace"]')).flexDirection === 'column'`);
+  const foldPortraitDirection = await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="lineup-adaptive-workspace"]')).flexDirection`,
+  );
+  assert.equal(foldPortraitDirection, 'column',
+    'the Fold inner portrait view keeps the more natural stacked Lineup');
+  await cdp('Page.navigate', { url: `${origin}/roster` });
+  await waitFor('Fold inner portrait Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
+  const foldPortraitRosterColumns = await evaluate(`(() => {
+    const cards = [...document.querySelectorAll('[data-testid^="player-card-container-"]')]
+      .filter((element) => element.getBoundingClientRect().width > 0)
+      .slice(0, 4)
+      .map((element) => Math.round(element.getBoundingClientRect().left));
+    return [...new Set(cards)].length;
+  })()`);
+  assert.ok(foldPortraitRosterColumns >= 2,
+    'Fold inner portrait width gives the Roster a useful two-column list');
+  await cdp('Page.navigate', { url: `${origin}/settings` });
+  await waitFor('Fold inner portrait Settings categories', `!!document.querySelector('[data-testid="settings-category-data"]')`);
+  const foldPortraitSettingsRows = await evaluate(`(() => {
+    return ['theme', 'layout', 'match', 'team', 'data'].map((id) =>
+      Math.round(document.querySelector('[data-testid="settings-category-' + id + '"]').getBoundingClientRect().top)
+    );
+  })()`);
+  assert.ok(foldPortraitSettingsRows.every((top) => top === foldPortraitSettingsRows[0]),
+    'Fold inner portrait width keeps all Settings categories on one row');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
+  });
+
+  await cdp('Page.navigate', { url: `${origin}/gameday` });
+  await waitFor('wide Matches workspace', `!!document.querySelector('[data-testid="gameday-adaptive-workspace"]')`);
+  const matchWideLayout = await evaluate(`(() => {
+    const workspace = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
+    const columns = [...workspace.children].map((element) => element.getBoundingClientRect());
+    return {
+      direction: getComputedStyle(workspace).flexDirection,
+      gap: columns[1].left - columns[0].right,
+      firstWidth: columns[0].width,
+      secondWidth: columns[1].width,
+    };
+  })()`);
+  assert.equal(matchWideLayout.direction, 'row',
+    'wide Matches puts the scoreboard beside event entry');
+  assert.ok(matchWideLayout.gap >= 0 && matchWideLayout.firstWidth > 0 && matchWideLayout.secondWidth > 0,
+    `wide Matches columns fit without overlap (${JSON.stringify(matchWideLayout)})`);
+
+  await cdp('Page.navigate', { url: `${origin}/settings` });
+  await waitFor('wide Settings category toolbar', `!!document.querySelector('[data-testid="settings-category-data"]')`);
+  const wideSettingsLayout = await evaluate(`(() => {
+    const ids = ['theme', 'layout', 'match', 'team', 'data'];
+    return ids.map((id) => {
+      const rect = document.querySelector('[data-testid="settings-category-' + id + '"]').getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, width: rect.width };
+    });
+  })()`);
+  assert.ok(wideSettingsLayout.every((item) => item.width > 0 &&
+    Math.abs(item.top - wideSettingsLayout[0].top) < 1),
+  `wide Settings keeps all five categories in one row (${JSON.stringify(wideSettingsLayout)})`);
+
+  await cdp('Page.navigate', { url: `${origin}/roster` });
+  await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
+  const rosterWideColumns = await evaluate(`(() => {
+    const cards = [...document.querySelectorAll('[data-testid^="player-card-container-"]')]
+      .filter((element) => element.getBoundingClientRect().width > 0)
+      .slice(0, 4)
+      .map((element) => element.getBoundingClientRect());
+    return [...new Set(cards.map((rect) => Math.round(rect.left)))].length;
+  })()`);
+  assert.ok(rosterWideColumns >= 2,
+    'wide Roster uses more than one player-card column');
+
+  await cdp('Page.navigate', { url: `${origin}/stats` });
+  await waitFor('wide Stats controls', `!!document.querySelector('[data-testid="stats-menu-report"]')`);
+  const statsWideBounds = await evaluate(`(() => {
+    const report = document.querySelector('[data-testid="stats-menu-report"]').getBoundingClientRect();
+    const filters = document.querySelector('[data-testid="stats-menu-filters"]').getBoundingClientRect();
+    return {
+      viewport: window.innerWidth,
+      reportRight: report.right,
+      filtersRight: filters.right,
+      filtersLeft: filters.left,
+    };
+  })()`);
+  assert.ok(statsWideBounds.reportRight <= statsWideBounds.filtersLeft &&
+    statsWideBounds.filtersRight <= statsWideBounds.viewport,
+  `wide Stats toolbar fits the current window (${JSON.stringify(statsWideBounds)})`);
+
+  await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('wide Teams page', `!!document.querySelector('[data-testid="team-overview-empty"]')`);
+  const teamsWideBounds = await evaluate(`(() => {
+    const page = document.querySelector('[data-testid="screen-header"]')?.parentElement;
+    const empty = document.querySelector('[data-testid="team-overview-empty"]').getBoundingClientRect();
+    return { viewport: window.innerWidth, pageWidth: page?.getBoundingClientRect().width, emptyRight: empty.right };
+  })()`);
+  assert.ok(teamsWideBounds.pageWidth <= teamsWideBounds.viewport &&
+    teamsWideBounds.emptyRight <= teamsWideBounds.viewport,
+  `wide Teams content fits the active window (${JSON.stringify(teamsWideBounds)})`);
+
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 360, height: 800, deviceScaleFactor: 1, mobile: true,
+  });
+  await cdp('Page.navigate', { url: `${origin}/` });
+  await waitFor('portrait Lineup workspace', `!!document.querySelector('[data-testid="lineup-adaptive-workspace"]')`);
+  const lineupPortraitDirection = await evaluate(
+    `getComputedStyle(document.querySelector('[data-testid="lineup-adaptive-workspace"]')).flexDirection`,
+  );
+  assert.equal(lineupPortraitDirection, 'column',
+    'the existing narrow-phone Lineup stays in its portrait stack');
+
+  await cdp('Page.navigate', { url: `${origin}/settings` });
+  await waitFor('phone-width Settings categories', `!!document.querySelector('[data-testid="settings-category-theme"]')`);
+  if (process.env.PC_RESPONSIVE_ONLY === '1') return;
   const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
   await clickTestId('settings-category-layout');
   await clickTestId('button-spacing-spacious');

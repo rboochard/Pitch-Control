@@ -47,7 +47,7 @@ import {
   type RatingCategory,
 } from '@/data/squad';
 import { sortRosterPlayers } from '@/data/rosterSorting';
-import { getRosterColumnCount } from '@/constants/responsive';
+import { getRosterColumnCount, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 function getDisplayName(player: Player) {
   return rosterPlayerName(player);
@@ -240,6 +240,7 @@ export default function RosterScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
           { paddingTop: topInset, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -897,7 +898,7 @@ function PlayerCard({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   rosterToolButton: {
     flex: 1,

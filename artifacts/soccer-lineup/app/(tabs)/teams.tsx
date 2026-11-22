@@ -10,6 +10,7 @@ import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
+import { MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 export default function TeamsScreen() {
   const colors = useColors();
@@ -23,6 +24,7 @@ export default function TeamsScreen() {
       style={[styles.screen, { backgroundColor: colors.background }]}
       contentContainerStyle={[
         styles.content,
+        { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
         {
           paddingTop: screenHeaderTopPadding(insets.top),
           paddingBottom: 110 + insets.bottom,
@@ -68,7 +70,7 @@ export default function TeamsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   prompt: { padding: 12, borderWidth: 1, borderRadius: 12, fontSize: TEXT_SIZE.body },
   loading: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 9 },

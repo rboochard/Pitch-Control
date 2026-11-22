@@ -11,6 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
+import { MAX_SCREEN_CONTENT_WIDTH, SETTINGS_ONE_ROW_MIN_WIDTH } from '@/constants/responsive';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -82,7 +83,9 @@ function compareProfiles(current: TacticalWeightProfile, next: TacticalWeightPro
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const narrowScreen = useWindowDimensions().width < 360;
+  const { width: viewportWidth } = useWindowDimensions();
+  const narrowScreen = viewportWidth < 360;
+  const wideSettings = viewportWidth >= SETTINGS_ONE_ROW_MIN_WIDTH;
   const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
@@ -306,6 +309,7 @@ export default function SettingsScreen() {
       style={styles.scroll}
       contentContainerStyle={[
         styles.content,
+        { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
         { paddingTop: screenHeaderTopPadding(insets.top) },
       ]}
       testID="settings-screen"
@@ -319,7 +323,7 @@ export default function SettingsScreen() {
         )} testID="settings-help" />}
       />
 
-      <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
+      <TopMenuRow style={[styles.categoryToolbar, wideSettings && styles.categoryToolbarWide]} testID="settings-categories">
         {SETTINGS_CATEGORIES.map((category) => {
           const expanded = activeSettingsCategory === category.id;
           const palette = submenuTogglePalette(colors, expanded);
@@ -335,6 +339,7 @@ export default function SettingsScreen() {
               )}
               style={[
                 styles.categoryButton,
+                wideSettings && styles.categoryButtonWide,
                 {
                   backgroundColor: palette.backgroundColor,
                   borderColor: palette.borderColor,
@@ -1016,8 +1021,9 @@ function SettingsSection({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 12 },
+  content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 112, gap: 12 },
   categoryToolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  categoryToolbarWide: { flexWrap: 'nowrap' },
   categoryButton: {
     flexGrow: 1,
     flexBasis: '31%',
@@ -1031,6 +1037,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
+  categoryButtonWide: { flexBasis: 0, maxWidth: '100%' },
   categoryButtonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   categoryButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   categoryButtonTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
