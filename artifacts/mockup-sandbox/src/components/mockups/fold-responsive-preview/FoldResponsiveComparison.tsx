@@ -18,26 +18,28 @@ const matches = [
 function CompactMockup() {
   return (
     <div className="frp-app frp-compact">
-      <header className="frp-app-header">
-        <div><span className="frp-brand">PITCH CONTROL</span><h2>Teams</h2></div>
-        <div className="frp-header-actions"><button className="frp-add"><Plus size={15} />Add team</button><Settings size={20} className="frp-muted-icon" /></div>
-      </header>
-      <div className="frp-context"><button><Folder size={14} /> NSC · N12B · Fall 2026 <ChevronDown size={13} /></button><button className="frp-stat-button"><span className="frp-bars">▮</span></button></div>
-      <div className="frp-filter-row">
-        <button><Grid2X2 size={13} />Club<ChevronDown size={12} /></button>
-        <button><Flag size={13} />Team<ChevronDown size={12} /></button>
-        <button><CalendarDays size={13} />Season<ChevronDown size={12} /></button>
+      <div className="frp-scroll-content">
+        <header className="frp-app-header">
+          <div><span className="frp-brand">PITCH CONTROL</span><h2>Teams</h2></div>
+          <div className="frp-header-actions"><button className="frp-add"><Plus size={15} />Add team</button><Settings size={20} className="frp-muted-icon" /></div>
+        </header>
+        <div className="frp-context"><button><Folder size={14} /> NSC · N12B · Fall 2026 <ChevronDown size={13} /></button><button className="frp-stat-button"><span className="frp-bars">▮</span></button></div>
+        <div className="frp-filter-row">
+          <button><Grid2X2 size={13} />Club<ChevronDown size={12} /></button>
+          <button><Flag size={13} />Team<ChevronDown size={12} /></button>
+          <button><CalendarDays size={13} />Season<ChevronDown size={12} /></button>
+        </div>
+        <Identity compact />
+        <Roster compact />
+        <Season compact />
       </div>
-      <Identity compact />
-      <Roster compact />
-      <Season compact />
       <BottomNav />
     </div>
   );
 }
 
-function Identity({ compact = false }: { compact?: boolean }) {
-  return <section className={`frp-card frp-identity${compact ? " is-compact" : ""}`}>
+function Identity({ compact = false, wide = false }: { compact?: boolean; wide?: boolean }) {
+  return <section className={`frp-card frp-identity${compact ? " is-compact" : ""}${wide ? " is-wide" : ""}`}>
     <div className="frp-identity-kicker">
       <span>Team overview</span>
       {!compact && <button className="frp-details"><ArrowRight size={12} />Details</button>}
@@ -90,7 +92,7 @@ function UnfoldedMockup() {
     <div className="frp-wide-controls"><button className="frp-add"><Plus size={15} />Add team</button><Settings size={19} className="frp-muted-icon" /></div>
     </header>
     <div className="frp-wide-filters"><button className="frp-context-wide"><Folder size={14} /> NSC · N12B · Fall 2026 <ChevronDown size={13} /></button><div className="frp-filter-cluster"><button><Grid2X2 size={13} /> Club <ChevronDown size={12} /></button><button><Flag size={13} /> Team <ChevronDown size={12} /></button><button><CalendarDays size={13} /> Season <ChevronDown size={12} /></button></div></div>
-    <Identity />
+    <Identity wide />
     <div className="frp-wide-content">
       <Roster />
       <Season />
@@ -123,7 +125,7 @@ export function FoldResponsiveComparison() {
       .frp-review-head p { max-width:360px; margin:0; color:#647568; font-size:12px; line-height:1.55; }
       .frp-proposal-tag { display:inline-flex; align-items:center; gap:8px; margin-top:12px; padding:7px 10px; border:1px solid #c4d0c3; border-radius:7px; color:#506552; font-size:10px; font-weight:700; letter-spacing:.035em; }
       .frp-proposal-tag i { width:6px; height:6px; border-radius:50%; background:#b49a59; }
-      .frp-comparison { display:grid; grid-template-columns:.84fr .72fr 1.48fr .76fr; gap:18px; align-items:start; max-width:1450px; margin:auto; }
+       .frp-comparison { display:grid; grid-template-columns:.84fr .84fr 1.28fr .76fr; gap:18px; align-items:start; max-width:1450px; margin:auto; }
       .frp-device { min-width:0; }
       .frp-device-label { min-height:50px; display:flex; align-items:center; gap:10px; margin:0 3px 10px; color:#738476; }
       .frp-device-label > svg { margin-left:auto; color:#91a092; }
@@ -135,6 +137,8 @@ export function FoldResponsiveComparison() {
       .frp-speaker { height:8px; }
       .frp-device-foot { display:flex; justify-content:space-between; gap:6px; padding:9px 4px 0; color:#78897a; font-size:9px; }
       .frp-app { position:relative; display:flex; flex-direction:column; min-height:572px; overflow:hidden; padding:15px 10px 0; border:1px solid #33473a; border-radius:17px; color:var(--ink); background:var(--screen); }
+       .frp-scroll-content { min-height:0; flex:1; overflow-y:auto; scrollbar-width:none; }
+       .frp-scroll-content::-webkit-scrollbar { display:none; }
       .frp-compact { min-height:572px; }
       .frp-app-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
       .frp-brand { color:#8dbb98; font-size:8px; font-weight:800; letter-spacing:.16em; }
@@ -197,7 +201,7 @@ export function FoldResponsiveComparison() {
       .frp-bottom-nav span { display:flex; flex-direction:column; align-items:center; gap:4px; color:#9eafa1; font-size:8px; font-weight:650; }
       .frp-bottom-nav .is-active { color:var(--green); }
       .frp-device-cover .frp-hardware { padding:10px 6px; border-radius:29px; }
-      .frp-device-cover .frp-app { min-height:572px; padding-right:8px; padding-left:8px; border-radius:21px; }
+       .frp-device-cover .frp-app { min-height:0; aspect-ratio:1248 / 1972; padding-right:8px; padding-left:8px; border-radius:21px; }
       .frp-device-cover .frp-app-header h2 { font-size:22px; }
       .frp-device-split .frp-hardware { padding:8px 5px; border-radius:23px; }
       .frp-device-split .frp-app { min-height:572px; padding:13px 7px 0; border-radius:17px; }
@@ -217,7 +221,7 @@ export function FoldResponsiveComparison() {
       .frp-device-split .frp-position small { font-size:6px; }
       .frp-device-split .frp-season-summary { font-size:7px; }
       .frp-device-split .frp-opponent { font-size:7px; }
-      .frp-unfolded { min-height:572px; padding:16px 16px 0; }
+       .frp-unfolded { min-height:0; aspect-ratio:1848 / 2448; padding:16px 16px 0; }
       .frp-wide-header { display:flex; align-items:flex-end; justify-content:space-between; gap:32px; margin-bottom:11px; }
       .frp-wide-title h2 { font-size:25px; }
       .frp-wide-controls { display:flex; align-items:center; gap:10px; }
@@ -226,9 +230,13 @@ export function FoldResponsiveComparison() {
       .frp-filter-cluster { display:grid; min-width:0; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
       .frp-filter-cluster button { width:100%; min-width:0; overflow:hidden; gap:2px; padding:0 3px; justify-content:center; font-size:7px; }
       .frp-wide-filters button { min-width:112px; min-height:34px; justify-content:space-between; padding:0 9px; }
-      .frp-unfolded > .frp-identity { width:calc(50% - 18px); margin-bottom:11px; }
-      .frp-wide-content { display:grid; grid-template-columns:1fr 1.12fr; gap:36px; }
+       .frp-unfolded > .frp-identity { width:100%; margin-bottom:11px; }
+       .frp-unfolded > .frp-identity.is-wide .frp-identity-body { justify-content:flex-start; }
+       .frp-unfolded > .frp-identity.is-wide .frp-identity-body > strong { flex:0 1 auto; max-width:calc(50% - 60px); margin-right:auto; }
+       .frp-wide-content { display:grid; grid-template-columns:1fr 1.12fr; gap:40px; }
       .frp-wide-content .frp-roster,.frp-wide-content .frp-season { margin:0; padding:13px; }
+       .frp-wide-content .frp-group-grid { grid-template-columns:1fr; }
+       .frp-wide-content .frp-roster .frp-section-head { align-items:flex-start; flex-direction:column; gap:4px; }
       .frp-wide-content .frp-section-title h3 { font-size:13px; }
       .frp-wide-content .frp-meta { font-size:9px; }
       .frp-wide-content .frp-position { min-height:52px; padding:7px 9px; }
@@ -261,7 +269,8 @@ export function FoldResponsiveComparison() {
         .frp-device,.frp-device-cover,.frp-device-split,.frp-device-unfolded { width:100%; max-width:none; grid-column:auto; }
         .frp-device-cover { width:min(100%,350px); justify-self:center; }
         .frp-device-split { width:min(100%,350px); justify-self:center; }
-        .frp-device-unfolded .frp-wide-content { gap:9px; }
+         .frp-device-unfolded .frp-app { min-height:0; }
+         .frp-device-unfolded .frp-wide-content { gap:9px; }
         .frp-device-unfolded .frp-wide-content .frp-roster,.frp-device-unfolded .frp-wide-content .frp-season { padding:9px; }
         .frp-device-unfolded .frp-wide-content .frp-position { min-height:45px; padding:5px; }
         .frp-device-unfolded .frp-wide-content .frp-position b { font-size:8px; }
@@ -295,8 +304,8 @@ export function FoldResponsiveComparison() {
       <Device kind="01" title="S23 Ultra" subtitle="Current · phone-width baseline" className="frp-device-current">
         <div className="frp-reference-shot"><img src="/__mockup/images/fold-responsive-preview/teams-phone-current.jpg" alt="Current Pitch Control Teams screen on a phone" /></div>
       </Device>
-      <Device kind="02" title="Fold cover" subtitle="Compact · 904 px cover" className="frp-device-cover"><CompactMockup /></Device>
-      <Device kind="03" title="Fold unfolded" subtitle="Proposed · hinge-safe two-column" className="frp-device-unfolded"><UnfoldedMockup /></Device>
+      <Device kind="02" title="Fold8 cover" subtitle="5.5 in · 1,248 × 1,972 px" className="frp-device-cover"><CompactMockup /></Device>
+      <Device kind="03" title="Fold8 unfolded" subtitle="7.6 in · 1,848 × 2,448 px" className="frp-device-unfolded"><UnfoldedMockup /></Device>
       <Device kind="04" title="Split screen" subtitle="Compact · narrow window" className="frp-device-split"><CompactMockup /></Device>
     </section>
     <style>{`
