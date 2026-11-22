@@ -34,6 +34,26 @@ function loadTypeScript(file) {
   return module.exports;
 }
 
+const { getRosterColumnCount } = loadTypeScript('constants/responsive.ts');
+assert.equal(getRosterColumnCount(402), 1, 'phone-width layouts retain one roster column');
+assert.equal(getRosterColumnCount(700), 1, 'Fold inner-width roster keeps full-width player rows readable');
+assert.equal(getRosterColumnCount(800), 2, 'wide windows use two roster columns');
+assert.equal(getRosterColumnCount(1179), 2, 'two-column roster layout remains stable below extra-wide widths');
+assert.equal(getRosterColumnCount(1180), 3, 'extra-wide windows can use three roster columns');
+const expoAppConfig = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'app.json'), 'utf8'));
+assert.equal(expoAppConfig.expo.orientation, 'default', 'Expo allows Android landscape and foldable rotation');
+assert.deepEqual(
+  JSON.parse(JSON.stringify(expoAppConfig.expo.ios.infoPlist.UISupportedInterfaceOrientations)),
+  ['UIInterfaceOrientationPortrait'],
+  'iOS remains portrait-only',
+);
+const androidManifest = fs.readFileSync(
+  path.resolve(__dirname, '..', 'android/app/src/main/AndroidManifest.xml'),
+  'utf8',
+);
+assert.match(androidManifest, /android:resizeableActivity="true"/, 'Android activity can be resized for split screen');
+assert.match(androidManifest, /android:screenOrientation="unspecified"/, 'Android activity is no longer portrait-locked');
+
 const {
   FORMATIONS, FORMATION_FAMILIES, POSITION_GROUPS, EMPTY_RATINGS, createPlayer, getAutoFitScore,
   formationFamilyFor, withPositionEligibility, normalizeCustomFormations, registerCustomFormations,

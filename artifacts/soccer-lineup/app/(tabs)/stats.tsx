@@ -28,6 +28,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
+import { WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -423,7 +424,7 @@ function getPositionGroups(player: Player): Set<string> {
 export default function PlayerStatsScreen() {
   const colors = useColors();
   const { width: viewportWidth } = useWindowDimensions();
-  const useWideStatGrid = viewportWidth >= 720;
+  const useWideStatGrid = viewportWidth >= WIDE_LAYOUT_MIN_WIDTH;
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -1567,9 +1568,21 @@ export default function PlayerStatsScreen() {
         ) : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
-        <View style={styles.summaryTable}>
-          <View style={[styles.summaryTableRow, styles.summaryTableHeader, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.summaryPlayerColumn, styles.summaryTableHeading, { color: colors.mutedForeground }]}>Player</Text>
+        <View style={[
+          styles.summaryTable,
+          useWideStatGrid && { width: Math.max(0, viewportWidth - 48) },
+        ]}>
+          <View style={[
+            styles.summaryTableRow,
+            useWideStatGrid && styles.summaryTableRowWide,
+            styles.summaryTableHeader,
+            { borderBottomColor: colors.border },
+          ]}>
+            <Text style={[
+              useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn,
+              styles.summaryTableHeading,
+              { color: colors.mutedForeground },
+            ]}>Player</Text>
             {summaryColumns.map((column) => {
               const sorted = summarySortMetric === column.metric;
               return (
@@ -1585,7 +1598,10 @@ export default function PlayerStatsScreen() {
                       setSummarySortDirection('desc');
                     }
                   }}
-                  style={[styles.summaryMetricColumn, styles.summarySortButton]}
+                  style={[
+                    useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
+                    styles.summarySortButton,
+                  ]}
                   testID={`player-summary-sort-${column.metric}`}
                 >
                   <Text numberOfLines={2} style={[styles.summaryTableHeading, { color: sorted ? colors.primary : colors.mutedForeground }]}>
@@ -1599,9 +1615,13 @@ export default function PlayerStatsScreen() {
             })}
           </View>
           {visibleSummaryRows.length ? visibleSummaryRows.map((row) => (
-            <View key={row.id} style={[styles.summaryTableRow, { borderBottomColor: colors.border }]}
+            <View key={row.id} style={[
+              styles.summaryTableRow,
+              useWideStatGrid && styles.summaryTableRowWide,
+              { borderBottomColor: colors.border },
+            ]}
               testID={`player-summary-row-${row.id}`}>
-              <View style={styles.summaryPlayerColumn}>
+              <View style={useWideStatGrid ? styles.summaryPlayerColumnWide : styles.summaryPlayerColumn}>
                 {row.jerseyNumber ? (
                   <Text style={[styles.summaryJersey, { color: colors.primary }]}>{`#${row.jerseyNumber}`}</Text>
                 ) : null}
@@ -1624,7 +1644,11 @@ export default function PlayerStatsScreen() {
                   <Text
                     key={`${row.id}-${column.metric}-${column.label}`}
                     numberOfLines={1}
-                    style={[styles.summaryMetricColumn, styles.summaryTableValue, { color: colors.foreground }]}
+                    style={[
+                      useWideStatGrid ? styles.summaryMetricColumnWide : styles.summaryMetricColumn,
+                      styles.summaryTableValue,
+                      { color: colors.foreground },
+                    ]}
                   >
                     {value}
                   </Text>
@@ -2675,10 +2699,13 @@ const styles = StyleSheet.create({
   summaryTableScroll: { paddingRight: 2 },
   summaryTable: { minWidth: '100%' },
   summaryTableRow: { minHeight: 40, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center' },
+  summaryTableRowWide: { width: '100%' },
   summaryTableHeader: { minHeight: 34 },
   summaryPlayerColumn: { width: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  summaryPlayerColumnWide: { flex: 1.55, minWidth: 132, paddingHorizontal: 2, flexDirection: 'row', alignItems: 'center', gap: 4 },
   summaryTableHeading: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   summaryMetricColumn: { width: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  summaryMetricColumnWide: { flex: 1, minWidth: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
   summarySortButton: { minHeight: 34, flexDirection: 'row', gap: 2 },
   summaryTableValue: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold, fontVariant: ['tabular-nums'], textAlign: 'center' },
   summaryJersey: { minWidth: 24, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },

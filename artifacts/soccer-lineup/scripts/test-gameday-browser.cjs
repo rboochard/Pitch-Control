@@ -2772,7 +2772,7 @@ async function runBrowserTest(origin) {
     ['teams-menu-team', 'team-overview-coach-edit', 'season-roster-team', 'Team'],
     ['teams-menu-season', 'team-season-edit-active', 'season-roster-start-date', 'Season'],
   ]) {
-    await clickTestId(menuId);
+    await setTeamMenuOpen(menuId.replace('teams-menu-', ''), true);
     await clickTestId(editorId);
     await waitFor(`${label} edit form opens from its details`,
       `!!document.querySelector('[data-testid="${expectedInput}"]')`);
@@ -2797,14 +2797,15 @@ async function runBrowserTest(origin) {
     await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="stats-help"]')`),
     'Stats help sits beside the Player Summary report heading',
   );
-  assert.ok(
-    await evaluate(`(() => {
+  const initialStatsReportLabels = await evaluate(`(() => {
       const report = document.querySelector('[data-testid="stats-report-heading"]')?.innerText;
       const context = document.querySelector('[data-testid="stats-report-context"]')?.innerText;
-      return report === 'Player Summary by Team' && context === 'BTC · Browser Test Team';
-    })()`),
-    'the short Player Summary heading sits above its smaller club and team context',
-  );
+      return { report, context };
+    })()`);
+  assert.deepEqual(initialStatsReportLabels, {
+    report: 'Player Summary By Team',
+    context: 'BTC · Browser Test Team',
+  }, `the short Player Summary heading sits above its smaller club and team context (${JSON.stringify(initialStatsReportLabels)})`);
   assert.ok(
     await evaluate(`!!document.querySelector('[data-testid="screen-header-title"]') && !document.querySelector('[data-testid="screen-header-actions"] [data-testid="stats-help"]')`),
     'Stats help is not detached in the top-right page actions',
@@ -2937,8 +2938,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(Math.abs(matchSelectorGaps.top - 8) < 1,
     `the Match choices use the standard gap below their selector (actual: ${matchSelectorGaps.top}px)`);
-  assert.ok(matchSelectorGaps.bottom >= 0 && matchSelectorGaps.bottom <= 10,
-    'the Match choices keep the report below them close and consistently spaced');
+  assert.equal(matchSelectorGaps.bottom, 12,
+    'the Match choices preserve the shared 12px gap before the report');
   await clickTestId('stats-context-match');
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
@@ -3043,7 +3044,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
-    /^Player Summary by Team$/,
+    /^Player Summary By Team$/,
     'the report heading stays short and names the report',
   );
   assert.match(
@@ -3076,7 +3077,7 @@ async function runBrowserTest(origin) {
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
-    /^Player Summary by Club$/,
+    /^Player Summary By Club$/,
     'switching scope leaves the report heading unchanged',
   );
   assert.match(
@@ -3093,7 +3094,7 @@ async function runBrowserTest(origin) {
   await waitFor('Season scope selected', `document.querySelector('[data-testid="stats-report-scope-season"]')?.getAttribute('aria-pressed') === 'true'`);
   assert.equal(
     await evaluate(`document.querySelector('[data-testid="stats-report-heading"]').innerText`),
-    'Player Summary by Season',
+    'Player Summary By Season',
     'the Summary heading names the selected Season scope',
   );
   assert.equal(

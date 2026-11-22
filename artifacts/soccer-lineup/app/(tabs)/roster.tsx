@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { RosterPlayerIdentity } from '@/components/RosterPlayerIdentity';
@@ -46,6 +47,7 @@ import {
   type RatingCategory,
 } from '@/data/squad';
 import { sortRosterPlayers } from '@/data/rosterSorting';
+import { getRosterColumnCount } from '@/constants/responsive';
 
 function getDisplayName(player: Player) {
   return rosterPlayerName(player);
@@ -53,6 +55,8 @@ function getDisplayName(player: Player) {
 
 export default function RosterScreen() {
   const colors = useColors();
+  const { width: viewportWidth } = useWindowDimensions();
+  const rosterColumnCount = getRosterColumnCount(viewportWidth);
   const compactCardStyle = useCompactCardStyle();
   const buttonSpacing = useSquadButtonSpacing();
   const insets = useSafeAreaInsets();
@@ -480,7 +484,7 @@ export default function RosterScreen() {
             </Text>
           </View>
         ) : filteredPlayers.length ? (
-          <View style={styles.playerList}>
+          <View style={[styles.playerList, rosterColumnCount > 1 && styles.playerListWide]}>
             {filteredPlayers.map((player) => {
               const seasonId = getPlayerStatsSeasonId(player, activeTeamId, savedTeams, seasons);
               return (
@@ -490,6 +494,7 @@ export default function RosterScreen() {
                   display={rosterDisplay}
                   includeRatings={includeRatings}
                   compact={buttonSpacing === 'compact'}
+                  wide={rosterColumnCount > 1}
                   onPress={() => {
                     setEditingPlayer(player);
                     setEditorOpen(true);
@@ -599,6 +604,7 @@ function PlayerCard({
   display,
   includeRatings = true,
   compact = false,
+  wide = false,
   onPress,
   onTransfer,
   onShowStats,
@@ -607,6 +613,7 @@ function PlayerCard({
   display: RosterDisplay;
   includeRatings?: boolean;
   compact?: boolean;
+  wide?: boolean;
   onPress: () => void;
   onTransfer: () => void;
   onShowStats?: () => void;
@@ -690,6 +697,7 @@ function PlayerCard({
     <View
       style={[
         compactCardStyle(styles.playerCard),
+        wide && styles.playerCardWide,
         compact ? { paddingHorizontal: 11 * interfaceScale } : null,
         contentCardPalette(colors),
       ]}
@@ -955,6 +963,7 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 50 },
   loadingText: { fontSize: 12 },
   playerList: { gap: 7 },
+  playerListWide: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' },
   playerCard: {
     borderWidth: 1,
     borderRadius: 13,
@@ -962,6 +971,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 4,
   },
+  playerCardWide: { width: '48.8%' },
   playerTopRow: { flexDirection: 'row', alignItems: 'center' },
   playerSummary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statsButton: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },

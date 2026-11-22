@@ -3,13 +3,18 @@
     "name": "Pitch Control",
     "slug": "pitchcontrol",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/soccer-tactics-icon-phone.png",
     "scheme": "pitchcontrol",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pitchcontrol.app"
+      "bundleIdentifier": "com.pitchcontrol.app",
+      "infoPlist": {
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait"
+        ]
+      }
     },
     "splash": {
       "image": "./assets/images/soccer-tactics-icon-final.png",

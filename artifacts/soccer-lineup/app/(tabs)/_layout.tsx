@@ -1,6 +1,6 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Platform } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,10 @@ export default function TabLayout() {
   const textScale = (UI_TEXT_SIZE_OPTIONS.find((option) => option.id === textSize)?.scale ?? 1)
     * interfaceScale;
   const isWeb = Platform.OS === 'web';
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const isLandscape = windowWidth > windowHeight;
+  const tabBarBaseHeight = isLandscape ? 54 : 62;
+  const tabBarIconSize = Math.round((isLandscape ? 18 : 20) * interfaceScale);
   return (
     <Tabs
       initialRouteName="teams"
@@ -26,21 +30,21 @@ export default function TabLayout() {
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarShowLabel: true,
         tabBarLabelStyle: {
-          fontSize: Math.round(12 * textScale),
-          lineHeight: Math.round(18 * textScale),
+          fontSize: Math.round((isLandscape ? 10 : 12) * textScale),
+          lineHeight: Math.round((isLandscape ? 14 : 18) * textScale),
           fontWeight: '700',
-          marginTop: Math.round(3 * interfaceScale),
+          marginTop: Math.round((isLandscape ? 1 : 3) * interfaceScale),
         },
         tabBarItemStyle: isWeb
           ? { paddingTop: Math.round(8 * interfaceScale), paddingBottom: Math.round(10 * interfaceScale) }
           : undefined,
         tabBarStyle: {
           position: 'absolute',
-          height: (isWeb ? Math.round(84 * interfaceScale) : Math.round(62 * interfaceScale) + insets.bottom)
+          height: (isWeb ? Math.round(84 * interfaceScale) : Math.round(tabBarBaseHeight * interfaceScale) + insets.bottom)
             + tabBarExtraSpacing,
-          paddingBottom: (isWeb ? 0 : Math.max(insets.bottom, Math.round(8 * interfaceScale)))
+          paddingBottom: (isWeb ? 0 : Math.max(insets.bottom, Math.round((isLandscape ? 4 : 8) * interfaceScale)))
             + tabBarExtraSpacing,
-          paddingTop: isWeb ? 0 : Math.round(7 * interfaceScale),
+          paddingTop: isWeb ? 0 : Math.round((isLandscape ? 4 : 7) * interfaceScale),
           backgroundColor: colors.card,
           borderTopWidth: 1,
           borderTopColor: colors.border,
@@ -53,7 +57,7 @@ export default function TabLayout() {
         options={{
           title: 'Stats',
           tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.stats} size={Math.round(20 * interfaceScale)} color={color} />
+            <Feather name={APP_ICON_REGISTRY.navigation.stats} size={tabBarIconSize} color={color} />
           ),
         }}
       />
@@ -62,7 +66,7 @@ export default function TabLayout() {
         options={{
           title: 'Teams',
           tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.teams} size={Math.round(20 * interfaceScale)} color={color} />
+            <Feather name={APP_ICON_REGISTRY.navigation.teams} size={tabBarIconSize} color={color} />
           ),
         }}
       />
@@ -71,7 +75,7 @@ export default function TabLayout() {
         options={{
           title: 'Roster',
           tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.roster} size={Math.round(20 * interfaceScale)} color={color} />
+            <Feather name={APP_ICON_REGISTRY.navigation.roster} size={tabBarIconSize} color={color} />
           ),
         }}
       />
@@ -80,7 +84,7 @@ export default function TabLayout() {
         options={{
           title: 'Lineup',
           tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.lineup} size={Math.round(20 * interfaceScale)} color={color} />
+            <Feather name={APP_ICON_REGISTRY.navigation.lineup} size={tabBarIconSize} color={color} />
           ),
         }}
       />
@@ -89,7 +93,7 @@ export default function TabLayout() {
         options={{
           title: 'Matches',
           tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.matches} size={Math.round(20 * interfaceScale)} color={color} />
+            <Feather name={APP_ICON_REGISTRY.navigation.matches} size={tabBarIconSize} color={color} />
           ),
         }}
       />

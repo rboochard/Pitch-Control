@@ -1,12 +1,13 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useColors } from '@/hooks/useColors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { POSITION_GROUPS, normalizePrimaryPosition } from '@/data/squad';
 import type { GameDayMatch } from '@/data/gameday';
 
@@ -40,6 +41,7 @@ export function TeamOverviewSummary({
 }: TeamOverviewSummaryProps) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
+  const isWideLayout = useWindowDimensions().width >= WIDE_LAYOUT_MIN_WIDTH;
 
   const positionGroups = POSITION_GROUPS.map((group) => ({
     ...group,
@@ -81,9 +83,17 @@ export function TeamOverviewSummary({
     : '0%';
 
   return (
-    <View style={styles.overviewStack} testID="team-overview" accessibilityLabel="Selected team overview">
+    <View
+      style={[styles.overviewStack, isWideLayout && styles.overviewStackWide]}
+      testID="team-overview"
+      accessibilityLabel="Selected team overview"
+    >
       <View
-        style={[compactCardStyle(styles.identityCard), contentCardPalette(colors)]}
+        style={[
+          compactCardStyle(styles.identityCard),
+          isWideLayout && styles.identityCardWide,
+          contentCardPalette(colors),
+        ]}
         testID="team-overview-identity"
       >
         <View style={styles.identityTopline}>
@@ -99,17 +109,18 @@ export function TeamOverviewSummary({
             <Text style={[styles.detailsActionText, { color: colors.primary }]}>Details</Text>
           </Pressable>
         </View>
-        <View style={styles.identityBody}>
+        <View style={[styles.identityBody, isWideLayout && styles.identityBodyWide]}>
           <View style={[styles.teamMark, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
             <Feather name={APP_ICON_REGISTRY.teamPage.identity} size={19} color={colors.primary} />
           </View>
           <Text
-            numberOfLines={1}
-            style={[styles.teamName, { color: colors.foreground }]}
+            numberOfLines={isWideLayout ? 2 : 1}
+            style={[styles.teamName, isWideLayout && styles.teamNameWide, { color: colors.foreground }]}
             testID="team-overview-team"
           >
             {teamName}
           </Text>
+          {isWideLayout ? <View style={styles.identitySpacer} /> : null}
           <View style={[styles.rosterTotal, { borderLeftColor: colors.border }]} testID="team-overview-roster">
             <Text style={[styles.rosterTotalValue, { color: colors.foreground }]} testID="team-overview-roster-count">
               {players.length}
@@ -120,7 +131,11 @@ export function TeamOverviewSummary({
       </View>
 
       <View
-        style={[compactCardStyle(styles.sectionCard), contentCardPalette(colors)]}
+        style={[
+          compactCardStyle(styles.sectionCard),
+          isWideLayout && styles.sectionCardWide,
+          contentCardPalette(colors),
+        ]}
         testID="team-overview-position-groups"
       >
         <View style={styles.sectionHeading}>
@@ -164,7 +179,11 @@ export function TeamOverviewSummary({
       </View>
 
       <View
-        style={[compactCardStyle(styles.sectionCard), contentCardPalette(colors)]}
+        style={[
+          compactCardStyle(styles.sectionCard),
+          isWideLayout && styles.sectionCardWide,
+          contentCardPalette(colors),
+        ]}
         testID="team-overview-matches"
       >
         <View style={styles.sectionHeading}>
@@ -241,18 +260,24 @@ export function TeamOverviewSummary({
 
 const styles = StyleSheet.create({
   overviewStack: { width: '100%', gap: 10 },
+  overviewStackWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
   identityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 12, gap: 6 },
+  identityCardWide: { width: '100%' },
   identityTopline: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, letterSpacing: 0.6, textTransform: 'uppercase' },
   detailsAction: { minHeight: 30, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   detailsActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   identityBody: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  identityBodyWide: { minHeight: 42 },
   teamMark: { width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   teamName: { flex: 1, minWidth: 0, fontSize: 17, lineHeight: 21, fontWeight: TEXT_WEIGHT.bold },
+  teamNameWide: { flex: 1, maxWidth: '40%' },
+  identitySpacer: { flex: 1, minWidth: 12 },
   rosterTotal: { minWidth: 48, alignItems: 'center', paddingLeft: 10, borderLeftWidth: 1 },
   rosterTotalValue: { fontSize: 20, lineHeight: 22, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   rosterTotalLabel: { marginTop: 1, fontSize: TEXT_SIZE.caption },
   sectionCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
+  sectionCardWide: { width: '48.5%' },
   sectionHeading: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, flexShrink: 1 },
   sectionTitleText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
