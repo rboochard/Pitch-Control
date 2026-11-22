@@ -17,6 +17,7 @@ type TeamOverviewSummaryProps = {
   teamName: string;
   players: OverviewPlayer[];
   matches: GameDayMatch[];
+  hideIdentity?: boolean;
   onOpenDetails: () => void;
 };
 
@@ -37,6 +38,7 @@ export function TeamOverviewSummary({
   teamName,
   players,
   matches,
+  hideIdentity = false,
   onOpenDetails,
 }: TeamOverviewSummaryProps) {
   const colors = useColors();
@@ -88,47 +90,49 @@ export function TeamOverviewSummary({
       testID="team-overview"
       accessibilityLabel="Selected team overview"
     >
-      <View
-        style={[
-          compactCardStyle(styles.identityCard),
-          isWideLayout && styles.identityCardWide,
-          contentCardPalette(colors),
-        ]}
-        testID="team-overview-identity"
-      >
-        <View style={styles.identityTopline}>
-          <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>Team overview</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open Team details"
-            onPress={onOpenDetails}
-            style={[compactCardStyle(styles.detailsAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
-            testID="team-overview-open-details"
-          >
-            <Feather name="arrow-right" size={13} color={colors.primary} />
-            <Text style={[styles.detailsActionText, { color: colors.primary }]}>Details</Text>
-          </Pressable>
-        </View>
-        <View style={[styles.identityBody, isWideLayout && styles.identityBodyWide]}>
-          <View style={[styles.teamMark, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
-            <Feather name={APP_ICON_REGISTRY.teamPage.identity} size={19} color={colors.primary} />
+      {!hideIdentity && (
+        <View
+          style={[
+            compactCardStyle(styles.identityCard),
+            isWideLayout && styles.identityCardWide,
+            contentCardPalette(colors),
+          ]}
+          testID="team-overview-identity"
+        >
+          <View style={styles.identityTopline}>
+            <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>Team overview</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Team details"
+              onPress={onOpenDetails}
+              style={[compactCardStyle(styles.detailsAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="team-overview-open-details"
+            >
+              <Feather name="arrow-right" size={13} color={colors.primary} />
+              <Text style={[styles.detailsActionText, { color: colors.primary }]}>Details</Text>
+            </Pressable>
           </View>
-          <Text
-            numberOfLines={isWideLayout ? 2 : 1}
-            style={[styles.teamName, isWideLayout && styles.teamNameWide, { color: colors.foreground }]}
-            testID="team-overview-team"
-          >
-            {teamName}
-          </Text>
-          {isWideLayout ? <View style={styles.identitySpacer} /> : null}
-          <View style={[styles.rosterTotal, { borderLeftColor: colors.border }]} testID="team-overview-roster">
-            <Text style={[styles.rosterTotalValue, { color: colors.foreground }]} testID="team-overview-roster-count">
-              {players.length}
+          <View style={[styles.identityBody, isWideLayout && styles.identityBodyWide]}>
+            <View style={[styles.teamMark, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
+              <Feather name={APP_ICON_REGISTRY.teamPage.identity} size={19} color={colors.primary} />
+            </View>
+            <Text
+              numberOfLines={isWideLayout ? 2 : 1}
+              style={[styles.teamName, isWideLayout && styles.teamNameWide, { color: colors.foreground }]}
+              testID="team-overview-team"
+            >
+              {teamName}
             </Text>
-            <Text style={[styles.rosterTotalLabel, { color: colors.mutedForeground }]}>players</Text>
+            {isWideLayout ? <View style={styles.identitySpacer} /> : null}
+            <View style={[styles.rosterTotal, { borderLeftColor: colors.border }]} testID="team-overview-roster">
+              <Text style={[styles.rosterTotalValue, { color: colors.foreground }]} testID="team-overview-roster-count">
+                {players.length}
+              </Text>
+              <Text style={[styles.rosterTotalLabel, { color: colors.mutedForeground }]}>players</Text>
+            </View>
           </View>
         </View>
-      </View>
+      )}
 
       <View
         style={[

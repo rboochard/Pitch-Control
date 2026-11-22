@@ -2679,15 +2679,23 @@ async function runBrowserTest(origin) {
     const row = document.querySelector('[data-testid="teams-detail-menus"]').getBoundingClientRect();
     const buttons = ['club', 'team', 'season'].map((key) =>
       document.querySelector('[data-testid="teams-menu-' + key + '"]').getBoundingClientRect());
+    const overview = document.querySelector('[data-testid="team-overview"]').getBoundingClientRect();
     return {
       rowWidth: row.width,
       buttonWidths: buttons.map((rect) => rect.width),
+      buttonHeights: buttons.map((rect) => rect.height),
+      overviewGap: overview.top - row.bottom,
       inRow: buttons.every((rect) => rect.left >= row.left && rect.right <= row.right),
     };
   })()`);
   assert.ok(teamsMenuRowMetrics.inRow &&
     Math.max(...teamsMenuRowMetrics.buttonWidths) - Math.min(...teamsMenuRowMetrics.buttonWidths) <= 1,
   `the three Teams menus share one row with even widths (${JSON.stringify(teamsMenuRowMetrics)})`);
+  assert.ok(Math.min(...teamsMenuRowMetrics.buttonHeights) >= 36 &&
+    Math.max(...teamsMenuRowMetrics.buttonHeights) - Math.min(...teamsMenuRowMetrics.buttonHeights) <= 1,
+  `the three Teams menus use matching full-size controls (${JSON.stringify(teamsMenuRowMetrics)})`);
+  assert.ok(Math.abs(teamsMenuRowMetrics.overviewGap - 12) <= 1,
+    `the default overview follows the menu row with one standard gap (${JSON.stringify(teamsMenuRowMetrics)})`);
   for (const [menuId, detailId, otherIds] of [
     ['teams-menu-club', 'team-club-section', ['team-identity-section', 'team-season-details']],
     ['teams-menu-team', 'team-identity-section', ['team-club-section', 'team-season-details']],
@@ -2699,11 +2707,14 @@ async function runBrowserTest(origin) {
       `!!document.querySelector('[data-testid="${detailId}"]')`);
     assert.equal(await evaluate(`(() => {
       const detail = document.querySelector('[data-testid="${detailId}"]');
-      const overview = document.querySelector('[data-testid="team-overview-identity"]');
+      const overview = document.querySelector('[data-testid="${menu === 'team' ? 'team-overview-position-groups' : 'team-overview-identity'}"]');
       return !!overview && detail.getBoundingClientRect().top < overview.getBoundingClientRect().top;
     })()`), true, `${detailId} stays above the persistent Team overview`);
     assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview"]')`), true,
       'the default Team overview remains visible while a menu is open');
+    assert.equal(await evaluate(`'${menu}' !== 'team' ||
+      !document.querySelector('[data-testid="team-overview-identity"]')`), true,
+    'the Team menu does not repeat the overview identity card');
     assert.equal(await evaluate(`(${JSON.stringify(otherIds)}).every((id) =>
       !document.querySelector('[data-testid="' + id + '"]'))`), true,
       `${detailId} is shown without the other entity cards`);
@@ -2711,11 +2722,14 @@ async function runBrowserTest(origin) {
   }
   await setTeamMenuOpen('club', true);
   await setTeamMenuOpen('season', true);
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-club-section"]') &&
-    !!document.querySelector('[data-testid="team-season-details"]') &&
-    !!document.querySelector('[data-testid="team-overview"]')`), true,
-    'multiple entity menus can stay open above the default overview');
-  await setTeamMenuOpen('club', false);
+  assert.equal(await evaluate(`(() => {
+    const states = ['club', 'team', 'season'].map((key) =>
+      document.querySelector('[data-testid="teams-menu-' + key + '"]')?.getAttribute('aria-expanded'));
+    return states.join(',') === 'false,false,true' &&
+      !document.querySelector('[data-testid="team-club-section"]') &&
+      !!document.querySelector('[data-testid="team-season-details"]') &&
+      !!document.querySelector('[data-testid="team-overview"]');
+  })()`), true, 'opening a top menu closes the previous selection');
   await setTeamMenuOpen('season', false);
   assert.equal(await evaluate(`!document.querySelector('[data-testid="team-club-team-picker"]') &&
     !document.querySelector('[data-testid="team-season-picker"]')`), true,
@@ -2733,9 +2747,11 @@ async function runBrowserTest(origin) {
     'Match timing and Player evaluation start closed as peer dropdowns');
   await setTeamMenuOpen('club', true);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-club-section"]') &&
-    !!document.querySelector('[data-testid="team-settings"]')`), true,
-    'Club and Team menus can remain open at the same time');
+    !document.querySelector('[data-testid="team-settings"]') &&
+    !document.querySelector('[data-testid="team-identity-section"]')`), true,
+    'switching to Club closes the Team menu and its nested content');
   await setTeamMenuOpen('club', false);
+  await setTeamMenuOpen('team', true);
   await waitFor('Team menu shows team, kit, and venue details',
     `!!document.querySelector('[data-testid="team-identity-section"]') &&
     !!document.querySelector('[data-testid="team-venue-card"]')`);
