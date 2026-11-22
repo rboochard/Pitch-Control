@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -25,6 +25,8 @@ export function TeamContextSwitcher({
 }) {
   const colors = useColors();
   const router = useRouter();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const isLandscape = windowWidth > windowHeight;
   const buttonSpacing = useSquadButtonSpacing();
   const spacingOption = BUTTON_SPACING_OPTIONS.find((option) => option.id === buttonSpacing);
   const statsShortcutSize = adjustButtonPadding(
@@ -302,7 +304,11 @@ export function TeamContextSwitcher({
             onPress={closeSwitcher}
             style={StyleSheet.absoluteFill}
           />
-          <View style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={[
+            styles.sheet,
+            isLandscape ? styles.sheetLandscape : null,
+            { backgroundColor: colors.background, borderColor: colors.border },
+          ]}>
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
                 <Text style={[styles.eyebrow, { color: colors.primary }]}>
@@ -374,7 +380,13 @@ export function TeamContextSwitcher({
               })}
             </View>
             <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>{stepHint}</Text>
-            <ScrollView style={styles.rosterList} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={[
+                styles.rosterList,
+                { maxHeight: isLandscape ? Math.max(120, windowHeight * 0.56) : 390 },
+              ]}
+              showsVerticalScrollIndicator={false}
+            >
               {pickerStep === 'club' ? (
                 <>
                   {clubOptions.map((club) => {
@@ -494,11 +506,18 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     maxHeight: '78%',
+    flexShrink: 1,
     borderWidth: 1,
     borderRadius: 22,
     paddingTop: 17,
     paddingHorizontal: 18,
     paddingBottom: 18,
+  },
+  sheetLandscape: {
+    maxHeight: '94%',
+    paddingTop: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 10,
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerCopy: { flex: 1, gap: 3 },
@@ -512,7 +531,7 @@ const styles = StyleSheet.create({
   stepText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   stepConnector: { height: 1, flex: 1, marginHorizontal: 8 },
   sheetHint: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 4, marginBottom: 11 },
-  rosterList: { flexGrow: 0, maxHeight: 390 },
+  rosterList: { flexGrow: 0, flexShrink: 1, minHeight: 0, maxHeight: 390 },
   rosterOption: {
     minHeight: 54,
     borderWidth: 1,

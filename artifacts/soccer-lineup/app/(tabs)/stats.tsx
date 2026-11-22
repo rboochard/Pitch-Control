@@ -1929,12 +1929,18 @@ export default function PlayerStatsScreen() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View style={[
+      styles.screen,
+      {
+        backgroundColor: colors.background,
+        paddingTop: Platform.OS === 'web' ? 0 : topInset,
+      },
+    ]}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
           { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
-          { paddingTop: topInset, paddingBottom: bottomInset },
+          { paddingTop: Platform.OS === 'web' ? topInset : 0, paddingBottom: bottomInset },
         ]}
         showsVerticalScrollIndicator={false}
       >

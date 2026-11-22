@@ -290,12 +290,18 @@ export default function LineupScreen() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View style={[
+      styles.screen,
+      {
+        backgroundColor: colors.background,
+        paddingTop: Platform.OS === 'web' ? 0 : topInset,
+      },
+    ]}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
           { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
-          { paddingTop: topInset, paddingBottom: bottomInset },
+          { paddingTop: Platform.OS === 'web' ? topInset : 0, paddingBottom: bottomInset },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -719,9 +725,9 @@ const styles = StyleSheet.create({
   adaptiveWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
   controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  controlWorkspaceWide: { flex: 0.82, minWidth: 0 },
+  controlWorkspaceWide: { width: 0, flex: 0.82, minWidth: 0 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  pitchWorkspaceWide: { flex: 1.18, minWidth: 0 },
+  pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0 },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,

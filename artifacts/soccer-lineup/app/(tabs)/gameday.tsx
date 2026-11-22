@@ -2333,14 +2333,20 @@ export default function GameDayScreen() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View style={[
+      styles.screen,
+      {
+        backgroundColor: colors.background,
+        paddingTop: Platform.OS === 'web' ? 0 : topInset,
+      },
+    ]}>
       <KeyboardAwareScrollViewCompat
         ref={scrollRef}
         style={styles.flex}
         contentContainerStyle={[
           styles.content,
           { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
-          { paddingTop: topInset, paddingBottom: bottomInset },
+          { paddingTop: Platform.OS === 'web' ? topInset : 0, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
       >
@@ -4300,8 +4306,8 @@ const styles = StyleSheet.create({
   matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   matchWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
   matchWorkspaceColumn: { width: '100%', gap: 9 },
-  matchScoreColumn: { flex: 0.9, minWidth: 0 },
-  matchEventColumn: { flex: 1.1, minWidth: 0 },
+  matchScoreColumn: { width: 0, flex: 0.9, minWidth: 0 },
+  matchEventColumn: { width: 0, flex: 1.1, minWidth: 0 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -1314,8 +1314,12 @@ async function runBrowserTest(origin) {
     return {
       direction: getComputedStyle(workspace).flexDirection,
       controlRight: controlBounds.right,
+      controlWidth: controlBounds.width,
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
+      menuButtonWidths: ['formation', 'tactics', 'display'].map((id) =>
+        document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().width
+      ),
     };
   })()`);
   assert.equal(lineupWideLayout.direction, 'row',
@@ -1324,6 +1328,9 @@ async function runBrowserTest(origin) {
     `wide Lineup columns do not overlap (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.pitchWidth > 0,
     'wide Lineup keeps a visible pitch area');
+  assert.ok(lineupWideLayout.controlWidth >= 250 &&
+    lineupWideLayout.menuButtonWidths.every((width) => width >= 75),
+  `wide Lineup keeps its three controls usable instead of collapsing them (${JSON.stringify(lineupWideLayout)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 720, height: 412, deviceScaleFactor: 1, mobile: true,
@@ -1379,12 +1386,19 @@ async function runBrowserTest(origin) {
       gap: columns[1].left - columns[0].right,
       firstWidth: columns[0].width,
       secondWidth: columns[1].width,
+      gapWidth: columns[1].left - columns[0].right,
+      workspaceWidth: workspace.getBoundingClientRect().width,
     };
   })()`);
   assert.equal(matchWideLayout.direction, 'row',
     'wide Matches puts the scoreboard beside event entry');
   assert.ok(matchWideLayout.gap >= 0 && matchWideLayout.firstWidth > 0 && matchWideLayout.secondWidth > 0,
     `wide Matches columns fit without overlap (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(Math.abs(
+    (matchWideLayout.firstWidth + matchWideLayout.secondWidth + matchWideLayout.gapWidth) -
+      matchWideLayout.workspaceWidth,
+  ) < 3,
+  `wide Matches columns use the available landscape workspace (${JSON.stringify(matchWideLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/settings` });
   await waitFor('wide Settings category toolbar', `!!document.querySelector('[data-testid="settings-category-data"]')`);

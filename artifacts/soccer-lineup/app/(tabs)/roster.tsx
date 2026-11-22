@@ -233,7 +233,13 @@ export default function RosterScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[
+        styles.screen,
+        {
+          backgroundColor: colors.background,
+          paddingTop: Platform.OS === 'web' ? 0 : topInset,
+        },
+      ]}
       behavior="padding"
       keyboardVerticalOffset={0}
     >
@@ -241,7 +247,7 @@ export default function RosterScreen() {
         contentContainerStyle={[
           styles.content,
           { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
-          { paddingTop: topInset, paddingBottom: bottomInset },
+          { paddingTop: Platform.OS === 'web' ? topInset : 0, paddingBottom: bottomInset },
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

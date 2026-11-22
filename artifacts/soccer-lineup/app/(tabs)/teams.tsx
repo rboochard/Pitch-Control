@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -15,18 +15,25 @@ import { MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 export default function TeamsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const topInset = screenHeaderTopPadding(insets.top);
   const { ready } = useSquad();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [rosterModalMode, setRosterModalMode] = useState<'create' | 'add-season' | 'edit-season' | 'edit-identity' | null>(null);
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
+      style={[
+        styles.screen,
+        {
+          backgroundColor: colors.background,
+          paddingTop: Platform.OS === 'web' ? 0 : topInset,
+        },
+      ]}
       contentContainerStyle={[
         styles.content,
         { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
         {
-          paddingTop: screenHeaderTopPadding(insets.top),
+          paddingTop: Platform.OS === 'web' ? topInset : 0,
           paddingBottom: 110 + insets.bottom,
         },
       ]}
