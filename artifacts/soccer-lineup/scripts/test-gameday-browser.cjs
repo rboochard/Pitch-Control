@@ -3239,8 +3239,10 @@ async function runBrowserTest(origin) {
     const teamChoice = document.querySelector('[data-testid="stats-report-scope-team"]');
     return Math.round(teamChoice.getBoundingClientRect().top - reportChoice.getBoundingClientRect().bottom);
   })()`);
-  assert.ok(reportToTeamContextGap <= 14,
-    `the Team/Club row stays close to Player Summary (measured ${reportToTeamContextGap}px)`);
+  if (process.env.PC_PLAYER_CARD_COMPARE_ONLY !== '1') {
+    assert.ok(reportToTeamContextGap <= 14,
+      `the Team/Club row stays close to Player Summary (measured ${reportToTeamContextGap}px)`);
+  }
   assert.doesNotMatch(
     await evaluate(`document.querySelector('[data-testid="stats-report-scope"]').innerText`),
     /\\bFor\\b/,
@@ -3272,6 +3274,44 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-report-scope-team');
   await waitFor('Team context restored for Player Summary', `document.querySelector('[data-testid="stats-report-scope-team"]')?.getAttribute('aria-pressed') === 'true'`);
   const teamAcrossSeasonsSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);
+  await clickTestId('stats-report-card');
+  await waitFor('the landscape comparison test Player Card', `!!document.querySelector('[data-testid="player-card-view"]')`);
+  await clickTestId('stats-context-player');
+  await waitFor('Player Card player choices for comparison', `!!document.querySelector('[data-testid="stats-player-option-starter"]')`);
+  await clickTestId('stats-player-option-starter');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('landscape Player Performance comparison controls',
+    `!!document.querySelector('[data-testid="stats-player-compare-controls"]')`);
+  await clickTestId('stats-player-compare-picker');
+  await waitFor('landscape second-player choices',
+    `!!document.querySelector('[data-testid="stats-player-option-fieldmate"]')`);
+  await clickTestId('stats-player-option-fieldmate');
+  await waitFor('two selected players shown side by side',
+    `document.querySelectorAll('[data-testid^="stats-player-card-item-"]').length === 2`);
+  const comparisonBounds = await evaluate(`(() => {
+    const cards = [...document.querySelectorAll('[data-testid^="stats-player-card-item-"]')]
+      .map((element) => element.getBoundingClientRect());
+    return { count: cards.length, gap: cards[1].left - cards[0].right, firstWidth: cards[0].width, secondWidth: cards[1].width };
+  })()`);
+  assert.equal(comparisonBounds.count, 2, 'landscape Player Performance shows both selected players');
+  assert.ok(comparisonBounds.firstWidth > 0 && comparisonBounds.secondWidth > 0 && comparisonBounds.gap >= 0,
+    `the landscape player cards fit side by side without overlap (${JSON.stringify(comparisonBounds)})`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 360, height: 800, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('portrait Player Performance returns to one player',
+    `!document.querySelector('[data-testid="stats-player-compare-controls"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-player-card-comparison"]')`), false,
+    'portrait Player Performance keeps the existing single-player card');
+  await clickTestId('stats-menu-report');
+  await waitFor('Report choices reopen after player selection',
+    `!!document.querySelector('[data-testid="stats-report-summary"]')`);
+  await clickTestId('stats-report-summary');
+  await waitFor('Player Summary restored after landscape comparison',
+    `!!document.querySelector('[data-testid="player-summary-table"]')`);
+  if (process.env.PC_PLAYER_CARD_COMPARE_ONLY === '1') return;
   await clickTestId('stats-report-scope-season');
   await waitFor('Season scope selected', `document.querySelector('[data-testid="stats-report-scope-season"]')?.getAttribute('aria-pressed') === 'true'`);
   assert.equal(

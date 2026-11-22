@@ -28,7 +28,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { MAX_SCREEN_CONTENT_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
+import { MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -423,7 +423,8 @@ function getPositionGroups(player: Player): Set<string> {
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const isLandscape = viewportWidth > viewportHeight;
   const useWideStatGrid = viewportWidth >= WIDE_LAYOUT_MIN_WIDTH;
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
@@ -473,6 +474,8 @@ export default function PlayerStatsScreen() {
   const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
+  const [selectedCompareIdentityId, setSelectedCompareIdentityId] = useState<string | null>(null);
+  const [playerPickerTarget, setPlayerPickerTarget] = useState<'primary' | 'compare'>('primary');
   const [selectedMetric, setSelectedMetric] = useState<StatMetric>('goals');
   const [selectedPositionGroups, setSelectedPositionGroups] = useState<string[] | null>(null);
   const [summaryCategory, setSummaryCategory] = useState<SummaryCategory>('summary');
@@ -714,6 +717,9 @@ export default function PlayerStatsScreen() {
   const visiblePlayers = scopedPlayerStats.filter((player) =>
     matchesPositionSelection(positionGroupsByIdentity.get(player.identityId)));
   const selectedPlayer = visiblePlayers.find((player) => player.identityId === selectedIdentityId) ?? visiblePlayers[0] ?? null;
+  const selectedComparePlayer = visiblePlayers.find((player) =>
+    player.identityId === selectedCompareIdentityId &&
+    player.identityId !== selectedPlayer?.identityId) ?? null;
   const matchPositionFiltered = matchParticipatingPlayers.filter((player) =>
     matchesPositionSelection(getPositionGroups(player)));
   const matchLeaderboard = matchPositionFiltered
@@ -808,11 +814,11 @@ export default function PlayerStatsScreen() {
   const selectedPlayerCardStats = selectedPlayer
     ? playerSummaryRows.find((row) => row.id === selectedPlayer.identityId) ?? null
     : null;
-  const selectedPlayerCardIsGoalkeeper = selectedPlayer
-    ? positionGroupsByIdentity.get(selectedPlayer.identityId)?.has('GK') ?? false
-    : false;
-  const playerCardMetrics: { label: string; metric: SummaryColumnMetric | ExtraMetric }[] =
-    selectedPlayerCardIsGoalkeeper
+  const selectedComparePlayerCardStats = selectedComparePlayer
+    ? playerSummaryRows.find((row) => row.id === selectedComparePlayer.identityId) ?? null
+    : null;
+  const getPlayerCardMetrics = (isGoalkeeper: boolean): { label: string; metric: SummaryColumnMetric | ExtraMetric }[] =>
+    isGoalkeeper
       ? [
           { label: 'Saves', metric: 'saves' },
           { label: 'Save %', metric: 'savePercentage' },
@@ -832,6 +838,11 @@ export default function PlayerStatsScreen() {
     : subview === 'card'
       ? 'card'
       : 'match';
+  const landscapePlayerCompareEnabled =
+    activeReport === 'card' &&
+    isLandscape &&
+    viewportWidth >= ROSTER_TWO_COLUMN_MIN_WIDTH &&
+    visiblePlayers.length > 1;
   const seasonInReportScope =
     (scope === 'team' || scope === 'club' || scope === 'season') &&
     (activeReport === 'summary' || activeReport === 'card');
@@ -908,7 +919,7 @@ export default function PlayerStatsScreen() {
     });
   }
   const playerPickerVisible = activeReport === 'card';
-  if (playerPickerVisible && visiblePlayers.length > 1) {
+  if (playerPickerVisible && visiblePlayers.length > 1 && !landscapePlayerCompareEnabled) {
     contextOptions.push({
       id: 'player',
       label: 'Player',
@@ -1001,6 +1012,7 @@ export default function PlayerStatsScreen() {
     setScope(nextScope);
     setSubviews((previous) => ({ ...previous, [nextScope]: nextSubview }));
     setExpandedFilter(null);
+    if (report !== 'card') setSelectedCompareIdentityId(null);
     setSelectedPositionGroups(null);
     setSummaryCategoryExpanded(false);
     if (report === 'card') setSummarySide('overall');
@@ -1012,6 +1024,7 @@ export default function PlayerStatsScreen() {
       [nextScope]: activeReport === 'summary' ? 'summary' : 'card',
     }));
     setSelectedIdentityId(null);
+    setSelectedCompareIdentityId(null);
     setSelectedPositionGroups(null);
     setExpandedFilter(null);
   };
@@ -1203,6 +1216,7 @@ export default function PlayerStatsScreen() {
     setSelectedSeasonId(null);
     setStatsRosterId(null);
     setSelectedIdentityId(null);
+    setSelectedCompareIdentityId(null);
     setScope('team');
     setExpandedMenu(null);
     setExpandedFilter(null);
@@ -1221,7 +1235,10 @@ export default function PlayerStatsScreen() {
     if (requestedSeasonId && validSeasons.some((item) => item.id === requestedSeasonId)) {
       setSelectedSeasonId(requestedSeasonId);
     }
-    if (requestedIdentityId) setSelectedIdentityId(requestedIdentityId);
+    if (requestedIdentityId) {
+      setSelectedIdentityId(requestedIdentityId);
+      setSelectedCompareIdentityId(null);
+    }
     if (requestedScope) {
       setScope(requestedScope);
       setExpandedMenu(null);
@@ -1665,8 +1682,7 @@ export default function PlayerStatsScreen() {
     </View>
   );
   const renderPlayerCard = () => {
-    const row = selectedPlayerCardStats;
-    if (!selectedPlayer || !row) {
+    if (!selectedPlayer || !selectedPlayerCardStats) {
       return (
         <EmptyStateCard
           icon="user"
@@ -1675,26 +1691,106 @@ export default function PlayerStatsScreen() {
         />
       );
     }
-    const highlights = [
-      { label: 'Apps', value: String(row.apps) },
-      { label: 'Goals', value: String(row.stats.goals) },
-      { label: 'Assists', value: String(row.stats.assists) },
-      { label: 'Minutes', value: String(row.stats.minutesPlayed) },
-    ];
-    const positions = [...(positionGroupsByIdentity.get(selectedPlayer.identityId) ?? [])];
-    const playerInitials = selectedPlayer.playerName.trim().split(/\s+/).slice(0, 2)
-      .map((part) => part[0] ?? '').join('').toUpperCase() || '?';
-    const badgeMark = selectedPlayer.jerseyNumber
-      ? `#${selectedPlayer.jerseyNumber}`
-      : positions[0] ?? playerInitials;
-    const cardStatValue = (metric: SummaryColumnMetric | ExtraMetric) => {
-      if (metric === 'apps') return String(row.apps);
-      return formatPlayerStatMetricValue(
-        getReportMetricValue(row.stats, metric),
-        metric,
-        metricAttempts(row.stats, metric),
+    const renderPlayerCardItem = (player: PlayerSeasonStats) => {
+      const row = playerSummaryRows.find((item) => item.id === player.identityId);
+      if (!row) return null;
+      const positions = [...(positionGroupsByIdentity.get(player.identityId) ?? [])];
+      const isGoalkeeper = positionGroupsByIdentity.get(player.identityId)?.has('GK') ?? false;
+      const metrics = getPlayerCardMetrics(isGoalkeeper);
+      const playerInitials = player.playerName.trim().split(/\s+/).slice(0, 2)
+        .map((part) => part[0] ?? '').join('').toUpperCase() || '?';
+      const badgeMark = player.jerseyNumber ? `#${player.jerseyNumber}` : positions[0] ?? playerInitials;
+      const highlights = [
+        { label: 'Apps', value: String(row.apps) },
+        { label: 'Goals', value: String(row.stats.goals) },
+        { label: 'Assists', value: String(row.stats.assists) },
+        { label: 'Minutes', value: String(row.stats.minutesPlayed) },
+      ];
+      const cardStatValue = (metric: SummaryColumnMetric | ExtraMetric) => {
+        if (metric === 'apps') return String(row.apps);
+        return formatPlayerStatMetricValue(
+          getReportMetricValue(row.stats, metric),
+          metric,
+          metricAttempts(row.stats, metric),
+        );
+      };
+      return (
+        <View
+          key={player.identityId}
+          style={[
+            landscapePlayerCompareEnabled && selectedComparePlayer
+              ? styles.playerCardComparisonItem
+              : null,
+            landscapePlayerCompareEnabled && selectedComparePlayer
+              ? { backgroundColor: colors.secondary, borderColor: colors.border }
+              : null,
+          ]}
+          testID={`stats-player-card-item-${player.identityId}`}
+        >
+          <View
+            style={[
+              styles.playerCardHero,
+              { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+            ]}
+          >
+            <View style={[styles.playerCardBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.playerCardJersey, { color: colors.primary }]}>
+                {badgeMark}
+              </Text>
+              {player.jerseyNumber ? (
+                <Text style={[styles.playerCardPosition, { color: colors.mutedForeground }]}>
+                  {positions.join(' · ') || 'Player'}
+                </Text>
+              ) : null}
+            </View>
+            <View style={styles.playerCardIdentity}>
+              <Text style={[styles.playerCardEyebrow, { color: colors.primary }]}>SEASON PLAYER CARD</Text>
+              <Text style={[styles.playerCardName, { color: colors.foreground }]} numberOfLines={2}>
+                {player.playerName}
+              </Text>
+              <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
+                {scope === 'season' ? 'Selected season totals' : 'Across all seasons'}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.playerCardHighlights}>
+            {highlights.map((item) => (
+              <View
+                key={item.label}
+                style={[styles.playerCardHighlight, { backgroundColor: colors.card, borderColor: colors.border }]}
+              >
+                <Text style={[styles.playerCardHighlightLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
+                <Text style={[styles.playerCardHighlightValue, { color: colors.primary }]}>{item.value}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[styles.playerCardSectionTitle, { color: colors.foreground }]}>
+            {isGoalkeeper ? 'Goalkeeping' : 'On-field stats'}
+          </Text>
+          <View style={styles.playerCardMetricGrid}>
+            {metrics.map((item) => (
+              <View
+                key={item.metric}
+                style={[styles.playerCardMetricCell, { backgroundColor: colors.background, borderColor: colors.border }]}
+              >
+                <Text style={[styles.playerCardMetricLabel, { color: colors.mutedForeground }]} numberOfLines={2}>
+                  {item.label}
+                </Text>
+                <Text style={[styles.playerCardMetricValue, { color: colors.foreground }]}>
+                  {cardStatValue(item.metric)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
       );
     };
+    const cards = [
+      selectedPlayer,
+      ...(landscapePlayerCompareEnabled && selectedComparePlayer && selectedComparePlayerCardStats
+        ? [selectedComparePlayer]
+        : []),
+    ];
     return (
       <View
         style={[compactCardStyle(styles.playerCard), contentCardPalette(colors)]}
@@ -1702,59 +1798,10 @@ export default function PlayerStatsScreen() {
       >
         {renderReportTitle('Player Performance')}
         <View
-          style={[
-            styles.playerCardHero,
-            { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-          ]}
+          style={landscapePlayerCompareEnabled && cards.length > 1 ? styles.playerCardComparisonRow : undefined}
+          testID={landscapePlayerCompareEnabled && cards.length > 1 ? 'stats-player-card-comparison' : undefined}
         >
-          <View style={[styles.playerCardBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.playerCardJersey, { color: colors.primary }]}>
-              {badgeMark}
-            </Text>
-            {selectedPlayer.jerseyNumber ? (
-              <Text style={[styles.playerCardPosition, { color: colors.mutedForeground }]}>
-                {positions.join(' · ') || 'Player'}
-              </Text>
-            ) : null}
-          </View>
-          <View style={styles.playerCardIdentity}>
-            <Text style={[styles.playerCardEyebrow, { color: colors.primary }]}>SEASON PLAYER CARD</Text>
-            <Text style={[styles.playerCardName, { color: colors.foreground }]} numberOfLines={2}>
-              {selectedPlayer.playerName}
-            </Text>
-            <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {scope === 'season' ? 'Selected season totals' : 'Across all seasons'}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.playerCardHighlights}>
-          {highlights.map((item) => (
-            <View
-              key={item.label}
-              style={[styles.playerCardHighlight, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-            >
-              <Text style={[styles.playerCardHighlightLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
-              <Text style={[styles.playerCardHighlightValue, { color: colors.primary }]}>{item.value}</Text>
-            </View>
-          ))}
-        </View>
-        <Text style={[styles.playerCardSectionTitle, { color: colors.foreground }]}>
-          {selectedPlayerCardIsGoalkeeper ? 'Goalkeeping' : 'On-field stats'}
-        </Text>
-        <View style={styles.playerCardMetricGrid}>
-          {playerCardMetrics.map((item) => (
-            <View
-              key={item.metric}
-              style={[styles.playerCardMetricCell, { backgroundColor: colors.background, borderColor: colors.border }]}
-            >
-              <Text style={[styles.playerCardMetricLabel, { color: colors.mutedForeground }]} numberOfLines={2}>
-                {item.label}
-              </Text>
-              <Text style={[styles.playerCardMetricValue, { color: colors.foreground }]}>
-                {cardStatValue(item.metric)}
-              </Text>
-            </View>
-          ))}
+          {cards.map(renderPlayerCardItem)}
         </View>
       </View>
     );
@@ -1799,10 +1846,53 @@ export default function PlayerStatsScreen() {
       ))}
     </View>
   ) : null;
+  const toggleLandscapePlayerPicker = (target: 'primary' | 'compare') => {
+    setExpandedMenu(null);
+    if (expandedFilter === 'player' && playerPickerTarget === target) {
+      setExpandedFilter(null);
+      return;
+    }
+    setPlayerPickerTarget(target);
+    setExpandedFilter('player');
+  };
+  const renderLandscapePlayerPicker = (
+    target: 'primary' | 'compare',
+    player: PlayerSeasonStats | null,
+  ) => {
+    const expanded = expandedFilter === 'player' && playerPickerTarget === target;
+    const palette = submenuTogglePalette(colors, expanded);
+    const label = target === 'primary' ? 'Player 1' : 'Player 2';
+    return (
+      <Pressable
+        key={target}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${player?.playerName ?? 'Choose player'}`}
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        onPress={() => toggleLandscapePlayerPicker(target)}
+        style={[
+          styles.playerCompareSelector,
+          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+        ]}
+        testID={`stats-player-${target}-picker`}
+      >
+        <Feather name="user" size={14} color={palette.iconColor} />
+        <View style={styles.playerCompareSelectorCopy}>
+          <Text style={[styles.playerCompareSelectorLabel, { color: colors.mutedForeground }]}>{label}</Text>
+          <Text numberOfLines={1} style={[styles.playerCompareSelectorValue, { color: colors.foreground }]}>
+            {player?.playerName ?? 'Choose player'}
+          </Text>
+        </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color={palette.chevronColor} />
+      </Pressable>
+    );
+  };
   const renderFilterChoices = () => {
     if (!expandedFilter ||
       (!([...filterOptions, ...contextOptions].some((option) => option.id === expandedFilter)) &&
+        !(landscapePlayerCompareEnabled && expandedFilter === 'player') &&
         !(expandedFilter === 'season' && seasonInReportScope))) return null;
+    const playerTarget = landscapePlayerCompareEnabled ? playerPickerTarget : 'primary';
     switch (expandedFilter) {
       case 'season':
         return (
@@ -1821,6 +1911,7 @@ export default function PlayerStatsScreen() {
                       clearRouteSelection();
                       setSelectedSeasonId(item.id);
                       setSelectedIdentityId(null);
+                      setSelectedCompareIdentityId(null);
                       setSelectedPositionGroups(null);
                       setExpandedFilter(null);
                     }}
@@ -1841,9 +1932,19 @@ export default function PlayerStatsScreen() {
       case 'player':
         return (
           <View style={styles.filterChoicePanel} testID="stats-player-picker">
+            {landscapePlayerCompareEnabled ? (
+              <Text style={[styles.playerPickerHeading, { color: colors.mutedForeground }]}>
+                Choose {playerTarget === 'primary' ? 'Player 1' : 'Player 2'}
+              </Text>
+            ) : null}
             <View style={styles.contextOptionGrid} testID="stats-player-options-grid">
-              {visiblePlayers.map((player) => {
-                const selected = selectedPlayer?.identityId === player.identityId;
+              {visiblePlayers
+                .filter((player) => playerTarget !== 'compare' ||
+                  player.identityId !== selectedPlayer?.identityId)
+                .map((player) => {
+                const selected = playerTarget === 'compare'
+                  ? selectedComparePlayer?.identityId === player.identityId
+                  : selectedPlayer?.identityId === player.identityId;
                 const palette = submenuChoicePalette(colors, selected);
                 return (
                   <Pressable
@@ -1853,7 +1954,14 @@ export default function PlayerStatsScreen() {
                     aria-pressed={selected}
                     onPress={() => {
                       clearRouteSelection();
-                      setSelectedIdentityId(player.identityId);
+                      if (landscapePlayerCompareEnabled && playerTarget === 'compare') {
+                        setSelectedCompareIdentityId(player.identityId);
+                      } else {
+                        setSelectedIdentityId(player.identityId);
+                        if (selectedCompareIdentityId === player.identityId) {
+                          setSelectedCompareIdentityId(null);
+                        }
+                      }
                       setExpandedFilter(null);
                     }}
                       style={[
@@ -2235,7 +2343,7 @@ export default function PlayerStatsScreen() {
             </ExpandedMenuContent>
           ) : null}
 
-          {contextOptions.length ? (
+          {contextOptions.length || landscapePlayerCompareEnabled ? (
             <View style={styles.contextSelectors} testID="stats-context-selectors">
               {contextOptions.map((option) => {
                 const expanded = expandedFilter === option.id;
@@ -2267,6 +2375,15 @@ export default function PlayerStatsScreen() {
                   </View>
                 );
               })}
+              {landscapePlayerCompareEnabled ? (
+                <View style={styles.playerCompareControls} testID="stats-player-compare-controls">
+                  <View style={styles.playerCompareSelectorRow}>
+                    {renderLandscapePlayerPicker('primary', selectedPlayer)}
+                    {renderLandscapePlayerPicker('compare', selectedComparePlayer)}
+                  </View>
+                  {expandedFilter === 'player' ? renderFilterChoices() : null}
+                </View>
+              ) : null}
             </View>
           ) : null}
 
@@ -2642,6 +2759,13 @@ const styles = StyleSheet.create({
   reportScopeChoice: { flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 6 },
   reportScopeDivider: { marginTop: 8, marginBottom: 8 },
   contextSelectors: { marginTop: 10, gap: 4 },
+  playerCompareControls: { gap: 5 },
+  playerCompareSelectorRow: { flexDirection: 'row', gap: 7 },
+  playerCompareSelector: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  playerCompareSelectorCopy: { flex: 1, minWidth: 0, gap: 1 },
+  playerCompareSelectorLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 13, fontWeight: TEXT_WEIGHT.semibold },
+  playerCompareSelectorValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold },
+  playerPickerHeading: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, marginBottom: 5 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },
   statsFilterRow: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -2686,6 +2810,8 @@ const styles = StyleSheet.create({
   statSubsectionWide: { width: '48.5%' },
   playerSummaryCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 4 },
   playerCard: { borderWidth: 1, borderRadius: 14, padding: 7, gap: 8 },
+  playerCardComparisonRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  playerCardComparisonItem: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 12, padding: 8, gap: 8 },
   playerCardHero: { minHeight: 104, borderWidth: 1, borderRadius: 13, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
   playerCardBadge: { width: 74, height: 84, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center', padding: 4, gap: 3 },
   playerCardJersey: { fontSize: 25, fontWeight: TEXT_WEIGHT.heavy, fontVariant: ['tabular-nums'] },
