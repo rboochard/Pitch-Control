@@ -18,6 +18,7 @@ import { InsetDivider } from '@/components/InsetDivider';
 type Props = {
   match: GameDayMatch;
   showMinutePlanning: boolean;
+  landscape?: boolean;
   players: Player[];
   seconds: number;
   startingLineup: MatchStarter[];
@@ -37,6 +38,7 @@ function playerLabel(player: Player) {
 export function MatchSubstitutionPlanner({
   match,
   showMinutePlanning,
+  landscape = false,
   players,
   seconds,
   startingLineup,
@@ -121,7 +123,7 @@ export function MatchSubstitutionPlanner({
     return (
       <>
         {visibleEditItems.length ? (
-          <View style={styles.queuedChanges}>
+          <View style={[styles.queuedChanges, landscape ? styles.queuedChangesLandscape : null]}>
             {visibleEditItems.map(({ batch, edit }: {
               batch: PlannedMatchLineupEditBatch;
               edit: PlannedMatchLineupEditBatch['edits'][number];
@@ -136,7 +138,11 @@ export function MatchSubstitutionPlanner({
                 <View
                   key={editId}
                   testID={`gameday-lineup-edit-${editId}`}
-                  style={[styles.planRow, { borderColor: colors.border }]}
+                  style={[
+                    styles.planRow,
+                    landscape ? styles.planRowLandscape : null,
+                    { borderColor: colors.border },
+                  ]}
                 >
                   <View style={styles.planCopy}>
                     <Text style={[styles.planTitle, { color: colors.foreground }]}>
@@ -178,6 +184,8 @@ export function MatchSubstitutionPlanner({
           </View>
         ) : null}
 
+        {visiblePlans.length ? (
+        <View style={[styles.queuedChanges, landscape ? styles.queuedChangesLandscape : null]}>
         {visiblePlans.map((plan: PlannedMatchSubstitution) => {
           const due = inProgress && (plan.minute === null || seconds >= plan.minute * 60);
           const status = plan.appliedAt ? 'Applied' : plan.minute === null ? 'Pending' : due ? 'Ready' : 'Planned';
@@ -185,7 +193,11 @@ export function MatchSubstitutionPlanner({
             <View
               key={plan.id}
               testID={`gameday-plan-sub-row-${plan.id}`}
-              style={[styles.planRow, { borderColor: colors.border }]}
+              style={[
+                styles.planRow,
+                landscape ? styles.planRowLandscape : null,
+                { borderColor: colors.border },
+              ]}
             >
               <View style={styles.planCopy}>
                 <Text style={[styles.planTitle, { color: colors.foreground }]}>
@@ -225,6 +237,8 @@ export function MatchSubstitutionPlanner({
             </View>
           );
         })}
+        </View>
+        ) : null}
       </>
     );
   };
@@ -478,10 +492,12 @@ const styles = {
   pendingQueuePanel: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 6 },
   pendingQueueTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   queuedChanges: { gap: 5, paddingTop: 2 },
+  queuedChangesLandscape: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   helper: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   scheduleToggle: { minHeight: 38, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },
   scheduleToggleText: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   planRow: { borderTopWidth: 1, paddingTop: 9, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  planRowLandscape: { width: '48%' as const, minWidth: 240, flexGrow: 1 },
   planCopy: { flex: 1, gap: 2 },
   planTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   iconAction: { width: 36, height: 36, borderWidth: 1, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },

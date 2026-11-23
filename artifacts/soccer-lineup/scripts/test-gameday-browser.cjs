@@ -1406,6 +1406,8 @@ async function runBrowserTest(origin) {
     const columns = [...document.querySelector('[data-testid="gameday-landscape-columns"]').children]
       .map((element) => element.getBoundingClientRect());
     const center = document.querySelector('[data-testid="gameday-score-center"]').getBoundingClientRect();
+    const clock = document.querySelector('[data-testid="gameday-match-time"]').getBoundingClientRect();
+    const editClock = document.querySelector('[data-testid="gameday-edit-clock"]').getBoundingClientRect();
     const otherEvents = [...document.querySelector('[data-testid="gameday-event-tracking"]').querySelectorAll('[data-testid^="gameday-add-"]')]
       .map((element) => element.getBoundingClientRect());
     return {
@@ -1418,6 +1420,8 @@ async function runBrowserTest(origin) {
       centerLeft: center.left,
       centerRight: center.right,
       lastLeft: columns[2].left,
+      clock: { left: clock.left, right: clock.right, top: clock.top, bottom: clock.bottom },
+      editClock: { left: editClock.left, right: editClock.right, top: editClock.top, bottom: editClock.bottom },
       eventWidths: otherEvents.map((button) => button.width),
       eventRightEdges: otherEvents.map((button) => button.right),
       eventContainerRight: document.querySelector('[data-testid="gameday-event-tracking"]').getBoundingClientRect().right,
@@ -1429,6 +1433,11 @@ async function runBrowserTest(origin) {
     matchWideLayout.firstRight <= matchWideLayout.centerLeft &&
     matchWideLayout.centerRight <= matchWideLayout.lastLeft,
   `wide Matches keeps team buttons on both sides of the centered score (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(matchWideLayout.editClock.right <= matchWideLayout.clock.left ||
+    matchWideLayout.editClock.left >= matchWideLayout.clock.right ||
+    matchWideLayout.editClock.bottom <= matchWideLayout.clock.top ||
+    matchWideLayout.editClock.top >= matchWideLayout.clock.bottom,
+  `wide Matches keeps Edit time outside the clock text (${JSON.stringify(matchWideLayout)})`);
   assert.ok(matchWideLayout.eventWidths.length === 3 &&
     matchWideLayout.eventWidths.every((width) => width >= 150) &&
     matchWideLayout.eventRightEdges.every((right) => right <= matchWideLayout.eventContainerRight + 1),
@@ -1891,8 +1900,20 @@ async function runBrowserTest(origin) {
     return data.showEventTrackingHeader === false &&
       data.centerEventTeamLabels === false &&
       !document.querySelector('[data-testid="gameday-track-events-heading"]') &&
+      !document.querySelector('[data-testid="gameday-other-events-heading"]') &&
       getComputedStyle(document.querySelector('[data-testid="gameday-event-team-label-us"]')).textAlign === 'left';
   })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('hidden event headings stay hidden in landscape', `(() =>
+    !document.querySelector('[data-testid="gameday-track-events-heading"]') &&
+    !document.querySelector('[data-testid="gameday-other-events-heading"]') &&
+    !!document.querySelector('[data-testid="gameday-landscape-columns"]')
+  )()`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
+  });
   await clickTestId('gameday-event-header-show');
   await clickTestId('gameday-event-labels-center');
   await clickTestId('gameday-other-events-heading-center');
@@ -2414,6 +2435,32 @@ async function runBrowserTest(origin) {
     approveHasNoActionText: true,
     declineHasNoActionText: true,
   }, `queued changes should use icon-only approve and decline controls, got ${JSON.stringify(queuedChangeActions)}`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('queued substitution rows become two columns', `(() => {
+    const rows = ['${queuedSubId}', '${queuedSwapId}'].map((id) =>
+      document.querySelector('[data-testid="gameday-lineup-edit-' + id + '"]').getBoundingClientRect()
+    );
+    return rows.every((row) => row.width >= 250) && Math.abs(rows[0].top - rows[1].top) < 3;
+  })()`);
+  const landscapeQueuedChangeBounds = await evaluate(`(() => {
+    const rows = ['${queuedSubId}', '${queuedSwapId}'].map((id) =>
+      document.querySelector('[data-testid="gameday-lineup-edit-' + id + '"]').getBoundingClientRect()
+    );
+    return {
+      first: { left: rows[0].left, right: rows[0].right, top: rows[0].top, width: rows[0].width },
+      second: { left: rows[1].left, right: rows[1].right, top: rows[1].top, width: rows[1].width },
+    };
+  })()`);
+  assert.ok(landscapeQueuedChangeBounds.first.width >= 250 &&
+    landscapeQueuedChangeBounds.second.width >= 250 &&
+    Math.abs(landscapeQueuedChangeBounds.first.top - landscapeQueuedChangeBounds.second.top) < 3 &&
+    landscapeQueuedChangeBounds.first.right <= landscapeQueuedChangeBounds.second.left,
+  `landscape substitution choices use two side-by-side columns (${JSON.stringify(landscapeQueuedChangeBounds)})`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
+  });
   await clickTestId(`gameday-lineup-edit-apply-${queuedSubId}`);
   await waitFor('only the approved substitution is applied', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches[0];

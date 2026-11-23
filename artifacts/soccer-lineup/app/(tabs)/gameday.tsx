@@ -1638,7 +1638,7 @@ export default function GameDayScreen() {
       </View>
     </View>
   );
-  const renderScoreboard = () => (
+  const renderScoreboard = (landscape = false) => (
     <View
       style={[
         compactCardStyle(styles.scoreboard),
@@ -1664,7 +1664,11 @@ export default function GameDayScreen() {
               accessibilityRole="button"
               accessibilityLabel="Edit match time"
               onPress={openClockEditor}
-              style={[styles.scoreboardRaisedEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              style={[
+                styles.scoreboardRaisedEditButton,
+                landscape ? styles.scoreboardRaisedEditButtonLandscape : null,
+                { backgroundColor: colors.secondary, borderColor: colors.border },
+              ]}
               testID="gameday-edit-clock"
             >
               <Feather name="edit-2" size={12} color={colors.foreground} />
@@ -1674,13 +1678,23 @@ export default function GameDayScreen() {
         </View>
       ) : (
         <>
-          <View style={[styles.scoreboardClockRow, scoreboardLayout === 'compact' ? styles.scoreboardClockRowCompact : null]}>
+          <View
+            style={[
+              styles.scoreboardClockRow,
+              scoreboardLayout === 'compact' ? styles.scoreboardClockRowCompact : null,
+              landscape ? styles.scoreboardClockRowLandscape : null,
+            ]}
+          >
             {renderClockFace(scoreboardLayout === 'compact')}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Edit match time"
               onPress={openClockEditor}
-              style={[styles.scoreboardEditButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              style={[
+                styles.scoreboardEditButton,
+                landscape ? styles.scoreboardEditButtonLandscape : null,
+                { backgroundColor: colors.secondary, borderColor: colors.border },
+              ]}
               testID="gameday-edit-clock"
             >
               <Feather name="edit-2" size={16} color={colors.foreground} />
@@ -1854,7 +1868,7 @@ export default function GameDayScreen() {
   );
   const renderOtherEventsLandscape = () => (
     <View style={[styles.eventTrackingContent, contentCardPalette(colors)]} testID="gameday-event-tracking">
-      {otherEventsHeaderMode !== 'hidden' ? (
+      {showEventTrackingHeader && otherEventsHeaderMode !== 'hidden' ? (
         <Text
           style={[
             styles.fieldLabel,
@@ -1879,7 +1893,7 @@ export default function GameDayScreen() {
       <View style={styles.eventTeamsRow}>
         {scoreboardSides.map((team) => renderTeamEventGroup(team))}
       </View>
-      {otherEventsHeaderMode !== 'hidden' ? (
+      {showEventTrackingHeader && otherEventsHeaderMode !== 'hidden' ? (
         <Text
           style={[
             styles.fieldLabel,
@@ -2876,7 +2890,7 @@ export default function GameDayScreen() {
                     <View style={styles.matchLandscapeColumns} testID="gameday-landscape-columns">
                       {renderTeamEventGroup(scoreboardSides[0], true)}
                       <View style={styles.matchLandscapeCenter} testID="gameday-score-center">
-                        {renderScoreboard()}
+                        {renderScoreboard(true)}
                         {renderMatchControlRow()}
                       </View>
                       {renderTeamEventGroup(scoreboardSides[1], true)}
@@ -2906,6 +2920,7 @@ export default function GameDayScreen() {
               key={`sub-plans-${activeMatch.id}`}
               match={activeMatch}
               showMinutePlanning={showMinuteSubstitutionPlanning}
+              landscape={landscapeMatchWorkspace}
               players={players}
               seconds={matchSeconds}
               startingLineup={startingLineupPreview}
@@ -4404,9 +4419,11 @@ const styles = StyleSheet.create({
   scoreboardCompact: { padding: 10, gap: 4 },
   scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClockRowCompact: { minHeight: 54 },
+  scoreboardClockRowLandscape: { flexDirection: 'row', gap: 8 },
   scoreboardClock: { alignItems: 'center', gap: 2 },
   clockActionButton: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 7, borderRadius: 8 },
   scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  scoreboardEditButtonLandscape: { position: 'relative', right: 0, top: 0, width: 34, height: 34, alignSelf: 'center' },
   matchClock: { fontSize: 36, lineHeight: 42, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   matchClockCompact: { fontSize: 32, lineHeight: 36 },
   raisedMatchClock: { fontSize: 30, lineHeight: 36 },
@@ -4421,6 +4438,7 @@ const styles = StyleSheet.create({
   scoreboardRaisedClock: { flex: 1.7, minWidth: 0, alignItems: 'center', position: 'relative' },
   raisedStatusBadge: { maxWidth: '100%', minHeight: 17, paddingHorizontal: 5, gap: 3 },
   scoreboardRaisedEditButton: { position: 'absolute', right: 0, top: -2, width: 26, height: 26, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  scoreboardRaisedEditButtonLandscape: { position: 'relative', right: 0, top: 0, alignSelf: 'center' },
   scoreTeam: { flex: 1, minWidth: 0, alignItems: 'center', gap: 0 },
   scoreTeamCompact: { gap: 0 },
   scoreTeamName: { alignSelf: 'stretch', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
