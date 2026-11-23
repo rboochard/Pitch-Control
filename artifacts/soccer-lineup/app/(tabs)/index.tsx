@@ -362,7 +362,10 @@ export default function LineupScreen() {
 
         <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
           <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
-        <TopMenuRow testID="lineup-menu-row">
+        <TopMenuRow
+          style={wideWorkspace ? styles.controlToolRowWide : undefined}
+          testID="lineup-menu-row"
+        >
           {([
             { id: 'formation', label: 'Formation', icon: 'git-commit' },
             { id: 'tactics', label: 'Adjust', icon: 'sliders' },
@@ -387,6 +390,7 @@ export default function LineupScreen() {
                 }}
                 style={[
                   styles.controlToolButton,
+                  wideWorkspace ? styles.controlToolButtonWide : null,
                   {
                     backgroundColor: palette.backgroundColor,
                     borderColor: palette.borderColor,
@@ -756,6 +760,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
+  },
+  controlToolRowWide: { flexDirection: 'column', alignItems: 'stretch' },
+  controlToolButtonWide: {
+    flex: 0,
+    width: '100%',
+    justifyContent: 'flex-start',
+    paddingHorizontal: 12,
   },
   controlToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   controlToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },

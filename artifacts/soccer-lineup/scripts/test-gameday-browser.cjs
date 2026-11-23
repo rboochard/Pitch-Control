@@ -1317,8 +1317,13 @@ async function runBrowserTest(origin) {
       controlWidth: controlBounds.width,
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
+      menuDirection: getComputedStyle(document.querySelector('[data-testid="lineup-menu-row"]')).flexDirection,
+      menuBounds: document.querySelector('[data-testid="lineup-menu-row"]').getBoundingClientRect().toJSON(),
       menuButtonWidths: ['formation', 'tactics', 'display'].map((id) =>
         document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().width
+      ),
+      menuButtonBounds: ['formation', 'tactics', 'display'].map((id) =>
+        document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().toJSON()
       ),
     };
   })()`);
@@ -1331,6 +1336,13 @@ async function runBrowserTest(origin) {
   assert.ok(lineupWideLayout.controlWidth >= 250 &&
     lineupWideLayout.menuButtonWidths.every((width) => width >= 75),
   `wide Lineup keeps its three controls usable instead of collapsing them (${JSON.stringify(lineupWideLayout)})`);
+  assert.equal(lineupWideLayout.menuDirection, 'column',
+    'wide Lineup stacks its control menus instead of squeezing them into narrow columns');
+  assert.ok(lineupWideLayout.menuButtonBounds.every((button) =>
+    button.width >= 250 &&
+    Math.abs(button.left - lineupWideLayout.menuBounds.left) < 2 &&
+    Math.abs(button.right - lineupWideLayout.menuBounds.right) < 2),
+  `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 720, height: 412, deviceScaleFactor: 1, mobile: true,
@@ -1373,6 +1385,17 @@ async function runBrowserTest(origin) {
   assert.ok(foldPortraitSettingsRows.every((top) => top === foldPortraitSettingsRows[0]),
     'Fold inner portrait width keeps all Settings categories on one row');
   await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 915, height: 1000, deviceScaleFactor: 1, mobile: true,
+  });
+  await cdp('Page.navigate', { url: `${origin}/gameday` });
+  await waitFor('portrait Matches event controls',
+    `!!document.querySelector('[data-testid="gameday-event-team-label-us"]')`);
+  const portraitMatchUsesStackedEvents = await evaluate(
+    `!document.querySelector('[data-testid="gameday-landscape-columns"]')`,
+  );
+  assert.equal(portraitMatchUsesStackedEvents, true,
+    'portrait Matches keeps the existing stacked scoreboard and event layout');
+  await cdp('Emulation.setDeviceMetricsOverride', {
     width: 915, height: 412, deviceScaleFactor: 1, mobile: true,
   });
 
@@ -1380,25 +1403,36 @@ async function runBrowserTest(origin) {
   await waitFor('wide Matches workspace', `!!document.querySelector('[data-testid="gameday-adaptive-workspace"]')`);
   const matchWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
-    const columns = [...workspace.children].map((element) => element.getBoundingClientRect());
+    const columns = [...document.querySelector('[data-testid="gameday-landscape-columns"]').children]
+      .map((element) => element.getBoundingClientRect());
+    const center = document.querySelector('[data-testid="gameday-score-center"]').getBoundingClientRect();
+    const otherEvents = [...document.querySelector('[data-testid="gameday-event-tracking"]').querySelectorAll('[data-testid^="gameday-add-"]')]
+      .map((element) => element.getBoundingClientRect());
     return {
-      direction: getComputedStyle(workspace).flexDirection,
-      gap: columns[1].left - columns[0].right,
-      firstWidth: columns[0].width,
-      secondWidth: columns[1].width,
-      gapWidth: columns[1].left - columns[0].right,
+      direction: getComputedStyle(document.querySelector('[data-testid="gameday-landscape-columns"]')).flexDirection,
       workspaceWidth: workspace.getBoundingClientRect().width,
+      firstWidth: columns[0].width,
+      centerWidth: center.width,
+      lastWidth: columns[2].width,
+      firstRight: columns[0].right,
+      centerLeft: center.left,
+      centerRight: center.right,
+      lastLeft: columns[2].left,
+      eventWidths: otherEvents.map((button) => button.width),
+      eventRightEdges: otherEvents.map((button) => button.right),
+      eventContainerRight: document.querySelector('[data-testid="gameday-event-tracking"]').getBoundingClientRect().right,
     };
   })()`);
   assert.equal(matchWideLayout.direction, 'row',
-    'wide Matches puts the scoreboard beside event entry');
-  assert.ok(matchWideLayout.gap >= 0 && matchWideLayout.firstWidth > 0 && matchWideLayout.secondWidth > 0,
-    `wide Matches columns fit without overlap (${JSON.stringify(matchWideLayout)})`);
-  assert.ok(Math.abs(
-    (matchWideLayout.firstWidth + matchWideLayout.secondWidth + matchWideLayout.gapWidth) -
-      matchWideLayout.workspaceWidth,
-  ) < 3,
-  `wide Matches columns use the available landscape workspace (${JSON.stringify(matchWideLayout)})`);
+    'wide Matches lines up each team’s buttons around a centered scoreboard');
+  assert.ok(matchWideLayout.firstWidth > 0 && matchWideLayout.centerWidth > 0 && matchWideLayout.lastWidth > 0 &&
+    matchWideLayout.firstRight <= matchWideLayout.centerLeft &&
+    matchWideLayout.centerRight <= matchWideLayout.lastLeft,
+  `wide Matches keeps team buttons on both sides of the centered score (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(matchWideLayout.eventWidths.length === 3 &&
+    matchWideLayout.eventWidths.every((width) => width >= 150) &&
+    matchWideLayout.eventRightEdges.every((right) => right <= matchWideLayout.eventContainerRight + 1),
+  `wide Matches gives the long Other Events buttons full readable widths (${JSON.stringify(matchWideLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/settings` });
   await waitFor('wide Settings category toolbar', `!!document.querySelector('[data-testid="settings-category-data"]')`);

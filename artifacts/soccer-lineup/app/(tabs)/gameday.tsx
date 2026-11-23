@@ -238,6 +238,7 @@ export default function GameDayScreen() {
   const colors = useColors();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
+  const landscapeMatchWorkspace = wideWorkspace && viewportWidth > viewportHeight;
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const {
@@ -1748,52 +1749,135 @@ export default function GameDayScreen() {
       ]}>{side.score}</Text>
     </View>
   );
+  const recordQuickEvent = (
+    side: typeof scoreboardSides[number]['side'],
+    type: 'shot' | 'good-save' | 'goal' | 'good-tackle',
+  ) => {
+    if (!activeMatch) return;
+    if (side === 'us') {
+      if (type === 'goal') beginOurGoal();
+      else beginOurQuickAction(type);
+    } else if (type === 'goal') {
+      const moment = captureEventMoment();
+      stopMatchClock(activeMatch.id, 'goal');
+      recordOpponentEvent(activeMatch.id, 'shot', moment.recordedAt, moment.minute, { onTarget: true });
+      recordOpponentEvent(activeMatch.id, 'goal', moment.recordedAt, moment.minute);
+    } else {
+      beginOpponentQuickAction(type);
+    }
+  };
+  const renderTeamEventGroup = (
+    team: typeof scoreboardSides[number],
+    landscape = false,
+  ) => (
+    <View
+      key={team.side}
+      style={[
+        styles.eventTeamGroup,
+        landscape ? styles.eventTeamGroupLandscape : null,
+        landscape ? contentCardPalette(colors) : null,
+      ]}
+      testID={`gameday-event-team-panel-${team.side}`}
+    >
+      <Text
+        style={[
+          styles.fieldLabel,
+          {
+            color: colors.foreground,
+            textAlign: landscape || centerEventTeamLabels ? 'center' : 'left',
+          },
+        ]}
+        testID={`gameday-event-team-label-${team.side}`}
+      >
+        {team.label}
+      </Text>
+      <View style={[styles.eventQuickGrid, landscape ? styles.eventQuickGridLandscape : null]}>
+        {([
+          ['shot', 'Shot'],
+          ['good-save', 'Save'],
+          ['goal', 'Goal'],
+          ['good-tackle', 'Tackle'],
+        ] as const).map(([type, title]) => (
+          <Pressable
+            key={`${team.side}-${type}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${team.label} ${title}`}
+            onPress={() => recordQuickEvent(team.side, type)}
+            style={[
+              styles.quickEventButton,
+              landscape ? styles.quickEventButtonLandscape : null,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID={`gameday-${team.side}-${type}`}
+          >
+            <Feather name={MATCH_EVENT_ICONS[type]} size={17} color={colors.primary} />
+            <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+  const renderOtherEventActions = (landscape = false) => (
+    <View style={[styles.eventActionRow, landscape ? styles.eventActionRowLandscape : null]}>
+      {([
+        ['good-pass', 'foul', 'interception'],
+      ] as const).flatMap((row) => row).map((actionId) => {
+        const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
+        const buttonLabel = option.id === 'foul' ? 'Foul' : option.label;
+        const asksTeam = ['foul', 'interception'].includes(option.id);
+        return (
+          <Pressable
+            key={option.id}
+            accessibilityRole="button"
+            accessibilityLabel={buttonLabel}
+            onPress={() => {
+              if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
+              else {
+                setActionRecordedAt(captureEventMoment().recordedAt);
+                setActionType(option.id);
+              }
+            }}
+            style={[
+              styles.trackingButton,
+              styles.eventActionButton,
+              landscape ? styles.eventActionButtonLandscape : null,
+              { backgroundColor: colors.secondary, borderColor: colors.border },
+            ]}
+            testID={`gameday-add-${option.id}`}
+          >
+            <Feather name={MATCH_EVENT_ICONS[option.id]} size={18} color={colors.primary} />
+            <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{buttonLabel}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const renderOtherEventsLandscape = () => (
+    <View style={[styles.eventTrackingContent, contentCardPalette(colors)]} testID="gameday-event-tracking">
+      {otherEventsHeaderMode !== 'hidden' ? (
+        <Text
+          style={[
+            styles.fieldLabel,
+            {
+              color: colors.mutedForeground,
+              textAlign: otherEventsHeaderMode === 'center' ? 'center' : 'left',
+            },
+          ]}
+          testID="gameday-other-events-heading"
+        >
+          Other Events
+        </Text>
+      ) : null}
+      {renderOtherEventActions(true)}
+    </View>
+  );
   const renderEventTrackingContent = () => activeMatch ? (
     <View style={[styles.eventTrackingContent, contentCardPalette(colors)]} testID="gameday-event-tracking">
       {showEventTrackingHeader ? (
         <Text testID="gameday-track-events-heading" style={[styles.cardTitle, { color: colors.foreground }]}>Track Events</Text>
       ) : null}
       <View style={styles.eventTeamsRow}>
-        {scoreboardSides.map(({ side, label }) => (
-          <View key={side} style={styles.eventTeamGroup}>
-            <Text style={[
-              styles.fieldLabel,
-              { color: colors.foreground, textAlign: centerEventTeamLabels ? 'center' : 'left' },
-            ]} testID={`gameday-event-team-label-${side}`}>{label}</Text>
-            <View style={styles.eventQuickGrid}>
-              {([
-                ['shot', 'Shot'],
-                ['good-save', 'Save'],
-                ['goal', 'Goal'],
-                ['good-tackle', 'Tackle'],
-              ] as const).map(([type, title]) => (
-                <Pressable
-                  key={`${side}-${type}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${label} ${title}`}
-                  onPress={() => {
-                    if (side === 'us') {
-                      if (type === 'goal') beginOurGoal();
-                      else beginOurQuickAction(type);
-                    } else if (type === 'goal') {
-                      const moment = captureEventMoment();
-                      stopMatchClock(activeMatch.id, 'goal');
-                      recordOpponentEvent(activeMatch.id, 'shot', moment.recordedAt, moment.minute, { onTarget: true });
-                      recordOpponentEvent(activeMatch.id, 'goal', moment.recordedAt, moment.minute);
-                    } else {
-                      beginOpponentQuickAction(type);
-                    }
-                  }}
-                  style={[styles.quickEventButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID={`gameday-${side}-${type}`}
-                >
-                  <Feather name={MATCH_EVENT_ICONS[type]} size={17} color={colors.primary} />
-                  <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{title}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ))}
+        {scoreboardSides.map((team) => renderTeamEventGroup(team))}
       </View>
       {otherEventsHeaderMode !== 'hidden' ? (
         <Text
@@ -1809,36 +1893,7 @@ export default function GameDayScreen() {
           Other Events
         </Text>
       ) : null}
-      {([
-        ['good-pass', 'foul', 'interception'],
-      ] as const).map((row, rowIndex) => (
-        <View key={rowIndex} style={styles.eventActionRow}>
-          {row.map((actionId) => {
-            const option = MATCH_ACTION_OPTIONS.find((item) => item.id === actionId)!;
-            const buttonLabel = option.id === 'foul' ? 'Foul' : option.label;
-            const asksTeam = ['foul', 'interception'].includes(option.id);
-            return (
-              <Pressable
-                key={option.id}
-                accessibilityRole="button"
-                accessibilityLabel={buttonLabel}
-                onPress={() => {
-                  if (asksTeam) beginSharedAction(option.id as 'shot' | 'foul' | 'interception');
-                  else {
-                    setActionRecordedAt(captureEventMoment().recordedAt);
-                    setActionType(option.id);
-                  }
-                }}
-                style={[styles.trackingButton, styles.eventActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID={`gameday-add-${option.id}`}
-              >
-                <Feather name={MATCH_EVENT_ICONS[option.id]} size={18} color={colors.primary} />
-                <Text style={[styles.trackingButtonText, { color: colors.foreground }]}>{buttonLabel}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+      {renderOtherEventActions()}
     </View>
   ) : null;
   const watchSyncPalette = submenuTogglePalette(colors, watchSyncExpanded);
@@ -2809,16 +2864,43 @@ export default function GameDayScreen() {
               </View>
             </ExpandedMenuContent>
             ) : null}
-            <View style={[styles.matchWorkspace, wideWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
-              <View style={[styles.matchWorkspaceColumn, wideWorkspace && styles.matchScoreColumn]}>
-                {renderScoreboard()}
-                {renderMatchControlRow()}
-              </View>
-              <View style={[styles.matchWorkspaceColumn, wideWorkspace && styles.matchEventColumn]}>
-                {renderEventTrackingContent()}
-                {renderWearableSyncReview()}
-                {renderWearableSyncIssues()}
-              </View>
+            <View style={[styles.matchWorkspace, landscapeMatchWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
+              {landscapeMatchWorkspace ? (
+                <>
+                  <View style={styles.matchLandscapePrimary} testID="gameday-landscape-primary">
+                    {showEventTrackingHeader ? (
+                      <Text testID="gameday-track-events-heading" style={[styles.cardTitle, { color: colors.foreground }]}>
+                        Track Events
+                      </Text>
+                    ) : null}
+                    <View style={styles.matchLandscapeColumns} testID="gameday-landscape-columns">
+                      {renderTeamEventGroup(scoreboardSides[0], true)}
+                      <View style={styles.matchLandscapeCenter} testID="gameday-score-center">
+                        {renderScoreboard()}
+                        {renderMatchControlRow()}
+                      </View>
+                      {renderTeamEventGroup(scoreboardSides[1], true)}
+                    </View>
+                  </View>
+                  <View style={styles.matchLandscapeSecondary}>
+                    {renderOtherEventsLandscape()}
+                    {renderWearableSyncReview()}
+                    {renderWearableSyncIssues()}
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.matchWorkspaceColumn}>
+                    {renderScoreboard()}
+                    {renderMatchControlRow()}
+                  </View>
+                  <View style={styles.matchWorkspaceColumn}>
+                    {renderEventTrackingContent()}
+                    {renderWearableSyncReview()}
+                    {renderWearableSyncIssues()}
+                  </View>
+                </>
+              )}
             </View>
             <MatchSubstitutionPlanner
               key={`sub-plans-${activeMatch.id}`}
@@ -4304,10 +4386,12 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  matchWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  matchWorkspaceWide: { gap: 10 },
   matchWorkspaceColumn: { width: '100%', gap: 9 },
-  matchScoreColumn: { width: 0, flex: 0.9, minWidth: 0 },
-  matchEventColumn: { width: 0, flex: 1.1, minWidth: 0 },
+  matchLandscapePrimary: { width: '100%', gap: 8 },
+  matchLandscapeColumns: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 9 },
+  matchLandscapeCenter: { width: 0, flex: 1.3, minWidth: 0, gap: 8 },
+  matchLandscapeSecondary: { width: '100%', gap: 9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -4421,11 +4505,25 @@ const styles = StyleSheet.create({
   lineupMinuteValue: { width: 34, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },
+  eventActionRowLandscape: { flexWrap: 'wrap' },
   eventActionButton: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 4 },
+  eventActionButtonLandscape: { minWidth: 150, minHeight: 46, paddingHorizontal: 12 },
   eventTeamsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   eventTeamGroup: { flex: 1, minWidth: 0, gap: 5, marginTop: 2 },
+  eventTeamGroupLandscape: {
+    width: 0,
+    flex: 0.9,
+    alignSelf: 'stretch',
+    marginTop: 0,
+    gap: 7,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 9,
+  },
   eventQuickGrid: { gap: 5 },
+  eventQuickGridLandscape: { flexDirection: 'row', flexWrap: 'wrap' },
   quickEventButton: { width: '100%', minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  quickEventButtonLandscape: { width: '47%', flexBasis: '46%', flexGrow: 1, minWidth: 80, minHeight: 42, paddingHorizontal: 5, gap: 4 },
   trackingButton: { minWidth: 56, flexGrow: 1, minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   goalSideOptions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   opponentActionScroll: { maxHeight: 690, marginTop: 6 },
