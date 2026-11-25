@@ -360,9 +360,10 @@ interface SquadContextValue extends SquadData {
   addMatchAction: (matchId: string, input: NewMatchAction, recordedAt?: string, externalId?: string) => string | null;
   deleteMatchAction: (matchId: string, actionId: string) => void;
   createPracticeSession: (date?: string) => string | null;
+  createPracticeSessions: (dates: string[], time: string | null) => string[];
   updatePracticeSession: (
     sessionId: string,
-    patch: Partial<Pick<PracticeSession, 'date' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
+    patch: Partial<Pick<PracticeSession, 'date' | 'time' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
   ) => void;
   deletePracticeSession: (sessionId: string) => void;
 }
@@ -2909,9 +2910,22 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return session.id;
   };
+  const createPracticeSessions = (dates: string[], time: string | null): string[] => {
+    if (!data.activeTeamId) return [];
+    const sessions = dates.map((date) => ({
+      ...makePracticeSession(data.players, date),
+      time,
+    }));
+    if (!sessions.length) return [];
+    updateSquad((previous) => ({
+      ...previous,
+      practiceSessions: normalizePracticeSessions([...sessions, ...previous.practiceSessions]),
+    }));
+    return sessions.map(({ id }) => id);
+  };
   const updatePracticeSession = (
     sessionId: string,
-    patch: Partial<Pick<PracticeSession, 'date' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
+    patch: Partial<Pick<PracticeSession, 'date' | 'time' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
   ) => updateSquad((previous) => {
     if (!previous.practiceSessions.some((session) => session.id === sessionId)) return previous;
     const updatedAt = new Date().toISOString();
@@ -3725,6 +3739,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       linkPlayerIdentities,
       createMatch,
       createPracticeSession: createPracticeSessionRecord,
+      createPracticeSessions,
       updatePracticeSession,
       deletePracticeSession,
       selectMatch,

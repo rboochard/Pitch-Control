@@ -32,6 +32,15 @@ function cloneSession(session: PracticeSession): PracticeSession {
   };
 }
 
+function formatPracticeTime(time: string | null): string {
+  if (!time || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return '';
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 function SectionCard({
   title,
   trailing,
@@ -414,6 +423,45 @@ export function PracticeSessionEditor({
                     </View>
                   </View>
                   <View style={styles.fieldGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>TIME · OPTIONAL</Text>
+                    <View style={styles.timeRow}>
+                      {draft.time ? (
+                        <>
+                          <DateTimePickerButton
+                            value={new Date(`2000-01-01T${draft.time}:00`)}
+                            mode="time"
+                            label="Choose practice start time"
+                            onSelect={(date) => setDraft((current) => ({
+                              ...current,
+                              time: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+                            }))}
+                            displayValue={formatPracticeTime(draft.time)}
+                            testID="practice-time-picker"
+                          />
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Remove practice time"
+                            onPress={() => setDraft((current) => ({ ...current, time: null }))}
+                            style={styles.removeTimeButton}
+                            testID="practice-time-clear"
+                          >
+                            <Feather name="x" size={16} color={colors.mutedForeground} />
+                          </Pressable>
+                        </>
+                      ) : (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setDraft((current) => ({ ...current, time: '17:00' }))}
+                          style={[styles.addTimeButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                          testID="practice-time-add"
+                        >
+                          <Feather name="clock" size={15} color={colors.primary} />
+                          <Text style={[styles.markAllText, { color: colors.foreground }]}>Add start time</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  </View>
+                  <View style={styles.fieldGroup}>
                     <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>SESSION NAME</Text>
                     <TextInput
                       value={draft.title}
@@ -718,6 +766,9 @@ const styles = StyleSheet.create({
   optionalLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.6 },
   fieldGroup: { gap: 5 },
   dateButtonRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  timeRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  removeTimeButton: { width: 38, height: 40, alignItems: 'center', justifyContent: 'center' },
+  addTimeButton: { minHeight: 38, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 7 },
   dateDisplay: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   fieldLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.5 },
   input: { minHeight: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, fontSize: TEXT_SIZE.body },

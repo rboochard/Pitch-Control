@@ -276,9 +276,62 @@ async function runBrowserTest(origin) {
   assert.equal(attendanceOnlyPractice.drills.length, 0, 'practice sessions can be attendance-only');
   assert.equal(attendanceOnlyPractice.observations.length, 0, 'attendance-only sessions do not require progress checks');
 
+  await clickTestId('practice-open-schedule');
+  await waitFor('the repeating practice setup', `!!document.querySelector('[data-testid="practice-schedule-modal"]')`);
+  const repeatedDay = await evaluate('new Date().getDay()');
+  await clickTestId(`practice-schedule-day-${repeatedDay}`);
+  await clickTestId('practice-schedule-add-time');
+  const expectedScheduledPreview = await evaluate(
+    `document.querySelector('[data-testid="practice-schedule-preview"]')?.innerText`,
+  );
+  assert.match(expectedScheduledPreview, /5 practices scheduled/,
+    'a four-week inclusive weekday schedule previews five occurrences');
+  await clickTestId('practice-schedule-create');
+  await waitFor('repeating practice instances to be saved', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .practiceSessions?.length === 7`);
+  const repeatedPracticeData = await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).practiceSessions
+    .filter((session) => session.id !== ${JSON.stringify(firstSavedPractice.id)} && session.time === '17:00')`);
+  assert.equal(repeatedPracticeData.length, 5, 'the selected weekday creates one timed session per matching date');
+  assert.equal(new Set(repeatedPracticeData.map((session) => session.date)).size, 5,
+    'repeating schedules create unique dated practice records');
+
+  await clickTestId('practice-view-calendar');
+  await waitFor('the combined calendar view', `!!document.querySelector('[data-testid="practice-calendar"]')`);
+  const currentDate = await evaluate(`(() => {
+    const date = new Date();
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  })()`);
+  await clickTestId(`calendar-day-${currentDate}`);
+  await waitFor('a generated practice in the calendar day detail', `!!document.querySelector('[data-testid^="calendar-event-practice-"]')`);
+  const scheduledPracticeId = repeatedPracticeData.find((session) => session.date === currentDate)?.id;
+  assert.ok(scheduledPracticeId, 'the chosen weekday schedule includes today');
+  await clickTestId(`calendar-event-practice-${scheduledPracticeId}`);
+  await waitFor('calendar practice to open for editing', `!!document.querySelector('[data-testid="practice-editor"]')`);
+  await clickTestId('practice-cancel');
+
+  let monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
+  let monthSteps = 0;
+  while (monthLabel !== 'October 2026' && monthSteps < 24) {
+    const currentMonth = new Date(`${monthLabel} 1`);
+    const targetMonth = new Date('October 1, 2026');
+    await clickTestId(currentMonth > targetMonth ? 'calendar-prev' : 'calendar-next');
+    monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
+    monthSteps += 1;
+  }
+  assert.equal(monthLabel, 'October 2026', 'calendar month navigation can reach the match schedule');
+  await clickTestId('calendar-day-2026-10-24');
+  await waitFor('the scheduled match on the selected date', `!!document.querySelector('[data-testid^="calendar-event-match-"]')`);
+  const matchEventText = await evaluate(`document.querySelector('[data-testid^="calendar-event-match-"]')?.innerText`);
+  assert.match(matchEventText, /10:30 AM/, 'scheduled match start times are shown in the calendar');
+  const scheduledMatch = roster.matches.find((match) => match.date === '2026-10-24');
+  assert.ok(scheduledMatch, 'the fixture includes a scheduled match for the combined calendar');
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 820, height: 500, deviceScaleFactor: 1, mobile: true,
   });
+  const calendarLayout = await evaluate(`getComputedStyle(document.querySelector('[data-testid="practice-calendar"]')).flexDirection`);
+  assert.equal(calendarLayout, 'row', 'the calendar and selected-day details use two columns in landscape');
+  await saveVisualCheck('calendar-landscape');
+  await clickTestId('practice-view-sessions');
   await clickTestId(`practice-session-${firstSavedPractice.id}`);
   await waitFor('the editor to adapt to landscape', `(() => {
     const dialog = document.querySelector('[data-testid="practice-editor"]')?.getBoundingClientRect();
@@ -308,7 +361,23 @@ async function runBrowserTest(origin) {
   await cdp('Page.handleJavaScriptDialog', { accept: true });
   await clickPending;
   await waitFor('the removed practice to disappear from storage', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
-    .practiceSessions?.length === 1`);
+    .practiceSessions?.length === 6`);
+
+  await clickTestId('practice-view-calendar');
+  monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
+  monthSteps = 0;
+  while (monthLabel !== 'October 2026' && monthSteps < 24) {
+    const currentMonth = new Date(`${monthLabel} 1`);
+    const targetMonth = new Date('October 1, 2026');
+    await clickTestId(currentMonth > targetMonth ? 'calendar-prev' : 'calendar-next');
+    monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
+    monthSteps += 1;
+  }
+  assert.equal(monthLabel, 'October 2026', 'the calendar restores navigation after switching views');
+  await clickTestId('calendar-day-2026-10-24');
+  await clickTestId(`calendar-event-match-${scheduledMatch.id}`);
+  await waitFor('the selected match to open from the calendar', `location.pathname.endsWith('/gameday') &&
+    JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).activeMatchId === ${JSON.stringify(scheduledMatch.id)}`);
 }
 
 async function cleanup() {
@@ -339,7 +408,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    console.log('PASS: Practices creation, attendance-only sessions, drills, progress history, edits, deletion, and phone/landscape layouts.');
+    console.log('PASS: Practices, weekday scheduling, optional times, combined game/practice calendar, and responsive layouts.');
   } finally {
     await cleanup();
   }

@@ -30,6 +30,7 @@ export interface PracticeSkillObservation {
 export interface PracticeSession {
   id: string;
   date: string;
+  time: string | null;
   title: string;
   notes: string;
   attendance: PracticeAttendanceEntry[];
@@ -90,6 +91,7 @@ export function createPracticeSession(
   return {
     id: createPracticeId(),
     date: isPracticeDate(date) ? date : localPracticeDate(),
+    time: null,
     title: '',
     notes: '',
     attendance: players.map((player) => ({
@@ -223,6 +225,9 @@ export function normalizePracticeSessions(value: unknown): PracticeSession[] {
     sessions.push({
       id,
       date: candidate.date,
+      time: typeof candidate.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(candidate.time)
+        ? candidate.time
+        : null,
       title: boundedText(candidate.title, 100),
       notes: boundedText(candidate.notes, 2000),
       attendance: normalizeAttendance(candidate.attendance),
@@ -235,6 +240,32 @@ export function normalizePracticeSessions(value: unknown): PracticeSession[] {
   return sessions.sort((first, second) =>
     second.date.localeCompare(first.date) || second.createdAt.localeCompare(first.createdAt),
   );
+}
+
+/**
+ * Returns the inclusive dates selected by a weekly practice schedule.
+ * Weekdays use JavaScript's Sunday=0 through Saturday=6 convention.
+ */
+export function generatePracticeDates(
+  startDate: string,
+  endDate: string,
+  weekdays: number[],
+): string[] {
+  if (!isPracticeDate(startDate) || !isPracticeDate(endDate) || startDate > endDate) return [];
+  const selectedDays = new Set(weekdays.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6));
+  if (!selectedDays.size) return [];
+
+  const dates: string[] = [];
+  const current = new Date(`${startDate}T12:00:00`);
+  const last = new Date(`${endDate}T12:00:00`);
+  while (current <= last) {
+    if (selectedDays.has(current.getDay())) {
+      dates.push(localPracticeDate(current));
+      if (dates.length > 500) return [];
+    }
+    current.setDate(current.getDate() + 1);
+  }
+  return dates;
 }
 
 export function getPracticeSkillHistory(

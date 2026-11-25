@@ -5,6 +5,8 @@ import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, View, useWi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
+import { PracticeCalendar } from '@/components/PracticeCalendar';
+import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -31,7 +33,16 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 
-type PracticeView = 'sessions' | 'progress';
+type PracticeView = 'sessions' | 'calendar' | 'progress';
+
+function formatPracticeTime(time: string | null): string {
+  if (!time) return '';
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 function attendanceSummary(session: PracticeSession): string {
   const counts = {
@@ -89,13 +100,17 @@ export default function PracticesScreen() {
     ready,
     activeTeamId,
     players,
+    matches,
     practiceSessions,
     dateFormat,
     createPracticeSession,
+    createPracticeSessions,
     updatePracticeSession,
     deletePracticeSession,
+    selectMatch,
   } = useSquad();
   const [view, setView] = useState<PracticeView>('sessions');
+  const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [isNewSession, setIsNewSession] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
@@ -158,6 +173,7 @@ export default function PracticesScreen() {
   const saveEditor = (session: PracticeSession) => {
     updatePracticeSession(session.id, {
       date: session.date,
+      time: session.time,
       title: session.title,
       notes: session.notes,
       attendance: session.attendance,
@@ -166,6 +182,21 @@ export default function PracticesScreen() {
     });
     setEditingSessionId(null);
     setIsNewSession(false);
+  };
+  const saveRecurringPractices = (dates: string[], time: string | null) => {
+    const existingSlots = new Set(practiceSessions.map((session) => `${session.date}|${session.time ?? ''}`));
+    const datesToCreate = [...new Set(dates)].filter((date) => !existingSlots.has(`${date}|${time ?? ''}`));
+    const created = createPracticeSessions(datesToCreate, time);
+    const skipped = dates.length - created.length;
+    setScheduleVisible(false);
+    if (created.length) setView('sessions');
+    if (skipped) {
+      const message = created.length
+        ? `${created.length} practice${created.length === 1 ? '' : 's'} added. ${skipped} matching date${skipped === 1 ? ' already has' : 's already have'} a practice at that time and ${skipped === 1 ? 'was' : 'were'} skipped.`
+        : 'Those dates already have practices at that time, so no duplicates were added.';
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert('Repeating practices', message);
+    }
   };
   const confirmDeleteSession = () => {
     if (!editingSessionId) return;
@@ -234,18 +265,36 @@ export default function PracticesScreen() {
           <>
             <View style={[styles.viewToggle, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <ToggleChip
-                label={`Sessions${practiceSessions.length ? ` · ${practiceSessions.length}` : ''}`}
+                label="Sessions"
                 selected={view === 'sessions'}
                 onPress={() => setView('sessions')}
                 testID="practice-view-sessions"
               />
               <ToggleChip
-                label="Skill progress"
+                label="Calendar"
+                selected={view === 'calendar'}
+                onPress={() => setView('calendar')}
+                testID="practice-view-calendar"
+              />
+              <ToggleChip
+                label="Progress"
                 selected={view === 'progress'}
                 onPress={() => setView('progress')}
                 testID="practice-view-progress"
               />
             </View>
+
+            {view === 'sessions' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setScheduleVisible(true)}
+                style={[styles.scheduleAction, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="practice-open-schedule"
+              >
+                <Feather name="repeat" size={16} color={colors.primary} />
+                <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
+              </Pressable>
+            ) : null}
 
             {view === 'sessions' ? (
               practiceSessions.length ? (
@@ -273,6 +322,7 @@ export default function PracticesScreen() {
                         <View style={styles.sessionTitleGroup}>
                           <Text style={[styles.sessionDate, { color: colors.primary }]}>
                             {formatIsoDate(session.date, dateFormat)}
+                            {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
                           </Text>
                           <Text numberOfLines={1} style={[styles.sessionTitle, { color: colors.foreground }]}>
                             {session.title.trim() || 'Practice'}
@@ -312,6 +362,21 @@ export default function PracticesScreen() {
                   testID="practice-empty"
                 />
               )
+            ) : view === 'calendar' ? (
+              <PracticeCalendar
+                matches={matches}
+                sessions={practiceSessions}
+                dateFormat={dateFormat}
+                wideLayout={wideLayout}
+                onOpenPractice={(sessionId) => {
+                  setIsNewSession(false);
+                  setEditingSessionId(sessionId);
+                }}
+                onOpenMatch={(matchId) => {
+                  selectMatch(matchId);
+                  router.push('/gameday');
+                }}
+              />
             ) : skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 <View style={[compactCardStyle(styles.filterCard), { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.filterCardWide]}>
@@ -423,6 +488,12 @@ export default function PracticesScreen() {
           onDelete={!isNewSession ? confirmDeleteSession : undefined}
         />
       ) : null}
+      <RecurringPracticeSchedule
+        visible={scheduleVisible}
+        dateFormat={dateFormat}
+        onCancel={() => setScheduleVisible(false)}
+        onCreate={saveRecurringPractices}
+      />
     </View>
   );
 }
@@ -436,6 +507,8 @@ const styles = StyleSheet.create({
   viewToggle: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 4, borderWidth: 1, borderRadius: 14 },
   toggleChip: { minHeight: 40, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 7 },
   toggleChipText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  scheduleActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   sessionGrid: { gap: 10 },
   sessionGridWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
   sessionCard: { minHeight: 104, borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },

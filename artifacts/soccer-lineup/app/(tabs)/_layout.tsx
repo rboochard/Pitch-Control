@@ -89,20 +89,20 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="gameday"
-        options={{
-          title: 'Matches',
-          tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.matches} size={tabBarIconSize} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="practices"
         options={{
           title: 'Practices',
           tabBarIcon: ({ color }) => (
             <MaterialCommunityIcons name={APP_ICON_REGISTRY.navigation.practices} size={tabBarIconSize} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="gameday"
+        options={{
+          title: 'Matches',
+          tabBarIcon: ({ color }) => (
+            <Feather name={APP_ICON_REGISTRY.navigation.matches} size={tabBarIconSize} color={color} />
           ),
         }}
       />

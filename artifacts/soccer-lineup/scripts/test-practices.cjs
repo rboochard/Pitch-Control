@@ -34,6 +34,7 @@ function loadTypeScript(file) {
 
 const {
   createPracticeSession,
+  generatePracticeDates,
   getPracticeSkillHistory,
   normalizePracticeSessions,
 } = loadTypeScript('data/practices.ts');
@@ -103,6 +104,7 @@ assert.deepEqual(
 );
 assert.equal(normalized[1].attendance[0].status, 'present', 'attendance status survives normalization');
 assert.equal(normalized[1].attendance[1].status, 'excused', 'excused attendance is retained');
+assert.equal(normalized[1].time, null, 'legacy sessions default to no scheduled time');
 
 const history = getPracticeSkillHistory(normalized, 'player-a', 'firstTouch');
 assert.deepEqual(
@@ -155,4 +157,19 @@ assert.equal(
   'full backups preserve practice records in saved team snapshots',
 );
 
-console.log('PASS: practice records validate, preserve attendance and drills, track skill progress, and round-trip in season archives and backups.');
+const repeatedDates = generatePracticeDates('2026-11-23', '2026-11-30', [1, 3]);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(repeatedDates)),
+  ['2026-11-23', '2026-11-25', '2026-11-30'],
+  'weekly schedules include selected weekdays at both ends of the date range',
+);
+assert.deepEqual(JSON.parse(JSON.stringify(generatePracticeDates('2026-11-30', '2026-11-23', [1]))), [],
+  'reversed schedule date ranges are rejected');
+assert.deepEqual(JSON.parse(JSON.stringify(generatePracticeDates('2026-11-23', '2026-11-30', []))), [],
+  'a schedule without selected weekdays creates no sessions');
+const timedSession = normalizePracticeSessions([{ ...firstSession, id: 'timed', time: '17:30' }])[0];
+assert.equal(timedSession.time, '17:30', 'optional local practice start times survive normalization');
+assert.equal(normalizePracticeSessions([{ ...firstSession, id: 'invalid-time', time: '25:99' }])[0].time, null,
+  'invalid practice times are discarded safely');
+
+console.log('PASS: practice records validate and archive; weekday schedules are inclusive, bounded, and preserve optional times.');
