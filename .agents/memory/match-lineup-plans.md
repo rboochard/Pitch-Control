@@ -57,8 +57,8 @@ Edit opponent details and match setup from the **Manage match** action at the bo
 
 **How to apply:** Preserve opponent, date/time/location, period, formation, roster, and delete controls in the Manage match sheet; do not remove the underlying editing capability when simplifying the main page.
 
-Captain assignments belong to an individual match and may include up to three players from that match’s starting lineup. Do not create season-wide captain or vice-captain roles, or assign captains to the opponent.
+Captain assignments belong to an individual match and may include up to three players from the starting lineup or available bench. Do not create season-wide captain or vice-captain roles, or assign captains to the opponent.
 
 **Why:** The user specifically requested two or three captains for a match, not a permanent roster hierarchy.
 
-**How to apply:** Keep captain IDs with the match, retain them when the match is exported or restored, and flag or clear assignments that no longer match the selected starting lineup.
+**How to apply:** Keep captain IDs with the match, retain them when the match is exported or restored, and flag or clear assignments for unavailable or removed players. A player remaining on the bench does not make their captain assignment invalid.

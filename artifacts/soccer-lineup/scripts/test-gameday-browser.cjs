@@ -2087,43 +2087,69 @@ async function runBrowserTest(origin) {
       document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText.includes('Set for kickoff') &&
       !document.querySelector('[data-testid="gameday-required-lineup"]');
   })()`);
-  await clickTestId('gameday-captain-starter');
-  await clickTestId('gameday-captain-fieldmate');
-  await waitFor('two match captains save to the match record', `(() => {
-    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
-      .find((item) => item.id === 'match-browser-test');
-    return JSON.stringify(match.captainPlayerIds) === JSON.stringify(['starter', 'fieldmate']) &&
-      document.querySelector('[data-testid="gameday-captain-count"]')?.innerText === '2/3';
+  await clickTestId('gameday-assign-captains');
+  await waitFor('the captain picker opens with the pitch and bench', `!!document.querySelector('[data-testid="gameday-captain-picker"]') &&
+    !!document.querySelector('[data-testid="gameday-captain-slot-st"]') &&
+    !!document.querySelector('[data-testid="gameday-captain-bench-captain-a"]')`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 820, height: 500, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('the captain picker uses a fitted split layout in landscape', `(() => {
+    const sheet = document.querySelector('[data-testid="gameday-captain-picker"]')?.getBoundingClientRect();
+    const pitch = document.querySelector('[data-testid="lineup-pitch"]')?.getBoundingClientRect();
+    const scroll = document.querySelector('[data-testid="gameday-captain-scroll"]')?.getBoundingClientRect();
+    return !!sheet && !!pitch && sheet.width <= window.innerWidth && sheet.height <= window.innerHeight &&
+      pitch.left >= sheet.left && pitch.right <= sheet.right && pitch.top >= sheet.top && pitch.top < sheet.bottom &&
+      !!scroll && scroll.height > 0;
   })()`);
-  await clickTestId('gameday-starting-lineup-toggle');
-  await clickTestId('gameday-starting-lineup-option-captain-test-lineup');
-  await waitFor('a wider starting lineup offers four captain candidates', `!!document.querySelector('[data-testid="gameday-captain-captain-a"]') &&
-    !!document.querySelector('[data-testid="gameday-captain-captain-b"]')`);
-  await clickTestId('gameday-captain-captain-a');
-  await waitFor('three captains can be selected and the fourth choice is disabled', `(() => {
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
+  });
+  await clickTestId('gameday-captain-slot-st');
+  await clickTestId('gameday-captain-bench-captain-a');
+  await clickTestId('gameday-captain-bench-captain-b');
+  await waitFor('three captains can be selected from starters and the bench', `(() => {
+    const count = document.querySelector('[data-testid="gameday-captain-draft-count"]');
+    const fourthChoice = document.querySelector('[data-testid="gameday-captain-bench-bench"]');
+    return count?.innerText === '3/3' &&
+      fourthChoice?.getAttribute('aria-disabled') === 'true';
+  })()`);
+  await clickTestId('gameday-captain-save');
+  await waitFor('captain assignments save to the match and appear on the button', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
       .find((item) => item.id === 'match-browser-test');
-    return match.captainPlayerIds.length === 3 &&
+    return JSON.stringify(match.captainPlayerIds) === JSON.stringify(['starter', 'captain-a', 'captain-b']) &&
       document.querySelector('[data-testid="gameday-captain-count"]')?.innerText === '3/3' &&
-      document.querySelector('[data-testid="gameday-captain-captain-b"]')?.getAttribute('aria-disabled') === 'true';
+      document.querySelector('[data-testid="gameday-captain-summary"]')?.innerText.includes('Captain A');
   })()`);
-  await clickTestId('gameday-starting-lineup-toggle');
-  await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
-  await waitFor('captains removed from the selected starting lineup are called out', `!!document.querySelector('[data-testid="gameday-captain-stale-captain-a"]')`);
+  await clickTestId('gameday-assign-captains');
+  await clickTestId('gameday-captain-slot-st');
+  await clickTestId('gameday-captain-cancel');
+  await waitFor('Cancel discards captain-picker changes', `(() => {
+    const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
+      .find((item) => item.id === 'match-browser-test');
+    return JSON.stringify(match.captainPlayerIds) === JSON.stringify(['starter', 'captain-a', 'captain-b']) &&
+      !document.querySelector('[data-testid="gameday-captain-picker"]');
+  })()`);
+  await clickTestId('gameday-unavailable-player-captain-a');
+  await waitFor('an unavailable captain is flagged on the assignment button', `document.querySelector('[data-testid="gameday-captain-summary"]')?.innerText.includes('Review needed')`);
   await clickTestId('gameday-clock-action');
-  await waitFor('kickoff explains when an assigned captain is no longer in the starting lineup', `(() => {
+  await waitFor('kickoff explains when an assigned captain is unavailable', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
       .find((item) => item.id === 'match-browser-test');
     return match.status === 'scheduled' &&
-      document.querySelector('[data-testid="gameday-lineup-section"]')?.innerText.includes('outdated choices');
+      document.querySelector('[data-testid="gameday-lineup-section"]')?.innerText.includes('available match roster');
   })()`);
+  await clickTestId('gameday-assign-captains');
   await clickTestId('gameday-captain-stale-captain-a');
-  await waitFor('the stale captain can be cleared while the two valid choices remain', `(() => {
+  await clickTestId('gameday-captain-save');
+  await waitFor('the unavailable captain can be removed before kickoff', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
       .find((item) => item.id === 'match-browser-test');
-    return JSON.stringify(match.captainPlayerIds) === JSON.stringify(['starter', 'fieldmate']) &&
-      !document.querySelector('[data-testid="gameday-stale-captains"]');
+    return JSON.stringify(match.captainPlayerIds) === JSON.stringify(['starter', 'captain-b']) &&
+      !document.querySelector('[data-testid="gameday-captain-stale-list"]');
   })()`);
+  await clickTestId('gameday-unavailable-player-captain-a');
   const subsButtonBounds = await evaluate(`(() => {
     const rect = document.querySelector('[data-testid="gameday-plan-sub-quick"]')?.getBoundingClientRect();
     return rect ? {
@@ -2253,7 +2279,7 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-clock-action');
   await waitFor('the running first half', `document.querySelector('[data-testid="gameday-clock-status"]')?.innerText.includes('LIVE')`);
   await waitFor('captains are visible in the live match context', `document.querySelector('[data-testid="gameday-match-captains-summary"]')?.innerText.includes('Starter') &&
-    document.querySelector('[data-testid="gameday-match-captains-summary"]')?.innerText.includes('Fieldmate')`);
+    document.querySelector('[data-testid="gameday-match-captains-summary"]')?.innerText.includes('Captain B')`);
   if (process.env.CAPTAIN_TEST_ONLY) {
     console.log('PASS: captain selection, three-captain limit, stale-assignment recovery, kickoff validation, and live match visibility.');
     return;

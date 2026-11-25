@@ -2527,9 +2527,13 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           selectedMatch.absentPlayerIds,
         );
     if (!selectedLineup.length) return 'Assign at least one available player before starting the match.';
-    const startingPlayerIds = new Set(selectedLineup.map((player) => player.playerId));
-    if ((selectedMatch.captainPlayerIds ?? []).some((playerId) => !startingPlayerIds.has(playerId))) {
-      return 'Choose captains from the starting lineup or clear the outdated choices before kickoff.';
+    const availableMatchPlayerIds = new Set(
+      data.players
+        .filter((player) => !selectedMatch.absentPlayerIds.includes(player.id))
+        .map((player) => player.id),
+    );
+    if ((selectedMatch.captainPlayerIds ?? []).some((playerId) => !availableMatchPlayerIds.has(playerId))) {
+      return 'Choose captains from the available match roster or remove unavailable choices before kickoff.';
     }
     const now = new Date();
     const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];

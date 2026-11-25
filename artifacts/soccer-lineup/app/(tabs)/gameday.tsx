@@ -11,6 +11,7 @@ import { CoachRecipientChoices } from '@/components/CoachRecipientChoices';
 import { MatchLineupPlanner } from '@/components/MatchLineupPlanner';
 import { MatchSubstitutionPlanner } from '@/components/MatchSubstitutionPlanner';
 import { MatchSubstitutionModal } from '@/components/MatchSubstitutionModal';
+import { MatchCaptainPicker } from '@/components/MatchCaptainPicker';
 import { PlayerMarker } from '@/components/KitColors';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { OpponentManagerModal } from '@/components/OpponentManagerModal';
@@ -247,6 +248,7 @@ export default function GameDayScreen() {
     assignments,
     formation,
     savedLineups,
+    customFormations,
     ready,
     savedTeams,
     activeTeamId,
@@ -405,6 +407,8 @@ export default function GameDayScreen() {
   const [startingLineupPickerVisible, setStartingLineupPickerVisible] = useState(false);
   const [substitutionModalVisible, setSubstitutionModalVisible] = useState(false);
   const [substitutionModalInitialMode, setSubstitutionModalInitialMode] = useState<'current' | 'saved'>('current');
+  const [captainPickerVisible, setCaptainPickerVisible] = useState(false);
+  const [captainDraftIds, setCaptainDraftIds] = useState<string[]>([]);
   const [, setClockTick] = useState(0);
   useEffect(() => {
     if (activeMatchMenu !== 'display') setOpenDisplayCategories(new Set());
@@ -425,8 +429,8 @@ export default function GameDayScreen() {
     : 'Current roster';
   const activeMatch = matches.find((match) => match.id === activeMatchId) ?? null;
   const matchLineupFormation = activeMatch
-    ? FORMATIONS.find((item) => item.id === activeMatch.lineupFormationId)
-      ?? FORMATIONS.find((item) => item.id === activeMatch.startingFormationId)
+    ? [...FORMATIONS, ...customFormations].find((item) => item.id === activeMatch.lineupFormationId)
+      ?? [...FORMATIONS, ...customFormations].find((item) => item.id === activeMatch.startingFormationId)
       ?? formation
     : formation;
   const matchLineupSlots = matchLineupFormation.rows.flatMap((row) => row.slots);
@@ -1232,16 +1236,16 @@ export default function GameDayScreen() {
     }
     return [...names].map(([id, name]) => ({ id, name }));
   }, [activeMatch?.startingLineup, activeMatch?.substitutions, activeMatch?.lineupChanges]);
-  const captainCandidates = activeMatch?.status === 'scheduled'
-    ? hasStartingLineupSelection
-      ? startingLineupPreview.map((player) => ({ id: player.playerId, name: player.playerName }))
-      : []
-    : matchParticipants;
-  const captainCandidateIds = new Set(captainCandidates.map(({ id }) => id));
   const selectedCaptainIds = activeMatch?.captainPlayerIds ?? [];
+  const captainCandidateIds = new Set(eligiblePlayers.map(({ id }) => id));
   const staleCaptainIds = selectedCaptainIds.filter((id) => !captainCandidateIds.has(id));
+  const captainFieldPlayers = activeMatch?.status === 'scheduled'
+    ? hasStartingLineupSelection ? startingLineupPreview : []
+    : onField;
+  const captainAvailablePlayers = activeMatch?.status === 'scheduled' && !hasStartingLineupSelection
+    ? []
+    : eligiblePlayers;
   const captainNameForId = (id: string) =>
-    captainCandidates.find((player) => player.id === id)?.name ||
     matchParticipants.find((player) => player.id === id)?.name ||
     (() => {
       const player = players.find((candidate) => candidate.id === id);
@@ -1440,21 +1444,16 @@ export default function GameDayScreen() {
     if (activeMatch) updateMatch(activeMatch.id, patch);
   };
 
-  const toggleMatchCaptain = (playerId: string) => {
+  const openCaptainPicker = () => {
     if (!activeMatch || activeMatch.status === 'ended') return;
-    const currentIds = activeMatch.captainPlayerIds;
-    if (currentIds.includes(playerId)) {
-      updateCurrentMatch({ captainPlayerIds: currentIds.filter((id) => id !== playerId) });
-    } else if (currentIds.length < 3) {
-      updateCurrentMatch({ captainPlayerIds: normalizeMatchCaptainIds([...currentIds, playerId]) });
-    }
+    setCaptainDraftIds([...selectedCaptainIds]);
+    setCaptainPickerVisible(true);
   };
 
-  const removeStaleMatchCaptain = (playerId: string) => {
+  const saveCaptainAssignments = () => {
     if (!activeMatch || activeMatch.status === 'ended') return;
-    updateCurrentMatch({
-      captainPlayerIds: activeMatch.captainPlayerIds.filter((id) => id !== playerId),
-    });
+    updateCurrentMatch({ captainPlayerIds: normalizeMatchCaptainIds(captainDraftIds) });
+    setCaptainPickerVisible(false);
   };
 
   const chooseMatchSide = (teamSide: 'home' | 'away') => {
@@ -2242,76 +2241,44 @@ export default function GameDayScreen() {
     const readOnly = activeMatch.status === 'ended';
     return (
       <View style={styles.matchCaptainSection} testID="gameday-captains">
-        <View style={styles.matchCaptainHeader}>
-          <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Captains</Text>
-          <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]} testID="gameday-captain-count">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Assign captains. Current captains: ${captainSummary || 'none assigned'}${staleCaptainIds.length ? ', review required' : ''}`}
+          accessibilityHint={readOnly ? 'Captain assignments are read-only after a match ends' : 'Choose up to three players from the starting lineup or bench'}
+          accessibilityState={{ disabled: readOnly }}
+          disabled={readOnly}
+          onPress={openCaptainPicker}
+          style={[
+            styles.matchCaptainButton,
+            {
+              backgroundColor: colors.secondary,
+              borderColor: colors.border,
+              opacity: readOnly ? 0.68 : 1,
+            },
+          ]}
+          testID="gameday-assign-captains"
+        >
+          <View style={[styles.matchCaptainIcon, { backgroundColor: colors.primarySoft }]}>
+            <Feather name="award" size={17} color={colors.primary} />
+          </View>
+          <View style={styles.matchCaptainButtonCopy}>
+            <Text style={[styles.matchCaptainButtonTitle, { color: colors.foreground }]}>Assign Captains</Text>
+            <Text
+              numberOfLines={2}
+              style={[
+                styles.matchCaptainButtonSummary,
+                { color: staleCaptainIds.length ? colors.destructive : colors.mutedForeground },
+              ]}
+              testID="gameday-captain-summary"
+            >
+              {captainSummary || 'None assigned'}{staleCaptainIds.length ? ' · Review needed' : ''}
+            </Text>
+          </View>
+          <Text style={[styles.matchCaptainCount, { color: colors.mutedForeground }]} testID="gameday-captain-count">
             {selectedCaptainIds.length}/3
           </Text>
-        </View>
-        {readOnly ? (
-          <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]} testID="gameday-captain-readonly-summary">
-            {captainSummary || 'No captains assigned'}
-          </Text>
-        ) : captainCandidates.length ? (
-          <View style={styles.matchCaptainChoices}>
-            {captainCandidates.map((player) => {
-              const selected = selectedCaptainIds.includes(player.id);
-              const atLimit = selectedCaptainIds.length >= 3 && !selected;
-              const palette = nestedSubmenuChoicePalette(colors, selected);
-              return (
-                <Pressable
-                  key={player.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${selected ? 'Remove' : 'Select'} ${player.name} ${selected ? 'as' : 'as a'} match captain`}
-                  accessibilityState={{ selected, disabled: atLimit }}
-                  disabled={atLimit}
-                  onPress={() => toggleMatchCaptain(player.id)}
-                  style={[
-                    styles.matchCaptainChoice,
-                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor, opacity: atLimit ? 0.55 : 1 },
-                  ]}
-                  testID={`gameday-captain-${player.id}`}
-                >
-                  {selected ? <Feather name="award" size={13} color={palette.textColor} /> : null}
-                  <Text numberOfLines={1} style={[styles.matchCaptainChoiceText, { color: palette.textColor }]}>
-                    {player.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : (
-          <Text style={[styles.matchMenuSummaryText, { color: colors.mutedForeground }]} testID="gameday-captain-empty">
-            Choose or apply a starting lineup to pick captains.
-          </Text>
-        )}
-        {!readOnly && staleCaptainIds.length ? (
-          <View style={styles.staleCaptainGroup} testID="gameday-stale-captains">
-            <Text style={[styles.matchMenuSummaryText, { color: colors.destructive }]}>
-              These choices are no longer in the lineup. Remove them or assign different captains.
-            </Text>
-            <View style={styles.matchCaptainChoices}>
-              {staleCaptainIds.map((id) => (
-                <Pressable
-                  key={id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove outdated captain ${captainNameForId(id)}`}
-                  onPress={() => removeStaleMatchCaptain(id)}
-                  style={[
-                    styles.matchCaptainChoice,
-                    { backgroundColor: colors.secondary, borderColor: colors.destructive },
-                  ]}
-                  testID={`gameday-captain-stale-${id}`}
-                >
-                  <Feather name="x-circle" size={13} color={colors.destructive} />
-                  <Text numberOfLines={1} style={[styles.matchCaptainChoiceText, { color: colors.destructive }]}>
-                    {captainNameForId(id)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : null}
+          <Feather name={readOnly ? 'lock' : 'chevron-right'} size={17} color={colors.mutedForeground} />
+        </Pressable>
       </View>
     );
   };
@@ -3976,6 +3943,19 @@ export default function GameDayScreen() {
           }}
         />
       ) : null}
+      {activeMatch ? (
+        <MatchCaptainPicker
+          visible={captainPickerVisible}
+          formation={matchLineupFormation}
+          fieldPlayers={captainFieldPlayers}
+          availablePlayers={captainAvailablePlayers}
+          captainPlayerIds={captainDraftIds}
+          savedCaptainPlayerIds={selectedCaptainIds}
+          onChange={setCaptainDraftIds}
+          onSave={saveCaptainAssignments}
+          onCancel={() => setCaptainPickerVisible(false)}
+        />
+      ) : null}
       <Modal
         visible={teamChoiceVisible}
         transparent
@@ -4642,12 +4622,13 @@ const styles = StyleSheet.create({
   eventLogInline: { gap: 8 },
   eventLogHeading: { flexDirection: 'row', alignItems: 'center' },
   lineupSectionContent: { gap: 10, paddingHorizontal: 2, paddingBottom: 2 },
-  matchCaptainSection: { gap: 5 },
-  matchCaptainHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  matchCaptainChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  matchCaptainChoice: { minHeight: 34, maxWidth: '100%', borderWidth: 1, borderRadius: 10, paddingVertical: 5, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchCaptainChoiceText: { maxWidth: 190, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  staleCaptainGroup: { gap: 4 },
+  matchCaptainSection: { gap: 0 },
+  matchCaptainButton: { minHeight: 60, width: '100%', borderWidth: 1, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  matchCaptainIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  matchCaptainButtonCopy: { flex: 1, minWidth: 0, gap: 2 },
+  matchCaptainButtonTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  matchCaptainButtonSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  matchCaptainCount: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, fontVariant: ['tabular-nums'] },
   liveLineupStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineupInfoModeRow: { flexDirection: 'row', gap: 7 },
   lineupInfoModeButton: { minHeight: 38, flex: 1, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
