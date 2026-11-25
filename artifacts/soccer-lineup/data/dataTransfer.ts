@@ -199,6 +199,7 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
       ['substitutionPlans', normalized.substitutionPlans ?? []],
       ['lineupEditPlans', normalized.lineupEditPlans ?? []],
       ['absentPlayerIds', normalized.absentPlayerIds],
+      ['captainPlayerIds', normalized.captainPlayerIds],
     ];
     return preservedCollections.some(([key, normalizedItems]) => {
       const rawItems = Array.isArray(item[key]) ? item[key] as unknown[] : [];
@@ -263,6 +264,9 @@ export function mapImportedMatchPlayers(
     for (const id of match.absentPlayerIds ?? []) {
       if (id) referencedIds.add(id);
     }
+    for (const id of match.captainPlayerIds ?? []) {
+      if (id) referencedIds.add(id);
+    }
     for (const player of match.startingLineup ?? []) {
       if (player.playerId) referencedIds.add(player.playerId);
     }
@@ -317,6 +321,7 @@ export function mapImportedMatchPlayers(
     matches: matches.map((match) => ({
       ...match,
       absentPlayerIds: (match.absentPlayerIds ?? []).map((id) => mapId(id) ?? id),
+      captainPlayerIds: (match.captainPlayerIds ?? []).map((id) => mapId(id) ?? id),
       startingLineup: (match.startingLineup ?? []).map((player) => ({
         ...player,
         playerId: mapId(player.playerId) ?? player.playerId,

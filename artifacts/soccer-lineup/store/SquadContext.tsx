@@ -58,6 +58,7 @@ import {
   getNextGameNumber,
   isMatchClockPeriod,
   isMatchInProgress,
+  normalizeMatchCaptainIds,
   normalizeActiveMatchId,
   normalizeGameDayMatches,
   pauseMatchClock as pauseGameClock,
@@ -2155,7 +2156,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       : previous);
   const updateMatch = (
     matchId: string,
-    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'lineupFormationId' | 'starterAssignments' | 'actions' | 'opponentEvents'>>,
+    patch: Partial<Pick<GameDayMatch, 'opponentId' | 'opponentName' | 'opponentAbbreviation' | 'date' | 'time' | 'location' | 'locationMapsUrl' | 'opponentFormationId' | 'teamSide' | 'kitChoice' | 'periodFormat' | 'opponentRoster' | 'absentPlayerIds' | 'captainPlayerIds' | 'lineupFormationId' | 'starterAssignments' | 'actions' | 'opponentEvents'>>,
   ) =>
     updateSquad((previous) => ({
       ...previous,
@@ -2175,6 +2176,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               : match.periodFormat,
             opponentRoster: patch.opponentRoster ? [...patch.opponentRoster] : match.opponentRoster,
             absentPlayerIds: patch.absentPlayerIds ? [...patch.absentPlayerIds] : match.absentPlayerIds,
+            captainPlayerIds: patch.captainPlayerIds
+              ? normalizeMatchCaptainIds(patch.captainPlayerIds)
+              : match.captainPlayerIds,
             starterAssignments: patch.starterAssignments ? { ...patch.starterAssignments } : match.starterAssignments,
             actions: patch.actions ? patch.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })) : match.actions,
             opponentEvents: patch.opponentEvents ? patch.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })) : match.opponentEvents,
@@ -2523,6 +2527,10 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           selectedMatch.absentPlayerIds,
         );
     if (!selectedLineup.length) return 'Assign at least one available player before starting the match.';
+    const startingPlayerIds = new Set(selectedLineup.map((player) => player.playerId));
+    if ((selectedMatch.captainPlayerIds ?? []).some((playerId) => !startingPlayerIds.has(playerId))) {
+      return 'Choose captains from the starting lineup or clear the outdated choices before kickoff.';
+    }
     const now = new Date();
     const formation = FORMATIONS.find((item) => item.id === data.formationId) ?? FORMATIONS[0];
     const slots = formation.rows.flatMap((row) => row.slots);

@@ -290,6 +290,7 @@ export interface GameDayMatch {
   goals: MatchGoal[];
   actions: MatchAction[];
   absentPlayerIds: string[];
+  captainPlayerIds: string[];
   lineupFormationId: string | null;
   starterAssignments: Record<string, string> | null;
   status: MatchStatus;
@@ -481,6 +482,7 @@ export function createGameDayMatch(
     goals: [],
     actions: [],
     absentPlayerIds: [],
+    captainPlayerIds: [],
     lineupFormationId,
     starterAssignments: { ...starterAssignments },
     status: 'scheduled',
@@ -496,6 +498,15 @@ export function createGameDayMatch(
     lineupEditPlans: [],
     opponentEvents: [],
   };
+}
+
+export function normalizeMatchCaptainIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value
+    .filter((id): id is string => typeof id === 'string')
+    .map((id) => id.trim())
+    .filter(Boolean))]
+    .slice(0, 3);
 }
 
 export function getAvailableMatchPlayers<T extends { id: string }>(
@@ -777,6 +788,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
   const absentPlayerIds = Array.isArray(match.absentPlayerIds)
     ? [...new Set(match.absentPlayerIds.filter((id): id is string => typeof id === 'string' && !!id))]
     : [];
+  const captainPlayerIds = normalizeMatchCaptainIds(match.captainPlayerIds);
   const lineupFormationId = hasFormationId(match.lineupFormationId)
     ? match.lineupFormationId
     : null;
@@ -1012,6 +1024,7 @@ function normalizeMatch(value: unknown): GameDayMatch | null {
       return true;
     }),
     absentPlayerIds,
+    captainPlayerIds,
     lineupFormationId,
     starterAssignments,
     status,
