@@ -2259,7 +2259,7 @@ export default function GameDayScreen() {
           testID="gameday-assign-captains"
         >
           <View style={[styles.matchCaptainIcon, { backgroundColor: colors.primarySoft }]}>
-            <Feather name="award" size={17} color={colors.primary} />
+            <Text style={[styles.matchCaptainIconLetter, { color: colors.primary }]}>C</Text>
           </View>
           <View style={styles.matchCaptainButtonCopy}>
             <Text style={[styles.matchCaptainButtonTitle, { color: colors.foreground }]}>Assign Captains</Text>
@@ -4625,6 +4625,7 @@ const styles = StyleSheet.create({
   matchCaptainSection: { gap: 0 },
   matchCaptainButton: { minHeight: 60, width: '100%', borderWidth: 1, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchCaptainIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  matchCaptainIconLetter: { fontSize: 20, lineHeight: 23, fontWeight: '900' },
   matchCaptainButtonCopy: { flex: 1, minWidth: 0, gap: 2 },
   matchCaptainButtonTitle: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   matchCaptainButtonSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
@@ -4640,7 +4641,7 @@ const styles = StyleSheet.create({
   lineupMinuteNameWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   lineupMinuteName: { flex: 1, fontSize: TEXT_SIZE.caption },
   captainMark: { minWidth: 17, height: 17, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  captainMarkText: { fontSize: 10, lineHeight: 12, fontWeight: TEXT_WEIGHT.bold },
+  captainMarkText: { fontSize: 11, lineHeight: 13, fontWeight: '900' },
   lineupMinuteValue: { width: 34, textAlign: 'right', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   sideButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   eventActionRow: { flexDirection: 'row', gap: 7 },

@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
     zIndex: 2,
   },
-  captainBadgeText: { fontSize: 10, fontWeight: '800', lineHeight: 12 },
+  captainBadgeText: { fontSize: 11, fontWeight: '900', lineHeight: 13 },
   fieldPlayerName: { maxWidth: '100%', fontSize: 10, fontWeight: '600', marginTop: 4 },
   fieldPosition: { fontSize: 10, fontWeight: '600', marginTop: 1 },
 });

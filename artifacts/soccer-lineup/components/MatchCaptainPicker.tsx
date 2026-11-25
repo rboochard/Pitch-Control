@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
-  captainBadgeText: { fontSize: 9, fontWeight: '800', lineHeight: 11 },
+  captainBadgeText: { fontSize: 10, fontWeight: '900', lineHeight: 12 },
   benchCopy: { flex: 1, minWidth: 0, gap: 2 },
   benchName: { fontSize: 12, fontWeight: '700' },
   benchMeta: { fontSize: 10 },
