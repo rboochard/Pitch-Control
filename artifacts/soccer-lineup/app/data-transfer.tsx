@@ -336,7 +336,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       contents,
       'application/json',
       'public.json',
-      `${savedTeams.length} saved ${savedTeams.length === 1 ? 'season roster' : 'season rosters'} exported, including their matches and stats events.`,
+      `${savedTeams.length} saved ${savedTeams.length === 1 ? 'season roster' : 'season rosters'} exported, including their matches, practices, and stats events.`,
     );
   };
 
@@ -349,7 +349,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       const archive = parseSeasonsTransferFile(file.text);
       const confirmed = await confirmAction(
         'Add season rosters?',
-        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups and matches. Existing roster IDs are skipped; current data will not be replaced.`,
+        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups, matches, and practices. Existing roster IDs are skipped; current data will not be replaced.`,
       );
       if (!confirmed) return;
       const result = importSeasonArchive(archive);

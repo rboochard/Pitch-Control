@@ -83,6 +83,11 @@ import {
   type TackleType,
 } from '@/data/gameday';
 import {
+  createPracticeSession as makePracticeSession,
+  normalizePracticeSessions,
+  type PracticeSession,
+} from '@/data/practices';
+import {
   getMatchLineupHistory,
   snapshotSavedLineup,
   validateMatchLineup,
@@ -172,6 +177,7 @@ interface SquadSnapshot extends LineupState {
   savedLineups: SavedLineup[];
   activeLineupId: string | null;
   matches: GameDayMatch[];
+  practiceSessions: PracticeSession[];
   nextGameNumber: number;
   activeMatchId: string | null;
 }
@@ -353,6 +359,12 @@ interface SquadContextValue extends SquadData {
   deleteGoal: (matchId: string, goalId: string) => void;
   addMatchAction: (matchId: string, input: NewMatchAction, recordedAt?: string, externalId?: string) => string | null;
   deleteMatchAction: (matchId: string, actionId: string) => void;
+  createPracticeSession: (date?: string) => string | null;
+  updatePracticeSession: (
+    sessionId: string,
+    patch: Partial<Pick<PracticeSession, 'date' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
+  ) => void;
+  deletePracticeSession: (sessionId: string) => void;
 }
 const INITIAL_DATA: SquadData = {
   players: [],
@@ -373,6 +385,7 @@ const INITIAL_DATA: SquadData = {
   savedLineups: [],
   activeLineupId: null,
   matches: [],
+  practiceSessions: [],
   nextGameNumber: 1,
   activeMatchId: null,
   darkMode: true,
@@ -511,6 +524,7 @@ function normalizeSnapshot(
     savedLineups,
     activeLineupId,
     matches,
+    practiceSessions: normalizePracticeSessions(record.practiceSessions),
     nextGameNumber,
     activeMatchId: normalizeActiveMatchId(matches, record.activeMatchId),
   };
@@ -842,6 +856,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           savedLineups: [],
           activeLineupId: null,
           matches: [],
+          practiceSessions: [],
           nextGameNumber: 1,
           activeMatchId: null,
         };
@@ -963,6 +978,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       actions: match.actions.map((action) => ({ ...action, saveStances: [...action.saveStances] })),
       opponentEvents: match.opponentEvents.map((event) => ({ ...event, saveStances: [...event.saveStances] })),
     })),
+    practiceSessions: normalizePracticeSessions(source.practiceSessions),
     nextGameNumber: source.nextGameNumber,
     activeMatchId: source.activeMatchId,
   });
@@ -1520,9 +1536,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
                   players: [], formationId: '4-3-3', tactics: { ...DEFAULT_TACTICS }, assignments: {}, keeperAtTop: false,
                   phases: { ...DEFAULT_PHASES }, kit: { ...DEFAULT_KIT },
                   ageGroup: previous.ageGroup, modelProfile: previous.modelProfile,
-                  savedLineups: [], activeLineupId: null, matches: [], nextGameNumber: 1, activeMatchId: null,
+                  savedLineups: [], activeLineupId: null, matches: [], practiceSessions: [], nextGameNumber: 1, activeMatchId: null,
                 }
-              : { ...snapshotOf(previous), matches: [], nextGameNumber: 1, activeMatchId: null }),
+              : { ...snapshotOf(previous), matches: [], practiceSessions: [], nextGameNumber: 1, activeMatchId: null }),
             id,
             name: rosterLabel,
             clubId,
@@ -2884,6 +2900,34 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           : previous.activeMatchId,
       };
     });
+  const createPracticeSessionRecord = (date?: string): string | null => {
+    if (!data.activeTeamId) return null;
+    const session = makePracticeSession(data.players, date);
+    updateSquad((previous) => ({
+      ...previous,
+      practiceSessions: [session, ...previous.practiceSessions],
+    }));
+    return session.id;
+  };
+  const updatePracticeSession = (
+    sessionId: string,
+    patch: Partial<Pick<PracticeSession, 'date' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
+  ) => updateSquad((previous) => {
+    if (!previous.practiceSessions.some((session) => session.id === sessionId)) return previous;
+    const updatedAt = new Date().toISOString();
+    return {
+      ...previous,
+      practiceSessions: normalizePracticeSessions(previous.practiceSessions.map((session) =>
+        session.id === sessionId
+          ? { ...session, ...patch, id: session.id, createdAt: session.createdAt, updatedAt }
+          : session)),
+    };
+  });
+  const deletePracticeSession = (sessionId: string) =>
+    updateSquad((previous) => ({
+      ...previous,
+      practiceSessions: previous.practiceSessions.filter((session) => session.id !== sessionId),
+    }));
   const addGoal = (
     matchId: string,
     scorerPlayerId: string,
@@ -3680,6 +3724,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       transferPlayer,
       linkPlayerIdentities,
       createMatch,
+      createPracticeSession: createPracticeSessionRecord,
+      updatePracticeSession,
+      deletePracticeSession,
       selectMatch,
       updateMatch,
       setMatchStatus,

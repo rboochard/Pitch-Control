@@ -9,6 +9,7 @@ const FEATURE_ICONS = {
   roster: 'users',
   lineup: 'layout',
   matches: 'clipboard',
+  practices: 'traffic-cone',
 } as const;
 
 const FIT_ICON = 'crosshair' as const;

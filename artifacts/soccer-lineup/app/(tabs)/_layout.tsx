@@ -1,5 +1,5 @@
 import React from 'react';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Platform, useWindowDimensions } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { Tabs } from 'expo-router';
@@ -94,6 +94,15 @@ export default function TabLayout() {
           title: 'Matches',
           tabBarIcon: ({ color }) => (
             <Feather name={APP_ICON_REGISTRY.navigation.matches} size={tabBarIconSize} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="practices"
+        options={{
+          title: 'Practices',
+          tabBarIcon: ({ color }) => (
+            <MaterialCommunityIcons name={APP_ICON_REGISTRY.navigation.practices} size={tabBarIconSize} color={color} />
           ),
         }}
       />
