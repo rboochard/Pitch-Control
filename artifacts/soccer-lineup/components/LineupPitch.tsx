@@ -3,7 +3,6 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { usePitchColors } from '@/hooks/usePitchColors';
-import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import { PlayerMarker } from './KitColors';
@@ -25,56 +24,35 @@ export function LineupPitch({
   pitchActions,
   previewFormation,
   previewAssignments,
-  captainPlayerIds,
-  onSelectCaptain,
-  captainLimitReached = false,
-  testIdPrefix = 'lineup',
 }: {
   onSelectSlot: (slot: FormationSlot) => void;
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
   previewFormation?: Formation;
   previewAssignments?: Record<string, string | null>;
-  captainPlayerIds?: string[];
-  onSelectCaptain?: (playerId: string) => void;
-  captainLimitReached?: boolean;
-  testIdPrefix?: string;
 }) {
   const colors = usePitchColors();
-  const theme = useColors();
   const squad = useSquad();
   const formation = previewFormation ?? squad.formation;
   const assignments = previewAssignments ?? squad.assignments;
   const { keeperAtTop, players, displayKit, lineupDisplay } = squad;
-  const captainSelectionMode = !!onSelectCaptain;
   const formationPositions = getFormationSlotCoordinates(formation);
   const renderSlot = (slot: FormationSlot, longitudinal: number, lateral: number) => {
     const player = players.find((candidate) => candidate.id === assignments[slot.id]);
-    const isCaptain = !!player && (captainPlayerIds ?? []).includes(player.id);
-    const name = player
-      ? lineupPlayerName(player, lineupDisplay)
-      : captainSelectionMode ? '' : 'Add player';
+    const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
     const role = slot.displayName || slot.code;
     const point = toPitchScreenPoint({ longitudinal, lateral }, keeperAtTop);
     return (
       <Pressable
         key={slot.id}
         accessibilityRole="button"
-        accessibilityState={{
-          selected: isCaptain,
-          disabled: captainSelectionMode && (!player || (captainLimitReached && !isCaptain)),
-        }}
-        disabled={captainSelectionMode && (!player || (captainLimitReached && !isCaptain))}
         accessibilityLabel={
           player
-            ? `${role}, ${accessiblePlayerName(player)}, number ${player.jerseyNumber || 'not set'}${captainSelectionMode ? `, ${isCaptain ? 'selected as' : 'not selected as'} match captain` : ''}`
+            ? `${role}, ${accessiblePlayerName(player)}, number ${player.jerseyNumber || 'not set'}`
             : `Choose a player for ${role}`
         }
-        onPress={() => {
-          if (captainSelectionMode && player) onSelectCaptain(player.id);
-          else onSelectSlot(slot);
-        }}
-        testID={`${testIdPrefix}-slot-${slot.id}`}
+        onPress={() => onSelectSlot(slot)}
+        testID={`lineup-slot-${slot.id}`}
         style={({ pressed }) => [
           styles.fieldSlot,
           {
@@ -86,19 +64,12 @@ export function LineupPitch({
         ]}
       >
         {player ? (
-          <View style={styles.markerWrap}>
-            <PlayerMarker
-              shape={lineupDisplay.markerShape}
-              color={slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
-              number={lineupDisplay.number ? player.jerseyNumber : ''}
-              size={38}
-            />
-            {isCaptain ? (
-              <View style={[styles.captainBadge, { backgroundColor: theme.primary }]}>
-                <Text style={[styles.captainBadgeText, { color: theme.primaryForeground }]}>C</Text>
-              </View>
-            ) : null}
-          </View>
+          <PlayerMarker
+            shape={lineupDisplay.markerShape}
+            color={slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''}
+            size={38}
+          />
         ) : (
           <View style={styles.emptySlotMarker}>
             <Feather name="plus" size={14} color={colors.pitchText} />
@@ -185,20 +156,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markerWrap: { position: 'relative' },
-  captainBadge: {
-    position: 'absolute',
-    top: -5,
-    right: -7,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-    zIndex: 2,
-  },
-  captainBadgeText: { fontSize: 11, fontWeight: '900', lineHeight: 13 },
   fieldPlayerName: { maxWidth: '100%', fontSize: 10, fontWeight: '600', marginTop: 4 },
   fieldPosition: { fontSize: 10, fontWeight: '600', marginTop: 1 },
 });

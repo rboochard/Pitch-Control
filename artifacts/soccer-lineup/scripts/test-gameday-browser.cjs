@@ -2096,7 +2096,7 @@ async function runBrowserTest(origin) {
   });
   await waitFor('the captain picker uses a fitted split layout in landscape', `(() => {
     const sheet = document.querySelector('[data-testid="gameday-captain-picker"]')?.getBoundingClientRect();
-    const pitch = document.querySelector('[data-testid="lineup-pitch"]')?.getBoundingClientRect();
+    const pitch = document.querySelector('[data-testid="gameday-captain-formation"]')?.getBoundingClientRect();
     const scroll = document.querySelector('[data-testid="gameday-captain-scroll"]')?.getBoundingClientRect();
     return !!sheet && !!pitch && sheet.width <= window.innerWidth && sheet.height <= window.innerHeight &&
       pitch.left >= sheet.left && pitch.right <= sheet.right && pitch.top >= sheet.top && pitch.top < sheet.bottom &&

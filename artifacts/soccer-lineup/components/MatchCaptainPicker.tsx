@@ -1,14 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { LineupPitch } from '@/components/LineupPitch';
 import { PlayerMarker } from '@/components/KitColors';
-import { PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
+import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
+import { getFormationSlotCoordinates, toPitchScreenPoint } from '@/data/formationLayout';
 import { lineupPlayerName } from '@/data/lineupDisplay';
 import type { MatchStarter } from '@/data/gameday';
-import type { Formation, Player } from '@/data/squad';
+import type { Formation, FormationSlot, Player } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
+import { usePitchColors } from '@/hooks/usePitchColors';
 import { useSquad } from '@/store/SquadContext';
 
 const MAX_CAPTAINS = 3;
@@ -39,16 +40,21 @@ export function MatchCaptainPicker({
   onCancel: () => void;
 }) {
   const colors = useColors();
+  const pitchColors = usePitchColors();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
-  const { displayKit, lineupDisplay } = useSquad();
+  const { displayKit, lineupDisplay, keeperAtTop, players: rosterPlayers } = useSquad();
   const isWide = windowWidth > windowHeight && windowWidth >= 720;
   const fieldPlayerIds = new Set(fieldPlayers.map(({ playerId }) => playerId));
   const availablePlayerIds = new Set(availablePlayers.map(({ id }) => id));
   const benchPlayers = availablePlayers.filter((player) => !fieldPlayerIds.has(player.id));
   const staleCaptainIds = captainPlayerIds.filter((id) => !availablePlayerIds.has(id));
-  const playersById = new Map(availablePlayers.map((player) => [player.id, player]));
+  const rosterById = new Map(rosterPlayers.map((player) => [player.id, player]));
   const previewAssignments = Object.fromEntries(
     fieldPlayers.map(({ slotId, playerId }) => [slotId, playerId]),
+  );
+  const formationRows = keeperAtTop ? formation.rows : [...formation.rows].reverse();
+  const slotCoordinates = new Map(
+    getFormationSlotCoordinates(formation).map((coordinate) => [coordinate.slot.id, coordinate]),
   );
   const savedIdsMatch = captainPlayerIds.length === savedCaptainPlayerIds.length &&
     captainPlayerIds.every((id, index) => id === savedCaptainPlayerIds[index]);
@@ -64,6 +70,80 @@ export function MatchCaptainPicker({
     } else if (captainPlayerIds.length < MAX_CAPTAINS) {
       onChange([...captainPlayerIds, playerId]);
     }
+  };
+
+  const renderFieldPlayer = (slot: FormationSlot, absolute = false) => {
+    const playerId = previewAssignments[slot.id];
+    const player = playerId ? rosterById.get(playerId) : null;
+    const selected = !!player && captainPlayerIds.includes(player.id);
+    const eligible = !!player && availablePlayerIds.has(player.id);
+    const disabled = !player || (!eligible && !selected) || (captainPlayerIds.length >= MAX_CAPTAINS && !selected);
+    const coordinate = slotCoordinates.get(slot.id);
+    const point = coordinate ? toPitchScreenPoint(coordinate, keeperAtTop) : null;
+    const placeAbsolute: ViewStyle | null = absolute && point ? {
+      position: 'absolute' as const,
+      left: `${point.left}%` as ViewStyle['left'],
+      top: `${point.top}%` as ViewStyle['top'],
+      width: 82,
+      marginLeft: -41,
+      marginTop: -26,
+      zIndex: 2,
+    } : null;
+    const name = player
+      ? lineupPlayerName(player, lineupDisplay) || fullPlayerName(player)
+      : slot.displayName || slot.code;
+
+    if (!player) {
+      return (
+        <View key={slot.id} style={[styles.fieldPlayer, placeAbsolute]}>
+          <View style={[styles.emptyMarker, { borderColor: pitchColors.pitchLine }]}>
+            <Feather name="plus" size={14} color={pitchColors.pitchText} />
+          </View>
+          <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: pitchColors.pitchText }]}>
+            {name}
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <Pressable
+        key={slot.id}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${slot.displayName || slot.code}${selected ? ', selected as match captain' : ', not selected as match captain'}`}
+        accessibilityState={{ selected, disabled }}
+        disabled={disabled}
+        onPress={() => toggleCaptain(player.id)}
+        style={({ pressed }) => [
+          styles.fieldPlayer,
+          placeAbsolute,
+          { opacity: disabled ? 0.48 : pressed ? 0.72 : 1 },
+        ]}
+        testID={`gameday-captain-slot-${slot.id}`}
+      >
+        <View
+          style={[
+            styles.fieldMarkerWrap,
+            selected && { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+          ]}
+        >
+          <PlayerMarker
+            shape={lineupDisplay.markerShape}
+            color={slot.code === 'GK' || player.goalkeeper ? displayKit.keeper : displayKit.outfield}
+            number={lineupDisplay.number ? player.jerseyNumber : ''}
+            size={38}
+          />
+          {selected ? (
+            <View style={[styles.fieldCaptainBadge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.captainBadgeText, { color: colors.primaryForeground }]}>C</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text numberOfLines={1} style={[styles.fieldPlayerName, { color: pitchColors.pitchText }]}>
+          {name} · {slot.displayName || slot.code}
+        </Text>
+      </Pressable>
+    );
   };
 
   const renderBenchPlayer = (player: Player) => {
@@ -87,10 +167,10 @@ export function MatchCaptainPicker({
         ]}
         testID={`gameday-captain-bench-${player.id}`}
       >
-        <View style={styles.benchMarkerWrap}>
+                <View style={styles.benchMarkerWrap}>
           <PlayerMarker
             shape={lineupDisplay.markerShape}
-            color={displayKit.outfield}
+            color={player.goalkeeper ? displayKit.keeper : displayKit.outfield}
             number={lineupDisplay.number ? player.jerseyNumber : ''}
             size={34}
           />
@@ -168,18 +248,40 @@ export function MatchCaptainPicker({
             keyboardShouldPersistTaps="handled"
           >
             {fieldPlayers.length ? (
-              <View style={styles.pitchColumn}>
+              <View style={[styles.pitchColumn, isWide && styles.widePitchColumn]}>
                 <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Starting lineup</Text>
-                <LineupPitch
-                  onSelectSlot={() => {}}
-                  pitchSize={{ width: pitchWidth, height: pitchHeight }}
-                  previewFormation={formation}
-                  previewAssignments={previewAssignments}
-                  captainPlayerIds={captainPlayerIds}
-                  onSelectCaptain={toggleCaptain}
-                  captainLimitReached={captainPlayerIds.length >= MAX_CAPTAINS}
-                  testIdPrefix="gameday-captain"
-                />
+                <View
+                  style={[
+                    styles.formationPitch,
+                    formation.custom && styles.customFormationPitch,
+                    {
+                      backgroundColor: pitchColors.pitch,
+                      borderColor: pitchColors.pitchLine,
+                      ...(formation.custom ? { width: pitchWidth, height: pitchHeight } : {}),
+                    },
+                  ]}
+                  testID="gameday-captain-formation"
+                >
+                  {formation.custom ? (
+                    <>
+                      <PitchMarkings
+                        color={pitchColors.pitchLine}
+                        backgroundColor={pitchColors.pitch}
+                        testID="gameday-captain-formation-markings"
+                      />
+                      {formation.rows.flatMap((row) => row.slots.map((slot) => renderFieldPlayer(slot, true)))}
+                    </>
+                  ) : formationRows.map((row) => {
+                    const rowSlots = keeperAtTop ? [...row.slots].reverse() : row.slots;
+                    return (
+                      <View key={row.label} style={styles.formationLine}>
+                        <View style={styles.formationLinePlayers}>
+                          {rowSlots.map((slot) => renderFieldPlayer(slot))}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
               </View>
             ) : (
               <View style={[styles.emptyLineup, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
@@ -214,14 +316,14 @@ export function MatchCaptainPicker({
                       <Pressable
                         key={id}
                         accessibilityRole="button"
-                        accessibilityLabel={`Remove unavailable captain ${playersById.has(id) ? fullPlayerName(playersById.get(id)!) : 'player'}`}
+                        accessibilityLabel={`Remove unavailable captain ${rosterById.has(id) ? fullPlayerName(rosterById.get(id)!) : 'player'}`}
                         onPress={() => toggleCaptain(id)}
                         style={[styles.staleChoice, { backgroundColor: colors.secondary }]}
                         testID={`gameday-captain-stale-${id}`}
                       >
                         <Feather name="x-circle" size={14} color={colors.destructive} />
                         <Text numberOfLines={1} style={[styles.staleChoiceText, { color: colors.destructive }]}>
-                          {playersById.has(id) ? fullPlayerName(playersById.get(id)!) : 'Unavailable player'}
+                          {rosterById.has(id) ? fullPlayerName(rosterById.get(id)!) : 'Unavailable player'}
                         </Text>
                       </Pressable>
                     ))}
@@ -302,11 +404,21 @@ const styles = StyleSheet.create({
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { padding: 16, gap: 18, alignItems: 'center' },
-  wideContent: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: 22 },
-  pitchColumn: { alignItems: 'center', gap: 8 },
+  wideContent: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 22 },
+  pitchColumn: { width: '100%', alignItems: 'center', gap: 8 },
+  widePitchColumn: { width: '48%', maxWidth: 500, minWidth: 280 },
+  formationPitch: { width: '100%', borderWidth: 1, borderRadius: 14, overflow: 'hidden', paddingHorizontal: 3, paddingVertical: 1 },
+  customFormationPitch: { aspectRatio: PITCH_ASPECT_RATIO, position: 'relative', paddingHorizontal: 0, paddingVertical: 0 },
+  formationLine: { minHeight: 58, justifyContent: 'center' },
+  formationLinePlayers: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center' },
+  fieldPlayer: { flex: 1, minWidth: 48, maxWidth: 88, minHeight: 54, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  fieldMarkerWrap: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  fieldCaptainBadge: { position: 'absolute', right: -7, top: -3, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  emptyMarker: { width: 31, height: 31, borderWidth: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  fieldPlayerName: { maxWidth: '100%', fontSize: 9, fontWeight: '600', textAlign: 'center', marginTop: 1 },
   sectionTitle: { alignSelf: 'stretch', fontSize: 14, fontWeight: '700' },
   benchSection: { width: '100%', gap: 10 },
-  wideBenchSection: { flex: 1, minWidth: 300, maxWidth: 570, paddingTop: 1 },
+  wideBenchSection: { width: 0, flex: 1, minWidth: 300, maxWidth: 570, paddingTop: 1 },
   benchCount: { fontSize: 12, fontWeight: '500' },
   benchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   benchPlayer: {
