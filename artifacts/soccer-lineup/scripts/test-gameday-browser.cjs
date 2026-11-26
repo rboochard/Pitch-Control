@@ -3226,6 +3226,11 @@ async function runBrowserTest(origin) {
     ['Player Summary', 'Match Stats', 'Player Card'],
     'the Report menu consistently offers only the three supported destinations',
   );
+  const statsReportChoiceWidths = await evaluate(`['summary', 'match', 'card'].map((id) =>
+    document.querySelector('[data-testid="stats-report-' + id + '"]').getBoundingClientRect().width
+  )`);
+  assert.ok(Math.max(...statsReportChoiceWidths) - Math.min(...statsReportChoiceWidths) < 1,
+    `Stats report choices have equal widths (${statsReportChoiceWidths.join(', ')}px)`);
   const statsReportDividerMetrics = await evaluate(`(() => {
     const divider = document.querySelector('[data-testid="stats-report-scope-divider"]');
     const scope = document.querySelector('[data-testid="stats-report-scope"]');

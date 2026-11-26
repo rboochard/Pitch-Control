@@ -2151,7 +2151,6 @@ export default function PlayerStatsScreen() {
                         }}
                         style={[
                           styles.statsChoiceButton,
-                          option.id === 'summary' ? styles.statsChoiceSummaryButton : undefined,
                           {
                             backgroundColor: palette.backgroundColor,
                             borderColor: palette.borderColor,
@@ -2751,7 +2750,6 @@ const styles = StyleSheet.create({
   statsExpandedChoiceContent: { width: '100%', paddingTop: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statsChoiceButton: { flex: 1, minWidth: 0, minHeight: 38, borderWidth: 1, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 5, alignItems: 'center', justifyContent: 'center' },
-  statsChoiceSummaryButton: { flexGrow: 1.2 },
   statsChoiceText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   reportContextScopeChoices: { width: '100%', alignSelf: 'center', flexDirection: 'row', gap: 6 },
   reportScopeGroup: { alignItems: 'center', gap: 6 },
