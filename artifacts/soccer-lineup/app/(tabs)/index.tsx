@@ -187,15 +187,19 @@ export default function LineupScreen() {
   const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
   const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const fullScreenPitchHeight = Math.max(
-    180,
-    Math.min(
-      (windowWidth - 16) / PITCH_ASPECT_RATIO,
-      windowHeight - fullScreenTopInset - fullScreenBottomInset - 80,
-    ),
-  );
+  const landscapePitch = wideWorkspace && windowWidth > windowHeight;
+  const fullScreenAvailableHeight =
+    windowHeight - fullScreenTopInset - fullScreenBottomInset - 80;
+  const fullScreenPitchHeight = Math.max(180, Math.min(
+    landscapePitch
+      ? (windowWidth - 16) * PITCH_ASPECT_RATIO
+      : (windowWidth - 16) / PITCH_ASPECT_RATIO,
+    fullScreenAvailableHeight,
+  ));
   const fullScreenPitchSize: PitchSize = {
-    width: fullScreenPitchHeight * PITCH_ASPECT_RATIO,
+    width: landscapePitch
+      ? fullScreenPitchHeight / PITCH_ASPECT_RATIO
+      : fullScreenPitchHeight * PITCH_ASPECT_RATIO,
     height: fullScreenPitchHeight,
   };
   const pitchActions = (isFullScreen: boolean) => (
@@ -277,6 +281,59 @@ export default function LineupScreen() {
     void Haptics.selectionAsync().catch(() => undefined);
     setSelectedSlot(null);
   };
+
+  const openSlotsHint = filledCount < 11 ? (
+    <View style={[styles.openSlotsHint, { backgroundColor: colors.card }]}>
+      <Feather name="info" size={15} color={colors.primary} />
+      <Text style={[styles.openSlotsText, { color: colors.mutedForeground }]}>
+        {11 - filledCount} {11 - filledCount === 1 ? 'spot is' : 'spots are'} open.
+        {editingLineup
+          ? ' Tap a position to choose a player.'
+          : ' Select Edit to fill the remaining positions.'}
+      </Text>
+    </View>
+  ) : null;
+  const autoFillButton = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={runAutoFill}
+      disabled={players.length === 0}
+      style={({ pressed }) => [
+        styles.autoButton,
+        {
+          backgroundColor: colors.primary,
+          opacity: players.length === 0 ? 0.45 : pressed ? 0.86 : 1,
+        },
+      ]}
+      testID="auto-fill-lineup"
+    >
+      <View style={[styles.autoIcon, { backgroundColor: colors.primaryForeground }]}>
+        <Feather name="zap" size={17} color={colors.primary} />
+      </View>
+      <View style={styles.autoCopy}>
+        <Text style={[styles.autoTitle, { color: colors.primaryForeground }]}>
+          Auto-fill lineup
+        </Text>
+        <Text style={[styles.autoSubtitle, { color: colors.primaryForeground }]}>
+          {includeRatings ? 'Coach fit, preferences & ratings' : 'Coach & player position preferences'}
+        </Text>
+      </View>
+      <Feather name="arrow-up-right" size={18} color={colors.primaryForeground} />
+    </Pressable>
+  );
+  const addPlayersLink = players.length === 0 ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.navigate('/(tabs)/roster')}
+      style={styles.addPlayersLink}
+      testID="go-to-roster"
+    >
+      <Text style={[styles.addPlayersText, { color: colors.primary }]}>
+        Add players to build your first lineup
+      </Text>
+      <Feather name="arrow-right" size={15} color={colors.primary} />
+    </Pressable>
+  ) : null;
 
   if (!ready) {
     return (
@@ -504,12 +561,16 @@ export default function LineupScreen() {
             </Text>
           </View>
         ) : null}
+        {landscapePitch ? openSlotsHint : null}
+        {landscapePitch ? autoFillButton : null}
+        {landscapePitch ? addPlayersLink : null}
           </View>
 
           <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
         {editingLineup ? (
           <LineupPitch
             onSelectSlot={setSelectedSlot}
+            landscape={landscapePitch}
             pitchActions={pitchActions(false)}
             previewFormation={hasLineupDraft ? previewFormation : undefined}
             previewAssignments={hasLineupDraft ? previewAssignments : undefined}
@@ -520,6 +581,7 @@ export default function LineupScreen() {
             phase={previewPhase}
             onPhaseChange={setPreviewPhase}
             compact
+            landscape={landscapePitch}
             pitchActions={pitchActions(false)}
             previewModel={hasLineupDraft ? {
               formation: previewFormation,
@@ -530,58 +592,9 @@ export default function LineupScreen() {
           />
         )}
 
-        {filledCount < 11 ? (
-          <View style={[styles.openSlotsHint, { backgroundColor: colors.card }]}>
-            <Feather name="info" size={15} color={colors.primary} />
-            <Text style={[styles.openSlotsText, { color: colors.mutedForeground }]}>
-              {11 - filledCount} {11 - filledCount === 1 ? 'spot is' : 'spots are'} open.
-              {editingLineup
-                ? ' Tap a position to choose a player.'
-                : ' Select Edit to fill the remaining positions.'}
-            </Text>
-          </View>
-        ) : null}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={runAutoFill}
-          disabled={players.length === 0}
-          style={({ pressed }) => [
-            styles.autoButton,
-            {
-              backgroundColor: colors.primary,
-              opacity: players.length === 0 ? 0.45 : pressed ? 0.86 : 1,
-            },
-          ]}
-          testID="auto-fill-lineup"
-        >
-          <View style={[styles.autoIcon, { backgroundColor: colors.primaryForeground }]}>
-            <Feather name="zap" size={17} color={colors.primary} />
-          </View>
-          <View style={styles.autoCopy}>
-            <Text style={[styles.autoTitle, { color: colors.primaryForeground }]}>
-              Auto-fill lineup
-            </Text>
-            <Text style={[styles.autoSubtitle, { color: colors.primaryForeground }]}>
-              {includeRatings ? 'Coach fit, preferences & ratings' : 'Coach & player position preferences'}
-            </Text>
-          </View>
-          <Feather name="arrow-up-right" size={18} color={colors.primaryForeground} />
-        </Pressable>
-
-        {players.length === 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate('/(tabs)/roster')}
-            style={styles.addPlayersLink}
-            testID="go-to-roster"
-          >
-            <Text style={[styles.addPlayersText, { color: colors.primary }]}>
-              Add players to build your first lineup
-            </Text>
-            <Feather name="arrow-right" size={15} color={colors.primary} />
-          </Pressable>
-        ) : null}
+        {!landscapePitch ? openSlotsHint : null}
+        {!landscapePitch ? autoFillButton : null}
+        {!landscapePitch ? addPlayersLink : null}
           </View>
         </View>
       </ScrollView>
@@ -610,6 +623,7 @@ export default function LineupScreen() {
               <LineupPitch
                 key={`${activeTeamId}-lineup-fullscreen`}
                 onSelectSlot={setSelectedSlot}
+                landscape={landscapePitch}
                 pitchSize={fullScreenPitchSize}
                 pitchActions={pitchActions(true)}
                 previewFormation={hasLineupDraft ? previewFormation : undefined}
@@ -621,6 +635,7 @@ export default function LineupScreen() {
                 phase={previewPhase}
                 onPhaseChange={setPreviewPhase}
                 compact
+                landscape={landscapePitch}
                 pitchSize={fullScreenPitchSize}
                 pitchActions={pitchActions(true)}
                 previewModel={hasLineupDraft ? {

@@ -1360,6 +1360,48 @@ async function runBrowserTest(origin) {
   `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('Fold multi-window Lineup layout at 1024x768',
+    `!!document.querySelector('[data-testid="lineup-pitch-workspace"]')`);
+  const foldMultiWindowPitch = await evaluate(`(() => {
+    const workspace = document.querySelector('[data-testid="lineup-adaptive-workspace"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="lineup-control-workspace"]').getBoundingClientRect();
+    const pitchWorkspace = document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect();
+    const pitch = document.querySelector('[data-testid="phase-pitch-attack"]') ??
+      document.querySelector('[data-testid="lineup-pitch"]');
+    const field = pitch?.getBoundingClientRect();
+    return {
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      workspace: { left: workspace.left, right: workspace.right, width: workspace.width },
+      controls: { left: controls.left, right: controls.right, width: controls.width },
+      pitchWorkspace: { left: pitchWorkspace.left, right: pitchWorkspace.right, width: pitchWorkspace.width },
+      field: field ? { left: field.left, right: field.right, top: field.top, bottom: field.bottom, width: field.width, height: field.height } : null,
+    };
+  })()`);
+  console.log(`Lineup 1024x768 field bounds: ${JSON.stringify(foldMultiWindowPitch)}`);
+  assert.ok(foldMultiWindowPitch.field &&
+    foldMultiWindowPitch.field.left >= 0 &&
+    foldMultiWindowPitch.field.right <= foldMultiWindowPitch.viewport.width,
+  `landscape Lineup keeps the full pitch inside the screen width (${JSON.stringify(foldMultiWindowPitch)})`);
+  assert.ok(foldMultiWindowPitch.field &&
+    foldMultiWindowPitch.field.bottom <= foldMultiWindowPitch.viewport.height - 84,
+  `landscape Lineup keeps the full pitch above the bottom navigation (${JSON.stringify(foldMultiWindowPitch)})`);
+  assert.ok(foldMultiWindowPitch.field &&
+    foldMultiWindowPitch.field.width > foldMultiWindowPitch.field.height,
+  `landscape Lineup rotates the pitch to use the wide screen (${JSON.stringify(foldMultiWindowPitch)})`);
+  await clickTestId('edit-lineup');
+  await waitFor('landscape editable pitch', `!!document.querySelector('[data-testid="lineup-pitch"]')`);
+  const editableLandscapePitch = await evaluate(`(() => {
+    const field = document.querySelector('[data-testid="lineup-pitch"]').getBoundingClientRect();
+    return { right: field.right, bottom: field.bottom, width: field.width, height: field.height };
+  })()`);
+  assert.ok(editableLandscapePitch.right <= 1024 &&
+    editableLandscapePitch.bottom <= 768 - 84 &&
+    editableLandscapePitch.width > editableLandscapePitch.height,
+  `landscape lineup editing keeps the complete pitch visible (${JSON.stringify(editableLandscapePitch)})`);
+
+  await cdp('Emulation.setDeviceMetricsOverride', {
     width: 720, height: 412, deviceScaleFactor: 1, mobile: true,
   });
   await waitFor('Fold landscape Lineup layout',

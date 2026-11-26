@@ -29,6 +29,7 @@ export function PhaseBoard({
   phase,
   onPhaseChange,
   compact = false,
+  landscape = false,
   pitchSize,
   pitchActions,
   previewModel,
@@ -36,6 +37,7 @@ export function PhaseBoard({
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
   compact?: boolean;
+  landscape?: boolean;
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
   previewModel?: {
@@ -101,21 +103,40 @@ export function PhaseBoard({
     </Text>
     <View style={[
       styles.pitch,
+      landscape && styles.pitchLandscape,
       pitchSize ? { width: pitchSize.width, height: pitchSize.height } : null,
     ]} testID={`phase-pitch-${phase}`}>
       <PitchMarkings
         color={colors.pitchLine}
         backgroundColor={colors.pitch}
+        landscape={landscape}
         testID={`phase-pitch-${phase}-markings`}
       />
-      <Text style={[styles.direction, { color: colors.pitchText, top: keeperAtTop ? undefined : 8, bottom: keeperAtTop ? 8 : undefined }]}>{keeperAtTop ? '↓' : '↑'} ATTACKING GOAL</Text>
+      <Text style={[
+        styles.direction,
+        landscape && styles.landscapeDirection,
+        {
+          color: colors.pitchText,
+          top: landscape ? '50%' : keeperAtTop ? undefined : 8,
+          bottom: landscape ? undefined : keeperAtTop ? 8 : undefined,
+          left: landscape && !keeperAtTop ? 8 : undefined,
+          right: landscape && keeperAtTop ? 8 : undefined,
+        },
+      ]}>
+        {landscape
+          ? keeperAtTop ? 'ATTACKING GOAL →' : '← ATTACKING GOAL'
+          : `${keeperAtTop ? '↓' : '↑'} ATTACKING GOAL`}
+      </Text>
       {positions.map((item) => {
         const player = players.find((player) => player.id === assignments[item.slot.id]);
         const label = player ? lineupPlayerName(player, lineupDisplay) : item.slot.displayName || positionLabel(item.slot.code);
         const point = toPitchScreenPoint(item, keeperAtTop);
+        const screenPoint = landscape
+          ? { left: point.top, top: point.left }
+          : point;
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
-          style={[styles.player, { left: `${point.left}%`, top: `${point.top}%` }]}>
+          style={[styles.player, { left: `${screenPoint.left}%`, top: `${screenPoint.top}%` }]}>
           <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
             number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
           {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
@@ -190,11 +211,13 @@ const styles = StyleSheet.create({
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   compactSummary: { fontSize: 10, lineHeight: 14, marginVertical: 5 },
   pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
+  pitchLandscape: { aspectRatio: 1 / PITCH_ASPECT_RATIO },
   pitchActions: { position: 'absolute', top: 6, left: 7, right: 7, zIndex: 10, elevation: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   player: { position: 'absolute', width: 68, marginLeft: -34, marginTop: -27, alignItems: 'center', minHeight: 54 },
   name: { fontSize: 10, fontWeight: '800', lineHeight: 13, maxWidth: 52 },
   role: { fontSize: 9, fontWeight: '600', lineHeight: 12 },
   direction: { position: 'absolute', alignSelf: 'center', fontSize: 8, fontWeight: '800', opacity: 0.7 },
+  landscapeDirection: { transform: [{ translateY: -5 }], alignSelf: undefined },
   modalHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
   detailPhaseToggle: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, borderWidth: 1, marginBottom: 16 },
   detailPhaseButton: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },

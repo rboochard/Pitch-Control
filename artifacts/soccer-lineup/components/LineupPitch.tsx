@@ -20,12 +20,14 @@ function accessiblePlayerName(player: Player) {
 
 export function LineupPitch({
   onSelectSlot,
+  landscape = false,
   pitchSize,
   pitchActions,
   previewFormation,
   previewAssignments,
 }: {
   onSelectSlot: (slot: FormationSlot) => void;
+  landscape?: boolean;
   pitchSize?: PitchSize;
   pitchActions?: React.ReactNode;
   previewFormation?: Formation;
@@ -42,6 +44,9 @@ export function LineupPitch({
     const name = player ? lineupPlayerName(player, lineupDisplay) : 'Add player';
     const role = slot.displayName || slot.code;
     const point = toPitchScreenPoint({ longitudinal, lateral }, keeperAtTop);
+    const screenPoint = landscape
+      ? { left: point.top, top: point.left }
+      : point;
     return (
       <Pressable
         key={slot.id}
@@ -56,8 +61,8 @@ export function LineupPitch({
         style={({ pressed }) => [
           styles.fieldSlot,
           {
-            left: `${point.left}%`,
-            top: `${point.top}%`,
+            left: `${screenPoint.left}%`,
+            top: `${screenPoint.top}%`,
             opacity: pressed ? 0.78 : 1,
             transform: [{ scale: pressed ? 0.96 : 1 }],
           },
@@ -93,6 +98,7 @@ export function LineupPitch({
     <View
       style={[
         styles.pitch,
+        landscape && styles.pitchLandscape,
         pitchSize ? { ...pitchSize, alignSelf: 'center' } : null,
       ]}
       testID="lineup-pitch"
@@ -100,6 +106,7 @@ export function LineupPitch({
       <PitchMarkings
         color={colors.pitchLine}
         backgroundColor={colors.pitch}
+        landscape={landscape}
         testID="lineup-pitch-markings"
       />
       <View pointerEvents="box-none" style={styles.customSlots}>
@@ -123,6 +130,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  pitchLandscape: { aspectRatio: 105 / 68 },
   pitchActions: {
     position: 'absolute',
     top: 6,
