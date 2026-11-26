@@ -315,7 +315,12 @@ interface SquadContextValue extends SquadData {
     opponents?: OpponentRecord[],
     customFormations?: Formation[],
   ) => { added: number; skipped: number; error?: string };
-  importSeasonArchive: (archive: unknown) => { added: number; skipped: number; error?: string };
+  importSeasonArchive: (archive: unknown) => {
+    added: number;
+    skipped: number;
+    practicesAdded: number;
+    error?: string;
+  };
   restoreBackup: (backup: unknown) => string | null;
   linkPlayerIdentities: (keepIdentityId: string, mergeIdentityId: string) => void;
   createMatch: () => string;
@@ -1736,7 +1741,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
   };
   const importSeasonArchive = (archive: unknown) => {
     if (!archive || typeof archive !== 'object' || Array.isArray(archive)) {
-      return { added: 0, skipped: 0, error: 'The season file is not valid.' };
+      return { added: 0, skipped: 0, practicesAdded: 0, error: 'The season file is not valid.' };
     }
     const record = archive as Record<string, unknown>;
     if (
@@ -1745,7 +1750,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       !Array.isArray(record.rosters) ||
       record.rosters.length === 0
     ) {
-      return { added: 0, skipped: 0, error: 'This is not a supported season archive.' };
+      return { added: 0, skipped: 0, practicesAdded: 0, error: 'This is not a supported season archive.' };
     }
     const mergedCustomFormations = mergeCustomFormationRecords(
       getCustomFormations(),
@@ -1763,7 +1768,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       }
     })();
     if (!normalizedRosters.length || normalizedRosters.length !== record.rosters.length) {
-      return { added: 0, skipped: 0, error: 'Some season rosters in this file are incomplete or invalid.' };
+      return { added: 0, skipped: 0, practicesAdded: 0, error: 'Some season rosters in this file are incomplete or invalid.' };
     }
     const rosterIds = new Set<string>();
     if (normalizedRosters.some((roster) => {
@@ -1771,7 +1776,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       rosterIds.add(roster.id);
       return false;
     })) {
-      return { added: 0, skipped: 0, error: 'This season file contains duplicate roster IDs.' };
+      return { added: 0, skipped: 0, practicesAdded: 0, error: 'This season file contains duplicate roster IDs.' };
     }
 
     const importedClubs = Array.isArray(record.clubs) ? record.clubs : [];
@@ -1803,7 +1808,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const teamIds = idsOf(importedTeams);
     const seasonIds = idsOf(importedSeasons);
     if (!clubIds || !teamIds || !seasonIds) {
-      return { added: 0, skipped: 0, error: 'The season archive contains incomplete or duplicate organization records.' };
+      return { added: 0, skipped: 0, practicesAdded: 0, error: 'The season archive contains incomplete or duplicate organization records.' };
     }
     const teamRecords = new Map(
       importedTeams.map((team) => [(team as Record<string, unknown>).id as string, team as Record<string, unknown>]),
@@ -1830,7 +1835,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       );
     });
     if (invalidSeason || invalidRosterLink) {
-      return { added: 0, skipped: 0, error: 'Some season rosters are not linked to valid clubs, teams, and date ranges.' };
+      return { added: 0, skipped: 0, practicesAdded: 0, error: 'Some season rosters are not linked to valid clubs, teams, and date ranges.' };
     }
     const hasConflict = (
       existing: { id: string }[],
@@ -1851,6 +1856,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return {
         added: 0,
         skipped: 0,
+        practicesAdded: 0,
         error: 'This archive has conflicting club, team, or season IDs. No data was changed.',
       };
     }
@@ -1858,16 +1864,58 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       (roster) => !data.savedTeams.some((existing) => existing.id === roster.id),
     );
     const skipped = normalizedRosters.length - additions.length;
+    const existingRosters = linkedRosters.filter((roster) =>
+      data.savedTeams.some((existing) => existing.id === roster.id),
+    );
+    const practicesAddedToExisting = existingRosters.reduce((total, incoming) => {
+      const existing = data.savedTeams.find((team) => team.id === incoming.id);
+      const existingSessions = data.activeTeamId === incoming.id
+        ? data.practiceSessions
+        : existing?.practiceSessions ?? [];
+      return total + mergePracticeSessionRecords(existingSessions, incoming.practiceSessions).added;
+    }, 0);
+    const practicesAddedToNew = additions.reduce(
+      (total, roster) => total + roster.practiceSessions.length,
+      0,
+    );
+    const practicesAdded = practicesAddedToExisting + practicesAddedToNew;
     if (
       !additions.length &&
+      practicesAdded === 0 &&
       JSON.stringify(mergedCustomFormations) === JSON.stringify(data.customFormations) &&
       JSON.stringify(mergedOpponentData.opponents) === JSON.stringify(data.opponents)
-    ) return { added: 0, skipped };
+    ) return { added: 0, skipped, practicesAdded };
 
     beginEdit();
     registerCustomFormations(mergedCustomFormations);
+    const importedRostersById = new Map(
+      linkedRosters.map((roster): [string, SavedTeam] => [roster.id, roster]),
+    );
     setData((previous) => {
-      const savedTeams = [...previous.savedTeams, ...additions];
+      const savedTeams = [...previous.savedTeams, ...additions].map((team) => {
+        const incoming = importedRostersById.get(team.id);
+        if (!incoming || additions.some((addition) => addition.id === team.id)) return team;
+        const existingSessions = previous.activeTeamId === team.id
+          ? previous.practiceSessions
+          : team.practiceSessions;
+        return {
+          ...team,
+          practiceSessions: mergePracticeSessionRecords(
+            existingSessions,
+            incoming.practiceSessions,
+          ).sessions,
+          updatedAt: new Date().toISOString(),
+        };
+      });
+      const activeIncoming = previous.activeTeamId
+        ? importedRostersById.get(previous.activeTeamId)
+        : undefined;
+      const practiceSessions = activeIncoming
+        ? mergePracticeSessionRecords(
+            previous.practiceSessions,
+            activeIncoming.practiceSessions,
+          ).sessions
+        : previous.practiceSessions;
       const uniqueById = <T extends { id: string }>(existing: T[], incoming: unknown[]) => {
         const values = [...existing];
         const ids = new Set(existing.map((item) => item.id));
@@ -1904,6 +1952,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       });
       return saveActiveTeamSnapshot({
         ...previous,
+        practiceSessions,
         customFormations: mergedCustomFormations,
         savedTeams: linkedRosters,
         opponents: mergeOpponentDirectory(previous.opponents, incomingOpponents).opponents,
@@ -1912,7 +1961,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
         seasons: organization.seasons,
       });
     });
-    return { added: additions.length, skipped };
+    return { added: additions.length, skipped, practicesAdded };
   };
   const restoreBackup = (backup: unknown) => {
     if (!backup || typeof backup !== 'object' || Array.isArray(backup)) {

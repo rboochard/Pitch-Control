@@ -348,15 +348,25 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
       if (!file) return;
       const archive = parseSeasonsTransferFile(file.text);
+      const filePracticeCount = archive.rosters.reduce<number>((total, roster) => {
+        if (!roster || typeof roster !== 'object' || Array.isArray(roster)) return total;
+        const sessions = (roster as { practiceSessions?: unknown }).practiceSessions;
+        return total + (Array.isArray(sessions) ? sessions.length : 0);
+      }, 0);
       const confirmed = await confirmAction(
         'Add season rosters?',
-        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups, matches, and practices. Existing roster IDs are skipped; current data will not be replaced.`,
+        `This will add up to ${archive.rosters.length} season roster(s), including their saved lineups, matches, and practices. Missing practice sessions are added to matching roster IDs; existing data is not replaced. This file contains ${filePracticeCount} practice session(s).`,
       );
       if (!confirmed) return;
       const result = importSeasonArchive(archive);
       setNotice(result.error
         ? { kind: 'error', text: result.error }
-        : { kind: 'success', text: `${result.added} season roster(s) added; ${result.skipped} existing roster(s) skipped.` });
+        : {
+            kind: 'success',
+            text: filePracticeCount === 0
+              ? `${result.added} season roster(s) added; ${result.skipped} existing roster(s) skipped. This file contains no practices. If it is the club demo, download a fresh copy from the updated app.`
+              : `${result.added} season roster(s) added; ${result.skipped} existing roster(s) skipped; ${result.practicesAdded} new practice(s) added. Select the imported team and season in Practices.`,
+          });
     } catch (error) {
       setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not import these seasons.' });
     } finally {
@@ -402,7 +412,10 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     JSON.stringify(demoClubArchive, null, 2),
     'application/json',
     'public.json',
-    'Club demo downloaded. Import it with Import seasons JSON.',
+    `Club demo downloaded with ${demoClubArchive.rosters.reduce(
+      (total, roster) => total + (Array.isArray(roster.practiceSessions) ? roster.practiceSessions.length : 0),
+      0,
+    )} practice sessions. Import it with Import seasons JSON.`,
   );
 
   const exportStats = () => runExport(
@@ -649,7 +662,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Season rosters"
-          description="Transfer clubs, teams, dated seasons, full rosters, lineups, tactics, and match history. Imports add new records and skip existing roster IDs."
+          description="Transfer clubs, teams, dated seasons, full rosters, lineups, tactics, matches, practices, attendance, drills, and skill progress. Imports add new records and merge missing practices into matching roster IDs."
           icon="folder"
         >
           <TransferButton
