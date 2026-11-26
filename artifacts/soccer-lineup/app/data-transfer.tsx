@@ -169,6 +169,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     replaceRoster,
     importMatches,
     importSeasonArchive,
+    mergePracticeSessionsIntoRoster,
     restoreBackup,
   } = useSquad();
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
@@ -369,15 +370,24 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     try {
       const confirmed = await confirmAction(
         'Add club demo?',
-        'This adds two fictional clubs, seven teams, and 19 season rosters. Northstar U12 Blue includes a full player roster, saved lineup, and sample matches. Your existing data will not be replaced.',
+        'This adds two fictional clubs, seven teams, and 19 season rosters. Northstar U12 Blue includes a full player roster, saved lineup, sample matches, and practices with attendance, drills, and skill progress. Existing data is not replaced; missing demo practices are added to the sample roster.',
       );
       if (!confirmed) return;
+      const demoPracticeRoster = demoClubArchive.rosters.find(
+        (roster) => roster.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
+      );
+      const demoRosterAlreadyExists = savedTeams.some(
+        (team) => team.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
+      );
       const result = importSeasonArchive(demoClubArchive);
+      const practiceResult = !result.error && demoRosterAlreadyExists && demoPracticeRoster
+        ? mergePracticeSessionsIntoRoster(demoPracticeRoster.id, demoPracticeRoster.practiceSessions)
+        : { added: 0, skipped: 0 };
       setNotice(result.error
         ? { kind: 'error', text: result.error }
         : {
             kind: 'success',
-            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. Select Northstar U12 Blue to see its four seasons and the five teams in its club.`,
+            text: `${result.added} demo season roster(s) added; ${result.skipped} existing roster(s) skipped. ${practiceResult.added} sample practice(s) added to Northstar U12 Blue. Select that team’s Fall 2026 season to explore attendance, drills, and skill progress.`,
           });
     } catch (error) {
       setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not add the club demo.' });

@@ -242,6 +242,21 @@ export function normalizePracticeSessions(value: unknown): PracticeSession[] {
   );
 }
 
+export function mergePracticeSessions(
+  existingValue: unknown,
+  incomingValue: unknown,
+): { sessions: PracticeSession[]; added: number; skipped: number } {
+  const existing = normalizePracticeSessions(existingValue);
+  const incoming = normalizePracticeSessions(incomingValue);
+  const existingIds = new Set(existing.map(({ id }) => id));
+  const additions = incoming.filter(({ id }) => !existingIds.has(id));
+  return {
+    sessions: normalizePracticeSessions([...existing, ...additions]),
+    added: additions.length,
+    skipped: incoming.length - additions.length,
+  };
+}
+
 /**
  * Returns the inclusive dates selected by a weekly practice schedule.
  * Weekdays use JavaScript's Sunday=0 through Saturday=6 convention.

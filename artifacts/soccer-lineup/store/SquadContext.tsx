@@ -84,6 +84,7 @@ import {
 } from '@/data/gameday';
 import {
   createPracticeSession as makePracticeSession,
+  mergePracticeSessions as mergePracticeSessionRecords,
   normalizePracticeSessions,
   type PracticeSession,
 } from '@/data/practices';
@@ -361,6 +362,7 @@ interface SquadContextValue extends SquadData {
   deleteMatchAction: (matchId: string, actionId: string) => void;
   createPracticeSession: (date?: string) => string | null;
   createPracticeSessions: (dates: string[], time: string | null) => string[];
+  mergePracticeSessionsIntoRoster: (rosterId: string, sessions: unknown) => { added: number; skipped: number };
   updatePracticeSession: (
     sessionId: string,
     patch: Partial<Pick<PracticeSession, 'date' | 'time' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
@@ -2923,6 +2925,33 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }));
     return sessions.map(({ id }) => id);
   };
+  const mergePracticeSessionsIntoRoster = (rosterId: string, sessions: unknown) => {
+    const roster = data.savedTeams.find((team) => team.id === rosterId);
+    if (!roster) return { added: 0, skipped: 0 };
+    const existingSessions = data.activeTeamId === rosterId ? data.practiceSessions : roster.practiceSessions;
+    const existingIds = new Set(existingSessions.map(({ id }) => id));
+    const initialMerge = mergePracticeSessionRecords(existingSessions, sessions);
+    const additions = initialMerge.sessions.filter(({ id }) => !existingIds.has(id));
+    if (!additions.length) return { added: 0, skipped: initialMerge.skipped };
+
+    beginEdit();
+    setData((previous) => {
+      const target = previous.savedTeams.find((team) => team.id === rosterId);
+      if (!target) return previous;
+      const currentSessions = previous.activeTeamId === rosterId
+        ? previous.practiceSessions
+        : target.practiceSessions;
+      const mergedSessions = mergePracticeSessionRecords(currentSessions, additions).sessions;
+      const updatedAt = new Date().toISOString();
+      const savedTeams = previous.savedTeams.map((team) => team.id === rosterId
+        ? { ...team, practiceSessions: mergedSessions, updatedAt }
+        : team);
+      return previous.activeTeamId === rosterId
+        ? { ...previous, practiceSessions: mergedSessions, savedTeams }
+        : { ...previous, savedTeams };
+    });
+    return { added: initialMerge.added, skipped: initialMerge.skipped };
+  };
   const updatePracticeSession = (
     sessionId: string,
     patch: Partial<Pick<PracticeSession, 'date' | 'time' | 'title' | 'notes' | 'attendance' | 'drills' | 'observations'>>,
@@ -3740,6 +3769,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       createMatch,
       createPracticeSession: createPracticeSessionRecord,
       createPracticeSessions,
+      mergePracticeSessionsIntoRoster,
       updatePracticeSession,
       deletePracticeSession,
       selectMatch,

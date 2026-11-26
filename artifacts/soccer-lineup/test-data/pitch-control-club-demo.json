@@ -412,7 +412,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-blue-fall-2024-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-blue-spring-2025",
@@ -722,7 +723,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-blue-spring-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-blue-fall-2025",
@@ -1032,7 +1034,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-blue-fall-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-blue-fall-2026",
@@ -3717,7 +3720,1934 @@
         }
       ],
       "nextGameNumber": 5,
-      "activeMatchId": "pc-demo-match-04"
+      "activeMatchId": "pc-demo-match-04",
+      "practiceSessions": [
+        {
+          "id": "pc-demo-practice-2026-09-09",
+          "date": "2026-09-09",
+          "time": "17:30",
+          "title": "First Touch & Ball Mastery",
+          "notes": "Warm-up with the ball, then progress from unopposed touches to pressure.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-09-09-drill-1",
+              "name": "Four-Corner First Touch",
+              "notes": "Receive across the body and play through the next gate.",
+              "skillKeys": [
+                "firstTouch",
+                "ballControl"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-09-09-drill-2",
+              "name": "1v1 Gates",
+              "notes": "Attack an open gate with a change of pace.",
+              "skillKeys": [
+                "dribbling",
+                "agility"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-09-09-observation-1",
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "skillKey": "firstTouch",
+              "rating": 2,
+              "notes": "Needs another touch when pressure arrives.",
+              "drillId": "pc-demo-practice-2026-09-09-drill-1",
+              "recordedAt": "2026-09-09T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-09-09-observation-2",
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "skillKey": "ballControl",
+              "rating": 3,
+              "notes": "Kept the ball close through the central gates.",
+              "drillId": "pc-demo-practice-2026-09-09-drill-1",
+              "recordedAt": "2026-09-09T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-09-09-observation-3",
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "skillKey": "dribbling",
+              "rating": 4,
+              "notes": "Changed direction quickly and protected the ball.",
+              "drillId": "pc-demo-practice-2026-09-09-drill-2",
+              "recordedAt": "2026-09-09T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-09-09T14:00:00.000Z",
+          "updatedAt": "2026-09-09T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-09-16",
+          "date": "2026-09-16",
+          "time": "17:30",
+          "title": "Passing Triangles & Scanning",
+          "notes": "Players checked their shoulders before receiving and called for the next pass.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-09-16-drill-1",
+              "name": "Three-Player Passing Triangle",
+              "notes": "Two-touch passing; rotate after each sequence.",
+              "skillKeys": [
+                "shortPassing",
+                "vision",
+                "teamwork"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-09-16-drill-2",
+              "name": "Keep-Away 4v2",
+              "notes": "Score a point for six connected passes.",
+              "skillKeys": [
+                "firstTouch",
+                "decisions",
+                "shortPassing"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-09-16-observation-1",
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "skillKey": "firstTouch",
+              "rating": 3,
+              "notes": "Improved first touch when checking away from pressure.",
+              "drillId": "pc-demo-practice-2026-09-16-drill-2",
+              "recordedAt": "2026-09-16T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-09-16-observation-2",
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "skillKey": "vision",
+              "rating": 3,
+              "notes": "Found the open side earlier in the session.",
+              "drillId": "pc-demo-practice-2026-09-16-drill-1",
+              "recordedAt": "2026-09-16T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-09-16-observation-3",
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "skillKey": "shortPassing",
+              "rating": 4,
+              "notes": "Consistent pace and accuracy.",
+              "drillId": "pc-demo-practice-2026-09-16-drill-1",
+              "recordedAt": "2026-09-16T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-09-16T14:00:00.000Z",
+          "updatedAt": "2026-09-16T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-09-23",
+          "date": "2026-09-23",
+          "time": "17:30",
+          "title": "Attendance Check-In",
+          "notes": "Attendance-only practice used to demonstrate a lightweight record.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [],
+          "observations": [],
+          "createdAt": "2026-09-23T14:00:00.000Z",
+          "updatedAt": "2026-09-23T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-09-30",
+          "date": "2026-09-30",
+          "time": "17:30",
+          "title": "Finishing Under Pressure",
+          "notes": "Small groups rotated through shooting, rebounds, and goalkeeper distribution.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-09-30-drill-1",
+              "name": "First-Time Finishing",
+              "notes": "Finish from a cutback with either foot.",
+              "skillKeys": [
+                "finishing",
+                "shotPower"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-09-30-drill-2",
+              "name": "Rebound Race",
+              "notes": "Attack the rebound after the keeper’s first save.",
+              "skillKeys": [
+                "attackingPositioning",
+                "finishing"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-09-30-drill-3",
+              "name": "Keeper Set & React",
+              "notes": "Set before the shot and hold the ball when possible.",
+              "skillKeys": [
+                "positioning",
+                "reflexes",
+                "handling"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-09-30-observation-1",
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "skillKey": "reflexes",
+              "rating": 3,
+              "notes": "Good recovery steps after the first shot.",
+              "drillId": "pc-demo-practice-2026-09-30-drill-3",
+              "recordedAt": "2026-09-30T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-09-30-observation-2",
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "skillKey": "finishing",
+              "rating": 3,
+              "notes": "Placed two finishes into the far corner.",
+              "drillId": "pc-demo-practice-2026-09-30-drill-1",
+              "recordedAt": "2026-09-30T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-09-30-observation-3",
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "skillKey": "shotPower",
+              "rating": 4,
+              "notes": "Struck through the ball with a balanced follow-through.",
+              "drillId": "pc-demo-practice-2026-09-30-drill-1",
+              "recordedAt": "2026-09-30T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-09-30T14:00:00.000Z",
+          "updatedAt": "2026-09-30T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-10-07",
+          "date": "2026-10-07",
+          "time": "17:30",
+          "title": "Build Out from the Back",
+          "notes": "Practiced goalkeeper, center-back, and midfield options against a high press.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-10-07-drill-1",
+              "name": "Goalkeeper Distribution Pattern",
+              "notes": "Open body shape and find the far-side outlet.",
+              "skillKeys": [
+                "kicking",
+                "vision",
+                "communication"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-10-07-drill-2",
+              "name": "4v3 Build-Out Game",
+              "notes": "Play through the press and combine into the target zone.",
+              "skillKeys": [
+                "shortPassing",
+                "decisions",
+                "teamwork"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-10-07-observation-1",
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "skillKey": "kicking",
+              "rating": 4,
+              "notes": "Picked out the wide target with a controlled pass.",
+              "drillId": "pc-demo-practice-2026-10-07-drill-1",
+              "recordedAt": "2026-10-07T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-10-07-observation-2",
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "skillKey": "communication",
+              "rating": 3,
+              "notes": "Called for support earlier in the second round.",
+              "drillId": "pc-demo-practice-2026-10-07-drill-2",
+              "recordedAt": "2026-10-07T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-10-07-observation-3",
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "skillKey": "decisions",
+              "rating": 4,
+              "notes": "Recognized when to play forward versus recycle.",
+              "drillId": "pc-demo-practice-2026-10-07-drill-2",
+              "recordedAt": "2026-10-07T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-10-07T14:00:00.000Z",
+          "updatedAt": "2026-10-07T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-10-21",
+          "date": "2026-10-21",
+          "time": null,
+          "title": "Defensive Shape & Transition",
+          "notes": "Field session; time intentionally left blank to test all-day calendar entries.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-10-21-drill-1",
+              "name": "Compact 4v4 Shape",
+              "notes": "Shift together and protect the central lane.",
+              "skillKeys": [
+                "defensiveAwareness",
+                "teamwork",
+                "communication"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-10-21-drill-2",
+              "name": "Win It and Break",
+              "notes": "Counter into a target goal within eight seconds.",
+              "skillKeys": [
+                "interceptions",
+                "pace",
+                "decisions"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-10-21-observation-1",
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "skillKey": "defensiveAwareness",
+              "rating": 3,
+              "notes": "Held the line and tracked the runner.",
+              "drillId": "pc-demo-practice-2026-10-21-drill-1",
+              "recordedAt": "2026-10-21T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-10-21-observation-2",
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "skillKey": "interceptions",
+              "rating": 4,
+              "notes": "Anticipated the pass and started two counterattacks.",
+              "drillId": "pc-demo-practice-2026-10-21-drill-2",
+              "recordedAt": "2026-10-21T18:15:00.000Z"
+            }
+          ],
+          "createdAt": "2026-10-21T14:00:00.000Z",
+          "updatedAt": "2026-10-21T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-04",
+          "date": "2026-11-04",
+          "time": "17:30",
+          "title": "Speed of Play",
+          "notes": "Three-team possession game with quick transitions between rounds.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-04-drill-1",
+              "name": "Rondo to Target",
+              "notes": "Play forward after winning the ball.",
+              "skillKeys": [
+                "firstTouch",
+                "shortPassing",
+                "decisions"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-11-04-drill-2",
+              "name": "Two-Touch End Zone",
+              "notes": "Move the ball quickly to a teammate arriving in the end zone.",
+              "skillKeys": [
+                "vision",
+                "teamwork",
+                "stamina"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-11-04-observation-1",
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "skillKey": "firstTouch",
+              "rating": 4,
+              "notes": "Received cleanly and played forward under pressure.",
+              "drillId": "pc-demo-practice-2026-11-04-drill-1",
+              "recordedAt": "2026-11-04T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-04-observation-2",
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "skillKey": "vision",
+              "rating": 4,
+              "notes": "Found diagonal options before the defense shifted.",
+              "drillId": "pc-demo-practice-2026-11-04-drill-2",
+              "recordedAt": "2026-11-04T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-04-observation-3",
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "skillKey": "stamina",
+              "rating": 4,
+              "notes": "Maintained high work rate through the final round.",
+              "drillId": "pc-demo-practice-2026-11-04-drill-2",
+              "recordedAt": "2026-11-04T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-11-04T14:00:00.000Z",
+          "updatedAt": "2026-11-04T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-11",
+          "date": "2026-11-11",
+          "time": "17:30",
+          "title": "Set Pieces & Team Shape",
+          "notes": "Reviewed corner assignments and defensive restarts.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-11-drill-1",
+              "name": "Attacking Corners",
+              "notes": "Mix near-post runs with a late edge-of-box option.",
+              "skillKeys": [
+                "heading",
+                "attackingPositioning",
+                "communication"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-11-11-drill-2",
+              "name": "Restart Organization",
+              "notes": "Confirm marks, second balls, and the outlet player.",
+              "skillKeys": [
+                "defensiveAwareness",
+                "teamwork",
+                "decisions"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-11-11-observation-1",
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "skillKey": "communication",
+              "rating": 4,
+              "notes": "Organized the defensive line before the restart.",
+              "drillId": "pc-demo-practice-2026-11-11-drill-2",
+              "recordedAt": "2026-11-11T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-11-observation-2",
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "skillKey": "heading",
+              "rating": 3,
+              "notes": "Timed the run well; keep working on directing the header.",
+              "drillId": "pc-demo-practice-2026-11-11-drill-1",
+              "recordedAt": "2026-11-11T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-11-observation-3",
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "skillKey": "attackingPositioning",
+              "rating": 4,
+              "notes": "Attacked the near-post space decisively.",
+              "drillId": "pc-demo-practice-2026-11-11-drill-1",
+              "recordedAt": "2026-11-11T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-11-11T14:00:00.000Z",
+          "updatedAt": "2026-11-11T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-18",
+          "date": "2026-11-18",
+          "time": "17:30",
+          "title": "Pressing Triggers & Counterattack",
+          "notes": "Recognize a backward pass as the cue to press together.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-18-drill-1",
+              "name": "Pressing Cue Game",
+              "notes": "Win the ball within five seconds of the trigger.",
+              "skillKeys": [
+                "workRate",
+                "teamwork",
+                "defensiveAwareness"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-11-18-drill-2",
+              "name": "Three-Pass Counter",
+              "notes": "Break forward with purposeful first and second passes.",
+              "skillKeys": [
+                "firstTouch",
+                "dribbling",
+                "shortPassing"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-11-18-observation-1",
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "skillKey": "firstTouch",
+              "rating": 4,
+              "notes": "Progress from September: secure first touch and fast release.",
+              "drillId": "pc-demo-practice-2026-11-18-drill-2",
+              "recordedAt": "2026-11-18T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-18-observation-2",
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "skillKey": "workRate",
+              "rating": 4,
+              "notes": "Led the press and recovered quickly.",
+              "drillId": "pc-demo-practice-2026-11-18-drill-1",
+              "recordedAt": "2026-11-18T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-18-observation-3",
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "skillKey": "dribbling",
+              "rating": 4,
+              "notes": "Carried into space before choosing the pass.",
+              "drillId": "pc-demo-practice-2026-11-18-drill-2",
+              "recordedAt": "2026-11-18T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-11-18T14:00:00.000Z",
+          "updatedAt": "2026-11-18T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-23",
+          "date": "2026-11-23",
+          "time": "17:30",
+          "title": "Recovery & Ball Mastery",
+          "notes": "Lower-intensity session after the weekend fixture.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "absent"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-23-drill-1",
+              "name": "Juggling Ladder",
+              "notes": "Alternate feet, thighs, and controlled partner passes.",
+              "skillKeys": [
+                "ballControl",
+                "agility"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-11-23-drill-2",
+              "name": "Passing Gates",
+              "notes": "Choose a gate before receiving and play with the next touch.",
+              "skillKeys": [
+                "firstTouch",
+                "shortPassing",
+                "vision"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-11-23-observation-1",
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "skillKey": "ballControl",
+              "rating": 4,
+              "notes": "Kept the ball close while changing surfaces.",
+              "drillId": "pc-demo-practice-2026-11-23-drill-1",
+              "recordedAt": "2026-11-23T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-23-observation-2",
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "skillKey": "vision",
+              "rating": 4,
+              "notes": "Scanned before receiving and chose a useful gate.",
+              "drillId": "pc-demo-practice-2026-11-23-drill-2",
+              "recordedAt": "2026-11-23T18:15:00.000Z"
+            }
+          ],
+          "createdAt": "2026-11-23T14:00:00.000Z",
+          "updatedAt": "2026-11-23T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-25",
+          "date": "2026-11-25",
+          "time": "17:30",
+          "title": "Finishing & Goalkeeper Reactions",
+          "notes": "Finishing circuit with a goalkeeper rotation and rebound phase.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "excused"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "present"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-25-drill-1",
+              "name": "Finish Across Goal",
+              "notes": "Set the ball out of the feet and finish away from the keeper.",
+              "skillKeys": [
+                "finishing",
+                "shotPower"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-11-25-drill-2",
+              "name": "Reaction Saves",
+              "notes": "Keeper adjusts after a deflection and secures the second ball.",
+              "skillKeys": [
+                "reflexes",
+                "handling",
+                "positioning"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-11-25-observation-1",
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "skillKey": "reflexes",
+              "rating": 4,
+              "notes": "Tracked the deflection and held the final attempt.",
+              "drillId": "pc-demo-practice-2026-11-25-drill-2",
+              "recordedAt": "2026-11-25T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-25-observation-2",
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "skillKey": "finishing",
+              "rating": 4,
+              "notes": "Built on September’s placement work.",
+              "drillId": "pc-demo-practice-2026-11-25-drill-1",
+              "recordedAt": "2026-11-25T18:15:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-25-observation-3",
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "skillKey": "shotPower",
+              "rating": 4,
+              "notes": "Balanced strike with consistent technique.",
+              "drillId": "pc-demo-practice-2026-11-25-drill-1",
+              "recordedAt": "2026-11-25T18:20:00.000Z"
+            }
+          ],
+          "createdAt": "2026-11-25T14:00:00.000Z",
+          "updatedAt": "2026-11-25T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-26",
+          "date": "2026-11-26",
+          "time": "17:30",
+          "title": "Small-Sided Play & Review",
+          "notes": "Current-day sample session for testing the calendar and player progress views.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": "absent"
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": "present"
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": "excused"
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-26-drill-1",
+              "name": "4v4 Plus Targets",
+              "notes": "Find a target player to switch the point of attack.",
+              "skillKeys": [
+                "shortPassing",
+                "vision",
+                "teamwork"
+              ]
+            },
+            {
+              "id": "pc-demo-practice-2026-11-26-drill-2",
+              "name": "Finish the Transition",
+              "notes": "Complete the counterattack with a shot on target.",
+              "skillKeys": [
+                "finishing",
+                "attackingPositioning"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "id": "pc-demo-practice-2026-11-26-observation-1",
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "skillKey": "firstTouch",
+              "rating": 4,
+              "notes": "Consistent under pressure after a season of focused practice.",
+              "drillId": "pc-demo-practice-2026-11-26-drill-1",
+              "recordedAt": "2026-11-26T18:10:00.000Z"
+            },
+            {
+              "id": "pc-demo-practice-2026-11-26-observation-2",
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "skillKey": "finishing",
+              "rating": 4,
+              "notes": "Good movement to create a clear shooting lane.",
+              "drillId": "pc-demo-practice-2026-11-26-drill-2",
+              "recordedAt": "2026-11-26T18:15:00.000Z"
+            }
+          ],
+          "createdAt": "2026-11-26T14:00:00.000Z",
+          "updatedAt": "2026-11-26T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-28",
+          "date": "2026-11-28",
+          "time": "10:00",
+          "title": "Weekend Team Scrimmage",
+          "notes": "Upcoming session with no attendance marked yet.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": null
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-28-drill-1",
+              "name": "Conditioned Scrimmage",
+              "notes": "Three passes before a shot; rotate captains each round.",
+              "skillKeys": [
+                "teamwork",
+                "stamina",
+                "decisions"
+              ]
+            }
+          ],
+          "observations": [],
+          "createdAt": "2026-11-28T14:00:00.000Z",
+          "updatedAt": "2026-11-28T19:00:00.000Z"
+        },
+        {
+          "id": "pc-demo-practice-2026-11-30",
+          "date": "2026-11-30",
+          "time": "17:30",
+          "title": "Season Wrap-Up Skills Circuit",
+          "notes": "Plan for the final week of the Fall 2026 season.",
+          "attendance": [
+            {
+              "playerId": "pc-demo-player-01",
+              "playerName": "Ace",
+              "jerseyNumber": "1",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-02",
+              "playerName": "Bailey Reed",
+              "jerseyNumber": "2",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-03",
+              "playerName": "Cam",
+              "jerseyNumber": "3",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-04",
+              "playerName": "Drew",
+              "jerseyNumber": "4",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-05",
+              "playerName": "Emery Flores",
+              "jerseyNumber": "5",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-06",
+              "playerName": "Fin",
+              "jerseyNumber": "6",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-07",
+              "playerName": "Gabe",
+              "jerseyNumber": "7",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-08",
+              "playerName": "Harper Ingram",
+              "jerseyNumber": "8",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-09",
+              "playerName": "Indy",
+              "jerseyNumber": "9",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-10",
+              "playerName": "Jordy",
+              "jerseyNumber": "10",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-11",
+              "playerName": "Kai Lewis",
+              "jerseyNumber": "11",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-12",
+              "playerName": "Luca",
+              "jerseyNumber": "12",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-13",
+              "playerName": "Mo",
+              "jerseyNumber": "13",
+              "status": null
+            },
+            {
+              "playerId": "pc-demo-player-14",
+              "playerName": "Nico Olsen",
+              "jerseyNumber": "14",
+              "status": null
+            }
+          ],
+          "drills": [
+            {
+              "id": "pc-demo-practice-2026-11-30-drill-1",
+              "name": "Player Choice Circuit",
+              "notes": "Each group chooses a focus skill and sets a challenge.",
+              "skillKeys": [
+                "firstTouch",
+                "dribbling",
+                "communication"
+              ]
+            }
+          ],
+          "observations": [],
+          "createdAt": "2026-11-30T14:00:00.000Z",
+          "updatedAt": "2026-11-30T19:00:00.000Z"
+        }
+      ]
     },
     {
       "id": "pc-demo-roster-northstar-u12-white-fall-2025",
@@ -4027,7 +5957,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-white-fall-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-white-spring-2026",
@@ -4337,7 +6268,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-white-spring-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-white-fall-2026",
@@ -4647,7 +6579,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-white-fall-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-green-fall-2025",
@@ -4957,7 +6890,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-green-fall-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-green-spring-2026",
@@ -5267,7 +7201,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-green-spring-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-green-fall-2026",
@@ -5577,7 +7512,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-green-fall-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-select-fall-2025",
@@ -5887,7 +7823,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-select-fall-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-select-fall-2026",
@@ -6197,7 +8134,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-select-fall-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-academy-fall-2025",
@@ -6507,7 +8445,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-academy-fall-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-academy-spring-2026",
@@ -6817,7 +8756,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-academy-spring-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-northstar-u12-academy-fall-2026",
@@ -7127,7 +9067,8 @@
       "activeLineupId": "pc-demo-roster-northstar-u12-academy-fall-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-lakeside-u12-red-fall-2025",
@@ -7437,7 +9378,8 @@
       "activeLineupId": "pc-demo-roster-lakeside-u12-red-fall-2025-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-lakeside-u12-red-fall-2026",
@@ -7747,7 +9689,8 @@
       "activeLineupId": "pc-demo-roster-lakeside-u12-red-fall-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-lakeside-u12-black-spring-2026",
@@ -8057,7 +10000,8 @@
       "activeLineupId": "pc-demo-roster-lakeside-u12-black-spring-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     },
     {
       "id": "pc-demo-roster-lakeside-u12-black-fall-2026",
@@ -8367,7 +10311,8 @@
       "activeLineupId": "pc-demo-roster-lakeside-u12-black-fall-2026-lineup-1",
       "matches": [],
       "nextGameNumber": 1,
-      "activeMatchId": null
+      "activeMatchId": null,
+      "practiceSessions": []
     }
   ],
   "opponents": [],

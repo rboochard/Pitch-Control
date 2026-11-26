@@ -36,8 +36,10 @@ const {
   createPracticeSession,
   generatePracticeDates,
   getPracticeSkillHistory,
+  mergePracticeSessions,
   normalizePracticeSessions,
 } = loadTypeScript('data/practices.ts');
+const clubDemoArchive = require('../test-data/pitch-control-club-demo.json');
 const {
   createBackupTransferFile,
   createSeasonsTransferFile,
@@ -171,5 +173,31 @@ const timedSession = normalizePracticeSessions([{ ...firstSession, id: 'timed', 
 assert.equal(timedSession.time, '17:30', 'optional local practice start times survive normalization');
 assert.equal(normalizePracticeSessions([{ ...firstSession, id: 'invalid-time', time: '25:99' }])[0].time, null,
   'invalid practice times are discarded safely');
+
+const demoRoster = clubDemoArchive.rosters.find(
+  (roster) => roster.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
+);
+assert.ok(demoRoster, 'the club demo includes its featured test roster');
+const demoSessions = normalizePracticeSessions(demoRoster.practiceSessions);
+assert.ok(demoSessions.length >= 10, 'the featured demo roster includes a useful practice history');
+assert.ok(demoSessions.some((session) => session.drills.length >= 2), 'demo practices include multi-drill plans');
+assert.ok(demoSessions.some((session) => session.drills.length === 0), 'demo includes an attendance-only session');
+assert.ok(demoSessions.some((session) => session.attendance.some((entry) => entry.status === 'absent')), 'demo includes absences');
+assert.ok(demoSessions.some((session) => session.attendance.some((entry) => entry.status === 'excused')), 'demo includes excused attendance');
+assert.ok(demoSessions.some((session) => session.observations.length > 0), 'demo includes player skill observations');
+assert.ok(demoSessions.some((session) => session.time === null), 'demo includes an all-day practice');
+assert.ok(demoSessions.some((session) => session.date === '2026-11-26'), 'demo includes a practice on the current calendar date');
+const upcomingDemoPractice = demoSessions.find((session) => session.date === '2026-11-28');
+assert.equal(upcomingDemoPractice?.time, '10:00', 'demo includes a timed upcoming session');
+assert.ok(upcomingDemoPractice?.attendance.every((entry) => entry.status === null), 'upcoming session attendance is unmarked');
+const firstTouchHistory = getPracticeSkillHistory(demoSessions, 'pc-demo-player-02', 'firstTouch');
+assert.ok([2, 3, 4].every((rating) => firstTouchHistory.some((entry) => entry.rating === rating)),
+  'demo data shows player skill progress over multiple practices');
+const initialDemoMerge = mergePracticeSessions([], demoRoster.practiceSessions);
+assert.equal(initialDemoMerge.added, demoSessions.length, 'demo practices can be added to an existing sample roster');
+const repeatedDemoMerge = mergePracticeSessions(initialDemoMerge.sessions, demoRoster.practiceSessions);
+assert.equal(repeatedDemoMerge.added, 0, 'reloading demo data does not duplicate its practices');
+assert.equal(repeatedDemoMerge.sessions.length, initialDemoMerge.sessions.length,
+  'reloading demo data preserves one copy of each sample practice');
 
 console.log('PASS: practice records validate and archive; weekday schedules are inclusive, bounded, and preserve optional times.');

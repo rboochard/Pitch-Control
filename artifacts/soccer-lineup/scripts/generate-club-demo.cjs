@@ -59,6 +59,249 @@ const teamSeasonIds = new Map([
 const compactSeason = (seasonId) => seasonId.replace('pc-demo-season-', '');
 const pad = (value) => String(value + 1).padStart(2, '0');
 
+function createPracticeSessions(players) {
+  const plans = [
+    {
+      date: '2026-09-09',
+      time: '17:30',
+      title: 'First Touch & Ball Mastery',
+      notes: 'Warm-up with the ball, then progress from unopposed touches to pressure.',
+      drills: [
+        { name: 'Four-Corner First Touch', notes: 'Receive across the body and play through the next gate.', skillKeys: ['firstTouch', 'ballControl'] },
+        { name: '1v1 Gates', notes: 'Attack an open gate with a change of pace.', skillKeys: ['dribbling', 'agility'] },
+      ],
+      observations: [
+        { playerIndex: 1, skillKey: 'firstTouch', rating: 2, drillIndex: 0, notes: 'Needs another touch when pressure arrives.' },
+        { playerIndex: 5, skillKey: 'ballControl', rating: 3, drillIndex: 0, notes: 'Kept the ball close through the central gates.' },
+        { playerIndex: 8, skillKey: 'dribbling', rating: 4, drillIndex: 1, notes: 'Changed direction quickly and protected the ball.' },
+      ],
+    },
+    {
+      date: '2026-09-16',
+      time: '17:30',
+      title: 'Passing Triangles & Scanning',
+      notes: 'Players checked their shoulders before receiving and called for the next pass.',
+      drills: [
+        { name: 'Three-Player Passing Triangle', notes: 'Two-touch passing; rotate after each sequence.', skillKeys: ['shortPassing', 'vision', 'teamwork'] },
+        { name: 'Keep-Away 4v2', notes: 'Score a point for six connected passes.', skillKeys: ['firstTouch', 'decisions', 'shortPassing'] },
+      ],
+      observations: [
+        { playerIndex: 1, skillKey: 'firstTouch', rating: 3, drillIndex: 1, notes: 'Improved first touch when checking away from pressure.' },
+        { playerIndex: 6, skillKey: 'vision', rating: 3, drillIndex: 0, notes: 'Found the open side earlier in the session.' },
+        { playerIndex: 10, skillKey: 'shortPassing', rating: 4, drillIndex: 0, notes: 'Consistent pace and accuracy.' },
+      ],
+    },
+    {
+      date: '2026-09-23',
+      time: '17:30',
+      title: 'Attendance Check-In',
+      notes: 'Attendance-only practice used to demonstrate a lightweight record.',
+      drills: [],
+      observations: [],
+    },
+    {
+      date: '2026-09-30',
+      time: '17:30',
+      title: 'Finishing Under Pressure',
+      notes: 'Small groups rotated through shooting, rebounds, and goalkeeper distribution.',
+      drills: [
+        { name: 'First-Time Finishing', notes: 'Finish from a cutback with either foot.', skillKeys: ['finishing', 'shotPower'] },
+        { name: 'Rebound Race', notes: 'Attack the rebound after the keeper’s first save.', skillKeys: ['attackingPositioning', 'finishing'] },
+        { name: 'Keeper Set & React', notes: 'Set before the shot and hold the ball when possible.', skillKeys: ['positioning', 'reflexes', 'handling'] },
+      ],
+      observations: [
+        { playerIndex: 0, skillKey: 'reflexes', rating: 3, drillIndex: 2, notes: 'Good recovery steps after the first shot.' },
+        { playerIndex: 9, skillKey: 'finishing', rating: 3, drillIndex: 0, notes: 'Placed two finishes into the far corner.' },
+        { playerIndex: 12, skillKey: 'shotPower', rating: 4, drillIndex: 0, notes: 'Struck through the ball with a balanced follow-through.' },
+      ],
+    },
+    {
+      date: '2026-10-07',
+      time: '17:30',
+      title: 'Build Out from the Back',
+      notes: 'Practiced goalkeeper, center-back, and midfield options against a high press.',
+      drills: [
+        { name: 'Goalkeeper Distribution Pattern', notes: 'Open body shape and find the far-side outlet.', skillKeys: ['kicking', 'vision', 'communication'] },
+        { name: '4v3 Build-Out Game', notes: 'Play through the press and combine into the target zone.', skillKeys: ['shortPassing', 'decisions', 'teamwork'] },
+      ],
+      observations: [
+        { playerIndex: 0, skillKey: 'kicking', rating: 4, drillIndex: 0, notes: 'Picked out the wide target with a controlled pass.' },
+        { playerIndex: 2, skillKey: 'communication', rating: 3, drillIndex: 1, notes: 'Called for support earlier in the second round.' },
+        { playerIndex: 6, skillKey: 'decisions', rating: 4, drillIndex: 1, notes: 'Recognized when to play forward versus recycle.' },
+      ],
+    },
+    {
+      date: '2026-10-21',
+      time: null,
+      title: 'Defensive Shape & Transition',
+      notes: 'Field session; time intentionally left blank to test all-day calendar entries.',
+      drills: [
+        { name: 'Compact 4v4 Shape', notes: 'Shift together and protect the central lane.', skillKeys: ['defensiveAwareness', 'teamwork', 'communication'] },
+        { name: 'Win It and Break', notes: 'Counter into a target goal within eight seconds.', skillKeys: ['interceptions', 'pace', 'decisions'] },
+      ],
+      observations: [
+        { playerIndex: 3, skillKey: 'defensiveAwareness', rating: 3, drillIndex: 0, notes: 'Held the line and tracked the runner.' },
+        { playerIndex: 5, skillKey: 'interceptions', rating: 4, drillIndex: 1, notes: 'Anticipated the pass and started two counterattacks.' },
+      ],
+    },
+    {
+      date: '2026-11-04',
+      time: '17:30',
+      title: 'Speed of Play',
+      notes: 'Three-team possession game with quick transitions between rounds.',
+      drills: [
+        { name: 'Rondo to Target', notes: 'Play forward after winning the ball.', skillKeys: ['firstTouch', 'shortPassing', 'decisions'] },
+        { name: 'Two-Touch End Zone', notes: 'Move the ball quickly to a teammate arriving in the end zone.', skillKeys: ['vision', 'teamwork', 'stamina'] },
+      ],
+      observations: [
+        { playerIndex: 1, skillKey: 'firstTouch', rating: 4, drillIndex: 0, notes: 'Received cleanly and played forward under pressure.' },
+        { playerIndex: 7, skillKey: 'vision', rating: 4, drillIndex: 1, notes: 'Found diagonal options before the defense shifted.' },
+        { playerIndex: 11, skillKey: 'stamina', rating: 4, drillIndex: 1, notes: 'Maintained high work rate through the final round.' },
+      ],
+    },
+    {
+      date: '2026-11-11',
+      time: '17:30',
+      title: 'Set Pieces & Team Shape',
+      notes: 'Reviewed corner assignments and defensive restarts.',
+      drills: [
+        { name: 'Attacking Corners', notes: 'Mix near-post runs with a late edge-of-box option.', skillKeys: ['heading', 'attackingPositioning', 'communication'] },
+        { name: 'Restart Organization', notes: 'Confirm marks, second balls, and the outlet player.', skillKeys: ['defensiveAwareness', 'teamwork', 'decisions'] },
+      ],
+      observations: [
+        { playerIndex: 0, skillKey: 'communication', rating: 4, drillIndex: 1, notes: 'Organized the defensive line before the restart.' },
+        { playerIndex: 3, skillKey: 'heading', rating: 3, drillIndex: 0, notes: 'Timed the run well; keep working on directing the header.' },
+        { playerIndex: 9, skillKey: 'attackingPositioning', rating: 4, drillIndex: 0, notes: 'Attacked the near-post space decisively.' },
+      ],
+    },
+    {
+      date: '2026-11-18',
+      time: '17:30',
+      title: 'Pressing Triggers & Counterattack',
+      notes: 'Recognize a backward pass as the cue to press together.',
+      drills: [
+        { name: 'Pressing Cue Game', notes: 'Win the ball within five seconds of the trigger.', skillKeys: ['workRate', 'teamwork', 'defensiveAwareness'] },
+        { name: 'Three-Pass Counter', notes: 'Break forward with purposeful first and second passes.', skillKeys: ['firstTouch', 'dribbling', 'shortPassing'] },
+      ],
+      observations: [
+        { playerIndex: 1, skillKey: 'firstTouch', rating: 4, drillIndex: 1, notes: 'Progress from September: secure first touch and fast release.' },
+        { playerIndex: 4, skillKey: 'workRate', rating: 4, drillIndex: 0, notes: 'Led the press and recovered quickly.' },
+        { playerIndex: 8, skillKey: 'dribbling', rating: 4, drillIndex: 1, notes: 'Carried into space before choosing the pass.' },
+      ],
+    },
+    {
+      date: '2026-11-23',
+      time: '17:30',
+      title: 'Recovery & Ball Mastery',
+      notes: 'Lower-intensity session after the weekend fixture.',
+      drills: [
+        { name: 'Juggling Ladder', notes: 'Alternate feet, thighs, and controlled partner passes.', skillKeys: ['ballControl', 'agility'] },
+        { name: 'Passing Gates', notes: 'Choose a gate before receiving and play with the next touch.', skillKeys: ['firstTouch', 'shortPassing', 'vision'] },
+      ],
+      observations: [
+        { playerIndex: 5, skillKey: 'ballControl', rating: 4, drillIndex: 0, notes: 'Kept the ball close while changing surfaces.' },
+        { playerIndex: 6, skillKey: 'vision', rating: 4, drillIndex: 1, notes: 'Scanned before receiving and chose a useful gate.' },
+      ],
+    },
+    {
+      date: '2026-11-25',
+      time: '17:30',
+      title: 'Finishing & Goalkeeper Reactions',
+      notes: 'Finishing circuit with a goalkeeper rotation and rebound phase.',
+      drills: [
+        { name: 'Finish Across Goal', notes: 'Set the ball out of the feet and finish away from the keeper.', skillKeys: ['finishing', 'shotPower'] },
+        { name: 'Reaction Saves', notes: 'Keeper adjusts after a deflection and secures the second ball.', skillKeys: ['reflexes', 'handling', 'positioning'] },
+      ],
+      observations: [
+        { playerIndex: 0, skillKey: 'reflexes', rating: 4, drillIndex: 1, notes: 'Tracked the deflection and held the final attempt.' },
+        { playerIndex: 9, skillKey: 'finishing', rating: 4, drillIndex: 0, notes: 'Built on September’s placement work.' },
+        { playerIndex: 12, skillKey: 'shotPower', rating: 4, drillIndex: 0, notes: 'Balanced strike with consistent technique.' },
+      ],
+    },
+    {
+      date: '2026-11-26',
+      time: '17:30',
+      title: 'Small-Sided Play & Review',
+      notes: 'Current-day sample session for testing the calendar and player progress views.',
+      drills: [
+        { name: '4v4 Plus Targets', notes: 'Find a target player to switch the point of attack.', skillKeys: ['shortPassing', 'vision', 'teamwork'] },
+        { name: 'Finish the Transition', notes: 'Complete the counterattack with a shot on target.', skillKeys: ['finishing', 'attackingPositioning'] },
+      ],
+      observations: [
+        { playerIndex: 1, skillKey: 'firstTouch', rating: 4, drillIndex: 0, notes: 'Consistent under pressure after a season of focused practice.' },
+        { playerIndex: 9, skillKey: 'finishing', rating: 4, drillIndex: 1, notes: 'Good movement to create a clear shooting lane.' },
+      ],
+    },
+    {
+      date: '2026-11-28',
+      time: '10:00',
+      title: 'Weekend Team Scrimmage',
+      notes: 'Upcoming session with no attendance marked yet.',
+      drills: [
+        { name: 'Conditioned Scrimmage', notes: 'Three passes before a shot; rotate captains each round.', skillKeys: ['teamwork', 'stamina', 'decisions'] },
+      ],
+      observations: [],
+      upcoming: true,
+    },
+    {
+      date: '2026-11-30',
+      time: '17:30',
+      title: 'Season Wrap-Up Skills Circuit',
+      notes: 'Plan for the final week of the Fall 2026 season.',
+      drills: [
+        { name: 'Player Choice Circuit', notes: 'Each group chooses a focus skill and sets a challenge.', skillKeys: ['firstTouch', 'dribbling', 'communication'] },
+      ],
+      observations: [],
+      upcoming: true,
+    },
+  ];
+
+  return plans.map((plan, sessionIndex) => {
+    const id = `pc-demo-practice-${plan.date}`;
+    const drills = plan.drills.map((drill, drillIndex) => ({
+      id: `${id}-drill-${drillIndex + 1}`,
+      ...drill,
+    }));
+    const attendance = players.map((player, playerIndex) => {
+      let status = null;
+      if (!plan.upcoming) {
+        if (playerIndex === (sessionIndex + 2) % players.length) status = 'excused';
+        else if (playerIndex === (sessionIndex * 3) % players.length) status = 'absent';
+        else status = 'present';
+      }
+      return {
+        playerId: player.id,
+        playerName: player.nickname.trim() || [player.firstName, player.lastName].filter(Boolean).join(' '),
+        jerseyNumber: player.jerseyNumber,
+        status,
+      };
+    });
+    const observations = (plan.observations ?? []).map((observation, index) => ({
+      id: `${id}-observation-${index + 1}`,
+      playerId: players[observation.playerIndex].id,
+      playerName: players[observation.playerIndex].nickname.trim() ||
+        [players[observation.playerIndex].firstName, players[observation.playerIndex].lastName].filter(Boolean).join(' '),
+      skillKey: observation.skillKey,
+      rating: observation.rating,
+      notes: observation.notes,
+      drillId: drills[observation.drillIndex]?.id ?? null,
+      recordedAt: `${plan.date}T18:${String(10 + index * 5).padStart(2, '0')}:00.000Z`,
+    }));
+    return {
+      id,
+      date: plan.date,
+      time: plan.time,
+      title: plan.title,
+      notes: plan.notes,
+      attendance,
+      drills,
+      observations,
+      createdAt: `${plan.date}T14:00:00.000Z`,
+      updatedAt: `${plan.date}T19:00:00.000Z`,
+    };
+  });
+}
+
 function createRoster(team, seasonId) {
   const season = seasons.find((item) => item.id === seasonId);
   const isDetailedSample = team.id === teams[0].id && seasonId === seasons[4].id;
@@ -119,6 +362,7 @@ function createRoster(team, seasonId) {
     savedLineups,
     activeLineupId: lineupIdMap.get(sourceRoster.activeLineupId) ?? null,
     matches: isDetailedSample ? sourceRoster.matches : [],
+    practiceSessions: isDetailedSample ? createPracticeSessions(rosterPlayers) : [],
     nextGameNumber: isDetailedSample ? sourceRoster.nextGameNumber : 1,
     activeMatchId: isDetailedSample ? sourceRoster.activeMatchId : null,
   };
