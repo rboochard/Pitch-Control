@@ -8,6 +8,32 @@ const { spawn, spawnSync } = require('node:child_process');
 const appDir = path.resolve(__dirname, '..');
 const archive = JSON.parse(fs.readFileSync(path.join(appDir, 'test-data/pitch-control-demo-season.json'), 'utf8'));
 const roster = archive.rosters[0];
+const clubArchive = JSON.parse(fs.readFileSync(path.join(appDir, 'test-data/pitch-control-club-demo.json'), 'utf8'));
+const featuredDemoRoster = clubArchive.rosters.find(
+  (team) => team.id === 'pc-demo-roster-northstar-u12-blue-fall-2026',
+);
+assert.ok(featuredDemoRoster, 'the club demo includes the featured practice roster');
+const sentinelId = 'browser-test-demo-replacement-sentinel';
+const replacementTestData = {
+  ...featuredDemoRoster,
+  savedTeams: [
+    ...clubArchive.rosters,
+    {
+      ...featuredDemoRoster,
+      id: sentinelId,
+      name: 'Browser Test Sentinel',
+    },
+  ],
+  activeTeamId: featuredDemoRoster.id,
+  clubs: clubArchive.clubs,
+  teams: clubArchive.teams,
+  seasons: clubArchive.seasons,
+  opponents: clubArchive.opponents ?? [],
+  customFormations: clubArchive.customFormations ?? [],
+  darkMode: false,
+  appearanceVersion: 1,
+  kitPaletteVersion: 1,
+};
 const testData = {
   ...roster,
   savedTeams: archive.rosters,
@@ -378,6 +404,107 @@ async function runBrowserTest(origin) {
   await clickTestId(`calendar-event-match-${scheduledMatch.id}`);
   await waitFor('the selected match to open from the calendar', `location.pathname.endsWith('/gameday') &&
     JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).activeMatchId === ${JSON.stringify(scheduledMatch.id)}`);
+
+}
+
+async function runDemoReplacementBrowserTest(origin) {
+  const port = await waitForDevToolsPort();
+  const deadline = Date.now() + 5000;
+  let targets = [];
+  while (Date.now() < deadline) {
+    targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
+    if (targets.some((target) => target.type === 'page')) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  const page = targets.find((target) => target.type === 'page');
+  assert.ok(page, 'Chromium must provide a browser page target');
+  await connectToPage(page);
+  await cdp('Page.enable');
+  await cdp('Runtime.enable');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 402, height: 874, deviceScaleFactor: 1, mobile: true,
+  });
+  await cdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(replacementTestData))});`,
+  });
+  await cdp('Page.navigate', { url: `${origin}/settings?expand=data` });
+  await waitFor('the demo replacement action in Settings',
+    `!!document.querySelector('[data-testid="backup-and-load-demo"]')`);
+  const seededState = await waitFor('the sentinel data to load',
+    `(() => {
+      const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+      return data.savedTeams?.some((team) => team.id === ${JSON.stringify(sentinelId)}) ? data : null;
+    })()`);
+  assert.equal(seededState.darkMode, false, 'the fixture starts with non-default settings');
+
+  const installBackupTestHooks = async (responses) => evaluate(`(() => {
+    window.__confirmResponses = ${JSON.stringify(responses)};
+    window.__confirmMessages = [];
+    window.confirm = (message) => {
+      window.__confirmMessages.push(message);
+      return window.__confirmResponses.shift() ?? false;
+    };
+    window.__demoBackupDownloads ??= [];
+    window.__backupPayload = null;
+    const originalAnchorClick = HTMLAnchorElement.prototype.click;
+    if (!window.__demoBackupClickHooked) {
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.download?.startsWith('pitch-control-backup-before-demo-')) {
+          window.__demoBackupDownloads.push(this.download);
+        }
+        return originalAnchorClick.call(this);
+      };
+      const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => {
+        if (blob instanceof Blob) {
+          blob.text().then((text) => { window.__backupPayload = JSON.parse(text); });
+        }
+        return originalCreateObjectURL(blob);
+      };
+      window.__demoBackupClickHooked = true;
+    }
+    return true;
+  })()`);
+
+  await installBackupTestHooks([true, false]);
+  await clickTestId('backup-and-load-demo');
+  await waitFor('the canceled demo reset notice',
+    `document.body.innerText.includes('Demo load canceled. Your existing data was not changed.')`);
+  const canceledDemoReset = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    return {
+      sentinelStillExists: data.savedTeams.some((team) => team.id === ${JSON.stringify(sentinelId)}),
+      rosterCount: data.savedTeams.length,
+      settingsUnchanged: data.darkMode === false,
+      prompts: window.__confirmMessages,
+      backupDownloads: window.__demoBackupDownloads,
+      backupRosterCount: window.__backupPayload?.data?.savedTeams?.length,
+      backupFormat: window.__backupPayload?.format,
+    };
+  })()`);
+  assert.equal(canceledDemoReset.sentinelStillExists, true, 'canceling the final confirmation preserves existing rosters');
+  assert.equal(canceledDemoReset.settingsUnchanged, true, 'canceling the final confirmation preserves settings');
+  assert.equal(canceledDemoReset.prompts.length, 2, 'the flow asks before backup and again before replacement');
+  assert.equal(canceledDemoReset.backupDownloads.length, 1, 'the backup download starts before replacement is confirmed');
+  assert.equal(canceledDemoReset.backupFormat, 'pitch-control-backup', 'the backup is a full device backup package');
+  assert.equal(canceledDemoReset.backupRosterCount, 20, 'the backup includes all existing rosters before reset');
+
+  await installBackupTestHooks([true, true]);
+  await clickTestId('backup-and-load-demo');
+  await waitFor('the successful demo replacement message',
+    `document.body.innerText.includes('Demo loaded: 19 season rosters and 14 practices.')`);
+  const replacedDemoData = await waitFor('the replaced data to persist',
+    `(() => {
+      const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+      return data.savedTeams?.length === 19 &&
+        data.activeTeamId === 'pc-demo-roster-northstar-u12-blue-fall-2026' &&
+        data.practiceSessions?.length === 14
+        ? data
+        : null;
+    })()`);
+  assert.equal(replacedDemoData.savedTeams.some((team) => team.id === sentinelId), false,
+    'confirming replacement removes non-demo saved data');
+  assert.equal(replacedDemoData.darkMode, true, 'confirming replacement restores default settings');
 }
 
 async function cleanup() {
@@ -407,8 +534,13 @@ async function main() {
       `--user-data-dir=${profileDir}`,
       'about:blank',
     ], { stdio: 'ignore' });
-    await runBrowserTest(origin);
-    console.log('PASS: Practices, weekday scheduling, optional times, combined game/practice calendar, and responsive layouts.');
+    if (process.env.DEMO_REPLACEMENT_ONLY === '1') {
+      await runDemoReplacementBrowserTest(origin);
+      console.log('PASS: demo replacement creates a full backup, preserves data on cancel, and replaces all data after confirmation.');
+    } else {
+      await runBrowserTest(origin);
+      console.log('PASS: Practices, weekday scheduling, optional times, combined game/practice calendar, and responsive layouts.');
+    }
   } finally {
     await cleanup();
   }

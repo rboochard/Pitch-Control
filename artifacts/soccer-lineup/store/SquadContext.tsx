@@ -315,7 +315,7 @@ interface SquadContextValue extends SquadData {
     opponents?: OpponentRecord[],
     customFormations?: Formation[],
   ) => { added: number; skipped: number; error?: string };
-  importSeasonArchive: (archive: unknown) => {
+  importSeasonArchive: (archive: unknown, replaceExisting?: boolean) => {
     added: number;
     skipped: number;
     practicesAdded: number;
@@ -1739,7 +1739,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     }
     return { added: additions.length, skipped };
   };
-  const importSeasonArchive = (archive: unknown) => {
+  const importSeasonArchive = (archive: unknown, replaceExisting = false) => {
+    const sourceData = replaceExisting ? INITIAL_DATA : data;
     if (!archive || typeof archive !== 'object' || Array.isArray(archive)) {
       return { added: 0, skipped: 0, practicesAdded: 0, error: 'The season file is not valid.' };
     }
@@ -1753,7 +1754,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return { added: 0, skipped: 0, practicesAdded: 0, error: 'This is not a supported season archive.' };
     }
     const mergedCustomFormations = mergeCustomFormationRecords(
-      getCustomFormations(),
+      replaceExisting ? [] : getCustomFormations(),
       normalizeCustomFormations(record.customFormations),
     );
     const normalizedRosters = (() => {
@@ -1783,7 +1784,7 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     const importedTeams = Array.isArray(record.teams) ? record.teams : [];
     const importedSeasons = Array.isArray(record.seasons) ? record.seasons : [];
     const incomingOpponents = normalizeOpponents(record.opponents);
-    const mergedOpponentData = mergeOpponentDirectory(data.opponents, incomingOpponents);
+    const mergedOpponentData = mergeOpponentDirectory(sourceData.opponents, incomingOpponents);
     const opponentIdMap = mergedOpponentData.idMap;
     const linkedRosters = normalizedRosters.map((roster) => ({
       ...roster,
@@ -1849,9 +1850,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return !!previous && fields.some((field) => previous[field] !== next[field]);
     });
     if (
-      hasConflict(data.clubs, importedClubs, ['name', 'abbreviation']) ||
-      hasConflict(data.teams, importedTeams, ['clubId', 'name', 'abbreviation']) ||
-      hasConflict(data.seasons, importedSeasons, ['name', 'startDate', 'endDate'])
+      hasConflict(sourceData.clubs, importedClubs, ['name', 'abbreviation']) ||
+      hasConflict(sourceData.teams, importedTeams, ['clubId', 'name', 'abbreviation']) ||
+      hasConflict(sourceData.seasons, importedSeasons, ['name', 'startDate', 'endDate'])
     ) {
       return {
         added: 0,
@@ -1861,16 +1862,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       };
     }
     const additions = linkedRosters.filter(
-      (roster) => !data.savedTeams.some((existing) => existing.id === roster.id),
+      (roster) => !sourceData.savedTeams.some((existing) => existing.id === roster.id),
     );
     const skipped = normalizedRosters.length - additions.length;
     const existingRosters = linkedRosters.filter((roster) =>
-      data.savedTeams.some((existing) => existing.id === roster.id),
+      sourceData.savedTeams.some((existing) => existing.id === roster.id),
     );
     const practicesAddedToExisting = existingRosters.reduce((total, incoming) => {
-      const existing = data.savedTeams.find((team) => team.id === incoming.id);
-      const existingSessions = data.activeTeamId === incoming.id
-        ? data.practiceSessions
+      const existing = sourceData.savedTeams.find((team) => team.id === incoming.id);
+      const existingSessions = sourceData.activeTeamId === incoming.id
+        ? sourceData.practiceSessions
         : existing?.practiceSessions ?? [];
       return total + mergePracticeSessionRecords(existingSessions, incoming.practiceSessions).added;
     }, 0);
@@ -1882,8 +1883,8 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     if (
       !additions.length &&
       practicesAdded === 0 &&
-      JSON.stringify(mergedCustomFormations) === JSON.stringify(data.customFormations) &&
-      JSON.stringify(mergedOpponentData.opponents) === JSON.stringify(data.opponents)
+      JSON.stringify(mergedCustomFormations) === JSON.stringify(sourceData.customFormations) &&
+      JSON.stringify(mergedOpponentData.opponents) === JSON.stringify(sourceData.opponents)
     ) return { added: 0, skipped, practicesAdded };
 
     beginEdit();
@@ -1892,11 +1893,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       linkedRosters.map((roster): [string, SavedTeam] => [roster.id, roster]),
     );
     setData((previous) => {
-      const savedTeams = [...previous.savedTeams, ...additions].map((team) => {
+      const base = replaceExisting ? INITIAL_DATA : previous;
+      const savedTeams = [...base.savedTeams, ...additions].map((team) => {
         const incoming = importedRostersById.get(team.id);
         if (!incoming || additions.some((addition) => addition.id === team.id)) return team;
-        const existingSessions = previous.activeTeamId === team.id
-          ? previous.practiceSessions
+        const existingSessions = base.activeTeamId === team.id
+          ? base.practiceSessions
           : team.practiceSessions;
         return {
           ...team,
@@ -1907,15 +1909,15 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           updatedAt: new Date().toISOString(),
         };
       });
-      const activeIncoming = previous.activeTeamId
-        ? importedRostersById.get(previous.activeTeamId)
+      const activeIncoming = base.activeTeamId
+        ? importedRostersById.get(base.activeTeamId)
         : undefined;
       const practiceSessions = activeIncoming
         ? mergePracticeSessionRecords(
-            previous.practiceSessions,
+            base.practiceSessions,
             activeIncoming.practiceSessions,
           ).sessions
-        : previous.practiceSessions;
+        : base.practiceSessions;
       const uniqueById = <T extends { id: string }>(existing: T[], incoming: unknown[]) => {
         const values = [...existing];
         const ids = new Set(existing.map((item) => item.id));
@@ -1931,9 +1933,9 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       };
       const organization = normalizeOrganizationData(
         {
-          clubs: uniqueById(previous.clubs, importedClubs),
-          teams: uniqueById(previous.teams, importedTeams),
-          seasons: uniqueById(previous.seasons, importedSeasons),
+          clubs: uniqueById(base.clubs, importedClubs),
+          teams: uniqueById(base.teams, importedTeams),
+          seasons: uniqueById(base.seasons, importedSeasons),
         },
         savedTeams.map((roster) => ({
           id: roster.id,
@@ -1950,17 +1952,25 @@ export function SquadProvider({ children }: { children: ReactNode }) {
           ? { ...roster, clubId: reference.clubId, teamId: reference.teamId, seasonId: reference.seasonId }
           : roster;
       });
+      const featuredDemoRoster = replaceExisting
+        ? linkedRosters.find((roster) => roster.id === 'pc-demo-roster-northstar-u12-blue-fall-2026')
+        : undefined;
       return saveActiveTeamSnapshot({
-        ...previous,
-        practiceSessions,
+        ...base,
+        ...(featuredDemoRoster ? snapshotOf(featuredDemoRoster) : {}),
+        practiceSessions: featuredDemoRoster?.practiceSessions ?? practiceSessions,
+        activeTeamId: featuredDemoRoster?.id ?? base.activeTeamId,
         customFormations: mergedCustomFormations,
         savedTeams: linkedRosters,
-        opponents: mergeOpponentDirectory(previous.opponents, incomingOpponents).opponents,
+        opponents: mergeOpponentDirectory(base.opponents, incomingOpponents).opponents,
         clubs: organization.clubs,
         teams: organization.teams,
         seasons: organization.seasons,
       });
     });
+    if (replaceExisting && Platform.OS !== 'web') {
+      Appearance.setColorScheme(INITIAL_DATA.darkMode ? 'dark' : 'light');
+    }
     return { added: additions.length, skipped, practicesAdded };
   };
   const restoreBackup = (backup: unknown) => {

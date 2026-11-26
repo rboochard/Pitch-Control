@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:practices": "node scripts/test-practices.cjs",
     "test:practices-browser": "node scripts/test-practices-browser.cjs",
+    "test:demo-replacement-browser": "DEMO_REPLACEMENT_ONLY=1 node scripts/test-practices-browser.cjs",
     "test:lineups": "node scripts/test-lineups.cjs",
     "test:match-captains": "node scripts/test-match-captains.cjs",
     "test:gameday-browser": "node scripts/test-gameday-browser.cjs",

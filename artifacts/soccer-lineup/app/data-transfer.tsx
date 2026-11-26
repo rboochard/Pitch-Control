@@ -76,14 +76,19 @@ async function saveTextFile(filename: string, contents: string, mimeType: string
   await Sharing.shareAsync(uri, { mimeType, UTI: uti, dialogTitle: `Export ${filename}` });
 }
 
-function confirmAction(title: string, message: string, destructive = false): Promise<boolean> {
+function confirmAction(
+  title: string,
+  message: string,
+  destructive = false,
+  confirmLabel?: string,
+): Promise<boolean> {
   if (Platform.OS === 'web') {
     return Promise.resolve(typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`));
   }
   return new Promise((resolve) => {
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: destructive ? 'Replace data' : 'Continue', style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
+      { text: confirmLabel ?? (destructive ? 'Replace data' : 'Continue'), style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
     ], { cancelable: true, onDismiss: () => resolve(false) });
   });
 }
@@ -169,8 +174,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     replaceRoster,
     importMatches,
     importSeasonArchive,
-    mergePracticeSessionsIntoRoster,
     restoreBackup,
+    mergePracticeSessionsIntoRoster,
   } = useSquad();
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
   const activeSeason = seasons.find((season) => season.id === activeTeam?.seasonId);
@@ -485,6 +490,48 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     'Full device backup exported.',
   );
 
+  const backupAndLoadDemo = async () => {
+    setBusy('backup-demo');
+    setNotice(null);
+    const backupFilename = `pitch-control-backup-before-demo-${new Date().toISOString().slice(0, 10)}.json`;
+    try {
+      const readyToBackUp = await confirmAction(
+        'Back up and load the demo?',
+        'First save a full backup of this device. After the backup is shared, Pitch Control will ask you to confirm before replacing all local data with the demo.',
+      );
+      if (!readyToBackUp) return;
+
+      await saveTextFile(
+        backupFilename,
+        createBackupTransferFile(makeBackupData()),
+        'application/json',
+        'public.json',
+      );
+      const backupSaved = await confirmAction(
+        'Did you save the backup?',
+        `Continue only if you saved ${backupFilename} somewhere you can find it. This replaces all local rosters, match and practice history, lineup data, and settings. Pending events still on your watch are not included.`,
+        true,
+        'I saved it — replace',
+      );
+      if (!backupSaved) {
+        setNotice({ kind: 'success', text: 'Demo load canceled. Your existing data was not changed.' });
+        return;
+      }
+
+      const result = importSeasonArchive(demoClubArchive, true);
+      setNotice(result.error
+        ? { kind: 'error', text: result.error }
+        : {
+            kind: 'success',
+            text: `Demo loaded: ${result.added} season rosters and ${result.practicesAdded} practices. Northstar U12 Blue · Fall 2026 is selected.`,
+          });
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not back up and load the demo.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const importBackup = async () => {
     setBusy('backup-import');
     setNotice(null);
@@ -703,7 +750,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Full device backup"
-          description="Includes saved rosters, seasons, matches, events, lineups, and app settings. Sync and approve watch events first; pending events still on the watch are not included. Restoring replaces all local data."
+          description="Includes saved rosters, seasons, matches, events, lineups, and app settings. Sync and approve watch events first; pending events still on the watch are not included. Restoring or loading the demo replaces all local data."
           icon="archive"
         >
           <TransferButton
@@ -722,6 +769,15 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             destructive
             testID="import-full-backup"
             onPress={importBackup}
+          />
+          <TransferButton
+            label="Back up & load demo"
+            icon="alert-triangle"
+            busy={busy === 'backup-demo'}
+            disabled={!!busy}
+            destructive
+            testID="backup-and-load-demo"
+            onPress={backupAndLoadDemo}
           />
         </TransferSection>
       <Modal

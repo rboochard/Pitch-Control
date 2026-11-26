@@ -199,5 +199,10 @@ const repeatedDemoMerge = mergePracticeSessions(initialDemoMerge.sessions, demoR
 assert.equal(repeatedDemoMerge.added, 0, 'reloading demo data does not duplicate its practices');
 assert.equal(repeatedDemoMerge.sessions.length, initialDemoMerge.sessions.length,
   'reloading demo data preserves one copy of each sample practice');
+const partialDemoMerge = mergePracticeSessions(demoSessions.slice(0, 4), demoRoster.practiceSessions);
+assert.equal(partialDemoMerge.added, demoSessions.length - 4,
+  'importing a demo into an existing roster adds its missing practices');
+assert.equal(partialDemoMerge.sessions.length, demoSessions.length,
+  'importing a demo into an existing roster keeps existing sessions and adds the rest');
 
 console.log('PASS: practice records validate and archive; weekday schedules are inclusive, bounded, and preserve optional times.');
