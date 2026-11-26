@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Modal, Platform, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Modal, Platform, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
@@ -35,6 +35,7 @@ import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { EXTRA_WIDE_LAYOUT_MIN_WIDTH, isWideWorkspace } from '@/constants/responsive';
 
 const TEAM_HELP = {
   rosters: {
@@ -88,6 +89,7 @@ export function TeamManager({
 }) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{ openSetup?: string; next?: string }>();
   const {
@@ -137,6 +139,7 @@ export function TeamManager({
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeSquad = teams.find((team) => team.id === activeRoster?.teamId);
   const activeSeason = seasons.find((season) => season.id === activeRoster?.seasonId);
+  const wideTeamLayout = mode === 'overview' && !!activeRoster && isWideWorkspace(windowWidth, windowHeight);
   const teamKitOptions = getFieldKitOptions(kit);
   const venueAddressSummary = activeSquad
     ? compactVenueAddress(getTeamVenueAddress(activeSquad.homeVenueAddress, activeSquad.homeVenueMapsUrl)) ||
@@ -364,10 +367,21 @@ export function TeamManager({
     setExpandedManagementPicker((current) => current === picker ? null : picker);
   };
   return (
-    <View style={styles.manager}>
+    <View style={styles.manager} testID="teams-manager">
+      <View
+        style={[styles.managerContent, wideTeamLayout && styles.managerContentWide]}
+        testID="teams-adaptive-layout"
+      >
+      <View
+        style={[styles.controlRail, wideTeamLayout && styles.controlRailWide]}
+        testID="teams-control-rail"
+      >
       {activeRoster ? (
         <>
-        <TopMenuRow testID="teams-detail-menus">
+        <TopMenuRow
+          style={wideTeamLayout ? styles.entityMenuRowWide : undefined}
+          testID="teams-detail-menus"
+        >
           {([
             { id: 'club', label: 'Club', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason },
             { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity },
@@ -385,6 +399,7 @@ export function TeamManager({
                 onPress={() => toggleEntityMenu(menu.id)}
                 style={[
                   styles.menuButton,
+                  wideTeamLayout && styles.menuButtonWide,
                   {
                     backgroundColor: palette.backgroundColor,
                     borderColor: palette.borderColor,
@@ -894,18 +909,26 @@ export function TeamManager({
         </View>
         </View>
       ) : null}
+      </View>
+      <View
+        style={[styles.summaryPanel, wideTeamLayout && styles.summaryPanelWide]}
+        testID="teams-overview-panel"
+      >
       {activeRoster ? (
         <TeamOverviewSummary
           teamName={activeSquad?.name ?? 'Team not set'}
           players={activeRoster.players}
           matches={rosterMatches}
           hideIdentity={openEntityMenu === 'team'}
+          disableWideGrid={wideTeamLayout && windowWidth < EXTRA_WIDE_LAYOUT_MIN_WIDTH}
           onOpenDetails={() => {
             setOpenEntityMenu('team');
             setOpenTeamDetailSections(new Set());
           }}
         />
       ) : null}
+      </View>
+      </View>
       {false && activeMenu === 'team' ? (
         <ExpandedMenuContent insetContent testID="team-management-section">
           <View style={styles.teamManagementSections}>
@@ -1692,6 +1715,13 @@ export function TeamManager({
 
 const styles = StyleSheet.create({
   manager: { gap: SCREEN_STACK_GAP },
+  managerContent: { width: '100%', flexDirection: 'column', gap: SCREEN_STACK_GAP },
+  managerContentWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  controlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
+  controlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
+  summaryPanel: { width: '100%', minWidth: 0 },
+  summaryPanelWide: { flex: 1 },
+  entityMenuRowWide: { flexDirection: 'column', alignItems: 'stretch' },
   selectedDetails: { width: '100%', gap: 8 },
   entityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
   entityHeading: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -1713,6 +1743,7 @@ const styles = StyleSheet.create({
   teamKitPreview: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 1 },
   teamKitPreviewMore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginHorizontal: 2 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
+  menuButtonWide: { flex: 0, width: '100%', justifyContent: 'flex-start', paddingHorizontal: 12 },
   menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   menuButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

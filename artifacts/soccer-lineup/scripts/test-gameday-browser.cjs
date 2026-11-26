@@ -3036,10 +3036,22 @@ async function runBrowserTest(origin) {
   const teamFixtureScript = await cdp('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(keeperReviewSeed.data))});`,
   });
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 360, height: 800, deviceScaleFactor: 1, mobile: true,
+  });
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('the Teams top menu and overview',
     `!!document.querySelector('[data-testid="teams-detail-menus"]') &&
     !!document.querySelector('[data-testid="team-overview"]')`);
+  const teamsPortraitMenuDirection = await evaluate(`getComputedStyle(document.querySelector('[data-testid="teams-detail-menus"]')).flexDirection`);
+  assert.equal(teamsPortraitMenuDirection, 'row',
+    'portrait Teams keeps the Club, Team, and Season menus in one row');
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
+  });
+  await waitFor('wide Teams left rail',
+    `getComputedStyle(document.querySelector('[data-testid="teams-adaptive-layout"]')).flexDirection === 'row' &&
+    getComputedStyle(document.querySelector('[data-testid="teams-detail-menus"]')).flexDirection === 'column'`);
   assert.equal(await evaluate(`(() => {
     const menus = ['club', 'team', 'season'].map((key) => document.querySelector('[data-testid="teams-menu-' + key + '"]'));
     return menus.every((menu) => menu?.getAttribute('aria-expanded') === 'false') &&
@@ -3050,25 +3062,40 @@ async function runBrowserTest(origin) {
   })()`), true, 'entity menus start closed and show the team overview by default');
   const teamsMenuRowMetrics = await evaluate(`(() => {
     const row = document.querySelector('[data-testid="teams-detail-menus"]').getBoundingClientRect();
+    const layout = document.querySelector('[data-testid="teams-adaptive-layout"]').getBoundingClientRect();
+    const controlRail = document.querySelector('[data-testid="teams-control-rail"]').getBoundingClientRect();
+    const overviewPanel = document.querySelector('[data-testid="teams-overview-panel"]').getBoundingClientRect();
+    const overview = document.querySelector('[data-testid="team-overview"]').getBoundingClientRect();
     const buttons = ['club', 'team', 'season'].map((key) =>
       document.querySelector('[data-testid="teams-menu-' + key + '"]').getBoundingClientRect());
-    const overview = document.querySelector('[data-testid="team-overview"]').getBoundingClientRect();
     return {
+      viewport: window.innerWidth,
+      layoutDirection: getComputedStyle(document.querySelector('[data-testid="teams-adaptive-layout"]')).flexDirection,
+      menuDirection: getComputedStyle(document.querySelector('[data-testid="teams-detail-menus"]')).flexDirection,
       rowWidth: row.width,
       buttonWidths: buttons.map((rect) => rect.width),
       buttonHeights: buttons.map((rect) => rect.height),
-      overviewGap: overview.top - row.bottom,
+      controlRailRight: controlRail.right,
+      overviewLeft: overviewPanel.left,
+      overviewRight: overviewPanel.right,
+      overviewTop: overview.top,
+      controlTop: controlRail.top,
+      layoutRight: layout.right,
       inRow: buttons.every((rect) => rect.left >= row.left && rect.right <= row.right),
     };
   })()`);
-  assert.ok(teamsMenuRowMetrics.inRow &&
+  assert.ok(teamsMenuRowMetrics.layoutDirection === 'row' &&
+    teamsMenuRowMetrics.menuDirection === 'column' &&
+    teamsMenuRowMetrics.inRow &&
     Math.max(...teamsMenuRowMetrics.buttonWidths) - Math.min(...teamsMenuRowMetrics.buttonWidths) <= 1,
-  `the three Teams menus share one row with even widths (${JSON.stringify(teamsMenuRowMetrics)})`);
+  `wide Teams puts the three menus in an even-width left rail (${JSON.stringify(teamsMenuRowMetrics)})`);
   assert.ok(Math.min(...teamsMenuRowMetrics.buttonHeights) >= 36 &&
     Math.max(...teamsMenuRowMetrics.buttonHeights) - Math.min(...teamsMenuRowMetrics.buttonHeights) <= 1,
-  `the three Teams menus use matching full-size controls (${JSON.stringify(teamsMenuRowMetrics)})`);
-  assert.ok(Math.abs(teamsMenuRowMetrics.overviewGap - 12) <= 1,
-    `the default overview follows the menu row with one standard gap (${JSON.stringify(teamsMenuRowMetrics)})`);
+  `wide Teams keeps matching, full-size menu controls (${JSON.stringify(teamsMenuRowMetrics)})`);
+  assert.ok(teamsMenuRowMetrics.overviewLeft >= teamsMenuRowMetrics.controlRailRight + 8 &&
+    teamsMenuRowMetrics.overviewRight <= teamsMenuRowMetrics.viewport &&
+    Math.abs(teamsMenuRowMetrics.overviewTop - teamsMenuRowMetrics.controlTop) <= 2,
+  `wide Teams keeps the overview beside the controls and within the viewport (${JSON.stringify(teamsMenuRowMetrics)})`);
   for (const [menuId, detailId, otherIds] of [
     ['teams-menu-club', 'team-club-section', ['team-identity-section', 'team-season-details']],
     ['teams-menu-team', 'team-identity-section', ['team-club-section', 'team-season-details']],
@@ -3081,8 +3108,15 @@ async function runBrowserTest(origin) {
     assert.equal(await evaluate(`(() => {
       const detail = document.querySelector('[data-testid="${detailId}"]');
       const overview = document.querySelector('[data-testid="${menu === 'team' ? 'team-overview-position-groups' : 'team-overview-identity'}"]');
-      return !!overview && detail.getBoundingClientRect().top < overview.getBoundingClientRect().top;
-    })()`), true, `${detailId} stays above the persistent Team overview`);
+      const layout = document.querySelector('[data-testid="teams-adaptive-layout"]');
+      const wide = getComputedStyle(layout).flexDirection === 'row';
+      if (!overview) return false;
+      const detailBounds = detail.getBoundingClientRect();
+      const overviewBounds = overview.getBoundingClientRect();
+      return wide
+        ? detailBounds.right <= overviewBounds.left
+        : detailBounds.top < overviewBounds.top;
+    })()`), true, `${detailId} stays beside or above the persistent Team overview`);
     assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview"]')`), true,
       'the default Team overview remains visible while a menu is open');
     assert.equal(await evaluate(`'${menu}' !== 'team' ||

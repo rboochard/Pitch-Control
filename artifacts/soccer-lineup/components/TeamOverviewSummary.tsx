@@ -18,6 +18,7 @@ type TeamOverviewSummaryProps = {
   players: OverviewPlayer[];
   matches: GameDayMatch[];
   hideIdentity?: boolean;
+  disableWideGrid?: boolean;
   onOpenDetails: () => void;
 };
 
@@ -39,11 +40,12 @@ export function TeamOverviewSummary({
   players,
   matches,
   hideIdentity = false,
+  disableWideGrid = false,
   onOpenDetails,
 }: TeamOverviewSummaryProps) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
-  const isWideLayout = useWindowDimensions().width >= WIDE_LAYOUT_MIN_WIDTH;
+  const isWideLayout = useWindowDimensions().width >= WIDE_LAYOUT_MIN_WIDTH && !disableWideGrid;
 
   const positionGroups = POSITION_GROUPS.map((group) => ({
     ...group,
