@@ -26,6 +26,7 @@ import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { TeamSectionSwitcher } from '@/components/TeamSectionSwitcher';
 import { useColors } from '@/hooks/useColors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -194,7 +195,7 @@ export default function RosterScreen() {
     if (!ready) return;
     if (!activeRoster) {
       router.push({
-        pathname: '/teams',
+        pathname: '/team',
         params: { next: 'add-player', ...(!savedTeams.length ? { openSetup: 'team' } : {}) },
       });
       return;
@@ -215,7 +216,7 @@ export default function RosterScreen() {
   const savePlayer = (player: Player) => {
     if (!activeRoster) {
       setEditorOpen(false);
-      router.push({ pathname: '/teams', params: { next: 'add-player' } });
+      router.push({ pathname: '/team', params: { next: 'add-player' } });
       return;
     }
     if (players.some((existing) => existing.id === player.id)) {
@@ -269,9 +270,10 @@ export default function RosterScreen() {
             }
           />
           <ScreenContextRow>
-            <TeamContextSwitcher />
+            <TeamContextSwitcher showStatsShortcut={false} />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
+        <TeamSectionSwitcher />
 
         <TopMenuRow testID="roster-controls">
           {([
@@ -509,7 +511,7 @@ export default function RosterScreen() {
                   onTransfer={() => setTransferringPlayer(player)}
                   onShowStats={seasonId
                     ? () => router.push({
-                        pathname: '/stats',
+                        pathname: '/team/stats',
                         params: {
                           seasonId,
                           identityId: player.identityId || player.id,

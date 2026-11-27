@@ -216,7 +216,7 @@ export function TeamManager({
   };
   const continueAddingPlayer = () => {
     if (routeParams.next === 'add-player') {
-      router.replace({ pathname: '/roster', params: { addPlayer: '1' } });
+      router.replace({ pathname: '/team/roster', params: { addPlayer: '1' } });
     }
   };
   const saveRoster = (input: SeasonRosterInput, empty: boolean) => {

@@ -1532,7 +1532,7 @@ export default function GameDayScreen() {
   const focusRequiredMatchLineup = (clearIssue = true) => {
     if (!activeMatch) return;
     if (!players.length) {
-      router.push('/roster');
+      router.push('/team/roster');
       return;
     }
     if (clearIssue) setLineupIssue(null);

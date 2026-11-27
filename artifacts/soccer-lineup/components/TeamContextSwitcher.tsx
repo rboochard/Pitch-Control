@@ -125,7 +125,7 @@ export function TeamContextSwitcher({
 
   const openSwitcher = () => {
     if (!(teamOnly ? teamOptions.length : savedTeams.length)) {
-      router.push('/teams');
+      router.push('/team');
       return;
     }
     setSelectedClubId(activeRoster?.clubId ?? null);
@@ -178,7 +178,7 @@ export function TeamContextSwitcher({
   const openTeamStats = () => {
     if (!activeRoster) return;
     router.push({
-      pathname: '/stats',
+      pathname: '/team/stats',
       params: {
         scope: 'team',
         subview: 'summary',
@@ -450,7 +450,7 @@ export function TeamContextSwitcher({
               accessibilityRole="button"
               onPress={() => {
                 closeSwitcher();
-                router.push('/teams');
+                router.push('/team');
               }}
               style={[styles.manageButton, { borderColor: colors.border, backgroundColor: colors.secondary }]}
               testID="manage-teams"

@@ -23,7 +23,7 @@ export default function TabLayout() {
   const tabBarIconSize = Math.round((isLandscape ? 18 : 20) * interfaceScale);
   return (
     <Tabs
-      initialRouteName="teams"
+      initialRouteName="team"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
@@ -53,29 +53,11 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="stats"
+        name="gameday"
         options={{
-          title: 'Stats',
+          title: 'Matches',
           tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.stats} size={tabBarIconSize} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="teams"
-        options={{
-          title: 'Teams',
-          tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.teams} size={tabBarIconSize} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="roster"
-        options={{
-          title: 'Roster',
-          tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.roster} size={tabBarIconSize} color={color} />
+            <Feather name={APP_ICON_REGISTRY.navigation.matches} size={tabBarIconSize} color={color} />
           ),
         }}
       />
@@ -89,6 +71,15 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="team"
+        options={{
+          title: 'Team',
+          tabBarIcon: ({ color }) => (
+            <Feather name={APP_ICON_REGISTRY.navigation.teams} size={tabBarIconSize} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="practices"
         options={{
           title: 'Practices',
@@ -97,15 +88,10 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="gameday"
-        options={{
-          title: 'Matches',
-          tabBarIcon: ({ color }) => (
-            <Feather name={APP_ICON_REGISTRY.navigation.matches} size={tabBarIconSize} color={color} />
-          ),
-        }}
-      />
+      <Tabs.Screen name="stats" options={{ href: null }} />
+      <Tabs.Screen name="teams" options={{ href: null }} />
+      <Tabs.Screen name="roster" options={{ href: null }} />
+      <Tabs.Screen name="calendar" options={{ href: null }} />
       <Tabs.Screen
         name="settings"
         options={{ href: null }}

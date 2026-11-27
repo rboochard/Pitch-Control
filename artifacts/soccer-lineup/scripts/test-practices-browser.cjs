@@ -189,9 +189,42 @@ async function selectPracticeView(view) {
   if (!expanded) await clickTestId(buttonId);
   await waitFor(`the ${view} section to expand`,
     `document.querySelector('[data-testid="${buttonId}"]')?.getAttribute('aria-expanded') === 'true'`);
-  assert.equal(await evaluate(`['sessions', 'calendar', 'progress'].filter((key) =>
+  assert.equal(await evaluate(`['sessions', 'progress'].filter((key) =>
     document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length`),
   1, 'only the selected Practices dropdown stays expanded');
+}
+
+async function openGlobalCalendar() {
+  await clickTestId('open-calendar');
+  await waitFor('the global Calendar screen', `location.pathname.endsWith('/calendar') &&
+    !!document.querySelector('[data-testid="practice-calendar"]')`);
+}
+
+async function openPractices() {
+  const clicked = await evaluate(`(() => {
+    const target = [...document.querySelectorAll('a')]
+      .find((link) => link.getAttribute('href')?.split('?')[0].endsWith('/practices'));
+    if (!target) return false;
+    target.click();
+    return true;
+  })()`);
+  assert.equal(clicked, true, 'the Practices bottom tab remains available from Calendar');
+  await waitFor('the Practices screen', `location.pathname.endsWith('/practices') &&
+    !!document.querySelector('[data-testid="practice-new"]') &&
+    !!document.querySelector('[data-testid="practice-view-sessions"]')`);
+}
+
+async function openTeam() {
+  const clicked = await evaluate(`(() => {
+    const target = [...document.querySelectorAll('a')]
+      .find((link) => link.getAttribute('href')?.split('?')[0].endsWith('/team'));
+    if (!target) return false;
+    target.click();
+    return true;
+  })()`);
+  assert.equal(clicked, true, 'the Team bottom tab remains available from Matches');
+  await waitFor('the Team overview route', `location.pathname.endsWith('/team') &&
+    !!document.querySelector('[data-testid="team-section-switcher"]')`);
 }
 
 async function selectPracticeFilter(sessionId) {
@@ -282,16 +315,16 @@ async function runBrowserTest(origin) {
   assert.notEqual(startingData.disabled, true, `Add practice should be enabled: ${JSON.stringify(startingData)}`);
   const portraitViewMenus = await evaluate(`(() => {
     const row = document.querySelector('[data-testid="practice-view-controls"]');
-    const buttons = ['sessions', 'calendar', 'progress'].map((key) =>
+    const buttons = ['sessions', 'progress'].map((key) =>
       document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect());
     return {
       direction: getComputedStyle(row).flexDirection,
       widths: buttons.map((rect) => rect.width),
-      expandedCount: ['sessions', 'calendar', 'progress'].filter((key) =>
+      expandedCount: ['sessions', 'progress'].filter((key) =>
         document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length,
     };
   })()`);
-  assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps the three practice dropdowns in a row');
+  assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps both practice dropdowns in a row');
   assert.equal(portraitViewMenus.expandedCount, 1, 'the default Sessions dropdown starts expanded');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview"]') &&
     !!document.querySelector('[data-testid^="practice-overview-compact-"]')`),
@@ -368,16 +401,15 @@ async function runBrowserTest(origin) {
   await waitFor('Progress to filter to the selected practice', `document.querySelector('[data-testid="practice-progress"]')
     ?.innerText.includes('1 check-in')`);
 
-  await selectPracticeView('calendar');
-  assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-selected"]') &&
-    !!document.querySelector('[data-testid="practice-calendar"]')`),
-  'the selected-practice overview remains visible above Calendar');
+  await openGlobalCalendar();
+  await clickTestId('calendar-filter-practice');
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
-  await waitFor('the filtered practice in Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
+  await waitFor('the practice in the global Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
   const filteredCalendarPractices = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="calendar-event-practice-"]'))
     .map((event) => event.getAttribute('data-testid'))`);
-  assert.deepEqual(filteredCalendarPractices, [`calendar-event-practice-${firstSavedPractice.id}`],
-    'Calendar shows only the selected practice while retaining the combined calendar');
+  assert.ok(filteredCalendarPractices.includes(`calendar-event-practice-${firstSavedPractice.id}`),
+    'the global Calendar includes the saved practice independently of the Practices selector');
+  await openPractices();
   await selectPracticeFilter(null);
   await selectPracticeView('sessions');
 
@@ -428,8 +460,9 @@ async function runBrowserTest(origin) {
   assert.equal(new Set(repeatedPracticeData.map((session) => session.date)).size, 5,
     'repeating schedules create unique dated practice records');
 
-  await selectPracticeView('calendar');
-  await waitFor('the combined calendar view', `!!document.querySelector('[data-testid="practice-calendar"]')`);
+  await openGlobalCalendar();
+  await clickTestId('calendar-filter-all');
+  await waitFor('the combined Calendar view', `!!document.querySelector('[data-testid="practice-calendar"]')`);
   const currentDate = await evaluate(`(() => {
     const date = new Date();
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -441,6 +474,7 @@ async function runBrowserTest(origin) {
   await clickTestId(`calendar-event-practice-${scheduledPracticeId}`);
   await waitFor('calendar practice to open for editing', `!!document.querySelector('[data-testid="practice-editor"]')`);
   await clickTestId('practice-cancel');
+  await waitFor('the calendar to return after closing the practice editor', `location.pathname.endsWith('/calendar')`);
 
   let monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
   let monthSteps = 0;
@@ -456,6 +490,13 @@ async function runBrowserTest(origin) {
   await waitFor('the scheduled match on the selected date', `!!document.querySelector('[data-testid^="calendar-event-match-"]')`);
   const matchEventText = await evaluate(`document.querySelector('[data-testid^="calendar-event-match-"]')?.innerText`);
   assert.match(matchEventText, /10:30 AM/, 'scheduled match start times are shown in the calendar');
+  await clickTestId('calendar-view-week');
+  await waitFor('the Week view to appear', `!!document.querySelector('[data-testid="calendar-week-label"]') &&
+    !!document.querySelector('[data-testid="calendar-week-events"]')`);
+  await clickTestId('calendar-week-next');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="calendar-week-label"]')`),
+    'week navigation remains available');
+  await clickTestId('calendar-view-month');
   const scheduledMatch = roster.matches.find((match) => match.date === '2026-10-24');
   assert.ok(scheduledMatch, 'the fixture includes a scheduled match for the combined calendar');
   await cdp('Emulation.setDeviceMetricsOverride', {
@@ -466,7 +507,12 @@ async function runBrowserTest(origin) {
   const calendarLayout = await evaluate(`getComputedStyle(document.querySelector('[data-testid="practice-calendar"]')).flexDirection`);
   assert.equal(calendarLayout, 'row', 'the calendar and selected-day details use two columns in landscape');
   await saveVisualCheck('calendar-landscape');
+  await openPractices();
+  await selectPracticeFilter(null);
   await selectPracticeView('progress');
+  await waitFor('the landscape Progress view and filters', `!!document.querySelector('[data-testid="practice-progress"]') &&
+    !!document.querySelector('[data-testid="practice-history-player-toggle"]') &&
+    !!document.querySelector('[data-testid="practice-history-skill-toggle"]')`);
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
@@ -536,7 +582,7 @@ async function runBrowserTest(origin) {
   await waitFor('the removed practice to disappear from storage', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .practiceSessions?.length === 6`);
 
-  await selectPracticeView('calendar');
+  await openGlobalCalendar();
   monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
   monthSteps = 0;
   while (monthLabel !== 'October 2026' && monthSteps < 24) {
@@ -551,6 +597,15 @@ async function runBrowserTest(origin) {
   await clickTestId(`calendar-event-match-${scheduledMatch.id}`);
   await waitFor('the selected match to open from the calendar', `location.pathname.endsWith('/gameday') &&
     JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).activeMatchId === ${JSON.stringify(scheduledMatch.id)}`);
+  await openTeam();
+  await clickTestId('team-section-roster');
+  await waitFor('the Team Roster section', `location.pathname.endsWith('/team/roster') &&
+    !!document.querySelector('[data-testid="team-section-switcher"]')`);
+  await clickTestId('team-section-stats');
+  await waitFor('the Team Stats section', `location.pathname.endsWith('/team/stats') &&
+    !!document.querySelector('[data-testid="team-section-switcher"]')`);
+  await clickTestId('team-section-overview');
+  await waitFor('the Team overview section', `location.pathname.endsWith('/team')`);
 
 }
 

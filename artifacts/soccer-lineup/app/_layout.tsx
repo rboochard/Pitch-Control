@@ -99,7 +99,7 @@ function RootLayoutNav() {
     startupHandled.current = true;
     // Root links start at Teams; explicit match-lineup deep links stay intact.
     // This runs once, so subsequently choosing the Lineup tab still opens "/".
-    if (pathname === '/' && !matchSetup) router.replace('/teams');
+    if (pathname === '/' && !matchSetup) router.replace('/team');
   }, [pathname, matchSetup, router]);
   return (
     <Stack screenOptions={{ headerBackTitle: 'Back' }}>

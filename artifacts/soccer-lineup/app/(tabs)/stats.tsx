@@ -15,6 +15,7 @@ import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { TeamSectionSwitcher } from '@/components/TeamSectionSwitcher';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { getTeamSeasons } from '@/data/organizations';
@@ -2076,6 +2077,7 @@ export default function PlayerStatsScreen() {
             <TeamContextSwitcher showStatsShortcut={false} />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
+        <TeamSectionSwitcher />
 
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">
@@ -2458,7 +2460,7 @@ export default function PlayerStatsScreen() {
                 message="Choose a season and add a team roster to start tracking results."
                 actionLabel="Open team setup"
                 actionIcon="arrow-up-right"
-                onAction={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
+                onAction={() => router.push({ pathname: '/team', params: { openSetup: 'season' } })}
               />
             )}
           </>
@@ -2617,7 +2619,7 @@ export default function PlayerStatsScreen() {
             message="Choose a season and add players to a team roster to view individual stats."
             actionLabel="Open roster setup"
             actionIcon="arrow-up-right"
-            onAction={() => router.push({ pathname: '/teams', params: { openSetup: 'season' } })}
+            onAction={() => router.push({ pathname: '/team', params: { openSetup: 'season' } })}
           />
         ) : null}
       </ScrollView>

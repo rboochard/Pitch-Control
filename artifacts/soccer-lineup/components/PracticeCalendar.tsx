@@ -13,6 +13,8 @@ import { useColors } from '@/hooks/useColors';
 type CalendarItem =
   | { kind: 'practice'; id: string; date: string; time: string | null; title: string; session: PracticeSession }
   | { kind: 'match'; id: string; date: string; time: string; title: string; match: GameDayMatch };
+type CalendarView = 'month' | 'week';
+type CalendarFilter = 'all' | CalendarItem['kind'];
 
 function isoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -89,30 +91,63 @@ export function PracticeCalendar({
     return { year: now.getFullYear(), month: now.getMonth() };
   });
   const [selectedDate, setSelectedDate] = useState(today);
+  const [view, setView] = useState<CalendarView>('month');
+  const [filter, setFilter] = useState<CalendarFilter>('all');
   const items = useMemo(() => makeCalendarItems(matches, sessions), [matches, sessions]);
+  const visibleItems = useMemo(
+    () => filter === 'all' ? items : items.filter((item) => item.kind === filter),
+    [filter, items],
+  );
   const itemsByDate = useMemo(() => {
     const grouped = new Map<string, CalendarItem[]>();
-    items.forEach((item) => {
+    visibleItems.forEach((item) => {
       grouped.set(item.date, [...(grouped.get(item.date) ?? []), item]);
     });
     grouped.forEach((list) => list.sort((first, second) =>
       (first.time || '99:99').localeCompare(second.time || '99:99') ||
       first.title.localeCompare(second.title)));
     return grouped;
-  }, [items]);
+  }, [visibleItems]);
   const days = useMemo(
     () => monthDates(visibleMonth.year, visibleMonth.month),
     [visibleMonth],
   );
   const selectedItems = itemsByDate.get(selectedDate) ?? [];
+  const weekDates = useMemo(() => {
+    const selected = new Date(`${selectedDate}T12:00:00`);
+    const start = new Date(selected);
+    start.setDate(selected.getDate() - selected.getDay());
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      return localPracticeDate(date);
+    });
+  }, [selectedDate]);
+  const weekItems = weekDates.flatMap((date) => itemsByDate.get(date) ?? []);
+  const weekLabel = `${formatIsoDate(weekDates[0], dateFormat)} – ${formatIsoDate(weekDates[6], dateFormat)}`;
   const monthLabel = new Date(visibleMonth.year, visibleMonth.month, 1).toLocaleDateString(undefined, {
     month: 'long',
     year: 'numeric',
   });
+  const selectCalendarDate = (date: string) => {
+    setSelectedDate(date);
+    const parsed = new Date(`${date}T12:00:00`);
+    setVisibleMonth({ year: parsed.getFullYear(), month: parsed.getMonth() });
+  };
   const changeMonth = (delta: number) => {
     const next = new Date(visibleMonth.year, visibleMonth.month + delta, 1);
     setVisibleMonth({ year: next.getFullYear(), month: next.getMonth() });
     setSelectedDate(isoDate(next.getFullYear(), next.getMonth(), 1));
+  };
+  const changeWeek = (delta: number) => {
+    const next = new Date(`${selectedDate}T12:00:00`);
+    next.setDate(next.getDate() + delta * 7);
+    selectCalendarDate(localPracticeDate(next));
+  };
+  const goToToday = () => {
+    const now = new Date();
+    setVisibleMonth({ year: now.getFullYear(), month: now.getMonth() });
+    setSelectedDate(today);
   };
   const dayRows = Array.from({ length: days.length / 7 }, (_, row) => days.slice(row * 7, row * 7 + 7));
 
@@ -121,6 +156,58 @@ export function PracticeCalendar({
       style={[styles.layout, wideLayout && styles.layoutWide]}
       testID="practice-calendar"
     >
+      <View style={styles.calendarControls}>
+        <View style={[styles.viewToggle, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {(['month', 'week'] as const).map((mode) => {
+            const selected = view === mode;
+            return (
+              <Pressable
+                key={mode}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setView(mode)}
+                style={[styles.viewOption, { backgroundColor: selected ? colors.primary : 'transparent' }]}
+                testID={`calendar-view-${mode}`}
+              >
+                <Text style={[styles.viewOptionText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
+                  {mode === 'month' ? 'Month' : 'Week'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.filterRow}>
+          {([
+            { id: 'all', label: 'All' },
+            { id: 'match', label: 'Games' },
+            { id: 'practice', label: 'Practices' },
+          ] as const).map((option) => {
+            const selected = filter === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setFilter(option.id)}
+                style={[
+                  styles.filterButton,
+                  {
+                    backgroundColor: selected ? colors.secondary : 'transparent',
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`calendar-filter-${option.id}`}
+              >
+                <Text style={[styles.filterText, { color: selected ? colors.primary : colors.mutedForeground }]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {view === 'month' ? (
       <View style={[styles.calendarCard, { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.calendarCardWide]}>
         <View style={styles.monthHeader}>
           <Text style={[styles.monthTitle, { color: colors.foreground }]} testID="calendar-month-label">{monthLabel}</Text>
@@ -137,9 +224,7 @@ export function PracticeCalendar({
             <Pressable
               accessibilityRole="button"
               onPress={() => {
-                const now = new Date();
-                setVisibleMonth({ year: now.getFullYear(), month: now.getMonth() });
-                setSelectedDate(today);
+                goToToday();
               }}
               style={[styles.todayButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
               testID="calendar-today"
@@ -177,7 +262,7 @@ export function PracticeCalendar({
                     accessibilityRole="button"
                     accessibilityLabel={`${formatIsoDate(date, dateFormat)}${dayItems.length ? `, ${dayItems.length} scheduled events` : ''}`}
                     accessibilityState={{ selected }}
-                    onPress={() => setSelectedDate(date)}
+                    onPress={() => selectCalendarDate(date)}
                     style={[
                       styles.dayCell,
                       {
@@ -226,17 +311,92 @@ export function PracticeCalendar({
           </View>
         </View>
       </View>
+      ) : (
+        <View style={[styles.calendarCard, { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.calendarCardWide]}>
+          <View style={styles.monthHeader}>
+            <Text style={[styles.monthTitle, { color: colors.foreground }]} testID="calendar-week-label">{weekLabel}</Text>
+            <View style={styles.monthActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous week"
+                onPress={() => changeWeek(-1)}
+                style={[styles.monthButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="calendar-week-prev"
+              >
+                <Feather name="chevron-left" size={18} color={colors.foreground} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={goToToday}
+                style={[styles.todayButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="calendar-week-today"
+              >
+                <Text style={[styles.todayText, { color: colors.foreground }]}>Today</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next week"
+                onPress={() => changeWeek(1)}
+                style={[styles.monthButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                testID="calendar-week-next"
+              >
+                <Feather name="chevron-right" size={18} color={colors.foreground} />
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.weekGrid}>
+            {weekDates.map((date) => {
+              const selected = date === selectedDate;
+              const dayItems = itemsByDate.get(date) ?? [];
+              const weekday = new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' });
+              return (
+                <Pressable
+                  key={date}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${formatIsoDate(date, dateFormat)}${dayItems.length ? `, ${dayItems.length} scheduled events` : ''}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => selectCalendarDate(date)}
+                  style={[
+                    styles.weekDay,
+                    {
+                      backgroundColor: selected ? colors.secondary : 'transparent',
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`calendar-week-day-${date}`}
+                >
+                  <Text style={[styles.weekDayName, { color: selected ? colors.primary : colors.mutedForeground }]}>
+                    {weekday}
+                  </Text>
+                  <Text style={[styles.weekDayNumber, { color: colors.foreground }]}>{Number(date.slice(8, 10))}</Text>
+                  <View style={styles.dayDots}>
+                    {dayItems.slice(0, 3).map((item) => (
+                      <View
+                        key={`${item.kind}-${item.id}`}
+                        style={[styles.eventDot, { backgroundColor: item.kind === 'match' ? colors.primary : colors.mutedForeground }]}
+                      />
+                    ))}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
 
-      <View style={[styles.eventPanel, wideLayout && styles.eventPanelWide]}>
+      <View
+        style={[styles.eventPanel, wideLayout && styles.eventPanelWide]}
+        testID={view === 'week' ? 'calendar-week-events' : 'calendar-selected-day-events'}
+      >
         <View style={styles.eventHeading}>
           <Text style={[styles.eventTitle, { color: colors.foreground }]}>
-            {formatIsoDate(selectedDate, dateFormat)}
+            {view === 'month' ? formatIsoDate(selectedDate, dateFormat) : 'This week'}
           </Text>
           <Text style={[styles.eventCount, { color: colors.mutedForeground }]}>
-            {selectedItems.length} {selectedItems.length === 1 ? 'event' : 'events'}
+            {view === 'month' ? selectedItems.length : weekItems.length} {((view === 'month' ? selectedItems.length : weekItems.length) === 1) ? 'event' : 'events'}
           </Text>
         </View>
-        {selectedItems.length ? selectedItems.map((item) => (
+        {(view === 'month' ? selectedItems : weekItems).length ? (view === 'month' ? selectedItems : weekItems).map((item) => (
           <Pressable
             key={`${item.kind}-${item.id}`}
             accessibilityRole="button"
@@ -258,6 +418,7 @@ export function PracticeCalendar({
             <View style={styles.eventCopy}>
               <Text numberOfLines={1} style={[styles.eventName, { color: colors.foreground }]}>{item.title}</Text>
               <Text style={[styles.eventMeta, { color: colors.mutedForeground }]}>
+                {view === 'week' ? `${formatIsoDate(item.date, dateFormat)} · ` : ''}
                 {displayTime(item.time)}
                 {item.kind === 'match'
                   ? ` · ${item.match.status === 'scheduled' ? 'Scheduled' : item.match.status === 'ended' ? `Final ${matchScore(item.match)}` : 'In progress'}`
@@ -269,7 +430,11 @@ export function PracticeCalendar({
         )) : (
           <View style={[styles.noEvents, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="calendar" size={18} color={colors.mutedForeground} />
-            <Text style={[styles.noEventsText, { color: colors.mutedForeground }]}>No games or practices on this date.</Text>
+            <Text style={[styles.noEventsText, { color: colors.mutedForeground }]}>
+              {view === 'month'
+                ? `No ${filter === 'all' ? 'games or practices' : filter === 'match' ? 'games' : 'practices'} on this date.`
+                : `No ${filter === 'all' ? 'games or practices' : filter === 'match' ? 'games' : 'practices'} this week.`}
+            </Text>
           </View>
         )}
       </View>
@@ -280,6 +445,13 @@ export function PracticeCalendar({
 const styles = StyleSheet.create({
   layout: { gap: 10 },
   layoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  calendarControls: { gap: 8 },
+  viewToggle: { flexDirection: 'row', gap: 4, padding: 4, borderWidth: 1, borderRadius: 12 },
+  viewOption: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 8 },
+  viewOptionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  filterRow: { flexDirection: 'row', gap: 7 },
+  filterButton: { minHeight: 31, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 16, paddingHorizontal: 12 },
+  filterText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   calendarCard: { width: '100%', borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 9 },
   calendarCardWide: { flex: 1.35, minWidth: 0 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -292,6 +464,10 @@ const styles = StyleSheet.create({
   weekdayLabel: { flex: 1, textAlign: 'center', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   monthGrid: { gap: 3 },
   weekRow: { flexDirection: 'row', gap: 3 },
+  weekGrid: { flexDirection: 'row', gap: 4 },
+  weekDay: { flex: 1, minWidth: 0, minHeight: 66, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderRadius: 10, paddingVertical: 5 },
+  weekDayName: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  weekDayNumber: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.heavy },
   dayCell: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 9, paddingTop: 3, paddingBottom: 2, gap: 3 },
   dayNumber: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   todayNumber: { fontWeight: TEXT_WEIGHT.heavy },

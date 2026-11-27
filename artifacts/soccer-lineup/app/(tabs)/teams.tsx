@@ -6,6 +6,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionBut
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { TeamSectionSwitcher } from '@/components/TeamSectionSwitcher';
 import { AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
@@ -41,7 +42,7 @@ export default function TeamsScreen() {
     >
       <ScreenHeaderContextGroup>
         <ScreenHeader
-          title="Teams"
+          title="Team"
           rightAction={
             <View style={styles.headerActions}>
               <ScreenHeaderActionButton
@@ -55,9 +56,10 @@ export default function TeamsScreen() {
           }
         />
         <ScreenContextRow>
-          <TeamContextSwitcher />
+            <TeamContextSwitcher showStatsShortcut={false} />
         </ScreenContextRow>
       </ScreenHeaderContextGroup>
+        <TeamSectionSwitcher />
       {next === 'add-player' ? (
         <Text style={[styles.prompt, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
           Choose a team below or add a team first. Then you can add your player.

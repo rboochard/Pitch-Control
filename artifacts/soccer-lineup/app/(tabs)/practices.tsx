@@ -1,11 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
-import { PracticeCalendar } from '@/components/PracticeCalendar';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
@@ -37,12 +36,11 @@ import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 
-type PracticeView = 'sessions' | 'calendar' | 'progress';
+type PracticeView = 'sessions' | 'progress';
 type ProgressFilter = 'player' | 'skill';
 
 const PRACTICE_VIEWS: { id: PracticeView; label: string }[] = [
   { id: 'sessions', label: 'Sessions' },
-  { id: 'calendar', label: 'Calendar' },
   { id: 'progress', label: 'Progress' },
 ];
 
@@ -222,7 +220,7 @@ function PracticeSelector({
       : 'All practices';
     const summary = session
       ? `${session.time ? `${formatPracticeTime(session.time)} · ` : ''}${attendanceSummary(session)}${session.drills.length ? ` · ${session.drills.length} ${session.drills.length === 1 ? 'drill' : 'drills'}` : ''}`
-      : 'Show every practice in Sessions, Calendar, and Progress';
+      : 'Show every practice in Sessions and Progress';
     return (
       <Pressable
         key={session?.id ?? 'all-practices'}
@@ -291,7 +289,7 @@ function PracticeSelector({
               <View style={styles.selectorCopy}>
                 <Text style={[styles.practiceSelectorHeading, { color: colors.foreground }]}>Select a practice</Text>
                 <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
-                  Filter Sessions, Calendar, and Progress.
+                  Filter Sessions and Progress.
                 </Text>
               </View>
               <Pressable
@@ -718,18 +716,17 @@ export default function PracticesScreen() {
   const { width, height } = useWindowDimensions();
   const wideLayout = isWideWorkspace(width, height);
   const topInset = screenHeaderTopPadding(insets.top);
+  const { editPracticeId } = useLocalSearchParams<{ editPracticeId?: string }>();
   const {
     ready,
     activeTeamId,
     players,
-    matches,
     practiceSessions,
     dateFormat,
     createPracticeSession,
     createPracticeSessions,
     updatePracticeSession,
     deletePracticeSession,
-    selectMatch,
   } = useSquad();
   const [view, setView] = useState<PracticeView | null>('sessions');
   const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
@@ -737,8 +734,23 @@ export default function PracticesScreen() {
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [isNewSession, setIsNewSession] = useState(false);
+  const [returnToCalendar, setReturnToCalendar] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
   const [selectedSkillKey, setSelectedSkillKey] = useState<AttributeKey | null>(null);
+  useEffect(() => {
+    if (!ready || typeof editPracticeId !== 'string') return;
+    const session = practiceSessions.find((item) => item.id === editPracticeId);
+    if (!session) {
+      router.setParams({ editPracticeId: undefined });
+      return;
+    }
+    setView('sessions');
+    setSelectedPracticeId(session.id);
+    setIsNewSession(false);
+    setReturnToCalendar(true);
+    setEditingSessionId(session.id);
+    router.setParams({ editPracticeId: undefined });
+  }, [editPracticeId, practiceSessions, ready]);
   const editingSession = practiceSessions.find((session) => session.id === editingSessionId) ?? null;
   const selectedPractice = practiceSessions.find((session) => session.id === selectedPracticeId) ?? null;
   const filteredPracticeSessions = useMemo(
@@ -798,6 +810,10 @@ export default function PracticesScreen() {
     if (isNewSession && editingSessionId) deletePracticeSession(editingSessionId);
     setEditingSessionId(null);
     setIsNewSession(false);
+    if (returnToCalendar) {
+      setReturnToCalendar(false);
+      router.replace('/calendar');
+    }
   };
   const saveEditor = (session: PracticeSession) => {
     updatePracticeSession(session.id, {
@@ -811,6 +827,10 @@ export default function PracticesScreen() {
     });
     setEditingSessionId(null);
     setIsNewSession(false);
+    if (returnToCalendar) {
+      setReturnToCalendar(false);
+      router.replace('/calendar');
+    }
   };
   const saveRecurringPractices = (dates: string[], time: string | null) => {
     const existingSlots = new Set(practiceSessions.map((session) => `${session.date}|${session.time ?? ''}`));
@@ -833,6 +853,10 @@ export default function PracticesScreen() {
       deletePracticeSession(editingSessionId);
       setEditingSessionId(null);
       setIsNewSession(false);
+      if (returnToCalendar) {
+        setReturnToCalendar(false);
+        router.replace('/calendar');
+      }
     };
     if (Platform.OS === 'web') {
       if (window.confirm('Delete this practice? This cannot be undone.')) remove();
@@ -896,7 +920,7 @@ export default function PracticesScreen() {
             title="Choose a team"
             message="Select a club, team, and season before recording practice."
             actionLabel="Open Teams"
-            onAction={() => router.push('/teams')}
+            onAction={() => router.push('/team')}
             testID="practice-no-team"
           />
         ) : (
@@ -1044,21 +1068,6 @@ export default function PracticesScreen() {
                   testID="practice-empty"
                 />
               )
-            ) : view === 'calendar' ? (
-              <PracticeCalendar
-                matches={matches}
-                sessions={filteredPracticeSessions}
-                dateFormat={dateFormat}
-                wideLayout={wideLayout}
-                onOpenPractice={(sessionId) => {
-                  setIsNewSession(false);
-                  setEditingSessionId(sessionId);
-                }}
-                onOpenMatch={(matchId) => {
-                  selectMatch(matchId);
-                  router.push('/gameday');
-                }}
-              />
             ) : view === 'progress' && skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 <View style={[styles.filterCard, wideLayout && styles.filterCardWide]}>
