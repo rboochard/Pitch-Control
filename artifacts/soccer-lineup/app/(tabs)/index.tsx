@@ -189,7 +189,9 @@ export default function LineupScreen() {
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const wideUprightPitch = wideWorkspace && windowWidth > windowHeight;
   const compactLandscape = wideUprightPitch && windowHeight < 600;
-  const wideUprightPitchHeight = Math.max(120, Math.min(windowHeight * 0.5, 360));
+  const wideUprightPitchHeight = compactLandscape
+    ? Math.max(120, Math.min(windowHeight * 0.53, 240))
+    : Math.max(120, Math.min(windowHeight * 0.68, 420));
   const wideUprightPitchSize: PitchSize = {
     width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
     height: wideUprightPitchHeight,

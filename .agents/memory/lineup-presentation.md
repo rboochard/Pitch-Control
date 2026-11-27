@@ -66,3 +66,9 @@ On all landscape Lineup screens, keep the field upright with the goals at the to
 **Why:** The user said the sideways field and full-width controls looked odd on the Fold8 screen.
 
 **How to apply:** Fit the upright field to the available height and cap the selector/control widths, including on short Fold landscape screens.
+
+Keep phase tabs and their summary full-width in the pitch workspace; constrain and center only the field itself. Size the upright field from available height rather than an arbitrary half-screen cap.
+
+**Why:** A narrow pitch-size wrapper also squeezed the phase controls, making both the field and its controls look undersized.
+
+**How to apply:** Keep `PhaseBoard` full-width and center its sized pitch inside; preserve a larger field on roomy landscape screens.

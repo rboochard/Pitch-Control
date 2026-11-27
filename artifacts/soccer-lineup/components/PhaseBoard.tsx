@@ -75,7 +75,7 @@ export function PhaseBoard({
       ? player.nickname || player.firstName || 'Player'
       : item.slot.displayName || positionLabel(item.slot.code);
   };
-  return <View style={pitchSize ? { width: pitchSize.width, alignSelf: 'center' } : undefined}>
+  return <View style={{ width: '100%' }}>
     <View
       accessibilityRole="tablist"
       style={[styles.options, compact && styles.compactOptions, { backgroundColor: colors.secondary, borderColor: colors.border }]}
@@ -104,7 +104,7 @@ export function PhaseBoard({
     <View style={[
       styles.pitch,
       landscape && styles.pitchLandscape,
-      pitchSize ? { width: pitchSize.width, height: pitchSize.height } : null,
+      pitchSize ? { width: pitchSize.width, height: pitchSize.height, alignSelf: 'center' } : null,
     ]} testID={`phase-pitch-${phase}`}>
       <PitchMarkings
         color={colors.pitchLine}

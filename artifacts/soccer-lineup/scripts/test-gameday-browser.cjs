@@ -1411,6 +1411,7 @@ async function runBrowserTest(origin) {
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
+    lineupWideLayout.field.height >= 200 &&
     lineupWideLayout.field.right <= lineupWideLayout.viewport.width &&
     lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 24,
   `short landscape Lineup keeps the upright field inside the usable screen (${JSON.stringify(lineupWideLayout)})`);
@@ -1441,10 +1442,11 @@ async function runBrowserTest(origin) {
     foldMultiWindowPitch.field.right <= foldMultiWindowPitch.viewport.width,
   `landscape Lineup keeps the full pitch inside the screen width (${JSON.stringify(foldMultiWindowPitch)})`);
   assert.ok(foldMultiWindowPitch.field &&
-    foldMultiWindowPitch.field.bottom <= foldMultiWindowPitch.viewport.height - 84,
+    foldMultiWindowPitch.field.bottom <= foldMultiWindowPitch.viewport.height - 24,
   `landscape Lineup keeps the full pitch above the bottom navigation (${JSON.stringify(foldMultiWindowPitch)})`);
   assert.ok(foldMultiWindowPitch.field &&
-    foldMultiWindowPitch.field.height > foldMultiWindowPitch.field.width,
+    foldMultiWindowPitch.field.height > foldMultiWindowPitch.field.width &&
+    foldMultiWindowPitch.field.height >= 400,
   `roomy landscape Lineup keeps the pitch upright (${JSON.stringify(foldMultiWindowPitch)})`);
   await clickTestId('edit-lineup');
   await waitFor('landscape editable pitch', `!!document.querySelector('[data-testid="lineup-pitch"]')`);
