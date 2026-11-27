@@ -60,3 +60,9 @@ In Lineup → Formation, place Formation Fit before Base Formation. Wrap the Bas
 **Why:** The user asked to reduce extra text and controls, keep customization with the base-formation choices, and avoid sideways scrolling.
 
 **How to apply:** Keep the Base Formation choices in a wrapping layout; reveal the customize action when that section opens.
+
+On roomy landscape Lineup screens, keep the field upright with the goals at the top and bottom instead of turning it sideways. Avoid stretching the saved-lineup selector and control rail across the full workspace.
+
+**Why:** The user said the sideways field and full-width controls looked odd on the Fold8 screen.
+
+**How to apply:** Fit the upright field to the available height and cap the selector/control widths. If a landscape viewport is too short to keep the upright field readable, use the horizontal orientation there.

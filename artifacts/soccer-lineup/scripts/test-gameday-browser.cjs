@@ -1376,6 +1376,7 @@ async function runBrowserTest(origin) {
       menuButtonBounds: ['formation', 'tactics', 'display'].map((id) =>
         document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().toJSON()
       ),
+      managerWidth: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().width,
     };
   })()`);
   assert.equal(lineupWideLayout.direction, 'row',
@@ -1394,6 +1395,8 @@ async function runBrowserTest(origin) {
     Math.abs(button.left - lineupWideLayout.menuBounds.left) < 2 &&
     Math.abs(button.right - lineupWideLayout.menuBounds.right) < 2),
   `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
+  assert.ok(lineupWideLayout.managerWidth <= 520,
+    `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
@@ -1424,8 +1427,8 @@ async function runBrowserTest(origin) {
     foldMultiWindowPitch.field.bottom <= foldMultiWindowPitch.viewport.height - 84,
   `landscape Lineup keeps the full pitch above the bottom navigation (${JSON.stringify(foldMultiWindowPitch)})`);
   assert.ok(foldMultiWindowPitch.field &&
-    foldMultiWindowPitch.field.width > foldMultiWindowPitch.field.height,
-  `landscape Lineup rotates the pitch to use the wide screen (${JSON.stringify(foldMultiWindowPitch)})`);
+    foldMultiWindowPitch.field.height > foldMultiWindowPitch.field.width,
+  `roomy landscape Lineup keeps the pitch upright (${JSON.stringify(foldMultiWindowPitch)})`);
   await clickTestId('edit-lineup');
   await waitFor('landscape editable pitch', `!!document.querySelector('[data-testid="lineup-pitch"]')`);
   const editableLandscapePitch = await evaluate(`(() => {
@@ -1434,8 +1437,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(editableLandscapePitch.right <= 1024 &&
     editableLandscapePitch.bottom <= 768 - 84 &&
-    editableLandscapePitch.width > editableLandscapePitch.height,
-  `landscape lineup editing keeps the complete pitch visible (${JSON.stringify(editableLandscapePitch)})`);
+    editableLandscapePitch.height > editableLandscapePitch.width,
+  `roomy landscape lineup editing keeps the upright pitch visible (${JSON.stringify(editableLandscapePitch)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 720, height: 412, deviceScaleFactor: 1, mobile: true,
@@ -1503,6 +1506,17 @@ async function runBrowserTest(origin) {
     const editClock = document.querySelector('[data-testid="gameday-edit-clock"]').getBoundingClientRect();
     const otherEvents = [...document.querySelector('[data-testid="gameday-event-tracking"]').querySelectorAll('[data-testid^="gameday-add-"]')]
       .map((element) => element.getBoundingClientRect());
+    const teamPanels = [...document.querySelectorAll('[data-testid^="gameday-event-team-panel-"]')].map((panel) => {
+      const buttons = ['shot', 'good-save', 'goal', 'good-tackle']
+        .map((type) => panel.querySelector('[data-testid$="-'+ type + '"]')?.getBoundingClientRect())
+        .filter(Boolean);
+      return {
+        panelWidth: panel.getBoundingClientRect().width,
+        buttonWidths: buttons.map((button) => button.width),
+        buttonLefts: buttons.map((button) => button.left),
+        buttonTops: buttons.map((button) => button.top),
+      };
+    });
     return {
       direction: getComputedStyle(document.querySelector('[data-testid="gameday-landscape-columns"]')).flexDirection,
       workspaceWidth: workspace.getBoundingClientRect().width,
@@ -1518,6 +1532,7 @@ async function runBrowserTest(origin) {
       eventWidths: otherEvents.map((button) => button.width),
       eventRightEdges: otherEvents.map((button) => button.right),
       eventContainerRight: document.querySelector('[data-testid="gameday-event-tracking"]').getBoundingClientRect().right,
+      teamPanels,
     };
   })()`);
   assert.equal(matchWideLayout.direction, 'row',
@@ -1526,6 +1541,15 @@ async function runBrowserTest(origin) {
     matchWideLayout.firstRight <= matchWideLayout.centerLeft &&
     matchWideLayout.centerRight <= matchWideLayout.lastLeft,
   `wide Matches keeps team buttons on both sides of the centered score (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(matchWideLayout.teamPanels.length === 2 &&
+    matchWideLayout.teamPanels.every((panel) =>
+      panel.panelWidth <= 160 &&
+      panel.buttonWidths.length === 4 &&
+      panel.buttonWidths.every((width) => width >= 120 && width <= 140) &&
+      panel.buttonLefts.every((left) => Math.abs(left - panel.buttonLefts[0]) <= 1) &&
+      panel.buttonTops.every((top, index) => index === 0 || top > panel.buttonTops[index - 1])) &&
+    matchWideLayout.centerWidth > matchWideLayout.firstWidth * 2,
+  `wide Matches keeps each team's four event buttons in a narrow single column and expands the center clock (${JSON.stringify(matchWideLayout.teamPanels)}, center ${matchWideLayout.centerWidth})`);
   assert.ok(matchWideLayout.editClock.right <= matchWideLayout.clock.left ||
     matchWideLayout.editClock.left >= matchWideLayout.clock.right ||
     matchWideLayout.editClock.bottom <= matchWideLayout.clock.top ||

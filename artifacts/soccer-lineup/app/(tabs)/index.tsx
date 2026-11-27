@@ -187,7 +187,13 @@ export default function LineupScreen() {
   const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const landscapePitch = wideWorkspace && windowWidth > windowHeight;
+  const landscapePitch = wideWorkspace && windowWidth > windowHeight && windowHeight < 600;
+  const wideUprightPitch = wideWorkspace && windowWidth > windowHeight && !landscapePitch;
+  const wideUprightPitchHeight = Math.max(220, Math.min(windowHeight * 0.5, 360));
+  const wideUprightPitchSize: PitchSize = {
+    width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
+    height: wideUprightPitchHeight,
+  };
   const fullScreenAvailableHeight =
     windowHeight - fullScreenTopInset - fullScreenBottomInset - 80;
   const fullScreenPitchHeight = Math.max(180, Math.min(
@@ -382,11 +388,13 @@ export default function LineupScreen() {
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
-        <LineupManager
-          key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
-          addRequest={addLineupRequest}
-          disabled={hasLineupDraft}
-        />
+        <View style={[styles.lineupManagerWrap, wideWorkspace && styles.lineupManagerWrapWide]}>
+          <LineupManager
+            key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+            addRequest={addLineupRequest}
+            disabled={hasLineupDraft}
+          />
+        </View>
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -571,6 +579,7 @@ export default function LineupScreen() {
           <LineupPitch
             onSelectSlot={setSelectedSlot}
             landscape={landscapePitch}
+            pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
             pitchActions={pitchActions(false)}
             previewFormation={hasLineupDraft ? previewFormation : undefined}
             previewAssignments={hasLineupDraft ? previewAssignments : undefined}
@@ -582,6 +591,7 @@ export default function LineupScreen() {
             onPhaseChange={setPreviewPhase}
             compact
             landscape={landscapePitch}
+            pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
             pitchActions={pitchActions(false)}
             previewModel={hasLineupDraft ? {
               formation: previewFormation,
@@ -744,9 +754,11 @@ const styles = StyleSheet.create({
   adaptiveWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
   controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  controlWorkspaceWide: { width: 0, flex: 0.82, minWidth: 0 },
+  controlWorkspaceWide: { width: 0, flex: 0.82, minWidth: 0, maxWidth: 320 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0 },
+  pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
+  lineupManagerWrap: { width: '100%' },
+  lineupManagerWrapWide: { maxWidth: 520, alignSelf: 'flex-start' },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,
