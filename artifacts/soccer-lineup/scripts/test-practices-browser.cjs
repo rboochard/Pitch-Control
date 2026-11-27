@@ -373,19 +373,20 @@ async function runBrowserTest(origin) {
   const practiceViewIconLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
     const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
-    const label = [...document.querySelectorAll('[data-testid="practice-view-' + key + '"] *')]
-      .find((element) => element.textContent.trim() === (key === 'sessions' ? 'Sessions' : 'Progress'))
-      .getBoundingClientRect();
+    const label = document.querySelector('[data-testid="practice-view-label-' + key + '"]').getBoundingClientRect();
+    const group = document.querySelector('[data-testid="practice-view-label-group-' + key + '"]').getBoundingClientRect();
     const chevron = document.querySelector('[data-testid="practice-view-' + key + '"]')
       .lastElementChild.getBoundingClientRect();
     return {
       iconFits: icon.left >= button.left && icon.right < label.left,
       labelFits: label.width > 0 && label.right < chevron.left,
       hasTrailingChevronSpace: chevron.right <= button.right,
+      groupCentered: Math.abs((group.left + group.right) / 2 - (button.left + button.right) / 2) <= 1,
     };
   }))()`);
-  assert.ok(practiceViewIconLayout.every((layout) => layout.iconFits && layout.labelFits && layout.hasTrailingChevronSpace),
-    `practice dropdown icons, labels, and chevrons don't overlap (${JSON.stringify(practiceViewIconLayout)})`);
+  assert.ok(practiceViewIconLayout.every((layout) => layout.iconFits && layout.labelFits &&
+    layout.hasTrailingChevronSpace && layout.groupCentered),
+  `practice dropdown icons sit beside centered labels without overlap (${JSON.stringify(practiceViewIconLayout)})`);
   await clickTestId('practice-view-sessions');
   await waitFor('the overview to appear when practice sections are collapsed',
     `document.querySelector('[data-testid="practice-view-sessions"]')?.getAttribute('aria-expanded') === 'false' &&
@@ -596,6 +597,21 @@ async function runBrowserTest(origin) {
     progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
     progressLayout.filterRight <= progressLayout.contentRight && progressLayout.skillRight <= progressLayout.contentRight,
   `landscape keeps the three dropdowns in a left rail with usable filters beside them (${JSON.stringify(progressLayout)})`);
+  const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
+    const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
+    const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
+    const label = document.querySelector('[data-testid="practice-view-label-' + key + '"]').getBoundingClientRect();
+    const group = document.querySelector('[data-testid="practice-view-label-group-' + key + '"]').getBoundingClientRect();
+    const chevron = document.querySelector('[data-testid="practice-view-' + key + '"]').lastElementChild.getBoundingClientRect();
+    return {
+      centered: Math.abs((group.left + group.right) / 2 - (button.left + button.right) / 2) <= 1,
+      iconBesideLabel: icon.right < label.left,
+      labelBeforeChevron: label.right < chevron.left,
+    };
+  }))()`);
+  assert.ok(landscapePracticeViewLayout.every((layout) =>
+    layout.centered && layout.iconBesideLabel && layout.labelBeforeChevron),
+  `landscape practice dropdown labels stay centered with icons beside them (${JSON.stringify(landscapePracticeViewLayout)})`);
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);

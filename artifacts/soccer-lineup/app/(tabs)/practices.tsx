@@ -39,9 +39,9 @@ import { useSquad } from '@/store/SquadContext';
 type PracticeView = 'sessions' | 'progress';
 type ProgressFilter = 'player' | 'skill';
 
-const PRACTICE_VIEWS: { id: PracticeView; label: string; icon: 'list' | 'activity' }[] = [
+const PRACTICE_VIEWS: { id: PracticeView; label: string; icon: 'list' | 'trending-up' }[] = [
   { id: 'sessions', label: 'Sessions', icon: 'list' },
-  { id: 'progress', label: 'Progress', icon: 'activity' },
+  { id: 'progress', label: 'Progress', icon: 'trending-up' },
 ];
 
 function formatPracticeTime(time: string | null): string {
@@ -955,12 +955,19 @@ export default function PracticesScreen() {
                       ]}
                       testID={`practice-view-${option.id}`}
                     >
-                      <View style={styles.practiceViewIcon} testID={`practice-view-icon-${option.id}`}>
-                        <Feather name={option.icon} size={16} color={palette.iconColor} />
+                      <View style={styles.practiceViewSideSpace} />
+                      <View style={styles.practiceViewLabelGroup} testID={`practice-view-label-group-${option.id}`}>
+                        <View style={styles.practiceViewIcon} testID={`practice-view-icon-${option.id}`}>
+                          <Feather name={option.icon} size={16} color={palette.iconColor} />
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          testID={`practice-view-label-${option.id}`}
+                          style={[styles.practiceViewButtonText, { color: palette.textColor }]}
+                        >
+                          {option.label}
+                        </Text>
                       </View>
-                      <Text numberOfLines={1} style={[styles.practiceViewButtonText, { color: palette.textColor }]}>
-                        {option.label}
-                      </Text>
                       <View style={styles.practiceViewChevron}>
                         <Feather
                           name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -1260,9 +1267,11 @@ const styles = StyleSheet.create({
   viewMenuRail: { width: '100%' },
   viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
   viewMenuRowWide: { flexDirection: 'column', alignItems: 'stretch' },
-  practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
   practiceViewButtonWide: { flex: 0, width: '100%', justifyContent: 'space-between', paddingHorizontal: 12 },
-  practiceViewButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  practiceViewSideSpace: { width: 18, height: 18, flexShrink: 0 },
+  practiceViewLabelGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  practiceViewButtonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   practiceViewIcon: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   practiceViewChevron: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
