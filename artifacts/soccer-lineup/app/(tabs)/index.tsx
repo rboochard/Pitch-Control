@@ -28,7 +28,7 @@ import {
 } from '@/data/squad';
 
 import { TacticalControls } from '@/components/TacticalControls';
-import { PhaseBoard, PhaseToggle } from '@/components/PhaseBoard';
+import { PhaseBoard } from '@/components/PhaseBoard';
 import { LineupPitch } from '@/components/LineupPitch';
 import { FormationEditorModal } from '@/components/FormationEditorModal';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
@@ -202,7 +202,7 @@ export default function LineupScreen() {
     windowHeight,
     measuredPitchTop === null
       ? fallbackWidePitchHeight
-      : Math.max(120, windowHeight - measuredPitchTop - bottomInset - 12),
+      : Math.max(120, windowHeight - measuredPitchTop - insets.bottom - 8),
   );
   const wideUprightPitchSize: PitchSize = {
     width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
@@ -453,13 +453,6 @@ export default function LineupScreen() {
             </View>
           </>
         ) : null}
-        {wideWorkspace ? (
-          <PhaseToggle
-            phase={previewPhase}
-            onPhaseChange={setPreviewPhase}
-            compact
-          />
-        ) : null}
         <TopMenuRow
           style={wideWorkspace ? styles.controlToolRowWide : undefined}
           testID="lineup-menu-row"
@@ -625,7 +618,7 @@ export default function LineupScreen() {
             onPhaseChange={setPreviewPhase}
             compact
             landscape={false}
-            showPhaseToggle={!wideWorkspace}
+            phaseTogglePlacement={wideWorkspace ? 'right' : 'top'}
             pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
             onPitchLayout={reportPitchTop}
             pitchActions={pitchActions(false)}

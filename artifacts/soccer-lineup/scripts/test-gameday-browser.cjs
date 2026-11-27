@@ -1373,6 +1373,17 @@ async function runBrowserTest(origin) {
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
       phaseToggleBounds: document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect().toJSON(),
+      phaseToggleDirection: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).flexDirection,
+      phaseButtonBounds: ['attack', 'defense'].map((id) =>
+        document.querySelector('[data-testid="tactical-preview-' + id + '"]').getBoundingClientRect().toJSON()
+      ),
+      phaseLabelTransforms: ['attack', 'defense'].map((id) => {
+        const button = document.querySelector('[data-testid="tactical-preview-' + id + '"]');
+        const label = [...button.querySelectorAll('*')].find((element) =>
+          element.textContent.trim() === (id === 'attack' ? 'Offense' : 'Defense')
+        );
+        return label ? getComputedStyle(label).transform : 'missing';
+      }),
       field: fieldBounds ? {
         left: fieldBounds.left,
         right: fieldBounds.right,
@@ -1410,15 +1421,18 @@ async function runBrowserTest(origin) {
   `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
-  assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.menuBounds.left &&
-    lineupWideLayout.phaseToggleBounds.right <= lineupWideLayout.menuBounds.left + lineupWideLayout.controlWidth,
-  `wide Lineup moves Offense/Defense into the left control rail (${JSON.stringify(lineupWideLayout.phaseToggleBounds)})`);
+  assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
+    lineupWideLayout.phaseToggleDirection === 'column' &&
+    lineupWideLayout.phaseButtonBounds[0].top < lineupWideLayout.phaseButtonBounds[1].top &&
+    lineupWideLayout.phaseButtonBounds.every((button) => button.height > button.width) &&
+    lineupWideLayout.phaseLabelTransforms.every((transform) => transform !== 'none' && transform !== 'missing'),
+  `wide Lineup places the vertical Offense/Defense toggle to the field's right (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
     lineupWideLayout.field.right <= lineupWideLayout.viewport.width &&
-    lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 24 &&
-    lineupWideLayout.viewport.height - lineupWideLayout.field.bottom <= 80,
+    lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 4 &&
+    lineupWideLayout.viewport.height - lineupWideLayout.field.bottom <= 24,
   `short landscape Lineup keeps the upright field inside the usable screen (${JSON.stringify(lineupWideLayout)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
@@ -1447,7 +1461,7 @@ async function runBrowserTest(origin) {
     foldMultiWindowPitch.field.right <= foldMultiWindowPitch.viewport.width,
   `landscape Lineup keeps the full pitch inside the screen width (${JSON.stringify(foldMultiWindowPitch)})`);
   assert.ok(foldMultiWindowPitch.field &&
-    foldMultiWindowPitch.field.bottom <= foldMultiWindowPitch.viewport.height - 24,
+    foldMultiWindowPitch.field.bottom <= foldMultiWindowPitch.viewport.height - 4,
   `landscape Lineup keeps the full pitch above the bottom navigation (${JSON.stringify(foldMultiWindowPitch)})`);
   assert.ok(foldMultiWindowPitch.field &&
     foldMultiWindowPitch.field.height > foldMultiWindowPitch.field.width &&
@@ -1462,7 +1476,7 @@ async function runBrowserTest(origin) {
     return { right: field.right, bottom: field.bottom, width: field.width, height: field.height };
   })()`);
   assert.ok(editableLandscapePitch.right <= 1024 &&
-    editableLandscapePitch.bottom <= 768 - 24 &&
+    editableLandscapePitch.bottom <= 768 - 4 &&
     editableLandscapePitch.height > editableLandscapePitch.width &&
     768 - editableLandscapePitch.bottom <= 80,
   `roomy landscape lineup editing keeps the upright pitch visible (${JSON.stringify(editableLandscapePitch)})`);

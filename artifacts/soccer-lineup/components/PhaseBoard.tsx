@@ -29,17 +29,26 @@ export function PhaseToggle({
   phase,
   onPhaseChange,
   compact = false,
+  orientation = 'horizontal',
+  verticalHeight = 180,
 }: {
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
   compact?: boolean;
+  orientation?: 'horizontal' | 'vertical';
+  verticalHeight?: number;
 }) {
   const colors = usePitchColors();
   return (
     <View
       accessibilityRole="tablist"
       testID="phase-toggle-control"
-      style={[styles.options, compact && styles.compactOptions, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+      style={[
+        styles.options,
+        orientation === 'vertical' ? [styles.verticalOptions, { height: verticalHeight }] : null,
+        compact && styles.compactOptions,
+        { backgroundColor: colors.secondary, borderColor: colors.border },
+      ]}
     >
       {([
         { id: 'attack' as const, label: 'Offense' },
@@ -53,9 +62,19 @@ export function PhaseToggle({
           accessibilityState={{ selected: phase === item.id }}
           testID={`tactical-preview-${item.id}`}
           onPress={() => onPhaseChange(item.id)}
-          style={[styles.option, compact && styles.compactOption, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}
+          style={[
+            styles.option,
+            orientation === 'vertical' ? styles.verticalOption : null,
+            compact && styles.compactOption,
+            { backgroundColor: phase === item.id ? colors.primary : 'transparent' },
+          ]}
         >
-          <Text style={[styles.optionText, compact && styles.compactOptionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>
+          <Text style={[
+            styles.optionText,
+            orientation === 'vertical' ? styles.verticalOptionText : null,
+            compact && styles.compactOptionText,
+            { color: phase === item.id ? colors.primaryForeground : colors.foreground },
+          ]}>
             {item.label}
           </Text>
         </Pressable>
@@ -71,7 +90,8 @@ export function PhaseBoard({
   landscape = false,
   pitchSize,
   onPitchLayout,
-  showPhaseToggle = true,
+  phaseTogglePlacement = 'top',
+  showSummary = true,
   pitchActions,
   previewModel,
 }: {
@@ -81,7 +101,8 @@ export function PhaseBoard({
   landscape?: boolean;
   pitchSize?: PitchSize;
   onPitchLayout?: (top: number) => void;
-  showPhaseToggle?: boolean;
+  phaseTogglePlacement?: 'top' | 'right';
+  showSummary?: boolean;
   pitchActions?: React.ReactNode;
   previewModel?: {
     formation: Formation;
@@ -119,25 +140,19 @@ export function PhaseBoard({
       ? player.nickname || player.firstName || 'Player'
       : item.slot.displayName || positionLabel(item.slot.code);
   };
-  return <View style={{ width: '100%' }}>
-    {showPhaseToggle ? <PhaseToggle phase={phase} onPhaseChange={onPhaseChange} compact={compact} /> : null}
-    <Text
-      numberOfLines={compact ? 2 : undefined}
-      style={[compact ? styles.compactSummary : styles.copy, { color: colors.mutedForeground }]}
-    >
-      {compact
-        ? `${phase === 'attack' ? 'Attacking shape' : 'Defensive shape'} · ${tacticalSummary}`
-        : `${phase === 'attack' ? `With the ball · ${phaseStyle} · ${transitionLabel}` : `Without the ball · ${phaseStyle}`} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
-    </Text>
-    <View style={[
-      styles.pitch,
-      landscape && styles.pitchLandscape,
-      pitchSize ? { width: pitchSize.width, height: pitchSize.height, alignSelf: 'center' } : null,
-    ]} ref={pitchRef}
+  const pitchField = (
+    <View
+      style={[
+        styles.pitch,
+        landscape && styles.pitchLandscape,
+        pitchSize ? { width: pitchSize.width, height: pitchSize.height, alignSelf: 'center' } : null,
+      ]}
+      ref={pitchRef}
       onLayout={() => {
         pitchRef.current?.measureInWindow((_x, top) => onPitchLayout?.(top));
       }}
-      testID={`phase-pitch-${phase}`}>
+      testID={`phase-pitch-${phase}`}
+    >
       <PitchMarkings
         color={colors.pitchLine}
         backgroundColor={colors.pitch}
@@ -177,6 +192,33 @@ export function PhaseBoard({
       })}
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
+  );
+  const verticalToggleHeight = Math.max(128, Math.min((pitchSize?.height ?? 360) * 0.55, 240));
+  return <View style={{ width: '100%' }}>
+    {phaseTogglePlacement === 'top' ? (
+      <PhaseToggle phase={phase} onPhaseChange={onPhaseChange} compact={compact} />
+    ) : null}
+    {showSummary ? (
+      <Text
+        numberOfLines={compact ? 2 : undefined}
+        style={[compact ? styles.compactSummary : styles.copy, { color: colors.mutedForeground }]}
+      >
+        {compact
+          ? `${phase === 'attack' ? 'Attacking shape' : 'Defensive shape'} · ${tacticalSummary}`
+          : `${phase === 'attack' ? `With the ball · ${phaseStyle} · ${transitionLabel}` : `Without the ball · ${phaseStyle}`} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
+      </Text>
+    ) : null}
+    {phaseTogglePlacement === 'right' ? (
+      <View style={styles.pitchToggleRow} testID="lineup-pitch-phase-row">
+        {pitchField}
+        <PhaseToggle
+          phase={phase}
+          onPhaseChange={onPhaseChange}
+          orientation="vertical"
+          verticalHeight={verticalToggleHeight}
+        />
+      </View>
+    ) : pitchField}
     {displayedDetail && <Modal visible animationType="slide" onRequestClose={() => setDetail(null)}>
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: Platform.OS === 'web' ? 24 : insets.top }}>
         <View style={styles.modalHeader}>
@@ -238,6 +280,10 @@ const styles = StyleSheet.create({
   compactOptions: { marginTop: 0, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
+  verticalOptions: { flexDirection: 'column', width: 60, marginTop: 0, alignSelf: 'center' },
+  verticalOption: { width: '100%', minHeight: 58, paddingHorizontal: 2, paddingVertical: 2 },
+  verticalOptionText: { transform: [{ rotate: '90deg' }], textAlign: 'center' },
+  pitchToggleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   optionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
   compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
