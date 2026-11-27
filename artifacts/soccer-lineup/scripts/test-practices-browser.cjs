@@ -184,14 +184,14 @@ async function clickTestId(testId) {
 }
 
 async function selectPracticeView(view) {
-  const expanded = await evaluate(`document.querySelector('[data-testid="practice-view-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
-  if (!expanded) await clickTestId('practice-view-toggle');
-  await waitFor(`the ${view} view option`, `!!document.querySelector('[data-testid="practice-view-${view}"]')`);
-  await clickTestId(`practice-view-${view}`);
-  const labels = { sessions: 'Sessions', calendar: 'Calendar', progress: 'Progress' };
-  await waitFor(`the ${view} view to be selected`,
-    `document.querySelector('[data-testid="practice-view-toggle"]')?.getAttribute('aria-label') === ${JSON.stringify(`Practice view: ${labels[view]}`)} &&
-    document.querySelector('[data-testid="practice-view-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
+  const buttonId = `practice-view-${view}`;
+  const expanded = await evaluate(`document.querySelector('[data-testid="${buttonId}"]')?.getAttribute('aria-expanded') === 'true'`);
+  if (!expanded) await clickTestId(buttonId);
+  await waitFor(`the ${view} section to expand`,
+    `document.querySelector('[data-testid="${buttonId}"]')?.getAttribute('aria-expanded') === 'true'`);
+  assert.equal(await evaluate(`['sessions', 'calendar', 'progress'].filter((key) =>
+    document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length`),
+  1, 'only the selected Practices dropdown stays expanded');
 }
 
 async function selectProgressFilter(filter, value) {
@@ -269,6 +269,25 @@ async function runBrowserTest(origin) {
   assert.ok(startingData.activeTeamId && startingData.savedTeams,
     `The browser fixture should load an active roster: ${JSON.stringify(startingData)}`);
   assert.notEqual(startingData.disabled, true, `Add practice should be enabled: ${JSON.stringify(startingData)}`);
+  const portraitViewMenus = await evaluate(`(() => {
+    const row = document.querySelector('[data-testid="practice-view-controls"]');
+    const buttons = ['sessions', 'calendar', 'progress'].map((key) =>
+      document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect());
+    return {
+      direction: getComputedStyle(row).flexDirection,
+      widths: buttons.map((rect) => rect.width),
+      expandedCount: ['sessions', 'calendar', 'progress'].filter((key) =>
+        document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length,
+    };
+  })()`);
+  assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps the three practice dropdowns in a row');
+  assert.equal(portraitViewMenus.expandedCount, 1, 'the default Sessions dropdown starts expanded');
+  assert.ok(Math.max(...portraitViewMenus.widths) - Math.min(...portraitViewMenus.widths) <= 1,
+    `portrait dropdowns share the available width evenly (${JSON.stringify(portraitViewMenus)})`);
+  await clickTestId('practice-view-sessions');
+  await waitFor('all practice sections to collapse',
+    `document.querySelector('[data-testid="practice-view-sessions"]')?.getAttribute('aria-expanded') === 'false' &&
+    !!document.querySelector('[data-testid="practice-view-empty"]')`);
   await selectPracticeView('sessions');
 
   const firstPlayer = roster.players[0];
@@ -391,20 +410,32 @@ async function runBrowserTest(origin) {
   await selectPracticeView('progress');
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
+    const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="practice-view-controls"]').getBoundingClientRect();
+    const content = document.querySelector('[data-testid="practice-view-content"]').getBoundingClientRect();
     const filter = document.querySelector('[data-testid="practice-history-player-toggle"]').getBoundingClientRect();
     const skill = document.querySelector('[data-testid="practice-history-skill-toggle"]').getBoundingClientRect();
     return {
       width: window.innerWidth,
+      workspaceDirection: getComputedStyle(document.querySelector('[data-testid="practice-workspace"]')).flexDirection,
+      menuDirection: getComputedStyle(document.querySelector('[data-testid="practice-view-controls"]')).flexDirection,
       layoutWidth: layout.width,
       filterWidth: filter.width,
       skillWidth: skill.width,
       filterRight: filter.right,
       skillRight: skill.right,
+      controlsRight: controls.right,
+      contentLeft: content.left,
+      contentRight: content.right,
+      workspaceRight: workspace.right,
     };
   })()`);
-  assert.ok(progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
-    progressLayout.filterRight <= progressLayout.width && progressLayout.skillRight <= progressLayout.width,
-  `landscape progress selectors remain large and within the screen (${JSON.stringify(progressLayout)})`);
+  assert.ok(progressLayout.workspaceDirection === 'row' && progressLayout.menuDirection === 'column' &&
+    progressLayout.contentLeft >= progressLayout.controlsRight + 8 &&
+    progressLayout.contentRight <= progressLayout.width &&
+    progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
+    progressLayout.filterRight <= progressLayout.contentRight && progressLayout.skillRight <= progressLayout.contentRight,
+  `landscape keeps the three dropdowns in a left rail with usable filters beside them (${JSON.stringify(progressLayout)})`);
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);

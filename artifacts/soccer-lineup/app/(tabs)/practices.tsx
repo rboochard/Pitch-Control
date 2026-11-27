@@ -8,7 +8,6 @@ import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
 import { PracticeCalendar } from '@/components/PracticeCalendar';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
@@ -39,10 +38,10 @@ import { useSquad } from '@/store/SquadContext';
 type PracticeView = 'sessions' | 'calendar' | 'progress';
 type ProgressFilter = 'player' | 'skill';
 
-const PRACTICE_VIEWS: { id: PracticeView; label: string; icon: React.ComponentProps<typeof Feather>['name'] }[] = [
-  { id: 'sessions', label: 'Sessions', icon: 'clipboard' },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar' },
-  { id: 'progress', label: 'Progress', icon: 'trending-up' },
+const PRACTICE_VIEWS: { id: PracticeView; label: string }[] = [
+  { id: 'sessions', label: 'Sessions' },
+  { id: 'calendar', label: 'Calendar' },
+  { id: 'progress', label: 'Progress' },
 ];
 
 function formatPracticeTime(time: string | null): string {
@@ -114,6 +113,7 @@ function ProgressFilterDropdown({
         <ScrollView
           style={[styles.filterOptionList, { backgroundColor: colors.card, borderColor: colors.border }]}
           contentContainerStyle={styles.filterOptionListContent}
+          nativeID={`${testID}-options`}
           nestedScrollEnabled
           showsVerticalScrollIndicator={false}
           testID={`${testID}-options`}
@@ -168,8 +168,7 @@ export default function PracticesScreen() {
     deletePracticeSession,
     selectMatch,
   } = useSquad();
-  const [view, setView] = useState<PracticeView>('sessions');
-  const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  const [view, setView] = useState<PracticeView | null>('sessions');
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -218,8 +217,6 @@ export default function PracticesScreen() {
     ? getPracticeSkillHistory(practiceSessions, effectivePlayerId, effectiveSkillKey)
     : [];
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
-  const activeView = PRACTICE_VIEWS.find((option) => option.id === view) ?? PRACTICE_VIEWS[0];
-  const viewMenuPalette = submenuTogglePalette(colors, viewMenuOpen);
   const tabBarPadding = 110 + insets.bottom;
 
   const openNewSession = () => {
@@ -325,73 +322,63 @@ export default function PracticesScreen() {
             testID="practice-no-team"
           />
         ) : (
-          <>
-            <TopMenuRow testID="practice-view-controls">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Practice view: ${activeView.label}`}
-                accessibilityState={{ expanded: viewMenuOpen }}
-                aria-expanded={viewMenuOpen}
-                aria-controls="practice-view-options"
-                onPress={() => setViewMenuOpen((current) => !current)}
-                style={[
-                  styles.viewMenuButton,
-                  {
-                    backgroundColor: viewMenuPalette.backgroundColor,
-                    borderColor: viewMenuPalette.borderColor,
-                  },
-                ]}
-                testID="practice-view-toggle"
+          <View style={[styles.practiceWorkspace, wideLayout && styles.practiceWorkspaceWide]} testID="practice-workspace">
+            <View style={[styles.viewMenuRail, wideLayout && styles.viewMenuRailWide]}>
+              <TopMenuRow
+                style={wideLayout ? styles.viewMenuRowWide : undefined}
+                testID="practice-view-controls"
               >
-                <View style={styles.viewMenuButtonLabel}>
-                  <Feather name={activeView.icon} size={16} color={viewMenuPalette.iconColor} />
-                  <Text style={[styles.viewMenuButtonText, { color: viewMenuPalette.textColor }]}>
-                    {activeView.label}
-                  </Text>
-                </View>
-                <Feather
-                  name={viewMenuOpen ? 'chevron-up' : 'chevron-down'}
-                  size={16}
-                  color={viewMenuPalette.chevronColor}
-                />
-              </Pressable>
-            </TopMenuRow>
-            {viewMenuOpen ? (
-              <ExpandedMenuContent insetContent testID="practice-view-options">
-                <View style={styles.viewOptions}>
-                  {PRACTICE_VIEWS.map((option) => {
-                    const selected = view === option.id;
-                    const optionPalette = submenuChoicePalette(colors, selected);
-                    return (
-                      <Pressable
-                        key={option.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={option.label}
-                        accessibilityState={{ selected }}
-                        aria-pressed={selected}
-                        onPress={() => {
-                          setView(option.id);
-                          setViewMenuOpen(false);
-                          setOpenProgressFilter(null);
-                        }}
-                        style={[
-                          styles.viewOption,
-                          {
-                            backgroundColor: optionPalette.backgroundColor,
-                            borderColor: optionPalette.borderColor,
-                          },
-                        ]}
-                        testID={`practice-view-${option.id}`}
-                      >
-                        <Feather name={option.icon} size={15} color={optionPalette.textColor} />
-                        <Text numberOfLines={1} style={[styles.viewOptionText, { color: optionPalette.textColor }]}>
-                          {option.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ExpandedMenuContent>
+                {PRACTICE_VIEWS.map((option) => {
+                  const expanded = view === option.id;
+                  const palette = submenuTogglePalette(colors, expanded);
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={option.label}
+                      accessibilityState={{ expanded }}
+                      aria-expanded={expanded}
+                      aria-controls="practice-view-content"
+                      onPress={() => {
+                        setView((current) => current === option.id ? null : option.id);
+                        setOpenProgressFilter(null);
+                      }}
+                      style={[
+                        styles.practiceViewButton,
+                        wideLayout && styles.practiceViewButtonWide,
+                        {
+                          backgroundColor: palette.backgroundColor,
+                          borderColor: palette.borderColor,
+                        },
+                      ]}
+                      testID={`practice-view-${option.id}`}
+                    >
+                      <Text numberOfLines={1} style={[styles.practiceViewButtonText, { color: palette.textColor }]}>
+                        {option.label}
+                      </Text>
+                      <Feather
+                        name={expanded ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color={palette.chevronColor}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </TopMenuRow>
+            </View>
+            <View
+              nativeID="practice-view-content"
+              style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
+              testID="practice-view-content"
+            >
+            {view === null ? (
+              <EmptyStateCard
+                icon="calendar"
+                title="Choose a practice view"
+                message="Open Sessions, Calendar, or Progress above to view its details."
+                variant="embedded"
+                testID="practice-view-empty"
+              />
             ) : null}
 
             {view === 'sessions' ? (
@@ -487,7 +474,7 @@ export default function PracticesScreen() {
                   router.push('/gameday');
                 }}
               />
-            ) : skillChoices.length && playerChoices.length ? (
+            ) : view === 'progress' && skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 <View style={[compactCardStyle(styles.filterCard), { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.filterCardWide]}>
                   <ProgressFilterDropdown
@@ -580,7 +567,7 @@ export default function PracticesScreen() {
                   )}
                 </View>
               </View>
-            ) : (
+            ) : view === 'progress' ? (
               <EmptyStateCard
                 icon="trending-up"
                 title="No skill history yet"
@@ -588,8 +575,9 @@ export default function PracticesScreen() {
                 variant="embedded"
                 testID="practice-progress-empty"
               />
-            )}
-          </>
+            ) : null}
+            </View>
+          </View>
         )}
       </ScrollView>
 
@@ -622,12 +610,16 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   loading: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 9 },
   helperText: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  viewMenuButton: { width: '100%', minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  viewMenuButtonLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  viewMenuButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  viewOptions: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
-  viewOption: { minWidth: 0, minHeight: 40, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6 },
-  viewOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
+  practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  viewMenuRail: { width: '100%' },
+  viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
+  viewMenuRowWide: { flexDirection: 'column', alignItems: 'stretch' },
+  practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  practiceViewButtonWide: { flex: 0, width: '100%', justifyContent: 'space-between', paddingHorizontal: 12 },
+  practiceViewButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
+  practiceViewContentWide: { flex: 1 },
   scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
   scheduleActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   sessionGrid: { gap: 10 },
@@ -644,7 +636,7 @@ const styles = StyleSheet.create({
   progressLayout: { gap: 10 },
   progressLayoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
   filterCard: { borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
-  filterCardWide: { width: '34%', maxWidth: 390 },
+  filterCardWide: { width: '40%', minWidth: 220, maxWidth: 390 },
   filterDropdownGroup: { gap: 5 },
   filterDropdownButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   filterDropdownCopy: { flex: 1, minWidth: 0, gap: 1 },
