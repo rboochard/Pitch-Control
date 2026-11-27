@@ -7,7 +7,7 @@ import { AppText as Text } from '@/components/AppControls';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
+import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { TEXT_SIZE } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { useSquad } from '@/store/SquadContext';
@@ -27,7 +27,7 @@ export default function CalendarScreen() {
         style={styles.screen}
         contentContainerStyle={[
           styles.content,
-          { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: 110 + insets.bottom },
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom) },
           { paddingTop: Platform.OS === 'web' ? topInset : 0 },
         ]}
         showsVerticalScrollIndicator={false}

@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, Pressable as NativePressable, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
+import { NavigationMenuSheet } from '@/components/NavigationMenuSheet';
 
 export const SCREEN_STACK_GAP = 12;
 export const SCREEN_HEADER_ROW_MIN_HEIGHT = 55;
@@ -14,6 +15,7 @@ type ScreenHeaderProps = {
   leftAction?: ReactNode;
   rightAction?: ReactNode;
   brandOffsetY?: number;
+  navigationMenu?: boolean;
 };
 
 export function ScreenContextRow({ children }: { children: ReactNode }) {
@@ -63,8 +65,11 @@ export function ScreenHeader({
   leftAction,
   rightAction,
   brandOffsetY = 4,
+  navigationMenu = true,
 }: ScreenHeaderProps) {
   const colors = useColors();
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const headerTitle = titleCaseHeader(title);
 
   return (
     <View style={styles.row} testID="screen-header">
@@ -79,15 +84,35 @@ export function ScreenHeader({
         >
           PITCH CONTROL
         </Text>
-        <Text style={[styles.title, { color: colors.foreground }]} testID="screen-header-title">
-          {titleCaseHeader(title)}
-        </Text>
+        {navigationMenu ? (
+          <NativePressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open page navigation from ${headerTitle}`}
+            accessibilityState={{ expanded: navigationOpen }}
+            aria-expanded={navigationOpen}
+            onPress={() => setNavigationOpen(true)}
+            style={styles.titleControl}
+            testID="open-navigation-menu"
+          >
+            <Text style={[styles.title, { color: colors.foreground }]} testID="screen-header-title">
+              {headerTitle}
+            </Text>
+            <Feather name="chevron-down" size={16} color={colors.mutedForeground} />
+          </NativePressable>
+        ) : (
+          <Text style={[styles.title, { color: colors.foreground }]} testID="screen-header-title">
+            {headerTitle}
+          </Text>
+        )}
         {subtitle ? <View style={styles.subtitle}>{subtitle}</View> : null}
       </View>
       {rightAction ? (
         <View style={styles.rightAction} testID="screen-header-actions">
           {rightAction}
         </View>
+      ) : null}
+      {navigationMenu ? (
+        <NavigationMenuSheet visible={navigationOpen} onClose={() => setNavigationOpen(false)} />
       ) : null}
     </View>
   );
@@ -118,6 +143,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     marginTop: 2,
   },
+  titleControl: { minHeight: 36, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4 },
   subtitle: { minWidth: 0, marginTop: 5 },
   contextRow: { width: '100%', marginVertical: 3 },
   actionButton: {

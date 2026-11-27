@@ -183,6 +183,27 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible practice control "${testId}"`);
 }
 
+async function clickVisibleNavigationTestId(testId) {
+  const escaped = testId.replaceAll('"', '\\"');
+  const clicked = await evaluate(`(() => {
+    const isVisible = (element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    };
+    const target = [...document.querySelectorAll('[data-testid="${escaped}"]')].find(isVisible);
+    if (!target) return false;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    target.click();
+    return true;
+  })()`);
+  assert.equal(clicked, true, `Expected visible navigation control "${testId}"`);
+}
+
 async function selectPracticeView(view) {
   const buttonId = `practice-view-${view}`;
   const expanded = await evaluate(`document.querySelector('[data-testid="${buttonId}"]')?.getAttribute('aria-expanded') === 'true'`);
@@ -201,30 +222,34 @@ async function openGlobalCalendar() {
 }
 
 async function openPractices() {
-  const clicked = await evaluate(`(() => {
-    const target = [...document.querySelectorAll('a')]
-      .find((link) => link.getAttribute('href')?.split('?')[0].endsWith('/practices'));
-    if (!target) return false;
-    target.click();
-    return true;
-  })()`);
-  assert.equal(clicked, true, 'the Practices bottom tab remains available from Calendar');
+  await navigateFromMenu('practices');
   await waitFor('the Practices screen', `location.pathname.endsWith('/practices') &&
     !!document.querySelector('[data-testid="practice-new"]') &&
     !!document.querySelector('[data-testid="practice-view-sessions"]')`);
 }
 
 async function openTeam() {
-  const clicked = await evaluate(`(() => {
-    const target = [...document.querySelectorAll('a')]
-      .find((link) => link.getAttribute('href')?.split('?')[0].endsWith('/team'));
-    if (!target) return false;
-    target.click();
-    return true;
-  })()`);
-  assert.equal(clicked, true, 'the Team bottom tab remains available from Matches');
+  await navigateFromMenu('team-overview');
   await waitFor('the Team overview route', `location.pathname.endsWith('/team') &&
-    !!document.querySelector('[data-testid="team-section-switcher"]')`);
+    !!document.querySelector('[data-testid="screen-header-title"]')`);
+}
+
+async function navigateFromMenu(destinationId) {
+  await clickVisibleNavigationTestId('open-navigation-menu');
+  await waitFor('page navigation to open', `(() => {
+    const isVisible = (element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    };
+    return [...document.querySelectorAll('[data-testid="open-navigation-menu"]')]
+      .some((button) => isVisible(button) && button.getAttribute('aria-expanded') === 'true');
+  })()`);
+  await clickVisibleNavigationTestId(`navigation-destination-${destinationId}`);
 }
 
 async function selectPracticeFilter(sessionId) {
@@ -583,6 +608,47 @@ async function runBrowserTest(origin) {
     .practiceSessions?.length === 6`);
 
   await openGlobalCalendar();
+  await clickVisibleNavigationTestId('open-navigation-menu');
+  await waitFor('the navigation menu to show its grouped Team pages', `(() => {
+    const isVisible = (element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    };
+    return [...document.querySelectorAll('[data-testid="open-navigation-menu"]')]
+      .some((button) => isVisible(button) && button.getAttribute('aria-expanded') === 'true') &&
+      !!document.querySelector('[data-testid="navigation-destination-matches"]') &&
+      !!document.querySelector('[data-testid="navigation-destination-lineup"]') &&
+      !!document.querySelector('[data-testid="navigation-destination-team-overview"]') &&
+      !!document.querySelector('[data-testid="navigation-destination-team-roster"]') &&
+      !!document.querySelector('[data-testid="navigation-destination-team-stats"]') &&
+      !!document.querySelector('[data-testid="navigation-destination-practices"]');
+  })()`);
+  await saveVisualCheck('calendar-navigation-menu');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="open-calendar"]')`), true,
+    'Calendar remains a separate header shortcut');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="open-settings"]')`), true,
+    'Settings remains a separate header action');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="navigation-destination-calendar"]')`), false,
+    'Calendar is not duplicated inside the page navigation menu');
+  await clickVisibleNavigationTestId('navigation-menu-close');
+  await waitFor('the navigation menu to close', `(() => {
+    const button = [...document.querySelectorAll('[data-testid="open-navigation-menu"]')]
+      .find((element) => {
+        const rect = element.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return false;
+        for (let parent = element; parent; parent = parent.parentElement) {
+          const style = getComputedStyle(parent);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+        }
+        return true;
+      });
+    return button?.getAttribute('aria-expanded') === 'false';
+  })()`);
   monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
   monthSteps = 0;
   while (monthLabel !== 'October 2026' && monthSteps < 24) {
@@ -598,14 +664,20 @@ async function runBrowserTest(origin) {
   await waitFor('the selected match to open from the calendar', `location.pathname.endsWith('/gameday') &&
     JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).activeMatchId === ${JSON.stringify(scheduledMatch.id)}`);
   await openTeam();
-  await clickTestId('team-section-roster');
+  await navigateFromMenu('team-roster');
   await waitFor('the Team Roster section', `location.pathname.endsWith('/team/roster') &&
-    !!document.querySelector('[data-testid="team-section-switcher"]')`);
-  await clickTestId('team-section-stats');
+    !!document.querySelector('[data-testid="screen-header-title"]')`);
+  await navigateFromMenu('team-stats');
   await waitFor('the Team Stats section', `location.pathname.endsWith('/team/stats') &&
-    !!document.querySelector('[data-testid="team-section-switcher"]')`);
-  await clickTestId('team-section-overview');
+    !!document.querySelector('[data-testid="screen-header-title"]')`);
+  await navigateFromMenu('team-overview');
   await waitFor('the Team overview section', `location.pathname.endsWith('/team')`);
+  await navigateFromMenu('matches');
+  await waitFor('Matches from the page menu', `location.pathname.endsWith('/gameday') &&
+    [...document.querySelectorAll('[data-testid="screen-header-title"]')].some((title) => title.innerText === 'Matches')`);
+  await navigateFromMenu('lineup');
+  await waitFor('Lineup from the page menu', `location.pathname === '/' &&
+    [...document.querySelectorAll('[data-testid="screen-header-title"]')].some((title) => title.innerText === 'Lineup')`);
 
 }
 

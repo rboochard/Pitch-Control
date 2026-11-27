@@ -26,7 +26,6 @@ import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette, insetSurfacePalette } from '@/components/surfacePalette';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
-import { TeamSectionSwitcher } from '@/components/TeamSectionSwitcher';
 import { useColors } from '@/hooks/useColors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -48,7 +47,7 @@ import {
   type RatingCategory,
 } from '@/data/squad';
 import { sortRosterPlayers } from '@/data/rosterSorting';
-import { getRosterColumnCount, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { getRosterColumnCount, getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 function getDisplayName(player: Player) {
   return rosterPlayerName(player);
@@ -99,7 +98,7 @@ export default function RosterScreen() {
     text: string;
   } | null>(null);
   const topInset = screenHeaderTopPadding(insets.top);
-  const bottomInset = Platform.OS === 'web' ? 100 : insets.bottom + 88;
+  const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
 
   const filteredPlayers = useMemo(() => {
     const normalized = search.trim().toLowerCase();
@@ -273,7 +272,6 @@ export default function RosterScreen() {
             <TeamContextSwitcher showStatsShortcut={false} />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
-        <TeamSectionSwitcher />
 
         <TopMenuRow testID="roster-controls">
           {([

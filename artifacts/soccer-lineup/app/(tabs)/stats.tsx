@@ -15,7 +15,6 @@ import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { TeamSectionSwitcher } from '@/components/TeamSectionSwitcher';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { getTeamSeasons } from '@/data/organizations';
@@ -29,7 +28,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
+import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -978,7 +977,7 @@ export default function PlayerStatsScreen() {
     ...filterOptions.map((option) => option.value),
   ].filter(Boolean).join(' · ');
   const topInset = screenHeaderTopPadding(insets.top);
-  const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 96;
+  const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   useEffect(() => {
     if (!matches.length) {
       setSelectedMatchId(null);
@@ -2077,7 +2076,6 @@ export default function PlayerStatsScreen() {
             <TeamContextSwitcher showStatsShortcut={false} />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
-        <TeamSectionSwitcher />
 
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">

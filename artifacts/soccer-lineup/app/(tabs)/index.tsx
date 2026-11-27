@@ -48,7 +48,7 @@ import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionBut
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { InsetDivider } from '@/components/InsetDivider';
-import { isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 type LineupDraft = {
   formationId: string;
@@ -184,7 +184,7 @@ export default function LineupScreen() {
       players.some((player) => player.id === previewAssignments[slot.id]),
   ).length;
   const topInset = screenHeaderTopPadding(insets.top);
-  const bottomInset = Platform.OS === 'web' ? 106 : insets.bottom + 93;
+  const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const landscapePitch = wideWorkspace && windowWidth > windowHeight;

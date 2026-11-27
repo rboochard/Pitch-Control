@@ -18,7 +18,7 @@ import {
   ScreenHeaderContextGroup,
   screenHeaderTopPadding,
 } from '@/components/ScreenHeader';
-import { MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
+import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -798,7 +798,7 @@ export default function PracticesScreen() {
     ? getPracticeSkillHistory(filteredPracticeSessions, effectivePlayerId, effectiveSkillKey)
     : [];
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
-  const tabBarPadding = 110 + insets.bottom;
+  const contentBottomPadding = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
 
   const openNewSession = () => {
     const sessionId = createPracticeSession();
@@ -874,7 +874,7 @@ export default function PracticesScreen() {
         style={styles.screen}
         contentContainerStyle={[
           styles.content,
-          { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: tabBarPadding },
+          { maxWidth: MAX_SCREEN_CONTENT_WIDTH, paddingBottom: contentBottomPadding },
           { paddingTop: Platform.OS === 'web' ? topInset : 0 },
         ]}
         showsVerticalScrollIndicator={false}

@@ -94,7 +94,7 @@ import { useSquad } from '@/store/SquadContext';
 import { formatDateTime, formatIsoDate, parseDisplayDate } from '@/data/dateFormat';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
-import { isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
+import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
 
 const CARD_RECIPIENT_MENU_OPTIONS: EventChoiceOption[] = [
   { id: 'player', label: 'Player' },
@@ -1253,7 +1253,7 @@ export default function GameDayScreen() {
     })();
   const captainSummary = selectedCaptainIds.map(captainNameForId).join(' · ');
   const topInset = screenHeaderTopPadding(insets.top);
-  const bottomInset = Platform.OS === 'web' ? 112 : insets.bottom + 102;
+  const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   const formationOptions = FORMATIONS.filter((formation) => !formation.legacy);
   const goalBreakdown = useMemo(() => {
     const scorers = new Map<string, number>();

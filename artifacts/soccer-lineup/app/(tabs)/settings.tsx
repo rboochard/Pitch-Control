@@ -11,7 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
-import { MAX_SCREEN_CONTENT_WIDTH, SETTINGS_ONE_ROW_MIN_WIDTH } from '@/constants/responsive';
+import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, SETTINGS_ONE_ROW_MIN_WIDTH } from '@/constants/responsive';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -310,12 +310,16 @@ export default function SettingsScreen() {
       contentContainerStyle={[
         styles.content,
         { maxWidth: MAX_SCREEN_CONTENT_WIDTH },
-        { paddingTop: screenHeaderTopPadding(insets.top) },
+        {
+          paddingTop: screenHeaderTopPadding(insets.top),
+          paddingBottom: getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom),
+        },
       ]}
       testID="settings-screen"
     >
       <ScreenHeader
         title="Settings"
+        navigationMenu={false}
         leftAction={<SettingsBackButton returnTo={returnTo} />}
         rightAction={<InfoButton label="About settings" onPress={() => showHelp(
           'Settings',
