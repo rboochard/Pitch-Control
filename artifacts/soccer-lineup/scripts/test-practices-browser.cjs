@@ -370,6 +370,22 @@ async function runBrowserTest(origin) {
   'the compact overview remains visible while a view is expanded');
   assert.ok(Math.max(...portraitViewMenus.widths) - Math.min(...portraitViewMenus.widths) <= 1,
     `portrait dropdowns share the available width evenly (${JSON.stringify(portraitViewMenus)})`);
+  const practiceViewIconLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
+    const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
+    const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
+    const label = [...document.querySelectorAll('[data-testid="practice-view-' + key + '"] *')]
+      .find((element) => element.textContent.trim() === (key === 'sessions' ? 'Sessions' : 'Progress'))
+      .getBoundingClientRect();
+    const chevron = document.querySelector('[data-testid="practice-view-' + key + '"]')
+      .lastElementChild.getBoundingClientRect();
+    return {
+      iconFits: icon.left >= button.left && icon.right < label.left,
+      labelFits: label.width > 0 && label.right < chevron.left,
+      hasTrailingChevronSpace: chevron.right <= button.right,
+    };
+  }))()`);
+  assert.ok(practiceViewIconLayout.every((layout) => layout.iconFits && layout.labelFits && layout.hasTrailingChevronSpace),
+    `practice dropdown icons, labels, and chevrons don't overlap (${JSON.stringify(practiceViewIconLayout)})`);
   await clickTestId('practice-view-sessions');
   await waitFor('the overview to appear when practice sections are collapsed',
     `document.querySelector('[data-testid="practice-view-sessions"]')?.getAttribute('aria-expanded') === 'false' &&

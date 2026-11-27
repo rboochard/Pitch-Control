@@ -39,9 +39,9 @@ import { useSquad } from '@/store/SquadContext';
 type PracticeView = 'sessions' | 'progress';
 type ProgressFilter = 'player' | 'skill';
 
-const PRACTICE_VIEWS: { id: PracticeView; label: string }[] = [
-  { id: 'sessions', label: 'Sessions' },
-  { id: 'progress', label: 'Progress' },
+const PRACTICE_VIEWS: { id: PracticeView; label: string; icon: 'list' | 'activity' }[] = [
+  { id: 'sessions', label: 'Sessions', icon: 'list' },
+  { id: 'progress', label: 'Progress', icon: 'activity' },
 ];
 
 function formatPracticeTime(time: string | null): string {
@@ -955,14 +955,19 @@ export default function PracticesScreen() {
                       ]}
                       testID={`practice-view-${option.id}`}
                     >
+                      <View style={styles.practiceViewIcon} testID={`practice-view-icon-${option.id}`}>
+                        <Feather name={option.icon} size={16} color={palette.iconColor} />
+                      </View>
                       <Text numberOfLines={1} style={[styles.practiceViewButtonText, { color: palette.textColor }]}>
                         {option.label}
                       </Text>
-                      <Feather
-                        name={expanded ? 'chevron-up' : 'chevron-down'}
-                        size={16}
-                        color={palette.chevronColor}
-                      />
+                      <View style={styles.practiceViewChevron}>
+                        <Feather
+                          name={expanded ? 'chevron-up' : 'chevron-down'}
+                          size={16}
+                          color={palette.chevronColor}
+                        />
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -1258,6 +1263,8 @@ const styles = StyleSheet.create({
   practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   practiceViewButtonWide: { flex: 0, width: '100%', justifyContent: 'space-between', paddingHorizontal: 12 },
   practiceViewButtonText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  practiceViewIcon: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  practiceViewChevron: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   practiceViewContentWide: { flex: 1 },
   scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },

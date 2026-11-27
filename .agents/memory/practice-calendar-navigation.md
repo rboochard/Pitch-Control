@@ -7,6 +7,8 @@ Make the combined calendar a global header action on the main screens. It opens 
 
 Use an on-demand menu opened from the page title instead of a persistent bottom bar. Match the Choose match picker’s centered sheet, theme colors, and selectable rows. List Matches, Practices, Lineup, Roster, Teams, Stats, Calendar, and Settings in that order; Calendar and Settings are appended after the former bottom-tab items. Keep Calendar as the only global header shortcut; Settings lives in the page menu.
 
+Use a list icon for Sessions and an activity-pulse icon for Progress, with fixed leading icon space so labels stay clear.
+
 **Why:** The user wants to reclaim screen space, keep Calendar quick to reach, and restore direct access to every former bottom-tab destination.
 
 **How to apply:** Open the page menu from the current title. Preserve the former left-to-right bottom-tab order in reverse, then append Calendar and Settings.
