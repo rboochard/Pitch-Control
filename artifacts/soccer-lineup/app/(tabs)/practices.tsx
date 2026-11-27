@@ -7,7 +7,7 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import {
@@ -891,7 +891,7 @@ export default function PracticesScreen() {
                   onPress={openNewSession}
                   testID="practice-new"
                 />
-                <SettingsShortcut />
+                <CalendarShortcut />
               </View>
             }
           />

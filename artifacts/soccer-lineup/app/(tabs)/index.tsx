@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LineupManager } from '@/components/LineupManager';
-import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { CalendarShortcut } from '@/components/SettingsShortcut';
 import {
   ActivityIndicator,
   Modal,
@@ -373,7 +373,7 @@ export default function LineupScreen() {
                   testID="add-lineup"
                   disabled={hasLineupDraft}
                 />
-                <SettingsShortcut />
+                <CalendarShortcut />
               </View>
             }
           />

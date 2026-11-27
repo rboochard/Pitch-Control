@@ -10,6 +10,8 @@ const FEATURE_ICONS = {
   lineup: 'layout',
   matches: 'clipboard',
   practices: 'traffic-cone',
+  calendar: 'calendar',
+  settings: 'settings',
 } as const;
 
 const FIT_ICON = 'crosshair' as const;

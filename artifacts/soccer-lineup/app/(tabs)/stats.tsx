@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
-import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
@@ -2068,7 +2068,7 @@ export default function PlayerStatsScreen() {
                     <Text style={[styles.linkButtonText, { color: colors.foreground }]}>Link</Text>
                   </Pressable>
                 ) : null}
-                <SettingsShortcut />
+                <CalendarShortcut />
               </View>
             }
           />

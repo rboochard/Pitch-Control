@@ -30,7 +30,7 @@ import {
 } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchLineups';
-import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuRow } from '@/components/TopMenuRow';
@@ -2531,7 +2531,7 @@ export default function GameDayScreen() {
                   <Feather name="plus" size={19} color={colors.primaryForeground} />
                   <Text style={[styles.actionText, { color: colors.primaryForeground }]}>Add match</Text>
                 </Pressable>
-                <SettingsShortcut />
+                <CalendarShortcut />
               </View>
             }
           />

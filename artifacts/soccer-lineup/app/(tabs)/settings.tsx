@@ -319,7 +319,6 @@ export default function SettingsScreen() {
     >
       <ScreenHeader
         title="Settings"
-        navigationMenu={false}
         leftAction={<SettingsBackButton returnTo={returnTo} />}
         rightAction={<InfoButton label="About settings" onPress={() => showHelp(
           'Settings',

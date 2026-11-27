@@ -3,10 +3,10 @@ name: Practice calendar navigation
 description: User decision about where to access the combined games-and-practices calendar.
 ---
 
-Make the combined calendar a global header action immediately left of Settings on the main screens. It opens Month and Week views with games and practices together, and All/Games/Practices filters.
+Make the combined calendar a global header action on the main screens. It opens Month and Week views with games and practices together, and All/Games/Practices filters.
 
-Use an on-demand menu opened from the page title instead of a persistent bottom bar. The menu lists Matches, Lineup, Team (Overview, Roster, and Stats), and Practices. Keep Calendar and Settings as separate header actions; do not duplicate Calendar in the page menu.
+Use an on-demand menu opened from the page title instead of a persistent bottom bar. Match the Choose match picker’s centered sheet, theme colors, and selectable rows. List Matches, Practices, Lineup, Roster, Teams, Stats, Calendar, and Settings in that order; Calendar and Settings are appended after the former bottom-tab items. Keep Calendar as the only global header shortcut; Settings lives in the page menu.
 
-**Why:** The user wants to reclaim screen space and does not expect to switch pages frequently, while keeping Calendar quick to reach. Grouping the three Team pages keeps the main menu short.
+**Why:** The user wants to reclaim screen space, keep Calendar quick to reach, and restore direct access to every former bottom-tab destination.
 
-**How to apply:** Keep the Calendar action immediately left of Settings on main screens. Open the page menu from the current title, and preserve the Team subpages as a nested group.
+**How to apply:** Open the page menu from the current title. Preserve the former left-to-right bottom-tab order in reverse, then append Calendar and Settings.

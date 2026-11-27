@@ -5,7 +5,7 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeCalendar } from '@/components/PracticeCalendar';
 import { AppText as Text } from '@/components/AppControls';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { TEXT_SIZE } from '@/constants/typography';
@@ -35,7 +35,7 @@ export default function CalendarScreen() {
         <ScreenHeaderContextGroup>
           <ScreenHeader
             title="Calendar"
-            rightAction={<SettingsShortcut />}
+            rightAction={<CalendarShortcut />}
           />
           <ScreenContextRow>
             <TeamContextSwitcher showStatsShortcut={false} />

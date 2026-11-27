@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { SettingsShortcut } from '@/components/SettingsShortcut';
+import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamManager } from '@/components/TeamManager';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { AppText as Text } from '@/components/AppControls';
@@ -50,7 +50,7 @@ export default function TeamsScreen() {
                 onPress={() => setRosterModalMode('create')}
                 testID="add-team"
               />
-              <SettingsShortcut />
+              <CalendarShortcut />
             </View>
           }
         />

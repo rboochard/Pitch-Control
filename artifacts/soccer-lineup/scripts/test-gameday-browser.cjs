@@ -237,6 +237,42 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible test control "${testId}"`);
 }
 
+async function clickVisibleTestId(testId) {
+  const escaped = testId.replaceAll('"', '\\"');
+  const clicked = await evaluate(`(() => {
+    const target = [...document.querySelectorAll('[data-testid="${escaped}"]')].find((element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    });
+    if (!target) return false;
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    target.click();
+    return true;
+  })()`);
+  assert.equal(clicked, true, `Expected visible test control "${testId}"`);
+}
+
+async function openSettingsFromMenu() {
+  const isSettings = await evaluate(`location.pathname.endsWith('/settings')`);
+  if (isSettings) return;
+  await clickVisibleTestId('open-navigation-menu');
+  await waitFor('the Settings navigation option', `(() => {
+    const target = document.querySelector('[data-testid="navigation-destination-settings"]');
+    if (!target) return false;
+    for (let parent = target; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    }
+    return true;
+  })()`);
+  await clickVisibleTestId('navigation-destination-settings');
+}
+
 async function setTeamMenuOpen(menu, shouldOpen) {
   const testId = `teams-menu-${menu}`;
   const selector = `[data-testid="${testId}"]`;
@@ -2692,7 +2728,7 @@ async function runBrowserTest(origin) {
   assert.equal(savedMatch.substitution?.elapsedSeconds, 2100);
   assert.ok(!savedMatch.onField.includes('unavailable'));
 
-  await clickTestId('open-settings');
+  await openSettingsFromMenu();
   await waitFor('the Settings category buttons', `!!document.querySelector('[data-testid="settings-categories"]')`);
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`),
     'Settings opens in Theme');
@@ -4670,7 +4706,7 @@ async function runBrowserTest(origin) {
   for (const shape of ['theme', 'rounded', 'pill', 'angular']) {
     for (const buttonSpacing of ['compact', 'standard', 'spacious']) {
       for (const interfaceScale of ['small', 'standard', 'large']) {
-        await clickTestId('open-settings');
+        await openSettingsFromMenu();
         await waitFor('Settings categories', `!!document.querySelector('[data-testid="settings-category-theme"]')`);
         const shapeChoiceVisible = await evaluate(`(() => {
           const option = document.querySelector('[data-testid="button-shape-${shape}"]');
