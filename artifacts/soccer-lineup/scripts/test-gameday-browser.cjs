@@ -1360,14 +1360,26 @@ async function runBrowserTest(origin) {
     const workspace = document.querySelector('[data-testid="lineup-adaptive-workspace"]');
     const controls = document.querySelector('[data-testid="lineup-control-workspace"]');
     const pitch = document.querySelector('[data-testid="lineup-pitch-workspace"]');
+    const field = document.querySelector('[data-testid="phase-pitch-attack"]') ??
+      document.querySelector('[data-testid="lineup-pitch"]');
+    const fieldBounds = field?.getBoundingClientRect();
     const controlBounds = controls.getBoundingClientRect();
     const pitchBounds = pitch.getBoundingClientRect();
     return {
+      viewport: { width: window.innerWidth, height: window.innerHeight },
       direction: getComputedStyle(workspace).flexDirection,
       controlRight: controlBounds.right,
       controlWidth: controlBounds.width,
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
+      field: fieldBounds ? {
+        left: fieldBounds.left,
+        right: fieldBounds.right,
+        top: fieldBounds.top,
+        bottom: fieldBounds.bottom,
+        width: fieldBounds.width,
+        height: fieldBounds.height,
+      } : null,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="lineup-menu-row"]')).flexDirection,
       menuBounds: document.querySelector('[data-testid="lineup-menu-row"]').getBoundingClientRect().toJSON(),
       menuButtonWidths: ['formation', 'tactics', 'display'].map((id) =>
@@ -1397,6 +1409,11 @@ async function runBrowserTest(origin) {
   `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
+  assert.ok(lineupWideLayout.field &&
+    lineupWideLayout.field.height > lineupWideLayout.field.width &&
+    lineupWideLayout.field.right <= lineupWideLayout.viewport.width &&
+    lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 24,
+  `short landscape Lineup keeps the upright field inside the usable screen (${JSON.stringify(lineupWideLayout)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,

@@ -187,9 +187,9 @@ export default function LineupScreen() {
   const bottomInset = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   const fullScreenTopInset = Platform.OS === 'web' ? 67 : insets.top;
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
-  const landscapePitch = wideWorkspace && windowWidth > windowHeight && windowHeight < 600;
-  const wideUprightPitch = wideWorkspace && windowWidth > windowHeight && !landscapePitch;
-  const wideUprightPitchHeight = Math.max(220, Math.min(windowHeight * 0.5, 360));
+  const wideUprightPitch = wideWorkspace && windowWidth > windowHeight;
+  const compactLandscape = wideUprightPitch && windowHeight < 600;
+  const wideUprightPitchHeight = Math.max(120, Math.min(windowHeight * 0.5, 360));
   const wideUprightPitchSize: PitchSize = {
     width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
     height: wideUprightPitchHeight,
@@ -197,15 +197,11 @@ export default function LineupScreen() {
   const fullScreenAvailableHeight =
     windowHeight - fullScreenTopInset - fullScreenBottomInset - 80;
   const fullScreenPitchHeight = Math.max(180, Math.min(
-    landscapePitch
-      ? (windowWidth - 16) * PITCH_ASPECT_RATIO
-      : (windowWidth - 16) / PITCH_ASPECT_RATIO,
+    (windowWidth - 16) / PITCH_ASPECT_RATIO,
     fullScreenAvailableHeight,
   ));
   const fullScreenPitchSize: PitchSize = {
-    width: landscapePitch
-      ? fullScreenPitchHeight / PITCH_ASPECT_RATIO
-      : fullScreenPitchHeight * PITCH_ASPECT_RATIO,
+    width: fullScreenPitchHeight * PITCH_ASPECT_RATIO,
     height: fullScreenPitchHeight,
   };
   const pitchActions = (isFullScreen: boolean) => (
@@ -383,18 +379,22 @@ export default function LineupScreen() {
               </View>
             }
           />
-          <ScreenContextRow>
-            <TeamContextSwitcher />
-          </ScreenContextRow>
+          {!compactLandscape ? (
+            <ScreenContextRow>
+              <TeamContextSwitcher />
+            </ScreenContextRow>
+          ) : null}
         </ScreenHeaderContextGroup>
 
-        <View style={[styles.lineupManagerWrap, wideWorkspace && styles.lineupManagerWrapWide]}>
-          <LineupManager
-            key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
-            addRequest={addLineupRequest}
-            disabled={hasLineupDraft}
-          />
-        </View>
+        {!compactLandscape ? (
+          <View style={[styles.lineupManagerWrap, wideWorkspace && styles.lineupManagerWrapWide]}>
+            <LineupManager
+              key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+              addRequest={addLineupRequest}
+              disabled={hasLineupDraft}
+            />
+          </View>
+        ) : null}
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -427,6 +427,18 @@ export default function LineupScreen() {
 
         <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
           <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
+        {compactLandscape ? (
+          <>
+            <TeamContextSwitcher />
+            <View style={styles.lineupManagerWrap}>
+              <LineupManager
+                key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+                addRequest={addLineupRequest}
+                disabled={hasLineupDraft}
+              />
+            </View>
+          </>
+        ) : null}
         <TopMenuRow
           style={wideWorkspace ? styles.controlToolRowWide : undefined}
           testID="lineup-menu-row"
@@ -569,16 +581,16 @@ export default function LineupScreen() {
             </Text>
           </View>
         ) : null}
-        {landscapePitch ? openSlotsHint : null}
-        {landscapePitch ? autoFillButton : null}
-        {landscapePitch ? addPlayersLink : null}
+        {wideWorkspace ? openSlotsHint : null}
+        {wideWorkspace ? autoFillButton : null}
+        {wideWorkspace ? addPlayersLink : null}
           </View>
 
           <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
         {editingLineup ? (
           <LineupPitch
             onSelectSlot={setSelectedSlot}
-            landscape={landscapePitch}
+            landscape={false}
             pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
             pitchActions={pitchActions(false)}
             previewFormation={hasLineupDraft ? previewFormation : undefined}
@@ -590,7 +602,7 @@ export default function LineupScreen() {
             phase={previewPhase}
             onPhaseChange={setPreviewPhase}
             compact
-            landscape={landscapePitch}
+            landscape={false}
             pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
             pitchActions={pitchActions(false)}
             previewModel={hasLineupDraft ? {
@@ -602,9 +614,9 @@ export default function LineupScreen() {
           />
         )}
 
-        {!landscapePitch ? openSlotsHint : null}
-        {!landscapePitch ? autoFillButton : null}
-        {!landscapePitch ? addPlayersLink : null}
+        {!wideWorkspace ? openSlotsHint : null}
+        {!wideWorkspace ? autoFillButton : null}
+        {!wideWorkspace ? addPlayersLink : null}
           </View>
         </View>
       </ScrollView>
@@ -633,7 +645,7 @@ export default function LineupScreen() {
               <LineupPitch
                 key={`${activeTeamId}-lineup-fullscreen`}
                 onSelectSlot={setSelectedSlot}
-                landscape={landscapePitch}
+                landscape={false}
                 pitchSize={fullScreenPitchSize}
                 pitchActions={pitchActions(true)}
                 previewFormation={hasLineupDraft ? previewFormation : undefined}
@@ -645,7 +657,7 @@ export default function LineupScreen() {
                 phase={previewPhase}
                 onPhaseChange={setPreviewPhase}
                 compact
-                landscape={landscapePitch}
+                landscape={false}
                 pitchSize={fullScreenPitchSize}
                 pitchActions={pitchActions(true)}
                 previewModel={hasLineupDraft ? {
