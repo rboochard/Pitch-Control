@@ -67,7 +67,7 @@ On all landscape Lineup screens, keep the field upright with the goals at the to
 
 **How to apply:** Fit the upright field to the available height and cap the selector/control widths, including on short Fold landscape screens.
 
-On wide screens, place Offense/Defense in a vertical rail to the field’s right, with Offense above Defense and labels kept horizontal. Keep the phase summary full-width above the field, and size the upright field from the actual available height rather than an arbitrary cap.
+On wide screens, place Offense/Defense in a slim vertical rail to the field’s right, with Offense above Defense and horizontal labels. Avoid a shared track/background; fill only the selected compact button. Keep the phase summary full-width above the field, and size the upright field from the actual available height rather than an arbitrary cap.
 
 **Why:** The user wants the toggle direction to match offense/defense orientation and the goalkeeper’s side while using the right-side space for a larger field; sideways text was not comfortable to read.
 

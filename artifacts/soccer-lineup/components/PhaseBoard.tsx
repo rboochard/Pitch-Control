@@ -30,13 +30,11 @@ export function PhaseToggle({
   onPhaseChange,
   compact = false,
   orientation = 'horizontal',
-  verticalHeight = 180,
 }: {
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
   compact?: boolean;
   orientation?: 'horizontal' | 'vertical';
-  verticalHeight?: number;
 }) {
   const colors = usePitchColors();
   return (
@@ -45,9 +43,12 @@ export function PhaseToggle({
       testID="phase-toggle-control"
       style={[
         styles.options,
-        orientation === 'vertical' ? [styles.verticalOptions, { height: verticalHeight }] : null,
+        orientation === 'vertical' ? styles.verticalOptions : null,
         compact && styles.compactOptions,
-        { backgroundColor: colors.secondary, borderColor: colors.border },
+        {
+          backgroundColor: orientation === 'vertical' ? 'transparent' : colors.secondary,
+          borderColor: colors.border,
+        },
       ]}
     >
       {([
@@ -192,7 +193,6 @@ export function PhaseBoard({
       {pitchActions ? <View style={styles.pitchActions}>{pitchActions}</View> : null}
     </View>
   );
-  const verticalToggleHeight = Math.max(128, Math.min((pitchSize?.height ?? 360) * 0.55, 240));
   return <View style={{ width: '100%' }}>
     {phaseTogglePlacement === 'top' ? (
       <PhaseToggle phase={phase} onPhaseChange={onPhaseChange} compact={compact} />
@@ -214,7 +214,6 @@ export function PhaseBoard({
           phase={phase}
           onPhaseChange={onPhaseChange}
           orientation="vertical"
-          verticalHeight={verticalToggleHeight}
         />
       </View>
     ) : pitchField}
@@ -279,8 +278,23 @@ const styles = StyleSheet.create({
   compactOptions: { marginTop: 0, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
-  verticalOptions: { flexDirection: 'column', width: 76, marginTop: 0, alignSelf: 'center' },
-  verticalOption: { width: '100%', minHeight: 58, paddingHorizontal: 2, paddingVertical: 2 },
+  verticalOptions: {
+    flexDirection: 'column',
+    width: 76,
+    marginTop: 0,
+    alignSelf: 'center',
+    gap: 6,
+    padding: 0,
+    borderWidth: 0,
+  },
+  verticalOption: {
+    flex: 0,
+    width: '100%',
+    minHeight: 46,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
   pitchToggleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   optionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
   compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },

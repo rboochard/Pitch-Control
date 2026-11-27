@@ -1374,9 +1374,18 @@ async function runBrowserTest(origin) {
       pitchWidth: pitchBounds.width,
       phaseToggleBounds: document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect().toJSON(),
       phaseToggleDirection: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).flexDirection,
+      phaseToggleBackground: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).backgroundColor,
+      phaseToggleBorderWidth: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).borderWidth,
       phaseButtonBounds: ['attack', 'defense'].map((id) =>
         document.querySelector('[data-testid="tactical-preview-' + id + '"]').getBoundingClientRect().toJSON()
       ),
+      phaseButtonStates: ['attack', 'defense'].map((id) => {
+        const button = document.querySelector('[data-testid="tactical-preview-' + id + '"]');
+        return {
+          selected: button.getAttribute('aria-pressed') === 'true',
+          background: getComputedStyle(button).backgroundColor,
+        };
+      }),
       phaseLabelTransforms: ['attack', 'defense'].map((id) => {
         const button = document.querySelector('[data-testid="tactical-preview-' + id + '"]');
         const label = [...button.querySelectorAll('*')].find((element) =>
@@ -1424,10 +1433,16 @@ async function runBrowserTest(origin) {
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
     lineupWideLayout.phaseToggleDirection === 'column' &&
     lineupWideLayout.phaseButtonBounds[0].top < lineupWideLayout.phaseButtonBounds[1].top &&
-    lineupWideLayout.phaseButtonBounds.every((button) => button.height > button.width) &&
+    lineupWideLayout.phaseButtonBounds.every((button) => button.height >= 40 && button.height <= 50) &&
+    lineupWideLayout.phaseToggleBounds.height <= 104 &&
     lineupWideLayout.phaseToggleBounds.width >= 76 &&
+    lineupWideLayout.phaseToggleBackground === 'rgba(0, 0, 0, 0)' &&
+    lineupWideLayout.phaseToggleBorderWidth === '0px' &&
+    lineupWideLayout.phaseButtonStates.every((button) =>
+      button.selected ? button.background !== 'rgba(0, 0, 0, 0)' : button.background === 'rgba(0, 0, 0, 0)'
+    ) &&
     lineupWideLayout.phaseLabelTransforms.every((transform) => transform === 'none'),
-  `wide Lineup places a readable vertical Offense/Defense toggle to the field's right (${JSON.stringify(lineupWideLayout)})`);
+  `wide Lineup keeps a slim, active-only phase toggle beside the field (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
