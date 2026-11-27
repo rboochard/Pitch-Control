@@ -407,11 +407,66 @@ function OverviewPracticeCard({
   );
 }
 
+function CompactOverviewPractice({
+  label,
+  session,
+  emptyMessage,
+  dateFormat,
+  onOpenSession,
+  testID,
+}: {
+  label: string;
+  session: PracticeSession | null;
+  emptyMessage: string;
+  dateFormat: ReturnType<typeof useSquad>['dateFormat'];
+  onOpenSession: (sessionId: string) => void;
+  testID: string;
+}) {
+  const colors = useColors();
+  const content = (
+    <>
+      <Text style={[styles.overviewCompactLabel, { color: colors.mutedForeground }]}>{label}</Text>
+      {session ? (
+        <>
+          <Text numberOfLines={1} style={[styles.overviewCompactDate, { color: colors.primary }]}>
+            {formatIsoDate(session.date, dateFormat)}{session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+          </Text>
+          <Text numberOfLines={1} style={[styles.overviewCompactTitle, { color: colors.foreground }]}>
+            {session.title.trim() || 'Practice'}
+          </Text>
+        </>
+      ) : (
+        <Text numberOfLines={1} style={[styles.overviewCompactTitle, { color: colors.foreground }]}>
+          {emptyMessage}
+        </Text>
+      )}
+    </>
+  );
+  const style = [
+    styles.overviewCompactPractice,
+    { backgroundColor: colors.secondary, borderColor: colors.border },
+  ];
+  return session ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${label.toLowerCase()}: ${session.title.trim() || 'Practice'}`}
+      onPress={() => onOpenSession(session.id)}
+      style={style}
+      testID={testID}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={style} testID={testID}>{content}</View>
+  );
+}
+
 function PracticeOverview({
   sessions,
   selectedSession,
   dateFormat,
   wideLayout,
+  compact,
   onOpenSession,
   onAddPractice,
   onViewProgress,
@@ -420,6 +475,7 @@ function PracticeOverview({
   selectedSession: PracticeSession | null;
   dateFormat: ReturnType<typeof useSquad>['dateFormat'];
   wideLayout: boolean;
+  compact: boolean;
   onOpenSession: (sessionId: string) => void;
   onAddPractice: () => void;
   onViewProgress: () => void;
@@ -433,6 +489,7 @@ function PracticeOverview({
     .filter((session) => session.date < today)
     .sort((first, second) => second.date.localeCompare(first.date) || (second.time ?? '').localeCompare(first.time ?? ''))[0] ?? null;
   const checks = useMemo(() => recentPracticeChecks(sessions), [sessions]);
+  const latestCheck = checks[0] ?? null;
   const selectedSkills = selectedSession
     ? [...new Set([
       ...selectedSession.drills.flatMap((drill) => drill.skillKeys),
@@ -445,7 +502,85 @@ function PracticeOverview({
       <Text style={[styles.overviewHeading, { color: colors.foreground }]}>
         {selectedSession ? 'Selected practice' : 'Practice overview'}
       </Text>
-      {!sessions.length ? (
+      {compact ? !sessions.length ? (
+        <View style={[styles.overviewCompactCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID="practice-overview-compact-empty">
+          <Text style={[styles.overviewCompactTitle, { color: colors.foreground }]}>No practices scheduled yet</Text>
+          <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+            Start with attendance, then add drills and skill tracking when you need them.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onAddPractice}
+            style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            testID="practice-overview-add-empty"
+          >
+            <Feather name="plus" size={15} color={colors.primary} />
+            <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Add practice</Text>
+          </Pressable>
+        </View>
+      ) : selectedSession ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open selected practice: ${selectedSession.title.trim() || 'Practice'}, ${formatIsoDate(selectedSession.date, dateFormat)}`}
+          onPress={() => onOpenSession(selectedSession.id)}
+          style={[styles.overviewCompactCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+          testID="practice-overview-compact-selected"
+        >
+          <View style={styles.overviewCardHeading}>
+            <View style={styles.overviewSkillCopy}>
+              <Text style={[styles.overviewCompactDate, { color: colors.primary }]}>
+                {formatIsoDate(selectedSession.date, dateFormat)}
+                {selectedSession.time ? ` · ${formatPracticeTime(selectedSession.time)}` : ''}
+              </Text>
+              <Text numberOfLines={1} style={[styles.overviewCompactTitle, { color: colors.foreground }]}>
+                {selectedSession.title.trim() || 'Practice'}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
+          </View>
+          <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+            {attendanceSummary(selectedSession)} · {selectedSession.drills.length} {selectedSession.drills.length === 1 ? 'drill' : 'drills'} · {selectedSession.observations.length} {selectedSession.observations.length === 1 ? 'progress check' : 'progress checks'}
+          </Text>
+        </Pressable>
+      ) : (
+        <View style={[styles.overviewCompactCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID="practice-overview-compact-all">
+          <View style={[styles.overviewCompactGrid, wideLayout && styles.overviewCompactGridWide]}>
+            <CompactOverviewPractice
+              label="Next practice"
+              session={nextPractice}
+              emptyMessage="No upcoming practice"
+              dateFormat={dateFormat}
+              onOpenSession={onOpenSession}
+              testID="practice-overview-compact-next"
+            />
+            <CompactOverviewPractice
+              label="Most recent"
+              session={recentPractice}
+              emptyMessage="No past practice yet"
+              dateFormat={dateFormat}
+              onOpenSession={onOpenSession}
+              testID="practice-overview-compact-recent"
+            />
+          </View>
+          {latestCheck ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`View recent skill progress for ${latestCheck.playerName}, ${skillLabelForPractice(latestCheck.skillKey)}`}
+              onPress={onViewProgress}
+              style={[styles.overviewCompactCheck, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="practice-overview-compact-progress"
+            >
+              <Feather name="trending-up" size={15} color={colors.primary} />
+              <Text numberOfLines={1} style={[styles.overviewCompactCheckText, { color: colors.foreground }]}>
+                Recent skill · {latestCheck.playerName} · {skillLabelForPractice(latestCheck.skillKey)} · {latestCheck.rating ?? '—'}
+              </Text>
+              <Feather name="chevron-right" size={15} color={colors.mutedForeground} />
+            </Pressable>
+          ) : (
+            <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>No skill check-ins yet.</Text>
+          )}
+        </View>
+      ) : !sessions.length ? (
         <View style={styles.overviewEmptyGroup}>
           <EmptyStateCard
             icon="calendar"
@@ -814,23 +949,22 @@ export default function PracticesScreen() {
               style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
               testID="practice-view-content"
             >
-            {view === null ? (
-              <PracticeOverview
-                sessions={filteredPracticeSessions}
-                selectedSession={selectedPractice}
-                dateFormat={dateFormat}
-                wideLayout={wideLayout}
-                onOpenSession={(sessionId) => {
-                  setIsNewSession(false);
-                  setEditingSessionId(sessionId);
-                }}
-                onAddPractice={openNewSession}
-                onViewProgress={() => {
-                  setView('progress');
-                  setOpenProgressFilter(null);
-                }}
-              />
-            ) : null}
+            <PracticeOverview
+              sessions={filteredPracticeSessions}
+              selectedSession={selectedPractice}
+              dateFormat={dateFormat}
+              wideLayout={wideLayout}
+              compact={view !== null}
+              onOpenSession={(sessionId) => {
+                setIsNewSession(false);
+                setEditingSessionId(sessionId);
+              }}
+              onAddPractice={openNewSession}
+              onViewProgress={() => {
+                setView('progress');
+                setOpenProgressFilter(null);
+              }}
+            />
 
             {view === 'sessions' ? (
               <Pressable
@@ -1082,6 +1216,15 @@ const styles = StyleSheet.create({
   overviewEmptyGroup: { gap: 8 },
   overviewGrid: { gap: 10 },
   overviewGridWide: { flexDirection: 'row', alignItems: 'stretch' },
+  overviewCompactCard: { width: '100%', borderWidth: 1, borderRadius: 12, padding: 9, gap: 8 },
+  overviewCompactGrid: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  overviewCompactGridWide: { justifyContent: 'space-between' },
+  overviewCompactPractice: { flex: 1, minWidth: 0, minHeight: 58, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, justifyContent: 'center', gap: 2 },
+  overviewCompactLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  overviewCompactDate: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  overviewCompactTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  overviewCompactCheck: { minHeight: 34, borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  overviewCompactCheckText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
   overviewPracticeCard: { width: '100%', minWidth: 0, borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 6 },
   overviewPracticeCardWide: { flex: 1 },
   overviewCardHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

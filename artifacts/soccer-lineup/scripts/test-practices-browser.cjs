@@ -293,6 +293,9 @@ async function runBrowserTest(origin) {
   })()`);
   assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps the three practice dropdowns in a row');
   assert.equal(portraitViewMenus.expandedCount, 1, 'the default Sessions dropdown starts expanded');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview"]') &&
+    !!document.querySelector('[data-testid^="practice-overview-compact-"]')`),
+  'the compact overview remains visible while a view is expanded');
   assert.ok(Math.max(...portraitViewMenus.widths) - Math.min(...portraitViewMenus.widths) <= 1,
     `portrait dropdowns share the available width evenly (${JSON.stringify(portraitViewMenus)})`);
   await clickTestId('practice-view-sessions');
@@ -341,6 +344,8 @@ async function runBrowserTest(origin) {
     ?.innerText.includes('Practice overview')`);
   await saveVisualCheck('overview-phone');
   await selectPracticeView('sessions');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-all"]')`),
+    'the all-practices overview stays visible above Sessions');
 
   await selectPracticeFilter(firstSavedPractice.id);
   await waitFor('the Sessions view to filter to one practice', `(() => {
@@ -355,7 +360,8 @@ async function runBrowserTest(origin) {
   await saveVisualCheck('overview-selected-phone');
   await clickTestId('practice-overview-view-progress');
   await waitFor('the overview progress shortcut', `document.querySelector('[data-testid="practice-view-progress"]')
-    ?.getAttribute('aria-expanded') === 'true'`);
+    ?.getAttribute('aria-expanded') === 'true' &&
+    !!document.querySelector('[data-testid="practice-overview-compact-selected"]')`);
   await selectPracticeView('progress');
   await selectProgressFilter('player', firstPlayer.id);
   await selectProgressFilter('skill', 'firstTouch');
@@ -363,6 +369,9 @@ async function runBrowserTest(origin) {
     ?.innerText.includes('1 check-in')`);
 
   await selectPracticeView('calendar');
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-selected"]') &&
+    !!document.querySelector('[data-testid="practice-calendar"]')`),
+  'the selected-practice overview remains visible above Calendar');
   await clickTestId(`calendar-day-${firstSavedPractice.date}`);
   await waitFor('the filtered practice in Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
   const filteredCalendarPractices = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="calendar-event-practice-"]'))
