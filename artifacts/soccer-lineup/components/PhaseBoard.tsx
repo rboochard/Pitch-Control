@@ -71,7 +71,6 @@ export function PhaseToggle({
         >
           <Text style={[
             styles.optionText,
-            orientation === 'vertical' ? styles.verticalOptionText : null,
             compact && styles.compactOptionText,
             { color: phase === item.id ? colors.primaryForeground : colors.foreground },
           ]}>
@@ -280,9 +279,8 @@ const styles = StyleSheet.create({
   compactOptions: { marginTop: 0, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
-  verticalOptions: { flexDirection: 'column', width: 60, marginTop: 0, alignSelf: 'center' },
+  verticalOptions: { flexDirection: 'column', width: 76, marginTop: 0, alignSelf: 'center' },
   verticalOption: { width: '100%', minHeight: 58, paddingHorizontal: 2, paddingVertical: 2 },
-  verticalOptionText: { transform: [{ rotate: '90deg' }], textAlign: 'center' },
   pitchToggleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   optionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
   compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },

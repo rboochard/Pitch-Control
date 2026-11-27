@@ -1425,8 +1425,9 @@ async function runBrowserTest(origin) {
     lineupWideLayout.phaseToggleDirection === 'column' &&
     lineupWideLayout.phaseButtonBounds[0].top < lineupWideLayout.phaseButtonBounds[1].top &&
     lineupWideLayout.phaseButtonBounds.every((button) => button.height > button.width) &&
-    lineupWideLayout.phaseLabelTransforms.every((transform) => transform !== 'none' && transform !== 'missing'),
-  `wide Lineup places the vertical Offense/Defense toggle to the field's right (${JSON.stringify(lineupWideLayout)})`);
+    lineupWideLayout.phaseToggleBounds.width >= 76 &&
+    lineupWideLayout.phaseLabelTransforms.every((transform) => transform === 'none'),
+  `wide Lineup places a readable vertical Offense/Defense toggle to the field's right (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
