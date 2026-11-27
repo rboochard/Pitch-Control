@@ -2151,10 +2151,30 @@ async function runBrowserTest(origin) {
   assert.ok(unavailableHeights.unavailable >= 30 &&
     Math.abs(unavailableHeights.unavailable - unavailableHeights.reference) <= 4,
   `Unavailable player control should match the shared button scale, got ${JSON.stringify(unavailableHeights)}`);
+  const startingLineupPickerViewport = await evaluate(`({ width: window.innerWidth, height: window.innerHeight })`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 360, height: 780, deviceScaleFactor: 1, mobile: true,
+  });
   await clickTestId('gameday-starting-lineup-toggle');
   await waitFor('the starting-lineup row opens a separate lineup picker', `!!document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
     !!document.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
     !!document.querySelector('[data-testid="gameday-starting-lineup-option-saved-lineup-browser-test"]')`);
+  const startingLineupPickerLayout = await evaluate(`(() => {
+    const sheet = document.querySelector('[data-testid="gameday-starting-lineup-picker"]').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('[data-testid^="gameday-starting-lineup-option-"]')]
+      .map((element) => element.getBoundingClientRect());
+    return {
+      leftInset: sheet.left,
+      rightInset: window.innerWidth - sheet.right,
+      rowGap: rows.length > 1 ? rows[1].top - rows[0].bottom : null,
+      rowHeights: rows.map((row) => row.height),
+    };
+  })()`);
+  assert.ok(startingLineupPickerLayout.leftInset >= 12 &&
+    startingLineupPickerLayout.rightInset >= 12 &&
+    (startingLineupPickerLayout.rowGap === null || startingLineupPickerLayout.rowGap >= 7) &&
+    startingLineupPickerLayout.rowHeights.every((height) => height >= 40),
+  `the starting-lineup picker fits the screen and separates usable-height choices (${JSON.stringify(startingLineupPickerLayout)})`);
   await clickTestId('gameday-starting-lineup-option-saved-lineup-browser-test');
   await waitFor('the selected saved lineup is stored for this match', `(() => {
     const match = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).matches
@@ -2165,6 +2185,12 @@ async function runBrowserTest(origin) {
       document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText.includes('Set for kickoff') &&
       !document.querySelector('[data-testid="gameday-required-lineup"]');
   })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: startingLineupPickerViewport.width,
+    height: startingLineupPickerViewport.height,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
   await clickTestId('gameday-assign-captains');
   await waitFor('the captain picker opens with the pitch and bench', `!!document.querySelector('[data-testid="gameday-captain-picker"]') &&
     !!document.querySelector('[data-testid="gameday-captain-slot-st"]') &&

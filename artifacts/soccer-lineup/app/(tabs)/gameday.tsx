@@ -3610,7 +3610,11 @@ export default function GameDayScreen() {
             style={StyleSheet.absoluteFill}
           />
           <View
-            style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}
+            style={[
+              styles.matchSheet,
+              styles.startingLineupPickerSheet,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
             testID="gameday-starting-lineup-picker"
           >
             <View style={styles.sheetHeader}>
@@ -3628,7 +3632,11 @@ export default function GameDayScreen() {
                 {lineupIssue}
               </Text>
             ) : null}
-            <ScrollView style={styles.matchOptions} testID="gameday-starting-lineup-options">
+            <ScrollView
+              style={styles.matchOptions}
+              contentContainerStyle={styles.startingLineupOptionsContent}
+              testID="gameday-starting-lineup-options"
+            >
               {(() => {
                 const currentAssigned = Object.values(assignments).filter(Boolean).length;
                 const currentSelected = savedStartingPlan?.name === 'Current pitch' ||
@@ -4682,6 +4690,7 @@ const styles = StyleSheet.create({
     backgroundColor: MODAL_SCRIM_COLOR,
   },
   matchSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 10 },
+  startingLineupPickerSheet: { maxWidth: 420 },
   quickChoiceOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
   quickChoiceCard: { width: '100%', maxWidth: 460, borderWidth: 1, borderRadius: 20, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 },
   clockEditOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: MODAL_SCRIM_COLOR },
@@ -4697,6 +4706,7 @@ const styles = StyleSheet.create({
   headerLogButton: { minHeight: 38, minWidth: 54, borderRadius: 11, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   headerAddText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   matchOptions: { flexGrow: 0, maxHeight: 420, marginTop: 12 },
+  startingLineupOptionsContent: { gap: 8, paddingBottom: 2 },
   matchOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, marginBottom: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   manageMatchButton: { minHeight: 44, borderWidth: 1, borderRadius: 12, marginTop: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   manageMatchText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
@@ -4753,7 +4763,7 @@ const styles = StyleSheet.create({
   startingLineupEditText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   startingLineupDropdown: { minHeight: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
   startingLineupName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
-  startingLineupOption: { minHeight: 38, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  startingLineupOption: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 7 },
   startingLineupOptionName: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   starterSlotWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   clearStarterButton: { width: 30, height: 32, alignItems: 'center', justifyContent: 'center' },

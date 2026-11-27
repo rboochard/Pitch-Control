@@ -20,3 +20,9 @@ Do not treat a workspace HTTP 200 response as proof that a preview URL works on 
 **Why:** The user could not load the Expo preview link. The standard browser development link then also failed in Android Chrome with ERR_SSL_PROTOCOL_ERROR, despite successful HTTPS responses from inside the workspace. The user confirmed that the browser preview loads with Wi-Fi off on mobile data and attributed the failure to school Wi-Fi.
 
 **How to apply:** Obtain the current development hostname rather than guessing another domain. Distinguish workspace reachability from device TLS/public reachability. For a recurrence on school Wi-Fi, use the confirmed mobile-data workaround before changing application code. Do not promise a replacement link works based only on workspace requests.
+
+Treat the Galaxy Z Fold8 cover display as a target portrait layout as well as checking unfolded layouts. Keep pickers fully inset, with clear spacing between choices.
+
+**Why:** The user reported that the match lineup picker looked cramped on the Fold8’s single-screen view.
+
+**How to apply:** Check picker sizing and choice spacing at a narrow portrait viewport in addition to landscape layouts.
