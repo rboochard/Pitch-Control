@@ -1413,7 +1413,8 @@ async function runBrowserTest(origin) {
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
     lineupWideLayout.field.right <= lineupWideLayout.viewport.width &&
-    lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 24,
+    lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 24 &&
+    lineupWideLayout.viewport.height - lineupWideLayout.field.bottom <= 80,
   `short landscape Lineup keeps the upright field inside the usable screen (${JSON.stringify(lineupWideLayout)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
@@ -1448,6 +1449,8 @@ async function runBrowserTest(origin) {
     foldMultiWindowPitch.field.height > foldMultiWindowPitch.field.width &&
     foldMultiWindowPitch.field.height >= 400,
   `roomy landscape Lineup keeps the pitch upright (${JSON.stringify(foldMultiWindowPitch)})`);
+  assert.ok(foldMultiWindowPitch.viewport.height - foldMultiWindowPitch.field.bottom <= 80,
+    `roomy landscape Lineup uses the dynamic vertical space above the bottom inset (${JSON.stringify(foldMultiWindowPitch)})`);
   await clickTestId('edit-lineup');
   await waitFor('landscape editable pitch', `!!document.querySelector('[data-testid="lineup-pitch"]')`);
   const editableLandscapePitch = await evaluate(`(() => {
@@ -1455,8 +1458,9 @@ async function runBrowserTest(origin) {
     return { right: field.right, bottom: field.bottom, width: field.width, height: field.height };
   })()`);
   assert.ok(editableLandscapePitch.right <= 1024 &&
-    editableLandscapePitch.bottom <= 768 - 84 &&
-    editableLandscapePitch.height > editableLandscapePitch.width,
+    editableLandscapePitch.bottom <= 768 - 24 &&
+    editableLandscapePitch.height > editableLandscapePitch.width &&
+    768 - editableLandscapePitch.bottom <= 80,
   `roomy landscape lineup editing keeps the upright pitch visible (${JSON.stringify(editableLandscapePitch)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {

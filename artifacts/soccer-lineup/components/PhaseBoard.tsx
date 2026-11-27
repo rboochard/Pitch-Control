@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { Feather } from '@expo/vector-icons';
@@ -31,6 +31,7 @@ export function PhaseBoard({
   compact = false,
   landscape = false,
   pitchSize,
+  onPitchLayout,
   pitchActions,
   previewModel,
 }: {
@@ -39,6 +40,7 @@ export function PhaseBoard({
   compact?: boolean;
   landscape?: boolean;
   pitchSize?: PitchSize;
+  onPitchLayout?: (top: number) => void;
   pitchActions?: React.ReactNode;
   previewModel?: {
     formation: Formation;
@@ -56,6 +58,7 @@ export function PhaseBoard({
   const assignments = previewModel?.assignments ?? squad.assignments;
   const { keeperAtTop, players, displayKit, lineupDisplay, ageGroup } = squad;
   const [detail, setDetail] = useState<PhasePosition | null>(null);
+  const pitchRef = useRef<View>(null);
   const positions = getPhasePositions(formation, phase, phases, tactics, keeperAtTop, ageGroup);
   const displayedDetail = detail
     ? positions.find((item) => item.slot.id === detail.slot.id) ?? detail
@@ -105,7 +108,11 @@ export function PhaseBoard({
       styles.pitch,
       landscape && styles.pitchLandscape,
       pitchSize ? { width: pitchSize.width, height: pitchSize.height, alignSelf: 'center' } : null,
-    ]} testID={`phase-pitch-${phase}`}>
+    ]} ref={pitchRef}
+      onLayout={() => {
+        pitchRef.current?.measureInWindow((_x, top) => onPitchLayout?.(top));
+      }}
+      testID={`phase-pitch-${phase}`}>
       <PitchMarkings
         color={colors.pitchLine}
         backgroundColor={colors.pitch}

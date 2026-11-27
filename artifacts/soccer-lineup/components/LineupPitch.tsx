@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import React from 'react';
+import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -22,6 +22,7 @@ export function LineupPitch({
   onSelectSlot,
   landscape = false,
   pitchSize,
+  onPitchLayout,
   pitchActions,
   previewFormation,
   previewAssignments,
@@ -29,12 +30,14 @@ export function LineupPitch({
   onSelectSlot: (slot: FormationSlot) => void;
   landscape?: boolean;
   pitchSize?: PitchSize;
+  onPitchLayout?: (top: number) => void;
   pitchActions?: React.ReactNode;
   previewFormation?: Formation;
   previewAssignments?: Record<string, string | null>;
 }) {
   const colors = usePitchColors();
   const squad = useSquad();
+  const pitchRef = useRef<View>(null);
   const formation = previewFormation ?? squad.formation;
   const assignments = previewAssignments ?? squad.assignments;
   const { keeperAtTop, players, displayKit, lineupDisplay } = squad;
@@ -101,6 +104,10 @@ export function LineupPitch({
         landscape && styles.pitchLandscape,
         pitchSize ? { ...pitchSize, alignSelf: 'center' } : null,
       ]}
+      ref={pitchRef}
+      onLayout={() => {
+        pitchRef.current?.measureInWindow((_x, top) => onPitchLayout?.(top));
+      }}
       testID="lineup-pitch"
     >
       <PitchMarkings

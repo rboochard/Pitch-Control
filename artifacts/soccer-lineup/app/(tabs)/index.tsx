@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LineupManager } from '@/components/LineupManager';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import {
@@ -124,6 +124,12 @@ export default function LineupScreen() {
   const [addLineupRequest, setAddLineupRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
+  const [measuredPitchTop, setMeasuredPitchTop] = useState<number | null>(null);
+  const reportPitchTop = useCallback((top: number) => {
+    setMeasuredPitchTop((current) =>
+      current === null || Math.abs(current - top) > 1 ? top : current,
+    );
+  }, []);
   useEffect(() => {
     setActiveControl(null);
     setRosterFitFormationId(null);
@@ -189,9 +195,15 @@ export default function LineupScreen() {
   const fullScreenBottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
   const wideUprightPitch = wideWorkspace && windowWidth > windowHeight;
   const compactLandscape = wideUprightPitch && windowHeight < 600;
-  const wideUprightPitchHeight = compactLandscape
+  const fallbackWidePitchHeight = compactLandscape
     ? Math.max(120, Math.min(windowHeight * 0.53, 240))
     : Math.max(120, Math.min(windowHeight * 0.68, 420));
+  const wideUprightPitchHeight = Math.min(
+    windowHeight,
+    measuredPitchTop === null
+      ? fallbackWidePitchHeight
+      : Math.max(120, windowHeight - measuredPitchTop - bottomInset - 12),
+  );
   const wideUprightPitchSize: PitchSize = {
     width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
     height: wideUprightPitchHeight,
@@ -594,6 +606,7 @@ export default function LineupScreen() {
             onSelectSlot={setSelectedSlot}
             landscape={false}
             pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
+            onPitchLayout={reportPitchTop}
             pitchActions={pitchActions(false)}
             previewFormation={hasLineupDraft ? previewFormation : undefined}
             previewAssignments={hasLineupDraft ? previewAssignments : undefined}
@@ -606,6 +619,7 @@ export default function LineupScreen() {
             compact
             landscape={false}
             pitchSize={wideUprightPitch ? wideUprightPitchSize : undefined}
+            onPitchLayout={reportPitchTop}
             pitchActions={pitchActions(false)}
             previewModel={hasLineupDraft ? {
               formation: previewFormation,
