@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Platform, Pressable as NativePressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
@@ -53,6 +54,25 @@ export function ScreenHeaderActionButton({
   );
 }
 
+function ScreenHeaderBackButton() {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/team');
+      }}
+      hitSlop={8}
+      style={styles.backButton}
+      testID="page-back"
+    >
+      <Feather name="arrow-left" size={20} color={colors.mutedForeground} />
+    </Pressable>
+  );
+}
+
 export function screenHeaderTopPadding(safeAreaTop: number): number {
   const safeTop = Platform.OS === 'web' ? 0 : safeAreaTop;
   const defaultTop = Platform.OS === 'web' ? 16 : safeAreaTop + 4;
@@ -73,7 +93,7 @@ export function ScreenHeader({
 
   return (
     <View style={styles.row} testID="screen-header">
-      {leftAction ? <View style={styles.leftAction}>{leftAction}</View> : null}
+      <View style={styles.leftAction}>{leftAction ?? <ScreenHeaderBackButton />}</View>
       <View style={styles.copy}>
         <Text
           style={[
@@ -128,6 +148,7 @@ const styles = StyleSheet.create({
   },
   headerContextGroup: { gap: 6 },
   leftAction: { marginTop: 14, flexShrink: 0 },
+  backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0 },
   rightAction: { marginTop: 14, flexShrink: 0 },
   brand: {

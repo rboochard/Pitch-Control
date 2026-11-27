@@ -56,6 +56,11 @@ const DESTINATIONS: {
   { id: 'settings', label: 'Settings', route: '/settings', icon: 'settings' },
 ];
 
+const DESTINATION_BUTTON_WIDTH = Math.max(
+  196,
+  Math.ceil(Math.max(...DESTINATIONS.map(({ label }) => label.length)) * TEXT_SIZE.button * 0.72 + 81),
+);
+
 function DestinationGlyph({
   icon,
   color,
@@ -186,8 +191,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
-  destinationList: { gap: 8, paddingTop: 12, paddingBottom: 4 },
+  destinationList: { alignItems: 'center', gap: 8, paddingTop: 12, paddingBottom: 4 },
   destination: {
+    width: DESTINATION_BUTTON_WIDTH,
     minHeight: 56,
     borderWidth: 1,
     borderRadius: 12,

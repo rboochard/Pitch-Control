@@ -204,6 +204,19 @@ async function clickVisibleNavigationTestId(testId) {
   assert.equal(clicked, true, `Expected visible navigation control "${testId}"`);
 }
 
+async function isVisibleTestId(testId) {
+  const escaped = testId.replaceAll('"', '\\"');
+  return evaluate(`(() => [...document.querySelectorAll('[data-testid="${escaped}"]')].some((element) => {
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    for (let parent = element; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    }
+    return true;
+  }))()`);
+}
+
 async function selectPracticeView(view) {
   const buttonId = `practice-view-${view}`;
   const expanded = await evaluate(`document.querySelector('[data-testid="${buttonId}"]')?.getAttribute('aria-expanded') === 'true'`);
@@ -661,6 +674,30 @@ async function runBrowserTest(origin) {
     'navigation-destination-calendar',
     'navigation-destination-settings',
   ], 'page options reverse the former tab order, with new destinations at the bottom');
+  const destinationGeometry = await evaluate(`(() => {
+    const visible = (element) => {
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    };
+    const sheet = [...document.querySelectorAll('[data-testid="navigation-menu-sheet"]')].find(visible);
+    const sheetRect = sheet.getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('[data-testid^="navigation-destination-"]')]
+      .filter(visible).map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { width: rect.width, center: rect.left + rect.width / 2 };
+      });
+    return {
+      widths: [...new Set(buttons.map(({ width }) => Math.round(width)))],
+      centered: buttons.every(({ center }) => Math.abs(center - (sheetRect.left + sheetRect.width / 2)) <= 1),
+    };
+  })()`);
+  assert.equal(destinationGeometry.widths.length, 1, 'all page choices use the width needed by the longest choice');
+  assert.equal(destinationGeometry.centered, true, 'page choices are centered within the selection sheet');
   await clickVisibleNavigationTestId('navigation-destination-settings');
   await waitFor('Settings to open from the page menu', `location.pathname.endsWith('/settings') &&
     !!document.querySelector('[data-testid="settings-screen"]')`);
@@ -691,13 +728,17 @@ async function runBrowserTest(origin) {
       }
       return true;
     })`), true, 'Matches keeps the Calendar shortcut in the upper-right header');
+  assert.equal(await isVisibleTestId('page-back'), true, 'Matches has a Back button');
   await openTeam();
+  assert.equal(await isVisibleTestId('page-back'), true, 'Teams has a Back button');
   await navigateFromMenu('roster');
   await waitFor('the Team Roster section', `location.pathname.endsWith('/team/roster') &&
     !!document.querySelector('[data-testid="screen-header-title"]')`);
+  assert.equal(await isVisibleTestId('page-back'), true, 'Roster has a Back button');
   await navigateFromMenu('stats');
   await waitFor('the Team Stats section', `location.pathname.endsWith('/team/stats') &&
     !!document.querySelector('[data-testid="screen-header-title"]')`);
+  assert.equal(await isVisibleTestId('page-back'), true, 'Stats has a Back button');
   await navigateFromMenu('teams');
   await waitFor('the Team overview section', `location.pathname.endsWith('/team')`);
   await navigateFromMenu('matches');
@@ -706,11 +747,14 @@ async function runBrowserTest(origin) {
   await navigateFromMenu('lineup');
   await waitFor('Lineup from the page menu', `location.pathname === '/' &&
     [...document.querySelectorAll('[data-testid="screen-header-title"]')].some((title) => title.innerText === 'Lineup')`);
+  assert.equal(await isVisibleTestId('page-back'), true, 'Lineup has a Back button');
   await navigateFromMenu('practices');
   await waitFor('Practices from the page menu', `location.pathname.endsWith('/practices')`);
+  assert.equal(await isVisibleTestId('page-back'), true, 'Practices has a Back button');
   await navigateFromMenu('settings');
   await waitFor('Settings from the page menu', `location.pathname.endsWith('/settings') &&
     !!document.querySelector('[data-testid="settings-screen"]')`);
+  assert.equal(await isVisibleTestId('settings-back'), true, 'Settings has its existing Back button');
   await clickVisibleNavigationTestId('settings-back');
   await waitFor('Settings to return to Practices', `location.pathname.endsWith('/practices')`);
 
