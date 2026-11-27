@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
@@ -21,8 +21,9 @@ import {
 } from '@/components/ScreenHeader';
 import { MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { CARD_SPACING } from '@/constants/cardSpacing';
+import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
-import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import {
   PRACTICE_SKILL_RATINGS,
   getPracticeSkillHistory,
@@ -148,6 +149,136 @@ function ProgressFilterDropdown({
   );
 }
 
+function PracticeSelector({
+  sessions,
+  selectedSessionId,
+  dateFormat,
+  onSelect,
+}: {
+  sessions: PracticeSession[];
+  selectedSessionId: string | null;
+  dateFormat: ReturnType<typeof useSquad>['dateFormat'];
+  onSelect: (sessionId: string | null) => void;
+}) {
+  const colors = useColors();
+  const [expanded, setExpanded] = useState(false);
+  const selectedSession = sessions.find((session) => session.id === selectedSessionId) ?? null;
+  const palette = submenuTogglePalette(colors, expanded);
+  const selectorSummary = selectedSession
+    ? `${formatIsoDate(selectedSession.date, dateFormat)} · ${selectedSession.title.trim() || 'Practice'}`
+    : `All practices · ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`;
+
+  const choose = (sessionId: string | null) => {
+    onSelect(sessionId);
+    setExpanded(false);
+  };
+  const renderOption = (session: PracticeSession | null) => {
+    const selected = (session?.id ?? null) === selectedSessionId;
+    const optionPalette = selectableCardPalette(colors, selected);
+    const label = session
+      ? `${formatIsoDate(session.date, dateFormat)} · ${session.title.trim() || 'Practice'}`
+      : 'All practices';
+    const summary = session
+      ? `${session.time ? `${formatPracticeTime(session.time)} · ` : ''}${attendanceSummary(session)}${session.drills.length ? ` · ${session.drills.length} ${session.drills.length === 1 ? 'drill' : 'drills'}` : ''}`
+      : 'Show every practice in Sessions, Calendar, and Progress';
+    return (
+      <Pressable
+        key={session?.id ?? 'all-practices'}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected }}
+        aria-pressed={selected}
+        onPress={() => choose(session?.id ?? null)}
+        style={[
+          styles.practiceSelectorOption,
+          { backgroundColor: optionPalette.backgroundColor, borderColor: optionPalette.borderColor },
+        ]}
+        testID={session ? `practice-selector-option-${session.id}` : 'practice-selector-option-all'}
+      >
+        <View style={styles.selectorCopy}>
+          <Text numberOfLines={1} style={[styles.practiceSelectorOptionTitle, { color: colors.foreground }]}>
+            {label}
+          </Text>
+          <Text numberOfLines={1} style={[styles.helperText, { color: colors.mutedForeground }]}>
+            {summary}
+          </Text>
+        </View>
+        {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={styles.practiceSelector}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Select practice. ${selectorSummary}`}
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        aria-controls="practice-selector-sheet"
+        onPress={() => setExpanded((current) => !current)}
+        style={[
+          styles.practiceSelectorButton,
+          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+        ]}
+        testID="practice-selector-toggle"
+      >
+        <Feather name="calendar" size={18} color={palette.iconColor} />
+        <View style={styles.selectorCopy}>
+          <Text style={[styles.practiceSelectorTitle, { color: colors.foreground }]}>Practice</Text>
+          <Text numberOfLines={1} style={[styles.practiceSelectorSummary, { color: colors.mutedForeground }]}>
+            {selectorSummary}
+          </Text>
+        </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
+      </Pressable>
+      <Modal visible={expanded} transparent animationType="fade" onRequestClose={() => setExpanded(false)}>
+        <View style={styles.practiceSelectorOverlay}>
+          <Pressable
+            accessibilityLabel="Close practice selector"
+            onPress={() => setExpanded(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            nativeID="practice-selector-sheet"
+            accessibilityViewIsModal
+            style={[styles.practiceSelectorSheet, { backgroundColor: colors.background, borderColor: colors.border }]}
+            testID="practice-selector-sheet"
+          >
+            <View style={styles.practiceSelectorHeader}>
+              <View style={styles.selectorCopy}>
+                <Text style={[styles.practiceSelectorHeading, { color: colors.foreground }]}>Select a practice</Text>
+                <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+                  Filter Sessions, Calendar, and Progress.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close practice selector"
+                onPress={() => setExpanded(false)}
+                hitSlop={8}
+                style={styles.practiceSelectorClose}
+                testID="practice-selector-close"
+              >
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.practiceSelectorOptions}
+              contentContainerStyle={styles.practiceSelectorOptionsContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {renderOption(null)}
+              {sessions.map((session) => renderOption(session))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 export default function PracticesScreen() {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
@@ -169,6 +300,7 @@ export default function PracticesScreen() {
     selectMatch,
   } = useSquad();
   const [view, setView] = useState<PracticeView | null>('sessions');
+  const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -176,12 +308,17 @@ export default function PracticesScreen() {
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
   const [selectedSkillKey, setSelectedSkillKey] = useState<AttributeKey | null>(null);
   const editingSession = practiceSessions.find((session) => session.id === editingSessionId) ?? null;
+  const selectedPractice = practiceSessions.find((session) => session.id === selectedPracticeId) ?? null;
+  const filteredPracticeSessions = useMemo(
+    () => selectedPractice ? [selectedPractice] : practiceSessions,
+    [practiceSessions, selectedPractice],
+  );
   const skillChoices = useMemo(
-    () => [...new Set(practiceSessions.flatMap((session) => [
+    () => [...new Set(filteredPracticeSessions.flatMap((session) => [
       ...session.drills.flatMap((drill) => drill.skillKeys),
       ...session.observations.map((observation) => observation.skillKey),
     ]))],
-    [practiceSessions],
+    [filteredPracticeSessions],
   );
   const playerChoices = useMemo(() => {
     const choices = new Map<string, { id: string; name: string; jerseyNumber: string }>();
@@ -190,7 +327,7 @@ export default function PracticesScreen() {
       name: player.nickname.trim() || [player.firstName, player.lastName].filter(Boolean).join(' ').trim() || 'Player',
       jerseyNumber: player.jerseyNumber,
     }));
-    practiceSessions.forEach((session) => {
+    filteredPracticeSessions.forEach((session) => {
       [...session.attendance, ...session.observations.map((observation) => ({
         playerId: observation.playerId,
         playerName: observation.playerName,
@@ -206,7 +343,7 @@ export default function PracticesScreen() {
       });
     });
     return [...choices.values()].sort((first, second) => first.name.localeCompare(second.name));
-  }, [players, practiceSessions]);
+  }, [filteredPracticeSessions, players]);
   const effectivePlayerId = playerChoices.some((player) => player.id === selectedPlayerId)
     ? selectedPlayerId
     : playerChoices[0]?.id ?? '';
@@ -214,7 +351,7 @@ export default function PracticesScreen() {
     ? selectedSkillKey
     : skillChoices[0] ?? null;
   const skillHistory = effectivePlayerId && effectiveSkillKey
-    ? getPracticeSkillHistory(practiceSessions, effectivePlayerId, effectiveSkillKey)
+    ? getPracticeSkillHistory(filteredPracticeSessions, effectivePlayerId, effectiveSkillKey)
     : [];
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
   const tabBarPadding = 110 + insets.bottom;
@@ -307,6 +444,15 @@ export default function PracticesScreen() {
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
+        {ready && activeTeamId ? (
+          <PracticeSelector
+            sessions={practiceSessions}
+            selectedSessionId={selectedPractice?.id ?? null}
+            dateFormat={dateFormat}
+            onSelect={setSelectedPracticeId}
+          />
+        ) : null}
+
         {!ready ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.primary} />
@@ -396,7 +542,7 @@ export default function PracticesScreen() {
             {view === 'sessions' ? (
               practiceSessions.length ? (
                 <View style={[styles.sessionGrid, wideLayout && styles.sessionGridWide]} testID="practice-session-list">
-                  {practiceSessions.map((session) => (
+                  {filteredPracticeSessions.map((session) => (
                     <Pressable
                       key={session.id}
                       accessibilityRole="button"
@@ -462,7 +608,7 @@ export default function PracticesScreen() {
             ) : view === 'calendar' ? (
               <PracticeCalendar
                 matches={matches}
-                sessions={practiceSessions}
+                sessions={filteredPracticeSessions}
                 dateFormat={dateFormat}
                 wideLayout={wideLayout}
                 onOpenPractice={(sessionId) => {
@@ -570,8 +716,10 @@ export default function PracticesScreen() {
             ) : view === 'progress' ? (
               <EmptyStateCard
                 icon="trending-up"
-                title="No skill history yet"
-                message="Add a drill with target skills, then record optional progress checks for players."
+                title={selectedPractice ? 'No skill history for this practice' : 'No skill history yet'}
+                message={selectedPractice
+                  ? 'Choose All practices or another session to see more progress checks.'
+                  : 'Add a drill with target skills, then record optional progress checks for players.'}
                 variant="embedded"
                 testID="practice-progress-empty"
               />
@@ -610,6 +758,20 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   loading: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 9 },
   helperText: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
+  practiceSelector: { width: '100%' },
+  practiceSelectorButton: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  selectorCopy: { flex: 1, minWidth: 0 },
+  practiceSelectorTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  practiceSelectorSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 14, marginTop: 2 },
+  practiceSelectorOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, backgroundColor: MODAL_SCRIM_COLOR },
+  practiceSelectorSheet: { width: '100%', maxWidth: 480, maxHeight: '90%', borderWidth: 1, borderRadius: 22, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, gap: 8 },
+  practiceSelectorHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  practiceSelectorHeading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.bold },
+  practiceSelectorClose: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  practiceSelectorOptions: { flexGrow: 0, maxHeight: 400, marginTop: 4 },
+  practiceSelectorOptionsContent: { gap: 8 },
+  practiceSelectorOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  practiceSelectorOptionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
   viewMenuRail: { width: '100%' },

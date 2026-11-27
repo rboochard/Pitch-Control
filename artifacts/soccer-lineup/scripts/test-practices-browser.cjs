@@ -194,6 +194,17 @@ async function selectPracticeView(view) {
   1, 'only the selected Practices dropdown stays expanded');
 }
 
+async function selectPracticeFilter(sessionId) {
+  await clickTestId('practice-selector-toggle');
+  await waitFor('the practice selector to open', `!!document.querySelector('[data-testid="practice-selector-sheet"]')`);
+  const optionId = sessionId
+    ? `practice-selector-option-${sessionId}`
+    : 'practice-selector-option-all';
+  await clickTestId(optionId);
+  await waitFor('the selected practice filter to close',
+    `document.querySelector('[data-testid="practice-selector-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
+}
+
 async function selectProgressFilter(filter, value) {
   const toggleId = `practice-history-${filter}-toggle`;
   const expanded = await evaluate(`document.querySelector('[data-testid="${toggleId}"]')?.getAttribute('aria-expanded') === 'true'`);
@@ -321,6 +332,28 @@ async function runBrowserTest(origin) {
   assert.equal(firstSavedPractice.observations[0].notes, 'Controlled touch under pressure',
     'a progress check stores a separate coaching observation');
   assert.ok(firstSavedPractice.id, 'a saved practice has a stable ID');
+
+  await selectPracticeFilter(firstSavedPractice.id);
+  await waitFor('the Sessions view to filter to one practice', `(() => {
+    const cards = [...document.querySelectorAll('[data-testid^="practice-session-"]')]
+      .filter((element) => element.getAttribute('data-testid') !== 'practice-session-list');
+    return cards.length === 1 && cards[0].getAttribute('data-testid') === ${JSON.stringify(`practice-session-${firstSavedPractice.id}`)};
+  })()`);
+  await selectPracticeView('progress');
+  await selectProgressFilter('player', firstPlayer.id);
+  await selectProgressFilter('skill', 'firstTouch');
+  await waitFor('Progress to filter to the selected practice', `document.querySelector('[data-testid="practice-progress"]')
+    ?.innerText.includes('1 check-in')`);
+
+  await selectPracticeView('calendar');
+  await clickTestId(`calendar-day-${firstSavedPractice.date}`);
+  await waitFor('the filtered practice in Calendar', `!!document.querySelector('[data-testid=${JSON.stringify(`calendar-event-practice-${firstSavedPractice.id}`)}]')`);
+  const filteredCalendarPractices = await evaluate(`Array.from(document.querySelectorAll('[data-testid^="calendar-event-practice-"]'))
+    .map((event) => event.getAttribute('data-testid'))`);
+  assert.deepEqual(filteredCalendarPractices, [`calendar-event-practice-${firstSavedPractice.id}`],
+    'Calendar shows only the selected practice while retaining the combined calendar');
+  await selectPracticeFilter(null);
+  await selectPracticeView('sessions');
 
   await selectPracticeView('progress');
   await selectProgressFilter('player', secondPlayer.id);
