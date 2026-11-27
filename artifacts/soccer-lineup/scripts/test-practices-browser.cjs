@@ -183,6 +183,27 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible practice control "${testId}"`);
 }
 
+async function selectPracticeView(view) {
+  const expanded = await evaluate(`document.querySelector('[data-testid="practice-view-toggle"]')?.getAttribute('aria-expanded') === 'true'`);
+  if (!expanded) await clickTestId('practice-view-toggle');
+  await waitFor(`the ${view} view option`, `!!document.querySelector('[data-testid="practice-view-${view}"]')`);
+  await clickTestId(`practice-view-${view}`);
+  const labels = { sessions: 'Sessions', calendar: 'Calendar', progress: 'Progress' };
+  await waitFor(`the ${view} view to be selected`,
+    `document.querySelector('[data-testid="practice-view-toggle"]')?.getAttribute('aria-label') === ${JSON.stringify(`Practice view: ${labels[view]}`)} &&
+    document.querySelector('[data-testid="practice-view-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
+}
+
+async function selectProgressFilter(filter, value) {
+  const toggleId = `practice-history-${filter}-toggle`;
+  const expanded = await evaluate(`document.querySelector('[data-testid="${toggleId}"]')?.getAttribute('aria-expanded') === 'true'`);
+  if (!expanded) await clickTestId(toggleId);
+  await waitFor(`${filter} options`, `!!document.querySelector('[data-testid="practice-history-${filter}-options"]')`);
+  await clickTestId(`practice-history-${filter}-${value}`);
+  await waitFor(`${filter} choice to close`,
+    `document.querySelector('[data-testid="${toggleId}"]')?.getAttribute('aria-expanded') === 'false'`);
+}
+
 async function setInput(testId, value) {
   const escaped = testId.replaceAll('"', '\\"');
   const changed = await evaluate(`(() => {
@@ -229,8 +250,11 @@ async function runBrowserTest(origin) {
     source: `localStorage.setItem('soccer-lineup.local-data.v1', ${JSON.stringify(JSON.stringify(testData))});`,
   });
   await cdp('Page.navigate', { url: `${origin}/practices` });
-  await waitFor('the Practices tab with a selected season', `!!document.querySelector('[data-testid="practice-new"]') &&
-    !!document.querySelector('[data-testid="team-context-switcher"]')`);
+  await waitFor('the Practices tab with a selected season', `(() => {
+    const addPractice = document.querySelector('[data-testid="practice-new"]');
+    return !!addPractice && !!document.querySelector('[data-testid="team-context-switcher"]') &&
+      addPractice.getAttribute('aria-disabled') !== 'true' && !addPractice.disabled;
+  })()`);
   const startingData = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
     return {
@@ -245,6 +269,7 @@ async function runBrowserTest(origin) {
   assert.ok(startingData.activeTeamId && startingData.savedTeams,
     `The browser fixture should load an active roster: ${JSON.stringify(startingData)}`);
   assert.notEqual(startingData.disabled, true, `Add practice should be enabled: ${JSON.stringify(startingData)}`);
+  await selectPracticeView('sessions');
 
   const firstPlayer = roster.players[0];
   const secondPlayer = roster.players[1];
@@ -278,13 +303,17 @@ async function runBrowserTest(origin) {
     'a progress check stores a separate coaching observation');
   assert.ok(firstSavedPractice.id, 'a saved practice has a stable ID');
 
-  await clickTestId('practice-view-progress');
-  await clickTestId(`practice-history-player-${firstPlayer.id}`);
+  await selectPracticeView('progress');
+  await selectProgressFilter('player', secondPlayer.id);
+  await waitFor('the selected player name in the progress filter',
+    `document.querySelector('[data-testid="practice-history-player-toggle"]')?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
+  await selectProgressFilter('player', firstPlayer.id);
+  await selectProgressFilter('skill', 'firstTouch');
   await waitFor('the saved skill progress history', `!!document.querySelector('[data-testid="practice-progress"]') &&
     document.querySelector('[data-testid="practice-progress"]').innerText.includes('Controlled touch under pressure')`);
   await saveVisualCheck('progress-phone');
 
-  await clickTestId('practice-view-sessions');
+  await selectPracticeView('sessions');
   await clickTestId(`practice-session-${firstSavedPractice.id}`);
   await waitFor('the saved session to open for editing', `!!document.querySelector('[data-testid="practice-editor"]')`);
   await setInput('practice-title', 'Updated practice title');
@@ -321,7 +350,7 @@ async function runBrowserTest(origin) {
   assert.equal(new Set(repeatedPracticeData.map((session) => session.date)).size, 5,
     'repeating schedules create unique dated practice records');
 
-  await clickTestId('practice-view-calendar');
+  await selectPracticeView('calendar');
   await waitFor('the combined calendar view', `!!document.querySelector('[data-testid="practice-calendar"]')`);
   const currentDate = await evaluate(`(() => {
     const date = new Date();
@@ -354,10 +383,33 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 820, height: 500, deviceScaleFactor: 1, mobile: true,
   });
+  await waitFor('the landscape calendar layout',
+    `getComputedStyle(document.querySelector('[data-testid="practice-calendar"]')).flexDirection === 'row'`);
   const calendarLayout = await evaluate(`getComputedStyle(document.querySelector('[data-testid="practice-calendar"]')).flexDirection`);
   assert.equal(calendarLayout, 'row', 'the calendar and selected-day details use two columns in landscape');
   await saveVisualCheck('calendar-landscape');
-  await clickTestId('practice-view-sessions');
+  await selectPracticeView('progress');
+  const progressLayout = await evaluate(`(() => {
+    const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
+    const filter = document.querySelector('[data-testid="practice-history-player-toggle"]').getBoundingClientRect();
+    const skill = document.querySelector('[data-testid="practice-history-skill-toggle"]').getBoundingClientRect();
+    return {
+      width: window.innerWidth,
+      layoutWidth: layout.width,
+      filterWidth: filter.width,
+      skillWidth: skill.width,
+      filterRight: filter.right,
+      skillRight: skill.right,
+    };
+  })()`);
+  assert.ok(progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
+    progressLayout.filterRight <= progressLayout.width && progressLayout.skillRight <= progressLayout.width,
+  `landscape progress selectors remain large and within the screen (${JSON.stringify(progressLayout)})`);
+  await selectProgressFilter('player', secondPlayer.id);
+  await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
+    ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
+  await saveVisualCheck('progress-landscape');
+  await selectPracticeView('sessions');
   await clickTestId(`practice-session-${firstSavedPractice.id}`);
   await waitFor('the editor to adapt to landscape', `(() => {
     const dialog = document.querySelector('[data-testid="practice-editor"]')?.getBoundingClientRect();
@@ -389,7 +441,7 @@ async function runBrowserTest(origin) {
   await waitFor('the removed practice to disappear from storage', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
     .practiceSessions?.length === 6`);
 
-  await clickTestId('practice-view-calendar');
+  await selectPracticeView('calendar');
   monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
   monthSteps = 0;
   while (monthLabel !== 'October 2026' && monthSteps < 24) {

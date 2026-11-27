@@ -8,8 +8,10 @@ import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
 import { PracticeCalendar } from '@/components/PracticeCalendar';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { SettingsShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import {
   SCREEN_STACK_GAP,
   ScreenContextRow,
@@ -21,6 +23,7 @@ import {
 import { MAX_SCREEN_CONTENT_WIDTH, isWideWorkspace } from '@/constants/responsive';
 import { CARD_SPACING } from '@/constants/cardSpacing';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import {
   PRACTICE_SKILL_RATINGS,
   getPracticeSkillHistory,
@@ -34,6 +37,13 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 
 type PracticeView = 'sessions' | 'calendar' | 'progress';
+type ProgressFilter = 'player' | 'skill';
+
+const PRACTICE_VIEWS: { id: PracticeView; label: string; icon: React.ComponentProps<typeof Feather>['name'] }[] = [
+  { id: 'sessions', label: 'Sessions', icon: 'clipboard' },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { id: 'progress', label: 'Progress', icon: 'trending-up' },
+];
 
 function formatPracticeTime(time: string | null): string {
   if (!time) return '';
@@ -56,36 +66,85 @@ function attendanceSummary(session: PracticeSession): string {
     : `${session.attendance.length} players · attendance not marked`;
 }
 
-function ToggleChip({
-  label,
-  selected,
-  onPress,
+function ProgressFilterDropdown({
+  title,
+  value,
+  selectedValue,
+  options,
+  expanded,
+  onToggle,
+  onSelect,
   testID,
 }: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  testID?: string;
+  title: string;
+  value: string;
+  selectedValue: string;
+  options: { value: string; label: string }[];
+  expanded: boolean;
+  onToggle: () => void;
+  onSelect: (value: string) => void;
+  testID: string;
 }) {
   const colors = useColors();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[
-        styles.toggleChip,
-        {
-          backgroundColor: selected ? colors.primary : colors.secondary,
-          borderColor: selected ? colors.primary : colors.border,
-        },
-      ]}
-      testID={testID}
-    >
-      <Text style={[styles.toggleChipText, { color: selected ? colors.primaryForeground : colors.foreground }]}>
-        {label}
-      </Text>
-    </Pressable>
+    <View style={styles.filterDropdownGroup}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${value}`}
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        aria-controls={`${testID}-options`}
+        onPress={onToggle}
+        style={[
+          styles.filterDropdownButton,
+          {
+            backgroundColor: expanded ? colors.secondary : colors.card,
+            borderColor: expanded ? colors.primary : colors.border,
+          },
+        ]}
+        testID={`${testID}-toggle`}
+      >
+        <View style={styles.filterDropdownCopy}>
+          <Text style={[styles.filterDropdownTitle, { color: colors.mutedForeground }]}>{title}</Text>
+          <Text numberOfLines={1} style={[styles.filterDropdownValue, { color: colors.foreground }]}>{value}</Text>
+        </View>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+      </Pressable>
+      {expanded ? (
+        <ScrollView
+          style={[styles.filterOptionList, { backgroundColor: colors.card, borderColor: colors.border }]}
+          contentContainerStyle={styles.filterOptionListContent}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator={false}
+          testID={`${testID}-options`}
+        >
+          {options.map((option) => {
+            const selected = option.value === selectedValue;
+            const palette = submenuChoicePalette(colors, selected);
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected }}
+                aria-pressed={selected}
+                onPress={() => onSelect(option.value)}
+                style={[
+                  styles.filterOption,
+                  { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                ]}
+                testID={`${testID}-${option.value}`}
+              >
+                <Text numberOfLines={1} style={[styles.filterOptionText, { color: palette.textColor }]}>
+                  {option.label}
+                </Text>
+                {selected ? <Feather name="check" size={15} color={colors.primary} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+    </View>
   );
 }
 
@@ -110,6 +169,8 @@ export default function PracticesScreen() {
     selectMatch,
   } = useSquad();
   const [view, setView] = useState<PracticeView>('sessions');
+  const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [isNewSession, setIsNewSession] = useState(false);
@@ -157,6 +218,8 @@ export default function PracticesScreen() {
     ? getPracticeSkillHistory(practiceSessions, effectivePlayerId, effectiveSkillKey)
     : [];
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
+  const activeView = PRACTICE_VIEWS.find((option) => option.id === view) ?? PRACTICE_VIEWS[0];
+  const viewMenuPalette = submenuTogglePalette(colors, viewMenuOpen);
   const tabBarPadding = 110 + insets.bottom;
 
   const openNewSession = () => {
@@ -263,26 +326,73 @@ export default function PracticesScreen() {
           />
         ) : (
           <>
-            <View style={[styles.viewToggle, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <ToggleChip
-                label="Sessions"
-                selected={view === 'sessions'}
-                onPress={() => setView('sessions')}
-                testID="practice-view-sessions"
-              />
-              <ToggleChip
-                label="Calendar"
-                selected={view === 'calendar'}
-                onPress={() => setView('calendar')}
-                testID="practice-view-calendar"
-              />
-              <ToggleChip
-                label="Progress"
-                selected={view === 'progress'}
-                onPress={() => setView('progress')}
-                testID="practice-view-progress"
-              />
-            </View>
+            <TopMenuRow testID="practice-view-controls">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Practice view: ${activeView.label}`}
+                accessibilityState={{ expanded: viewMenuOpen }}
+                aria-expanded={viewMenuOpen}
+                aria-controls="practice-view-options"
+                onPress={() => setViewMenuOpen((current) => !current)}
+                style={[
+                  styles.viewMenuButton,
+                  {
+                    backgroundColor: viewMenuPalette.backgroundColor,
+                    borderColor: viewMenuPalette.borderColor,
+                  },
+                ]}
+                testID="practice-view-toggle"
+              >
+                <View style={styles.viewMenuButtonLabel}>
+                  <Feather name={activeView.icon} size={16} color={viewMenuPalette.iconColor} />
+                  <Text style={[styles.viewMenuButtonText, { color: viewMenuPalette.textColor }]}>
+                    {activeView.label}
+                  </Text>
+                </View>
+                <Feather
+                  name={viewMenuOpen ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={viewMenuPalette.chevronColor}
+                />
+              </Pressable>
+            </TopMenuRow>
+            {viewMenuOpen ? (
+              <ExpandedMenuContent insetContent testID="practice-view-options">
+                <View style={styles.viewOptions}>
+                  {PRACTICE_VIEWS.map((option) => {
+                    const selected = view === option.id;
+                    const optionPalette = submenuChoicePalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ selected }}
+                        aria-pressed={selected}
+                        onPress={() => {
+                          setView(option.id);
+                          setViewMenuOpen(false);
+                          setOpenProgressFilter(null);
+                        }}
+                        style={[
+                          styles.viewOption,
+                          {
+                            backgroundColor: optionPalette.backgroundColor,
+                            borderColor: optionPalette.borderColor,
+                          },
+                        ]}
+                        testID={`practice-view-${option.id}`}
+                      >
+                        <Feather name={option.icon} size={15} color={optionPalette.textColor} />
+                        <Text numberOfLines={1} style={[styles.viewOptionText, { color: optionPalette.textColor }]}>
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </ExpandedMenuContent>
+            ) : null}
 
             {view === 'sessions' ? (
               <Pressable
@@ -380,30 +490,38 @@ export default function PracticesScreen() {
             ) : skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 <View style={[compactCardStyle(styles.filterCard), { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.filterCardWide]}>
-                  <Text style={[styles.filterTitle, { color: colors.foreground }]}>Player</Text>
-                  <ScrollView horizontal={!wideLayout} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChips}>
-                    {playerChoices.map((player) => (
-                      <ToggleChip
-                        key={player.id}
-                        label={`${player.jerseyNumber ? `#${player.jerseyNumber} ` : ''}${player.name}`}
-                        selected={effectivePlayerId === player.id}
-                        onPress={() => setSelectedPlayerId(player.id)}
-                        testID={`practice-history-player-${player.id}`}
-                      />
-                    ))}
-                  </ScrollView>
-                  <Text style={[styles.filterTitle, { color: colors.foreground, marginTop: 4 }]}>Skill</Text>
-                  <ScrollView horizontal={!wideLayout} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChips}>
-                    {skillChoices.map((skillKey) => (
-                      <ToggleChip
-                        key={skillKey}
-                        label={skillLabelForPractice(skillKey)}
-                        selected={effectiveSkillKey === skillKey}
-                        onPress={() => setSelectedSkillKey(skillKey)}
-                        testID={`practice-history-skill-${skillKey}`}
-                      />
-                    ))}
-                  </ScrollView>
+                  <ProgressFilterDropdown
+                    title="Player"
+                    value={selectedPlayer?.name ?? 'Select player'}
+                    selectedValue={effectivePlayerId}
+                    options={playerChoices.map((player) => ({
+                      value: player.id,
+                      label: `${player.jerseyNumber ? `#${player.jerseyNumber} ` : ''}${player.name}`,
+                    }))}
+                    expanded={openProgressFilter === 'player'}
+                    onToggle={() => setOpenProgressFilter((current) => current === 'player' ? null : 'player')}
+                    onSelect={(value) => {
+                      setSelectedPlayerId(value);
+                      setOpenProgressFilter(null);
+                    }}
+                    testID="practice-history-player"
+                  />
+                  <ProgressFilterDropdown
+                    title="Skill"
+                    value={effectiveSkillKey ? skillLabelForPractice(effectiveSkillKey) : 'Select skill'}
+                    selectedValue={effectiveSkillKey ?? ''}
+                    options={skillChoices.map((skillKey) => ({
+                      value: skillKey,
+                      label: skillLabelForPractice(skillKey),
+                    }))}
+                    expanded={openProgressFilter === 'skill'}
+                    onToggle={() => setOpenProgressFilter((current) => current === 'skill' ? null : 'skill')}
+                    onSelect={(value) => {
+                      setSelectedSkillKey(value as AttributeKey);
+                      setOpenProgressFilter(null);
+                    }}
+                    testID="practice-history-skill"
+                  />
                 </View>
                 <View style={[styles.historyColumn, wideLayout && styles.historyColumnWide]}>
                   <View style={[compactCardStyle(styles.historyHeader), { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -504,9 +622,12 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   loading: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 9 },
   helperText: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  viewToggle: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 4, borderWidth: 1, borderRadius: 14 },
-  toggleChip: { minHeight: 40, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 7 },
-  toggleChipText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  viewMenuButton: { width: '100%', minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  viewMenuButtonLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  viewMenuButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
+  viewOptions: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  viewOption: { minWidth: 0, minHeight: 40, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6 },
+  viewOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
   scheduleActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   sessionGrid: { gap: 10 },
@@ -523,9 +644,16 @@ const styles = StyleSheet.create({
   progressLayout: { gap: 10 },
   progressLayoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
   filterCard: { borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
-  filterTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   filterCardWide: { width: '34%', maxWidth: 390 },
-  filterChips: { flexDirection: 'row', gap: 7, paddingVertical: 2 },
+  filterDropdownGroup: { gap: 5 },
+  filterDropdownButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  filterDropdownCopy: { flex: 1, minWidth: 0, gap: 1 },
+  filterDropdownTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  filterDropdownValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
+  filterOptionList: { maxHeight: 260, borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
+  filterOptionListContent: { padding: 5, gap: 4 },
+  filterOption: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 6 },
+  filterOptionText: { flex: 1, minWidth: 0, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   historyColumn: { gap: 8 },
   historyColumnWide: { flex: 1, minWidth: 0 },
   historyHeader: { borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 3 },
