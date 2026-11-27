@@ -1061,7 +1061,7 @@ export default function PracticesScreen() {
               />
             ) : view === 'progress' && skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
-                <View style={[compactCardStyle(styles.filterCard), { backgroundColor: colors.card, borderColor: colors.border }, wideLayout && styles.filterCardWide]}>
+                <View style={[styles.filterCard, wideLayout && styles.filterCardWide]}>
                   <ProgressFilterDropdown
                     title="Player"
                     value={selectedPlayer?.name ?? 'Select player'}
@@ -1266,7 +1266,7 @@ const styles = StyleSheet.create({
   attendanceOnly: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
   progressLayout: { gap: 10 },
   progressLayoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
-  filterCard: { borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
+  filterCard: { gap: 8 },
   filterCardWide: { width: '40%', minWidth: 220, maxWidth: 390 },
   filterDropdownGroup: { gap: 5 },
   filterDropdownButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
