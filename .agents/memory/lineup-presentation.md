@@ -67,8 +67,8 @@ On all landscape Lineup screens, keep the field upright with the goals at the to
 
 **How to apply:** Fit the upright field to the available height and cap the selector/control widths, including on short Fold landscape screens.
 
-Keep phase tabs and their summary full-width in the pitch workspace; constrain and center only the field itself. Size the upright field from available height rather than an arbitrary half-screen cap.
+On wide screens, place the Offense/Defense toggle in the left control rail and keep the phase summary full-width in the pitch workspace. Center the upright field and size it from the actual available height rather than an arbitrary cap.
 
-**Why:** A narrow pitch-size wrapper also squeezed the phase controls, making both the field and its controls look undersized.
+**Why:** The user wanted the right side reserved for a larger field; squeezing the phase controls above it made both the field and controls look undersized.
 
-**How to apply:** Keep `PhaseBoard` full-width and center its sized pitch inside; preserve a larger field on roomy landscape screens.
+**How to apply:** Keep `PhaseBoard` full-width and center its sized pitch inside. Measure the pitch top in the viewport, then use the remaining height with safe bottom spacing.

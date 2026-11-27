@@ -25,6 +25,45 @@ import { toPitchScreenPoint } from '@/data/formationLayout';
 import { TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { PITCH_ASPECT_RATIO, PitchMarkings, type PitchSize } from './PitchMarkings';
 
+export function PhaseToggle({
+  phase,
+  onPhaseChange,
+  compact = false,
+}: {
+  phase: PlayPhase;
+  onPhaseChange: (phase: PlayPhase) => void;
+  compact?: boolean;
+}) {
+  const colors = usePitchColors();
+  return (
+    <View
+      accessibilityRole="tablist"
+      testID="phase-toggle-control"
+      style={[styles.options, compact && styles.compactOptions, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+    >
+      {([
+        { id: 'attack' as const, label: 'Offense' },
+        { id: 'defense' as const, label: 'Defense' },
+      ]).map((item) => (
+        <Pressable
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
+          aria-pressed={phase === item.id}
+          accessibilityState={{ selected: phase === item.id }}
+          testID={`tactical-preview-${item.id}`}
+          onPress={() => onPhaseChange(item.id)}
+          style={[styles.option, compact && styles.compactOption, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}
+        >
+          <Text style={[styles.optionText, compact && styles.compactOptionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function PhaseBoard({
   phase,
   onPhaseChange,
@@ -32,6 +71,7 @@ export function PhaseBoard({
   landscape = false,
   pitchSize,
   onPitchLayout,
+  showPhaseToggle = true,
   pitchActions,
   previewModel,
 }: {
@@ -41,6 +81,7 @@ export function PhaseBoard({
   landscape?: boolean;
   pitchSize?: PitchSize;
   onPitchLayout?: (top: number) => void;
+  showPhaseToggle?: boolean;
   pitchActions?: React.ReactNode;
   previewModel?: {
     formation: Formation;
@@ -79,23 +120,7 @@ export function PhaseBoard({
       : item.slot.displayName || positionLabel(item.slot.code);
   };
   return <View style={{ width: '100%' }}>
-    <View
-      accessibilityRole="tablist"
-      style={[styles.options, compact && styles.compactOptions, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-    >
-      {([
-        { id: 'attack' as const, label: 'Offense' },
-        { id: 'defense' as const, label: 'Defense' },
-      ]).map((item) => <Pressable key={item.id} accessibilityRole="button"
-        accessibilityLabel={`Show ${item.id === 'attack' ? 'offensive' : 'defensive'} positioning`}
-        aria-pressed={phase === item.id}
-        accessibilityState={{ selected: phase === item.id }}
-        testID={`tactical-preview-${item.id}`}
-        onPress={() => onPhaseChange(item.id)}
-        style={[styles.option, compact && styles.compactOption, { backgroundColor: phase === item.id ? colors.primary : 'transparent' }]}>
-        <Text style={[styles.optionText, compact && styles.compactOptionText, { color: phase === item.id ? colors.primaryForeground : colors.foreground }]}>{item.label}</Text>
-      </Pressable>)}
-    </View>
+    {showPhaseToggle ? <PhaseToggle phase={phase} onPhaseChange={onPhaseChange} compact={compact} /> : null}
     <Text
       numberOfLines={compact ? 2 : undefined}
       style={[compact ? styles.compactSummary : styles.copy, { color: colors.mutedForeground }]}

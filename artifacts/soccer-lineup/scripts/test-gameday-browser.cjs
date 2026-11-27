@@ -1372,6 +1372,7 @@ async function runBrowserTest(origin) {
       controlWidth: controlBounds.width,
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
+      phaseToggleBounds: document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect().toJSON(),
       field: fieldBounds ? {
         left: fieldBounds.left,
         right: fieldBounds.right,
@@ -1409,6 +1410,9 @@ async function runBrowserTest(origin) {
   `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
+  assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.menuBounds.left &&
+    lineupWideLayout.phaseToggleBounds.right <= lineupWideLayout.menuBounds.left + lineupWideLayout.controlWidth,
+  `wide Lineup moves Offense/Defense into the left control rail (${JSON.stringify(lineupWideLayout.phaseToggleBounds)})`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
