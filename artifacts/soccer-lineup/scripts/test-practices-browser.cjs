@@ -296,9 +296,12 @@ async function runBrowserTest(origin) {
   assert.ok(Math.max(...portraitViewMenus.widths) - Math.min(...portraitViewMenus.widths) <= 1,
     `portrait dropdowns share the available width evenly (${JSON.stringify(portraitViewMenus)})`);
   await clickTestId('practice-view-sessions');
-  await waitFor('all practice sections to collapse',
+  await waitFor('the overview to appear when practice sections are collapsed',
     `document.querySelector('[data-testid="practice-view-sessions"]')?.getAttribute('aria-expanded') === 'false' &&
-    !!document.querySelector('[data-testid="practice-view-empty"]')`);
+    !!document.querySelector('[data-testid="practice-overview"]') &&
+    document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Practice overview')`);
+  assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-add-empty"]')`),
+    'the no-practices overview provides a direct add action');
   await selectPracticeView('sessions');
 
   const firstPlayer = roster.players[0];
@@ -333,12 +336,26 @@ async function runBrowserTest(origin) {
     'a progress check stores a separate coaching observation');
   assert.ok(firstSavedPractice.id, 'a saved practice has a stable ID');
 
+  await clickTestId('practice-view-sessions');
+  await waitFor('the all-practices overview', `document.querySelector('[data-testid="practice-overview"]')
+    ?.innerText.includes('Practice overview')`);
+  await saveVisualCheck('overview-phone');
+  await selectPracticeView('sessions');
+
   await selectPracticeFilter(firstSavedPractice.id);
   await waitFor('the Sessions view to filter to one practice', `(() => {
     const cards = [...document.querySelectorAll('[data-testid^="practice-session-"]')]
       .filter((element) => element.getAttribute('data-testid') !== 'practice-session-list');
     return cards.length === 1 && cards[0].getAttribute('data-testid') === ${JSON.stringify(`practice-session-${firstSavedPractice.id}`)};
   })()`);
+  await clickTestId('practice-view-sessions');
+  await waitFor('the selected practice overview',
+    `document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Selected practice') &&
+    !!document.querySelector('[data-testid="practice-overview-practice-details"]')`);
+  await saveVisualCheck('overview-selected-phone');
+  await clickTestId('practice-overview-view-progress');
+  await waitFor('the overview progress shortcut', `document.querySelector('[data-testid="practice-view-progress"]')
+    ?.getAttribute('aria-expanded') === 'true'`);
   await selectPracticeView('progress');
   await selectProgressFilter('player', firstPlayer.id);
   await selectProgressFilter('skill', 'firstTouch');
@@ -473,6 +490,11 @@ async function runBrowserTest(origin) {
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
   await saveVisualCheck('progress-landscape');
+  await selectPracticeView('sessions');
+  await clickTestId('practice-view-sessions');
+  await waitFor('the landscape overview', `document.querySelector('[data-testid="practice-overview"]')
+    ?.innerText.includes('Practice overview')`);
+  await saveVisualCheck('overview-landscape');
   await selectPracticeView('sessions');
   await clickTestId(`practice-session-${firstSavedPractice.id}`);
   await waitFor('the editor to adapt to landscape', `(() => {

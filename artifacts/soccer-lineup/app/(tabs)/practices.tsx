@@ -27,6 +27,7 @@ import { selectableCardPalette, submenuChoicePalette, submenuTogglePalette } fro
 import {
   PRACTICE_SKILL_RATINGS,
   getPracticeSkillHistory,
+  localPracticeDate,
   skillLabelForPractice,
   type PracticeSession,
 } from '@/data/practices';
@@ -64,6 +65,47 @@ function attendanceSummary(session: PracticeSession): string {
   return marked
     ? `${counts.present} present · ${counts.absent} absent${counts.excused ? ` · ${counts.excused} excused` : ''}`
     : `${session.attendance.length} players · attendance not marked`;
+}
+
+type PracticeOverviewCheck = {
+  id: string;
+  sessionId: string;
+  date: string;
+  recordedAt: string;
+  playerName: string;
+  skillKey: AttributeKey;
+  rating: number | null;
+  previousRating: number | null;
+};
+
+function recentPracticeChecks(sessions: PracticeSession[]): PracticeOverviewCheck[] {
+  const byPlayerAndSkill = new Map<string, PracticeOverviewCheck[]>();
+  sessions.forEach((session) => session.observations.forEach((observation) => {
+    const key = `${observation.playerId}:${observation.skillKey}`;
+    const checks = byPlayerAndSkill.get(key) ?? [];
+    checks.push({
+      id: observation.id,
+      sessionId: session.id,
+      date: session.date,
+      recordedAt: observation.recordedAt,
+      playerName: observation.playerName,
+      skillKey: observation.skillKey,
+      rating: observation.rating,
+      previousRating: null,
+    });
+    byPlayerAndSkill.set(key, checks);
+  }));
+  const checks = [...byPlayerAndSkill.values()].flatMap((history) => {
+    history.sort((first, second) =>
+      second.date.localeCompare(first.date) || second.recordedAt.localeCompare(first.recordedAt));
+    return history.map((entry, index) => ({
+      ...entry,
+      previousRating: history[index + 1]?.rating ?? null,
+    }));
+  });
+  return checks
+    .sort((first, second) => second.date.localeCompare(first.date) || second.recordedAt.localeCompare(first.recordedAt))
+    .slice(0, 3);
 }
 
 function ProgressFilterDropdown({
@@ -275,6 +317,261 @@ function PracticeSelector({
           </View>
         </View>
       </Modal>
+    </View>
+  );
+}
+
+function OverviewPracticeCard({
+  label,
+  session,
+  emptyMessage,
+  dateFormat,
+  wideLayout,
+  onPress,
+  onEmptyAction,
+}: {
+  label: string;
+  session: PracticeSession | null;
+  emptyMessage: string;
+  dateFormat: ReturnType<typeof useSquad>['dateFormat'];
+  wideLayout: boolean;
+  onPress: (sessionId: string) => void;
+  onEmptyAction?: () => void;
+}) {
+  const colors = useColors();
+  const content = (
+    <>
+      <View style={styles.overviewCardHeading}>
+        <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>{label}</Text>
+        {session ? <Feather name="chevron-right" size={17} color={colors.mutedForeground} /> : null}
+      </View>
+      {session ? (
+        <>
+          <Text style={[styles.overviewDate, { color: colors.primary }]}>
+            {formatIsoDate(session.date, dateFormat)}
+            {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+          </Text>
+          <Text numberOfLines={2} style={[styles.overviewSessionTitle, { color: colors.foreground }]}>
+            {session.title.trim() || 'Practice'}
+          </Text>
+          <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>{attendanceSummary(session)}</Text>
+          <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+            {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'} ·{' '}
+            {session.observations.length} {session.observations.length === 1 ? 'progress check' : 'progress checks'}
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text style={[styles.overviewSessionTitle, { color: colors.foreground }]}>{emptyMessage}</Text>
+        </>
+      )}
+    </>
+  );
+
+  return session ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${label.toLowerCase()}: ${session.title.trim() || 'Practice'}, ${formatIsoDate(session.date, dateFormat)}`}
+      onPress={() => onPress(session.id)}
+      style={[
+        styles.overviewPracticeCard,
+        wideLayout && styles.overviewPracticeCardWide,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+      testID={`practice-overview-${label.toLowerCase().replaceAll(' ', '-')}`}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View
+      style={[
+        styles.overviewPracticeCard,
+        wideLayout && styles.overviewPracticeCardWide,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+      testID={`practice-overview-${label.toLowerCase().replaceAll(' ', '-')}`}
+    >
+      {content}
+      {onEmptyAction ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onEmptyAction}
+          style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          testID="practice-overview-add"
+        >
+          <Feather name="plus" size={15} color={colors.primary} />
+          <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Add practice</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function PracticeOverview({
+  sessions,
+  selectedSession,
+  dateFormat,
+  wideLayout,
+  onOpenSession,
+  onAddPractice,
+  onViewProgress,
+}: {
+  sessions: PracticeSession[];
+  selectedSession: PracticeSession | null;
+  dateFormat: ReturnType<typeof useSquad>['dateFormat'];
+  wideLayout: boolean;
+  onOpenSession: (sessionId: string) => void;
+  onAddPractice: () => void;
+  onViewProgress: () => void;
+}) {
+  const colors = useColors();
+  const today = localPracticeDate();
+  const nextPractice = [...sessions]
+    .filter((session) => session.date >= today)
+    .sort((first, second) => first.date.localeCompare(second.date) || (first.time ?? '').localeCompare(second.time ?? ''))[0] ?? null;
+  const recentPractice = [...sessions]
+    .filter((session) => session.date < today)
+    .sort((first, second) => second.date.localeCompare(first.date) || (second.time ?? '').localeCompare(first.time ?? ''))[0] ?? null;
+  const checks = useMemo(() => recentPracticeChecks(sessions), [sessions]);
+  const selectedSkills = selectedSession
+    ? [...new Set([
+      ...selectedSession.drills.flatMap((drill) => drill.skillKeys),
+      ...selectedSession.observations.map((observation) => observation.skillKey),
+    ])]
+    : [];
+
+  return (
+    <View style={styles.practiceOverview} testID="practice-overview">
+      <Text style={[styles.overviewHeading, { color: colors.foreground }]}>
+        {selectedSession ? 'Selected practice' : 'Practice overview'}
+      </Text>
+      {!sessions.length ? (
+        <View style={styles.overviewEmptyGroup}>
+          <EmptyStateCard
+            icon="calendar"
+            title="No practices scheduled yet"
+            message="Start with attendance, then add drills and skill tracking when you need them."
+            actionLabel="Add practice"
+            onAction={onAddPractice}
+            actionTestID="practice-overview-add-empty"
+            variant="embedded"
+          />
+        </View>
+      ) : selectedSession ? (
+        <View style={[styles.overviewGrid, wideLayout && styles.overviewGridWide]}>
+          <OverviewPracticeCard
+            label="Practice details"
+            session={selectedSession}
+            emptyMessage=""
+            dateFormat={dateFormat}
+            wideLayout={wideLayout}
+            onPress={onOpenSession}
+          />
+          <View style={[styles.overviewSkillCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.overviewCardHeading}>
+              <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Skills tracked</Text>
+              <Feather name="trending-up" size={16} color={colors.primary} />
+            </View>
+            {selectedSkills.length ? (
+              selectedSkills.slice(0, 4).map((skillKey, index) => (
+                <Text key={`${skillKey}-${index}`} style={[styles.overviewSkillName, { color: colors.foreground }]}>
+                  {skillLabelForPractice(skillKey)}
+                </Text>
+              ))
+            ) : (
+              <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+                No skills are linked to this practice yet.
+              </Text>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={onViewProgress}
+              style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="practice-overview-view-progress"
+            >
+              <Feather name="trending-up" size={15} color={colors.primary} />
+              <Text style={[styles.overviewActionText, { color: colors.foreground }]}>View progress</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={[styles.overviewGrid, wideLayout && styles.overviewGridWide]}>
+            <OverviewPracticeCard
+              label="Next practice"
+              session={nextPractice}
+              emptyMessage="No upcoming practice"
+              dateFormat={dateFormat}
+              wideLayout={wideLayout}
+              onPress={onOpenSession}
+              onEmptyAction={onAddPractice}
+            />
+            <OverviewPracticeCard
+              label="Most recent practice"
+              session={recentPractice}
+              emptyMessage="No past practice yet"
+              dateFormat={dateFormat}
+              wideLayout={wideLayout}
+              onPress={onOpenSession}
+            />
+          </View>
+          <View style={[styles.overviewSkillCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.overviewCardHeading}>
+              <View style={styles.overviewSkillHeadingCopy}>
+                <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Recent skill checks</Text>
+                <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+                  Latest recorded ratings across practices
+                </Text>
+              </View>
+              <Feather name="trending-up" size={17} color={colors.primary} />
+            </View>
+            {checks.length ? (
+              checks.map((check) => {
+                const delta = check.rating !== null && check.previousRating !== null
+                  ? check.rating - check.previousRating
+                  : null;
+                const ratingLabel = PRACTICE_SKILL_RATINGS.find((option) => option.value === check.rating)?.label;
+                return (
+                  <View key={check.id} style={styles.overviewCheckRow}>
+                    <View style={styles.overviewSkillCopy}>
+                      <Text numberOfLines={1} style={[styles.overviewSkillName, { color: colors.foreground }]}>
+                        {check.playerName} · {skillLabelForPractice(check.skillKey)}
+                      </Text>
+                      <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+                        {formatIsoDate(check.date, dateFormat)}{ratingLabel ? ` · ${ratingLabel}` : ''}
+                      </Text>
+                    </View>
+                    <Text style={[styles.overviewCheckRating, { color: colors.primary }]}>
+                      {check.rating ?? '—'}
+                    </Text>
+                    {delta !== null ? (
+                      <Text style={[
+                        styles.overviewDelta,
+                        { color: delta > 0 ? colors.primary : delta < 0 ? colors.destructive : colors.mutedForeground },
+                      ]}>
+                        {delta > 0 ? `+${delta}` : delta === 0 ? '—' : delta}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })
+            ) : (
+              <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+                No skill check-ins yet. Add drills and optional ratings to track progress.
+              </Text>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={onViewProgress}
+              style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="practice-overview-view-progress"
+            >
+              <Feather name="trending-up" size={15} color={colors.primary} />
+              <Text style={[styles.overviewActionText, { color: colors.foreground }]}>View progress</Text>
+            </Pressable>
+          </View>
+        </>
+      )}
     </View>
   );
 }
@@ -518,12 +815,20 @@ export default function PracticesScreen() {
               testID="practice-view-content"
             >
             {view === null ? (
-              <EmptyStateCard
-                icon="calendar"
-                title="Choose a practice view"
-                message="Open Sessions, Calendar, or Progress above to view its details."
-                variant="embedded"
-                testID="practice-view-empty"
+              <PracticeOverview
+                sessions={filteredPracticeSessions}
+                selectedSession={selectedPractice}
+                dateFormat={dateFormat}
+                wideLayout={wideLayout}
+                onOpenSession={(sessionId) => {
+                  setIsNewSession(false);
+                  setEditingSessionId(sessionId);
+                }}
+                onAddPractice={openNewSession}
+                onViewProgress={() => {
+                  setView('progress');
+                  setOpenProgressFilter(null);
+                }}
               />
             ) : null}
 
@@ -772,6 +1077,27 @@ const styles = StyleSheet.create({
   practiceSelectorOptionsContent: { gap: 8 },
   practiceSelectorOption: { minHeight: 56, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8 },
   practiceSelectorOptionTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  practiceOverview: { width: '100%', gap: 10 },
+  overviewHeading: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
+  overviewEmptyGroup: { gap: 8 },
+  overviewGrid: { gap: 10 },
+  overviewGridWide: { flexDirection: 'row', alignItems: 'stretch' },
+  overviewPracticeCard: { width: '100%', minWidth: 0, borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 6 },
+  overviewPracticeCardWide: { flex: 1 },
+  overviewCardHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  overviewCardLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  overviewDate: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  overviewSessionTitle: { fontSize: TEXT_SIZE.subsection, fontWeight: TEXT_WEIGHT.bold },
+  overviewMeta: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
+  overviewActionButton: { minHeight: 36, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  overviewActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
+  overviewSkillCard: { width: '100%', borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
+  overviewSkillHeadingCopy: { flex: 1, minWidth: 0, gap: 1 },
+  overviewCheckRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  overviewSkillCopy: { flex: 1, minWidth: 0, gap: 1 },
+  overviewSkillName: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  overviewCheckRating: { minWidth: 24, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy, textAlign: 'center' },
+  overviewDelta: { minWidth: 26, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'right' },
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
   viewMenuRail: { width: '100%' },
