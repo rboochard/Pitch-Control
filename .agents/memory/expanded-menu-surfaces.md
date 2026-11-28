@@ -41,7 +41,7 @@ On wide workspaces, use the same left-control-rail / right-content layout for Ma
 
 **How to apply:** Keep the report, match workspace, or pitch visible beside the controls. Do not add or remove page options just to force an identical button count.
 
-On wide split layouts, let users hide the whole left pane with a slim, icon-only chevron handle. Place it at the pane's right edge when open; move a smaller handle to the content's left edge when collapsed. Share the visibility choice across pages; narrow layouts keep their controls visible.
+On wide split layouts, let users hide the whole left pane with a slim, icon-only chevron handle. Place it at the pane's right edge when open; move a smaller handle to the content's left edge when collapsed. Keep the handle vertically centered in the viewport. Share the visibility choice across pages; narrow layouts keep their controls visible.
 
 **Why:** Sparse left panes can waste space, but the controls should remain easy to restore and behave consistently between pages.
 

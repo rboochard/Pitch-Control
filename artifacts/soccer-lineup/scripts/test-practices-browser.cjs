@@ -630,10 +630,22 @@ async function runBrowserTest(origin) {
     `!document.querySelector('[data-testid="practice-view-controls"]') &&
       document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls' &&
       !!document.querySelector('[data-testid="practice-view-content"]')`);
+  const collapsedHandleCenter = await evaluate(`(() => {
+    const rect = document.querySelector('[data-testid="practice-control-pane-toggle"]').getBoundingClientRect();
+    return rect.top + rect.height / 2;
+  })()`);
+  assert.ok(Math.abs(collapsedHandleCenter - await evaluate('window.innerHeight / 2')) <= 2,
+    `collapsed handle stays centered in the visible screen (${collapsedHandleCenter})`);
   await clickTestId('practice-control-pane-toggle');
   await waitFor('wide Practices restores its control pane',
     `!!document.querySelector('[data-testid="practice-view-controls"]') &&
       document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
+  const expandedHandleCenter = await evaluate(`(() => {
+    const rect = document.querySelector('[data-testid="practice-control-pane-toggle"]').getBoundingClientRect();
+    return rect.top + rect.height / 2;
+  })()`);
+  assert.ok(Math.abs(expandedHandleCenter - await evaluate('window.innerHeight / 2')) <= 2,
+    `expanded handle stays centered in the visible screen (${expandedHandleCenter})`);
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);

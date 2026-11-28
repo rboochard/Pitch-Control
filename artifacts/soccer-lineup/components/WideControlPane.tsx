@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
-import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { AppPressable as Pressable } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 
@@ -40,10 +40,38 @@ export function WideControlPaneToggle({
   testID: string;
 }) {
   const colors = useColors();
+  const railRef = useRef<View>(null);
+  const [railCenterX, setRailCenterX] = useState<number | null>(null);
+  const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
   const accessibilityLabel = visible ? 'Hide controls' : 'Show controls';
+  const buttonWidth = visible ? 20 : 18;
+  const buttonHeight = visible ? 48 : 34;
+  const measureRail = useCallback(() => {
+    if (Platform.OS !== 'web') return;
+    railRef.current?.measureInWindow((x, _y, width) => {
+      setRailCenterX(x + width / 2);
+    });
+  }, []);
+
+  useEffect(() => {
+    measureRail();
+  }, [measureRail, visible, viewportHeight, viewportWidth]);
+
+  const viewportCenteredButtonStyle = Platform.OS === 'web' && railCenterX !== null
+    ? ({
+      position: 'fixed',
+      left: railCenterX - buttonWidth / 2,
+      top: Math.max(0, (viewportHeight - buttonHeight) / 2),
+      zIndex: 20,
+    } as unknown as ViewStyle)
+    : undefined;
 
   return (
-    <View style={[styles.rail, visible ? styles.expandedRail : styles.collapsedRail]}>
+    <View
+      ref={railRef}
+      onLayout={measureRail}
+      style={[styles.rail, visible ? styles.expandedRail : styles.collapsedRail]}
+    >
       {visible ? (
         <View style={[styles.track, { backgroundColor: colors.border }]} pointerEvents="none" />
       ) : null}
@@ -59,6 +87,7 @@ export function WideControlPaneToggle({
         style={[
           styles.button,
           visible ? styles.expandedButton : styles.collapsedButton,
+          viewportCenteredButtonStyle,
           { backgroundColor: colors.secondary, borderColor: colors.border },
         ]}
         hitSlop={8}
