@@ -487,47 +487,41 @@ export function TeamManager({
           {openEntityMenu === 'team' ? (
           <View
             style={[compactCardStyle(styles.entityCard), contentCardPalette(colors)]}
-            testID="team-identity-section"
+            testID="team-coach-contact-section"
           >
             <View style={styles.entityHeading}>
-              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Team</Text>
+              <Text style={[styles.entityEyebrow, { color: colors.mutedForeground }]}>Coach contact</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={hasCoachDetails ? 'Edit coach contact' : 'Edit team details'}
+                accessibilityLabel={hasCoachDetails ? 'Edit coach contact' : 'Add coach contact'}
                 onPress={() => activeSquad && editTeam(activeSquad)}
                 style={[compactCardStyle(styles.entityAction), { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="team-overview-coach-edit"
+                testID="team-coach-contact-edit"
               >
-                <Feather name="edit-2" size={13} color={colors.primary} />
-                <Text style={[styles.entityActionText, { color: colors.primary }]}>Edit</Text>
+                <Feather name={hasCoachDetails ? 'edit-2' : 'plus'} size={13} color={colors.primary} />
+                <Text style={[styles.entityActionText, { color: colors.primary }]}>
+                  {hasCoachDetails ? 'Edit' : 'Add'}
+                </Text>
               </Pressable>
             </View>
-            <Text numberOfLines={1} style={[styles.entityName, { color: colors.foreground }]} testID="team-identity-name">
-              {activeSquad?.name ?? 'Team not set'}
-            </Text>
-            {activeSquad?.abbreviation ? (
-              <Text style={[styles.entityMeta, { color: colors.mutedForeground }]} testID="team-team-code">
-                {activeSquad.abbreviation}
-              </Text>
-            ) : null}
-            <View style={styles.teamCoachDetails} testID="team-overview-coach-details">
+            <View style={styles.teamCoachDetails} testID="team-coach-contact-details">
               {!hasCoachDetails ? (
                 <Text style={[styles.teamCoachText, { color: colors.mutedForeground }]}>Coach contact not added</Text>
               ) : null}
               {activeSquad?.coachName ? (
-                <View style={styles.teamCoachLine} testID="team-overview-coach-name">
+                <View style={styles.teamCoachLine} testID="team-coach-contact-name">
                   <Feather name="user" size={13} color={colors.mutedForeground} />
                   <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>{activeSquad.coachName}</Text>
                 </View>
               ) : null}
               {activeSquad?.coachPhone ? (
-                <View style={styles.teamCoachLine} testID="team-overview-coach-phone">
+                <View style={styles.teamCoachLine} testID="team-coach-contact-phone">
                   <Feather name="phone" size={13} color={colors.mutedForeground} />
                   <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>{formatUsPhoneNumber(activeSquad.coachPhone)}</Text>
                 </View>
               ) : null}
               {activeSquad?.coachEmail ? (
-                <View style={styles.teamCoachLine} testID="team-overview-coach-email">
+                <View style={styles.teamCoachLine} testID="team-coach-contact-email">
                   <Feather name="mail" size={13} color={colors.mutedForeground} />
                   <Text numberOfLines={1} style={[styles.teamCoachText, { color: colors.mutedForeground }]}>{activeSquad.coachEmail}</Text>
                 </View>
