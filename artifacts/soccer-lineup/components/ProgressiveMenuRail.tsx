@@ -10,6 +10,7 @@ const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
 const RAIL_WIDTH = BUTTON_SIZE;
 const RAIL_CONTENT_GAP = 8;
+const OPTIONS_GAP = 12;
 
 export type ProgressiveMenuItem = {
   id: string;
@@ -135,7 +136,7 @@ export function ProgressiveMenuRail({
             </View>
             <View
               nativeID={panelTestID}
-              style={styles.menuPanel}
+              style={[styles.menuPanel, { marginTop: OPTIONS_GAP }]}
               testID={panelTestID}
             >
               {panel}

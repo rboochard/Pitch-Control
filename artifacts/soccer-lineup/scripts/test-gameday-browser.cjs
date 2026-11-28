@@ -1436,6 +1436,13 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(Math.abs(lineupRailGap - 8) <= 1.5,
     `the expanded Lineup menu has a clear 8px gap after its icon rail (${lineupRailGap}px)`);
+  const lineupTitleOptionsGap = await evaluate(`(() => {
+    const title = document.querySelector('[data-testid="lineup-control-formation-expanded"]')?.getBoundingClientRect();
+    const options = document.querySelector('[data-testid="lineup-control-panel"]')?.getBoundingClientRect();
+    return title && options ? options.top - title.bottom : null;
+  })()`);
+  assert.ok(lineupTitleOptionsGap >= 11.5,
+    `Lineup options have a consistent gap below their selected menu button (${lineupTitleOptionsGap}px)`);
   await clickTestId('lineup-control-formation');
   await waitFor('wide Lineup returns to the collapsed icon rail',
     `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'false'`);
@@ -1532,20 +1539,22 @@ async function runBrowserTest(origin) {
       const title = document.querySelector('[data-testid="lineup-control-${controlId}-expanded"]').getBoundingClientRect();
       const panel = document.querySelector('[data-testid="lineup-expanded-menu"]');
       const panelBounds = panel?.getBoundingClientRect();
+      const titleToPanelGap = panelBounds ? panelBounds.top - title.bottom : null;
       return {
-        directlyBelowSelectedMenu: !!panelBounds && panelBounds.top >= title.bottom &&
-          panelBounds.top - title.bottom <= 12,
+        clearlySeparatedBelowSelectedMenu: titleToPanelGap !== null &&
+          titleToPanelGap >= 11 && titleToPanelGap <= 18,
         withinControlRail: !!panelBounds && panelBounds.left >= rail.left &&
           panelBounds.right <= rail.right + 1,
         railLeft: rail.left,
         railRight: rail.right,
+        titleToPanelGap,
         panelLeft: panelBounds?.left ?? null,
         panelRight: panelBounds?.right ?? null,
         paneWidth: rail.width,
         pitchLeft: document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().left,
       };
     })()`);
-    assert.ok(expandedControlLayout.directlyBelowSelectedMenu &&
+    assert.ok(expandedControlLayout.clearlySeparatedBelowSelectedMenu &&
       expandedControlLayout.withinControlRail &&
       expandedControlLayout.paneWidth > 200 &&
       expandedControlLayout.pitchLeft > lineupWideLayout.pitchLeft + 150,
