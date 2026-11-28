@@ -1426,7 +1426,9 @@ async function runBrowserTest(origin) {
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
     lineupWideLayout.phaseToggleBounds.width <= 52 &&
     Math.abs(lineupWideLayout.phaseToggleBounds.height - lineupWideLayout.field.height) < 2 &&
-    lineupWideLayout.phaseSliderTrackBounds.width <= 3 &&
+    lineupWideLayout.phaseSliderTrackBounds.width >= 18 &&
+    lineupWideLayout.phaseSliderTrackBounds.width <= 20 &&
+    lineupWideLayout.phaseSliderTrackBounds.height < lineupWideLayout.phaseToggleBounds.height * 0.5 &&
     lineupWideLayout.phaseSliderBallBounds.top > lineupWideLayout.field.top &&
     lineupWideLayout.phaseSliderBallBounds.bottom < lineupWideLayout.field.bottom &&
     lineupWideLayout.phaseSliderBallBounds.top + lineupWideLayout.phaseSliderBallBounds.height / 2 <
