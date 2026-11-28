@@ -572,7 +572,7 @@ async function runBrowserTest(origin) {
     !!document.querySelector('[data-testid="practice-history-player-toggle"]') &&
     !!document.querySelector('[data-testid="practice-history-skill-toggle"]')`);
   const pageSelectorLayout = await evaluate(`(() => {
-    const selector = document.querySelector('[data-testid="practice-selector-row"]').getBoundingClientRect();
+    const selector = document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect();
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
     return {
       left: selector.left,
@@ -580,12 +580,13 @@ async function runBrowserTest(origin) {
       right: selector.right,
       railLeft: rail.left,
       railWidth: rail.width,
+      railRight: rail.right,
     };
   })()`);
-  assert.ok(pageSelectorLayout.width >= 220 && pageSelectorLayout.width <= 320 &&
+  assert.ok(pageSelectorLayout.width >= 400 && pageSelectorLayout.width <= 680 &&
     Math.abs(pageSelectorLayout.left - pageSelectorLayout.railLeft) <= 1 &&
-    Math.abs(pageSelectorLayout.width - pageSelectorLayout.railWidth) <= 2,
-  `landscape Practice selector stays in a compact row aligned above the control pane (${JSON.stringify(pageSelectorLayout)})`);
+    pageSelectorLayout.right >= pageSelectorLayout.railRight,
+  `landscape Practice context stays in one compact breadcrumb row above both panes (${JSON.stringify(pageSelectorLayout)})`);
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
@@ -649,7 +650,7 @@ async function runBrowserTest(origin) {
     `!document.querySelector('[data-testid="practice-view-controls"]') &&
       document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls' &&
       !!document.querySelector('[data-testid="practice-view-content"]') &&
-      !!document.querySelector('[data-testid="practice-selector-row"]')`);
+      !!document.querySelector('[data-testid="team-context-switcher-bar"]')`);
   const collapsedHandleCenter = await evaluate(`(() => {
     const rect = document.querySelector('[data-testid="practice-control-pane-toggle"]').getBoundingClientRect();
     return rect.top + rect.height / 2;

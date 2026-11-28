@@ -2108,7 +2108,21 @@ export default function PlayerStatsScreen() {
             }
           />
           <ScreenContextRow>
-            <TeamContextSwitcher showStatsShortcut={false} />
+            <TeamContextSwitcher
+              showStatsShortcut={false}
+              contextSegments={[{
+                id: 'report',
+                label: activeReport === 'match' ? activeSubviewLabel : `${activeScopeLabel} · ${activeSubviewLabel}`,
+                accessibilityLabel: `Choose report. Current: ${activeScopeLabel} · ${activeSubviewLabel}`,
+                expanded: expandedMenu === 'report',
+                onPress: () => {
+                  if (wideStatsWorkspace && !wideControlsVisible) setWideControlsVisible(true);
+                  setExpandedMenu('report');
+                  setExpandedFilter(null);
+                },
+                testID: 'stats-report-breadcrumb',
+              }]}
+            />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 

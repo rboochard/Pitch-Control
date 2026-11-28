@@ -101,6 +101,7 @@ export default function LineupScreen() {
     savedTeams,
     activeTeamId,
     activeLineupId,
+    savedLineups,
     customFormations,
     clubs,
     teams,
@@ -109,6 +110,7 @@ export default function LineupScreen() {
     addMatchLineupPlan,
   } = useSquad();
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeLineupName = savedLineups.find((lineup) => lineup.id === activeLineupId)?.name ?? 'Current draft';
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const includeRatings = activeTeam?.includeRatings ?? true;
   const footFitPreferences = activeTeam?.footFitPreferences;
@@ -124,6 +126,8 @@ export default function LineupScreen() {
   const [formationFitExpanded, setFormationFitExpanded] = useState(false);
   const [lineupDraft, setLineupDraft] = useState<LineupDraft | null>(null);
   const [addLineupRequest, setAddLineupRequest] = useState(0);
+  const [lineupSelectorOpenRequest, setLineupSelectorOpenRequest] = useState(0);
+  const [lineupSelectorExpanded, setLineupSelectorExpanded] = useState(false);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   const [measuredPitchTop, setMeasuredPitchTop] = useState<number | null>(null);
@@ -430,21 +434,30 @@ export default function LineupScreen() {
               </View>
             }
           />
-          <ScreenContextRow>
-            <TeamContextSwitcher />
-          </ScreenContextRow>
+          <View style={styles.lineupManagerWrap} testID="lineup-manager-row">
+            <ScreenContextRow>
+              <TeamContextSwitcher
+                contextSegments={[{
+                  id: 'lineup',
+                  label: activeLineupName,
+                  accessibilityLabel: `Choose saved lineup. Current: ${activeLineupName}`,
+                  expanded: lineupSelectorExpanded,
+                  disabled: hasLineupDraft,
+                  onPress: () => setLineupSelectorOpenRequest((value) => value + 1),
+                  testID: 'lineup-manager-toggle',
+                }]}
+              />
+              <LineupManager
+                key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+                addRequest={addLineupRequest}
+                openRequest={lineupSelectorOpenRequest}
+                disabled={hasLineupDraft}
+                showTrigger={false}
+                onExpandedChange={setLineupSelectorExpanded}
+              />
+            </ScreenContextRow>
+          </View>
         </ScreenHeaderContextGroup>
-
-        <View
-          style={[styles.lineupManagerWrap, wideWorkspace && styles.lineupManagerWrapWide]}
-          testID="lineup-manager-row"
-        >
-          <LineupManager
-            key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
-            addRequest={addLineupRequest}
-            disabled={hasLineupDraft}
-          />
-        </View>
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -765,7 +778,6 @@ const styles = StyleSheet.create({
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
   lineupManagerWrap: { width: '100%' },
-  lineupManagerWrapWide: { width: '29%', minWidth: 220, maxWidth: 320, alignSelf: 'flex-start' },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,

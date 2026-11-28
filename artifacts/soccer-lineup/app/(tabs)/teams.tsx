@@ -55,7 +55,7 @@ export default function TeamsScreen() {
           }
         />
         <ScreenContextRow>
-            <TeamContextSwitcher showStatsShortcut={false} />
+            <TeamContextSwitcher />
         </ScreenContextRow>
       </ScreenHeaderContextGroup>
       {next === 'add-player' ? (

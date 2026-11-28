@@ -12,7 +12,19 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { useSquad } from '@/store/SquadContext';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 
-export function LineupManager({ addRequest = 0, disabled = false }: { addRequest?: number; disabled?: boolean }) {
+export function LineupManager({
+  addRequest = 0,
+  openRequest = 0,
+  disabled = false,
+  showTrigger = true,
+  onExpandedChange,
+}: {
+  addRequest?: number;
+  openRequest?: number;
+  disabled?: boolean;
+  showTrigger?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+}) {
   const colors = useColors();
   const squad = useSquad();
   const { savedLineups, activeLineupId, saveLineup, loadLineup, deleteLineup } = squad;
@@ -32,6 +44,9 @@ export function LineupManager({ addRequest = 0, disabled = false }: { addRequest
   const [notice, setNotice] = useState<string | null>(null);
   const selectorPalette = submenuTogglePalette(colors, expanded);
   useEffect(() => {
+    onExpandedChange?.(expanded);
+  }, [expanded, onExpandedChange]);
+  useEffect(() => {
     if (!addRequest) return;
     setExpanded(true);
     setAddFlow(true);
@@ -39,6 +54,14 @@ export function LineupManager({ addRequest = 0, disabled = false }: { addRequest
     setIssue(null);
     setNotice(null);
   }, [addRequest]);
+  useEffect(() => {
+    if (!openRequest) return;
+    setExpanded(true);
+    setAddFlow(false);
+    setName('');
+    setIssue(null);
+    setNotice(null);
+  }, [openRequest]);
   const confirm = (title: string, message: string, action: () => void) => {
     if (Platform.OS === 'web') {
       if (window.confirm(`${title}\n${message}`)) action();
@@ -60,40 +83,44 @@ export function LineupManager({ addRequest = 0, disabled = false }: { addRequest
     } else setNotice(null);
   };
   return (
-    <View style={styles.container}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Manage saved lineups. ${active?.name ?? 'Current draft'}; ${savedLineups.length} saved${dirty ? ', unsaved changes' : ''}${disabled ? '. Save or discard the current preview first' : ''}`}
-        accessibilityState={{ expanded }}
-        disabled={disabled}
-        onPress={() => {
-          if (!expanded) {
-            setAddFlow(false);
-            setName('');
-            setIssue(null);
-            setNotice(null);
-          }
-          setExpanded(!expanded);
-        }}
-        testID="lineup-manager-toggle"
-        style={[
-          styles.selector,
-          {
-            backgroundColor: selectorPalette.backgroundColor,
-            borderColor: selectorPalette.borderColor,
-            opacity: disabled ? 0.55 : 1,
-          },
-        ]}
-      >
-        <Feather name={APP_ICON_REGISTRY.lineupPage.savedLineupSelector} size={18} color={selectorPalette.iconColor} />
-        <View style={styles.copy}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineup</Text>
-          <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
-            {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
-          </Text>
+    <>
+      {showTrigger ? (
+        <View style={styles.container}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Manage saved lineups. ${active?.name ?? 'Current draft'}; ${savedLineups.length} saved${dirty ? ', unsaved changes' : ''}${disabled ? '. Save or discard the current preview first' : ''}`}
+            accessibilityState={{ expanded }}
+            disabled={disabled}
+            onPress={() => {
+              if (!expanded) {
+                setAddFlow(false);
+                setName('');
+                setIssue(null);
+                setNotice(null);
+              }
+              setExpanded(!expanded);
+            }}
+            testID="lineup-manager-toggle"
+            style={[
+              styles.selector,
+              {
+                backgroundColor: selectorPalette.backgroundColor,
+                borderColor: selectorPalette.borderColor,
+                opacity: disabled ? 0.55 : 1,
+              },
+            ]}
+          >
+            <Feather name={APP_ICON_REGISTRY.lineupPage.savedLineupSelector} size={18} color={selectorPalette.iconColor} />
+            <View style={styles.copy}>
+              <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>Lineup</Text>
+              <Text numberOfLines={1} style={[styles.selectorSummary, { color: colors.mutedForeground }]}>
+                {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
+              </Text>
+            </View>
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={selectorPalette.chevronColor} />
+          </Pressable>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={selectorPalette.chevronColor} />
-      </Pressable>
+      ) : null}
       <Modal visible={expanded} transparent animationType="fade" onRequestClose={() => setExpanded(false)}>
         <View style={styles.modalOverlay}>
           <Pressable accessibilityLabel="Close lineups" onPress={() => setExpanded(false)} style={StyleSheet.absoluteFill} />
@@ -212,7 +239,7 @@ export function LineupManager({ addRequest = 0, disabled = false }: { addRequest
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 

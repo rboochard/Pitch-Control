@@ -2492,40 +2492,6 @@ export default function GameDayScreen() {
       )}
     </View>
   ) : null;
-  const matchPickerSelector = matches.length ? (
-    <View
-      style={[styles.matchPickerRow, wideWorkspace && styles.matchPickerRowWide]}
-      testID="gameday-match-selector-row"
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Choose a match"
-        onPress={() => setMatchPickerVisible(true)}
-        style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
-        testID="gameday-match-picker"
-      >
-        <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
-        <View style={styles.flex}>
-          {activeMatch ? (
-            <>
-              <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
-                {displayMatchName(activeMatch, dateFormat)}
-              </Text>
-              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
-                Match {activeMatch.gameNumber} · {activeMatch.status.replace('-', ' ')}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
-              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
-            </>
-          )}
-        </View>
-        <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
-      </Pressable>
-    </View>
-  ) : null;
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
@@ -2571,19 +2537,25 @@ export default function GameDayScreen() {
               </View>
             }
           />
-          {wideWorkspace && matches.length ? (
-            <View style={styles.matchContextRowWide} testID="gameday-context-selectors-row">
-              <TeamContextSwitcher compactRow />
-              {matchPickerSelector}
-            </View>
-          ) : (
+          <View style={styles.matchContextRowWide} testID="gameday-context-selectors-row">
             <ScreenContextRow>
-              <TeamContextSwitcher />
+              <TeamContextSwitcher
+                contextSegments={matches.length ? [{
+                  id: 'match',
+                  label: activeMatch
+                    ? `Match ${activeMatch.gameNumber} · ${activeMatch.opponentName.trim() || 'Opponent TBD'}`
+                    : 'Choose a match',
+                  accessibilityLabel: activeMatch
+                    ? `Choose match. Current: Match ${activeMatch.gameNumber}, ${displayMatchName(activeMatch, dateFormat)}, ${activeMatch.status.replace('-', ' ')}`
+                    : `Choose a match. ${matches.length} saved`,
+                  expanded: matchPickerVisible,
+                  onPress: () => setMatchPickerVisible(true),
+                  testID: 'gameday-match-picker',
+                }] : []}
+              />
             </ScreenContextRow>
-          )}
+          </View>
         </ScreenHeaderContextGroup>
-
-        {!wideWorkspace ? matchPickerSelector : null}
 
         {!matches.length ? (
           <EmptyStateCard

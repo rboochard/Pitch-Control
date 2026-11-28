@@ -8,22 +8,30 @@ import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { formatSeasonRosterPath } from '@/data/organizations';
 import { formationDisplayName } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
-import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
+import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { adjustButtonPadding, BUTTON_SPACING_OPTIONS } from '@/constants/uiPreferences';
-import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
 type PickerStep = 'club' | 'team' | 'season';
+export type PageContextSegment = {
+  id: string;
+  label: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  expanded?: boolean;
+  disabled?: boolean;
+  testID?: string;
+};
 
 export function TeamContextSwitcher({
   showStatsShortcut = true,
   teamOnly = false,
-  compactRow = false,
+  contextSegments = [],
 }: {
   showStatsShortcut?: boolean;
   teamOnly?: boolean;
-  compactRow?: boolean;
+  contextSegments?: PageContextSegment[];
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -50,6 +58,9 @@ export function TeamContextSwitcher({
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
+  const activeSeason = seasons.find((season) => season.id === activeRoster?.seasonId);
   const teamOptions = teams.flatMap((team) => {
     const teamRosters = savedTeams
       .filter((roster) => roster.teamId === team.id)
@@ -110,8 +121,6 @@ export function TeamContextSwitcher({
     : pickerStep === 'team'
       ? `Choose a team${selectedClub ? ` in ${selectedClub.name}` : ''}.`
       : `Choose a season roster for ${selectedTeam?.name ?? 'this team'}.`;
-  const switcherPalette = submenuTogglePalette(colors, visible);
-
   const closeSwitcher = () => setVisible(false);
   const stepBack = () => {
     if (pickerStep === 'season') {
@@ -125,14 +134,14 @@ export function TeamContextSwitcher({
     closeSwitcher();
   };
 
-  const openSwitcher = () => {
+  const openSwitcherAt = (step: PickerStep = 'club') => {
     if (!(teamOnly ? teamOptions.length : savedTeams.length)) {
       router.push('/team');
       return;
     }
     setSelectedClubId(activeRoster?.clubId ?? null);
     setSelectedTeamId(activeRoster?.teamId ?? null);
-    setPickerStep('club');
+    setPickerStep(activeRoster ? (teamOnly && step === 'season' ? 'team' : step) : 'club');
     setVisible(true);
   };
 
@@ -231,47 +240,118 @@ export function TeamContextSwitcher({
     );
   };
 
+  const teamSegments: PageContextSegment[] = activeRoster
+    ? [
+        {
+          id: 'club',
+          label: activeClub?.abbreviation?.trim() || activeClub?.name || 'Club',
+          accessibilityLabel: `Choose club. Current: ${activeClub?.name ?? 'Club'}`,
+          onPress: () => openSwitcherAt('club'),
+          testID: 'team-context-switcher',
+        },
+        {
+          id: 'team',
+          label: activeTeam?.abbreviation?.trim() || activeTeam?.name || 'Team',
+          accessibilityLabel: `Choose team. Current: ${activeTeam?.name ?? 'Team'}`,
+          onPress: () => openSwitcherAt('team'),
+          testID: 'team-context-team',
+        },
+        ...(!teamOnly
+          ? [{
+              id: 'season',
+              label: activeSeason?.name === 'Dates not set' ? 'Season dates needed' : activeSeason?.name || 'Season',
+              accessibilityLabel: `Choose season. Current: ${activeSeason?.name ?? 'Season'}`,
+              onPress: () => openSwitcherAt('season'),
+              testID: 'team-context-season',
+            }]
+          : []),
+      ]
+    : [{
+        id: 'setup',
+        label: title,
+        accessibilityLabel: title,
+        onPress: () => openSwitcherAt('club'),
+        testID: 'team-context-switcher',
+      }];
+  const allSegments = [...teamSegments, ...contextSegments];
+
   return (
     <>
       <View
         style={[
           styles.contextRow,
-          showStatsShortcut && activeRoster ? styles.contextRowWithShortcut : styles.contextRowStandalone,
-          compactRow ? styles.contextRowInline : null,
+          ((showStatsShortcut && !!activeRoster) || contextSegments.length > 0)
+            ? styles.contextRowWithShortcut
+            : styles.contextRowStandalone,
         ]}
+        testID="page-context-breadcrumb-row"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={activeRoster
-            ? `${teamOnly ? 'Switch team' : 'Switch season roster'}. Current: ${title}`
-            : title}
-          accessibilityState={{ expanded: visible }}
-          aria-expanded={visible}
-          onPress={openSwitcher}
-          style={({ pressed }) => [
-            styles.contextButton,
-            showStatsShortcut && activeRoster ? styles.contextButtonWithShortcut : styles.contextButtonStandalone,
-            buttonSpacing === 'compact' && styles.contextButtonCompact,
-            buttonSpacing === 'standard' && styles.contextButtonStandard,
+        <View
+          style={[
+            styles.breadcrumbBar,
             {
-              backgroundColor: switcherPalette.backgroundColor,
-              borderColor: switcherPalette.borderColor,
-              borderWidth: 1,
-              opacity: pressed ? 0.84 : 1,
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              minHeight: statsShortcutSize,
             },
           ]}
-          testID="team-context-switcher"
+          testID="team-context-switcher-bar"
         >
-          <Feather name={teamOnly ? APP_ICON_REGISTRY.teamContext.team : APP_ICON_REGISTRY.teamContext.seasonRoster} size={16} color={switcherPalette.iconColor} />
-          <Text numberOfLines={1} style={[styles.contextTitle, { color: colors.foreground }]}>
-            {title}
-          </Text>
-          {(teamOnly ? teamOptions.length : savedTeams.length) ? (
-            <Feather name={visible ? 'chevron-up' : 'chevron-down'} size={16} color={switcherPalette.chevronColor} />
-          ) : (
-            <Feather name="arrow-up-right" size={16} color={colors.mutedForeground} />
-          )}
-        </Pressable>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.breadcrumbContent,
+              { minHeight: statsShortcutSize - 2 },
+              buttonSpacing === 'compact' && styles.breadcrumbContentCompact,
+              buttonSpacing === 'standard' && styles.breadcrumbContentStandard,
+            ]}
+            accessibilityLabel="Selected team and page context"
+            testID="team-context-breadcrumb"
+          >
+            {allSegments.map((segment, index) => (
+              <React.Fragment key={segment.id}>
+                {index > 0 ? (
+                  <Feather name="chevron-right" size={13} color={colors.mutedForeground} />
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={segment.id === 'club' && activeRoster
+                    ? `${teamOnly ? 'Switch team' : 'Switch season roster'}. Current: ${title}. ${segment.accessibilityLabel}`
+                    : segment.accessibilityLabel ?? `Choose ${segment.label}`}
+                  accessibilityState={{
+                    disabled: segment.disabled ?? false,
+                    ...(segment.expanded !== undefined
+                      ? { expanded: segment.expanded }
+                      : segment.id === pickerStep && visible
+                        ? { expanded: true }
+                        : {}),
+                  }}
+                  aria-expanded={segment.expanded ?? (segment.id === pickerStep && visible)}
+                  disabled={segment.disabled}
+                  onPress={segment.onPress}
+                  style={({ pressed }) => [
+                    styles.breadcrumbSegment,
+                    { minHeight: statsShortcutSize - 2 },
+                    index === 0 && buttonSpacing === 'compact' && styles.breadcrumbFirstCompact,
+                    { backgroundColor: pressed ? colors.secondary : 'transparent' },
+                  ]}
+                  testID={segment.testID ?? `team-context-page-${segment.id}`}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.contextTitle,
+                      { color: index >= teamSegments.length ? colors.foreground : colors.mutedForeground },
+                    ]}
+                  >
+                    {segment.label}
+                  </Text>
+                </Pressable>
+              </React.Fragment>
+            ))}
+          </ScrollView>
+        </View>
         {showStatsShortcut && activeRoster ? (
           <Pressable
             accessibilityRole="button"
@@ -473,24 +553,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minWidth: 0,
   },
-  contextRowWithShortcut: { width: '100%' },
+  contextRowWithShortcut: { width: '100%', maxWidth: 680, alignSelf: 'flex-start' },
   contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
-  contextRowInline: { width: 'auto', alignSelf: 'flex-start', flexGrow: 0, flexShrink: 1 },
-  contextButton: {
+  breadcrumbBar: {
+    minWidth: 0,
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
-    maxWidth: '100%',
+    flex: 1,
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
-    paddingHorizontal: 9,
+    overflow: 'hidden',
+  },
+  breadcrumbContent: {
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    paddingHorizontal: 6,
+    gap: 1,
   },
-  contextButtonWithShortcut: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
-  contextButtonStandalone: { alignSelf: 'flex-start' },
-  contextButtonCompact: { paddingLeft: 15 },
-  contextButtonStandard: { paddingLeft: 13 },
+  breadcrumbContentCompact: { paddingLeft: 9 },
+  breadcrumbContentStandard: { paddingLeft: 8 },
+  breadcrumbSegment: {
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
+    maxWidth: 220,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  breadcrumbFirstCompact: { paddingLeft: 11 },
   contextTitle: { flexShrink: 1, fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   statsShortcut: {
     borderWidth: 1,

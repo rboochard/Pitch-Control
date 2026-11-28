@@ -269,7 +269,7 @@ export default function RosterScreen() {
             }
           />
           <ScreenContextRow>
-            <TeamContextSwitcher showStatsShortcut={false} />
+            <TeamContextSwitcher />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 

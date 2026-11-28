@@ -396,21 +396,14 @@ async function runBrowserTest(origin) {
     'standard', 'toolbar centering is checked with Standard button spacing');
   assert.equal(
     await evaluate(`getComputedStyle(document.querySelector('[data-testid="team-context-switcher"]')).paddingLeft`),
-    '9px',
-    'the shared Team/Season selector preserves its leading icon inset at Standard button spacing',
+    '3px',
+    'the first breadcrumb segment keeps its compact text inset at Standard button spacing',
   );
-  const contextSelectorHeight = await evaluate(`document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height`);
+  const contextSelectorHeight = await evaluate(`document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect().height`);
   const topMenuHeight = await evaluate(`document.querySelector('[data-testid="gameday-menu-lineup"]').getBoundingClientRect().height`);
   assert.equal(contextSelectorHeight, topMenuHeight,
-    'the Team/Season choice should share the height of the top-level dropdown menus');
-  const matchPickerHeight = await evaluate(`(() => {
-    const match = [...document.querySelectorAll('[data-testid="gameday-match-picker"]')]
-      .find((element) => {
-        const rect = element.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0;
-      });
-    return match?.getBoundingClientRect().height ?? 0;
-  })()`);
+    'the shared breadcrumb bar should share the height of the top-level dropdown menus');
+  const matchPickerHeight = await evaluate(`document.querySelector('[data-testid="gameday-match-picker"]').getBoundingClientRect().height`);
   let selectedLineupPalette;
   let sharedTopMenuCollapsedPalette;
   let sharedTopMenuExpandedPalette;
@@ -1070,7 +1063,7 @@ async function runBrowserTest(origin) {
               iconColor: getComputedStyle(fit.firstElementChild).color,
               height: fit.getBoundingClientRect().height,
               compactControlHeight: document.querySelector('[data-testid="lineup-control-formation"]').getBoundingClientRect().height,
-              lineupSelectorHeight: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height,
+              lineupSelectorHeight: document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect().height,
               baseBackground: baseStyle.backgroundColor,
               baseBorder: baseStyle.borderColor,
             };
@@ -1083,10 +1076,14 @@ async function runBrowserTest(origin) {
       assert.equal(formationFitInitially.insideFormation, true, 'Formation Fit is inside the expanded Lineup → Formation section');
       assert.equal(formationFitInitially.precedesSelector, true, 'Formation Fit precedes Base Formation');
       assert.equal(formationFitInitially.beforePitch, true, 'Formation Fit appears before the pitch content');
+      assert.equal(
+        formationFitInitially.header.lineupSelectorHeight,
+        formationFitInitially.header.compactControlHeight,
+        `the saved Lineup breadcrumb shares the top-menu control height (${JSON.stringify(formationFitInitially.header)})`,
+      );
       assert.ok(
-        formationFitInitially.header.height > formationFitInitially.header.compactControlHeight &&
-          formationFitInitially.header.height < formationFitInitially.header.lineupSelectorHeight,
-        `Formation Fit sits between compact controls and the Lineup selector (${JSON.stringify(formationFitInitially.header)})`,
+        formationFitInitially.header.height > formationFitInitially.header.compactControlHeight,
+        `Formation Fit remains a larger secondary selector than the compact breadcrumb (${JSON.stringify(formationFitInitially.header)})`,
       );
       assert.equal(formationFitInitially.header.iconColor, sharedTopMenuCollapsedIconColor,
         'collapsed Formation Fit uses the shared muted icon color');
@@ -1300,7 +1297,7 @@ async function runBrowserTest(origin) {
     }
     if (page.route === '/stats') {
       const statsAndContextHeights = await evaluate(`({
-        context: document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height,
+        context: document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect().height,
         menus: ['report', 'filters'].map((id) =>
           document.querySelector('[data-testid="stats-menu-' + id + '"]').getBoundingClientRect().height
         ),
@@ -1309,14 +1306,28 @@ async function runBrowserTest(origin) {
         `Stats menu controls match the Team/Season dropdown at Standard size (${JSON.stringify(statsAndContextHeights)})`);
     }
     if (page.route === '/gameday') {
-      const matchPickerIconColor = await evaluate(`(() => {
-        const picker = [...document.querySelectorAll('[data-testid="gameday-match-picker"]')]
-          .find((element) => element.getBoundingClientRect().width > 0);
-        const icon = picker?.firstElementChild;
-        return icon ? getComputedStyle(icon).color : null;
+      const matchContext = await evaluate(`(() => {
+        const selector = document.querySelector('[data-testid="gameday-match-picker"]');
+        const team = document.querySelector('[data-testid="team-context-switcher-bar"]');
+        const stats = document.querySelector('[data-testid="team-context-stats"]');
+        return {
+          selectedMatchVisible: selector?.innerText.includes('Browser Test FC') ?? false,
+          selectorHeight: selector?.getBoundingClientRect().height ?? 0,
+          barHeight: team?.getBoundingClientRect().height ?? 0,
+          selectorCentered: !!selector && !!team && Math.abs(
+            selector.getBoundingClientRect().top + selector.getBoundingClientRect().height / 2 -
+              (team.getBoundingClientRect().top + team.getBoundingClientRect().height / 2)
+          ) <= 1,
+          statsCenterOffset: stats && team ? Math.abs(
+            stats.getBoundingClientRect().top + stats.getBoundingClientRect().height / 2 -
+              (team.getBoundingClientRect().top + team.getBoundingClientRect().height / 2)
+          ) : null,
+        };
       })()`);
-      assert.equal(matchPickerIconColor, sharedTopMenuCollapsedIconColor,
-        'The Matches selector uses the same muted, unselected icon color as other dropdowns');
+      assert.ok(matchContext.selectedMatchVisible && matchContext.selectorHeight > 0 &&
+        matchContext.barHeight === contextSelectorHeight && matchContext.selectorCentered &&
+        (matchContext.statsCenterOffset === null || matchContext.statsCenterOffset <= 4),
+      `Matches shows its selected match inside the shared breadcrumb bar (${JSON.stringify(matchContext)})`);
     }
     if (page.route === '/') {
       const lineupTriggerHeight = await evaluate(`document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().height`);
@@ -1403,7 +1414,7 @@ async function runBrowserTest(origin) {
         document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().toJSON()
       ),
       managerRowBounds: document.querySelector('[data-testid="lineup-manager-row"]').getBoundingClientRect().toJSON(),
-      managerWidth: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().width,
+      managerWidth: document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect().width,
       teamContextVisible: !!document.querySelector('[data-testid="team-context-switcher"]'),
     };
   })()`);
@@ -1426,11 +1437,10 @@ async function runBrowserTest(origin) {
       button.right <= lineupWideLayout.menuBounds.right &&
       Math.abs(button.top - lineupWideLayout.menuButtonBounds[0].top) <= 1),
   `wide Lineup keeps its three controls evenly sized in one row (${JSON.stringify(lineupWideLayout)})`);
-  assert.ok(lineupWideLayout.managerWidth >= 220 && lineupWideLayout.managerWidth <= 320 &&
-    lineupWideLayout.managerRowBounds.width >= 220 &&
-    lineupWideLayout.managerRowBounds.width <= 320 &&
+  assert.ok(lineupWideLayout.managerWidth >= 400 && lineupWideLayout.managerWidth <= 680 &&
+    lineupWideLayout.managerRowBounds.width >= lineupWideLayout.managerWidth &&
     lineupWideLayout.teamContextVisible,
-  `wide Lineup keeps its primary selector compact above the panes with global team selection visible (${JSON.stringify({
+  `wide Lineup keeps team and lineup context together above the panes (${JSON.stringify({
     managerWidth: lineupWideLayout.managerWidth,
     managerRowBounds: lineupWideLayout.managerRowBounds,
     teamContextVisible: lineupWideLayout.teamContextVisible,
@@ -1658,8 +1668,8 @@ async function runBrowserTest(origin) {
     const workspace = document.querySelector('[data-testid="gameday-menu-workspace"]');
     const rail = document.querySelector('[data-testid="gameday-control-rail"]');
     const main = document.querySelector('[data-testid="gameday-main-pane"]');
-    const selector = document.querySelector('[data-testid="gameday-match-selector-row"]').getBoundingClientRect();
-    const teamSelector = document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect();
+    const selector = document.querySelector('[data-testid="gameday-match-picker"]').getBoundingClientRect();
+    const teamSelector = document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect();
     const contextRow = document.querySelector('[data-testid="gameday-context-selectors-row"]').getBoundingClientRect();
     const railBounds = rail.getBoundingClientRect();
     const buttons = [...document.querySelectorAll('[data-testid^="gameday-menu-"]')]
@@ -1671,10 +1681,12 @@ async function runBrowserTest(origin) {
       railRight: railBounds.right,
       railLeft: railBounds.left,
       railWidth: railBounds.width,
+      breadcrumbWidth: teamSelector.width,
       selectorLeft: selector.left,
       selectorWidth: selector.width,
       selectorCenterY: selector.top + selector.height / 2,
       teamSelectorCenterY: teamSelector.top + teamSelector.height / 2,
+      selectorInsideBreadcrumb: selector.left >= teamSelector.left && selector.right <= teamSelector.right,
       contextRowBottom: contextRow.bottom,
       workspaceTop: workspace.getBoundingClientRect().top,
       mainLeft: main.getBoundingClientRect().left,
@@ -1685,7 +1697,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
-    matchMenuWorkspace.selectorWidth >= 220 && matchMenuWorkspace.selectorWidth <= 320 &&
+    matchMenuWorkspace.breadcrumbWidth >= 400 && matchMenuWorkspace.breadcrumbWidth <= 680 &&
+    matchMenuWorkspace.selectorWidth >= 80 && matchMenuWorkspace.selectorInsideBreadcrumb &&
     Math.abs(matchMenuWorkspace.selectorCenterY - matchMenuWorkspace.teamSelectorCenterY) <= 1 &&
     matchMenuWorkspace.workspaceTop >= matchMenuWorkspace.contextRowBottom + 8 &&
     Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
@@ -1696,7 +1709,8 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-control-pane-toggle');
   await waitFor('wide Matches hides its control pane',
     `!document.querySelector('[data-testid="gameday-control-rail"]') &&
-      !!document.querySelector('[data-testid="gameday-match-selector-row"]') &&
+      !!document.querySelector('[data-testid="team-context-switcher-bar"]') &&
+      !!document.querySelector('[data-testid="gameday-match-picker"]') &&
       document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
   assert.ok(await evaluate(`document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 0`),
     'wide Matches keeps its workspace visible after hiding controls');
@@ -1866,7 +1880,7 @@ async function runBrowserTest(origin) {
   assert.equal(spaciousStatsSectionGap, 12,
     `Stats keeps the shared 12px section gap at Spacious button size (${spaciousStatsSectionGap}px)`);
   const spaciousStatsAndContextHeights = await evaluate(`({
-    context: document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect().height,
+    context: document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect().height,
     menus: ['report', 'filters'].map((id) =>
       document.querySelector('[data-testid="stats-menu-' + id + '"]').getBoundingClientRect().height
     ),
@@ -1906,7 +1920,7 @@ async function runBrowserTest(origin) {
   assert.ok(Math.abs(teamsHeaderContextGap - 9) < 1,
     `Teams uses the tighter 9px header-to-context spacing (${teamsHeaderContextGap}px)`);
   const teamsSelectorStyle = await evaluate(`(() => {
-    const selector = document.querySelector('[data-testid="team-context-switcher"]');
+    const selector = document.querySelector('[data-testid="team-context-switcher-bar"]');
     return {
       selectorHeight: selector.getBoundingClientRect().height,
       selectorRadius: getComputedStyle(selector).borderRadius,
@@ -3650,7 +3664,7 @@ async function runBrowserTest(origin) {
   })`);
   assert.ok(statsMenuVerticalOffsets.every((offset) => offset <= 2),
     `Stats Report and Filters labels are vertically centered (offsets: ${statsMenuVerticalOffsets.join(', ')}px)`);
-  await clickTestId('stats-menu-report');
+  await clickTestId('stats-report-breadcrumb');
   await waitFor('Stats report choices', `!!document.querySelector('[data-testid="stats-report-options"]')`);
   assert.ok(
     await evaluate(`(() => {
@@ -3852,8 +3866,8 @@ async function runBrowserTest(origin) {
     return Math.round(teamChoice.getBoundingClientRect().top - reportChoice.getBoundingClientRect().bottom);
   })()`);
   if (process.env.PC_PLAYER_CARD_COMPARE_ONLY !== '1') {
-    assert.ok(reportToTeamContextGap <= 14,
-      `the Team/Club row stays close to Player Summary (measured ${reportToTeamContextGap}px)`);
+    assert.ok(reportToTeamContextGap <= 40,
+      `the Team/Club row follows the report choices and divider (measured ${reportToTeamContextGap}px)`);
   }
   assert.doesNotMatch(
     await evaluate(`document.querySelector('[data-testid="stats-report-scope"]').innerText`),
@@ -3883,6 +3897,31 @@ async function runBrowserTest(origin) {
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"]')`),
     'switching Player Summary to Club keeps the same report and changes only its context');
+  if (process.env.PC_CONTEXT_BREADCRUMB_ONLY === '1') {
+    await cdp('Page.navigate', { url: `${origin}/teams` });
+    await waitFor('Teams page loads its current context breadcrumbs',
+      `!!document.querySelector('[data-testid="team-context-season"]')`);
+    await clickTestId('team-context-season');
+    await waitFor('the Season breadcrumb opens directly to saved season rosters',
+      `!!document.querySelector('[data-testid="team-context-option-stats-roster"]') &&
+      !document.querySelector('[data-testid="team-context-step-club"]')`);
+    await clickTestId('team-context-option-stats-roster');
+    await waitFor('choosing the current season closes its picker',
+      `!document.querySelector('[data-testid="manage-teams"]')`);
+    await clickTestId('team-context-team');
+    await waitFor('the Team breadcrumb opens directly to teams',
+      `!!document.querySelector('[data-testid="team-context-team-option-stats-team"]') &&
+      !document.querySelector('[data-testid="team-context-step-club"]')`);
+    await clickTestId('team-context-team-option-stats-team');
+    await waitFor('the selected team opens its season choices',
+      `!!document.querySelector('[data-testid="team-context-option-stats-roster"]')`);
+    await clickTestId('team-context-option-stats-roster');
+    await waitFor('the team breadcrumb picker closes after choosing a season',
+      `!document.querySelector('[data-testid="manage-teams"]')`);
+    assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-context-stats"]')`),
+      'the Stats shortcut remains beside the shared breadcrumbs when a team is selected');
+    return;
+  }
   await clickTestId('stats-report-card');
   await waitFor('Club Player Card with same-name players on separate teams',
     `!!document.querySelector('[data-testid="stats-context-player"]')`);
@@ -4207,8 +4246,25 @@ async function runBrowserTest(origin) {
   await clickTestId(currentRosterOption);
   await waitFor('roster picker closes after choosing its current roster',
     `!document.querySelector('[data-testid="manage-teams"]')`);
+  await clickTestId('team-context-season');
+  await waitFor('the Season breadcrumb opens directly to season choices',
+    `!!document.querySelector('[data-testid="team-context-option-stats-roster"]') &&
+    !document.querySelector('[data-testid="team-context-step-club"]')`);
+  await clickTestId('team-context-option-stats-roster');
+  await waitFor('choosing the current season closes its picker',
+    `!document.querySelector('[data-testid="manage-teams"]')`);
+  await clickTestId('team-context-team');
+  await waitFor('the Team breadcrumb opens directly to team choices',
+    `!!document.querySelector('[data-testid="team-context-team-option-stats-team"]') &&
+    !document.querySelector('[data-testid="team-context-step-club"]')`);
+  await clickTestId('team-context-team-option-stats-team');
+  await waitFor('choosing the current team opens its season choices',
+    `!!document.querySelector('[data-testid="team-context-option-stats-roster"]')`);
+  await clickTestId('team-context-option-stats-roster');
+  await waitFor('the Team breadcrumb picker closes after choosing its season',
+    `!document.querySelector('[data-testid="manage-teams"]')`);
   const teamStatsSelectorLayout = await evaluate(`(() => {
-    const selector = document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect();
+    const selector = document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect();
     const stats = document.querySelector('[data-testid="team-context-stats"]').getBoundingClientRect();
     return {
       sameRow: Math.abs(selector.top - stats.top) < 1 && Math.abs(selector.height - stats.height) < 1,

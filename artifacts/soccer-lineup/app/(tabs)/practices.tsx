@@ -195,16 +195,21 @@ function PracticeSelector({
   selectedSessionId,
   dateFormat,
   wideLayout,
+  expanded,
+  onExpandedChange,
+  showTrigger = true,
   onSelect,
 }: {
   sessions: PracticeSession[];
   selectedSessionId: string | null;
   dateFormat: ReturnType<typeof useSquad>['dateFormat'];
   wideLayout: boolean;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  showTrigger?: boolean;
   onSelect: (sessionId: string | null) => void;
 }) {
   const colors = useColors();
-  const [expanded, setExpanded] = useState(false);
   const selectedSession = sessions.find((session) => session.id === selectedSessionId) ?? null;
   const palette = submenuTogglePalette(colors, expanded);
   const selectorSummary = selectedSession
@@ -213,7 +218,7 @@ function PracticeSelector({
 
   const choose = (sessionId: string | null) => {
     onSelect(sessionId);
-    setExpanded(false);
+    onExpandedChange(false);
   };
   const renderOption = (session: PracticeSession | null) => {
     const selected = (session?.id ?? null) === selectedSessionId;
@@ -252,37 +257,41 @@ function PracticeSelector({
   };
 
   return (
-    <View
-      style={[styles.practiceSelector, wideLayout && styles.practiceSelectorWide]}
-      testID="practice-selector-row"
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Select practice. ${selectorSummary}`}
-        accessibilityState={{ expanded }}
-        aria-expanded={expanded}
-        aria-controls="practice-selector-sheet"
-        onPress={() => setExpanded((current) => !current)}
-        style={[
-          styles.practiceSelectorButton,
-          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-        ]}
-        testID="practice-selector-toggle"
-      >
-        <Feather name="calendar" size={18} color={palette.iconColor} />
-        <View style={styles.selectorCopy}>
-          <Text style={[styles.practiceSelectorTitle, { color: colors.foreground }]}>Practice</Text>
-          <Text numberOfLines={1} style={[styles.practiceSelectorSummary, { color: colors.mutedForeground }]}>
-            {selectorSummary}
-          </Text>
+    <>
+      {showTrigger ? (
+        <View
+          style={[styles.practiceSelector, wideLayout && styles.practiceSelectorWide]}
+          testID="practice-selector-row"
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Select practice. ${selectorSummary}`}
+            accessibilityState={{ expanded }}
+            aria-expanded={expanded}
+            aria-controls="practice-selector-sheet"
+            onPress={() => onExpandedChange(!expanded)}
+            style={[
+              styles.practiceSelectorButton,
+              { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+            ]}
+            testID="practice-selector-toggle"
+          >
+            <Feather name="calendar" size={18} color={palette.iconColor} />
+            <View style={styles.selectorCopy}>
+              <Text style={[styles.practiceSelectorTitle, { color: colors.foreground }]}>Practice</Text>
+              <Text numberOfLines={1} style={[styles.practiceSelectorSummary, { color: colors.mutedForeground }]}>
+                {selectorSummary}
+              </Text>
+            </View>
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
+          </Pressable>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
-      </Pressable>
-      <Modal visible={expanded} transparent animationType="fade" onRequestClose={() => setExpanded(false)}>
+      ) : null}
+      <Modal visible={expanded} transparent animationType="fade" onRequestClose={() => onExpandedChange(false)}>
         <View style={styles.practiceSelectorOverlay}>
           <Pressable
             accessibilityLabel="Close practice selector"
-            onPress={() => setExpanded(false)}
+            onPress={() => onExpandedChange(false)}
             style={StyleSheet.absoluteFill}
           />
           <View
@@ -301,7 +310,7 @@ function PracticeSelector({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close practice selector"
-                onPress={() => setExpanded(false)}
+                onPress={() => onExpandedChange(false)}
                 hitSlop={8}
                 style={styles.practiceSelectorClose}
                 testID="practice-selector-close"
@@ -321,7 +330,7 @@ function PracticeSelector({
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 
@@ -737,6 +746,7 @@ export default function PracticesScreen() {
   } = useSquad();
   const [view, setView] = useState<PracticeView | null>('sessions');
   const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
+  const [practiceSelectorOpen, setPracticeSelectorOpen] = useState(false);
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -760,6 +770,9 @@ export default function PracticesScreen() {
   }, [editPracticeId, practiceSessions, ready]);
   const editingSession = practiceSessions.find((session) => session.id === editingSessionId) ?? null;
   const selectedPractice = practiceSessions.find((session) => session.id === selectedPracticeId) ?? null;
+  const practiceContextLabel = selectedPractice
+    ? `${formatIsoDate(selectedPractice.date, dateFormat)} · ${selectedPractice.title.trim() || 'Practice'}`
+    : `All practices · ${practiceSessions.length} ${practiceSessions.length === 1 ? 'session' : 'sessions'}`;
   const filteredPracticeSessions = useMemo(
     () => selectedPractice ? [selectedPractice] : practiceSessions,
     [practiceSessions, selectedPractice],
@@ -942,7 +955,16 @@ export default function PracticesScreen() {
             }
           />
           <ScreenContextRow>
-            <TeamContextSwitcher />
+            <TeamContextSwitcher
+              contextSegments={ready && activeTeamId ? [{
+                id: 'practice',
+                label: practiceContextLabel,
+                accessibilityLabel: `Choose practice. Current: ${practiceContextLabel}`,
+                expanded: practiceSelectorOpen,
+                onPress: () => setPracticeSelectorOpen(true),
+                testID: 'practice-selector-toggle',
+              }] : []}
+            />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
@@ -952,6 +974,9 @@ export default function PracticesScreen() {
             selectedSessionId={selectedPractice?.id ?? null}
             dateFormat={dateFormat}
             wideLayout={wideLayout}
+            expanded={practiceSelectorOpen}
+            onExpandedChange={setPracticeSelectorOpen}
+            showTrigger={false}
             onSelect={setSelectedPracticeId}
           />
         ) : null}
