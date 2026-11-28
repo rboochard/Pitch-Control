@@ -100,46 +100,82 @@ function PhaseBallSlider({
   height: number;
 }) {
   const colors = usePitchColors();
-  const progress = useRef(new Animated.Value(phase === 'attack' ? 0 : 1)).current;
+  const progress = useRef(new Animated.Value(phase === 'attack' ? 0.35 : 0.65)).current;
   const phaseRef = useRef(phase);
   const onPhaseChangeRef = useRef(onPhaseChange);
   const heightRef = useRef(height);
+  const positionRef = useRef(phase === 'attack' ? 0.35 : 0.65);
+  const dragOffsetRef = useRef(0);
+  const isDraggingRef = useRef(false);
   const sliderRef = useRef<View>(null);
   const sliderTop = useRef(0);
-  phaseRef.current = phase;
   onPhaseChangeRef.current = onPhaseChange;
   heightRef.current = height;
 
-  const updatePhaseFromY = useRef<(y: number) => void>(() => {});
-  updatePhaseFromY.current = (y) => {
-    const nextPhase = y < heightRef.current / 2 ? 'attack' : 'defense';
-    if (phaseRef.current !== nextPhase) {
-      phaseRef.current = nextPhase;
-      onPhaseChangeRef.current(nextPhase);
-    }
-  };
-
-  const responder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => false,
-    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
-    onPanResponderGrant: (event) => {
-      updatePhaseFromY.current(event.nativeEvent.pageY - sliderTop.current);
-    },
-    onPanResponderMove: (_event, gesture) => {
-      updatePhaseFromY.current(gesture.moveY - sliderTop.current);
-    },
-  }), []);
-
-  useEffect(() => {
-    const animation = Animated.spring(progress, {
-      toValue: phase === 'attack' ? 0 : 1,
+  const animateToPhase = useRef<(nextPhase: PlayPhase) => void>(() => {});
+  animateToPhase.current = (nextPhase) => {
+    const target = nextPhase === 'attack' ? 0.35 : 0.65;
+    positionRef.current = target;
+    Animated.spring(progress, {
+      toValue: target,
       useNativeDriver: true,
       damping: 18,
       stiffness: 220,
       mass: 0.6,
-    });
-    animation.start();
-    return () => animation.stop();
+    }).start();
+  };
+
+  const selectPhase = useRef<(nextPhase: PlayPhase) => void>(() => {});
+  selectPhase.current = (nextPhase) => {
+    isDraggingRef.current = false;
+    phaseRef.current = nextPhase;
+    animateToPhase.current(nextPhase);
+    onPhaseChangeRef.current(nextPhase);
+  };
+
+  const updateBallFromY = useRef<(y: number) => void>(() => {});
+  updateBallFromY.current = (y) => {
+    const heightInPixels = Math.max(1, heightRef.current);
+    const nextPosition = Math.max(0.35, Math.min(0.65, y / heightInPixels));
+    positionRef.current = nextPosition;
+    progress.setValue(nextPosition);
+  };
+
+  const responder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onStartShouldSetPanResponderCapture: (event) => {
+      const touchY = event.nativeEvent.pageY - sliderTop.current;
+      const ballCenterY = positionRef.current * heightRef.current;
+      return Math.abs(touchY - ballCenterY) <= 26;
+    },
+    onMoveShouldSetPanResponderCapture: (_event, gesture) => Math.abs(gesture.dy) > 4,
+    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
+    onPanResponderGrant: (event) => {
+      const localY = event.nativeEvent.pageY - sliderTop.current;
+      isDraggingRef.current = true;
+      progress.stopAnimation((currentPosition) => {
+        positionRef.current = currentPosition;
+        dragOffsetRef.current = currentPosition * heightRef.current - localY;
+        updateBallFromY.current(localY + dragOffsetRef.current);
+      });
+    },
+    onPanResponderMove: (_event, gesture) => {
+      updateBallFromY.current(gesture.moveY - sliderTop.current + dragOffsetRef.current);
+    },
+    onPanResponderRelease: () => {
+      const nextPhase = positionRef.current < 0.5 ? 'attack' : 'defense';
+      selectPhase.current(nextPhase);
+    },
+    onPanResponderTerminate: () => {
+      const nextPhase = positionRef.current < 0.5 ? 'attack' : 'defense';
+      selectPhase.current(nextPhase);
+    },
+  }), []);
+
+  useEffect(() => {
+    if (phaseRef.current === phase) return;
+    phaseRef.current = phase;
+    animateToPhase.current(phase);
   }, [phase, progress]);
 
   const accessiblePhase = phase === 'attack' ? 'Offense' : 'Defense';
@@ -158,7 +194,7 @@ function PhaseBallSlider({
         accessibilityLabel="Show Offense"
         accessibilityState={{ selected: phase === 'attack' }}
         aria-pressed={phase === 'attack'}
-        onPress={() => onPhaseChange('attack')}
+        onPress={() => selectPhase.current('attack')}
         style={[styles.phaseSliderZone, styles.phaseSliderOffenseZone]}
         testID="tactical-preview-attack"
       />
@@ -167,7 +203,7 @@ function PhaseBallSlider({
         accessibilityLabel="Show Defense"
         accessibilityState={{ selected: phase === 'defense' }}
         aria-pressed={phase === 'defense'}
-        onPress={() => onPhaseChange('defense')}
+        onPress={() => selectPhase.current('defense')}
         style={[styles.phaseSliderZone, styles.phaseSliderDefenseZone]}
         testID="tactical-preview-defense"
       />
@@ -186,7 +222,7 @@ function PhaseBallSlider({
             transform: [{
               translateY: progress.interpolate({
                 inputRange: [0, 1],
-                outputRange: [-height * 0.15, height * 0.15],
+                outputRange: [-height * 0.5, height * 0.5],
               }),
             }],
           },

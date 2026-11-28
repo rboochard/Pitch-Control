@@ -1454,6 +1454,45 @@ async function runBrowserTest(origin) {
     const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
     return ball.top + ball.height / 2 < slider.top + slider.height / 2;
   })()`);
+  const dragStart = await evaluate(`(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
+    return { x: slider.left + slider.width / 2, startY: slider.top + slider.height * 0.35, endY: slider.top + slider.height * 0.58 };
+  })()`);
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: dragStart.x,
+    y: dragStart.startY,
+    button: 'left',
+    clickCount: 1,
+  });
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: dragStart.x,
+    y: dragStart.endY,
+    button: 'left',
+    buttons: 1,
+  });
+  await waitFor('soccer ball follows the drag before changing phase', `(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
+    const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
+    const stillOnOffense = document.querySelector('[data-testid="phase-toggle-control"]')?.getAttribute('aria-label') === 'Field phase: Offense';
+    const ballCenter = ball.top + ball.height / 2;
+    return stillOnOffense && ballCenter > slider.top + slider.height * 0.53;
+  })()`);
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: dragStart.x,
+    y: dragStart.endY,
+    button: 'left',
+    clickCount: 1,
+  });
+  await waitFor('drag release selects and settles on Defense', `(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
+    const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
+    const selected = document.querySelector('[data-testid="phase-toggle-control"]')?.getAttribute('aria-label') === 'Field phase: Defense';
+    const ballCenter = ball.top + ball.height / 2;
+    return selected && ballCenter > slider.top + slider.height * 0.62;
+  })()`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
