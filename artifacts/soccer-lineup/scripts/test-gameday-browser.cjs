@@ -1659,6 +1659,8 @@ async function runBrowserTest(origin) {
     const rail = document.querySelector('[data-testid="gameday-control-rail"]');
     const main = document.querySelector('[data-testid="gameday-main-pane"]');
     const selector = document.querySelector('[data-testid="gameday-match-selector-row"]').getBoundingClientRect();
+    const teamSelector = document.querySelector('[data-testid="team-context-switcher"]').getBoundingClientRect();
+    const contextRow = document.querySelector('[data-testid="gameday-context-selectors-row"]').getBoundingClientRect();
     const railBounds = rail.getBoundingClientRect();
     const buttons = [...document.querySelectorAll('[data-testid^="gameday-menu-"]')]
       .filter((element) => ['lineup', 'events', 'display'].some((id) => element.dataset.testid === 'gameday-menu-' + id))
@@ -1671,6 +1673,10 @@ async function runBrowserTest(origin) {
       railWidth: railBounds.width,
       selectorLeft: selector.left,
       selectorWidth: selector.width,
+      selectorCenterY: selector.top + selector.height / 2,
+      teamSelectorCenterY: teamSelector.top + teamSelector.height / 2,
+      contextRowBottom: contextRow.bottom,
+      workspaceTop: workspace.getBoundingClientRect().top,
       mainLeft: main.getBoundingClientRect().left,
       buttonWidths: buttons.map((rect) => rect.width),
       buttonHeights: buttons.map((rect) => rect.height),
@@ -1680,8 +1686,8 @@ async function runBrowserTest(origin) {
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
     matchMenuWorkspace.selectorWidth >= 220 && matchMenuWorkspace.selectorWidth <= 320 &&
-    Math.abs(matchMenuWorkspace.selectorLeft - matchMenuWorkspace.railLeft) <= 1 &&
-    Math.abs(matchMenuWorkspace.selectorWidth - matchMenuWorkspace.railWidth) <= 2 &&
+    Math.abs(matchMenuWorkspace.selectorCenterY - matchMenuWorkspace.teamSelectorCenterY) <= 1 &&
+    matchMenuWorkspace.workspaceTop >= matchMenuWorkspace.contextRowBottom + 8 &&
     Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
     matchMenuWorkspace.buttonHeights.every((height) => height >= 36 && height <= 40) &&
     Math.max(...matchMenuWorkspace.buttonHeights) - Math.min(...matchMenuWorkspace.buttonHeights) <= 1 &&

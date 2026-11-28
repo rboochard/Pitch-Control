@@ -2492,6 +2492,40 @@ export default function GameDayScreen() {
       )}
     </View>
   ) : null;
+  const matchPickerSelector = matches.length ? (
+    <View
+      style={[styles.matchPickerRow, wideWorkspace && styles.matchPickerRowWide]}
+      testID="gameday-match-selector-row"
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Choose a match"
+        onPress={() => setMatchPickerVisible(true)}
+        style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
+        testID="gameday-match-picker"
+      >
+        <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
+        <View style={styles.flex}>
+          {activeMatch ? (
+            <>
+              <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
+                {displayMatchName(activeMatch, dateFormat)}
+              </Text>
+              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
+                Match {activeMatch.gameNumber} · {activeMatch.status.replace('-', ' ')}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
+              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
+            </>
+          )}
+        </View>
+        <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
+      </Pressable>
+    </View>
+  ) : null;
   if (!ready) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
@@ -2537,58 +2571,19 @@ export default function GameDayScreen() {
               </View>
             }
           />
-          <ScreenContextRow>
-            <TeamContextSwitcher />
-          </ScreenContextRow>
+          {wideWorkspace && matches.length ? (
+            <View style={styles.matchContextRowWide} testID="gameday-context-selectors-row">
+              <TeamContextSwitcher compactRow />
+              {matchPickerSelector}
+            </View>
+          ) : (
+            <ScreenContextRow>
+              <TeamContextSwitcher />
+            </ScreenContextRow>
+          )}
         </ScreenHeaderContextGroup>
 
-        {matches.length && !activeMatch ? (
-          <View
-            style={[styles.matchPickerRow, wideWorkspace && styles.matchPickerRowWide]}
-            testID="gameday-match-selector-row"
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose a match"
-              onPress={() => setMatchPickerVisible(true)}
-              style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
-              testID="gameday-match-picker"
-            >
-              <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
-              <View style={styles.flex}>
-                <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
-                <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
-              </View>
-              <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
-            </Pressable>
-          </View>
-        ) : null}
-
-        {activeMatch ? (
-          <View
-            style={[styles.matchPickerRow, wideWorkspace && styles.matchPickerRowWide]}
-            testID="gameday-match-selector-row"
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose a match"
-              onPress={() => setMatchPickerVisible(true)}
-              style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
-              testID="gameday-match-picker"
-            >
-              <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
-              <View style={styles.flex}>
-                <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
-                  {displayMatchName(activeMatch, dateFormat)}
-                </Text>
-                <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
-                  Match {activeMatch.gameNumber} · {activeMatch.status.replace('-', ' ')}
-                </Text>
-              </View>
-              <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
-            </Pressable>
-          </View>
-        ) : null}
+        {!wideWorkspace ? matchPickerSelector : null}
 
         {!matches.length ? (
           <EmptyStateCard
@@ -4546,11 +4541,12 @@ const styles = StyleSheet.create({
   matchLandscapeCenter: { width: 0, flex: 1, minWidth: 0, gap: 8 },
   matchLandscapeSecondary: { width: '100%', gap: 9 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  matchContextRowWide: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   matchPickerRow: { width: '100%' },
-  matchPickerRowWide: { width: '29%', minWidth: 220, maxWidth: 320 },
+  matchPickerRowWide: { width: '29%', minWidth: 220, maxWidth: 320, flexShrink: 1 },
   matchPicker: { width: '100%', minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   matchChipTitle: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },

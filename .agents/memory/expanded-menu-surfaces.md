@@ -47,6 +47,12 @@ Keep top-level left-pane buttons on one line, with the icon beside the label and
 
 **How to apply:** Use one shared top-level button treatment for Team, Roster, Lineup, Matches, Practices, and Stats; retain each page's own options and button count.
 
+On wide Matches layouts, place the team and match selectors together in one compact row above the panes so match controls start higher. Keep both selectors visible when the control pane is minimized.
+
+**Why:** The separate match-selector row left unused vertical space above the event workspace, especially on tablet screens.
+
+**How to apply:** Use the compact inline TeamContextSwitcher variant only on wide Matches layouts; preserve the stacked selector order on narrow screens.
+
 On wide split layouts, let users hide the whole left pane with a slim, icon-only chevron handle. Place it at the pane's right edge when open; move a smaller handle to the content's left edge when collapsed. Keep the handle vertically centered in the viewport. Share the visibility choice across pages; narrow layouts keep their controls visible.
 
 **Why:** Sparse left panes can waste space, but the controls should remain easy to restore and behave consistently between pages.

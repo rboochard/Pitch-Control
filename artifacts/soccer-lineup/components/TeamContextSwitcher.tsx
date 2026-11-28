@@ -19,9 +19,11 @@ type PickerStep = 'club' | 'team' | 'season';
 export function TeamContextSwitcher({
   showStatsShortcut = true,
   teamOnly = false,
+  compactRow = false,
 }: {
   showStatsShortcut?: boolean;
   teamOnly?: boolean;
+  compactRow?: boolean;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -235,6 +237,7 @@ export function TeamContextSwitcher({
         style={[
           styles.contextRow,
           showStatsShortcut && activeRoster ? styles.contextRowWithShortcut : styles.contextRowStandalone,
+          compactRow ? styles.contextRowInline : null,
         ]}
       >
         <Pressable
@@ -473,6 +476,7 @@ const styles = StyleSheet.create({
   },
   contextRowWithShortcut: { width: '100%' },
   contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
+  contextRowInline: { width: 'auto', alignSelf: 'flex-start', flexGrow: 0, flexShrink: 1 },
   contextButton: {
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
     maxWidth: '100%',
