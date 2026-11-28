@@ -3280,6 +3280,11 @@ async function runBrowserTest(origin) {
       coachName: 'Riley Coach',
       coachPhone: '555-010-3030',
       coachEmail: 'riley@example.org',
+    }, {
+      id: 'stats-team-reserve',
+      clubId: 'stats-club',
+      name: 'Browser Test Reserve',
+      abbreviation: 'BTR',
     }];
     data.seasons = [
       { id: 'stats-season-next', name: 'Spring 2027', startDate: '2027-03-01', endDate: '2027-06-30' },
@@ -3311,6 +3316,12 @@ async function runBrowserTest(origin) {
     }];
     nextSeasonMatch.actions = [];
     nextSeasonMatch.opponentEvents = [];
+    const reserveStarter = {
+      ...JSON.parse(JSON.stringify(data.players[0])),
+      id: 'reserve-starter',
+      identityId: 'reserve-starter',
+      jerseyNumber: '1',
+    };
     data.matches = [match, secondMatch];
     data.savedTeams = [
       {
@@ -3330,6 +3341,15 @@ async function runBrowserTest(origin) {
         seasonId: 'stats-season-next',
         players: JSON.parse(JSON.stringify(data.players)),
         matches: [nextSeasonMatch],
+      },
+      {
+        id: 'stats-roster-reserve',
+        name: 'Browser Test Reserve Roster',
+        clubId: 'stats-club',
+        teamId: 'stats-team-reserve',
+        seasonId: 'stats-season',
+        players: [reserveStarter],
+        matches: [],
       },
     ];
     data.activeTeamId = 'stats-roster';
@@ -3857,6 +3877,42 @@ async function runBrowserTest(origin) {
   );
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"]')`),
     'switching Player Summary to Club keeps the same report and changes only its context');
+  await clickTestId('stats-report-card');
+  await waitFor('Club Player Card with same-name players on separate teams',
+    `!!document.querySelector('[data-testid="stats-context-player"]')`);
+  await clickTestId('stats-context-player');
+  await waitFor('Club Player Card choices show both same-name players',
+    `!!document.querySelector('[data-testid="stats-player-option-reserve-starter"]')`);
+  assert.deepEqual(
+    await evaluate(`['starter', 'reserve-starter'].map((id) =>
+      document.querySelector('[data-testid="stats-player-option-' + id + '"]')?.getAttribute('aria-label')
+    )`),
+    ['Starter, Browser Test Team', 'Starter, Browser Test Reserve'],
+    'Club player choices distinguish same-name players by team',
+  );
+  const clubRosterPlayersBeforeComparison = await evaluate(`JSON.stringify(
+    JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).savedTeams
+      .map((roster) => [roster.id, roster.players.map((player) => player.id)])
+  )`);
+  await clickTestId('stats-player-option-reserve-starter');
+  await waitFor('the selected reserve-team Player Card',
+    `document.querySelector('[data-testid="player-card-view"]')?.innerText.includes('BTR · Across all seasons')`);
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="player-card-view"]').innerText`),
+    /BTR · Across all seasons/,
+    'the selected Player Card identifies which team the player belongs to',
+  );
+  assert.equal(
+    await evaluate(`JSON.stringify(
+      JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).savedTeams
+        .map((roster) => [roster.id, roster.players.map((player) => player.id)])
+    )`),
+    clubRosterPlayersBeforeComparison,
+    'choosing a second player for comparison does not add players to any roster',
+  );
+  await clickTestId('stats-report-summary');
+  await waitFor('Club Player Summary restored before Team comparison',
+    `!!document.querySelector('[data-testid="player-summary-table"]')`);
   await clickTestId('stats-report-scope-team');
   await waitFor('Team context restored for Player Summary', `document.querySelector('[data-testid="stats-report-scope-team"]')?.getAttribute('aria-pressed') === 'true'`);
   const teamAcrossSeasonsSummary = await evaluate(`document.querySelector('[data-testid="player-summary-table"]').innerText`);

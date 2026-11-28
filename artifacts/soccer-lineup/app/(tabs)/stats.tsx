@@ -573,6 +573,21 @@ export default function PlayerStatsScreen() {
     }
     return showingAllSeasons ? allSeasonRosters : seasonRosters;
   }, [scope, selectedClub, activeTeam, seasonRosters, allSeasonRosters, showingAllSeasons, season]);
+  const teamLabelsByRosterId = useMemo(
+    () => new Map(scopeRosters.map((roster) => [roster.id, {
+      full: roster.teamName || roster.rosterName,
+      compact: roster.teamAbbreviation || roster.teamName || roster.rosterName,
+    }])),
+    [scopeRosters],
+  );
+  const getPlayerTeamLabels = (player: PlayerSeasonStats, compact = false) => {
+    const labels = new Set<string>();
+    for (const roster of player.rosters) {
+      const teamLabel = teamLabelsByRosterId.get(roster.rosterId);
+      if (teamLabel) labels.add(compact ? teamLabel.compact : teamLabel.full);
+    }
+    return [...labels].join(', ');
+  };
   const scopedPlayerStats = useMemo(
     () => showingAllSeasons
       ? getPlayerSeasonStatsAcrossSeasons(scopeSeasonRecords, scopeRosters)
@@ -1703,6 +1718,11 @@ export default function PlayerStatsScreen() {
       const playerInitials = player.playerName.trim().split(/\s+/).slice(0, 2)
         .map((part) => part[0] ?? '').join('').toUpperCase() || '?';
       const badgeMark = player.jerseyNumber ? `#${player.jerseyNumber}` : positions[0] ?? playerInitials;
+      const coverage = scope === 'season' ? 'Selected season totals' : 'Across all seasons';
+      const cardContext = [
+        scope === 'club' ? getPlayerTeamLabels(player, true) : '',
+        coverage,
+      ].filter(Boolean).join(' · ');
       const highlights = [
         { label: 'Apps', value: String(row.apps) },
         { label: 'Goals', value: String(row.stats.goals) },
@@ -1752,7 +1772,7 @@ export default function PlayerStatsScreen() {
                 {player.playerName}
               </Text>
               <Text style={[styles.playerCardMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                {scope === 'season' ? 'Selected season totals' : 'Across all seasons'}
+                {cardContext}
               </Text>
             </View>
           </View>
@@ -1865,11 +1885,14 @@ export default function PlayerStatsScreen() {
     const expanded = expandedFilter === 'player' && playerPickerTarget === target;
     const palette = submenuTogglePalette(colors, expanded);
     const label = target === 'primary' ? 'Player 1' : 'Player 2';
+    const playerLabel = player
+      ? `${player.playerName}${scope === 'club' ? ` · ${getPlayerTeamLabels(player, true)}` : ''}`
+      : 'Choose player';
     return (
       <Pressable
         key={target}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${player?.playerName ?? 'Choose player'}`}
+        accessibilityLabel={`${label}: ${playerLabel}`}
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
         onPress={() => toggleLandscapePlayerPicker(target)}
@@ -1883,7 +1906,7 @@ export default function PlayerStatsScreen() {
         <View style={styles.playerCompareSelectorCopy}>
           <Text style={[styles.playerCompareSelectorLabel, { color: colors.mutedForeground }]}>{label}</Text>
           <Text numberOfLines={1} style={[styles.playerCompareSelectorValue, { color: colors.foreground }]}>
-            {player?.playerName ?? 'Choose player'}
+            {playerLabel}
           </Text>
         </View>
         <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color={palette.chevronColor} />
@@ -1949,10 +1972,12 @@ export default function PlayerStatsScreen() {
                   ? selectedComparePlayer?.identityId === player.identityId
                   : selectedPlayer?.identityId === player.identityId;
                 const palette = submenuChoicePalette(colors, selected);
+                const teamLabel = scope === 'club' ? getPlayerTeamLabels(player) : '';
                 return (
                   <Pressable
                     key={player.identityId}
                     accessibilityRole="button"
+                    accessibilityLabel={`${player.playerName}${teamLabel ? `, ${teamLabel}` : ''}`}
                     accessibilityState={{ selected }}
                     aria-pressed={selected}
                     onPress={() => {
@@ -1982,9 +2007,16 @@ export default function PlayerStatsScreen() {
                         #{player.jerseyNumber}
                       </Text>
                     ) : null}
-                    <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, styles.contextOptionText, { color: palette.textColor }]}>
-                      {player.playerName}
-                    </Text>
+                    <View style={styles.playerOptionCopy}>
+                      <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.chipText, styles.contextOptionText, { color: palette.textColor }]}>
+                        {player.playerName}
+                      </Text>
+                      {teamLabel ? (
+                        <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.playerOptionTeam, { color: palette.textColor }]}>
+                          {teamLabel}
+                        </Text>
+                      ) : null}
+                    </View>
                   </Pressable>
                 );
               })}
@@ -2796,6 +2828,8 @@ const styles = StyleSheet.create({
   playerCompareSelectorCopy: { flex: 1, minWidth: 0, gap: 1 },
   playerCompareSelectorLabel: { fontSize: TEXT_SIZE.caption, lineHeight: 13, fontWeight: TEXT_WEIGHT.semibold },
   playerCompareSelectorValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold },
+  playerOptionCopy: { flex: 1, minWidth: 0, gap: 1 },
+  playerOptionTeam: { fontSize: 10, lineHeight: 12, fontWeight: TEXT_WEIGHT.medium, opacity: 0.78 },
   playerPickerHeading: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.semibold, marginBottom: 5 },
   statsFilterList: { gap: 5 },
   statsFilterGroup: { gap: 4 },

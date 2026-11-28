@@ -50,3 +50,9 @@ Make Club, Team, and Season mutually exclusive report scopes. Club covers the se
 **Why:** The user wants one clear scope at a time and report headings that show which club, team, and season the numbers describe, but the full path was too long to fit in the prominent title.
 
 **How to apply:** Use “Player Summary by Club/Team/Season” for the Summary heading. Use “Player Performance” for the Player Card heading, since Player Card is already named in the Report menu. Show the selected path as a one-line muted subtitle; if it exceeds 34 characters, use the club abbreviation when available. In the Player Card hero, show its coverage (“Selected season totals” or “Across all seasons”) instead of repeating the scope path.
+
+In Club-scope Player Card, same-name players on different teams are separate identities. Keep them distinct and show their team in the player choices and a compact team label on each card; do not merge players based only on name or jersey number.
+
+**Why:** Clubs can have different players with the same nickname and jersey number, and merging display-name collisions would corrupt player stats.
+
+**How to apply:** Use each player's roster membership to identify their team. Show the team name in choices and a compact team abbreviation in selected-player controls and cards.
