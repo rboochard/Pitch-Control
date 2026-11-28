@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, CalendarDays, ChevronRight, Plus, X } from 'lucide-react';
+import { BarChart3, CalendarDays, Check, ChevronRight, Plus, X } from 'lucide-react';
 import './_group.css';
 import './OriginalStyle.css';
 
@@ -71,6 +71,31 @@ function BreadcrumbTrail({
   );
 }
 
+function PickerStepProgress() {
+  const steps = [
+    { label: 'Club', complete: true },
+    { label: 'Team', complete: true },
+    { label: 'Season', complete: true },
+    { label: 'Practice', active: true },
+  ];
+
+  return (
+    <div className="old-step-progress" aria-label="Club, Team, and Season complete; Practice is step 4 of 4">
+      {steps.map((step, index) => (
+        <div className="old-step-group" key={step.label}>
+          <div className={`old-step${step.complete ? ' complete' : ''}${step.active ? ' active' : ''}`}>
+            <span className="old-step-marker">
+              {step.complete ? <Check size={12} strokeWidth={3} /> : null}
+            </span>
+            <span className="old-step-label">{step.label}</span>
+          </div>
+          {index < steps.length - 1 ? <span className="old-step-connector" /> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function OriginalStyle() {
   const [selectedPractice, setSelectedPractice] = useState('all');
   const [open, setOpen] = useState(true);
@@ -111,7 +136,8 @@ export function OriginalStyle() {
           <section className="old-practice-dialog" role="dialog" aria-label="Select a practice">
             <header className="old-dialog-header">
               <div>
-                <h2>Select a practice</h2>
+                <span className="old-step-eyebrow">TEAM &amp; PRACTICE · STEP 4 OF 4</span>
+                <h2>Choose a practice</h2>
                 <p>Filter Sessions and Progress.</p>
               </div>
               <button aria-label="Close practice selector" onClick={() => setOpen(false)}>
@@ -119,10 +145,8 @@ export function OriginalStyle() {
               </button>
             </header>
 
-            <BreadcrumbTrail
-              practiceLabel={selected.title === 'All practices' ? 'All practices' : selected.title}
-              onPracticePress={() => setOpen(true)}
-            />
+            <PickerStepProgress />
+            <p className="old-step-hint">Choose a practice for Northstar U12 Blue · Fall 2026.</p>
 
             <div className="old-choice-list">
               {practiceOptions.map(option => (
