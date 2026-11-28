@@ -15,6 +15,7 @@ import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { getTeamSeasons } from '@/data/organizations';
@@ -423,6 +424,7 @@ function getPositionGroups(player: Player): Set<string> {
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
+  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const isLandscape = viewportWidth > viewportHeight;
   const useWideStatGrid = viewportWidth >= WIDE_LAYOUT_MIN_WIDTH;
@@ -2082,10 +2084,18 @@ export default function PlayerStatsScreen() {
           style={[styles.statsWorkspace, wideStatsWorkspace && styles.statsWorkspaceWide]}
           testID="stats-adaptive-workspace"
         >
+        {!wideStatsWorkspace || wideControlsVisible ? (
         <View
           style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
           testID="stats-control-rail"
         >
+        {wideStatsWorkspace ? (
+          <WideControlPaneToggle
+            visible
+            onToggle={() => setWideControlsVisible(false)}
+            testID="stats-control-pane-toggle"
+          />
+        ) : null}
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">
             {([
@@ -2397,6 +2407,13 @@ export default function PlayerStatsScreen() {
 
         </View>
         </View>
+        ) : (
+          <WideControlPaneToggle
+            visible={false}
+            onToggle={() => setWideControlsVisible(true)}
+            testID="stats-control-pane-toggle"
+          />
+        )}
         <View
           style={[styles.statsReportMain, wideStatsWorkspace && styles.statsReportMainWide]}
           testID="stats-report-main"

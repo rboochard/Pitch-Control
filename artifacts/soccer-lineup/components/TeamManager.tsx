@@ -16,6 +16,7 @@ import { Jersey, KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { TeamOverviewSummary } from './TeamOverviewSummary';
+import { useWideControlPane, WideControlPaneToggle } from './WideControlPane';
 import { EmptyStateCard } from './EmptyStateCard';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
@@ -88,6 +89,7 @@ export function TeamManager({
   mode?: 'overview' | 'settings';
 }) {
   const colors = useColors();
+  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const compactCardStyle = useCompactCardStyle();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router = useRouter();
@@ -372,10 +374,24 @@ export function TeamManager({
         style={[styles.managerContent, wideTeamLayout && styles.managerContentWide]}
         testID="teams-adaptive-layout"
       >
+      {wideTeamLayout && !wideControlsVisible ? (
+        <WideControlPaneToggle
+          visible={false}
+          onToggle={() => setWideControlsVisible(true)}
+          testID="teams-control-pane-toggle"
+        />
+      ) : (
       <View
         style={[styles.controlRail, wideTeamLayout && styles.controlRailWide]}
         testID="teams-control-rail"
       >
+      {wideTeamLayout ? (
+        <WideControlPaneToggle
+          visible
+          onToggle={() => setWideControlsVisible(false)}
+          testID="teams-control-pane-toggle"
+        />
+      ) : null}
       {activeRoster ? (
         <>
         <TopMenuRow
@@ -902,6 +918,7 @@ export function TeamManager({
         </View>
       ) : null}
       </View>
+      )}
       <View
         style={[styles.summaryPanel, wideTeamLayout && styles.summaryPanelWide]}
         testID="teams-overview-panel"

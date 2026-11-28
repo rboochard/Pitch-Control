@@ -611,6 +611,15 @@ async function runBrowserTest(origin) {
   assert.ok(landscapePracticeViewLayout.every((layout) =>
     layout.centered && layout.iconAboveLabel && layout.labelFits),
   `landscape practice buttons fit in a horizontal left rail (${JSON.stringify(landscapePracticeViewLayout)})`);
+  await clickTestId('practice-control-pane-toggle');
+  await waitFor('wide Practices hides its control pane',
+    `!document.querySelector('[data-testid="practice-view-controls"]') &&
+      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.innerText.includes('Show controls') &&
+      !!document.querySelector('[data-testid="practice-view-content"]')`);
+  await clickTestId('practice-control-pane-toggle');
+  await waitFor('wide Practices restores its control pane',
+    `!!document.querySelector('[data-testid="practice-view-controls"]') &&
+      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.innerText.includes('Hide controls')`);
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);

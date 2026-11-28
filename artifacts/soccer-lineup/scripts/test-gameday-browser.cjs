@@ -1426,6 +1426,17 @@ async function runBrowserTest(origin) {
   `wide Lineup keeps its three controls evenly sized in one row (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
+  await clickTestId('lineup-control-pane-toggle');
+  await waitFor('wide Lineup hides the control pane',
+    `!document.querySelector('[data-testid="lineup-control-workspace"]') &&
+      document.querySelector('[data-testid="lineup-control-pane-toggle"]')?.innerText.includes('Show controls')`);
+  const collapsedLineupPitchWidth = await evaluate(`document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().width`);
+  assert.ok(collapsedLineupPitchWidth > lineupWideLayout.pitchWidth,
+    `hiding Lineup controls gives the pitch more room (${collapsedLineupPitchWidth}px vs ${lineupWideLayout.pitchWidth}px)`);
+  await clickTestId('lineup-control-pane-toggle');
+  await waitFor('wide Lineup restores the control pane',
+    `!!document.querySelector('[data-testid="lineup-control-workspace"]') &&
+      document.querySelector('[data-testid="lineup-control-pane-toggle"]')?.innerText.includes('Hide controls')`);
   for (const controlId of ['formation', 'tactics', 'display']) {
     await clickTestId(`lineup-control-${controlId}`);
     await waitFor(`wide Lineup ${controlId} options open below the horizontal selector row`,
@@ -1654,6 +1665,16 @@ async function runBrowserTest(origin) {
     Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
     matchMenuWorkspace.buttonTops.every((top) => top === matchMenuWorkspace.buttonTops[0]),
   `wide Matches uses a left rail with three horizontal controls (${JSON.stringify(matchMenuWorkspace)})`);
+  await clickTestId('gameday-control-pane-toggle');
+  await waitFor('wide Matches hides its control pane',
+    `!document.querySelector('[data-testid="gameday-control-rail"]') &&
+      document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.innerText.includes('Show controls')`);
+  assert.ok(await evaluate(`document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 0`),
+    'wide Matches keeps its workspace visible after hiding controls');
+  await clickTestId('gameday-control-pane-toggle');
+  await waitFor('wide Matches restores its control pane',
+    `!!document.querySelector('[data-testid="gameday-control-rail"]') &&
+      document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.innerText.includes('Hide controls')`);
   const matchWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
     const columns = [...document.querySelector('[data-testid="gameday-landscape-columns"]').children]
@@ -1757,6 +1778,16 @@ async function runBrowserTest(origin) {
   assert.ok(statsWideBounds.reportRight <= statsWideBounds.filtersLeft &&
     statsWideBounds.filtersRight <= statsWideBounds.viewport,
   `wide Stats toolbar fits the current window (${JSON.stringify(statsWideBounds)})`);
+  await clickTestId('stats-control-pane-toggle');
+  await waitFor('wide Stats hides its control pane',
+    `!document.querySelector('[data-testid="stats-control-rail"]') &&
+      document.querySelector('[data-testid="stats-control-pane-toggle"]')?.innerText.includes('Show controls')`);
+  assert.ok(await evaluate(`document.querySelector('[data-testid="stats-report-main"]')?.getBoundingClientRect().width > 0`),
+    'wide Stats keeps the report visible after hiding controls');
+  await clickTestId('stats-control-pane-toggle');
+  await waitFor('wide Stats restores its control pane',
+    `!!document.querySelector('[data-testid="stats-control-rail"]') &&
+      document.querySelector('[data-testid="stats-control-pane-toggle"]')?.innerText.includes('Hide controls')`);
 
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('wide Teams page', `!!document.querySelector('[data-testid="team-overview-empty"]')`);
@@ -3344,6 +3375,19 @@ async function runBrowserTest(origin) {
     teamsMenuRowMetrics.overviewRight <= teamsMenuRowMetrics.viewport &&
     Math.abs(teamsMenuRowMetrics.overviewTop - teamsMenuRowMetrics.controlTop) <= 2,
   `wide Teams keeps the overview beside the controls and within the viewport (${JSON.stringify(teamsMenuRowMetrics)})`);
+  await clickTestId('teams-control-pane-toggle');
+  await waitFor('wide Teams hides its control pane',
+    `!document.querySelector('[data-testid="teams-control-rail"]') &&
+      document.querySelector('[data-testid="teams-control-pane-toggle"]')?.innerText.includes('Show controls')`);
+  await cdp('Page.navigate', { url: `${origin}/gameday` });
+  await waitFor('Matches shares the hidden control-pane setting',
+    `!document.querySelector('[data-testid="gameday-control-rail"]') &&
+      document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.innerText.includes('Show controls')`);
+  await clickTestId('gameday-control-pane-toggle');
+  await cdp('Page.navigate', { url: `${origin}/teams` });
+  await waitFor('wide Teams control pane reopens across pages',
+    `!!document.querySelector('[data-testid="teams-control-rail"]') &&
+      document.querySelector('[data-testid="teams-control-pane-toggle"]')?.innerText.includes('Hide controls')`);
   for (const [menuId, detailId, otherIds] of [
     ['teams-menu-club', 'team-club-section', ['team-coach-contact-section', 'team-season-details']],
     ['teams-menu-team', 'team-coach-contact-section', ['team-club-section', 'team-season-details']],

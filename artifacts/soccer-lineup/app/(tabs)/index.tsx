@@ -33,6 +33,7 @@ import { LineupPitch } from '@/components/LineupPitch';
 import { FormationEditorModal } from '@/components/FormationEditorModal';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
@@ -80,6 +81,7 @@ function displayName(player: Player) {
 
 export default function LineupScreen() {
   const colors = useColors();
+  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(windowWidth, windowHeight);
@@ -475,7 +477,15 @@ export default function LineupScreen() {
         {matchSetupIssue ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: TEXT_SIZE.small }}>{matchSetupIssue}</Text> : null}
 
         <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
+          {!wideWorkspace || wideControlsVisible ? (
           <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
+        {wideWorkspace ? (
+          <WideControlPaneToggle
+            visible
+            onToggle={() => setWideControlsVisible(false)}
+            testID="lineup-control-pane-toggle"
+          />
+        ) : null}
         {compactLandscape ? (
           <>
             <TeamContextSwitcher />
@@ -601,6 +611,13 @@ export default function LineupScreen() {
         {wideWorkspace ? autoFillButton : null}
         {wideWorkspace ? addPlayersLink : null}
           </View>
+          ) : (
+            <WideControlPaneToggle
+              visible={false}
+              onToggle={() => setWideControlsVisible(true)}
+              testID="lineup-control-pane-toggle"
+            />
+          )}
 
           <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
         {editingLineup ? (

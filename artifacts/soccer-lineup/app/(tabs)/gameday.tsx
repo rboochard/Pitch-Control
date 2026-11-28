@@ -19,6 +19,7 @@ import { DateTimePickerButton } from '@/components/DateTimePickerButton';
 import { EventChoiceMenu, type EventChoiceOption } from '@/components/EventChoiceMenu';
 import { FoulInfractionMenu } from '@/components/FoulInfractionMenu';
 import { EventProgress } from '@/components/EventProgress';
+import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
 import { EventSelectionSummary, type EventSelectionSummaryRow } from '@/components/EventSelectionSummary';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import {
@@ -238,6 +239,7 @@ function confirmAction(title: string, message: string, action: () => void): void
 
 export default function GameDayScreen() {
   const colors = useColors();
+  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
   const landscapeMatchWorkspace = wideWorkspace && viewportWidth > viewportHeight;
@@ -2633,7 +2635,15 @@ export default function GameDayScreen() {
               style={[styles.matchMenuWorkspace, wideWorkspace && styles.matchMenuWorkspaceWide]}
               testID="gameday-menu-workspace"
             >
+            {!wideWorkspace || wideControlsVisible ? (
             <View style={[styles.matchControlRail, wideWorkspace && styles.matchControlRailWide]} testID="gameday-control-rail">
+            {wideWorkspace ? (
+              <WideControlPaneToggle
+                visible
+                onToggle={() => setWideControlsVisible(false)}
+                testID="gameday-control-pane-toggle"
+              />
+            ) : null}
             <TopMenuRow testID="gameday-menu-row">
               {([
                 ['lineup', 'Lineup', 'layout'],
@@ -2987,6 +2997,13 @@ export default function GameDayScreen() {
             </ExpandedMenuContent>
             ) : null}
             </View>
+            ) : (
+              <WideControlPaneToggle
+                visible={false}
+                onToggle={() => setWideControlsVisible(true)}
+                testID="gameday-control-pane-toggle"
+              />
+            )}
             <View style={[styles.matchMainPane, wideWorkspace && styles.matchMainPaneWide]}>
             <View style={[styles.matchWorkspace, landscapeMatchWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
               {landscapeMatchWorkspace ? (

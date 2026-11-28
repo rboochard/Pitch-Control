@@ -9,6 +9,7 @@ import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedul
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
+import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
 import {
   SCREEN_STACK_GAP,
@@ -711,6 +712,7 @@ function PracticeOverview({
 
 export default function PracticesScreen() {
   const colors = useColors();
+  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -925,7 +927,15 @@ export default function PracticesScreen() {
           />
         ) : (
           <View style={[styles.practiceWorkspace, wideLayout && styles.practiceWorkspaceWide]} testID="practice-workspace">
+            {!wideLayout || wideControlsVisible ? (
             <View style={[styles.viewMenuRail, wideLayout && styles.viewMenuRailWide]}>
+              {wideLayout ? (
+                <WideControlPaneToggle
+                  visible
+                  onToggle={() => setWideControlsVisible(false)}
+                  testID="practice-control-pane-toggle"
+                />
+              ) : null}
               <TopMenuRow
                 style={wideLayout ? styles.viewMenuRowWide : undefined}
                 testID="practice-view-controls"
@@ -985,6 +995,13 @@ export default function PracticesScreen() {
                 })}
               </TopMenuRow>
             </View>
+            ) : (
+              <WideControlPaneToggle
+                visible={false}
+                onToggle={() => setWideControlsVisible(true)}
+                testID="practice-control-pane-toggle"
+              />
+            )}
             <View
               nativeID="practice-view-content"
               style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
