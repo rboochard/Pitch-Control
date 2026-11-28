@@ -3824,18 +3824,19 @@ async function runBrowserTest(origin) {
   })`);
   assert.ok(statsMenuVerticalOffsets.every((offset) => offset <= 2),
     `Stats Report and Filters labels are vertically centered (offsets: ${statsMenuVerticalOffsets.join(', ')}px)`);
-  await clickTestId('stats-report-breadcrumb');
-  await waitFor('Stats report choices in the shared selector',
-    `!!document.querySelector('[data-testid="team-context-step-report"]') &&
-      !!document.querySelector('[data-testid="stats-report-options"]')`);
+  await clickTestId('stats-menu-report');
+  await waitFor('Stats report choices expand directly from Report',
+    `!!document.querySelector('[data-testid="stats-report-options"]') &&
+      document.querySelector('[data-testid="stats-menu-report"]')?.getAttribute('aria-expanded') === 'true'`);
   assert.ok(
     await evaluate(`(() => {
-      const sheet = document.querySelector('[data-testid="team-context-selector-sheet"]');
       const panel = document.querySelector('[data-testid="stats-report-options"]');
-      return !!sheet && !!panel && sheet.contains(panel) &&
-        !!sheet.querySelector('[data-testid="team-context-step-report"]');
+      const rail = document.querySelector('[data-testid="stats-control-rail"]');
+      return !!rail && !!panel && rail.contains(panel) &&
+        !document.querySelector('[data-testid="team-context-selector-sheet"]') &&
+        !document.querySelector('[data-testid="team-context-step-report"]');
     })()`),
-    'the Report selector appears in the final step of the shared selection flow',
+    'Report choices stay separate from the Club/Team/Season picker',
   );
   assert.deepEqual(
     await evaluate(`['summary', 'match', 'card'].map((id) =>
@@ -3861,9 +3862,9 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-report-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
   assert.equal(
-    await evaluate(`document.querySelector('[data-testid="stats-report-breadcrumb"]')?.getAttribute('aria-expanded')`),
-    'false',
-    'the Stats report button returns to its closed state after a selection',
+    await evaluate(`document.querySelector('[data-testid="stats-menu-report"]')?.getAttribute('aria-expanded')`),
+    'true',
+    'the Report choices remain expanded for quick switching',
   );
   assert.deepEqual(
     await evaluate(`['report', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
@@ -3983,7 +3984,8 @@ async function runBrowserTest(origin) {
   assert.equal(keeperReviewIntegrity.pairedShotKeeper, undefined,
     'assigning a goal leaves its paired shot record untouched');
 
-  await clickTestId('stats-menu-report');
+  await waitFor('Report choices remain available for switching',
+    `!!document.querySelector('[data-testid="stats-report-options"]')`);
   assert.deepEqual(
     await evaluate(`['summary', 'match', 'card'].map((id) =>
       document.querySelector('[data-testid="stats-report-' + id + '"]').innerText.trim()
@@ -4157,8 +4159,7 @@ async function runBrowserTest(origin) {
     `!document.querySelector('[data-testid="stats-player-compare-controls"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="stats-player-card-comparison"]')`), false,
     'portrait Player Performance keeps the existing single-player card');
-  await clickTestId('stats-menu-report');
-  await waitFor('Report choices reopen after player selection',
+  await waitFor('Report choices remain available after player selection',
     `!!document.querySelector('[data-testid="stats-report-summary"]')`);
   await clickTestId('stats-report-summary');
   await waitFor('Player Summary restored after landscape comparison',

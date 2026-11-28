@@ -475,8 +475,6 @@ export default function PlayerStatsScreen() {
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
   const [statsRosterId, setStatsRosterId] = useState<string | null>(null);
   const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
-  const [reportPickerOpen, setReportPickerOpen] = useState(false);
-  const [reportPickerRequest, setReportPickerRequest] = useState(0);
   const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   const [selectedCompareIdentityId, setSelectedCompareIdentityId] = useState<string | null>(null);
@@ -2110,119 +2108,7 @@ export default function PlayerStatsScreen() {
             }
           />
           <ScreenContextRow>
-            <TeamContextSwitcher
-              showStatsShortcut={false}
-              openContextPickerRequest={reportPickerRequest}
-              contextSegments={[{
-                id: 'report',
-                label: activeReport === 'match' ? activeSubviewLabel : `${activeScopeLabel} · ${activeSubviewLabel}`,
-                accessibilityLabel: `Choose report. Current: ${activeScopeLabel} · ${activeSubviewLabel}`,
-                expanded: reportPickerOpen,
-                onPress: () => {
-                  setExpandedMenu(null);
-                  setExpandedFilter(null);
-                  setReportPickerOpen(true);
-                },
-                testID: 'stats-report-breadcrumb',
-                picker: {
-                  stepLabel: 'Report',
-                  title: 'Choose a report',
-                  summary: activeReport === 'match' ? activeSubviewLabel : `${activeScopeLabel} · ${activeSubviewLabel}`,
-                  valueLabel: activeReport === 'match'
-                    ? activeSubviewLabel
-                    : `${activeScopeLabel} · ${activeSubviewLabel.replace(/^Player /, '')}`,
-                  hint: 'Choose the stats report and scope to view.',
-                  onClose: () => {
-                    setExpandedMenu(null);
-                    setReportPickerOpen(false);
-                  },
-                  renderContent: (onComplete) => (
-                    <ScrollView
-                      style={styles.reportPickerOptions}
-                      showsVerticalScrollIndicator={false}
-                      testID="stats-report-options"
-                    >
-                      <View style={styles.statsExpandedChoiceContent}>
-                        <View style={styles.statsChoiceGrid}>
-                          {REPORT_OPTIONS.map((option) => {
-                            const selected = activeReport === option.id;
-                            const palette = submenuChoicePalette(colors, selected);
-                            return (
-                              <Pressable
-                                key={option.id}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected }}
-                                aria-pressed={selected}
-                                onPress={() => {
-                                  selectReport(option.id);
-                                  onComplete();
-                                }}
-                                style={[
-                                  styles.statsChoiceButton,
-                                  {
-                                    backgroundColor: palette.backgroundColor,
-                                    borderColor: palette.borderColor,
-                                  },
-                                ]}
-                                testID={`stats-report-${option.id}`}
-                              >
-                                <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </View>
-                      {(activeReport === 'summary' || activeReport === 'card') &&
-                      season && allSeasonClubs.length > 0 &&
-                      (scope === 'team' || scope === 'club' || scope === 'season') ? (
-                        <>
-                          <InsetDivider
-                            testID="stats-report-scope-divider"
-                            style={styles.reportScopeDivider}
-                          />
-                          <View style={styles.reportScopeGroup} testID="stats-report-scope">
-                            <Text style={[styles.reportScopeLabel, { color: colors.mutedForeground }]}>Scope</Text>
-                            <View style={styles.reportContextScopeChoices}>
-                              {([
-                                { id: 'club', label: 'Club' },
-                                { id: 'team', label: 'Team' },
-                                { id: 'season', label: 'Season' },
-                              ] as const).map((option) => {
-                                const selected = scope === option.id;
-                                const palette = submenuChoicePalette(colors, selected);
-                                return (
-                                  <Pressable
-                                    key={option.id}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`${option.label} stats`}
-                                    accessibilityState={{ selected }}
-                                    aria-pressed={selected}
-                                    onPress={() => {
-                                      selectReportScope(option.id);
-                                      onComplete();
-                                    }}
-                                    style={[
-                                      styles.statsChoiceButton,
-                                      styles.reportScopeChoice,
-                                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                                    ]}
-                                    testID={`stats-report-scope-${option.id}`}
-                                  >
-                                    <Text numberOfLines={1} style={[styles.statsChoiceText, { color: palette.textColor }]}>
-                                      {option.label}
-                                    </Text>
-                                  </Pressable>
-                                );
-                              })}
-                            </View>
-                          </View>
-                        </>
-                      ) : null}
-                    </ScrollView>
-                  ),
-                },
-              }]}
-            />
+            <TeamContextSwitcher showStatsShortcut={false} />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
@@ -2232,7 +2118,7 @@ export default function PlayerStatsScreen() {
         >
         <ProgressiveControlPane
           enabled={wideStatsWorkspace}
-          expanded={wideStatsWorkspace && (reportPickerOpen || expandedMenu !== null)}
+          expanded={wideStatsWorkspace && expandedMenu !== null}
           style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
           testID="stats-control-rail"
         >
@@ -2255,21 +2141,15 @@ export default function PlayerStatsScreen() {
                   disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter,
                 },
               ]}
-              activeId={reportPickerOpen ? 'report' : expandedMenu}
+              activeId={expandedMenu}
               onSelect={(id) => {
                 if (!id) {
-                  setReportPickerOpen(false);
                   setExpandedMenu(null);
                   setExpandedFilter(null);
                   return;
                 }
-                setReportPickerOpen(false);
                 setExpandedMenu(id as StatsMenu);
                 setExpandedFilter(null);
-                if (id === 'report') {
-                  setReportPickerOpen(true);
-                  setReportPickerRequest((request) => request + 1);
-                }
               }}
               testID="stats-controls"
               panelTestID="stats-control-options"
@@ -2280,9 +2160,7 @@ export default function PlayerStatsScreen() {
                 { id: 'report', label: 'Report', icon: 'file-text' },
                 { id: 'filters', label: 'Filters', icon: 'filter' },
               ] as const).map((menu) => {
-                const expanded = menu.id === 'report'
-                  ? reportPickerOpen
-                  : expandedMenu === menu.id;
+                const expanded = expandedMenu === menu.id;
                 const disabled = menu.id === 'filters' &&
                   filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter;
                 const currentValue = menu.id === 'report'
@@ -2300,15 +2178,8 @@ export default function PlayerStatsScreen() {
                     labelTestID={`stats-menu-label-${menu.id}`}
                     disabled={disabled}
                     onPress={() => {
-                      if (menu.id === 'report') {
-                        setExpandedMenu(null);
-                        setExpandedFilter(null);
-                        setReportPickerOpen(true);
-                        setReportPickerRequest((request) => request + 1);
-                      } else {
-                        setExpandedMenu((current) => current === menu.id ? null : menu.id);
-                        setExpandedFilter(null);
-                      }
+                      setExpandedMenu((current) => current === menu.id ? null : menu.id);
+                      setExpandedFilter(null);
                     }}
                     testID={`stats-menu-${menu.id}`}
                   />
@@ -2316,6 +2187,88 @@ export default function PlayerStatsScreen() {
               })}
             </TopMenuRow>
           )}
+
+          {expandedMenu === 'report' ? (
+            <ExpandedMenuContent insetContent testID="stats-report-options">
+              <ScrollView
+                style={styles.reportPickerOptions}
+                showsVerticalScrollIndicator={false}
+                testID="stats-report-options-scroll"
+              >
+                <View style={styles.statsExpandedChoiceContent}>
+                  <View style={styles.statsChoiceGrid}>
+                    {REPORT_OPTIONS.map((option) => {
+                      const selected = activeReport === option.id;
+                      const palette = submenuChoicePalette(colors, selected);
+                      return (
+                        <Pressable
+                          key={option.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Report, ${option.label}`}
+                          accessibilityState={{ selected }}
+                          aria-pressed={selected}
+                          onPress={() => selectReport(option.id)}
+                          style={[
+                            styles.statsChoiceButton,
+                            {
+                              backgroundColor: palette.backgroundColor,
+                              borderColor: palette.borderColor,
+                            },
+                          ]}
+                          testID={`stats-report-${option.id}`}
+                        >
+                          <Text style={[styles.statsChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+                {(activeReport === 'summary' || activeReport === 'card') &&
+                season && allSeasonClubs.length > 0 &&
+                (scope === 'team' || scope === 'club' || scope === 'season') ? (
+                  <>
+                    <InsetDivider
+                      testID="stats-report-scope-divider"
+                      style={styles.reportScopeDivider}
+                    />
+                    <View style={styles.reportScopeGroup} testID="stats-report-scope">
+                      <Text style={[styles.reportScopeLabel, { color: colors.mutedForeground }]}>Scope</Text>
+                      <View style={styles.reportContextScopeChoices}>
+                        {([
+                          { id: 'club', label: 'Club' },
+                          { id: 'team', label: 'Team' },
+                          { id: 'season', label: 'Season' },
+                        ] as const).map((option) => {
+                          const selected = scope === option.id;
+                          const palette = submenuChoicePalette(colors, selected);
+                          return (
+                            <Pressable
+                              key={option.id}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${option.label} stats`}
+                              accessibilityState={{ selected }}
+                              aria-pressed={selected}
+                              onPress={() => selectReportScope(option.id)}
+                              style={[
+                                styles.statsChoiceButton,
+                                styles.reportScopeChoice,
+                                { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                              ]}
+                              testID={`stats-report-scope-${option.id}`}
+                            >
+                              <Text numberOfLines={1} style={[styles.statsChoiceText, { color: palette.textColor }]}>
+                                {option.label}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  </>
+                ) : null}
+              </ScrollView>
+            </ExpandedMenuContent>
+          ) : null}
 
           {expandedMenu === 'filters' ? (
             <ExpandedMenuContent insetContent testID="stats-filter-options">
