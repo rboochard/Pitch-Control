@@ -13,7 +13,7 @@ import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/componen
 import { adjustButtonPadding, BUTTON_SPACING_OPTIONS } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
 
-type PickerStep = 'club' | 'team' | 'season';
+type PickerStep = 'club' | 'team' | 'season' | 'context';
 export type PageContextSegment = {
   id: string;
   label: string;
@@ -22,16 +22,25 @@ export type PageContextSegment = {
   expanded?: boolean;
   disabled?: boolean;
   testID?: string;
+  picker?: {
+    stepLabel: string;
+    title: string;
+    summary?: string;
+    hint: string;
+    renderContent: (onComplete: () => void) => React.ReactNode;
+  };
 };
 
 export function TeamContextSwitcher({
   showStatsShortcut = true,
   teamOnly = false,
   contextSegments = [],
+  openContextPickerRequest = 0,
 }: {
   showStatsShortcut?: boolean;
   teamOnly?: boolean;
   contextSegments?: PageContextSegment[];
+  openContextPickerRequest?: number;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -57,6 +66,8 @@ export function TeamContextSwitcher({
   const [pickerStep, setPickerStep] = useState<PickerStep>('club');
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedRosterId, setSelectedRosterId] = useState<string | null>(null);
+  const contextPickerSegment = contextSegments.find((segment) => !!segment.picker);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
@@ -92,6 +103,8 @@ export function TeamContextSwitcher({
         : 'Set up a team and season';
   const selectedClub = clubs.find((club) => club.id === selectedClubId);
   const selectedTeam = teamOptions.find((option) => option.teamId === selectedTeamId);
+  const selectedRoster = savedTeams.find((roster) => roster.id === selectedRosterId) ??
+    (activeRoster?.teamId === selectedTeamId ? activeRoster : undefined);
   const selectableClubIds = new Set(teamOptions.map((option) => option.clubId));
   const clubOptions = clubs
     .filter((club) => selectableClubIds.has(club.id))
@@ -109,20 +122,58 @@ export function TeamContextSwitcher({
           return secondDate.localeCompare(firstDate);
         })
     : [];
-  const activeStepIndex = pickerStep === 'club' ? 0 : pickerStep === 'team' ? 1 : 2;
-  const stepCount = teamOnly ? 2 : 3;
-  const stepTitle = pickerStep === 'club'
+  const pickerSteps = [
+    'Club',
+    'Team',
+    ...(!teamOnly ? ['Season'] : []),
+    ...(contextPickerSegment?.picker ? [contextPickerSegment.picker.stepLabel] : []),
+  ];
+  const pickerBreadcrumbs = [
+    {
+      id: 'club' as const,
+      label: selectedClub?.abbreviation?.trim() || selectedClub?.name || 'Club',
+    },
+    {
+      id: 'team' as const,
+      label: selectedTeam?.abbreviation?.trim() || selectedTeam?.name || 'Team',
+    },
+    ...(!teamOnly
+      ? [{
+          id: 'season' as const,
+          label: seasons.find((season) => season.id === selectedRoster?.seasonId)?.name ?? 'Season',
+        }]
+      : []),
+    ...(contextPickerSegment?.picker
+      ? [{
+          id: 'context' as const,
+          label: contextPickerSegment.label || contextPickerSegment.picker.stepLabel,
+        }]
+      : []),
+  ];
+  const activeStepIndex = Math.max(0, pickerStep === 'context'
+    ? pickerSteps.length - 1
+    : pickerSteps.findIndex((step) => step.toLowerCase() === pickerStep));
+  const stepCount = pickerSteps.length;
+  const stepTitle = pickerStep === 'context'
+    ? contextPickerSegment?.picker?.title ?? 'Choose a page option'
+    : pickerStep === 'club'
     ? 'Choose a club'
     : pickerStep === 'team'
       ? 'Choose a team'
       : 'Choose a season';
-  const stepHint = pickerStep === 'club'
+  const stepHint = pickerStep === 'context'
+    ? contextPickerSegment?.picker?.hint ?? ''
+    : pickerStep === 'club'
     ? 'Start with the club. Its teams and seasons will appear in the next steps.'
     : pickerStep === 'team'
       ? `Choose a team${selectedClub ? ` in ${selectedClub.name}` : ''}.`
       : `Choose a season roster for ${selectedTeam?.name ?? 'this team'}.`;
   const closeSwitcher = () => setVisible(false);
   const stepBack = () => {
+    if (pickerStep === 'context') {
+      setPickerStep(teamOnly ? 'team' : 'season');
+      return;
+    }
     if (pickerStep === 'season') {
       setPickerStep('team');
       return;
@@ -141,18 +192,54 @@ export function TeamContextSwitcher({
     }
     setSelectedClubId(activeRoster?.clubId ?? null);
     setSelectedTeamId(activeRoster?.teamId ?? null);
+    setSelectedRosterId(activeRoster?.id ?? null);
     setPickerStep(activeRoster ? (teamOnly && step === 'season' ? 'team' : step) : 'club');
     setVisible(true);
   };
 
+  const openContextPicker = (segment: PageContextSegment) => {
+    if (!segment.picker) {
+      segment.onPress();
+      return;
+    }
+    setSelectedClubId(activeRoster?.clubId ?? null);
+    setSelectedTeamId(activeRoster?.teamId ?? null);
+    setSelectedRosterId(activeRoster?.id ?? null);
+    setPickerStep('context');
+    setVisible(true);
+    segment.onPress();
+  };
+
+  React.useEffect(() => {
+    if (!openContextPickerRequest || !contextPickerSegment) return;
+    setSelectedClubId(activeRoster?.clubId ?? null);
+    setSelectedTeamId(activeRoster?.teamId ?? null);
+    setSelectedRosterId(activeRoster?.id ?? null);
+    setPickerStep('context');
+    setVisible(true);
+  }, [openContextPickerRequest]);
+
   const selectRoster = (rosterId: string) => {
+    setSelectedRosterId(rosterId);
     if (rosterId === activeTeamId) {
-      closeSwitcher();
+      if (contextPickerSegment?.picker) {
+        setPickerStep('context');
+        setVisible(true);
+        contextPickerSegment.onPress();
+      } else {
+        closeSwitcher();
+      }
       return;
     }
     const select = () => {
       loadTeam(rosterId);
-      closeSwitcher();
+      if (contextPickerSegment?.picker) {
+        setPickerStep('context');
+        setVisible(true);
+        contextPickerSegment.onPress();
+      } else {
+        closeSwitcher();
+      }
     };
     if (!activeTeamId && players.length > 0) {
       const message = 'Your current working roster will be replaced. Save it as a season roster first if you want to keep it.';
@@ -173,6 +260,7 @@ export function TeamContextSwitcher({
     const option = teamOptions.find((item) => item.teamId === teamId);
     if (!option) return;
     setSelectedTeamId(teamId);
+    setSelectedRosterId(option.latestRoster.id);
     if (teamOnly) {
       selectRoster(option.latestRoster.id);
       return;
@@ -183,6 +271,7 @@ export function TeamContextSwitcher({
   const selectClub = (clubId: string) => {
     setSelectedClubId(clubId);
     setSelectedTeamId(null);
+    setSelectedRosterId(null);
     setPickerStep('team');
   };
 
@@ -323,13 +412,17 @@ export function TeamContextSwitcher({
                     disabled: segment.disabled ?? false,
                     ...(segment.expanded !== undefined
                       ? { expanded: segment.expanded }
-                      : segment.id === pickerStep && visible
+                       : (segment.picker && pickerStep === 'context' && visible) ||
+                           (segment.id === pickerStep && visible)
                         ? { expanded: true }
                         : {}),
                   }}
-                  aria-expanded={segment.expanded ?? (segment.id === pickerStep && visible)}
+                   aria-expanded={segment.expanded ?? (
+                     (segment.picker && pickerStep === 'context' && visible) ||
+                     (segment.id === pickerStep && visible)
+                   )}
                   disabled={segment.disabled}
-                  onPress={segment.onPress}
+                   onPress={() => openContextPicker(segment)}
                   style={({ pressed }) => [
                     styles.breadcrumbSegment,
                     { minHeight: statsShortcutSize - 2 },
@@ -395,7 +488,11 @@ export function TeamContextSwitcher({
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
                 <Text style={[styles.eyebrow, { color: colors.primary }]}>
-                  {teamOnly ? `TEAM · STEP ${activeStepIndex + 1} OF 2` : `TEAM & SEASON · STEP ${activeStepIndex + 1} OF 3`}
+                  {contextPickerSegment?.picker
+                    ? `TEAM & LINEUP · STEP ${activeStepIndex + 1} OF ${stepCount}`
+                    : teamOnly
+                      ? `TEAM · STEP ${activeStepIndex + 1} OF ${stepCount}`
+                      : `TEAM & SEASON · STEP ${activeStepIndex + 1} OF ${stepCount}`}
                 </Text>
                 <Text style={[styles.sheetTitle, { color: colors.foreground }]}>{stepTitle}</Text>
               </View>
@@ -403,7 +500,9 @@ export function TeamContextSwitcher({
                 {pickerStep !== 'club' ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Back to ${pickerStep === 'season' ? 'teams' : 'clubs'}`}
+                    accessibilityLabel={`Back to ${pickerStep === 'context'
+                      ? teamOnly ? 'teams' : 'seasons'
+                      : pickerStep === 'season' ? 'teams' : 'clubs'}`}
                     onPress={stepBack}
                     hitSlop={8}
                     style={styles.closeButton}
@@ -418,51 +517,75 @@ export function TeamContextSwitcher({
                   onPress={closeSwitcher}
                   hitSlop={8}
                   style={styles.closeButton}
+                  testID="team-context-close"
                 >
                   <Feather name="x" size={20} color={colors.mutedForeground} />
                 </Pressable>
               </View>
             </View>
-            <View style={styles.stepProgress} testID="team-context-step-progress">
-              {(teamOnly ? ['Club', 'Team'] : ['Club', 'Team', 'Season']).map((label, index) => {
+            <View
+              style={[
+                styles.pickerBreadcrumbBar,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              testID="team-context-step-progress"
+            >
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.pickerBreadcrumbContent}
+              >
+              {pickerBreadcrumbs.map((segment, index) => {
                 const isActive = index === activeStepIndex;
-                const isComplete = index < activeStepIndex;
                 return (
-                  <React.Fragment key={label}>
+                  <React.Fragment key={segment.id}>
                     {index > 0 ? (
-                      <View
-                        style={[
-                          styles.stepConnector,
-                          { backgroundColor: isComplete ? colors.primary : colors.border },
-                        ]}
-                      />
+                      <Feather name="chevron-right" size={13} color={colors.mutedForeground} />
                     ) : null}
-                    <View style={styles.stepItem} testID={`team-context-step-${label.toLowerCase()}`}>
-                      <View
-                        style={[
-                          styles.stepDot,
-                          {
-                            backgroundColor: isActive || isComplete ? colors.primary : 'transparent',
-                            borderColor: isActive || isComplete ? colors.primary : colors.border,
-                          },
-                        ]}
-                      >
-                        {isComplete ? <Feather name="check" size={10} color={colors.primaryForeground} /> : null}
-                      </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Choose ${segment.id}. Current selection: ${segment.label}`}
+                      accessibilityState={{ disabled: index > activeStepIndex, selected: isActive }}
+                      disabled={index > activeStepIndex}
+                      onPress={() => setPickerStep(segment.id)}
+                      style={({ pressed }) => [
+                        styles.pickerBreadcrumbSegment,
+                        pressed && { backgroundColor: colors.secondary },
+                      ]}
+                      testID={`team-context-step-${segment.id === 'context'
+                        ? contextPickerSegment?.picker?.stepLabel.toLowerCase() ?? 'context'
+                        : segment.id}`}
+                    >
                       <Text
                         style={[
-                          styles.stepText,
-                          { color: isActive ? colors.foreground : colors.mutedForeground },
+                          styles.contextTitle,
+                          {
+                            color: segment.id === 'context'
+                              ? colors.foreground
+                              : colors.mutedForeground,
+                          },
                         ]}
+                        numberOfLines={1}
                       >
-                        {label}
+                        {segment.label}
                       </Text>
-                    </View>
+                    </Pressable>
                   </React.Fragment>
                 );
               })}
+              </ScrollView>
             </View>
-            <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>{stepHint}</Text>
+            {pickerStep === 'context' && contextPickerSegment?.picker?.summary ? (
+              <Text style={[styles.pickerSummary, { color: colors.primary }]}>
+                {contextPickerSegment.picker.summary}
+              </Text>
+            ) : null}
+            {stepHint ? (
+              <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>{stepHint}</Text>
+            ) : null}
+            {pickerStep === 'context' && contextPickerSegment?.picker ? (
+              contextPickerSegment.picker.renderContent(closeSwitcher)
+            ) : (
             <ScrollView
               style={[
                 styles.rosterList,
@@ -529,7 +652,8 @@ export function TeamContextSwitcher({
                 })
               ) : null}
             </ScrollView>
-            <Pressable
+            )}
+            {pickerStep !== 'context' ? <Pressable
               accessibilityRole="button"
               onPress={() => {
                 closeSwitcher();
@@ -540,7 +664,7 @@ export function TeamContextSwitcher({
             >
               <Feather name="edit-2" size={15} color={colors.primary} />
               <Text style={[styles.manageText, { color: colors.foreground }]}>Manage teams</Text>
-            </Pressable>
+            </Pressable> : null}
           </View>
         </View>
       </Modal>
@@ -622,11 +746,29 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 1.1 },
   sheetTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   closeButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  stepProgress: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 2 },
-  stepItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  stepDot: { width: 17, height: 17, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
-  stepConnector: { height: 1, flex: 1, marginHorizontal: 8 },
+  pickerBreadcrumbBar: {
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
+    borderWidth: 1,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
+    overflow: 'hidden',
+    marginTop: 6,
+  },
+  pickerBreadcrumbContent: {
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    gap: 1,
+  },
+  pickerBreadcrumbSegment: {
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
+    maxWidth: 150,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickerSummary: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginTop: 6 },
   sheetHint: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 4, marginBottom: 11 },
   rosterList: { flexGrow: 0, flexShrink: 1, minHeight: 0, maxHeight: 390 },
   rosterOption: {

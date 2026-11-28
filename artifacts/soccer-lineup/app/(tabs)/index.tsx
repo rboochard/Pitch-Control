@@ -125,9 +125,8 @@ export default function LineupScreen() {
   const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
   const [formationFitExpanded, setFormationFitExpanded] = useState(false);
   const [lineupDraft, setLineupDraft] = useState<LineupDraft | null>(null);
-  const [addLineupRequest, setAddLineupRequest] = useState(0);
-  const [lineupSelectorOpenRequest, setLineupSelectorOpenRequest] = useState(0);
-  const [lineupSelectorExpanded, setLineupSelectorExpanded] = useState(false);
+  const [lineupPickerAddMode, setLineupPickerAddMode] = useState(false);
+  const [lineupPickerRequest, setLineupPickerRequest] = useState(0);
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   const [measuredPitchTop, setMeasuredPitchTop] = useState<number | null>(null);
@@ -426,7 +425,10 @@ export default function LineupScreen() {
               <View style={styles.headerActions}>
                 <ScreenHeaderActionButton
                   label="Add lineup"
-                  onPress={() => setAddLineupRequest((value) => value + 1)}
+                  onPress={() => {
+                    setLineupPickerAddMode(true);
+                    setLineupPickerRequest((value) => value + 1);
+                  }}
                   testID="add-lineup"
                   disabled={hasLineupDraft}
                 />
@@ -437,23 +439,31 @@ export default function LineupScreen() {
           <View style={styles.lineupManagerWrap} testID="lineup-manager-row">
             <ScreenContextRow>
               <TeamContextSwitcher
+                openContextPickerRequest={lineupPickerRequest}
                 contextSegments={[{
                   id: 'lineup',
                   label: activeLineupName,
                   accessibilityLabel: `Choose saved lineup. Current: ${activeLineupName}`,
-                  expanded: lineupSelectorExpanded,
                   disabled: hasLineupDraft,
-                  onPress: () => setLineupSelectorOpenRequest((value) => value + 1),
+                  onPress: () => setLineupPickerAddMode(false),
                   testID: 'lineup-manager-toggle',
+                  picker: {
+                    stepLabel: 'Lineup',
+                    title: 'Saved lineups',
+                    summary: `${activeLineupName} · ${savedLineups.length} saved${hasLineupDraft ? ' · Unsaved changes' : ''}`,
+                    hint: 'Select a saved lineup to load it. Changes to the pitch stay separate until saved.',
+                    renderContent: (onComplete) => (
+                      <LineupManager
+                        key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+                        disabled={hasLineupDraft}
+                        showTrigger={false}
+                        inlinePicker
+                        startAddFlow={lineupPickerAddMode}
+                        onComplete={onComplete}
+                      />
+                    ),
+                  },
                 }]}
-              />
-              <LineupManager
-                key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
-                addRequest={addLineupRequest}
-                openRequest={lineupSelectorOpenRequest}
-                disabled={hasLineupDraft}
-                showTrigger={false}
-                onExpandedChange={setLineupSelectorExpanded}
               />
             </ScreenContextRow>
           </View>

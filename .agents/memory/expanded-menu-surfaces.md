@@ -41,6 +41,12 @@ On Team, Roster, Lineup, Matches, Practices, and Stats, combine the current Club
 
 **How to apply:** Reuse `TeamContextSwitcher` for the shared path; attach each page's selector action to its segment, preserve each page's menus and defaults, and keep the breadcrumb row independent of pane visibility.
 
+On Lineup, include saved-lineup selection as the final step in the same Club → Team → Season picker flow. The Lineup breadcrumb opens that step, and Add lineup opens its creation mode there.
+
+**Why:** The user said the separate saved-lineup menu did not feel like part of the selection process and chose one shared picker flow.
+
+**How to apply:** Embed the existing saved-lineup manager inside the shared picker instead of opening a second modal. Preserve its load, add, rename, update, delete, and unsaved-change behavior.
+
 Keep top-level left-pane buttons on one line, with the icon beside the label and a trailing chevron on every layout. Use the same chevron direction everywhere: down when collapsed, up when expanded. Do not stack icons above labels or hide chevrons in wide layouts.
 
 **Why:** The user said stacked labels and differing chevrons make page controls confusing, and approved one shared treatment regardless of how many controls a page has.

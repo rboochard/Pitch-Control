@@ -1368,8 +1368,17 @@ async function runBrowserTest(origin) {
       await waitFor('saved lineup picker opens', `(() => {
         const sheet = document.querySelector('[data-testid="lineup-manager-sheet"]');
         const rect = sheet?.getBoundingClientRect();
-        return !!sheet && rect.width > 0 && rect.height > 0 && getComputedStyle(sheet).visibility !== 'hidden';
+        const step = document.querySelector('[data-testid="team-context-step-lineup"]');
+        return !!sheet && rect.width > 0 && rect.height > 0 &&
+          getComputedStyle(sheet).visibility !== 'hidden' &&
+          !!step && step.getBoundingClientRect().width > 0;
       })()`);
+      assert.equal(await evaluate(`document.querySelector('[data-testid="team-context-step-progress"]')?.innerText.includes('Browser Starting Lineup')`), true,
+        'the saved-lineup breadcrumb appears as the final step in the shared team-selection flow');
+      if (process.env.PC_LINEUP_FLOW_SCREENSHOT) {
+        const image = await cdp('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(process.env.PC_LINEUP_FLOW_SCREENSHOT, Buffer.from(image.data, 'base64'));
+      }
       assert.equal(await evaluate(`!!document.querySelector('[data-testid="load-lineup-saved-lineup-browser-test"]')`), true,
         'the lineup picker shows saved lineups as selectable options');
       assert.equal(await evaluate(`!!document.querySelector('[data-testid="save-new-lineup"]')`), false,
@@ -1380,17 +1389,28 @@ async function runBrowserTest(origin) {
         const style = row ? getComputedStyle(row) : null;
         return style ? { background: style.backgroundColor, border: style.borderColor } : null;
       })()`);
-      await clickTestId('lineup-manager-close');
-      await waitFor('saved lineup picker closes', `(() => {
-        const sheet = document.querySelector('[data-testid="lineup-manager-sheet"]');
-        if (!sheet) return true;
-        const rect = sheet.getBoundingClientRect();
-        return rect.width === 0 || rect.height === 0 || getComputedStyle(sheet).visibility === 'hidden';
+      await clickTestId('team-context-back');
+      await waitFor('back returns to the season step', `(() => {
+        const step = document.querySelector('[data-testid="team-context-step-season"]');
+        return !!step && step.getBoundingClientRect().width > 0 &&
+          !document.querySelector('[data-testid="lineup-manager-sheet"]');
       })()`);
+      await clickTestId('team-context-close');
       await clickTestId('add-lineup');
       await waitFor('the dedicated Add lineup action opens creation mode',
-        `!!document.querySelector('[data-testid="save-new-lineup"]')`);
-      await clickTestId('lineup-manager-close');
+        `!!document.querySelector('[data-testid="save-new-lineup"]') &&
+          !!document.querySelector('[data-testid="team-context-step-lineup"]')`);
+      await setInput('lineup-name-input', 'Unified Flow Test');
+      await clickTestId('save-new-lineup');
+      await waitFor('a new lineup saves inside the shared picker',
+        `document.querySelector('[data-testid="lineup-manager-sheet"]')?.innerText.includes('Unified Flow Test')`);
+      assert.ok(await evaluate(`document.querySelector('[data-testid="lineup-manager-sheet"]')?.innerText.includes('Unified Flow Test')`),
+        'the shared Lineup step keeps the existing save action');
+      await setInput('lineup-name-input', 'Unified Flow Renamed');
+      await clickTestId('update-saved-lineup');
+      await waitFor('the selected lineup can be renamed in the shared picker',
+        `document.querySelector('[data-testid="lineup-manager-sheet"]')?.innerText.includes('Unified Flow Renamed')`);
+      await clickTestId('team-context-close');
     }
   }
   await cdp('Emulation.setDeviceMetricsOverride', {
