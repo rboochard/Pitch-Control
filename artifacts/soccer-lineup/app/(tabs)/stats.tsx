@@ -15,7 +15,8 @@ import { SubsectionHeader } from '@/components/SubsectionHeader';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formatPlayerStatMetricValue, getMatchGoalkeepingEvents, getMatchGoalkeepingStats, getMatchShotStatsByPlayer, getMatchTeamStats, getPlayerSeasonGroupStats, getPlayerSeasonMatchRecords, getPlayerSeasonStats, getPlayerStatMetricAttempts, getPlayerStatMetricValue, getSeasonMatchRecords, getSeasonPlayerIdentityOptions, PLAYER_STAT_GROUPS, PLAYER_STAT_METRICS, seasonRosterLabel, type GoalkeeperMatchStats, type MatchGoalkeepingEvent, type PlayerSeasonStats, type PlayerStatsRoster, type PlayerStatMetric, type PlayerStatValues } from '@/data/playerStats';
 import { getTeamSeasons } from '@/data/organizations';
@@ -424,7 +425,6 @@ function getPositionGroups(player: Player): Set<string> {
 
 export default function PlayerStatsScreen() {
   const colors = useColors();
-  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const isLandscape = viewportWidth > viewportHeight;
   const useWideStatGrid = viewportWidth >= WIDE_LAYOUT_MIN_WIDTH;
@@ -2119,7 +2119,6 @@ export default function PlayerStatsScreen() {
                 accessibilityLabel: `Choose report. Current: ${activeScopeLabel} · ${activeSubviewLabel}`,
                 expanded: reportPickerOpen,
                 onPress: () => {
-                  if (wideStatsWorkspace && !wideControlsVisible) setWideControlsVisible(true);
                   setExpandedMenu(null);
                   setExpandedFilter(null);
                   setReportPickerOpen(true);
@@ -2231,54 +2230,90 @@ export default function PlayerStatsScreen() {
           style={[styles.statsWorkspace, wideStatsWorkspace && styles.statsWorkspaceWide]}
           testID="stats-adaptive-workspace"
         >
-        {!wideStatsWorkspace || wideControlsVisible ? (
-        <View
+        <ProgressiveControlPane
+          enabled={wideStatsWorkspace}
+          expanded={wideStatsWorkspace && (reportPickerOpen || expandedMenu !== null)}
           style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
           testID="stats-control-rail"
         >
-        <View style={styles.scopeBlock}>
-          <TopMenuRow testID="stats-controls">
-            {([
-              { id: 'report', label: 'Report', icon: 'file-text' },
-              { id: 'filters', label: 'Filters', icon: 'filter' },
-            ] as const).map((menu) => {
-              const expanded = menu.id === 'report'
-                ? reportPickerOpen
-                : expandedMenu === menu.id;
-              const disabled = menu.id === 'filters' &&
-                filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter;
-              const currentValue = menu.id === 'report'
-                ? activeSubviewLabel
-                : summaryFilterValue || 'None';
-              const palette = submenuTogglePalette(colors, expanded);
-              return (
-                <TopMenuButton
-                  key={menu.id}
-                  label={menu.label}
-                  icon={menu.icon}
-                  expanded={expanded}
-                  palette={palette}
-                  accessibilityLabel={`${menu.label}, ${currentValue}`}
-                  titleGroupTestID={`stats-menu-${menu.id}-title-group`}
-                  labelTestID={`stats-menu-label-${menu.id}`}
-                  disabled={disabled}
-                  onPress={() => {
-                    if (menu.id === 'report') {
-                      if (wideStatsWorkspace && !wideControlsVisible) setWideControlsVisible(true);
-                      setExpandedMenu(null);
-                      setExpandedFilter(null);
-                      setReportPickerOpen(true);
-                      setReportPickerRequest((request) => request + 1);
-                    } else {
-                      setExpandedMenu((current) => current === menu.id ? null : menu.id);
-                      setExpandedFilter(null);
-                    }
-                  }}
-                  testID={`stats-menu-${menu.id}`}
-                />
-              );
-            })}
-          </TopMenuRow>
+          {wideStatsWorkspace ? (
+            <ProgressiveMenuRail
+              items={[
+                {
+                  id: 'report',
+                  label: 'Report',
+                  icon: 'file-text',
+                  testID: 'stats-menu-report',
+                  accessibilityLabel: `Report, ${activeSubviewLabel}`,
+                },
+                {
+                  id: 'filters',
+                  label: 'Filters',
+                  icon: 'filter',
+                  testID: 'stats-menu-filters',
+                  accessibilityLabel: `Filters, ${summaryFilterValue || 'None'}`,
+                  disabled: filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter,
+                },
+              ]}
+              activeId={reportPickerOpen ? 'report' : expandedMenu}
+              onSelect={(id) => {
+                if (!id) {
+                  setExpandedMenu(null);
+                  setExpandedFilter(null);
+                  return;
+                }
+                setExpandedMenu(id as StatsMenu);
+                setExpandedFilter(null);
+                if (id === 'report') {
+                  setReportPickerOpen(true);
+                  setReportPickerRequest((request) => request + 1);
+                }
+              }}
+              testID="stats-controls"
+              panelTestID="stats-control-options"
+            />
+          ) : (
+            <TopMenuRow testID="stats-controls">
+              {([
+                { id: 'report', label: 'Report', icon: 'file-text' },
+                { id: 'filters', label: 'Filters', icon: 'filter' },
+              ] as const).map((menu) => {
+                const expanded = menu.id === 'report'
+                  ? reportPickerOpen
+                  : expandedMenu === menu.id;
+                const disabled = menu.id === 'filters' &&
+                  filterOptions.length === 0 && !hasSummaryFilters && !usesPositionFilter;
+                const currentValue = menu.id === 'report'
+                  ? activeSubviewLabel
+                  : summaryFilterValue || 'None';
+                return (
+                  <TopMenuButton
+                    key={menu.id}
+                    label={menu.label}
+                    icon={menu.icon}
+                    expanded={expanded}
+                    palette={submenuTogglePalette(colors, expanded)}
+                    accessibilityLabel={`${menu.label}, ${currentValue}`}
+                    titleGroupTestID={`stats-menu-${menu.id}-title-group`}
+                    labelTestID={`stats-menu-label-${menu.id}`}
+                    disabled={disabled}
+                    onPress={() => {
+                      if (menu.id === 'report') {
+                        setExpandedMenu(null);
+                        setExpandedFilter(null);
+                        setReportPickerOpen(true);
+                        setReportPickerRequest((request) => request + 1);
+                      } else {
+                        setExpandedMenu((current) => current === menu.id ? null : menu.id);
+                        setExpandedFilter(null);
+                      }
+                    }}
+                    testID={`stats-menu-${menu.id}`}
+                  />
+                );
+              })}
+            </TopMenuRow>
+          )}
 
           {expandedMenu === 'filters' ? (
             <ExpandedMenuContent insetContent testID="stats-filter-options">
@@ -2410,7 +2445,7 @@ export default function PlayerStatsScreen() {
             </ExpandedMenuContent>
           ) : null}
 
-          {contextOptions.length || landscapePlayerCompareEnabled ? (
+          {expandedMenu === 'filters' && (contextOptions.length || landscapePlayerCompareEnabled) ? (
             <View style={styles.contextSelectors} testID="stats-context-selectors">
               {contextOptions.map((option) => {
                 const expanded = expandedFilter === option.id;
@@ -2424,7 +2459,7 @@ export default function PlayerStatsScreen() {
                       aria-expanded={expanded}
                       disabled={!option.interactive}
                       onPress={() => {
-                        setExpandedMenu(null);
+                        setExpandedMenu('filters');
                         setExpandedFilter((current) => current === option.id ? null : option.id);
                       }}
                       style={[
@@ -2454,16 +2489,7 @@ export default function PlayerStatsScreen() {
             </View>
           ) : null}
 
-        </View>
-        </View>
-        ) : null}
-        {wideStatsWorkspace ? (
-          <WideControlPaneToggle
-            visible={wideControlsVisible}
-            onToggle={() => setWideControlsVisible(!wideControlsVisible)}
-            testID="stats-control-pane-toggle"
-          />
-        ) : null}
+        </ProgressiveControlPane>
         <View
           style={[styles.statsReportMain, wideStatsWorkspace && styles.statsReportMainWide]}
           testID="stats-report-main"
@@ -2822,7 +2848,7 @@ const styles = StyleSheet.create({
   statsWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   statsWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   statsControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  statsControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
+  statsControlRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
   statsReportMain: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   statsReportMainWide: { flex: 1 },
   reportTitleGroup: { minWidth: 0, gap: 2 },

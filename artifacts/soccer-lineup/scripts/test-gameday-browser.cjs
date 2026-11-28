@@ -1457,9 +1457,14 @@ async function runBrowserTest(origin) {
         player.firstElementChild.getBoundingClientRect().toJSON()
       ),
       menuDirection: getComputedStyle(document.querySelector('[data-testid="lineup-menu-row"]')).flexDirection,
+      iconDirection: getComputedStyle(document.querySelector('[data-testid="lineup-menu-row-icons"]')).flexDirection,
+      hasPaneMinimizeButton: !!document.querySelector('[data-testid="lineup-control-pane-toggle"]'),
       menuBounds: document.querySelector('[data-testid="lineup-menu-row"]').getBoundingClientRect().toJSON(),
       menuButtonWidths: ['formation', 'tactics', 'display'].map((id) =>
         document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().width
+      ),
+      menuButtonHeights: ['formation', 'tactics', 'display'].map((id) =>
+        document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().height
       ),
       menuButtonBounds: ['formation', 'tactics', 'display'].map((id) =>
         document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().toJSON()
@@ -1477,19 +1482,15 @@ async function runBrowserTest(origin) {
     `wide Lineup columns do not overlap (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.pitchWidth > 0,
     'wide Lineup keeps a visible pitch area');
-  assert.ok(lineupWideLayout.controlWidth >= 250 &&
-    lineupWideLayout.menuButtonWidths.every((width) => width >= 75),
-  `wide Lineup keeps its three controls usable instead of collapsing them (${JSON.stringify(lineupWideLayout)})`);
+  assert.ok(Math.abs(lineupWideLayout.controlWidth - 44) <= 1 &&
+    lineupWideLayout.menuButtonWidths.every((width) => Math.abs(width - 44) <= 1) &&
+    lineupWideLayout.menuButtonHeights.every((height) => Math.abs(height - 44) <= 1) &&
+    !lineupWideLayout.hasPaneMinimizeButton,
+  `wide Lineup starts with a compact icon rail and no separate pane handle (${JSON.stringify(lineupWideLayout)})`);
   assert.equal(lineupWideLayout.menuDirection, 'row',
-    'wide Lineup keeps its three controls in a horizontal row');
-  assert.ok(Math.max(...lineupWideLayout.menuButtonWidths) -
-    Math.min(...lineupWideLayout.menuButtonWidths) <= 1 &&
-    lineupWideLayout.menuButtonBounds.every((button) =>
-      button.width >= 75 &&
-      button.left >= lineupWideLayout.menuBounds.left &&
-      button.right <= lineupWideLayout.menuBounds.right &&
-      Math.abs(button.top - lineupWideLayout.menuButtonBounds[0].top) <= 1),
-  `wide Lineup keeps its three controls evenly sized in one row (${JSON.stringify(lineupWideLayout)})`);
+    'wide Lineup keeps the icon rail and expansion panel in a horizontal split');
+  assert.equal(lineupWideLayout.iconDirection, 'column',
+    'wide Lineup stacks menu icons vertically');
   assert.ok(lineupWideLayout.managerWidth < lineupWideLayout.managerRowBounds.width - 100 &&
     lineupWideLayout.managerContentWidth <= lineupWideLayout.managerViewportWidth + 2 &&
     lineupWideLayout.teamContextVisible,
@@ -1498,38 +1499,35 @@ async function runBrowserTest(origin) {
     managerRowBounds: lineupWideLayout.managerRowBounds,
     teamContextVisible: lineupWideLayout.teamContextVisible,
   })})`);
-  await clickTestId('lineup-control-pane-toggle');
-  await waitFor('wide Lineup hides the control pane',
-    `!document.querySelector('[data-testid="lineup-control-workspace"]') &&
-      !!document.querySelector('[data-testid="lineup-manager-row"]') &&
-      document.querySelector('[data-testid="lineup-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
-  const collapsedLineupPitchWidth = await evaluate(`document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().width`);
-  assert.ok(collapsedLineupPitchWidth > lineupWideLayout.pitchWidth,
-    `hiding Lineup controls gives the pitch more room (${collapsedLineupPitchWidth}px vs ${lineupWideLayout.pitchWidth}px)`);
-  await clickTestId('lineup-control-pane-toggle');
-  await waitFor('wide Lineup restores the control pane',
-    `!!document.querySelector('[data-testid="lineup-control-workspace"]') &&
-      document.querySelector('[data-testid="lineup-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
   for (const controlId of ['formation', 'tactics', 'display']) {
     await clickTestId(`lineup-control-${controlId}`);
-    await waitFor(`wide Lineup ${controlId} options open below the horizontal selector row`,
-      `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'true'`);
+    await waitFor(`wide Lineup ${controlId} expands its pane`,
+      `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'true' &&
+        document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width > 200`);
     const expandedControlLayout = await evaluate(`(() => {
       const rail = document.querySelector('[data-testid="lineup-control-workspace"]').getBoundingClientRect();
-      const toolbar = document.querySelector('[data-testid="lineup-menu-row"]').getBoundingClientRect();
+      const title = document.querySelector('[data-testid="lineup-control-${controlId}-expanded"]').getBoundingClientRect();
       const panel = document.querySelector('[data-testid="lineup-expanded-menu"]');
       const panelBounds = panel?.getBoundingClientRect();
       return {
-        directlyBelowToolbar: !!panelBounds && panelBounds.top >= toolbar.bottom &&
-          panelBounds.top - toolbar.bottom <= 12,
+        directlyBelowSelectedMenu: !!panelBounds && panelBounds.top >= title.bottom &&
+          panelBounds.top - title.bottom <= 12,
         withinControlRail: !!panelBounds && panelBounds.left >= rail.left &&
           panelBounds.right <= rail.right,
+        paneWidth: rail.width,
+        pitchLeft: document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().left,
       };
     })()`);
-    assert.ok(expandedControlLayout.directlyBelowToolbar &&
-      expandedControlLayout.withinControlRail,
-    `wide Lineup ${controlId} options appear beneath the selector row inside the left rail (${JSON.stringify(expandedControlLayout)})`);
+    assert.ok(expandedControlLayout.directlyBelowSelectedMenu &&
+      expandedControlLayout.withinControlRail &&
+      expandedControlLayout.paneWidth > 200 &&
+      expandedControlLayout.pitchLeft > lineupWideLayout.pitchLeft + 150,
+    `wide Lineup ${controlId} expands its options and shifts the pitch right (${JSON.stringify(expandedControlLayout)})`);
     await clickTestId(`lineup-control-${controlId}`);
+    await waitFor(`wide Lineup ${controlId} collapses back to icons`,
+      `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'false' &&
+        document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width <= 48 &&
+        document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().left < ${expandedControlLayout.pitchLeft - 150}`);
   }
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
     lineupWideLayout.phaseToggleBounds.width <= 52 &&
@@ -1897,24 +1895,42 @@ async function runBrowserTest(origin) {
     const filters = document.querySelector('[data-testid="stats-menu-filters"]').getBoundingClientRect();
     return {
       viewport: window.innerWidth,
-      reportRight: report.right,
+      reportBottom: report.bottom,
+      filtersTop: filters.top,
       filtersRight: filters.right,
-      filtersLeft: filters.left,
+      reportWidth: report.width,
+      filtersWidth: filters.width,
     };
   })()`);
-  assert.ok(statsWideBounds.reportRight <= statsWideBounds.filtersLeft &&
-    statsWideBounds.filtersRight <= statsWideBounds.viewport,
-  `wide Stats toolbar fits the current window (${JSON.stringify(statsWideBounds)})`);
-  await clickTestId('stats-control-pane-toggle');
-  await waitFor('wide Stats hides its control pane',
-    `!document.querySelector('[data-testid="stats-control-rail"]') &&
-      document.querySelector('[data-testid="stats-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
-  assert.ok(await evaluate(`document.querySelector('[data-testid="stats-report-main"]')?.getBoundingClientRect().width > 0`),
-    'wide Stats keeps the report visible after hiding controls');
-  await clickTestId('stats-control-pane-toggle');
-  await waitFor('wide Stats restores its control pane',
-    `!!document.querySelector('[data-testid="stats-control-rail"]') &&
-      document.querySelector('[data-testid="stats-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
+  assert.ok(statsWideBounds.reportBottom <= statsWideBounds.filtersTop &&
+    statsWideBounds.filtersRight <= statsWideBounds.viewport &&
+    Math.abs(statsWideBounds.reportWidth - 44) <= 1 &&
+    Math.abs(statsWideBounds.filtersWidth - 44) <= 1,
+  `wide Stats menu icons fit the current window (${JSON.stringify(statsWideBounds)})`);
+  const statsCollapsedRail = await evaluate(`({
+    width: document.querySelector('[data-testid="stats-control-rail"]').getBoundingClientRect().width,
+    mainLeft: document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect().left,
+    hasPaneToggle: !!document.querySelector('[data-testid="stats-control-pane-toggle"]'),
+  })`);
+  assert.ok(statsCollapsedRail.width >= 43 && statsCollapsedRail.width <= 45 &&
+    !statsCollapsedRail.hasPaneToggle,
+  `wide Stats starts with a compact icon rail and no separate pane handle (${JSON.stringify(statsCollapsedRail)})`);
+  await clickTestId('stats-menu-filters');
+  await waitFor('wide Stats expands its Filters menu',
+    `document.querySelector('[data-testid="stats-menu-filters"]')?.getAttribute('aria-expanded') === 'true' &&
+      document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width > 200`);
+  const statsExpandedRail = await evaluate(`({
+    width: document.querySelector('[data-testid="stats-control-rail"]').getBoundingClientRect().width,
+    mainLeft: document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect().left,
+  })`);
+  assert.ok(statsExpandedRail.width > statsCollapsedRail.width + 150 &&
+    statsExpandedRail.mainLeft > statsCollapsedRail.mainLeft + 150,
+  `wide Stats moves its report right while Filters opens (${JSON.stringify(statsExpandedRail)})`);
+  await clickTestId('stats-menu-filters');
+  await waitFor('wide Stats collapses Filters back to the icon rail',
+    `document.querySelector('[data-testid="stats-menu-filters"]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width <= 48 &&
+      document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect().left < ${statsExpandedRail.mainLeft - 150}`);
 
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('wide Teams page', `!!document.querySelector('[data-testid="team-overview-empty"]')`);
@@ -3526,9 +3542,12 @@ async function runBrowserTest(origin) {
       viewport: window.innerWidth,
       layoutDirection: getComputedStyle(document.querySelector('[data-testid="teams-adaptive-layout"]')).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="teams-detail-menus"]')).flexDirection,
+      iconDirection: getComputedStyle(document.querySelector('[data-testid="teams-detail-menus-icons"]')).flexDirection,
       rowWidth: row.width,
       buttonWidths: buttons.map((rect) => rect.width),
       buttonHeights: buttons.map((rect) => rect.height),
+      buttonTops: buttons.map((rect) => rect.top),
+      hasPaneToggle: !!document.querySelector('[data-testid="teams-control-pane-toggle"]'),
       controlRailRight: controlRail.right,
       overviewLeft: overviewPanel.left,
       overviewRight: overviewPanel.right,
@@ -3540,24 +3559,33 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(teamsMenuRowMetrics.layoutDirection === 'row' &&
     teamsMenuRowMetrics.menuDirection === 'row' &&
+    teamsMenuRowMetrics.iconDirection === 'column' &&
+    teamsMenuRowMetrics.buttonWidths.every((width) => Math.abs(width - 44) <= 1) &&
+    teamsMenuRowMetrics.buttonTops[1] > teamsMenuRowMetrics.buttonTops[0] + 44 &&
+    teamsMenuRowMetrics.buttonTops[2] > teamsMenuRowMetrics.buttonTops[1] + 44 &&
+    !teamsMenuRowMetrics.hasPaneToggle &&
     teamsMenuRowMetrics.inRow &&
     Math.max(...teamsMenuRowMetrics.buttonWidths) - Math.min(...teamsMenuRowMetrics.buttonWidths) <= 1,
-  `wide Teams puts the three menus in an even-width left rail (${JSON.stringify(teamsMenuRowMetrics)})`);
+  `wide Teams starts with three vertically stacked menu icons (${JSON.stringify(teamsMenuRowMetrics)})`);
   assert.ok(Math.min(...teamsMenuRowMetrics.buttonHeights) >= 36 &&
     Math.max(...teamsMenuRowMetrics.buttonHeights) - Math.min(...teamsMenuRowMetrics.buttonHeights) <= 1,
-  `wide Teams keeps matching, full-size menu controls (${JSON.stringify(teamsMenuRowMetrics)})`);
+  `wide Teams keeps matching, full-size icon controls (${JSON.stringify(teamsMenuRowMetrics)})`);
   assert.ok(teamsMenuRowMetrics.overviewLeft >= teamsMenuRowMetrics.controlRailRight + 8 &&
     teamsMenuRowMetrics.overviewRight <= teamsMenuRowMetrics.viewport &&
     Math.abs(teamsMenuRowMetrics.overviewTop - teamsMenuRowMetrics.controlTop) <= 2,
   `wide Teams keeps the overview beside the controls and within the viewport (${JSON.stringify(teamsMenuRowMetrics)})`);
-  await clickTestId('teams-control-pane-toggle');
-  await waitFor('wide Teams hides its control pane',
-    `!document.querySelector('[data-testid="teams-control-rail"]') &&
-      document.querySelector('[data-testid="teams-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
-  await clickTestId('teams-control-pane-toggle');
-  await waitFor('wide Teams restores its control pane',
-    `!!document.querySelector('[data-testid="teams-control-rail"]') &&
-      document.querySelector('[data-testid="teams-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
+  await clickTestId('teams-menu-club');
+  await waitFor('wide Teams expands the Club menu and shifts the overview right',
+    `document.querySelector('[data-testid="teams-menu-club"]')?.getAttribute('aria-expanded') === 'true' &&
+      document.querySelector('[data-testid="teams-control-rail"]')?.getBoundingClientRect().width > 200`);
+  const expandedTeamsOverviewLeft = await evaluate(`document.querySelector('[data-testid="teams-overview-panel"]').getBoundingClientRect().left`);
+  assert.ok(expandedTeamsOverviewLeft > teamsMenuRowMetrics.overviewLeft + 150,
+    `opening a Team menu moves the overview right (${expandedTeamsOverviewLeft}px)`);
+  await clickTestId('teams-menu-club');
+  await waitFor('wide Teams collapses the Club menu back to icons',
+    `document.querySelector('[data-testid="teams-menu-club"]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('[data-testid="teams-control-rail"]')?.getBoundingClientRect().width <= 48 &&
+      document.querySelector('[data-testid="teams-overview-panel"]').getBoundingClientRect().left < ${expandedTeamsOverviewLeft - 150}`);
   for (const [menuId, detailId, otherIds] of [
     ['teams-menu-club', 'team-club-section', ['team-coach-contact-section', 'team-season-details']],
     ['teams-menu-team', 'team-coach-contact-section', ['team-club-section', 'team-season-details']],
@@ -3687,20 +3715,24 @@ async function runBrowserTest(origin) {
     return {
       direction: getComputedStyle(workspace).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="stats-controls"]')).flexDirection,
+      iconDirection: getComputedStyle(document.querySelector('[data-testid="stats-controls-icons"]')).flexDirection,
       railRight: rail.getBoundingClientRect().right,
       railTop: rail.getBoundingClientRect().top,
       reportLeft: report.left,
       reportTop: report.top,
       buttonWidths: buttons.map((rect) => rect.width),
+      buttonHeights: buttons.map((rect) => rect.height),
       buttonTops: buttons.map((rect) => rect.top),
     };
   })()`);
   assert.ok(statsWorkspaceLayout.direction === 'row' && statsWorkspaceLayout.menuDirection === 'row' &&
+    statsWorkspaceLayout.iconDirection === 'column' &&
     statsWorkspaceLayout.reportLeft >= statsWorkspaceLayout.railRight + 8 &&
     Math.abs(statsWorkspaceLayout.reportTop - statsWorkspaceLayout.railTop) <= 2 &&
-    Math.max(...statsWorkspaceLayout.buttonWidths) - Math.min(...statsWorkspaceLayout.buttonWidths) <= 1 &&
-    statsWorkspaceLayout.buttonTops.every((top) => top === statsWorkspaceLayout.buttonTops[0]),
-  `wide Stats uses a left rail with horizontal controls beside the report (${JSON.stringify(statsWorkspaceLayout)})`);
+    statsWorkspaceLayout.buttonWidths.every((width) => Math.abs(width - 44) <= 1) &&
+    statsWorkspaceLayout.buttonHeights.every((height) => Math.abs(height - 44) <= 1) &&
+    statsWorkspaceLayout.buttonTops[1] > statsWorkspaceLayout.buttonTops[0] + 44,
+  `wide Stats uses a compact vertical icon rail beside the report (${JSON.stringify(statsWorkspaceLayout)})`);
   const statsToolbarToReportGap = await evaluate(`(() => {
     const toolbarBlock = document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect();
     const report = document.querySelector('[data-testid="player-summary-table"]')?.getBoundingClientRect();

@@ -33,7 +33,8 @@ import { LineupPitch } from '@/components/LineupPitch';
 import { FormationEditorModal } from '@/components/FormationEditorModal';
 import { LineupDisplayControls } from '@/components/LineupDisplayControls';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
-import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { sortBenchPlayersFirst } from '@/data/lineupPlayerSorting';
 import { FormationSelector } from '@/components/FormationSelector';
 import { RosterFitPanel } from '@/components/RosterFitPanel';
@@ -81,7 +82,6 @@ function displayName(player: Player) {
 
 export default function LineupScreen() {
   const colors = useColors();
-  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(windowWidth, windowHeight);
@@ -390,6 +390,57 @@ export default function LineupScreen() {
       {controlId === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
     </ExpandedMenuContent>
   );
+  const lineupDraftActions = hasLineupDraft ? (
+    <ExpandedMenuContent style={styles.draftActions} testID="lineup-draft-actions">
+      <View style={styles.draftCopy}>
+        <View style={styles.draftHeading}>
+          <Feather name="edit-3" size={14} color={colors.primary} />
+          <Text style={[styles.draftTitle, { color: colors.foreground }]}>Previewing changes</Text>
+        </View>
+        <Text style={[styles.draftDescription, { color: colors.mutedForeground }]}>
+          {formationDisplayName(previewFormation.id)} · Save applies; use Lineup above for a named preset
+        </Text>
+      </View>
+      <View style={styles.draftButtons}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Discard lineup preview changes"
+          onPress={() => {
+            setLineupDraft(null);
+            setSelectedSlot(null);
+          }}
+          style={[styles.draftButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+          testID="lineup-draft-discard"
+        >
+          <Feather name="x" size={15} color={colors.foreground} />
+          <Text style={[styles.draftButtonText, { color: colors.foreground }]}>Discard</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Save lineup preview changes to the working lineup"
+          onPress={() => {
+            if (!lineupDraft) return;
+            applyLineupDraft(lineupDraft);
+            setLineupDraft(null);
+            setSelectedSlot(null);
+          }}
+          style={[styles.draftButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+          testID="lineup-draft-save"
+        >
+          <Feather name="check" size={15} color={colors.primaryForeground} />
+          <Text style={[styles.draftButtonText, { color: colors.primaryForeground }]}>Save</Text>
+        </Pressable>
+      </View>
+    </ExpandedMenuContent>
+  ) : null;
+  const lineupStorageWarning = storageError ? (
+    <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
+      <Feather name="alert-circle" size={15} color={colors.destructive} />
+      <Text style={[styles.storageWarningText, { color: colors.foreground }]}>
+        {storageError}
+      </Text>
+    </View>
+  ) : null;
 
   if (!ready) {
     return (
@@ -499,107 +550,69 @@ export default function LineupScreen() {
         {matchSetupIssue ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: TEXT_SIZE.small }}>{matchSetupIssue}</Text> : null}
 
         <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
-          {!wideWorkspace || wideControlsVisible ? (
-          <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
-        <TopMenuRow
-          testID="lineup-menu-row"
-        >
-          {([
-            { id: 'formation', label: 'Formation', icon: 'git-commit' },
-            { id: 'tactics', label: 'Adjust', icon: 'sliders' },
-            { id: 'display', label: 'Display', icon: 'eye' },
-          ] as const).map((control) => {
-            const expanded = activeControl === control.id;
-            const palette = submenuTogglePalette(colors, expanded);
-            const button = (
-              <TopMenuButton
-                key={control.id}
-                label={control.label}
-                icon={control.icon}
-                expanded={expanded}
-                palette={palette}
-                titleGroupTestID={`lineup-control-${control.id}-title-group`}
-                onPress={() => {
-                  setFormationFitExpanded(false);
-                  if (activeControl === control.id) {
-                    setActiveControl(null);
-                  } else {
-                    setActiveControl(control.id);
-                  }
-                }}
-                testID={`lineup-control-${control.id}`}
-              />
-            );
-            return button;
-          })}
-        </TopMenuRow>
-
-        {activeControl ? renderExpandedControl(activeControl) : null}
-
-        {hasLineupDraft ? (
-          <ExpandedMenuContent style={styles.draftActions} testID="lineup-draft-actions">
-            <View style={styles.draftCopy}>
-              <View style={styles.draftHeading}>
-                <Feather name="edit-3" size={14} color={colors.primary} />
-                <Text style={[styles.draftTitle, { color: colors.foreground }]}>Previewing changes</Text>
-              </View>
-              <Text style={[styles.draftDescription, { color: colors.mutedForeground }]}>
-                {formationDisplayName(previewFormation.id)} · Save applies; use Lineup above for a named preset
-              </Text>
-            </View>
-            <View style={styles.draftButtons}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Discard lineup preview changes"
-                onPress={() => {
-                  setLineupDraft(null);
-                  setSelectedSlot(null);
-                }}
-                style={[styles.draftButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                testID="lineup-draft-discard"
-              >
-                <Feather name="x" size={15} color={colors.foreground} />
-                <Text style={[styles.draftButtonText, { color: colors.foreground }]}>Discard</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Save lineup preview changes to the working lineup"
-                onPress={() => {
-                  if (!lineupDraft) return;
-                  applyLineupDraft(lineupDraft);
-                  setLineupDraft(null);
-                  setSelectedSlot(null);
-                }}
-                style={[styles.draftButton, { backgroundColor: colors.primary, borderColor: colors.primary }]}
-                testID="lineup-draft-save"
-              >
-                <Feather name="check" size={15} color={colors.primaryForeground} />
-                <Text style={[styles.draftButtonText, { color: colors.primaryForeground }]}>Save</Text>
-              </Pressable>
-            </View>
-          </ExpandedMenuContent>
-        ) : null}
-
-        {storageError ? (
-          <View style={[styles.storageWarning, { backgroundColor: colors.warningSurface }]}>
-            <Feather name="alert-circle" size={15} color={colors.destructive} />
-            <Text style={[styles.storageWarningText, { color: colors.foreground }]}>
-              {storageError}
-            </Text>
-          </View>
-        ) : null}
-        {wideWorkspace ? openSlotsHint : null}
-        {wideWorkspace ? autoFillButton : null}
-        {wideWorkspace ? addPlayersLink : null}
-          </View>
-          ) : null}
           {wideWorkspace ? (
-            <WideControlPaneToggle
-              visible={wideControlsVisible}
-              onToggle={() => setWideControlsVisible(!wideControlsVisible)}
-              testID="lineup-control-pane-toggle"
-            />
-          ) : null}
+            <ProgressiveControlPane
+              expanded={activeControl !== null}
+              style={[styles.controlWorkspace, styles.controlWorkspaceWide]}
+              testID="lineup-control-workspace"
+            >
+              <ProgressiveMenuRail
+                items={[
+                  { id: 'formation', label: 'Formation', icon: 'git-commit', testID: 'lineup-control-formation' },
+                  { id: 'tactics', label: 'Adjust', icon: 'sliders', testID: 'lineup-control-tactics' },
+                  { id: 'display', label: 'Display', icon: 'eye', testID: 'lineup-control-display' },
+                ]}
+                activeId={activeControl}
+                onSelect={(id) => {
+                  setFormationFitExpanded(false);
+                  setActiveControl(id as typeof activeControl);
+                }}
+                panel={activeControl ? (
+                  <>
+                    {renderExpandedControl(activeControl)}
+                    {lineupDraftActions}
+                    {lineupStorageWarning}
+                    {openSlotsHint}
+                    {autoFillButton}
+                    {addPlayersLink}
+                  </>
+                ) : null}
+                testID="lineup-menu-row"
+                panelTestID="lineup-control-panel"
+              />
+            </ProgressiveControlPane>
+          ) : (
+            <View style={styles.controlWorkspace} testID="lineup-control-workspace">
+              <TopMenuRow testID="lineup-menu-row">
+                {([
+                  { id: 'formation', label: 'Formation', icon: 'git-commit' },
+                  { id: 'tactics', label: 'Adjust', icon: 'sliders' },
+                  { id: 'display', label: 'Display', icon: 'eye' },
+                ] as const).map((control) => {
+                  const expanded = activeControl === control.id;
+                  const palette = submenuTogglePalette(colors, expanded);
+                  return (
+                    <TopMenuButton
+                      key={control.id}
+                      label={control.label}
+                      icon={control.icon}
+                      expanded={expanded}
+                      palette={palette}
+                      titleGroupTestID={`lineup-control-${control.id}-title-group`}
+                      onPress={() => {
+                        setFormationFitExpanded(false);
+                        setActiveControl((current) => current === control.id ? null : control.id);
+                      }}
+                      testID={`lineup-control-${control.id}`}
+                    />
+                  );
+                })}
+              </TopMenuRow>
+              {activeControl ? renderExpandedControl(activeControl) : null}
+              {lineupDraftActions}
+              {lineupStorageWarning}
+            </View>
+          )}
 
           <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
         {editingLineup ? (
@@ -784,7 +797,7 @@ const styles = StyleSheet.create({
   adaptiveWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  controlWorkspaceWide: { width: 0, flex: 0.82, minWidth: 0, maxWidth: 320 },
+  controlWorkspaceWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
   lineupManagerWrap: { width: '100%' },

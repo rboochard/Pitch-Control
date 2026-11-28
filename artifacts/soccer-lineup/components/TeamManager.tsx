@@ -16,7 +16,8 @@ import { Jersey, KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { TeamOverviewSummary } from './TeamOverviewSummary';
-import { useWideControlPane, WideControlPaneToggle } from './WideControlPane';
+import { ProgressiveControlPane } from './ProgressiveControlPane';
+import { ProgressiveMenuRail } from './ProgressiveMenuRail';
 import { EmptyStateCard } from './EmptyStateCard';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
@@ -89,7 +90,6 @@ export function TeamManager({
   mode?: 'overview' | 'settings';
 }) {
   const colors = useColors();
-  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const compactCardStyle = useCompactCardStyle();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const router = useRouter();
@@ -374,36 +374,47 @@ export function TeamManager({
         style={[styles.managerContent, wideTeamLayout && styles.managerContentWide]}
         testID="teams-adaptive-layout"
       >
-      {!wideTeamLayout || wideControlsVisible ? (
-      <View
+      <ProgressiveControlPane
+        enabled={wideTeamLayout}
+        expanded={openEntityMenu !== null}
         style={[styles.controlRail, wideTeamLayout && styles.controlRailWide]}
         testID="teams-control-rail"
       >
       {activeRoster ? (
         <>
-        <TopMenuRow
-          testID="teams-detail-menus"
-        >
-          {([
-            { id: 'club', label: 'Club', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason },
-            { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity },
-            { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season },
-          ] as const).map((menu) => {
-            const expanded = openEntityMenu === menu.id;
-            const palette = submenuTogglePalette(colors, expanded);
-            return (
-              <TopMenuButton
-                key={menu.id}
-                label={menu.label}
-                icon={menu.icon}
-                expanded={expanded}
-                palette={palette}
-                onPress={() => toggleEntityMenu(menu.id)}
-                testID={`teams-menu-${menu.id}`}
-              />
-            );
-          })}
-        </TopMenuRow>
+        {wideTeamLayout ? (
+          <ProgressiveMenuRail
+            items={[
+              { id: 'club', label: 'Club', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason, testID: 'teams-menu-club' },
+              { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity, testID: 'teams-menu-team' },
+              { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season, testID: 'teams-menu-season' },
+            ]}
+            activeId={openEntityMenu}
+            onSelect={(id) => id ? toggleEntityMenu(id as 'club' | 'team' | 'season') : setOpenEntityMenu(null)}
+            testID="teams-detail-menus"
+          />
+        ) : (
+          <TopMenuRow testID="teams-detail-menus">
+            {([
+              { id: 'club', label: 'Club', icon: APP_ICON_REGISTRY.teamPage.clubAndSeason },
+              { id: 'team', label: 'Team', icon: APP_ICON_REGISTRY.teamPage.identity },
+              { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season },
+            ] as const).map((menu) => {
+              const expanded = openEntityMenu === menu.id;
+              return (
+                <TopMenuButton
+                  key={menu.id}
+                  label={menu.label}
+                  icon={menu.icon}
+                  expanded={expanded}
+                  palette={submenuTogglePalette(colors, expanded)}
+                  onPress={() => toggleEntityMenu(menu.id)}
+                  testID={`teams-menu-${menu.id}`}
+                />
+              );
+            })}
+          </TopMenuRow>
+        )}
         {openEntityMenu ? (
         <View style={styles.selectedDetails} testID="team-selected-details">
           {openEntityMenu === 'club' ? (
@@ -883,15 +894,7 @@ export function TeamManager({
         </View>
         </View>
       ) : null}
-      </View>
-      ) : null}
-      {wideTeamLayout ? (
-        <WideControlPaneToggle
-          visible={wideControlsVisible}
-          onToggle={() => setWideControlsVisible(!wideControlsVisible)}
-          testID="teams-control-pane-toggle"
-        />
-      ) : null}
+      </ProgressiveControlPane>
       <View
         style={[styles.summaryPanel, wideTeamLayout && styles.summaryPanelWide]}
         testID="teams-overview-panel"
@@ -1699,7 +1702,7 @@ const styles = StyleSheet.create({
   managerContent: { width: '100%', flexDirection: 'column', gap: SCREEN_STACK_GAP },
   managerContentWide: { flexDirection: 'row', alignItems: 'stretch' },
   controlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  controlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
+  controlRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
   summaryPanel: { width: '100%', minWidth: 0 },
   summaryPanelWide: { flex: 1 },
   selectedDetails: { width: '100%', gap: 8 },

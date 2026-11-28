@@ -2,7 +2,6 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { GoalEntryModal } from '@/components/GoalEntryModal';
@@ -36,6 +35,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
@@ -242,11 +242,6 @@ export default function GameDayScreen() {
   const colors = useColors();
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const wideWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
-  const matchControlExpandedWidth = Math.min(320, Math.max(220, (viewportWidth - 32) * 0.29));
-  const matchControlRailWidth = useSharedValue(44);
-  const matchControlRailAnimatedStyle = useAnimatedStyle(() => ({
-    width: matchControlRailWidth.value,
-  }));
   const landscapeMatchWorkspace = wideWorkspace && viewportWidth > viewportHeight;
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
@@ -397,9 +392,6 @@ export default function GameDayScreen() {
   const [isAddingMatch, setIsAddingMatch] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
-  useEffect(() => {
-    matchControlRailWidth.value = withTiming(activeMatchMenu ? matchControlExpandedWidth : 44, { duration: 220 });
-  }, [activeMatchMenu, matchControlExpandedWidth]);
   const [openDisplayCategories, setOpenDisplayCategories] = useState<Set<'scoreboard' | 'trackEvents' | 'substitutions'>>(
     () => new Set(),
   );
@@ -2690,11 +2682,12 @@ export default function GameDayScreen() {
               style={[styles.matchMenuWorkspace, wideWorkspace && styles.matchMenuWorkspaceWide]}
               testID="gameday-menu-workspace"
             >
-            <Animated.View
+            <ProgressiveControlPane
+              enabled={wideWorkspace}
+              expanded={activeMatchMenu !== null}
               style={[
                 styles.matchControlRail,
                 wideWorkspace && styles.matchControlRailWide,
-                wideWorkspace && matchControlRailAnimatedStyle,
               ]}
               testID="gameday-control-rail"
             >
@@ -3324,7 +3317,7 @@ export default function GameDayScreen() {
             ) : null}
             </>
             )}
-            </Animated.View>
+            </ProgressiveControlPane>
             <View
               style={[styles.matchMainPane, wideWorkspace && styles.matchMainPaneWide]}
               testID="gameday-main-pane"

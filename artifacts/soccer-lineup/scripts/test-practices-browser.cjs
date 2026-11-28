@@ -603,6 +603,8 @@ async function runBrowserTest(origin) {
   await openPractices();
   await selectPracticeFilter(null);
   await selectPracticeView('progress');
+  await waitFor('landscape Practices finishes expanding the Progress pane',
+    `document.querySelector('[data-testid="practice-view-rail"]')?.getBoundingClientRect().width > 200`);
   await waitFor('the landscape Progress view and filters', `!!document.querySelector('[data-testid="practice-progress"]') &&
     !!document.querySelector('[data-testid="practice-history-player-toggle"]') &&
     !!document.querySelector('[data-testid="practice-history-skill-toggle"]')`);
@@ -631,7 +633,7 @@ async function runBrowserTest(origin) {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
-    const controls = document.querySelector('[data-testid="practice-view-controls"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="practice-view-progress-expanded"]').getBoundingClientRect();
     const content = document.querySelector('[data-testid="practice-view-content"]').getBoundingClientRect();
     const filtersElement = document.querySelector('[data-testid="practice-progress-filters"]');
     const filters = filtersElement.getBoundingClientRect();
@@ -641,6 +643,7 @@ async function runBrowserTest(origin) {
       width: window.innerWidth,
       workspaceDirection: getComputedStyle(document.querySelector('[data-testid="practice-workspace"]')).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="practice-view-controls"]')).flexDirection,
+      iconDirection: getComputedStyle(document.querySelector('[data-testid="practice-view-controls-icons"]')).flexDirection,
       layoutWidth: layout.width,
       filtersInRail: document.querySelector('[data-testid="practice-view-rail"]').contains(filtersElement),
       filterTop: filters.top,
@@ -658,6 +661,7 @@ async function runBrowserTest(origin) {
     };
   })()`);
   assert.ok(progressLayout.workspaceDirection === 'row' && progressLayout.menuDirection === 'row' &&
+    progressLayout.iconDirection === 'column' &&
     progressLayout.filtersInRail &&
     progressLayout.filterTop >= progressLayout.controlsBottom &&
     progressLayout.filterLeft >= progressLayout.railLeft &&
@@ -669,44 +673,34 @@ async function runBrowserTest(origin) {
   `landscape keeps Progress filters below the selected control in the left rail (${JSON.stringify(progressLayout)})`);
   const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
-    const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
-    const label = document.querySelector('[data-testid="practice-view-label-' + key + '"]').getBoundingClientRect();
-    const group = document.querySelector('[data-testid="practice-view-label-group-' + key + '"]').getBoundingClientRect();
     return {
+      width: button.width,
       buttonHeight: button.height,
-      centeredBeforeChevron: Math.abs(
-        (group.left + group.right) / 2 - ((button.left + button.right) / 2 - 8)
-      ) <= 1,
-      iconBesideLabel: icon.right <= label.left,
-      labelFits: label.width > 0 && label.right <= button.right,
+      top: button.top,
+      expanded: document.querySelector('[data-testid="practice-view-' + key + '"]').getAttribute('aria-expanded') === 'true',
     };
   }))()`);
   assert.ok(landscapePracticeViewLayout.every((layout) =>
-    layout.buttonHeight >= 36 && layout.buttonHeight <= 40 &&
-    layout.centeredBeforeChevron && layout.iconBesideLabel && layout.labelFits),
-  `landscape practice controls use the shared single-line button style (${JSON.stringify(landscapePracticeViewLayout)})`);
-  await clickTestId('practice-control-pane-toggle');
-  await waitFor('wide Practices hides its control pane',
-    `!document.querySelector('[data-testid="practice-view-controls"]') &&
-      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls' &&
-      !!document.querySelector('[data-testid="practice-view-content"]') &&
-      !!document.querySelector('[data-testid="team-context-switcher-bar"]')`);
-  const collapsedHandleCenter = await evaluate(`(() => {
-    const rect = document.querySelector('[data-testid="practice-control-pane-toggle"]').getBoundingClientRect();
-    return rect.top + rect.height / 2;
-  })()`);
-  assert.ok(Math.abs(collapsedHandleCenter - await evaluate('window.innerHeight / 2')) <= 2,
-    `collapsed handle stays centered in the visible screen (${collapsedHandleCenter})`);
-  await clickTestId('practice-control-pane-toggle');
-  await waitFor('wide Practices restores its control pane',
-    `!!document.querySelector('[data-testid="practice-view-controls"]') &&
-      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
-  const expandedHandleCenter = await evaluate(`(() => {
-    const rect = document.querySelector('[data-testid="practice-control-pane-toggle"]').getBoundingClientRect();
-    return rect.top + rect.height / 2;
-  })()`);
-  assert.ok(Math.abs(expandedHandleCenter - await evaluate('window.innerHeight / 2')) <= 2,
-    `expanded handle stays centered in the visible screen (${expandedHandleCenter})`);
+    layout.width >= 43 && layout.width <= 45 &&
+    layout.buttonHeight >= 43 && layout.buttonHeight <= 45 &&
+    layout.top >= 0),
+  `landscape Practice menu items use matching touch-size icons (${JSON.stringify(landscapePracticeViewLayout)})`);
+  const expandedProgressRail = await evaluate(`({
+    width: document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect().width,
+    contentLeft: document.querySelector('[data-testid="practice-view-content"]').getBoundingClientRect().left,
+    hasPaneToggle: !!document.querySelector('[data-testid="practice-control-pane-toggle"]'),
+  })`);
+  assert.ok(expandedProgressRail.width > 200 && !expandedProgressRail.hasPaneToggle,
+    `wide Practices expands Progress without a separate pane handle (${JSON.stringify(expandedProgressRail)})`);
+  await clickTestId('practice-view-progress');
+  await waitFor('wide Practices collapses Progress to the icon rail',
+    `document.querySelector('[data-testid="practice-view-progress"]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('[data-testid="practice-view-rail"]')?.getBoundingClientRect().width <= 48 &&
+      document.querySelector('[data-testid="practice-view-content"]').getBoundingClientRect().left < ${expandedProgressRail.contentLeft - 150}`);
+  await clickTestId('practice-view-progress');
+  await waitFor('wide Practices reopens Progress after collapsing',
+    `document.querySelector('[data-testid="practice-view-progress"]')?.getAttribute('aria-expanded') === 'true' &&
+      document.querySelector('[data-testid="practice-view-rail"]')?.getBoundingClientRect().width > 200`);
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
@@ -714,7 +708,7 @@ async function runBrowserTest(origin) {
   await selectPracticeView('sessions');
   const sessionOptionsLayout = await evaluate(`(() => {
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
-    const controls = document.querySelector('[data-testid="practice-view-controls"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="practice-view-sessions-expanded"]').getBoundingClientRect();
     const schedule = document.querySelector('[data-testid="practice-open-schedule"]');
     const bounds = schedule.getBoundingClientRect();
     return {

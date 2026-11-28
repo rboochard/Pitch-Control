@@ -9,7 +9,8 @@ import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedul
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
-import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import {
   SCREEN_STACK_GAP,
@@ -737,7 +738,6 @@ function PracticeOverview({
 
 export default function PracticesScreen() {
   const colors = useColors();
-  const { visible: wideControlsVisible, setVisible: setWideControlsVisible } = useWideControlPane();
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -756,6 +756,7 @@ export default function PracticesScreen() {
     deletePracticeSession,
   } = useSquad();
   const [view, setView] = useState<PracticeView | null>('sessions');
+  const [activePracticeMenu, setActivePracticeMenu] = useState<PracticeView | null>(null);
   const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
   const [practiceSelectorOpen, setPracticeSelectorOpen] = useState(false);
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
@@ -773,6 +774,7 @@ export default function PracticesScreen() {
       return;
     }
     setView('sessions');
+    setActivePracticeMenu('sessions');
     setSelectedPracticeId(session.id);
     setIsNewSession(false);
     setReturnToCalendar(true);
@@ -908,7 +910,10 @@ export default function PracticesScreen() {
     const created = createPracticeSessions(datesToCreate, time);
     const skipped = dates.length - created.length;
     setScheduleVisible(false);
-    if (created.length) setView('sessions');
+    if (created.length) {
+      setView('sessions');
+      setActivePracticeMenu('sessions');
+    }
     if (skipped) {
       const message = created.length
         ? `${created.length} practice${created.length === 1 ? '' : 's'} added. ${skipped} matching date${skipped === 1 ? ' already has' : 's already have'} a practice at that time and ${skipped === 1 ? 'was' : 'were'} skipped.`
@@ -1016,62 +1021,75 @@ export default function PracticesScreen() {
           />
         ) : (
           <View style={[styles.practiceWorkspace, wideLayout && styles.practiceWorkspaceWide]} testID="practice-workspace">
-            {!wideLayout || wideControlsVisible ? (
-            <View
-              style={[styles.viewMenuRail, wideLayout && styles.viewMenuRailWide]}
-              testID="practice-view-rail"
-            >
-              <TopMenuRow
-                testID="practice-view-controls"
-              >
-                {PRACTICE_VIEWS.map((option) => {
-                  const expanded = view === option.id;
-                  const palette = submenuTogglePalette(colors, expanded);
-                  return (
-                    <TopMenuButton
-                      key={option.id}
-                      label={option.label}
-                      icon={option.icon}
-                      expanded={expanded}
-                      palette={palette}
-                      controls="practice-view-content"
-                      onPress={() => {
-                        setView((current) => current === option.id ? null : option.id);
-                        setOpenProgressFilter(null);
-                      }}
-                      testID={`practice-view-${option.id}`}
-                      titleGroupTestID={`practice-view-label-group-${option.id}`}
-                      iconTestID={`practice-view-icon-${option.id}`}
-                      labelTestID={`practice-view-label-${option.id}`}
-                    />
-                  );
-                })}
-              </TopMenuRow>
-              {wideLayout && view === 'sessions' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setScheduleVisible(true)}
-                  style={[
-                    styles.scheduleAction,
-                    styles.scheduleActionWide,
-                    { backgroundColor: colors.secondary, borderColor: colors.border },
-                  ]}
-                  testID="practice-open-schedule"
-                >
-                  <Feather name="repeat" size={16} color={colors.primary} />
-                  <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
-                </Pressable>
-              ) : null}
-              {wideLayout && view === 'progress' ? renderProgressFilters() : null}
-            </View>
-            ) : null}
             {wideLayout ? (
-              <WideControlPaneToggle
-                visible={wideControlsVisible}
-                onToggle={() => setWideControlsVisible(!wideControlsVisible)}
-                testID="practice-control-pane-toggle"
-              />
-            ) : null}
+              <ProgressiveControlPane
+                expanded={activePracticeMenu !== null}
+                style={[styles.viewMenuRail, styles.viewMenuRailWide]}
+                testID="practice-view-rail"
+              >
+                <ProgressiveMenuRail
+                  items={PRACTICE_VIEWS.map((option) => ({
+                    ...option,
+                    testID: `practice-view-${option.id}`,
+                  }))}
+                  activeId={activePracticeMenu}
+                  onSelect={(id) => {
+                    if (!id) {
+                      setActivePracticeMenu(null);
+                      return;
+                    }
+                    const nextView = id as PracticeView;
+                    setActivePracticeMenu(nextView);
+                    setView(nextView);
+                    setOpenProgressFilter(null);
+                  }}
+                  panel={activePracticeMenu === 'sessions' ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setScheduleVisible(true)}
+                      style={[
+                        styles.scheduleAction,
+                        styles.scheduleActionWide,
+                        { backgroundColor: colors.secondary, borderColor: colors.border },
+                      ]}
+                      testID="practice-open-schedule"
+                    >
+                      <Feather name="repeat" size={16} color={colors.primary} />
+                      <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
+                    </Pressable>
+                  ) : activePracticeMenu === 'progress' ? renderProgressFilters() : null}
+                  testID="practice-view-controls"
+                  panelTestID="practice-view-options"
+                />
+              </ProgressiveControlPane>
+            ) : (
+              <View style={styles.viewMenuRail} testID="practice-view-rail">
+                <TopMenuRow testID="practice-view-controls">
+                  {PRACTICE_VIEWS.map((option) => {
+                    const expanded = view === option.id;
+                    const palette = submenuTogglePalette(colors, expanded);
+                    return (
+                      <TopMenuButton
+                        key={option.id}
+                        label={option.label}
+                        icon={option.icon}
+                        expanded={expanded}
+                        palette={palette}
+                        controls="practice-view-content"
+                        onPress={() => {
+                          setView((current) => current === option.id ? null : option.id);
+                          setOpenProgressFilter(null);
+                        }}
+                        testID={`practice-view-${option.id}`}
+                        titleGroupTestID={`practice-view-label-group-${option.id}`}
+                        iconTestID={`practice-view-icon-${option.id}`}
+                        labelTestID={`practice-view-label-${option.id}`}
+                      />
+                    );
+                  })}
+                </TopMenuRow>
+              </View>
+            )}
             <View
               nativeID="practice-view-content"
               style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
@@ -1090,6 +1108,7 @@ export default function PracticesScreen() {
               onAddPractice={openNewSession}
               onViewProgress={() => {
                 setView('progress');
+                if (wideLayout) setActivePracticeMenu('progress');
                 setOpenProgressFilter(null);
               }}
             />
@@ -1325,7 +1344,7 @@ const styles = StyleSheet.create({
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   viewMenuRail: { width: '100%' },
-  viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320, gap: 8 },
+  viewMenuRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0, gap: 8 },
   viewMenuRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 4 },
   practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   practiceViewContentWide: { flex: 1 },
