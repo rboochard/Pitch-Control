@@ -569,6 +569,21 @@ async function runBrowserTest(origin) {
   await waitFor('the landscape Progress view and filters', `!!document.querySelector('[data-testid="practice-progress"]') &&
     !!document.querySelector('[data-testid="practice-history-player-toggle"]') &&
     !!document.querySelector('[data-testid="practice-history-skill-toggle"]')`);
+  const pageSelectorLayout = await evaluate(`(() => {
+    const selector = document.querySelector('[data-testid="practice-selector-row"]').getBoundingClientRect();
+    const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
+    return {
+      left: selector.left,
+      width: selector.width,
+      right: selector.right,
+      railLeft: rail.left,
+      railWidth: rail.width,
+    };
+  })()`);
+  assert.ok(pageSelectorLayout.width >= 220 && pageSelectorLayout.width <= 320 &&
+    Math.abs(pageSelectorLayout.left - pageSelectorLayout.railLeft) <= 1 &&
+    Math.abs(pageSelectorLayout.width - pageSelectorLayout.railWidth) <= 2,
+  `landscape Practice selector stays in a compact row aligned above the control pane (${JSON.stringify(pageSelectorLayout)})`);
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
@@ -629,7 +644,8 @@ async function runBrowserTest(origin) {
   await waitFor('wide Practices hides its control pane',
     `!document.querySelector('[data-testid="practice-view-controls"]') &&
       document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls' &&
-      !!document.querySelector('[data-testid="practice-view-content"]')`);
+      !!document.querySelector('[data-testid="practice-view-content"]') &&
+      !!document.querySelector('[data-testid="practice-selector-row"]')`);
   const collapsedHandleCenter = await evaluate(`(() => {
     const rect = document.querySelector('[data-testid="practice-control-pane-toggle"]').getBoundingClientRect();
     return rect.top + rect.height / 2;

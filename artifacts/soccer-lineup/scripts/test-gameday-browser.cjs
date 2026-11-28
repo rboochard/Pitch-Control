@@ -1402,7 +1402,9 @@ async function runBrowserTest(origin) {
       menuButtonBounds: ['formation', 'tactics', 'display'].map((id) =>
         document.querySelector('[data-testid="lineup-control-' + id + '"]').getBoundingClientRect().toJSON()
       ),
+      managerRowBounds: document.querySelector('[data-testid="lineup-manager-row"]').getBoundingClientRect().toJSON(),
       managerWidth: document.querySelector('[data-testid="lineup-manager-toggle"]').getBoundingClientRect().width,
+      teamContextVisible: !!document.querySelector('[data-testid="team-context-switcher"]'),
     };
   })()`);
   assert.equal(lineupWideLayout.direction, 'row',
@@ -1424,11 +1426,19 @@ async function runBrowserTest(origin) {
       button.right <= lineupWideLayout.menuBounds.right &&
       Math.abs(button.top - lineupWideLayout.menuButtonBounds[0].top) <= 1),
   `wide Lineup keeps its three controls evenly sized in one row (${JSON.stringify(lineupWideLayout)})`);
-  assert.ok(lineupWideLayout.managerWidth <= 520,
-    `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
+  assert.ok(lineupWideLayout.managerWidth >= 220 && lineupWideLayout.managerWidth <= 320 &&
+    lineupWideLayout.managerRowBounds.width >= 220 &&
+    lineupWideLayout.managerRowBounds.width <= 320 &&
+    lineupWideLayout.teamContextVisible,
+  `wide Lineup keeps its primary selector compact above the panes with global team selection visible (${JSON.stringify({
+    managerWidth: lineupWideLayout.managerWidth,
+    managerRowBounds: lineupWideLayout.managerRowBounds,
+    teamContextVisible: lineupWideLayout.teamContextVisible,
+  })})`);
   await clickTestId('lineup-control-pane-toggle');
   await waitFor('wide Lineup hides the control pane',
     `!document.querySelector('[data-testid="lineup-control-workspace"]') &&
+      !!document.querySelector('[data-testid="lineup-manager-row"]') &&
       document.querySelector('[data-testid="lineup-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
   const collapsedLineupPitchWidth = await evaluate(`document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().width`);
   assert.ok(collapsedLineupPitchWidth > lineupWideLayout.pitchWidth,
@@ -1647,14 +1657,20 @@ async function runBrowserTest(origin) {
   const matchMenuWorkspace = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="gameday-menu-workspace"]');
     const rail = document.querySelector('[data-testid="gameday-control-rail"]');
-    const main = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
+    const main = document.querySelector('[data-testid="gameday-main-pane"]');
+    const selector = document.querySelector('[data-testid="gameday-match-selector-row"]').getBoundingClientRect();
+    const railBounds = rail.getBoundingClientRect();
     const buttons = [...document.querySelectorAll('[data-testid^="gameday-menu-"]')]
       .filter((element) => ['lineup', 'events', 'display'].some((id) => element.dataset.testid === 'gameday-menu-' + id))
       .map((element) => element.getBoundingClientRect());
     return {
       direction: getComputedStyle(workspace).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="gameday-menu-row"]')).flexDirection,
-      railRight: rail.getBoundingClientRect().right,
+      railRight: railBounds.right,
+      railLeft: railBounds.left,
+      railWidth: railBounds.width,
+      selectorLeft: selector.left,
+      selectorWidth: selector.width,
       mainLeft: main.getBoundingClientRect().left,
       buttonWidths: buttons.map((rect) => rect.width),
       buttonHeights: buttons.map((rect) => rect.height),
@@ -1663,6 +1679,9 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
+    matchMenuWorkspace.selectorWidth >= 220 && matchMenuWorkspace.selectorWidth <= 320 &&
+    Math.abs(matchMenuWorkspace.selectorLeft - matchMenuWorkspace.railLeft) <= 1 &&
+    Math.abs(matchMenuWorkspace.selectorWidth - matchMenuWorkspace.railWidth) <= 2 &&
     Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
     matchMenuWorkspace.buttonHeights.every((height) => height >= 36 && height <= 40) &&
     Math.max(...matchMenuWorkspace.buttonHeights) - Math.min(...matchMenuWorkspace.buttonHeights) <= 1 &&
@@ -1671,6 +1690,7 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-control-pane-toggle');
   await waitFor('wide Matches hides its control pane',
     `!document.querySelector('[data-testid="gameday-control-rail"]') &&
+      !!document.querySelector('[data-testid="gameday-match-selector-row"]') &&
       document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
   assert.ok(await evaluate(`document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 0`),
     'wide Matches keeps its workspace visible after hiding controls');

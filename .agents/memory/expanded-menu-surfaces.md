@@ -35,7 +35,7 @@ Keep the wide Teams Club, Team, and Season selectors in one horizontal row so th
 
 **How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
 
-On wide workspaces, use the same left-control-rail / right-content layout for Matches, Practices, Stats, and Lineup. Give top-level selector buttons the shared compact 44px minimum height. Keep selected options and actions directly below the selector in the left rail, while the page's main content stays on the right; preserve the stacked layout on narrow screens.
+On wide workspaces, use the same left-control-rail / right-content layout for Matches, Practices, Stats, and Lineup. Keep the global Team selector full-width, then place page-specific primary dropdowns in a compact row aligned to the control rail above the panes so they remain visible when controls are minimized. Give top-level selector buttons the shared compact 44px minimum height. Keep expanded options and actions directly below their selector in the left rail, while the page's main content stays on the right; preserve the stacked layout on narrow screens.
 
 **Why:** The user asked for these pages to match the Teams workspace after seeing the three-button horizontal layout, and later pointed out when Practices options appeared on the wrong side or Matches controls had a different size.
 

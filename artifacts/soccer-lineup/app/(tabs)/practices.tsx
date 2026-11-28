@@ -194,11 +194,13 @@ function PracticeSelector({
   sessions,
   selectedSessionId,
   dateFormat,
+  wideLayout,
   onSelect,
 }: {
   sessions: PracticeSession[];
   selectedSessionId: string | null;
   dateFormat: ReturnType<typeof useSquad>['dateFormat'];
+  wideLayout: boolean;
   onSelect: (sessionId: string | null) => void;
 }) {
   const colors = useColors();
@@ -250,7 +252,10 @@ function PracticeSelector({
   };
 
   return (
-    <View style={styles.practiceSelector}>
+    <View
+      style={[styles.practiceSelector, wideLayout && styles.practiceSelectorWide]}
+      testID="practice-selector-row"
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Select practice. ${selectorSummary}`}
@@ -946,6 +951,7 @@ export default function PracticesScreen() {
             sessions={practiceSessions}
             selectedSessionId={selectedPractice?.id ?? null}
             dateFormat={dateFormat}
+            wideLayout={wideLayout}
             onSelect={setSelectedPracticeId}
           />
         ) : null}
@@ -1260,6 +1266,7 @@ const styles = StyleSheet.create({
   loading: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 9 },
   helperText: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   practiceSelector: { width: '100%' },
+  practiceSelectorWide: { width: '29%', minWidth: 220, maxWidth: 320 },
   practiceSelectorButton: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   selectorCopy: { flex: 1, minWidth: 0 },
   practiceSelectorTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },

@@ -430,22 +430,21 @@ export default function LineupScreen() {
               </View>
             }
           />
-          {!compactLandscape ? (
-            <ScreenContextRow>
-              <TeamContextSwitcher />
-            </ScreenContextRow>
-          ) : null}
+          <ScreenContextRow>
+            <TeamContextSwitcher />
+          </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
-        {!compactLandscape ? (
-          <View style={[styles.lineupManagerWrap, wideWorkspace && styles.lineupManagerWrapWide]}>
-            <LineupManager
-              key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
-              addRequest={addLineupRequest}
-              disabled={hasLineupDraft}
-            />
-          </View>
-        ) : null}
+        <View
+          style={[styles.lineupManagerWrap, wideWorkspace && styles.lineupManagerWrapWide]}
+          testID="lineup-manager-row"
+        >
+          <LineupManager
+            key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
+            addRequest={addLineupRequest}
+            disabled={hasLineupDraft}
+          />
+        </View>
 
         {matchSetup ? (
           <View style={[styles.matchSetupCard, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
@@ -479,18 +478,6 @@ export default function LineupScreen() {
         <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
           {!wideWorkspace || wideControlsVisible ? (
           <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
-        {compactLandscape ? (
-          <>
-            <TeamContextSwitcher />
-            <View style={styles.lineupManagerWrap}>
-              <LineupManager
-                key={`lineup-manager:${activeTeamId ?? 'current-team'}`}
-                addRequest={addLineupRequest}
-                disabled={hasLineupDraft}
-              />
-            </View>
-          </>
-        ) : null}
         <TopMenuRow
           style={wideWorkspace ? styles.controlToolRowWide : undefined}
           testID="lineup-menu-row"
@@ -800,7 +787,7 @@ const styles = StyleSheet.create({
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
   lineupManagerWrap: { width: '100%' },
-  lineupManagerWrapWide: { maxWidth: 520, alignSelf: 'flex-start' },
+  lineupManagerWrapWide: { width: '29%', minWidth: 220, maxWidth: 320, alignSelf: 'flex-start' },
   matchSetupCard: {
     borderWidth: 1,
     borderRadius: 14,

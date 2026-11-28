@@ -2543,41 +2543,51 @@ export default function GameDayScreen() {
         </ScreenHeaderContextGroup>
 
         {matches.length && !activeMatch ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Choose a match"
-            onPress={() => setMatchPickerVisible(true)}
-            style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
-            testID="gameday-match-picker"
+          <View
+            style={[styles.matchPickerRow, wideWorkspace && styles.matchPickerRowWide]}
+            testID="gameday-match-selector-row"
           >
-            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
-            <View style={styles.flex}>
-              <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
-              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
-            </View>
-            <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose a match"
+              onPress={() => setMatchPickerVisible(true)}
+              style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
+              testID="gameday-match-picker"
+            >
+              <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
+              <View style={styles.flex}>
+                <Text style={[styles.matchChipTitle, { color: colors.foreground }]}>Choose a match</Text>
+                <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>{matches.length} saved</Text>
+              </View>
+              <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
         ) : null}
 
         {activeMatch ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Choose a match"
-            onPress={() => setMatchPickerVisible(true)}
-            style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
-            testID="gameday-match-picker"
+          <View
+            style={[styles.matchPickerRow, wideWorkspace && styles.matchPickerRowWide]}
+            testID="gameday-match-selector-row"
           >
-            <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
-            <View style={styles.flex}>
-              <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
-                {displayMatchName(activeMatch, dateFormat)}
-              </Text>
-              <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
-                Match {activeMatch.gameNumber} · {activeMatch.status.replace('-', ' ')}
-              </Text>
-            </View>
-            <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose a match"
+              onPress={() => setMatchPickerVisible(true)}
+              style={[styles.matchPicker, { backgroundColor: colors.card, borderColor: colors.border }]}
+              testID="gameday-match-picker"
+            >
+              <Feather name={APP_ICON_REGISTRY.matchPage.selector} size={17} color={submenuTogglePalette(colors, false).iconColor} />
+              <View style={styles.flex}>
+                <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
+                  {displayMatchName(activeMatch, dateFormat)}
+                </Text>
+                <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
+                  Match {activeMatch.gameNumber} · {activeMatch.status.replace('-', ' ')}
+                </Text>
+              </View>
+              <Feather name="chevron-down" size={17} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
         ) : null}
 
         {!matches.length ? (
@@ -3006,7 +3016,10 @@ export default function GameDayScreen() {
                 testID="gameday-control-pane-toggle"
               />
             ) : null}
-            <View style={[styles.matchMainPane, wideWorkspace && styles.matchMainPaneWide]}>
+            <View
+              style={[styles.matchMainPane, wideWorkspace && styles.matchMainPaneWide]}
+              testID="gameday-main-pane"
+            >
             <View style={[styles.matchWorkspace, landscapeMatchWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
               {landscapeMatchWorkspace ? (
                 <>
@@ -4555,7 +4568,7 @@ const styles = StyleSheet.create({
   matchMenuWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   matchMenuWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   matchControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  matchControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
+  matchControlRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
   matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   matchMainPaneWide: { flex: 1 },
   matchMenuButtonWide: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, paddingHorizontal: 4 },
@@ -4570,7 +4583,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   newMatchButton: { height: 41, borderRadius: 12, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6 },
   actionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
-  matchPicker: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  matchPickerRow: { width: '100%' },
+  matchPickerRowWide: { width: '29%', minWidth: 220, maxWidth: 320 },
+  matchPicker: { width: '100%', minHeight: 54, borderWidth: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   matchChip: { minWidth: 116, maxWidth: 180, borderWidth: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   matchChipTitle: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
   matchChipDate: { fontSize: TEXT_ROLE_SIZE.metadata, marginTop: 2 },
