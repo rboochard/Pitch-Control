@@ -47,6 +47,12 @@ On Lineup, include saved-lineup selection as the final step in the same Club →
 
 **How to apply:** Embed the existing saved-lineup manager inside the shared picker instead of opening a second modal. Preserve its load, add, rename, update, delete, and unsaved-change behavior.
 
+Keep the older chevron-separated breadcrumb appearance on selection screens. Include the page-specific selection (such as Practice or All practices) in that same path inside the picker, rather than making it feel like a separate menu.
+
+**Why:** The user prefers the older breadcrumb treatment and noticed that Practice was missing from the shared selection path.
+
+**How to apply:** Reuse the same chevron trail on the page and in each selection state; show Club → Team → Season → page selection, with the current step and selected value clear.
+
 Keep top-level left-pane buttons on one line, with the icon beside the label and a trailing chevron on every layout. Use the same chevron direction everywhere: down when collapsed, up when expanded. Do not stack icons above labels or hide chevrons in wide layouts.
 
 **Why:** The user said stacked labels and differing chevrons make page controls confusing, and approved one shared treatment regardless of how many controls a page has.
