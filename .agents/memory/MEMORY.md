@@ -27,3 +27,4 @@
 - [Windows APK disk space](windows-apk-disk-space.md) — native phone and Wear OS builds can exhaust the project drive during C++ compilation; check free space before starting.
 - [Settings scope](settings-scope.md) — keep account/phone-wide preferences in main Settings; put context controls on the page where they apply.
 - [Practice calendar navigation](practice-calendar-navigation.md) — place the combined games-and-practices calendar beside Settings, with Month/Week views and no duplicate shortcuts.
+- [Animated rail layout tests](progressive-rail-tests.md) — wait for Reanimated width and translation motion to settle before measuring expanded/collapsed pane geometry.

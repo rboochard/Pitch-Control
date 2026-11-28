@@ -9,6 +9,7 @@ import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
 const RAIL_WIDTH = BUTTON_SIZE;
+const RAIL_CONTENT_GAP = 8;
 
 export type ProgressiveMenuItem = {
   id: string;
@@ -44,7 +45,7 @@ export function ProgressiveMenuRail({
   const expansion = useSharedValue(0);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = items[activeIndex];
-  const expandedWidth = Math.max(0, layoutWidth - RAIL_WIDTH);
+  const expandedWidth = Math.max(0, layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP);
 
   useEffect(() => {
     expansion.value = withTiming(activeItem ? 1 : 0, { duration: 220 });
@@ -84,8 +85,6 @@ export function ProgressiveMenuRail({
                 {
                   backgroundColor: selected ? colors.secondary : colors.card,
                   borderColor: selected ? colors.primary : colors.border,
-                  borderTopRightRadius: selected ? 0 : 11,
-                  borderBottomRightRadius: selected ? 0 : 11,
                   opacity: item.disabled ? 0.5 : 1,
                 },
               ]}
@@ -149,7 +148,12 @@ export function ProgressiveMenuRail({
 }
 
 const styles = StyleSheet.create({
-  workspace: { width: '100%', flexDirection: 'row', alignItems: 'flex-start' },
+  workspace: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    columnGap: RAIL_CONTENT_GAP,
+  },
   iconRail: { width: RAIL_WIDTH, alignItems: 'stretch', gap: BUTTON_GAP },
   iconButton: {
     width: BUTTON_SIZE,
@@ -166,9 +170,7 @@ const styles = StyleSheet.create({
   expandedTitle: {
     height: BUTTON_SIZE,
     borderWidth: 1,
-    borderLeftWidth: 0,
-    borderTopRightRadius: 11,
-    borderBottomRightRadius: 11,
+    borderRadius: 11,
     justifyContent: 'center',
   },
   expandedTitleButton: {

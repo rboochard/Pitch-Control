@@ -1418,6 +1418,29 @@ async function runBrowserTest(origin) {
   });
   await cdp('Page.navigate', { url: `${origin}/` });
   await waitFor('wide Lineup workspace', `!!document.querySelector('[data-testid="lineup-adaptive-workspace"]')`);
+  if (await evaluate(`document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') !== 'true'`)) {
+    await clickTestId('lineup-control-formation');
+  }
+  await waitFor('wide Lineup Formation title appears beside the icon rail',
+    `!!document.querySelector('[data-testid="lineup-control-formation-expanded"]')`);
+  await waitFor('Lineup menu expansion animation settles',
+    `(() => {
+      const trigger = document.querySelector('[data-testid="lineup-control-formation"]')?.getBoundingClientRect();
+      const title = document.querySelector('[data-testid="lineup-control-formation-expanded"]')?.getBoundingClientRect();
+      return !!trigger && !!title && title.left - trigger.right >= 7;
+    })()`);
+  const lineupRailGap = await evaluate(`(() => {
+    const trigger = document.querySelector('[data-testid="lineup-control-formation"]').getBoundingClientRect();
+    const title = document.querySelector('[data-testid="lineup-control-formation-expanded"]').getBoundingClientRect();
+    return title.left - trigger.right;
+  })()`);
+  assert.ok(Math.abs(lineupRailGap - 8) <= 1.5,
+    `the expanded Lineup menu has a clear 8px gap after its icon rail (${lineupRailGap}px)`);
+  await clickTestId('lineup-control-formation');
+  await waitFor('wide Lineup returns to the collapsed icon rail',
+    `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'false'`);
+  await waitFor('wide Lineup pane finishes collapsing',
+    `Math.abs(document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width - 44) <= 1`);
   const lineupWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="lineup-adaptive-workspace"]');
     const controls = document.querySelector('[data-testid="lineup-control-workspace"]');
