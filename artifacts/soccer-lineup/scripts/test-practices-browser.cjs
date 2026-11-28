@@ -721,24 +721,81 @@ async function runBrowserTest(origin) {
     const visibleButtons = [...document.querySelectorAll('[data-testid^="navigation-destination-"]')]
       .filter(visible).map((element) => {
         const rect = element.getBoundingClientRect();
-        return { width: rect.width, center: rect.left + rect.width / 2 };
+        return {
+          width: Math.round(rect.width),
+          left: rect.left,
+          top: Math.round(rect.top),
+          bottom: rect.bottom,
+          center: rect.left + rect.width / 2,
+        };
       });
+    const rows = [...new Set(visibleButtons.map(({ top }) => top))]
+      .map((top) => visibleButtons.filter((button) => button.top === top));
     return {
       widths: [...new Set(visibleButtons.map(({ width }) => Math.round(width)))],
-      centered: visibleButtons.every(({ center }) => Math.abs(center - (sheetRect.left + sheetRect.width / 2)) <= 1),
+      rows: rows.length,
+      columnsPerRow: rows.map((row) => row.length),
+      rowsCentered: rows.every((row) =>
+        row.length === 2 &&
+        Math.abs((row[0].center + row[1].center) / 2 - (sheetRect.left + sheetRect.width / 2)) <= 1),
       sheetWidth: sheetRect.width,
+      lastButtonVisible: visibleButtons.at(-1)?.bottom <= sheetRect.bottom - 4,
     };
   })()`);
   assert.equal(destinationGeometry.widths.length, 1, 'all page choices use the width needed by the longest choice');
-  assert.equal(destinationGeometry.centered, true, 'page choices are centered within the selection sheet');
-  assert.ok(destinationGeometry.widths[0] >= 220 && destinationGeometry.sheetWidth <= 340,
-    `navigation choices are wider inside a tighter sheet (${JSON.stringify(destinationGeometry)})`);
+  assert.equal(destinationGeometry.rows, 4, 'wide page navigation uses four rows');
+  assert.deepEqual(destinationGeometry.columnsPerRow, [2, 2, 2, 2],
+    'wide page navigation uses two equal columns');
+  assert.equal(destinationGeometry.rowsCentered, true, 'each grid row is centered within the selection sheet');
+  assert.ok(destinationGeometry.widths[0] >= 220 && destinationGeometry.sheetWidth <= 540,
+    `wide navigation uses roomy buttons inside a compact grid (${JSON.stringify(destinationGeometry)})`);
+  assert.equal(destinationGeometry.lastButtonVisible, true,
+    'the complete two-column page grid fits without scrolling');
   await clickVisibleNavigationTestId('navigation-destination-settings');
   await waitFor('Settings to open from the page menu', `location.pathname.endsWith('/settings') &&
     !!document.querySelector('[data-testid="settings-screen"]')`);
   await clickVisibleNavigationTestId('settings-back');
   await waitFor('Calendar to return from Settings', `location.pathname.endsWith('/calendar') &&
     !!document.querySelector('[data-testid="practice-calendar"]')`);
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 402, height: 874, deviceScaleFactor: 1, mobile: true,
+  });
+  await clickVisibleNavigationTestId('open-navigation-menu');
+  await waitFor('the portrait page menu to open', `(() => {
+    const isVisible = (element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    };
+    return [...document.querySelectorAll('[data-testid="navigation-menu-sheet"]')].some(isVisible) &&
+      [...document.querySelectorAll('[data-testid^="navigation-destination-"]')].filter(isVisible).length === 8;
+  })()`);
+  const portraitNavigationGeometry = await evaluate(`(() => {
+    const sheet = document.querySelector('[data-testid="navigation-menu-sheet"]');
+    const sheetRect = sheet.getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('[data-testid^="navigation-destination-"]')].map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, top: Math.round(rect.top), width: Math.round(rect.width) };
+    });
+    return {
+      rows: new Set(buttons.map(({ top }) => top)).size,
+      centered: buttons.every(({ left, width }) => Math.abs(left + width / 2 - (sheetRect.left + sheetRect.width / 2)) <= 1),
+      sheetWidth: sheetRect.width,
+    };
+  })()`);
+  assert.equal(portraitNavigationGeometry.rows, 8, 'portrait page navigation stays in one column');
+  assert.equal(portraitNavigationGeometry.centered, true, 'portrait page choices stay centered');
+  assert.ok(portraitNavigationGeometry.sheetWidth <= 340,
+    `portrait navigation keeps its compact sheet (${JSON.stringify(portraitNavigationGeometry)})`);
+  await clickVisibleNavigationTestId('navigation-menu-close');
+  await waitFor('the portrait page menu to close', `(() => {
+    const element = document.querySelector('[data-testid="navigation-menu-sheet"]');
+    return !element || element.getBoundingClientRect().width === 0;
+  })()`);
   monthLabel = await evaluate(`document.querySelector('[data-testid="calendar-month-label"]')?.innerText`);
   monthSteps = 0;
   while (monthLabel !== 'October 2026' && monthSteps < 24) {

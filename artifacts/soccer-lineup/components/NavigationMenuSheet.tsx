@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { AppText as Text } from '@/components/AppControls';
 import { selectableCardPalette } from '@/components/submenuChoicePalette';
@@ -60,6 +61,7 @@ const DESTINATION_BUTTON_WIDTH = Math.max(
   220,
   Math.ceil(Math.max(...DESTINATIONS.map(({ label }) => label.length)) * TEXT_SIZE.button * 0.72 + 100),
 );
+const WIDE_NAVIGATION_SHEET_WIDTH = 520;
 
 function DestinationGlyph({
   icon,
@@ -82,6 +84,8 @@ function isRouteSelected(pathname: string, route: NavigationRoute): boolean {
 export function NavigationMenuSheet({ visible, onClose }: NavigationMenuSheetProps) {
   const colors = useColors();
   const pathname = usePathname();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const useTwoColumns = windowWidth >= 640 && windowWidth > windowHeight;
 
   const navigate = (route: NavigationRoute) => {
     onClose();
@@ -111,7 +115,14 @@ export function NavigationMenuSheet({ visible, onClose }: NavigationMenuSheetPro
         />
         <View
           accessibilityViewIsModal
-          style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border }]}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.background,
+              borderColor: colors.border,
+              maxWidth: useTwoColumns ? WIDE_NAVIGATION_SHEET_WIDTH : DESTINATION_BUTTON_WIDTH + 100,
+            },
+          ]}
           testID="navigation-menu-sheet"
         >
           <View style={styles.sheetHeader}>
@@ -127,7 +138,10 @@ export function NavigationMenuSheet({ visible, onClose }: NavigationMenuSheetPro
             </Pressable>
           </View>
           <ScrollView
-            contentContainerStyle={styles.destinationList}
+            contentContainerStyle={[
+              styles.destinationList,
+              useTwoColumns && styles.destinationGrid,
+            ]}
             showsVerticalScrollIndicator={false}
             testID="navigation-menu-destinations"
           >
@@ -143,6 +157,7 @@ export function NavigationMenuSheet({ visible, onClose }: NavigationMenuSheetPro
                   onPress={() => navigate(route)}
                   style={[
                     styles.destination,
+                    { width: useTwoColumns ? '47%' : DESTINATION_BUTTON_WIDTH },
                     { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
                   ]}
                   testID={`navigation-destination-${id}`}
@@ -192,8 +207,14 @@ const styles = StyleSheet.create({
   },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   destinationList: { alignItems: 'center', gap: 5, paddingTop: 8, paddingBottom: 2 },
+  destinationGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: 8,
+    rowGap: 8,
+  },
   destination: {
-    width: DESTINATION_BUTTON_WIDTH,
     minHeight: 56,
     borderWidth: 1,
     borderRadius: 12,

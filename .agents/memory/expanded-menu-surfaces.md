@@ -35,8 +35,8 @@ Keep the wide Teams Club, Team, and Season selectors in one horizontal row so th
 
 **How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
 
-For the “Choose a page” sheet, center equal-width options sized for the longest label, while keeping the sheet close to the option list with compact spacing.
+For the “Choose a page” sheet, use a centered two-column grid in wide landscape and a single column in narrow or portrait layouts. Keep the compact sheet sized close to its options and preserve the existing destination order.
 
-**Why:** The user asked for slightly wider page buttons and a tighter surrounding surface after reviewing the sheet on a Fold device.
+**Why:** The user preferred a two-column page selector after the tall single-column list looked unnatural on a Fold landscape screen.
 
-**How to apply:** Expand option width modestly, cap the sheet close to the button width, and keep the full destination list visible on short screens.
+**How to apply:** Switch to two equal columns only when the viewport is wide and landscape; use one centered column on portrait/narrow screens.
