@@ -35,8 +35,8 @@ Keep the wide Teams Club, Team, and Season selectors in one horizontal row so th
 
 **How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
 
-For the “Choose a page” sheet, use a centered two-column grid in wide landscape and a single column in narrow or portrait layouts. Keep the compact sheet sized close to its options and preserve the existing destination order.
+For the “Choose a page” hub, use a prominent panel with section labels, a centered two-column grid in wide landscape, and a single column in narrow or portrait layouts. Preserve the existing destination order and selected-page styling.
 
-**Why:** The user preferred a two-column page selector after the tall single-column list looked unnatural on a Fold landscape screen.
+**Why:** The user wanted global page selection to feel like a primary part of the app rather than a small popup.
 
-**How to apply:** Switch to two equal columns only when the viewport is wide and landscape; use one centered column on portrait/narrow screens.
+**How to apply:** Group Matches & Practices, Team pages, and Planning without changing the underlying route order. Use a stronger title/subtitle and larger touch targets; switch to one column on portrait/narrow screens.
