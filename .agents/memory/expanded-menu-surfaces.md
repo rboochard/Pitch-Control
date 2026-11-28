@@ -28,3 +28,9 @@ Use distinct icons for adjacent menu controls with different purposes. For discl
 **Why:** The user noticed duplicate Formation and Formation Fit icons and inconsistent icon color between menus; green is acceptable as the selected state.
 
 **How to apply:** Use `submenuTogglePalette()` for icon and chevron colors instead of setting them to the label color. Choose separate semantic icons for Formation and Formation Fit.
+
+Keep the wide Teams Club, Team, and Season selectors in one horizontal row so their selected details begin immediately below the selector group rather than after a vertical stack of inactive controls.
+
+**Why:** The user asked for other pages to avoid leaving inactive dropdown buttons between a selected control and its expanded content.
+
+**How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.

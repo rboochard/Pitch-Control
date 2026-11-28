@@ -379,7 +379,6 @@ export function TeamManager({
       {activeRoster ? (
         <>
         <TopMenuRow
-          style={wideTeamLayout ? styles.entityMenuRowWide : undefined}
           testID="teams-detail-menus"
         >
           {([
@@ -399,7 +398,6 @@ export function TeamManager({
                 onPress={() => toggleEntityMenu(menu.id)}
                 style={[
                   styles.menuButton,
-                  wideTeamLayout && styles.menuButtonWide,
                   {
                     backgroundColor: palette.backgroundColor,
                     borderColor: palette.borderColor,
@@ -1721,7 +1719,6 @@ const styles = StyleSheet.create({
   controlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
   summaryPanel: { width: '100%', minWidth: 0 },
   summaryPanelWide: { flex: 1 },
-  entityMenuRowWide: { flexDirection: 'column', alignItems: 'stretch' },
   selectedDetails: { width: '100%', gap: 8 },
   entityCard: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 12, gap: 5 },
   entityHeading: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -1743,7 +1740,6 @@ const styles = StyleSheet.create({
   teamKitPreview: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 1 },
   teamKitPreviewMore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginHorizontal: 2 },
   menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
-  menuButtonWide: { flex: 0, width: '100%', justifyContent: 'flex-start', paddingHorizontal: 12 },
   menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
   menuButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },

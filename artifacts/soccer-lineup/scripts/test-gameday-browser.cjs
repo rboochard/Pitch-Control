@@ -3276,7 +3276,7 @@ async function runBrowserTest(origin) {
   });
   await waitFor('wide Teams left rail',
     `getComputedStyle(document.querySelector('[data-testid="teams-adaptive-layout"]')).flexDirection === 'row' &&
-    getComputedStyle(document.querySelector('[data-testid="teams-detail-menus"]')).flexDirection === 'column'`);
+    getComputedStyle(document.querySelector('[data-testid="teams-detail-menus"]')).flexDirection === 'row'`);
   assert.equal(await evaluate(`(() => {
     const menus = ['club', 'team', 'season'].map((key) => document.querySelector('[data-testid="teams-menu-' + key + '"]'));
     return menus.every((menu) => menu?.getAttribute('aria-expanded') === 'false') &&
@@ -3310,7 +3310,7 @@ async function runBrowserTest(origin) {
     };
   })()`);
   assert.ok(teamsMenuRowMetrics.layoutDirection === 'row' &&
-    teamsMenuRowMetrics.menuDirection === 'column' &&
+    teamsMenuRowMetrics.menuDirection === 'row' &&
     teamsMenuRowMetrics.inRow &&
     Math.max(...teamsMenuRowMetrics.buttonWidths) - Math.min(...teamsMenuRowMetrics.buttonWidths) <= 1,
   `wide Teams puts the three menus in an even-width left rail (${JSON.stringify(teamsMenuRowMetrics)})`);
@@ -3338,8 +3338,9 @@ async function runBrowserTest(origin) {
       if (!overview) return false;
       const detailBounds = detail.getBoundingClientRect();
       const overviewBounds = overview.getBoundingClientRect();
+      const menuBounds = document.querySelector('[data-testid="teams-detail-menus"]').getBoundingClientRect();
       return wide
-        ? detailBounds.right <= overviewBounds.left
+        ? detailBounds.top >= menuBounds.bottom && detailBounds.right <= overviewBounds.left
         : detailBounds.top < overviewBounds.top;
     })()`), true, `${detailId} stays beside or above the persistent Team overview`);
     assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview"]')`), true,
