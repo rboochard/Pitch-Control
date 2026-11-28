@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Modal, PanResponder, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -30,25 +30,33 @@ export function PhaseToggle({
   onPhaseChange,
   compact = false,
   orientation = 'horizontal',
+  verticalHeight = 360,
 }: {
   phase: PlayPhase;
   onPhaseChange: (phase: PlayPhase) => void;
   compact?: boolean;
   orientation?: 'horizontal' | 'vertical';
+  verticalHeight?: number;
 }) {
   const colors = usePitchColors();
+  if (orientation === 'vertical') {
+    return (
+      <PhaseBallSlider
+        phase={phase}
+        onPhaseChange={onPhaseChange}
+        height={verticalHeight}
+      />
+    );
+  }
+
   return (
     <View
       accessibilityRole="tablist"
       testID="phase-toggle-control"
       style={[
         styles.options,
-        orientation === 'vertical' ? styles.verticalOptions : null,
         compact && styles.compactOptions,
-        {
-          backgroundColor: orientation === 'vertical' ? 'transparent' : colors.secondary,
-          borderColor: colors.border,
-        },
+        { backgroundColor: colors.secondary, borderColor: colors.border },
       ]}
     >
       {([
@@ -65,7 +73,6 @@ export function PhaseToggle({
           onPress={() => onPhaseChange(item.id)}
           style={[
             styles.option,
-            orientation === 'vertical' ? styles.verticalOption : null,
             compact && styles.compactOption,
             { backgroundColor: phase === item.id ? colors.primary : 'transparent' },
           ]}
@@ -79,6 +86,106 @@ export function PhaseToggle({
           </Text>
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+function PhaseBallSlider({
+  phase,
+  onPhaseChange,
+  height,
+}: {
+  phase: PlayPhase;
+  onPhaseChange: (phase: PlayPhase) => void;
+  height: number;
+}) {
+  const colors = usePitchColors();
+  const progress = useRef(new Animated.Value(phase === 'attack' ? 0 : 1)).current;
+  const phaseRef = useRef(phase);
+  const onPhaseChangeRef = useRef(onPhaseChange);
+  const heightRef = useRef(height);
+  const touchStartY = useRef(0);
+  phaseRef.current = phase;
+  onPhaseChangeRef.current = onPhaseChange;
+  heightRef.current = height;
+
+  const updatePhaseFromY = useRef<(y: number) => void>(() => {});
+  updatePhaseFromY.current = (y) => {
+    const nextPhase = y < heightRef.current / 2 ? 'attack' : 'defense';
+    if (phaseRef.current !== nextPhase) {
+      phaseRef.current = nextPhase;
+      onPhaseChangeRef.current(nextPhase);
+    }
+  };
+
+  const responder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (event) => {
+      touchStartY.current = event.nativeEvent.locationY;
+      updatePhaseFromY.current(touchStartY.current);
+    },
+    onPanResponderMove: (_event, gesture) => {
+      updatePhaseFromY.current(touchStartY.current + gesture.dy);
+    },
+  }), []);
+
+  useEffect(() => {
+    const animation = Animated.spring(progress, {
+      toValue: phase === 'attack' ? 0 : 1,
+      useNativeDriver: true,
+      damping: 18,
+      stiffness: 220,
+      mass: 0.6,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [phase, progress]);
+
+  const accessiblePhase = phase === 'attack' ? 'Offense' : 'Defense';
+  return (
+    <View
+      {...responder.panHandlers}
+      accessibilityRole="adjustable"
+      accessibilityLabel={`Field phase: ${accessiblePhase}`}
+      accessibilityHint="Tap or swipe up for Offense and down for Defense."
+      accessibilityValue={{
+        min: 0,
+        max: 1,
+        now: phase === 'attack' ? 0 : 1,
+        text: accessiblePhase,
+      }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) => {
+        onPhaseChange(event.nativeEvent.actionName === 'increment' ? 'defense' : 'attack');
+      }}
+      style={[styles.phaseSlider, { height }]}
+      testID="phase-toggle-control"
+    >
+      <View
+        pointerEvents="none"
+        style={[styles.phaseSliderTrack, { backgroundColor: colors.pitchLine }]}
+        testID="phase-slider-track"
+      />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.phaseSliderBall,
+          {
+            backgroundColor: colors.secondary,
+            borderColor: colors.border,
+            transform: [{
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-height * 0.25, height * 0.25],
+              }),
+            }],
+          },
+        ]}
+        testID="phase-slider-ball"
+      >
+        <MaterialCommunityIcons name="soccer" size={24} color={colors.foreground} />
+      </Animated.View>
     </View>
   );
 }
@@ -181,11 +288,21 @@ export function PhaseBoard({
         const screenPoint = landscape
           ? { left: point.top, top: point.left }
           : point;
+        const markerSize = pitchSize
+          ? Math.max(18, Math.min(34, pitchSize.width * 0.1))
+          : 34;
+        const markerInsetPercent = pitchSize
+          ? ((markerSize / 2 + 1) / pitchSize.width) * 100
+          : 0;
+        const markerLeft = Math.max(
+          markerInsetPercent,
+          Math.min(100 - markerInsetPercent, screenPoint.left),
+        );
         return <Pressable key={item.slot.id} accessibilityRole="button" accessibilityLabel={`${name(item)}, ${item.slot.code}, ${phase === 'attack' ? 'attacking' : 'defending'} positioning`}
           onPress={() => setDetail(item)} testID={`phase-player-${item.slot.id}`}
-          style={[styles.player, { left: `${screenPoint.left}%`, top: `${screenPoint.top}%` }]}>
+          style={[styles.player, { left: `${markerLeft}%`, top: `${screenPoint.top}%` }]}>
           <PlayerMarker shape={lineupDisplay.markerShape} color={item.slot.code === 'GK' ? displayKit.keeper : displayKit.outfield}
-            number={lineupDisplay.number ? player?.jerseyNumber : ''} size={34} />
+            number={lineupDisplay.number ? player?.jerseyNumber : ''} size={markerSize} />
           {!!label && <Text numberOfLines={1} style={[styles.name, { color: colors.pitchText }]}>{label}</Text>}
           {(lineupDisplay.position || !player) && <Text style={[styles.role, { color: colors.pitchText }]}>{item.slot.displayName || item.slot.code}</Text>}
         </Pressable>;
@@ -214,6 +331,7 @@ export function PhaseBoard({
           phase={phase}
           onPhaseChange={onPhaseChange}
           orientation="vertical"
+          verticalHeight={pitchSize?.height ?? 360}
         />
       </View>
     ) : pitchField}
@@ -278,24 +396,22 @@ const styles = StyleSheet.create({
   compactOptions: { marginTop: 0, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
-  verticalOptions: {
-    flexDirection: 'column',
-    width: 76,
-    marginTop: 0,
-    alignSelf: 'center',
-    gap: 6,
-    padding: 0,
-    borderWidth: 0,
+  phaseSlider: { width: 48, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  phaseSliderTrack: { position: 'absolute', top: '25%', bottom: '25%', width: 2, borderRadius: 2 },
+  phaseSliderBall: {
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    width: 38,
+    height: 38,
+    marginLeft: -19,
+    marginTop: -19,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  verticalOption: {
-    flex: 0,
-    width: '100%',
-    minHeight: 46,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  pitchToggleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  pitchToggleRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   optionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel, fontWeight: TEXT_WEIGHT.bold },
   compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },

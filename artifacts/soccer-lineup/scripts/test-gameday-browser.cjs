@@ -237,6 +237,23 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible test control "${testId}"`);
 }
 
+async function tapAt(x, y) {
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  });
+  await cdp('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  });
+}
+
 async function clickVisibleTestId(testId) {
   const escaped = testId.replaceAll('"', '\\"');
   const clicked = await evaluate(`(() => {
@@ -1373,26 +1390,9 @@ async function runBrowserTest(origin) {
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
       phaseToggleBounds: document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect().toJSON(),
-      phaseToggleDirection: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).flexDirection,
-      phaseToggleBackground: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).backgroundColor,
-      phaseToggleBorderWidth: getComputedStyle(document.querySelector('[data-testid="phase-toggle-control"]')).borderWidth,
-      phaseButtonBounds: ['attack', 'defense'].map((id) =>
-        document.querySelector('[data-testid="tactical-preview-' + id + '"]').getBoundingClientRect().toJSON()
-      ),
-      phaseButtonStates: ['attack', 'defense'].map((id) => {
-        const button = document.querySelector('[data-testid="tactical-preview-' + id + '"]');
-        return {
-          selected: button.getAttribute('aria-pressed') === 'true',
-          background: getComputedStyle(button).backgroundColor,
-        };
-      }),
-      phaseLabelTransforms: ['attack', 'defense'].map((id) => {
-        const button = document.querySelector('[data-testid="tactical-preview-' + id + '"]');
-        const label = [...button.querySelectorAll('*')].find((element) =>
-          element.textContent.trim() === (id === 'attack' ? 'Offense' : 'Defense')
-        );
-        return label ? getComputedStyle(label).transform : 'missing';
-      }),
+      phaseSliderTrackBounds: document.querySelector('[data-testid="phase-slider-track"]').getBoundingClientRect().toJSON(),
+      phaseSliderBallBounds: document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect().toJSON(),
+      phaseSliderValue: document.querySelector('[data-testid="phase-toggle-control"]').getAttribute('aria-label'),
       field: fieldBounds ? {
         left: fieldBounds.left,
         right: fieldBounds.right,
@@ -1401,6 +1401,9 @@ async function runBrowserTest(origin) {
         width: fieldBounds.width,
         height: fieldBounds.height,
       } : null,
+      playerMarkerBounds: [...document.querySelectorAll('[data-testid^="phase-player-"]')].map((player) =>
+        player.firstElementChild.getBoundingClientRect().toJSON()
+      ),
       menuDirection: getComputedStyle(document.querySelector('[data-testid="lineup-menu-row"]')).flexDirection,
       menuBounds: document.querySelector('[data-testid="lineup-menu-row"]').getBoundingClientRect().toJSON(),
       menuButtonWidths: ['formation', 'tactics', 'display'].map((id) =>
@@ -1431,18 +1434,37 @@ async function runBrowserTest(origin) {
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
-    lineupWideLayout.phaseToggleDirection === 'column' &&
-    lineupWideLayout.phaseButtonBounds[0].top < lineupWideLayout.phaseButtonBounds[1].top &&
-    lineupWideLayout.phaseButtonBounds.every((button) => button.height >= 40 && button.height <= 50) &&
-    lineupWideLayout.phaseToggleBounds.height <= 104 &&
-    lineupWideLayout.phaseToggleBounds.width >= 76 &&
-    lineupWideLayout.phaseToggleBackground === 'rgba(0, 0, 0, 0)' &&
-    lineupWideLayout.phaseToggleBorderWidth === '0px' &&
-    lineupWideLayout.phaseButtonStates.every((button) =>
-      button.selected ? button.background !== 'rgba(0, 0, 0, 0)' : button.background === 'rgba(0, 0, 0, 0)'
-    ) &&
-    lineupWideLayout.phaseLabelTransforms.every((transform) => transform === 'none'),
-  `wide Lineup keeps a slim, active-only phase toggle beside the field (${JSON.stringify(lineupWideLayout)})`);
+    lineupWideLayout.phaseToggleBounds.width <= 52 &&
+    Math.abs(lineupWideLayout.phaseToggleBounds.height - lineupWideLayout.field.height) < 2 &&
+    lineupWideLayout.phaseSliderTrackBounds.width <= 3 &&
+    lineupWideLayout.phaseSliderBallBounds.top > lineupWideLayout.field.top &&
+    lineupWideLayout.phaseSliderBallBounds.bottom < lineupWideLayout.field.bottom &&
+    lineupWideLayout.phaseSliderBallBounds.top + lineupWideLayout.phaseSliderBallBounds.height / 2 <
+      lineupWideLayout.field.top + lineupWideLayout.field.height / 2 &&
+    lineupWideLayout.phaseSliderValue === 'Field phase: Offense',
+  `wide Lineup uses a slim soccer-ball phase slider aligned with the field (${JSON.stringify(lineupWideLayout)})`);
+  await tapAt(
+    lineupWideLayout.phaseToggleBounds.left + lineupWideLayout.phaseToggleBounds.width / 2,
+    lineupWideLayout.phaseToggleBounds.top + lineupWideLayout.phaseToggleBounds.height * 0.75,
+  );
+  await waitFor('soccer-ball slider selects Defense', `document.querySelector('[data-testid="phase-toggle-control"]')
+    ?.getAttribute('aria-label') === 'Field phase: Defense'`);
+  await waitFor('soccer-ball handle moves to the defensive half', `(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
+    const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
+    return ball.top + ball.height / 2 > slider.top + slider.height / 2;
+  })()`);
+  await tapAt(
+    lineupWideLayout.phaseToggleBounds.left + lineupWideLayout.phaseToggleBounds.width / 2,
+    lineupWideLayout.phaseToggleBounds.top + lineupWideLayout.phaseToggleBounds.height * 0.25,
+  );
+  await waitFor('soccer-ball slider returns to Offense', `document.querySelector('[data-testid="phase-toggle-control"]')
+    ?.getAttribute('aria-label') === 'Field phase: Offense'`);
+  await waitFor('soccer-ball handle returns to the attacking half', `(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
+    const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
+    return ball.top + ball.height / 2 < slider.top + slider.height / 2;
+  })()`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
@@ -1450,6 +1472,13 @@ async function runBrowserTest(origin) {
     lineupWideLayout.field.bottom <= lineupWideLayout.viewport.height - 4 &&
     lineupWideLayout.viewport.height - lineupWideLayout.field.bottom <= 24,
   `short landscape Lineup keeps the upright field inside the usable screen (${JSON.stringify(lineupWideLayout)})`);
+  assert.ok(lineupWideLayout.playerMarkerBounds.length > 0 &&
+    lineupWideLayout.playerMarkerBounds.every((marker) =>
+      marker.left >= lineupWideLayout.field.left - 1 &&
+      marker.right <= lineupWideLayout.field.right + 1 &&
+      marker.width < 34
+    ),
+  `short landscape player markers scale down and stay within the field (${JSON.stringify(lineupWideLayout.playerMarkerBounds)})`);
 
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
