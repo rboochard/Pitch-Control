@@ -718,18 +718,21 @@ async function runBrowserTest(origin) {
     };
     const sheet = [...document.querySelectorAll('[data-testid="navigation-menu-sheet"]')].find(visible);
     const sheetRect = sheet.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll('[data-testid^="navigation-destination-"]')]
+    const visibleButtons = [...document.querySelectorAll('[data-testid^="navigation-destination-"]')]
       .filter(visible).map((element) => {
         const rect = element.getBoundingClientRect();
         return { width: rect.width, center: rect.left + rect.width / 2 };
       });
     return {
-      widths: [...new Set(buttons.map(({ width }) => Math.round(width)))],
-      centered: buttons.every(({ center }) => Math.abs(center - (sheetRect.left + sheetRect.width / 2)) <= 1),
+      widths: [...new Set(visibleButtons.map(({ width }) => Math.round(width)))],
+      centered: visibleButtons.every(({ center }) => Math.abs(center - (sheetRect.left + sheetRect.width / 2)) <= 1),
+      sheetWidth: sheetRect.width,
     };
   })()`);
   assert.equal(destinationGeometry.widths.length, 1, 'all page choices use the width needed by the longest choice');
   assert.equal(destinationGeometry.centered, true, 'page choices are centered within the selection sheet');
+  assert.ok(destinationGeometry.widths[0] >= 220 && destinationGeometry.sheetWidth <= 340,
+    `navigation choices are wider inside a tighter sheet (${JSON.stringify(destinationGeometry)})`);
   await clickVisibleNavigationTestId('navigation-destination-settings');
   await waitFor('Settings to open from the page menu', `location.pathname.endsWith('/settings') &&
     !!document.querySelector('[data-testid="settings-screen"]')`);

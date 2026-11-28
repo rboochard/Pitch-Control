@@ -34,3 +34,9 @@ Keep the wide Teams Club, Team, and Season selectors in one horizontal row so th
 **Why:** The user asked for other pages to avoid leaving inactive dropdown buttons between a selected control and its expanded content.
 
 **How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
+
+For the “Choose a page” sheet, center equal-width options sized for the longest label, while keeping the sheet close to the option list with compact spacing.
+
+**Why:** The user asked for slightly wider page buttons and a tighter surrounding surface after reviewing the sheet on a Fold device.
+
+**How to apply:** Expand option width modestly, cap the sheet close to the button width, and keep the full destination list visible on short screens.

@@ -57,8 +57,8 @@ const DESTINATIONS: {
 ];
 
 const DESTINATION_BUTTON_WIDTH = Math.max(
-  196,
-  Math.ceil(Math.max(...DESTINATIONS.map(({ label }) => label.length)) * TEXT_SIZE.button * 0.72 + 81),
+  220,
+  Math.ceil(Math.max(...DESTINATIONS.map(({ label }) => label.length)) * TEXT_SIZE.button * 0.72 + 100),
 );
 
 function DestinationGlyph({
@@ -175,23 +175,23 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: '100%',
-    maxWidth: 480,
+    maxWidth: DESTINATION_BUTTON_WIDTH + 100,
     maxHeight: '90%',
     borderWidth: 1,
     borderRadius: 22,
-    paddingTop: 10,
-    paddingHorizontal: 14,
-    paddingBottom: 10,
+    paddingTop: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
   },
   sheetHeader: {
-    minHeight: 42,
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
   heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
-  destinationList: { alignItems: 'center', gap: 8, paddingTop: 12, paddingBottom: 4 },
+  destinationList: { alignItems: 'center', gap: 5, paddingTop: 8, paddingBottom: 2 },
   destination: {
     width: DESTINATION_BUTTON_WIDTH,
     minHeight: 56,
