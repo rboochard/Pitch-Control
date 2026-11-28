@@ -3345,9 +3345,8 @@ async function runBrowserTest(origin) {
     })()`), true, `${detailId} stays beside or above the persistent Team overview`);
     assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview"]')`), true,
       'the default Team overview remains visible while a menu is open');
-    assert.equal(await evaluate(`'${menu}' !== 'team' ||
-      !document.querySelector('[data-testid="team-overview-identity"]')`), true,
-    'the Team menu does not repeat the overview identity card');
+    assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview-identity"]')`), true,
+      'the Team overview identity card stays visible for every selected menu');
     assert.equal(await evaluate(`(${JSON.stringify(otherIds)}).every((id) =>
       !document.querySelector('[data-testid="' + id + '"]'))`), true,
       `${detailId} is shown without the other entity cards`);

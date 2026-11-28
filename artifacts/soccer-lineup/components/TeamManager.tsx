@@ -917,7 +917,6 @@ export function TeamManager({
           teamName={activeSquad?.name ?? 'Team not set'}
           players={activeRoster.players}
           matches={rosterMatches}
-          hideIdentity={openEntityMenu === 'team'}
           disableWideGrid={wideTeamLayout && windowWidth < EXTRA_WIDE_LAYOUT_MIN_WIDTH}
           onOpenDetails={() => {
             setOpenEntityMenu('team');
