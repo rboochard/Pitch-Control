@@ -654,6 +654,9 @@ async function runBrowserTest(origin) {
     .practiceSessions?.length === 6`);
 
   await openGlobalCalendar();
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 820, height: 650, deviceScaleFactor: 1, mobile: true,
+  });
   await clickVisibleNavigationTestId('open-navigation-menu');
   await waitFor('the navigation menu to show every page', `(() => {
     const isVisible = (element) => {
@@ -733,6 +736,8 @@ async function runBrowserTest(origin) {
       .map((top) => visibleButtons.filter((button) => button.top === top));
     return {
       widths: [...new Set(visibleButtons.map(({ width }) => Math.round(width)))],
+      groupLabels: [...document.querySelectorAll('[data-testid^="navigation-group-"]')]
+        .map((group) => group.firstElementChild?.innerText?.trim()),
       rows: rows.length,
       columnsPerRow: rows.map((row) => row.length),
       rowsCentered: rows.every((row) =>
@@ -743,14 +748,17 @@ async function runBrowserTest(origin) {
     };
   })()`);
   assert.equal(destinationGeometry.widths.length, 1, 'all page choices use the width needed by the longest choice');
+  assert.deepEqual(destinationGeometry.groupLabels, ['Matches & Practices', 'Team', 'Planning'],
+    'page choices are grouped without changing their top-level order');
   assert.equal(destinationGeometry.rows, 4, 'wide page navigation uses four rows');
   assert.deepEqual(destinationGeometry.columnsPerRow, [2, 2, 2, 2],
     'wide page navigation uses two equal columns');
   assert.equal(destinationGeometry.rowsCentered, true, 'each grid row is centered within the selection sheet');
-  assert.ok(destinationGeometry.widths[0] >= 220 && destinationGeometry.sheetWidth <= 540,
-    `wide navigation uses roomy buttons inside a compact grid (${JSON.stringify(destinationGeometry)})`);
+  assert.ok(destinationGeometry.widths[0] >= 300 &&
+    destinationGeometry.sheetWidth >= 700 && destinationGeometry.sheetWidth <= 780,
+  `wide navigation uses roomy buttons inside a prominent hub (${JSON.stringify(destinationGeometry)})`);
   assert.equal(destinationGeometry.lastButtonVisible, true,
-    'the complete two-column page grid fits without scrolling');
+    `the complete two-column page grid fits without scrolling (${JSON.stringify(destinationGeometry)})`);
   await clickVisibleNavigationTestId('navigation-destination-settings');
   await waitFor('Settings to open from the page menu', `location.pathname.endsWith('/settings') &&
     !!document.querySelector('[data-testid="settings-screen"]')`);
@@ -789,8 +797,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.equal(portraitNavigationGeometry.rows, 8, 'portrait page navigation stays in one column');
   assert.equal(portraitNavigationGeometry.centered, true, 'portrait page choices stay centered');
-  assert.ok(portraitNavigationGeometry.sheetWidth <= 340,
-    `portrait navigation keeps its compact sheet (${JSON.stringify(portraitNavigationGeometry)})`);
+  assert.ok(portraitNavigationGeometry.sheetWidth <= 400,
+    `portrait navigation stays inside the phone viewport (${JSON.stringify(portraitNavigationGeometry)})`);
   await clickVisibleNavigationTestId('navigation-menu-close');
   await waitFor('the portrait page menu to close', `(() => {
     const element = document.querySelector('[data-testid="navigation-menu-sheet"]');

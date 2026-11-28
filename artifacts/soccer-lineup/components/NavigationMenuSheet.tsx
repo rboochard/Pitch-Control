@@ -41,39 +41,55 @@ type NavigationMenuSheetProps = {
   onClose: () => void;
 };
 
-const DESTINATIONS: {
+type Destination = {
   id: string;
   label: string;
   route: NavigationRoute;
   icon: DestinationIcon;
-}[] = [
-  { id: 'matches', label: 'Matches', route: '/gameday', icon: 'matches' },
-  { id: 'practices', label: 'Practices', route: '/practices', icon: 'practices' },
-  { id: 'lineup', label: 'Lineup', route: '/', icon: 'lineup' },
-  { id: 'roster', label: 'Roster', route: '/team/roster', icon: 'roster' },
-  { id: 'teams', label: 'Teams', route: '/team', icon: 'teams' },
-  { id: 'stats', label: 'Stats', route: '/team/stats', icon: 'stats' },
-  { id: 'calendar', label: 'Calendar', route: '/calendar', icon: 'calendar' },
-  { id: 'settings', label: 'Settings', route: '/settings', icon: 'settings' },
-];
+};
 
-const DESTINATION_BUTTON_WIDTH = Math.max(
-  220,
-  Math.ceil(Math.max(...DESTINATIONS.map(({ label }) => label.length)) * TEXT_SIZE.button * 0.72 + 100),
-);
-const WIDE_NAVIGATION_SHEET_WIDTH = 520;
+const DESTINATION_GROUPS: { id: string; label: string; destinations: Destination[] }[] = [
+  {
+    id: 'match-practice',
+    label: 'Matches & Practices',
+    destinations: [
+      { id: 'matches', label: 'Matches', route: '/gameday', icon: 'matches' },
+      { id: 'practices', label: 'Practices', route: '/practices', icon: 'practices' },
+    ],
+  },
+  {
+    id: 'team-tools',
+    label: 'Team',
+    destinations: [
+      { id: 'lineup', label: 'Lineup', route: '/', icon: 'lineup' },
+      { id: 'roster', label: 'Roster', route: '/team/roster', icon: 'roster' },
+      { id: 'teams', label: 'Teams', route: '/team', icon: 'teams' },
+      { id: 'stats', label: 'Stats', route: '/team/stats', icon: 'stats' },
+    ],
+  },
+  {
+    id: 'planning',
+    label: 'Planning',
+    destinations: [
+      { id: 'calendar', label: 'Calendar', route: '/calendar', icon: 'calendar' },
+      { id: 'settings', label: 'Settings', route: '/settings', icon: 'settings' },
+    ],
+  },
+];
 
 function DestinationGlyph({
   icon,
   color,
+  size,
 }: {
   icon: DestinationIcon;
   color: string;
+  size: number;
 }) {
   if (icon === 'practices') {
-    return <MaterialCommunityIcons name={APP_ICON_REGISTRY.navigation.practices} size={19} color={color} />;
+    return <MaterialCommunityIcons name={APP_ICON_REGISTRY.navigation.practices} size={size} color={color} />;
   }
-  return <Feather name={APP_ICON_REGISTRY.navigation[icon]} size={19} color={color} />;
+  return <Feather name={APP_ICON_REGISTRY.navigation[icon]} size={size} color={color} />;
 }
 
 function isRouteSelected(pathname: string, route: NavigationRoute): boolean {
@@ -120,13 +136,18 @@ export function NavigationMenuSheet({ visible, onClose }: NavigationMenuSheetPro
             {
               backgroundColor: colors.background,
               borderColor: colors.border,
-              maxWidth: useTwoColumns ? WIDE_NAVIGATION_SHEET_WIDTH : DESTINATION_BUTTON_WIDTH + 100,
+              maxWidth: useTwoColumns ? 760 : 520,
             },
           ]}
           testID="navigation-menu-sheet"
         >
           <View style={styles.sheetHeader}>
-            <Text style={[styles.heading, { color: colors.foreground }]}>Choose a page</Text>
+            <View style={styles.sheetIntro}>
+              <Text style={[styles.heading, { color: colors.foreground }]}>Choose a page</Text>
+              <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
+                Go to a section of Pitch Control
+              </Text>
+            </View>
             <Pressable
               accessibilityLabel="Close page navigation"
               accessibilityRole="button"
@@ -140,39 +161,48 @@ export function NavigationMenuSheet({ visible, onClose }: NavigationMenuSheetPro
           <ScrollView
             contentContainerStyle={[
               styles.destinationList,
-              useTwoColumns && styles.destinationGrid,
             ]}
             showsVerticalScrollIndicator={false}
             testID="navigation-menu-destinations"
           >
-            {DESTINATIONS.map(({ id, label, route, icon }) => {
-              const selected = isRouteSelected(pathname, route);
-              const palette = selectableCardPalette(colors, selected);
-              return (
-                <Pressable
-                  key={id}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected }}
-                  onPress={() => navigate(route)}
-                  style={[
-                    styles.destination,
-                    { width: useTwoColumns ? '47%' : DESTINATION_BUTTON_WIDTH },
-                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
-                  ]}
-                  testID={`navigation-destination-${id}`}
-                >
-                  <DestinationGlyph
-                    icon={icon}
-                    color={selected ? colors.primary : colors.mutedForeground}
-                  />
-                  <Text numberOfLines={1} style={[styles.destinationLabel, { color: palette.textColor }]}>
-                    {label}
-                  </Text>
-                  {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                </Pressable>
-              );
-            })}
+            {DESTINATION_GROUPS.map((group) => (
+              <View key={group.id} style={styles.destinationGroup} testID={`navigation-group-${group.id}`}>
+                <Text style={[styles.groupHeading, { color: colors.mutedForeground }]}>
+                  {group.label}
+                </Text>
+                <View style={[styles.destinationItems, useTwoColumns && styles.destinationItemsWide]}>
+                  {group.destinations.map(({ id, label, route, icon }) => {
+                    const selected = isRouteSelected(pathname, route);
+                    const palette = selectableCardPalette(colors, selected);
+                    return (
+                      <Pressable
+                        key={id}
+                        accessibilityRole="button"
+                        accessibilityLabel={label}
+                        accessibilityState={{ selected }}
+                        onPress={() => navigate(route)}
+                        style={[
+                          styles.destination,
+                          useTwoColumns && styles.destinationWide,
+                          { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                        ]}
+                        testID={`navigation-destination-${id}`}
+                      >
+                        <DestinationGlyph
+                          icon={icon}
+                          color={selected ? colors.primary : colors.mutedForeground}
+                          size={useTwoColumns ? 22 : 20}
+                        />
+                        <Text numberOfLines={1} style={[styles.destinationLabel, { color: palette.textColor }]}>
+                          {label}
+                        </Text>
+                        {selected ? <Feather name="check-circle" size={20} color={colors.primary} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
           </ScrollView>
         </View>
       </View>
@@ -190,38 +220,45 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: '100%',
-    maxWidth: DESTINATION_BUTTON_WIDTH + 100,
     maxHeight: '90%',
     borderWidth: 1,
-    borderRadius: 22,
-    paddingTop: 8,
-    paddingHorizontal: 12,
-    paddingBottom: 8,
+    borderRadius: 24,
+    paddingTop: 14,
+    paddingHorizontal: 18,
+    paddingBottom: 14,
   },
   sheetHeader: {
-    minHeight: 40,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  heading: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
-  destinationList: { alignItems: 'center', gap: 5, paddingTop: 8, paddingBottom: 2 },
-  destinationGrid: {
+  sheetIntro: { flex: 1, gap: 3 },
+  heading: { fontSize: 22, fontWeight: TEXT_WEIGHT.heavy },
+  subheading: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
+  destinationList: { width: '100%', gap: 12, paddingTop: 6, paddingBottom: 4 },
+  destinationGroup: { width: '100%', gap: 6 },
+  groupHeading: { fontSize: 14, fontWeight: TEXT_WEIGHT.semibold },
+  destinationItems: { width: '100%', gap: 8 },
+  destinationItemsWide: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: 8,
-    rowGap: 8,
+    justifyContent: 'space-between',
   },
   destination: {
-    minHeight: 56,
+    width: '100%',
+    minHeight: 60,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
+  },
+  destinationWide: {
+    width: '48%',
+    minHeight: 64,
   },
   destinationLabel: { flex: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
 });
