@@ -275,8 +275,7 @@
 .old-step-group {
   display: flex;
   align-items: center;
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
 }
 
 .old-step-group:last-child {
@@ -288,7 +287,14 @@
   align-items: center;
   gap: 6px;
   color: #a2b1a5;
-  font-size: 12px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.old-step-label {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -318,9 +324,9 @@
 
 .old-step-connector {
   height: 1px;
-  min-width: 12px;
-  flex: 1;
-  margin: 0 9px;
+  width: 8px;
+  flex: 0 0 8px;
+  margin: 0 4px;
   background: #617965;
 }
 
@@ -419,11 +425,16 @@
 
   .old-step {
     gap: 4px;
-    font-size: 10px;
+    font-size: 9px;
+  }
+
+  .old-step-label {
+    max-width: 80px;
   }
 
   .old-step-connector {
-    min-width: 7px;
-    margin: 0 5px;
+    width: 4px;
+    flex-basis: 4px;
+    margin: 0 2px;
   }
 }

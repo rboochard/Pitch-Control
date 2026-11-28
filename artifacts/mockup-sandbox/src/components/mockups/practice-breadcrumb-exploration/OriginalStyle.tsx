@@ -71,23 +71,26 @@ function BreadcrumbTrail({
   );
 }
 
-function PickerStepProgress() {
+function PickerStepProgress({ practiceLabel }: { practiceLabel: string }) {
   const steps = [
-    { label: 'Club', complete: true },
-    { label: 'Team', complete: true },
-    { label: 'Season', complete: true },
-    { label: 'Practice', active: true },
+    { label: 'Northstar SC', fullLabel: 'Northstar Soccer Club', complete: true },
+    { label: 'U12 Blue', fullLabel: 'Northstar U12 Blue', complete: true },
+    { label: 'Fall 2026', fullLabel: 'Fall 2026', complete: true },
+    { label: practiceLabel, fullLabel: practiceLabel, active: true },
   ];
 
   return (
-    <div className="old-step-progress" aria-label="Club, Team, and Season complete; Practice is step 4 of 4">
+    <div
+      className="old-step-progress"
+      aria-label={`Selected club: Northstar Soccer Club; selected team: Northstar U12 Blue; selected season: Fall 2026; selected practice: ${steps[3].fullLabel}`}
+    >
       {steps.map((step, index) => (
-        <div className="old-step-group" key={step.label}>
+        <div className="old-step-group" key={`${step.fullLabel}-${index}`}>
           <div className={`old-step${step.complete ? ' complete' : ''}${step.active ? ' active' : ''}`}>
             <span className="old-step-marker">
               {step.complete ? <Check size={12} strokeWidth={3} /> : null}
             </span>
-            <span className="old-step-label">{step.label}</span>
+            <span className="old-step-label" title={step.fullLabel}>{step.label}</span>
           </div>
           {index < steps.length - 1 ? <span className="old-step-connector" /> : null}
         </div>
@@ -145,7 +148,7 @@ export function OriginalStyle() {
               </button>
             </header>
 
-            <PickerStepProgress />
+            <PickerStepProgress practiceLabel={selected.title} />
             <p className="old-step-hint">Choose a practice for Northstar U12 Blue · Fall 2026.</p>
 
             <div className="old-choice-list">
