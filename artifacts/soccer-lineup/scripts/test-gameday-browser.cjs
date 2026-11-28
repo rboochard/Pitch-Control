@@ -1423,6 +1423,33 @@ async function runBrowserTest(origin) {
   `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
+  for (const [controlId, nextControlId] of [
+    ['formation', 'tactics'],
+    ['tactics', 'display'],
+    ['display', null],
+  ]) {
+    await clickTestId(`lineup-control-${controlId}`);
+    await waitFor(`wide Lineup ${controlId} options open directly under their trigger`,
+      `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'true'`);
+    const expandedControlLayout = await evaluate(`(() => {
+      const item = document.querySelector('[data-testid="lineup-control-item-${controlId}"]');
+      const trigger = document.querySelector('[data-testid="lineup-control-${controlId}"]').getBoundingClientRect();
+      const panel = document.querySelector('[data-testid="lineup-expanded-menu"]');
+      const panelBounds = panel?.getBoundingClientRect();
+      const nextTrigger = ${nextControlId ? `document.querySelector('[data-testid="lineup-control-${nextControlId}"]').getBoundingClientRect()` : 'null'};
+      return {
+        insideTriggerGroup: !!item && !!panel && item.contains(panel),
+        gap: panelBounds ? Math.round(panelBounds.top - trigger.bottom) : null,
+        beforeNextTrigger: !nextTrigger || (panelBounds && panelBounds.bottom <= nextTrigger.top),
+      };
+    })()`);
+    assert.equal(expandedControlLayout.insideTriggerGroup, true,
+      `wide Lineup ${controlId} expansion stays grouped with its trigger`);
+    assert.ok(expandedControlLayout.gap >= 0 && expandedControlLayout.gap <= 8 &&
+      expandedControlLayout.beforeNextTrigger,
+    `wide Lineup ${controlId} options appear below their trigger before the next control (${JSON.stringify(expandedControlLayout)})`);
+    await clickTestId(`lineup-control-${controlId}`);
+  }
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
     lineupWideLayout.phaseToggleBounds.width <= 52 &&
     Math.abs(lineupWideLayout.phaseToggleBounds.height - lineupWideLayout.field.height) < 2 &&

@@ -49,6 +49,12 @@ Keep the Roster and Lineup submenus consistent in disclosure rows, chevrons, cho
 
 **How to apply:** Use the shared theme-driven top-menu palette for the three Lineup toolbar controls and the same theme-driven option palette and compact layout for their submenu choices, while preserving the roster’s existing Search, Sort, and Display behavior.
 
+On wide Lineup layouts, place each expanded control panel immediately below its own trigger and before the next control. Keep the compact horizontal toolbar’s full-width expansion below the row.
+
+**Why:** The user said the wide layout looked strange when options appeared beneath all three controls instead of directly under the selected one.
+
+**How to apply:** Group each stacked wide control with its expanded content; do not constrain the panel to a third of the width on compact layouts.
+
 For expanded Lineup sections, follow the shared page-background and bottom-divider treatment in [Expanded menu surfaces](expanded-menu-surfaces.md).
 
 **Why:** The user chose the bottom-divider treatment from previews because nested filled panels reuse the background too much.

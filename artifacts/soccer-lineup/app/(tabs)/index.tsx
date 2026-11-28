@@ -350,6 +350,41 @@ export default function LineupScreen() {
       <Feather name="arrow-right" size={15} color={colors.primary} />
     </Pressable>
   ) : null;
+  const renderExpandedControl = (controlId: NonNullable<typeof activeControl>) => (
+    <ExpandedMenuContent insetContent testID="lineup-expanded-menu">
+      {controlId === 'formation' ? (
+        <View style={styles.formationControls}>
+          <RosterFitPanel
+            key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
+            expanded={formationFitExpanded}
+            onExpandedChange={setFormationFitExpanded}
+            selectedFormationId={rosterFitFormationId}
+            onSelectedFormationChange={setRosterFitFormationId}
+          />
+          <InsetDivider testID="lineup-formation-menu-divider-base" />
+          <FormationSelector
+            formationId={stagedLineup.formationId}
+            onChange={chooseDraftFormation}
+            onCustomize={() => setFormationEditorSource(previewFormation)}
+          />
+        </View>
+      ) : null}
+      {controlId === 'tactics' ? (
+        <TacticalControls
+          embedded
+          showFormation={false}
+          initiallyOpen
+          model={stagedLineup}
+          onModelChange={updateTacticalDraft}
+          onEdit={(phase) => {
+            setEditingLineup(false);
+            if (phase) setPreviewPhase(phase);
+          }}
+        />
+      ) : null}
+      {controlId === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
+    </ExpandedMenuContent>
+  );
 
   if (!ready) {
     return (
@@ -464,7 +499,7 @@ export default function LineupScreen() {
           ] as const).map((control) => {
             const expanded = activeControl === control.id;
             const palette = submenuTogglePalette(colors, expanded);
-            return (
+            const button = (
               <Pressable
                 key={control.id}
                 accessibilityRole="button"
@@ -504,44 +539,16 @@ export default function LineupScreen() {
                 </View>
               </Pressable>
             );
+            return wideWorkspace ? (
+              <View key={control.id} style={styles.controlToolItemWide} testID={`lineup-control-item-${control.id}`}>
+                {button}
+                {expanded ? renderExpandedControl(control.id) : null}
+              </View>
+            ) : button;
           })}
         </TopMenuRow>
 
-        {activeControl ? (
-          <ExpandedMenuContent insetContent testID="lineup-expanded-menu">
-            {activeControl === 'formation' ? (
-              <View style={styles.formationControls}>
-                <RosterFitPanel
-                  key={`formation-fit:${activeTeamId ?? 'no-active-team'}`}
-                  expanded={formationFitExpanded}
-                  onExpandedChange={setFormationFitExpanded}
-                  selectedFormationId={rosterFitFormationId}
-                  onSelectedFormationChange={setRosterFitFormationId}
-                />
-                <InsetDivider testID="lineup-formation-menu-divider-base" />
-                <FormationSelector
-                  formationId={stagedLineup.formationId}
-                  onChange={chooseDraftFormation}
-                  onCustomize={() => setFormationEditorSource(previewFormation)}
-                />
-              </View>
-            ) : null}
-            {activeControl === 'tactics' ? (
-              <TacticalControls
-                embedded
-                showFormation={false}
-                initiallyOpen
-                model={stagedLineup}
-                onModelChange={updateTacticalDraft}
-                onEdit={(phase) => {
-                  setEditingLineup(false);
-                  if (phase) setPreviewPhase(phase);
-                }}
-              />
-            ) : null}
-            {activeControl === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
-          </ExpandedMenuContent>
-        ) : null}
+        {!wideWorkspace && activeControl ? renderExpandedControl(activeControl) : null}
 
         {hasLineupDraft ? (
           <ExpandedMenuContent style={styles.draftActions} testID="lineup-draft-actions">
@@ -818,6 +825,7 @@ const styles = StyleSheet.create({
     borderRadius: TOP_MENU_CONTROL_RADIUS,
   },
   controlToolRowWide: { flexDirection: 'column', alignItems: 'stretch' },
+  controlToolItemWide: { width: '100%', gap: 7 },
   controlToolButtonWide: {
     flex: 0,
     width: '100%',
