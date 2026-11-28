@@ -1752,7 +1752,7 @@ async function runBrowserTest(origin) {
       buttonWidths: buttons.map((rect) => rect.width),
       buttonHeights: buttons.map((rect) => rect.height),
       buttonTops: buttons.map((rect) => rect.top),
-      hasActiveTitle: !!document.querySelector('[data-testid="gameday-menu-active-trigger"]'),
+      hasActiveTitle: !!document.querySelector('[data-testid^="gameday-menu-"][data-testid$="-expanded"]'),
     };
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
@@ -2200,26 +2200,25 @@ async function runBrowserTest(origin) {
   await clickAccessibleLabel('Close starting lineup picker');
 
   await clickTestId('gameday-menu-display');
-  console.log('Display rail after selection:', await evaluate(`(() => {
-    const button = document.querySelector('[data-testid="gameday-menu-display"]');
-    const title = document.querySelector('[data-testid="gameday-menu-display-expanded"]');
-    const panel = document.querySelector('[data-testid="gameday-menu-options"]');
-    return {
-      expanded: button?.getAttribute('aria-expanded'),
-      title: title?.textContent,
-      panel: !!panel,
-      railText: document.querySelector('[data-testid="gameday-menu-row"]')?.innerText,
-    };
-  })()`));
   await waitFor('the selected menu expands beside its icon',
-    `document.querySelector('[data-testid="gameday-menu-display"]')?.getAttribute('aria-expanded') === 'true' &&
-      !!document.querySelector('[data-testid="gameday-menu-display-expanded"]') &&
-      !!document.querySelector('[data-testid="gameday-menu-options"]')`);
+    `(() => {
+      const wide = getComputedStyle(document.querySelector('[data-testid="gameday-menu-workspace"]')).flexDirection === 'row';
+      return document.querySelector('[data-testid="gameday-menu-display"]')?.getAttribute('aria-expanded') === 'true' &&
+        (wide
+          ? !!document.querySelector('[data-testid="gameday-menu-display-expanded"]') &&
+            !!document.querySelector('[data-testid="gameday-menu-options"]') &&
+            document.querySelector('[data-testid="gameday-menu-panel"]')?.getBoundingClientRect().width > 80
+          : !!document.querySelector('[data-testid="gameday-menu-panel"]'));
+    })()`);
   await waitFor('Display categories open directly under Display', `(() => {
-    const menu = document.querySelector('[data-testid="gameday-menu-display-expanded"]');
-    const panel = document.querySelector('[data-testid="gameday-menu-options"]');
-    const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     const wide = getComputedStyle(document.querySelector('[data-testid="gameday-menu-workspace"]')).flexDirection === 'row';
+    const menu = document.querySelector(wide
+      ? '[data-testid="gameday-menu-display-expanded"]'
+      : '[data-testid="gameday-menu-display"]');
+    const panel = document.querySelector(wide
+      ? '[data-testid="gameday-menu-options"]'
+      : '[data-testid="gameday-menu-panel"]');
+    const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     return !!document.querySelector('[data-testid="gameday-display-scoreboard-category"]') &&
       !!document.querySelector('[data-testid="gameday-display-track-events-category"]') &&
       !!document.querySelector('[data-testid="gameday-display-substitutions-category"]') &&
@@ -2232,7 +2231,10 @@ async function runBrowserTest(origin) {
         : panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top);
   })()`);
   assert.deepEqual(await evaluate(`(() => {
-    const style = getComputedStyle(document.querySelector('[data-testid="gameday-menu-options-inset"]'));
+    const wide = getComputedStyle(document.querySelector('[data-testid="gameday-menu-workspace"]')).flexDirection === 'row';
+    const style = getComputedStyle(document.querySelector(wide
+      ? '[data-testid="gameday-menu-options-inset"]'
+      : '[data-testid="gameday-menu-panel-inset"]'));
     return [style.paddingLeft, style.paddingRight];
   })()`), ['12px', '12px'],
   'Match menu content uses the shared compact inner inset');
