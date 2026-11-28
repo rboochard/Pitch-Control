@@ -1,0 +1,334 @@
+.current-screen {
+  min-height: 100vh;
+  padding: 24px 28px 30px;
+  color: var(--pc-foreground);
+  background:
+    radial-gradient(ellipse at 82% 6%, rgba(129, 201, 151, 0.055), transparent 32%),
+    var(--pc-background);
+}
+
+.current-header,
+.current-context,
+.current-content,
+.current-menu-row,
+.current-score-row,
+.current-actions,
+.current-heading,
+.current-team-score,
+.current-status {
+  display: flex;
+  align-items: center;
+}
+
+.current-header {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.current-kicker {
+  color: var(--pc-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.current-title {
+  margin: 3px 0 0;
+  font-size: 29px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.current-actions {
+  gap: 10px;
+}
+
+.current-add,
+.current-calendar,
+.current-context button,
+.current-menu-button,
+.current-event-button,
+.current-secondary {
+  border: 1px solid var(--pc-border);
+  color: var(--pc-foreground);
+  background: var(--pc-card);
+}
+
+.current-add {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 14px;
+  color: var(--pc-primary-foreground);
+  background: var(--pc-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.current-calendar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--pc-muted-foreground);
+}
+
+.current-context {
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 8px 11px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--pc-border);
+  border-radius: 12px;
+  color: var(--pc-muted-foreground);
+  background: var(--pc-card);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.current-context button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.current-content {
+  align-items: stretch;
+  gap: 14px;
+  min-height: 590px;
+}
+
+.current-rail {
+  flex: 0 0 338px;
+  padding: 12px;
+  border: 1px solid var(--pc-border);
+  border-radius: 17px;
+  background: rgba(27, 42, 32, 0.78);
+}
+
+.current-menu-row {
+  gap: 7px;
+}
+
+.current-menu-button {
+  display: flex;
+  min-width: 0;
+  height: 44px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 11px;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.current-menu-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.current-menu-button.is-selected {
+  border-color: var(--pc-primary);
+  background: var(--pc-secondary);
+}
+
+.current-menu-button.is-selected svg:first-child {
+  color: var(--pc-primary);
+}
+
+.current-menu-button .current-chevron {
+  flex: 0 0 auto;
+  color: var(--pc-muted-foreground);
+}
+
+.current-menu-panel {
+  margin-top: 11px;
+  padding: 10px 0 2px;
+  border-top: 1px solid rgba(162, 177, 165, 0.16);
+}
+
+.current-heading {
+  justify-content: space-between;
+  color: var(--pc-muted-foreground);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.current-event-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.current-event-button {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  border-radius: 11px;
+  padding: 0 11px;
+  background: var(--pc-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.current-event-button svg {
+  color: var(--pc-primary);
+}
+
+.current-match {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--pc-border);
+  border-radius: 17px;
+  background: rgba(27, 42, 32, 0.8);
+}
+
+.current-match-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid rgba(162, 177, 165, 0.16);
+}
+
+.current-match-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.current-match-title span {
+  color: var(--pc-muted-foreground);
+  font-size: 12px;
+}
+
+.current-score-row {
+  justify-content: space-around;
+  gap: 16px;
+  padding: 20px 12px 16px;
+}
+
+.current-team-score {
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.current-team-score strong {
+  font-size: 42px;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.current-clock {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.current-clock strong {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.current-status {
+  gap: 5px;
+  border: 1px solid var(--pc-border);
+  border-radius: 999px;
+  padding: 5px 9px;
+  color: var(--pc-muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.current-progress {
+  height: 1px;
+  margin: 0 24px;
+  background: var(--pc-border);
+}
+
+.current-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px 18px 18px;
+}
+
+.current-stat {
+  min-height: 62px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 1px solid rgba(162, 177, 165, 0.1);
+  border-radius: 11px;
+  background: rgba(17, 27, 21, 0.45);
+}
+
+.current-stat strong {
+  font-size: 17px;
+}
+
+.current-stat span {
+  color: var(--pc-muted-foreground);
+  font-size: 10px;
+}
+
+.current-actions-row {
+  display: flex;
+  gap: 8px;
+  padding: 0 18px 18px;
+}
+
+.current-secondary {
+  display: flex;
+  flex: 1;
+  min-height: 42px;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 850px) {
+  .current-screen { padding: 18px; }
+  .current-content { flex-direction: column; }
+  .current-rail { flex: auto; }
+}
+
+@media (max-width: 520px) {
+  .current-screen { padding: 14px; }
+  .current-title { font-size: 24px; }
+  .current-context { overflow: hidden; }
+  .current-rail { padding: 9px; }
+  .current-menu-button { gap: 4px; padding: 0 4px; font-size: 11px; }
+  .current-menu-button .current-chevron { width: 12px; }
+  .current-score-row { gap: 8px; }
+  .current-team-score strong { font-size: 34px; }
+}
