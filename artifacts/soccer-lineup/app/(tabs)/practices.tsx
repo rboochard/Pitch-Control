@@ -929,13 +929,6 @@ export default function PracticesScreen() {
           <View style={[styles.practiceWorkspace, wideLayout && styles.practiceWorkspaceWide]} testID="practice-workspace">
             {!wideLayout || wideControlsVisible ? (
             <View style={[styles.viewMenuRail, wideLayout && styles.viewMenuRailWide]}>
-              {wideLayout ? (
-                <WideControlPaneToggle
-                  visible
-                  onToggle={() => setWideControlsVisible(false)}
-                  testID="practice-control-pane-toggle"
-                />
-              ) : null}
               <TopMenuRow
                 style={wideLayout ? styles.viewMenuRowWide : undefined}
                 testID="practice-view-controls"
@@ -995,13 +988,14 @@ export default function PracticesScreen() {
                 })}
               </TopMenuRow>
             </View>
-            ) : (
+            ) : null}
+            {wideLayout ? (
               <WideControlPaneToggle
-                visible={false}
-                onToggle={() => setWideControlsVisible(true)}
+                visible={wideControlsVisible}
+                onToggle={() => setWideControlsVisible(!wideControlsVisible)}
                 testID="practice-control-pane-toggle"
               />
-            )}
+            ) : null}
             <View
               nativeID="practice-view-content"
               style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
@@ -1285,7 +1279,7 @@ const styles = StyleSheet.create({
   overviewCheckRating: { minWidth: 24, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.heavy, textAlign: 'center' },
   overviewDelta: { minWidth: 26, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, textAlign: 'right' },
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   viewMenuRail: { width: '100%' },
   viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
   viewMenuRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 4 },

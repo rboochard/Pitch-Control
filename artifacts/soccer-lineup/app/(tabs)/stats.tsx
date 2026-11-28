@@ -2089,13 +2089,6 @@ export default function PlayerStatsScreen() {
           style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
           testID="stats-control-rail"
         >
-        {wideStatsWorkspace ? (
-          <WideControlPaneToggle
-            visible
-            onToggle={() => setWideControlsVisible(false)}
-            testID="stats-control-pane-toggle"
-          />
-        ) : null}
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">
             {([
@@ -2407,13 +2400,14 @@ export default function PlayerStatsScreen() {
 
         </View>
         </View>
-        ) : (
+        ) : null}
+        {wideStatsWorkspace ? (
           <WideControlPaneToggle
-            visible={false}
-            onToggle={() => setWideControlsVisible(true)}
+            visible={wideControlsVisible}
+            onToggle={() => setWideControlsVisible(!wideControlsVisible)}
             testID="stats-control-pane-toggle"
           />
-        )}
+        ) : null}
         <View
           style={[styles.statsReportMain, wideStatsWorkspace && styles.statsReportMainWide]}
           testID="stats-report-main"
@@ -2770,7 +2764,7 @@ const styles = StyleSheet.create({
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
   statsWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  statsWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  statsWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   statsControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   statsControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
   statsReportMain: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },

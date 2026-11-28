@@ -2637,13 +2637,6 @@ export default function GameDayScreen() {
             >
             {!wideWorkspace || wideControlsVisible ? (
             <View style={[styles.matchControlRail, wideWorkspace && styles.matchControlRailWide]} testID="gameday-control-rail">
-            {wideWorkspace ? (
-              <WideControlPaneToggle
-                visible
-                onToggle={() => setWideControlsVisible(false)}
-                testID="gameday-control-pane-toggle"
-              />
-            ) : null}
             <TopMenuRow testID="gameday-menu-row">
               {([
                 ['lineup', 'Lineup', 'layout'],
@@ -2997,13 +2990,14 @@ export default function GameDayScreen() {
             </ExpandedMenuContent>
             ) : null}
             </View>
-            ) : (
+            ) : null}
+            {wideWorkspace ? (
               <WideControlPaneToggle
-                visible={false}
-                onToggle={() => setWideControlsVisible(true)}
+                visible={wideControlsVisible}
+                onToggle={() => setWideControlsVisible(!wideControlsVisible)}
                 testID="gameday-control-pane-toggle"
               />
-            )}
+            ) : null}
             <View style={[styles.matchMainPane, wideWorkspace && styles.matchMainPaneWide]}>
             <View style={[styles.matchWorkspace, landscapeMatchWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
               {landscapeMatchWorkspace ? (
@@ -4551,7 +4545,7 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   matchMenuWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  matchMenuWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  matchMenuWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   matchControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   matchControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
   matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },

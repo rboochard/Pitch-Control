@@ -479,13 +479,6 @@ export default function LineupScreen() {
         <View style={[styles.adaptiveWorkspace, wideWorkspace && styles.adaptiveWorkspaceWide]} testID="lineup-adaptive-workspace">
           {!wideWorkspace || wideControlsVisible ? (
           <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
-        {wideWorkspace ? (
-          <WideControlPaneToggle
-            visible
-            onToggle={() => setWideControlsVisible(false)}
-            testID="lineup-control-pane-toggle"
-          />
-        ) : null}
         {compactLandscape ? (
           <>
             <TeamContextSwitcher />
@@ -611,13 +604,14 @@ export default function LineupScreen() {
         {wideWorkspace ? autoFillButton : null}
         {wideWorkspace ? addPlayersLink : null}
           </View>
-          ) : (
+          ) : null}
+          {wideWorkspace ? (
             <WideControlPaneToggle
-              visible={false}
-              onToggle={() => setWideControlsVisible(true)}
+              visible={wideControlsVisible}
+              onToggle={() => setWideControlsVisible(!wideControlsVisible)}
               testID="lineup-control-pane-toggle"
             />
-          )}
+          ) : null}
 
           <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
         {editingLineup ? (
@@ -800,7 +794,7 @@ const styles = StyleSheet.create({
   loadingLabel: { fontSize: 12 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   adaptiveWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   controlWorkspaceWide: { width: 0, flex: 0.82, minWidth: 0, maxWidth: 320 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },

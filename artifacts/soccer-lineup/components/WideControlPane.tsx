@@ -1,8 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { AppPressable as Pressable } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 
 type WideControlPaneContextValue = {
@@ -41,13 +40,16 @@ export function WideControlPaneToggle({
   testID: string;
 }) {
   const colors = useColors();
-  const label = visible ? 'Hide controls' : 'Show controls';
+  const accessibilityLabel = visible ? 'Hide controls' : 'Show controls';
 
   return (
-    <View style={[styles.wrapper, visible && styles.visibleWrapper]}>
+    <View style={[styles.rail, visible ? styles.expandedRail : styles.collapsedRail]}>
+      {visible ? (
+        <View style={[styles.track, { backgroundColor: colors.border }]} pointerEvents="none" />
+      ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel}
         accessibilityHint={visible
           ? 'Hides the control pane to give the page content more room.'
           : 'Shows the page controls again.'}
@@ -56,35 +58,63 @@ export function WideControlPaneToggle({
         onPress={onToggle}
         style={[
           styles.button,
+          visible ? styles.expandedButton : styles.collapsedButton,
           { backgroundColor: colors.secondary, borderColor: colors.border },
         ]}
+        hitSlop={8}
         testID={testID}
       >
         <Feather
           name={visible ? 'chevron-left' : 'chevron-right'}
-          size={15}
+          size={14}
           color={colors.foreground}
         />
-        <Text numberOfLines={1} style={[styles.label, { color: colors.foreground }]}>
-          {label}
-        </Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { alignSelf: 'flex-start' },
-  visibleWrapper: { width: '100%', alignItems: 'flex-end' },
-  button: {
-    minHeight: 36,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 9,
-    flexDirection: 'row',
+  rail: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    position: 'relative',
   },
-  label: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  expandedRail: {
+    width: 0,
+    alignSelf: 'stretch',
+    marginHorizontal: -6,
+  },
+  collapsedRail: {
+    width: 18,
+    height: 40,
+    alignSelf: 'flex-start',
+    marginLeft: -12,
+    marginRight: -12,
+  },
+  track: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: '50%',
+    width: 1,
+    borderRadius: 1,
+    transform: [{ translateX: -0.5 }],
+  },
+  button: {
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
+  },
+  expandedButton: {
+    width: 20,
+    height: 48,
+    borderRadius: 10,
+  },
+  collapsedButton: {
+    width: 18,
+    height: 34,
+    borderRadius: 8,
+  },
 });

@@ -374,24 +374,11 @@ export function TeamManager({
         style={[styles.managerContent, wideTeamLayout && styles.managerContentWide]}
         testID="teams-adaptive-layout"
       >
-      {wideTeamLayout && !wideControlsVisible ? (
-        <WideControlPaneToggle
-          visible={false}
-          onToggle={() => setWideControlsVisible(true)}
-          testID="teams-control-pane-toggle"
-        />
-      ) : (
+      {!wideTeamLayout || wideControlsVisible ? (
       <View
         style={[styles.controlRail, wideTeamLayout && styles.controlRailWide]}
         testID="teams-control-rail"
       >
-      {wideTeamLayout ? (
-        <WideControlPaneToggle
-          visible
-          onToggle={() => setWideControlsVisible(false)}
-          testID="teams-control-pane-toggle"
-        />
-      ) : null}
       {activeRoster ? (
         <>
         <TopMenuRow
@@ -918,7 +905,14 @@ export function TeamManager({
         </View>
       ) : null}
       </View>
-      )}
+      ) : null}
+      {wideTeamLayout ? (
+        <WideControlPaneToggle
+          visible={wideControlsVisible}
+          onToggle={() => setWideControlsVisible(!wideControlsVisible)}
+          testID="teams-control-pane-toggle"
+        />
+      ) : null}
       <View
         style={[styles.summaryPanel, wideTeamLayout && styles.summaryPanelWide]}
         testID="teams-overview-panel"
@@ -1724,7 +1718,7 @@ export function TeamManager({
 const styles = StyleSheet.create({
   manager: { gap: SCREEN_STACK_GAP },
   managerContent: { width: '100%', flexDirection: 'column', gap: SCREEN_STACK_GAP },
-  managerContentWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  managerContentWide: { flexDirection: 'row', alignItems: 'stretch' },
   controlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   controlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
   summaryPanel: { width: '100%', minWidth: 0 },

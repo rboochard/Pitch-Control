@@ -41,11 +41,11 @@ On wide workspaces, use the same left-control-rail / right-content layout for Ma
 
 **How to apply:** Keep the report, match workspace, or pitch visible beside the controls. Do not add or remove page options just to force an identical button count.
 
-On wide split layouts, let users hide the whole left pane and keep a visible “Show controls” button beside the content. Share the visibility choice across pages; narrow layouts keep their controls visible.
+On wide split layouts, let users hide the whole left pane with a slim, icon-only chevron handle. Place it at the pane's right edge when open; move a smaller handle to the content's left edge when collapsed. Share the visibility choice across pages; narrow layouts keep their controls visible.
 
 **Why:** Sparse left panes can waste space, but the controls should remain easy to restore and behave consistently between pages.
 
-**How to apply:** Start expanded and use the same show/hide control on Team, Matches, Practices, Stats, and Lineup.
+**How to apply:** Start expanded and use the same handle on Team, Matches, Practices, Stats, and Lineup. Keep the spoken accessibility label descriptive even though the visible control is icon-only.
 
 For the “Choose a page” hub, use a prominent panel with section labels, a centered two-column grid in wide landscape, and a single column in narrow or portrait layouts. Preserve the existing destination order and selected-page styling.
 

@@ -614,12 +614,12 @@ async function runBrowserTest(origin) {
   await clickTestId('practice-control-pane-toggle');
   await waitFor('wide Practices hides its control pane',
     `!document.querySelector('[data-testid="practice-view-controls"]') &&
-      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.innerText.includes('Show controls') &&
+      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls' &&
       !!document.querySelector('[data-testid="practice-view-content"]')`);
   await clickTestId('practice-control-pane-toggle');
   await waitFor('wide Practices restores its control pane',
     `!!document.querySelector('[data-testid="practice-view-controls"]') &&
-      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.innerText.includes('Hide controls')`);
+      document.querySelector('[data-testid="practice-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
