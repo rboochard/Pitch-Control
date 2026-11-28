@@ -34,7 +34,7 @@ import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchL
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuRow } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
@@ -2678,7 +2678,15 @@ export default function GameDayScreen() {
                           style={[styles.matchMenuTitleGroup, wideWorkspace && styles.matchMenuTitleGroupWide]}
                           testID={`gameday-menu-${id}-title-group`}
                         >
-                          {needsSetup ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" /> : null}
+                          {needsSetup ? (
+                            <Feather
+                              name="alert-circle"
+                              size={14}
+                              color={colors.primary}
+                              style={wideWorkspace ? styles.matchMenuSetupAlertWide : undefined}
+                              testID="gameday-menu-lineup-required"
+                            />
+                          ) : null}
                           <Feather name={icon} size={15} color={palette.iconColor} />
                           <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
                         </View>
@@ -4550,7 +4558,7 @@ const styles = StyleSheet.create({
   matchControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
   matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   matchMainPaneWide: { flex: 1 },
-  matchMenuButtonWide: { minHeight: 58, paddingHorizontal: 4 },
+  matchMenuButtonWide: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, paddingHorizontal: 4 },
   matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   matchWorkspaceWide: { gap: 10 },
   matchWorkspaceColumn: { width: '100%', gap: 9 },
@@ -4615,7 +4623,8 @@ const styles = StyleSheet.create({
   matchMenuContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   matchMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   matchMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchMenuTitleGroupWide: { flexDirection: 'column', gap: 2 },
+  matchMenuTitleGroupWide: { position: 'relative', flexDirection: 'column', gap: 2 },
+  matchMenuSetupAlertWide: { position: 'absolute', top: -3, right: -10, zIndex: 1 },
   matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },

@@ -572,8 +572,11 @@ async function runBrowserTest(origin) {
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();
+    const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
     const controls = document.querySelector('[data-testid="practice-view-controls"]').getBoundingClientRect();
     const content = document.querySelector('[data-testid="practice-view-content"]').getBoundingClientRect();
+    const filtersElement = document.querySelector('[data-testid="practice-progress-filters"]');
+    const filters = filtersElement.getBoundingClientRect();
     const filter = document.querySelector('[data-testid="practice-history-player-toggle"]').getBoundingClientRect();
     const skill = document.querySelector('[data-testid="practice-history-skill-toggle"]').getBoundingClientRect();
     return {
@@ -581,36 +584,47 @@ async function runBrowserTest(origin) {
       workspaceDirection: getComputedStyle(document.querySelector('[data-testid="practice-workspace"]')).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="practice-view-controls"]')).flexDirection,
       layoutWidth: layout.width,
+      filtersInRail: document.querySelector('[data-testid="practice-view-rail"]').contains(filtersElement),
+      filterTop: filters.top,
       filterWidth: filter.width,
       skillWidth: skill.width,
+      filterLeft: filter.left,
       filterRight: filter.right,
       skillRight: skill.right,
-      controlsRight: controls.right,
+      railLeft: rail.left,
+      railRight: rail.right,
+      controlsBottom: controls.bottom,
       contentLeft: content.left,
       contentRight: content.right,
       workspaceRight: workspace.right,
     };
   })()`);
   assert.ok(progressLayout.workspaceDirection === 'row' && progressLayout.menuDirection === 'row' &&
-    progressLayout.contentLeft >= progressLayout.controlsRight + 8 &&
+    progressLayout.filtersInRail &&
+    progressLayout.filterTop >= progressLayout.controlsBottom &&
+    progressLayout.filterLeft >= progressLayout.railLeft &&
+    progressLayout.filterRight <= progressLayout.railRight &&
+    progressLayout.contentLeft >= progressLayout.railRight + 8 &&
     progressLayout.contentRight <= progressLayout.width &&
     progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
-    progressLayout.filterRight <= progressLayout.contentRight && progressLayout.skillRight <= progressLayout.contentRight,
-  `landscape keeps the three view buttons in a horizontal left rail with usable filters beside them (${JSON.stringify(progressLayout)})`);
+    progressLayout.skillRight <= progressLayout.railRight,
+  `landscape keeps Progress filters below the selected control in the left rail (${JSON.stringify(progressLayout)})`);
   const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
     const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
     const label = document.querySelector('[data-testid="practice-view-label-' + key + '"]').getBoundingClientRect();
     const group = document.querySelector('[data-testid="practice-view-label-group-' + key + '"]').getBoundingClientRect();
     return {
+      buttonHeight: button.height,
       centered: Math.abs((group.left + group.right) / 2 - (button.left + button.right) / 2) <= 1,
       iconAboveLabel: icon.bottom <= label.top,
       labelFits: label.width > 0 && label.right <= button.right,
     };
   }))()`);
   assert.ok(landscapePracticeViewLayout.every((layout) =>
+    layout.buttonHeight >= 36 && layout.buttonHeight <= 40 &&
     layout.centered && layout.iconAboveLabel && layout.labelFits),
-  `landscape practice buttons fit in a horizontal left rail (${JSON.stringify(landscapePracticeViewLayout)})`);
+  `landscape practice buttons match the compact size used elsewhere (${JSON.stringify(landscapePracticeViewLayout)})`);
   await clickTestId('practice-control-pane-toggle');
   await waitFor('wide Practices hides its control pane',
     `!document.querySelector('[data-testid="practice-view-controls"]') &&
@@ -625,6 +639,19 @@ async function runBrowserTest(origin) {
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
   await saveVisualCheck('progress-landscape');
   await selectPracticeView('sessions');
+  const sessionOptionsLayout = await evaluate(`(() => {
+    const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
+    const controls = document.querySelector('[data-testid="practice-view-controls"]').getBoundingClientRect();
+    const schedule = document.querySelector('[data-testid="practice-open-schedule"]');
+    const bounds = schedule.getBoundingClientRect();
+    return {
+      inRail: document.querySelector('[data-testid="practice-view-rail"]').contains(schedule),
+      belowControls: bounds.top >= controls.bottom,
+      fitsRail: bounds.left >= rail.left && bounds.right <= rail.right,
+    };
+  })()`);
+  assert.ok(sessionOptionsLayout.inRail && sessionOptionsLayout.belowControls && sessionOptionsLayout.fitsRail,
+    `landscape Sessions options stay below the selector in the left rail (${JSON.stringify(sessionOptionsLayout)})`);
   await clickTestId('practice-view-sessions');
   await waitFor('the landscape overview', `document.querySelector('[data-testid="practice-overview"]')
     ?.innerText.includes('Practice overview')`);

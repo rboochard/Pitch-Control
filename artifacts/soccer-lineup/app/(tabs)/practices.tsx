@@ -801,6 +801,45 @@ export default function PracticesScreen() {
     : [];
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
   const contentBottomPadding = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
+  const renderProgressFilters = () => (
+    <View
+      style={[styles.filterCard, wideLayout && styles.filterCardWide]}
+      testID="practice-progress-filters"
+    >
+      <ProgressFilterDropdown
+        title="Player"
+        value={selectedPlayer?.name ?? 'Select player'}
+        selectedValue={effectivePlayerId}
+        options={playerChoices.map((player) => ({
+          value: player.id,
+          label: `${player.jerseyNumber ? `#${player.jerseyNumber} ` : ''}${player.name}`,
+        }))}
+        expanded={openProgressFilter === 'player'}
+        onToggle={() => setOpenProgressFilter((current) => current === 'player' ? null : 'player')}
+        onSelect={(value) => {
+          setSelectedPlayerId(value);
+          setOpenProgressFilter(null);
+        }}
+        testID="practice-history-player"
+      />
+      <ProgressFilterDropdown
+        title="Skill"
+        value={effectiveSkillKey ? skillLabelForPractice(effectiveSkillKey) : 'Select skill'}
+        selectedValue={effectiveSkillKey ?? ''}
+        options={skillChoices.map((skillKey) => ({
+          value: skillKey,
+          label: skillLabelForPractice(skillKey),
+        }))}
+        expanded={openProgressFilter === 'skill'}
+        onToggle={() => setOpenProgressFilter((current) => current === 'skill' ? null : 'skill')}
+        onSelect={(value) => {
+          setSelectedSkillKey(value as AttributeKey);
+          setOpenProgressFilter(null);
+        }}
+        testID="practice-history-skill"
+      />
+    </View>
+  );
 
   const openNewSession = () => {
     const sessionId = createPracticeSession();
@@ -928,7 +967,10 @@ export default function PracticesScreen() {
         ) : (
           <View style={[styles.practiceWorkspace, wideLayout && styles.practiceWorkspaceWide]} testID="practice-workspace">
             {!wideLayout || wideControlsVisible ? (
-            <View style={[styles.viewMenuRail, wideLayout && styles.viewMenuRailWide]}>
+            <View
+              style={[styles.viewMenuRail, wideLayout && styles.viewMenuRailWide]}
+              testID="practice-view-rail"
+            >
               <TopMenuRow
                 style={wideLayout ? styles.viewMenuRowWide : undefined}
                 testID="practice-view-controls"
@@ -987,6 +1029,22 @@ export default function PracticesScreen() {
                   );
                 })}
               </TopMenuRow>
+              {wideLayout && view === 'sessions' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setScheduleVisible(true)}
+                  style={[
+                    styles.scheduleAction,
+                    styles.scheduleActionWide,
+                    { backgroundColor: colors.secondary, borderColor: colors.border },
+                  ]}
+                  testID="practice-open-schedule"
+                >
+                  <Feather name="repeat" size={16} color={colors.primary} />
+                  <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
+                </Pressable>
+              ) : null}
+              {wideLayout && view === 'progress' ? renderProgressFilters() : null}
             </View>
             ) : null}
             {wideLayout ? (
@@ -1018,7 +1076,7 @@ export default function PracticesScreen() {
               }}
             />
 
-            {view === 'sessions' ? (
+            {view === 'sessions' && !wideLayout ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setScheduleVisible(true)}
@@ -1098,40 +1156,7 @@ export default function PracticesScreen() {
               )
             ) : view === 'progress' && skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
-                <View style={[styles.filterCard, wideLayout && styles.filterCardWide]}>
-                  <ProgressFilterDropdown
-                    title="Player"
-                    value={selectedPlayer?.name ?? 'Select player'}
-                    selectedValue={effectivePlayerId}
-                    options={playerChoices.map((player) => ({
-                      value: player.id,
-                      label: `${player.jerseyNumber ? `#${player.jerseyNumber} ` : ''}${player.name}`,
-                    }))}
-                    expanded={openProgressFilter === 'player'}
-                    onToggle={() => setOpenProgressFilter((current) => current === 'player' ? null : 'player')}
-                    onSelect={(value) => {
-                      setSelectedPlayerId(value);
-                      setOpenProgressFilter(null);
-                    }}
-                    testID="practice-history-player"
-                  />
-                  <ProgressFilterDropdown
-                    title="Skill"
-                    value={effectiveSkillKey ? skillLabelForPractice(effectiveSkillKey) : 'Select skill'}
-                    selectedValue={effectiveSkillKey ?? ''}
-                    options={skillChoices.map((skillKey) => ({
-                      value: skillKey,
-                      label: skillLabelForPractice(skillKey),
-                    }))}
-                    expanded={openProgressFilter === 'skill'}
-                    onToggle={() => setOpenProgressFilter((current) => current === 'skill' ? null : 'skill')}
-                    onSelect={(value) => {
-                      setSelectedSkillKey(value as AttributeKey);
-                      setOpenProgressFilter(null);
-                    }}
-                    testID="practice-history-skill"
-                  />
-                </View>
+                {!wideLayout ? renderProgressFilters() : null}
                 <View style={[styles.historyColumn, wideLayout && styles.historyColumnWide]}>
                   <View style={[compactCardStyle(styles.historyHeader), { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Text style={[styles.historyTitle, { color: colors.foreground }]}>
@@ -1281,10 +1306,10 @@ const styles = StyleSheet.create({
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   viewMenuRail: { width: '100%' },
-  viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
+  viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320, gap: 8 },
   viewMenuRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 4 },
   practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
-  practiceViewButtonWide: { minHeight: 58, justifyContent: 'center', paddingHorizontal: 3 },
+  practiceViewButtonWide: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', paddingHorizontal: 3 },
   practiceViewSideSpace: { width: 18, height: 18, flexShrink: 0 },
   practiceViewSideSpaceWide: { display: 'none' },
   practiceViewLabelGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
@@ -1295,6 +1320,7 @@ const styles = StyleSheet.create({
   practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   practiceViewContentWide: { flex: 1 },
   scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  scheduleActionWide: { alignSelf: 'stretch', justifyContent: 'center' },
   scheduleActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   sessionGrid: { gap: 10 },
   sessionGridWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
@@ -1310,7 +1336,7 @@ const styles = StyleSheet.create({
   progressLayout: { gap: 10 },
   progressLayoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
   filterCard: { gap: 8 },
-  filterCardWide: { width: '40%', minWidth: 220, maxWidth: 390 },
+  filterCardWide: { width: '100%', minWidth: 0, maxWidth: 390 },
   filterDropdownGroup: { gap: 5 },
   filterDropdownButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   filterDropdownCopy: { flex: 1, minWidth: 0, gap: 1 },

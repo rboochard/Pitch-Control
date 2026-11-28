@@ -1657,14 +1657,17 @@ async function runBrowserTest(origin) {
       railRight: rail.getBoundingClientRect().right,
       mainLeft: main.getBoundingClientRect().left,
       buttonWidths: buttons.map((rect) => rect.width),
+      buttonHeights: buttons.map((rect) => rect.height),
       buttonTops: buttons.map((rect) => rect.top),
     };
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
     Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
+    matchMenuWorkspace.buttonHeights.every((height) => height >= 36 && height <= 40) &&
+    Math.max(...matchMenuWorkspace.buttonHeights) - Math.min(...matchMenuWorkspace.buttonHeights) <= 1 &&
     matchMenuWorkspace.buttonTops.every((top) => top === matchMenuWorkspace.buttonTops[0]),
-  `wide Matches uses a left rail with three horizontal controls (${JSON.stringify(matchMenuWorkspace)})`);
+  `wide Matches uses evenly sized controls in the left rail (${JSON.stringify(matchMenuWorkspace)})`);
   await clickTestId('gameday-control-pane-toggle');
   await waitFor('wide Matches hides its control pane',
     `!document.querySelector('[data-testid="gameday-control-rail"]') &&
