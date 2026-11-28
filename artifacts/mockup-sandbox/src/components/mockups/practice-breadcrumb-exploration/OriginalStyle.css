@@ -1,0 +1,362 @@
+.old-style-screen {
+  position: relative;
+  width: 100%;
+  min-height: 720px;
+  padding: 16px 18px;
+  overflow: hidden;
+  background: #111b15;
+  color: #f0f4ed;
+  font-family: "Inter", sans-serif;
+}
+
+.old-page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 55px;
+  margin-bottom: 12px;
+}
+
+.old-page-header > div:first-child {
+  flex: 1;
+}
+
+.old-brand {
+  display: block;
+  margin-bottom: -2px;
+  color: #81c997;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.old-page-header h1 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.1;
+}
+
+.old-page-header h1 span {
+  color: #a2b1a5;
+  font-size: 13px;
+  vertical-align: 4px;
+}
+
+.old-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.old-add-button,
+.old-calendar-button,
+.old-stats-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #394b3d;
+  border-radius: 12px;
+  background: #1b2a20;
+  color: #f0f4ed;
+}
+
+.old-add-button {
+  height: 40px;
+  gap: 5px;
+  padding: 0 12px;
+  border-color: transparent;
+  background: #81c997;
+  color: #102117;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.old-calendar-button,
+.old-stats-button {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  color: #81c997;
+}
+
+.old-context-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 748px);
+  min-width: 0;
+}
+
+.old-breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  flex: 1;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid #394b3d;
+  border-radius: 12px;
+  background: #1b2a20;
+}
+
+.old-breadcrumb-piece {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.old-breadcrumb-separator {
+  flex: 0 0 auto;
+  color: #a2b1a5;
+}
+
+.old-breadcrumb-segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 40px;
+  padding: 0 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #a2b1a5;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.old-breadcrumb-current {
+  color: #f0f4ed;
+}
+
+.old-stats-button {
+  border-radius: 12px;
+}
+
+.old-page-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.old-page-tab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid #394b3d;
+  border-radius: 12px;
+  background: #1b2a20;
+  color: #a2b1a5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.old-page-tab span {
+  color: #a2b1a5;
+}
+
+.old-page-tab.active {
+  color: #f0f4ed;
+}
+
+.old-practice-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+  opacity: .66;
+}
+
+.old-practice-card {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid #394b3d;
+  border-radius: 12px;
+  background: #1b2a20;
+}
+
+.old-practice-card strong {
+  font-size: 12px;
+}
+
+.old-practice-card small {
+  color: #a2b1a5;
+  font-size: 10px;
+}
+
+.old-practice-card > span {
+  position: absolute;
+  top: 28px;
+  right: 12px;
+  color: #a2b1a5;
+}
+
+.old-dialog-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: #000a;
+}
+
+.old-practice-dialog {
+  width: min(500px, 100%);
+  max-height: min(600px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border: 1px solid #394b3d;
+  border-radius: 22px;
+  background: #111b15;
+  box-shadow: 0 22px 55px #0008;
+}
+
+.old-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.old-dialog-header h2 {
+  margin: 0;
+  color: #f0f4ed;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.old-dialog-header p {
+  margin: 3px 0 0;
+  color: #a2b1a5;
+  font-size: 12px;
+}
+
+.old-dialog-header button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #a2b1a5;
+}
+
+.old-dialog-header + .old-context-row {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.old-dialog-header + .old-context-row .old-stats-button {
+  display: none;
+}
+
+.old-dialog-header + .old-context-row .old-breadcrumb-segment {
+  max-width: 142px;
+}
+
+.old-choice-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.old-choice-list::-webkit-scrollbar {
+  display: none;
+}
+
+.old-practice-choice {
+  width: 100%;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #394b3d;
+  border-radius: 12px;
+  background: #26372b;
+  color: #f0f4ed;
+  text-align: left;
+}
+
+.old-practice-choice.selected {
+  border-color: #81c997;
+  background: #314f3a;
+}
+
+.old-choice-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.old-choice-copy strong,
+.old-choice-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.old-choice-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.old-choice-copy small {
+  color: #a2b1a5;
+  font-size: 11px;
+}
+
+.old-choice-check {
+  flex: 0 0 auto;
+  color: #81c997;
+  font-size: 19px;
+}
+
+@media (max-width: 560px) {
+  .old-style-screen {
+    min-height: 720px;
+    padding: 12px;
+  }
+
+  .old-page-header h1 {
+    font-size: 20px;
+  }
+
+  .old-add-button {
+    width: 40px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .old-practice-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .old-breadcrumb-segment {
+    max-width: 160px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .old-dialog-header + .old-context-row .old-breadcrumb-segment {
+    max-width: 92px;
+  }
+}
