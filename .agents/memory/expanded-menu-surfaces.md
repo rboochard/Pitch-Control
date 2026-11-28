@@ -35,6 +35,12 @@ Keep the wide Teams Club, Team, and Season selectors in one horizontal row so th
 
 **How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
 
+On wide landscape layouts, use the same left-control-rail / right-content workspace for Matches, Practices, and Stats. Keep each page's existing controls and use a horizontal selector row in the rail; preserve a stacked layout on narrow and portrait screens.
+
+**Why:** The user asked for these pages to match the Teams workspace after seeing the three-button horizontal layout.
+
+**How to apply:** Keep the report or match workspace visible beside the controls. Do not add or remove page options just to force an identical button count.
+
 For the “Choose a page” hub, use a prominent panel with section labels, a centered two-column grid in wide landscape, and a single column in narrow or portrait layouts. Preserve the existing destination order and selected-page styling.
 
 **Why:** The user wanted global page selection to feel like a primary part of the app rather than a small popup.

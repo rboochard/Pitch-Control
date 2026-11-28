@@ -955,8 +955,11 @@ export default function PracticesScreen() {
                       ]}
                       testID={`practice-view-${option.id}`}
                     >
-                      <View style={styles.practiceViewSideSpace} />
-                      <View style={styles.practiceViewLabelGroup} testID={`practice-view-label-group-${option.id}`}>
+                      <View style={[styles.practiceViewSideSpace, wideLayout && styles.practiceViewSideSpaceWide]} />
+                      <View
+                        style={[styles.practiceViewLabelGroup, wideLayout && styles.practiceViewLabelGroupWide]}
+                        testID={`practice-view-label-group-${option.id}`}
+                      >
                         <View style={styles.practiceViewIcon} testID={`practice-view-icon-${option.id}`}>
                           <Feather name={option.icon} size={16} color={palette.iconColor} />
                         </View>
@@ -968,13 +971,15 @@ export default function PracticesScreen() {
                           {option.label}
                         </Text>
                       </View>
-                      <View style={styles.practiceViewChevron}>
-                        <Feather
-                          name={expanded ? 'chevron-up' : 'chevron-down'}
-                          size={16}
-                          color={palette.chevronColor}
-                        />
-                      </View>
+                      {!wideLayout ? (
+                        <View style={styles.practiceViewChevron}>
+                          <Feather
+                            name={expanded ? 'chevron-up' : 'chevron-down'}
+                            size={16}
+                            color={palette.chevronColor}
+                          />
+                        </View>
+                      ) : null}
                     </Pressable>
                   );
                 })}
@@ -1266,11 +1271,13 @@ const styles = StyleSheet.create({
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
   viewMenuRail: { width: '100%' },
   viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
-  viewMenuRowWide: { flexDirection: 'column', alignItems: 'stretch' },
+  viewMenuRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 4 },
   practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
-  practiceViewButtonWide: { flex: 0, width: '100%', justifyContent: 'space-between', paddingHorizontal: 12 },
+  practiceViewButtonWide: { minHeight: 58, justifyContent: 'center', paddingHorizontal: 3 },
   practiceViewSideSpace: { width: 18, height: 18, flexShrink: 0 },
+  practiceViewSideSpaceWide: { display: 'none' },
   practiceViewLabelGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  practiceViewLabelGroupWide: { flexDirection: 'column', gap: 3 },
   practiceViewButtonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
   practiceViewIcon: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   practiceViewChevron: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },

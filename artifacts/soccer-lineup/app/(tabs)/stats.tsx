@@ -28,7 +28,7 @@ import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
-import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
+import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH, ROSTER_TWO_COLUMN_MIN_WIDTH, WIDE_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 
 type ExtraMetric = 'fouls' | 'interceptions' | 'yellowCards' | 'redCards';
@@ -426,6 +426,7 @@ export default function PlayerStatsScreen() {
   const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const isLandscape = viewportWidth > viewportHeight;
   const useWideStatGrid = viewportWidth >= WIDE_LAYOUT_MIN_WIDTH;
+  const wideStatsWorkspace = isWideWorkspace(viewportWidth, viewportHeight);
   const compactCardStyle = useCompactCardStyle();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -2077,6 +2078,14 @@ export default function PlayerStatsScreen() {
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
 
+        <View
+          style={[styles.statsWorkspace, wideStatsWorkspace && styles.statsWorkspaceWide]}
+          testID="stats-adaptive-workspace"
+        >
+        <View
+          style={[styles.statsControlRail, wideStatsWorkspace && styles.statsControlRailWide]}
+          testID="stats-control-rail"
+        >
         <View style={styles.scopeBlock}>
           <TopMenuRow testID="stats-controls">
             {([
@@ -2387,6 +2396,11 @@ export default function PlayerStatsScreen() {
           ) : null}
 
         </View>
+        </View>
+        <View
+          style={[styles.statsReportMain, wideStatsWorkspace && styles.statsReportMainWide]}
+          testID="stats-report-main"
+        >
 
           {scope === 'club' || scope === 'team' || scope === 'season' ? (
           <>
@@ -2620,6 +2634,8 @@ export default function PlayerStatsScreen() {
             onAction={() => router.push({ pathname: '/team', params: { openSetup: 'season' } })}
           />
         ) : null}
+        </View>
+        </View>
       </ScrollView>
 
       <Modal
@@ -2736,6 +2752,12 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   scopeBlock: { gap: 5 },
+  statsWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  statsWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  statsControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
+  statsControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
+  statsReportMain: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
+  statsReportMainWide: { flex: 1 },
   reportTitleGroup: { minWidth: 0, gap: 2 },
   reportTitleHeading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },

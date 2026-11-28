@@ -2629,6 +2629,11 @@ export default function GameDayScreen() {
                 </Pressable>
               </View>
             ) : null}
+            <View
+              style={[styles.matchMenuWorkspace, wideWorkspace && styles.matchMenuWorkspaceWide]}
+              testID="gameday-menu-workspace"
+            >
+            <View style={[styles.matchControlRail, wideWorkspace && styles.matchControlRailWide]} testID="gameday-control-rail">
             <TopMenuRow testID="gameday-menu-row">
               {([
                 ['lineup', 'Lineup', 'layout'],
@@ -2656,6 +2661,7 @@ export default function GameDayScreen() {
                     }}
                     style={[
                       styles.matchMenuButton,
+                      wideWorkspace && styles.matchMenuButtonWide,
                       {
                         backgroundColor: palette.backgroundColor,
                         borderColor: palette.borderColor,
@@ -2665,21 +2671,26 @@ export default function GameDayScreen() {
                   >
                     <View style={styles.matchMenuContent}>
                       <View style={styles.matchMenuTitleSlot}>
-                        <View style={styles.matchMenuTitleGroup} testID={`gameday-menu-${id}-title-group`}>
+                        <View
+                          style={[styles.matchMenuTitleGroup, wideWorkspace && styles.matchMenuTitleGroupWide]}
+                          testID={`gameday-menu-${id}-title-group`}
+                        >
                           {needsSetup ? <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" /> : null}
                           <Feather name={icon} size={15} color={palette.iconColor} />
                           <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
                         </View>
                       </View>
-                      <View style={styles.matchMenuChevron}>
-                        <Feather
-                          name={id === 'lineup'
-                            ? selected ? 'chevron-down' : 'chevron-up'
-                            : selected ? 'chevron-up' : 'chevron-down'}
-                          size={14}
-                          color={palette.chevronColor}
-                        />
-                      </View>
+                      {!wideWorkspace ? (
+                        <View style={styles.matchMenuChevron}>
+                          <Feather
+                            name={id === 'lineup'
+                              ? selected ? 'chevron-down' : 'chevron-up'
+                              : selected ? 'chevron-up' : 'chevron-down'}
+                            size={14}
+                            color={palette.chevronColor}
+                          />
+                        </View>
+                      ) : null}
                     </View>
                   </Pressable>
                 );
@@ -2975,6 +2986,8 @@ export default function GameDayScreen() {
               </View>
             </ExpandedMenuContent>
             ) : null}
+            </View>
+            <View style={[styles.matchMainPane, wideWorkspace && styles.matchMainPaneWide]}>
             <View style={[styles.matchWorkspace, landscapeMatchWorkspace && styles.matchWorkspaceWide]} testID="gameday-adaptive-workspace">
               {landscapeMatchWorkspace ? (
                 <>
@@ -3030,6 +3043,8 @@ export default function GameDayScreen() {
               onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
               onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
             />
+            </View>
+            </View>
 
             <Modal
               visible={manageMatchVisible}
@@ -4518,6 +4533,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
+  matchMenuWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
+  matchMenuWorkspaceWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  matchControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
+  matchControlRailWide: { width: '29%', minWidth: 220, maxWidth: 340 },
+  matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
+  matchMainPaneWide: { flex: 1 },
+  matchMenuButtonWide: { minHeight: 58, paddingHorizontal: 4 },
   matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   matchWorkspaceWide: { gap: 10 },
   matchWorkspaceColumn: { width: '100%', gap: 9 },
@@ -4582,6 +4604,7 @@ const styles = StyleSheet.create({
   matchMenuContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   matchMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
   matchMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  matchMenuTitleGroupWide: { flexDirection: 'column', gap: 2 },
   matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   matchMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },

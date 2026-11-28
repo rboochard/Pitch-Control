@@ -1636,6 +1636,27 @@ async function runBrowserTest(origin) {
 
   await cdp('Page.navigate', { url: `${origin}/gameday` });
   await waitFor('wide Matches workspace', `!!document.querySelector('[data-testid="gameday-adaptive-workspace"]')`);
+  const matchMenuWorkspace = await evaluate(`(() => {
+    const workspace = document.querySelector('[data-testid="gameday-menu-workspace"]');
+    const rail = document.querySelector('[data-testid="gameday-control-rail"]');
+    const main = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
+    const buttons = [...document.querySelectorAll('[data-testid^="gameday-menu-"]')]
+      .filter((element) => ['lineup', 'events', 'display'].some((id) => element.dataset.testid === 'gameday-menu-' + id))
+      .map((element) => element.getBoundingClientRect());
+    return {
+      direction: getComputedStyle(workspace).flexDirection,
+      menuDirection: getComputedStyle(document.querySelector('[data-testid="gameday-menu-row"]')).flexDirection,
+      railRight: rail.getBoundingClientRect().right,
+      mainLeft: main.getBoundingClientRect().left,
+      buttonWidths: buttons.map((rect) => rect.width),
+      buttonTops: buttons.map((rect) => rect.top),
+    };
+  })()`);
+  assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
+    matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
+    Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
+    matchMenuWorkspace.buttonTops.every((top) => top === matchMenuWorkspace.buttonTops[0]),
+  `wide Matches uses a left rail with three horizontal controls (${JSON.stringify(matchMenuWorkspace)})`);
   const matchWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
     const columns = [...document.querySelector('[data-testid="gameday-landscape-columns"]').children]
@@ -1687,7 +1708,7 @@ async function runBrowserTest(origin) {
       panel.buttonWidths.every((width) => width >= 120 && width <= 140) &&
       panel.buttonLefts.every((left) => Math.abs(left - panel.buttonLefts[0]) <= 1) &&
       panel.buttonTops.every((top, index) => index === 0 || top > panel.buttonTops[index - 1])) &&
-    matchWideLayout.centerWidth > matchWideLayout.firstWidth * 2,
+    matchWideLayout.centerWidth > matchWideLayout.firstWidth * 1.8,
   `wide Matches keeps each team's four event buttons in a narrow single column and expands the center clock (${JSON.stringify(matchWideLayout.teamPanels)}, center ${matchWideLayout.centerWidth})`);
   assert.ok(matchWideLayout.editClock.right <= matchWideLayout.clock.left ||
     matchWideLayout.editClock.left >= matchWideLayout.clock.right ||
@@ -1779,10 +1800,10 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('Stats controls at Spacious button size', `!!document.querySelector('[data-testid="stats-menu-report"]')`);
   const spaciousStatsSectionGap = await evaluate(`(() => {
-    const block = document.querySelector('[data-testid="stats-controls"]')?.parentElement;
-    const nextSection = block?.nextElementSibling;
-    return block && nextSection
-      ? Math.round(nextSection.getBoundingClientRect().top - block.getBoundingClientRect().bottom)
+    const rail = document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect();
+    const report = document.querySelector('[data-testid="stats-report-main"]')?.getBoundingClientRect();
+    return rail && report
+      ? Math.round(report.top - rail.bottom)
       : null;
   })()`);
   assert.equal(spaciousStatsSectionGap, 12,
@@ -2044,7 +2065,9 @@ async function runBrowserTest(origin) {
       !!document.querySelector('[data-testid="gameday-display-substitutions-category"]') &&
       !document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
       !!menu && !!panel && !!scoreboard &&
-      panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top;
+      panel.getBoundingClientRect().top >= menu.getBoundingClientRect().bottom &&
+      panel.getBoundingClientRect().top - menu.getBoundingClientRect().bottom <= 12 &&
+      scoreboard.getBoundingClientRect().left > menu.getBoundingClientRect().left;
   })()`);
   assert.deepEqual(await evaluate(`(() => {
     const style = getComputedStyle(document.querySelector('[data-testid="gameday-menu-panel-inset"]'));
@@ -3441,13 +3464,36 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
   await waitFor('the initial Stats report card', `!!document.querySelector('[data-testid="player-summary-table"]')`);
-  const statsToolbarToReportGap = await evaluate(`(() => {
-    const toolbarBlock = document.querySelector('[data-testid="stats-controls"]')?.parentElement?.getBoundingClientRect();
+  const statsWorkspaceLayout = await evaluate(`(() => {
+    const workspace = document.querySelector('[data-testid="stats-adaptive-workspace"]');
+    const rail = document.querySelector('[data-testid="stats-controls"]')?.closest('[data-testid="stats-control-rail"]');
     const report = document.querySelector('[data-testid="player-summary-table"]')?.getBoundingClientRect();
-    return toolbarBlock && report ? Math.round(report.top - toolbarBlock.bottom) : null;
+    const buttons = ['report', 'filters'].map((id) =>
+      document.querySelector('[data-testid="stats-menu-' + id + '"]').getBoundingClientRect());
+    return {
+      direction: getComputedStyle(workspace).flexDirection,
+      menuDirection: getComputedStyle(document.querySelector('[data-testid="stats-controls"]')).flexDirection,
+      railRight: rail.getBoundingClientRect().right,
+      railTop: rail.getBoundingClientRect().top,
+      reportLeft: report.left,
+      reportTop: report.top,
+      buttonWidths: buttons.map((rect) => rect.width),
+      buttonTops: buttons.map((rect) => rect.top),
+    };
   })()`);
-  assert.equal(statsToolbarToReportGap, 12,
-    `Stats uses the shared 12px gap between its controls and report (${statsToolbarToReportGap}px)`);
+  assert.ok(statsWorkspaceLayout.direction === 'row' && statsWorkspaceLayout.menuDirection === 'row' &&
+    statsWorkspaceLayout.reportLeft >= statsWorkspaceLayout.railRight + 8 &&
+    Math.abs(statsWorkspaceLayout.reportTop - statsWorkspaceLayout.railTop) <= 2 &&
+    Math.max(...statsWorkspaceLayout.buttonWidths) - Math.min(...statsWorkspaceLayout.buttonWidths) <= 1 &&
+    statsWorkspaceLayout.buttonTops.every((top) => top === statsWorkspaceLayout.buttonTops[0]),
+  `wide Stats uses a left rail with horizontal controls beside the report (${JSON.stringify(statsWorkspaceLayout)})`);
+  const statsToolbarToReportGap = await evaluate(`(() => {
+    const toolbarBlock = document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect();
+    const report = document.querySelector('[data-testid="player-summary-table"]')?.getBoundingClientRect();
+    return toolbarBlock && report ? Math.round(report.left - toolbarBlock.right) : null;
+  })()`);
+  assert.ok(statsToolbarToReportGap >= 8,
+    `Stats keeps a clear gap between its control rail and report (${statsToolbarToReportGap}px)`);
   assert.ok(
     await evaluate(`!!document.querySelector('[data-testid="player-summary-table"] [data-testid="stats-help"]')`),
     'Stats help sits beside the Player Summary report heading',
@@ -3589,17 +3635,17 @@ async function runBrowserTest(origin) {
   const matchSelectorGaps = await evaluate(`(() => {
     const trigger = document.querySelector('[data-testid="stats-context-match"]');
     const grid = document.querySelector('[data-testid="stats-match-options-grid"]');
-    const scope = document.querySelector('[data-testid="stats-controls"]').parentElement;
-    const next = scope.nextElementSibling?.firstElementChild;
+    const rail = document.querySelector('[data-testid="stats-control-rail"]').getBoundingClientRect();
+    const report = document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect();
     return {
       top: grid.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom,
-      bottom: next.getBoundingClientRect().top - scope.getBoundingClientRect().bottom,
+      reportGap: report.left - rail.right,
     };
   })()`);
   assert.ok(Math.abs(matchSelectorGaps.top - 8) < 1,
     `the Match choices use the standard gap below their selector (actual: ${matchSelectorGaps.top}px)`);
-  assert.equal(matchSelectorGaps.bottom, 12,
-    'the Match choices preserve the shared 12px gap before the report');
+  assert.ok(matchSelectorGaps.reportGap >= 8,
+    `the Match choices keep a clear gap before the adjacent report (${matchSelectorGaps.reportGap}px)`);
   await clickTestId('stats-context-match');
   await waitFor('the team-by-team match comparison', `!!document.querySelector('[data-testid="stats-match-comparison"]')`);
   const matchComparisonText = await evaluate(`document.querySelector('[data-testid="stats-match-comparison"]').innerText`);
