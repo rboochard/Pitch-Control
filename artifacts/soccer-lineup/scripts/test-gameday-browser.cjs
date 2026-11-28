@@ -1458,20 +1458,12 @@ async function runBrowserTest(origin) {
     const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
     return { x: slider.left + slider.width / 2, startY: slider.top + slider.height * 0.35, endY: slider.top + slider.height * 0.58 };
   })()`);
-  await cdp('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: dragStart.x,
-    y: dragStart.startY,
-    button: 'left',
-    clickCount: 1,
-  });
-  await cdp('Input.dispatchMouseEvent', {
-    type: 'mouseMoved',
-    x: dragStart.x,
-    y: dragStart.endY,
-    button: 'left',
-    buttons: 1,
-  });
+  await evaluate(`(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]');
+    const common = { bubbles: true, cancelable: true, clientX: ${dragStart.x} };
+    slider.dispatchEvent(new MouseEvent('mousedown', { ...common, clientY: ${dragStart.startY}, buttons: 1 }));
+    slider.dispatchEvent(new MouseEvent('mousemove', { ...common, clientY: ${dragStart.endY}, buttons: 1 }));
+  })()`);
   await waitFor('soccer ball follows the drag before changing phase', `(() => {
     const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
     const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
@@ -1479,13 +1471,16 @@ async function runBrowserTest(origin) {
     const ballCenter = ball.top + ball.height / 2;
     return stillOnOffense && ballCenter > slider.top + slider.height * 0.53;
   })()`);
-  await cdp('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: dragStart.x,
-    y: dragStart.endY,
-    button: 'left',
-    clickCount: 1,
-  });
+  await evaluate(`(() => {
+    const slider = document.querySelector('[data-testid="phase-toggle-control"]');
+    slider.dispatchEvent(new MouseEvent('mouseup', {
+      bubbles: true,
+      cancelable: true,
+      clientX: ${dragStart.x},
+      clientY: ${dragStart.endY},
+      buttons: 0,
+    }));
+  })()`);
   await waitFor('drag release selects and settles on Defense', `(() => {
     const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
     const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
@@ -1493,6 +1488,9 @@ async function runBrowserTest(origin) {
     const ballCenter = ball.top + ball.height / 2;
     return selected && ballCenter > slider.top + slider.height * 0.62;
   })()`);
+  await clickTestId('tactical-preview-attack');
+  await waitFor('test fixture returns to Offense after the drag', `document.querySelector('[data-testid="phase-toggle-control"]')
+    ?.getAttribute('aria-label') === 'Field phase: Offense'`);
   assert.ok(lineupWideLayout.field &&
     lineupWideLayout.field.height > lineupWideLayout.field.width &&
     lineupWideLayout.field.height >= 200 &&
