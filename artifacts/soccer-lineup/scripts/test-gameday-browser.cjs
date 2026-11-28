@@ -257,6 +257,37 @@ async function clickVisibleTestId(testId) {
   assert.equal(clicked, true, `Expected visible test control "${testId}"`);
 }
 
+async function waitForVisibleTestId(testId, description) {
+  const escaped = testId.replaceAll('"', '\\"');
+  await waitFor(description, `(() => {
+    const target = [...document.querySelectorAll('[data-testid="${escaped}"]')].find((element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    });
+    return !!target;
+  })()`);
+}
+
+async function waitForHiddenTestId(testId, description) {
+  const escaped = testId.replaceAll('"', '\\"');
+  await waitFor(description, `!(() => {
+    return [...document.querySelectorAll('[data-testid="${escaped}"]')].some((element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      for (let parent = element; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    });
+  })()`);
+}
+
 async function openSettingsFromMenu() {
   const isSettings = await evaluate(`location.pathname.endsWith('/settings')`);
   if (isSettings) return;
@@ -3898,26 +3929,24 @@ async function runBrowserTest(origin) {
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="player-summary-table"]')`),
     'switching Player Summary to Club keeps the same report and changes only its context');
   if (process.env.PC_CONTEXT_BREADCRUMB_ONLY === '1') {
-    await cdp('Page.navigate', { url: `${origin}/teams` });
-    await waitFor('Teams page loads its current context breadcrumbs',
-      `!!document.querySelector('[data-testid="team-context-season"]')`);
-    await clickTestId('team-context-season');
-    await waitFor('the Season breadcrumb opens directly to saved season rosters',
-      `!!document.querySelector('[data-testid="team-context-option-stats-roster"]') &&
-      !document.querySelector('[data-testid="team-context-step-club"]')`);
-    await clickTestId('team-context-option-stats-roster');
-    await waitFor('choosing the current season closes its picker',
-      `!document.querySelector('[data-testid="manage-teams"]')`);
-    await clickTestId('team-context-team');
-    await waitFor('the Team breadcrumb opens directly to teams',
-      `!!document.querySelector('[data-testid="team-context-team-option-stats-team"]') &&
-      !document.querySelector('[data-testid="team-context-step-club"]')`);
-    await clickTestId('team-context-team-option-stats-team');
-    await waitFor('the selected team opens its season choices',
-      `!!document.querySelector('[data-testid="team-context-option-stats-roster"]')`);
-    await clickTestId('team-context-option-stats-roster');
-    await waitFor('the team breadcrumb picker closes after choosing a season',
-      `!document.querySelector('[data-testid="manage-teams"]')`);
+    await cdp('Page.navigate', { url: `${origin}/roster` });
+    await waitFor('Roster route loads', `location.pathname.endsWith('/roster')`);
+    await waitForVisibleTestId('team-context-season', 'Roster page shows the Season breadcrumb');
+    await clickVisibleTestId('team-context-season');
+    await waitForVisibleTestId('team-context-option-stats-roster',
+      'the Season breadcrumb opens directly to saved season rosters');
+    await clickVisibleTestId('team-context-option-stats-roster');
+    await waitForHiddenTestId('team-context-option-stats-roster',
+      'choosing the current season closes the picker');
+    await clickVisibleTestId('team-context-team');
+    await waitForVisibleTestId('team-context-team-option-stats-team',
+      'the Team breadcrumb opens directly to teams');
+    await clickVisibleTestId('team-context-team-option-stats-team');
+    await waitForVisibleTestId('team-context-option-stats-roster',
+      'the selected team opens its season choices');
+    await clickVisibleTestId('team-context-option-stats-roster');
+    await waitForHiddenTestId('team-context-option-stats-roster',
+      'choosing a season closes the team picker');
     assert.ok(await evaluate(`!!document.querySelector('[data-testid="team-context-stats"]')`),
       'the Stats shortcut remains beside the shared breadcrumbs when a team is selected');
     return;

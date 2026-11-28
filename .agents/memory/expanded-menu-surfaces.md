@@ -35,11 +35,11 @@ Keep the wide Teams Club, Team, and Season selectors in one horizontal row so th
 
 **How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
 
-On wide workspaces, use the same left-control-rail / right-content layout for Matches, Practices, Stats, and Lineup. Keep the global Team selector full-width, then place page-specific primary dropdowns in a compact row aligned to the control rail above the panes so they remain visible when controls are minimized. Give top-level selector buttons the shared compact 44px minimum height. Keep expanded options and actions directly below their selector in the left rail, while the page's main content stays on the right; preserve the stacked layout on narrow screens.
+On Team, Roster, Lineup, Matches, Practices, and Stats, combine the current Club → Team → Season and page selection into one compact, clickable breadcrumb row. Each segment opens its corresponding existing picker. Keep the separate Stats shortcut pinned at the row's right when available. Keep this row above the panes when the left control rail is minimized; allow horizontal scrolling on narrow screens. On wide workspaces, align page-specific toolbar controls to the left rail and keep their expanded options there while the main content stays on the right.
 
-**Why:** The user asked for these pages to match the Teams workspace after seeing the three-button horizontal layout, and later pointed out when Practices options appeared on the wrong side or Matches controls had a different size.
+**Why:** The user approved merging Team and page context into clickable breadcrumbs to reduce top-of-page space and make the current selection visible, while keeping the Stats shortcut separate.
 
-**How to apply:** Keep the report, match workspace, or pitch visible beside the controls. Do not add or remove page options just to force an identical button count.
+**How to apply:** Reuse `TeamContextSwitcher` for the shared path; attach each page's selector action to its segment, preserve each page's menus and defaults, and keep the breadcrumb row independent of pane visibility.
 
 Keep top-level left-pane buttons on one line, with the icon beside the label and a trailing chevron on every layout. Use the same chevron direction everywhere: down when collapsed, up when expanded. Do not stack icons above labels or hide chevrons in wide layouts.
 
