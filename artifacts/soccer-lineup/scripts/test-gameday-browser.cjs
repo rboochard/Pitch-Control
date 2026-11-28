@@ -1738,6 +1738,7 @@ async function runBrowserTest(origin) {
       railRight: railBounds.right,
       railLeft: railBounds.left,
       railWidth: railBounds.width,
+      hasPaneMinimizeButton: !!document.querySelector('[data-testid="gameday-control-pane-toggle"]'),
       breadcrumbWidth: teamSelector.width,
       breadcrumbViewportWidth: breadcrumbContent.clientWidth,
       breadcrumbContentWidth: breadcrumbContent.scrollWidth,
@@ -1757,6 +1758,8 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
     matchMenuWorkspace.iconDirection === 'column' &&
+    matchMenuWorkspace.railWidth >= 43 && matchMenuWorkspace.railWidth <= 45 &&
+    !matchMenuWorkspace.hasPaneMinimizeButton &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
     matchMenuWorkspace.breadcrumbWidth >= 180 &&
     matchMenuWorkspace.breadcrumbWidth < matchMenuWorkspace.viewportWidth - 100 &&
@@ -1770,18 +1773,35 @@ async function runBrowserTest(origin) {
     matchMenuWorkspace.buttonTops[2] > matchMenuWorkspace.buttonTops[1] + 44 &&
     !matchMenuWorkspace.hasActiveTitle,
   `wide Matches starts with icon-only controls arranged in a vertical rail (${JSON.stringify(matchMenuWorkspace)})`);
-  await clickTestId('gameday-control-pane-toggle');
-  await waitFor('wide Matches hides its control pane',
-    `!document.querySelector('[data-testid="gameday-control-rail"]') &&
-      !!document.querySelector('[data-testid="team-context-switcher-bar"]') &&
-      !!document.querySelector('[data-testid="gameday-match-picker"]') &&
-      document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.getAttribute('aria-label') === 'Show controls'`);
-  assert.ok(await evaluate(`document.querySelector('[data-testid="gameday-adaptive-workspace"]')?.getBoundingClientRect().width > 0`),
-    'wide Matches keeps its workspace visible after hiding controls');
-  await clickTestId('gameday-control-pane-toggle');
-  await waitFor('wide Matches restores its control pane',
-    `!!document.querySelector('[data-testid="gameday-control-rail"]') &&
-      document.querySelector('[data-testid="gameday-control-pane-toggle"]')?.getAttribute('aria-label') === 'Hide controls'`);
+  await clickTestId('gameday-menu-display');
+  await waitFor('wide Matches expands the menu pane and moves the main pane right',
+    `document.querySelector('[data-testid="gameday-menu-display"]')?.getAttribute('aria-expanded') === 'true' &&
+      document.querySelector('[data-testid="gameday-control-rail"]')?.getBoundingClientRect().width > 200`);
+  const expandedMatchRail = await evaluate(`(() => ({
+    railWidth: document.querySelector('[data-testid="gameday-control-rail"]').getBoundingClientRect().width,
+    mainLeft: document.querySelector('[data-testid="gameday-main-pane"]').getBoundingClientRect().left,
+    hasPaneMinimizeButton: !!document.querySelector('[data-testid="gameday-control-pane-toggle"]'),
+  }))()`);
+  assert.ok(expandedMatchRail.railWidth > matchMenuWorkspace.railWidth + 150 &&
+    expandedMatchRail.mainLeft > matchMenuWorkspace.mainLeft + 150 &&
+    !expandedMatchRail.hasPaneMinimizeButton,
+  `opening a Matches menu widens the control pane and shifts the main content right (${JSON.stringify(expandedMatchRail)})`);
+  await clickTestId('gameday-menu-display');
+  await waitFor('wide Matches collapses the menu pane and moves the main pane left',
+    `document.querySelector('[data-testid="gameday-menu-display"]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('[data-testid="gameday-control-rail"]')?.getBoundingClientRect().width <= 48 &&
+      document.querySelector('[data-testid="gameday-main-pane"]')?.getBoundingClientRect().left < ${expandedMatchRail.mainLeft - 150}`);
+  const collapsedMatchRail = await evaluate(`(() => ({
+    railWidth: document.querySelector('[data-testid="gameday-control-rail"]').getBoundingClientRect().width,
+    mainLeft: document.querySelector('[data-testid="gameday-main-pane"]').getBoundingClientRect().left,
+  }))()`);
+  assert.ok(collapsedMatchRail.railWidth <= 48 &&
+    collapsedMatchRail.mainLeft < expandedMatchRail.mainLeft - 150,
+  `closing the Matches menu returns the main content left (${JSON.stringify(collapsedMatchRail)})`);
+  if (process.env.PC_MATCH_RAIL_ONLY === '1') {
+    console.log('PASS: Matches menu rail expansion, collapse, and pane reflow.');
+    return;
+  }
   const matchWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="gameday-adaptive-workspace"]');
     const columns = [...document.querySelector('[data-testid="gameday-landscape-columns"]').children]
@@ -2449,6 +2469,8 @@ async function runBrowserTest(origin) {
       !!document.querySelector('[data-testid="gameday-clock-toggle"]') &&
       !document.querySelector('[data-testid="gameday-lineup-details-toggle"]');
   })()`);
+  await waitFor('the expanded Matches pane finishes settling',
+    `document.querySelector('[data-testid="gameday-control-rail"]')?.getBoundingClientRect().width > 200`);
   const lineupExpandedStyles = await evaluate(`(() => {
     const read = (testId) => {
       const node = document.querySelector('[data-testid="' + testId + '"]');
@@ -5322,7 +5344,7 @@ async function main() {
       'about:blank',
     ], { stdio: 'ignore' });
     await runBrowserTest(origin);
-    if (!process.env.CAPTAIN_TEST_ONLY) {
+    if (!process.env.CAPTAIN_TEST_ONLY && !process.env.PC_MATCH_RAIL_ONLY) {
       console.log('PASS: browser Game Day flow, shared Player Details styles and Position Fit rankings, keeper correction persistence, player summary, team foot-fit preferences, and Settings navigation.');
     }
   } finally {
