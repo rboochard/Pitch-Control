@@ -1733,6 +1733,7 @@ async function runBrowserTest(origin) {
     return {
       direction: getComputedStyle(workspace).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="gameday-menu-row"]')).flexDirection,
+      iconDirection: getComputedStyle(document.querySelector('[data-testid="gameday-menu-row-icons"]')).flexDirection,
       viewportWidth: window.innerWidth,
       railRight: railBounds.right,
       railLeft: railBounds.left,
@@ -1751,9 +1752,11 @@ async function runBrowserTest(origin) {
       buttonWidths: buttons.map((rect) => rect.width),
       buttonHeights: buttons.map((rect) => rect.height),
       buttonTops: buttons.map((rect) => rect.top),
+      hasActiveTitle: !!document.querySelector('[data-testid="gameday-menu-active-trigger"]'),
     };
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
+    matchMenuWorkspace.iconDirection === 'column' &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
     matchMenuWorkspace.breadcrumbWidth >= 180 &&
     matchMenuWorkspace.breadcrumbWidth < matchMenuWorkspace.viewportWidth - 100 &&
@@ -1761,11 +1764,12 @@ async function runBrowserTest(origin) {
     matchMenuWorkspace.selectorWidth >= 80 && matchMenuWorkspace.selectorInsideBreadcrumb &&
     Math.abs(matchMenuWorkspace.selectorCenterY - matchMenuWorkspace.teamSelectorCenterY) <= 1 &&
     matchMenuWorkspace.workspaceTop >= matchMenuWorkspace.contextRowBottom + 8 &&
-    Math.max(...matchMenuWorkspace.buttonWidths) - Math.min(...matchMenuWorkspace.buttonWidths) <= 1 &&
-    matchMenuWorkspace.buttonHeights.every((height) => height >= 36 && height <= 40) &&
-    Math.max(...matchMenuWorkspace.buttonHeights) - Math.min(...matchMenuWorkspace.buttonHeights) <= 1 &&
-    matchMenuWorkspace.buttonTops.every((top) => top === matchMenuWorkspace.buttonTops[0]),
-  `wide Matches uses evenly sized controls in the left rail (${JSON.stringify(matchMenuWorkspace)})`);
+    matchMenuWorkspace.buttonWidths.every((width) => Math.abs(width - 44) <= 1) &&
+    matchMenuWorkspace.buttonHeights.every((height) => Math.abs(height - 44) <= 1) &&
+    matchMenuWorkspace.buttonTops[1] > matchMenuWorkspace.buttonTops[0] + 44 &&
+    matchMenuWorkspace.buttonTops[2] > matchMenuWorkspace.buttonTops[1] + 44 &&
+    !matchMenuWorkspace.hasActiveTitle,
+  `wide Matches starts with icon-only controls arranged in a vertical rail (${JSON.stringify(matchMenuWorkspace)})`);
   await clickTestId('gameday-control-pane-toggle');
   await waitFor('wide Matches hides its control pane',
     `!document.querySelector('[data-testid="gameday-control-rail"]') &&
@@ -2196,9 +2200,24 @@ async function runBrowserTest(origin) {
   await clickAccessibleLabel('Close starting lineup picker');
 
   await clickTestId('gameday-menu-display');
+  console.log('Display rail after selection:', await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="gameday-menu-display"]');
+    const title = document.querySelector('[data-testid="gameday-menu-display-expanded"]');
+    const panel = document.querySelector('[data-testid="gameday-menu-options"]');
+    return {
+      expanded: button?.getAttribute('aria-expanded'),
+      title: title?.textContent,
+      panel: !!panel,
+      railText: document.querySelector('[data-testid="gameday-menu-row"]')?.innerText,
+    };
+  })()`));
+  await waitFor('the selected menu expands beside its icon',
+    `document.querySelector('[data-testid="gameday-menu-display"]')?.getAttribute('aria-expanded') === 'true' &&
+      !!document.querySelector('[data-testid="gameday-menu-display-expanded"]') &&
+      !!document.querySelector('[data-testid="gameday-menu-options"]')`);
   await waitFor('Display categories open directly under Display', `(() => {
-    const menu = document.querySelector('[data-testid="gameday-menu-display"]');
-    const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
+    const menu = document.querySelector('[data-testid="gameday-menu-display-expanded"]');
+    const panel = document.querySelector('[data-testid="gameday-menu-options"]');
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
     const wide = getComputedStyle(document.querySelector('[data-testid="gameday-menu-workspace"]')).flexDirection === 'row';
     return !!document.querySelector('[data-testid="gameday-display-scoreboard-category"]') &&
@@ -2208,12 +2227,12 @@ async function runBrowserTest(origin) {
       !!menu && !!panel && !!scoreboard &&
       (wide
         ? panel.getBoundingClientRect().top >= menu.getBoundingClientRect().bottom &&
-          panel.getBoundingClientRect().top - menu.getBoundingClientRect().bottom <= 12 &&
+          panel.getBoundingClientRect().top - menu.getBoundingClientRect().bottom <= 2 &&
           scoreboard.getBoundingClientRect().left >= document.querySelector('[data-testid="gameday-control-rail"]').getBoundingClientRect().right + 8
         : panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top);
   })()`);
   assert.deepEqual(await evaluate(`(() => {
-    const style = getComputedStyle(document.querySelector('[data-testid="gameday-menu-panel-inset"]'));
+    const style = getComputedStyle(document.querySelector('[data-testid="gameday-menu-options-inset"]'));
     return [style.paddingLeft, style.paddingRight];
   })()`), ['12px', '12px'],
   'Match menu content uses the shared compact inner inset');

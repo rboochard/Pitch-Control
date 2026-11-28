@@ -35,6 +35,7 @@ import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
 import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
@@ -2684,6 +2685,303 @@ export default function GameDayScreen() {
             >
             {!wideWorkspace || wideControlsVisible ? (
             <View style={[styles.matchControlRail, wideWorkspace && styles.matchControlRailWide]} testID="gameday-control-rail">
+            {wideWorkspace ? (
+            <ProgressiveMenuRail
+              items={[
+                { id: 'lineup', label: 'Lineup', icon: 'layout', testID: 'gameday-menu-lineup', accessibilityLabel: lineupNeedsSetup ? 'Lineup, starting player required' : 'Lineup', warning: lineupNeedsSetup },
+                { id: 'events', label: 'Events', icon: 'activity', testID: 'gameday-menu-events' },
+                { id: 'display', label: 'Display', icon: 'eye', testID: 'gameday-menu-display' },
+              ]}
+              activeId={activeMatchMenu}
+              onSelect={(id) => {
+                if (id === 'lineup' && activeMatch?.status === 'scheduled') {
+                  setStartingLineupPickerVisible(true);
+                }
+                setActiveMatchMenu(id as typeof activeMatchMenu);
+              }}
+              testID="gameday-menu-row"
+              panelTestID="gameday-menu-panel"
+              panel={activeMatchMenu ? (
+              <ExpandedMenuContent insetContent testID="gameday-menu-options">
+                <View style={styles.matchMenuContentInset}>
+                  {activeMatchMenu === 'lineup' ? renderLineupContent() : null}
+                  {activeMatchMenu === 'events' ? eventLogSection : null}
+                  {activeMatchMenu === 'display' ? (
+                    <View style={styles.matchDisplayOptions}>
+                    <View style={styles.displaySection} testID="gameday-display-scoreboard">
+                      <RosterDisclosureHeader
+                        title="Scoreboard"
+                        summary={SCOREBOARD_LAYOUT_OPTIONS.find((option) => option.id === scoreboardLayout)?.label ?? 'Layout'}
+                        expanded={openDisplayCategories.has('scoreboard')}
+                        onPress={() => toggleDisplayCategory('scoreboard')}
+                        testID="gameday-display-scoreboard-category"
+                        titleTestID="gameday-display-scoreboard-heading"
+                      />
+                      {openDisplayCategories.has('scoreboard') ? (
+                      <View style={styles.displaySectionContent}>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Layout</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {SCOREBOARD_LAYOUT_OPTIONS.map((option) => {
+                              const selected = scoreboardLayout === option.id;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable
+                                  key={option.id}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected }}
+                                  onPress={() => setScoreboardLayout(option.id)}
+                                  style={[
+                                    styles.displayChoice,
+                                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                  ]}
+                                  testID={`gameday-scoreboard-layout-${option.id}`}
+                                >
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Scoreboard labels</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {SCOREBOARD_LABEL_OPTIONS.map((option) => {
+                              const selected = scoreboardLabelMode === option.id;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable
+                                  key={option.id}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected }}
+                                  onPress={() => setScoreboardLabelMode(option.id)}
+                                  style={[
+                                    styles.displayChoice,
+                                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                  ]}
+                                  testID={`gameday-scoreboard-label-${option.id}`}
+                                >
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        {scoreboardLabelMode !== 'home-away' ? (
+                          <View style={styles.matchDisplayGroup}>
+                            <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Your team’s side</Text>
+                            <View style={styles.matchDisplayChoices}>
+                              {SCOREBOARD_SIDE_OPTIONS.map((option) => {
+                                const selected = ourScoreSide === option.id;
+                                const palette = submenuChoicePalette(colors, selected);
+                                return (
+                                  <Pressable
+                                    key={option.id}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected }}
+                                    onPress={() => setOurScoreSide(option.id)}
+                                    style={[
+                                      styles.displayChoice,
+                                      { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                    ]}
+                                    testID={`gameday-scoreboard-side-${option.id}`}
+                                  >
+                                    <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                  </Pressable>
+                                );
+                              })}
+                            </View>
+                          </View>
+                        ) : null}
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Period indicator</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {[
+                              { value: true, label: 'Half / Quarter', testID: 'gameday-scoreboard-period-toggle' },
+                              { value: false, label: 'None', testID: 'gameday-scoreboard-period-none' },
+                            ].map((option) => {
+                              const selected = scoreboardShowPeriod === option.value;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable
+                                  key={option.label}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected }}
+                                  onPress={() => setScoreboardShowPeriod(option.value)}
+                                  style={[
+                                    styles.displayChoice,
+                                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                  ]}
+                                  testID={option.testID}
+                                >
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Optional counters</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {SCOREBOARD_QUICK_STAT_OPTIONS.map((option) => {
+                              const selected = scoreboardQuickStats.includes(option.id);
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable
+                                  key={option.id}
+                                  accessibilityRole="checkbox"
+                                  accessibilityState={{ checked: selected }}
+                                  onPress={() => setScoreboardQuickStats(
+                                    selected
+                                      ? scoreboardQuickStats.filter((item) => item !== option.id)
+                                      : [...scoreboardQuickStats, option.id],
+                                  )}
+                                  style={[
+                                    styles.displayChoice,
+                                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                  ]}
+                                  testID={`gameday-scoreboard-stat-${option.id}`}
+                                >
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                      </View>
+                      ) : null}
+                    </View>
+                    <InsetDivider testID="gameday-display-divider-track-events" />
+                    <View style={styles.displaySection} testID="gameday-display-track-events">
+                      <RosterDisclosureHeader
+                        title="Track Events"
+                        summary={`${showEventTrackingHeader ? 'Header on' : 'Header off'} · ${centerEventTeamLabels ? 'Center' : 'Left'}`}
+                        expanded={openDisplayCategories.has('trackEvents')}
+                        onPress={() => toggleDisplayCategory('trackEvents')}
+                        testID="gameday-display-track-events-category"
+                        titleTestID="gameday-display-track-events-heading"
+                      />
+                      {openDisplayCategories.has('trackEvents') ? (
+                      <View style={styles.displaySectionContent}>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Section heading</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {[
+                              { value: true, label: 'Show' },
+                              { value: false, label: 'Hide' },
+                            ].map((option) => {
+                              const selected = showEventTrackingHeader === option.value;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable key={option.label} accessibilityRole="button" accessibilityState={{ selected }}
+                                  accessibilityLabel={`${option.label} Track Events heading`}
+                                  onPress={() => setShowEventTrackingHeader(option.value)}
+                                  style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                                  testID={`gameday-event-header-${option.label.toLowerCase()}`}>
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Other Events heading</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {([
+                              { value: 'left', label: 'Left' },
+                              { value: 'center', label: 'Center' },
+                              { value: 'hidden', label: 'Hide' },
+                            ] as const).map((option) => {
+                              const selected = otherEventsHeaderMode === option.value;
+                              const testValue = option.value === 'hidden' ? 'hide' : option.value;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected }}
+                                  accessibilityLabel={`${option.label} Other Events heading`}
+                                  onPress={() => setOtherEventsHeaderMode(option.value)}
+                                  style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                                  testID={`gameday-other-events-heading-${testValue}`}>
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Team label alignment</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {[
+                              { value: true, label: 'Center' },
+                              { value: false, label: 'Left' },
+                            ].map((option) => {
+                              const selected = centerEventTeamLabels === option.value;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable key={option.label} accessibilityRole="button" accessibilityState={{ selected }}
+                                  accessibilityLabel={`${option.label} Track Events team labels`}
+                                  onPress={() => setCenterEventTeamLabels(option.value)}
+                                  style={[styles.displayChoice, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                                  testID={`gameday-event-labels-${option.label.toLowerCase()}`}>
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                      </View>
+                      ) : null}
+                    </View>
+                    <InsetDivider testID="gameday-display-divider-substitutions" />
+                    <View style={styles.displaySection} testID="gameday-display-substitutions">
+                      <RosterDisclosureHeader
+                        title="Substitutions"
+                        summary={showMinuteSubstitutionPlanning ? 'Plan shown' : 'Plan hidden'}
+                        expanded={openDisplayCategories.has('substitutions')}
+                        onPress={() => toggleDisplayCategory('substitutions')}
+                        testID="gameday-display-substitutions-category"
+                        titleTestID="gameday-display-substitutions-heading"
+                      />
+                      {openDisplayCategories.has('substitutions') ? (
+                      <View style={styles.displaySectionContent}>
+                        <View style={styles.matchDisplayGroup}>
+                          <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Plan by minute</Text>
+                          <View style={styles.matchDisplayChoices}>
+                            {[
+                              { value: true, label: 'Show', testID: 'gameday-display-plan-by-minute-show' },
+                              { value: false, label: 'Hide', testID: 'gameday-display-plan-by-minute-hide' },
+                            ].map((option) => {
+                              const selected = showMinuteSubstitutionPlanning === option.value;
+                              const palette = submenuChoicePalette(colors, selected);
+                              return (
+                                <Pressable
+                                  key={option.label}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected }}
+                                  accessibilityLabel={`${option.label} Plan by minute controls`}
+                                  onPress={() => setShowMinuteSubstitutionPlanning(option.value)}
+                                  style={[
+                                    styles.displayChoice,
+                                    { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor },
+                                  ]}
+                                  testID={option.testID}
+                                >
+                                  <Text style={[styles.matchDisplayChoiceText, { color: palette.textColor }]}>{option.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        </View>
+                      </View>
+                      ) : null}
+                    </View>
+                    </View>
+                  ) : null}
+                </View>
+              </ExpandedMenuContent>
+              ) : null}
+            />
+            ) : (
+            <>
             <TopMenuRow testID="gameday-menu-row">
               {([
                 ['lineup', 'Lineup', 'layout'],
@@ -3011,6 +3309,8 @@ export default function GameDayScreen() {
               </View>
             </ExpandedMenuContent>
             ) : null}
+            </>
+            )}
             </View>
             ) : null}
             {wideWorkspace ? (
