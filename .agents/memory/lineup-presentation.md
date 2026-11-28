@@ -67,7 +67,7 @@ On all landscape Lineup screens, keep the field upright with the goals at the to
 
 **How to apply:** Fit the upright field to the available height and cap the selector/control widths, including on short Fold landscape screens.
 
-On wide screens, use a rounded vertical phase rail beside the field, about half the soccer-ball handle’s width, with the ball centered on its shorter track for Offense and Defense. Support both tapping and dragging, keep the rail aligned to the field, and scale player markers to pitch width while clamping them inside its edges.
+On wide screens, use a rounded vertical phase rail beside the field, about half the soccer-ball handle’s width and colored to match its outline. Use a muted ball fill, with the ball centered on the shorter track for Offense and Defense. Support both tapping and dragging, keep the rail aligned to the field, and scale player markers to pitch width while clamping them inside its edges.
 
 **Why:** The user preferred the ball itself to show which side of the field is active, rather than bulky or sideways text buttons.
 

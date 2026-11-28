@@ -173,7 +173,7 @@ function PhaseBallSlider({
       />
       <View
         pointerEvents="none"
-        style={[styles.phaseSliderTrack, { backgroundColor: colors.pitchLine }]}
+        style={[styles.phaseSliderTrack, { backgroundColor: colors.border }]}
         testID="phase-slider-track"
       />
       <Animated.View
@@ -181,12 +181,12 @@ function PhaseBallSlider({
         style={[
           styles.phaseSliderBall,
           {
-            backgroundColor: colors.secondary,
+            backgroundColor: colors.muted,
             borderColor: colors.border,
             transform: [{
               translateY: progress.interpolate({
                 inputRange: [0, 1],
-                outputRange: [-height * 0.2, height * 0.2],
+                outputRange: [-height * 0.15, height * 0.15],
               }),
             }],
           },
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   phaseSliderZone: { position: 'absolute', left: 0, right: 0, backgroundColor: 'transparent' },
   phaseSliderOffenseZone: { top: 0, height: '50%' },
   phaseSliderDefenseZone: { bottom: 0, height: '50%' },
-  phaseSliderTrack: { position: 'absolute', top: '30%', bottom: '30%', width: 19, borderRadius: 10 },
+  phaseSliderTrack: { position: 'absolute', top: '35%', bottom: '35%', width: 19, borderRadius: 10 },
   phaseSliderBall: {
     position: 'absolute',
     left: '50%',
