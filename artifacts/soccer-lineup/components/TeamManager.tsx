@@ -31,7 +31,7 @@ import { formatIsoDate } from '@/data/dateFormat';
 import { getDefaultHalfLengthMinutes } from '@/data/gameday';
 import { getFieldKitOptions } from '@/data/kit';
 import type { FootFitPreference, FootFitRole, FootFitPreferences, FieldSide } from '@/data/footFitPreferences';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
@@ -392,36 +392,15 @@ export function TeamManager({
             const expanded = openEntityMenu === menu.id;
             const palette = submenuTogglePalette(colors, expanded);
             return (
-              <Pressable
+              <TopMenuButton
                 key={menu.id}
-                accessibilityRole="button"
-                accessibilityLabel={menu.label}
-                accessibilityState={{ expanded }}
-                aria-expanded={expanded}
+                label={menu.label}
+                icon={menu.icon}
+                expanded={expanded}
+                palette={palette}
                 onPress={() => toggleEntityMenu(menu.id)}
-                style={[
-                  styles.menuButton,
-                  {
-                    backgroundColor: palette.backgroundColor,
-                    borderColor: palette.borderColor,
-                  },
-                ]}
                 testID={`teams-menu-${menu.id}`}
-              >
-                <View style={styles.menuButtonContent}>
-                  <View style={styles.menuButtonTitleSlot}>
-                    <View style={styles.menuLabelGroup}>
-                      <Feather name={menu.icon} size={15} color={palette.iconColor} />
-                      <Text numberOfLines={1} style={[styles.menuButtonText, { color: palette.textColor }]}>
-                        {menu.label}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.menuChevron}>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
-                  </View>
-                </View>
-              </Pressable>
+              />
             );
           })}
         </TopMenuRow>
@@ -1743,12 +1722,6 @@ const styles = StyleSheet.create({
   settingSection: { width: '100%', gap: 8 },
   teamKitPreview: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 1 },
   teamKitPreviewMore: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginHorizontal: 2 },
-  menuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
-  menuButtonContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
-  menuButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  menuLabelGroup: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  menuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  menuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   menuButtonDisabled: { opacity: 0.45 },
   teamOverview: { width: '100%', borderWidth: 1, borderRadius: 16, padding: 13, gap: 11 },
   overviewHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },

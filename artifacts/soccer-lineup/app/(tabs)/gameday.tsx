@@ -34,7 +34,7 @@ import { getMatchGoalkeeperAtMoment, getMatchLineupHistory } from '@/data/matchL
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TopMenuRow } from '@/components/TopMenuRow';
+import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
@@ -2657,11 +2657,17 @@ export default function GameDayScreen() {
                 const needsSetup = id === 'lineup' && lineupNeedsSetup;
                 const palette = submenuTogglePalette(colors, selected);
                 return (
-                  <Pressable
+                  <TopMenuButton
                     key={id}
-                    accessibilityRole="button"
+                    label={label}
+                    icon={icon}
+                    expanded={selected}
+                    selected={selected}
+                    palette={palette}
                     accessibilityLabel={needsSetup ? 'Lineup, starting player required' : label}
-                    accessibilityState={{ selected, expanded: selected }}
+                    leadingAccessory={needsSetup ? (
+                      <Feather name="alert-circle" size={14} color={colors.primary} testID="gameday-menu-lineup-required" />
+                    ) : undefined}
                     onPress={() => {
                       if (selected) {
                         setActiveMatchMenu(null);
@@ -2672,48 +2678,9 @@ export default function GameDayScreen() {
                         if (activeMatch?.status === 'scheduled') setStartingLineupPickerVisible(true);
                       }
                     }}
-                    style={[
-                      styles.matchMenuButton,
-                      wideWorkspace && styles.matchMenuButtonWide,
-                      {
-                        backgroundColor: palette.backgroundColor,
-                        borderColor: palette.borderColor,
-                      },
-                    ]}
                     testID={`gameday-menu-${id}`}
-                  >
-                    <View style={styles.matchMenuContent}>
-                      <View style={styles.matchMenuTitleSlot}>
-                        <View
-                          style={[styles.matchMenuTitleGroup, wideWorkspace && styles.matchMenuTitleGroupWide]}
-                          testID={`gameday-menu-${id}-title-group`}
-                        >
-                          {needsSetup ? (
-                            <Feather
-                              name="alert-circle"
-                              size={14}
-                              color={colors.primary}
-                              style={wideWorkspace ? styles.matchMenuSetupAlertWide : undefined}
-                              testID="gameday-menu-lineup-required"
-                            />
-                          ) : null}
-                          <Feather name={icon} size={15} color={palette.iconColor} />
-                          <Text numberOfLines={1} style={[styles.matchMenuButtonText, { color: palette.textColor }]}>{label}</Text>
-                        </View>
-                      </View>
-                      {!wideWorkspace ? (
-                        <View style={styles.matchMenuChevron}>
-                          <Feather
-                            name={id === 'lineup'
-                              ? selected ? 'chevron-down' : 'chevron-up'
-                              : selected ? 'chevron-up' : 'chevron-down'}
-                            size={14}
-                            color={palette.chevronColor}
-                          />
-                        </View>
-                      ) : null}
-                    </View>
-                  </Pressable>
+                    titleGroupTestID={`gameday-menu-${id}-title-group`}
+                  />
                 );
               })}
             </TopMenuRow>
@@ -4571,7 +4538,6 @@ const styles = StyleSheet.create({
   matchControlRailWide: { width: '29%', minWidth: 220, maxWidth: 320 },
   matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   matchMainPaneWide: { flex: 1 },
-  matchMenuButtonWide: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, paddingHorizontal: 4 },
   matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   matchWorkspaceWide: { gap: 10 },
   matchWorkspaceColumn: { width: '100%', gap: 9 },
@@ -4634,14 +4600,6 @@ const styles = StyleSheet.create({
   requiredSetupText: { fontSize: TEXT_SIZE.caption, lineHeight: 16 },
   requiredSetupButton: { minHeight: 36, borderRadius: 9, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   requiredSetupButtonText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
-  matchMenuButton: { flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderRadius: 11, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  matchMenuContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
-  matchMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  matchMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  matchMenuTitleGroupWide: { position: 'relative', flexDirection: 'column', gap: 2 },
-  matchMenuSetupAlertWide: { position: 'absolute', top: -3, right: -10, zIndex: 1 },
-  matchMenuButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  matchMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   matchMenuContentInset: { width: '100%', paddingVertical: 10, gap: 10 },
   matchMenuMatchOptions: { gap: 8 },
   matchMenuSummary: { flexDirection: 'row', alignItems: 'center', gap: 8 },

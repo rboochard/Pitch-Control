@@ -46,7 +46,7 @@ import type { PhaseSettings } from '@/data/phases';
 import type { TacticalSettings } from '@/data/tactics';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { InsetDivider } from '@/components/InsetDivider';
 import { getScreenContentBottomPadding, isWideWorkspace, MAX_SCREEN_CONTENT_WIDTH } from '@/constants/responsive';
@@ -479,7 +479,6 @@ export default function LineupScreen() {
           {!wideWorkspace || wideControlsVisible ? (
           <View style={[styles.controlWorkspace, wideWorkspace && styles.controlWorkspaceWide]} testID="lineup-control-workspace">
         <TopMenuRow
-          style={wideWorkspace ? styles.controlToolRowWide : undefined}
           testID="lineup-menu-row"
         >
           {([
@@ -490,12 +489,13 @@ export default function LineupScreen() {
             const expanded = activeControl === control.id;
             const palette = submenuTogglePalette(colors, expanded);
             const button = (
-              <Pressable
+              <TopMenuButton
                 key={control.id}
-                accessibilityRole="button"
-                accessibilityLabel={control.label}
-                accessibilityState={{ expanded }}
-                aria-expanded={expanded}
+                label={control.label}
+                icon={control.icon}
+                expanded={expanded}
+                palette={palette}
+                titleGroupTestID={`lineup-control-${control.id}-title-group`}
                 onPress={() => {
                   setFormationFitExpanded(false);
                   if (activeControl === control.id) {
@@ -504,30 +504,8 @@ export default function LineupScreen() {
                     setActiveControl(control.id);
                   }
                 }}
-                style={[
-                  styles.controlToolButton,
-                  wideWorkspace ? styles.controlToolButtonWide : null,
-                  {
-                    backgroundColor: palette.backgroundColor,
-                    borderColor: palette.borderColor,
-                  },
-                ]}
                 testID={`lineup-control-${control.id}`}
-              >
-                <View style={styles.controlToolContent}>
-                  <View style={styles.controlToolTitleSlot}>
-                    <View style={styles.controlToolTitleGroup} testID={`lineup-control-${control.id}-title-group`}>
-                      <Feather name={control.icon} size={15} color={palette.iconColor} />
-                      <Text numberOfLines={1} style={[styles.controlToolText, { color: palette.textColor }]}>
-                        {control.label}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.controlToolChevron}>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
-                  </View>
-                </View>
-              </Pressable>
+              />
             );
             return button;
           })}
@@ -806,29 +784,6 @@ const styles = StyleSheet.create({
   },
   matchSetupButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  controlToolButton: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-    borderWidth: 1,
-    borderRadius: TOP_MENU_CONTROL_RADIUS,
-  },
-  controlToolRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch' },
-  controlToolButtonWide: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  controlToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
-  controlToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  controlToolTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  controlToolText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  controlToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   formationControls: { gap: 9 },
   draftActions: { gap: 8 },
   draftCopy: { gap: 3 },

@@ -41,6 +41,12 @@ On wide workspaces, use the same left-control-rail / right-content layout for Ma
 
 **How to apply:** Keep the report, match workspace, or pitch visible beside the controls. Do not add or remove page options just to force an identical button count.
 
+Keep top-level left-pane buttons on one line, with the icon beside the label and a trailing chevron on every layout. Use the same chevron direction everywhere: down when collapsed, up when expanded. Do not stack icons above labels or hide chevrons in wide layouts.
+
+**Why:** The user said stacked labels and differing chevrons make page controls confusing, and approved one shared treatment regardless of how many controls a page has.
+
+**How to apply:** Use one shared top-level button treatment for Team, Roster, Lineup, Matches, Practices, and Stats; retain each page's own options and button count.
+
 On wide split layouts, let users hide the whole left pane with a slim, icon-only chevron handle. Place it at the pane's right edge when open; move a smaller handle to the content's left edge when collapsed. Keep the handle vertically centered in the viewport. Share the visibility choice across pages; narrow layouts keep their controls visible.
 
 **Why:** Sparse left panes can waste space, but the controls should remain easy to restore and behave consistently between pages.

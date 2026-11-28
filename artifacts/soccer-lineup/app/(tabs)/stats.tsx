@@ -8,7 +8,7 @@ import { HelpQuestionMark } from '@/components/HelpTooltip';
 import { PlayerLinkModal } from '@/components/PlayerLinkModal';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
@@ -2133,46 +2133,24 @@ export default function PlayerStatsScreen() {
               const currentValue = menu.id === 'report'
                 ? activeSubviewLabel
                 : summaryFilterValue || 'None';
+              const palette = submenuTogglePalette(colors, expanded);
               return (
-                <Pressable
+                <TopMenuButton
                   key={menu.id}
-                  accessibilityRole="button"
+                  label={menu.label}
+                  icon={menu.icon}
+                  expanded={expanded}
+                  palette={palette}
                   accessibilityLabel={`${menu.label}, ${currentValue}`}
-                  accessibilityState={{ expanded, disabled }}
-                  aria-expanded={expanded}
+                  titleGroupTestID={`stats-menu-${menu.id}-title-group`}
+                  labelTestID={`stats-menu-label-${menu.id}`}
                   disabled={disabled}
                   onPress={() => {
                     setExpandedMenu((current) => current === menu.id ? null : menu.id);
                     setExpandedFilter(null);
                   }}
-                  style={[
-                    styles.statsMenuButton,
-                    {
-                      backgroundColor: expanded ? colors.secondary : colors.card,
-                      borderColor: expanded ? colors.primary : colors.border,
-                      opacity: disabled ? 0.5 : 1,
-                    },
-                  ]}
                   testID={`stats-menu-${menu.id}`}
-                >
-                  <View style={styles.statsMenuContent}>
-                    <View style={styles.statsMenuTitleSlot}>
-                      <View style={styles.statsMenuTitleGroup} testID={`stats-menu-${menu.id}-title-group`}>
-                        <Feather name={menu.icon} size={16} color={expanded ? colors.primary : colors.mutedForeground} />
-                        <Text
-                          numberOfLines={1}
-                          style={[styles.statsMenuValue, { color: colors.foreground }]}
-                          testID={`stats-menu-label-${menu.id}`}
-                        >
-                          {menu.label}
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={styles.statsMenuChevron}>
-                      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-                    </View>
-                  </View>
-                </Pressable>
+                />
               );
             })}
           </TopMenuRow>
@@ -2805,12 +2783,6 @@ const styles = StyleSheet.create({
   reportTitleHeading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   reportTitleText: { flexShrink: 1 },
   reportContextText: { fontSize: TEXT_SIZE.caption, lineHeight: 14, fontWeight: TEXT_WEIGHT.medium },
-  statsMenuButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'center' },
-  statsMenuContent: { width: '100%', flex: 1, flexDirection: 'row', alignItems: 'center' },
-  statsMenuTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  statsMenuTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  statsMenuValue: { fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  statsMenuChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   statsFilterContent: { width: '100%', gap: 6 },
   statsExpandedChoiceContent: { width: '100%', paddingTop: 9 },
   statsChoiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

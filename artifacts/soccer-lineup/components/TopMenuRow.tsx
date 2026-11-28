@@ -1,9 +1,89 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { StyleSheet, View } from 'react-native';
 
 export const TOP_MENU_CONTROL_MIN_HEIGHT = 44;
 export const TOP_MENU_CONTROL_RADIUS = 11;
+
+type TopMenuPalette = {
+  backgroundColor: string;
+  borderColor: string;
+  iconColor: string;
+  textColor: string;
+  chevronColor: string;
+};
+
+/** Shared single-line button treatment for a page's top-level menu choices. */
+export function TopMenuButton({
+  label,
+  icon,
+  expanded,
+  palette,
+  onPress,
+  testID,
+  accessibilityLabel,
+  controls,
+  disabled = false,
+  selected,
+  leadingAccessory,
+  titleGroupTestID,
+  iconTestID,
+  labelTestID,
+}: {
+  label: string;
+  icon: ComponentProps<typeof Feather>['name'];
+  expanded: boolean;
+  palette: TopMenuPalette;
+  onPress: () => void;
+  testID?: string;
+  accessibilityLabel?: string;
+  controls?: string;
+  disabled?: boolean;
+  selected?: boolean;
+  leadingAccessory?: ReactNode;
+  titleGroupTestID?: string;
+  iconTestID?: string;
+  labelTestID?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ expanded, disabled, ...(selected === undefined ? {} : { selected }) }}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        styles.button,
+        {
+          backgroundColor: palette.backgroundColor,
+          borderColor: palette.borderColor,
+          opacity: disabled ? 0.5 : 1,
+        },
+      ]}
+      testID={testID}
+    >
+      <View style={styles.buttonContent}>
+        <View style={styles.titleSlot}>
+          <View style={styles.titleGroup} testID={titleGroupTestID}>
+            {leadingAccessory}
+            <Feather name={icon} size={15} color={palette.iconColor} testID={iconTestID} />
+            <Text numberOfLines={1} style={[styles.buttonLabel, { color: palette.textColor }]} testID={labelTestID}>
+              {label}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.chevronSlot}>
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 /** Shared spacing and layout for a page's top-level menu choices. */
 export function TopMenuRow({
@@ -22,6 +102,21 @@ export function TopMenuRow({
   );
 }
 
-const styles = {
-  row: { flexDirection: 'row' as const, alignItems: 'stretch' as const, gap: 7 },
-};
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
+  button: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
+    borderWidth: 1,
+    borderRadius: TOP_MENU_CONTROL_RADIUS,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    justifyContent: 'center',
+  },
+  buttonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
+  titleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  titleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  buttonLabel: { flexShrink: 1, fontSize: TEXT_ROLE_SIZE.controlLabel, lineHeight: 16, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  chevronSlot: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
+});

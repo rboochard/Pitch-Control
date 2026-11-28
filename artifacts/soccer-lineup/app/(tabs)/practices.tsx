@@ -10,7 +10,7 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { useWideControlPane, WideControlPaneToggle } from '@/components/WideControlPane';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import {
   SCREEN_STACK_GAP,
   ScreenContextRow,
@@ -978,60 +978,28 @@ export default function PracticesScreen() {
               testID="practice-view-rail"
             >
               <TopMenuRow
-                style={wideLayout ? styles.viewMenuRowWide : undefined}
                 testID="practice-view-controls"
               >
                 {PRACTICE_VIEWS.map((option) => {
                   const expanded = view === option.id;
                   const palette = submenuTogglePalette(colors, expanded);
                   return (
-                    <Pressable
+                    <TopMenuButton
                       key={option.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={option.label}
-                      accessibilityState={{ expanded }}
-                      aria-expanded={expanded}
-                      aria-controls="practice-view-content"
+                      label={option.label}
+                      icon={option.icon}
+                      expanded={expanded}
+                      palette={palette}
+                      controls="practice-view-content"
                       onPress={() => {
                         setView((current) => current === option.id ? null : option.id);
                         setOpenProgressFilter(null);
                       }}
-                      style={[
-                        styles.practiceViewButton,
-                        wideLayout && styles.practiceViewButtonWide,
-                        {
-                          backgroundColor: palette.backgroundColor,
-                          borderColor: palette.borderColor,
-                        },
-                      ]}
                       testID={`practice-view-${option.id}`}
-                    >
-                      <View style={[styles.practiceViewSideSpace, wideLayout && styles.practiceViewSideSpaceWide]} />
-                      <View
-                        style={[styles.practiceViewLabelGroup, wideLayout && styles.practiceViewLabelGroupWide]}
-                        testID={`practice-view-label-group-${option.id}`}
-                      >
-                        <View style={styles.practiceViewIcon} testID={`practice-view-icon-${option.id}`}>
-                          <Feather name={option.icon} size={16} color={palette.iconColor} />
-                        </View>
-                        <Text
-                          numberOfLines={1}
-                          testID={`practice-view-label-${option.id}`}
-                          style={[styles.practiceViewButtonText, { color: palette.textColor }]}
-                        >
-                          {option.label}
-                        </Text>
-                      </View>
-                      {!wideLayout ? (
-                        <View style={styles.practiceViewChevron}>
-                          <Feather
-                            name={expanded ? 'chevron-up' : 'chevron-down'}
-                            size={16}
-                            color={palette.chevronColor}
-                          />
-                        </View>
-                      ) : null}
-                    </Pressable>
+                      titleGroupTestID={`practice-view-label-group-${option.id}`}
+                      iconTestID={`practice-view-icon-${option.id}`}
+                      labelTestID={`practice-view-label-${option.id}`}
+                    />
                   );
                 })}
               </TopMenuRow>
@@ -1315,15 +1283,6 @@ const styles = StyleSheet.create({
   viewMenuRail: { width: '100%' },
   viewMenuRailWide: { width: '29%', minWidth: 220, maxWidth: 320, gap: 8 },
   viewMenuRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 4 },
-  practiceViewButton: { flex: 1, minWidth: 0, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' },
-  practiceViewButtonWide: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', paddingHorizontal: 3 },
-  practiceViewSideSpace: { width: 18, height: 18, flexShrink: 0 },
-  practiceViewSideSpaceWide: { display: 'none' },
-  practiceViewLabelGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  practiceViewLabelGroupWide: { flexDirection: 'column', gap: 3 },
-  practiceViewButtonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'left' },
-  practiceViewIcon: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
-  practiceViewChevron: { width: 18, height: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   practiceViewContentWide: { flex: 1 },
   scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },

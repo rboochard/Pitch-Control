@@ -376,16 +376,18 @@ async function runBrowserTest(origin) {
     const label = document.querySelector('[data-testid="practice-view-label-' + key + '"]').getBoundingClientRect();
     const group = document.querySelector('[data-testid="practice-view-label-group-' + key + '"]').getBoundingClientRect();
     const chevron = document.querySelector('[data-testid="practice-view-' + key + '"]')
-      .lastElementChild.getBoundingClientRect();
+      .lastElementChild.lastElementChild.getBoundingClientRect();
     return {
       iconFits: icon.left >= button.left && icon.right < label.left,
       labelFits: label.width > 0 && label.right < chevron.left,
       hasTrailingChevronSpace: chevron.right <= button.right,
-      groupCentered: Math.abs((group.left + group.right) / 2 - (button.left + button.right) / 2) <= 1,
+      groupCenteredBeforeChevron: Math.abs(
+        (group.left + group.right) / 2 - ((button.left + button.right) / 2 - 8)
+      ) <= 1,
     };
   }))()`);
   assert.ok(practiceViewIconLayout.every((layout) => layout.iconFits && layout.labelFits &&
-    layout.hasTrailingChevronSpace && layout.groupCentered),
+    layout.hasTrailingChevronSpace && layout.groupCenteredBeforeChevron),
   `practice dropdown icons sit beside centered labels without overlap (${JSON.stringify(practiceViewIconLayout)})`);
   await clickTestId('practice-view-sessions');
   await waitFor('the overview to appear when practice sections are collapsed',
@@ -631,15 +633,17 @@ async function runBrowserTest(origin) {
     const group = document.querySelector('[data-testid="practice-view-label-group-' + key + '"]').getBoundingClientRect();
     return {
       buttonHeight: button.height,
-      centered: Math.abs((group.left + group.right) / 2 - (button.left + button.right) / 2) <= 1,
-      iconAboveLabel: icon.bottom <= label.top,
+      centeredBeforeChevron: Math.abs(
+        (group.left + group.right) / 2 - ((button.left + button.right) / 2 - 8)
+      ) <= 1,
+      iconBesideLabel: icon.right <= label.left,
       labelFits: label.width > 0 && label.right <= button.right,
     };
   }))()`);
   assert.ok(landscapePracticeViewLayout.every((layout) =>
     layout.buttonHeight >= 36 && layout.buttonHeight <= 40 &&
-    layout.centered && layout.iconAboveLabel && layout.labelFits),
-  `landscape practice buttons match the compact size used elsewhere (${JSON.stringify(landscapePracticeViewLayout)})`);
+    layout.centeredBeforeChevron && layout.iconBesideLabel && layout.labelFits),
+  `landscape practice controls use the shared single-line button style (${JSON.stringify(landscapePracticeViewLayout)})`);
   await clickTestId('practice-control-pane-toggle');
   await waitFor('wide Practices hides its control pane',
     `!document.querySelector('[data-testid="practice-view-controls"]') &&

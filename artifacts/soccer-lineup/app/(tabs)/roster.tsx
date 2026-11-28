@@ -16,7 +16,7 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlayerEditor } from '@/components/PlayerEditor';
 import { SCREEN_STACK_GAP, ScreenContextRow, ScreenHeader, ScreenHeaderActionButton, ScreenHeaderContextGroup, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS, TopMenuRow } from '@/components/TopMenuRow';
+import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
@@ -287,39 +287,20 @@ export default function RosterScreen() {
                 ? `, ${search} active`
                 : '';
             return (
-              <Pressable
+              <TopMenuButton
                 key={tool.id}
-                accessibilityRole="button"
+                label={tool.label}
+                icon={tool.icon}
+                expanded={expanded}
+                palette={palette}
                 accessibilityLabel={`${tool.label}${summary}`}
-                accessibilityState={{ expanded }}
-                aria-expanded={expanded}
+                titleGroupTestID={`roster-${tool.id}-toggle-title-group`}
                 onPress={() => {
                   setActiveTool((current) => current === tool.id ? null : tool.id);
                   if (tool.id === 'sort') setOpenSortSections(new Set());
                 }}
-                style={[
-                  styles.rosterToolButton,
-                  {
-                    backgroundColor: palette.backgroundColor,
-                    borderColor: palette.borderColor,
-                  },
-                ]}
                 testID={`roster-${tool.id}-toggle`}
-              >
-                <View style={styles.rosterToolContent}>
-                  <View style={styles.rosterToolTitleSlot}>
-                    <View style={styles.rosterToolTitleGroup} testID={`roster-${tool.id}-toggle-title-group`}>
-                      <Feather name={tool.icon} size={15} color={palette.iconColor} />
-                      <Text numberOfLines={1} style={[styles.rosterToolLabel, { color: palette.textColor }]}>
-                        {tool.label}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.rosterToolChevron}>
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
-                  </View>
-                </View>
-              </Pressable>
+              />
             );
           })}
         </TopMenuRow>
@@ -906,22 +887,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, gap: SCREEN_STACK_GAP },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  rosterToolButton: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-    borderWidth: 1,
-    borderRadius: TOP_MENU_CONTROL_RADIUS,
-  },
-  rosterToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
-  rosterToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  rosterToolLabel: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
-  rosterToolTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  rosterToolChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
   searchField: {
     height: 46,
     borderWidth: 1,
