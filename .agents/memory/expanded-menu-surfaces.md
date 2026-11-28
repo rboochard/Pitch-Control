@@ -47,11 +47,17 @@ On Lineup, include saved-lineup selection as the final step in the same Club →
 
 **How to apply:** Embed the existing saved-lineup manager inside the shared picker instead of opening a second modal. Preserve its load, add, rename, update, delete, and unsaved-change behavior.
 
-Keep the older chevron-separated breadcrumb appearance on selection screens. Include the page-specific selection (such as Practice or All practices) in that same path inside the picker, rather than making it feel like a separate menu.
+Keep the older dot-and-line progress trail inside selection screens, with the selected value shown at each level instead of generic category names. Include page-specific selections such as the match, practice, Stats report, or saved lineup as the final connected step. Shorten connector lines as needed on narrow screens.
 
-**Why:** The user prefers the older breadcrumb treatment and noticed that Practice was missing from the shared selection path.
+**Why:** The user preferred the original connected-dot stepper over the newer breadcrumb treatment and wanted page selections to feel like part of the same flow rather than a separate menu.
 
-**How to apply:** Reuse the same chevron trail on the page and in each selection state; show Club → Team → Season → page selection, with the current step and selected value clear.
+**How to apply:** Keep the page-level clickable context row and the in-picker progress trail visually distinct. Reuse the shared dot-and-line stepper for Club → Team → Season → page selection across Team, Roster, Lineup, Matches, Practices, and Stats; make each step display its selected value, mark completed/current/future steps clearly, and let the connector lines flex to fit.
+
+Keep the page-level selector bar sized to its breadcrumb content instead of stretching across the available pane. Use a short fade with a slight vertical shift when the picker changes steps, plus restrained press feedback on selector buttons.
+
+**Why:** The user wanted less empty space around the combined selector and asked for smoother feedback without adding unnecessary motion across the app.
+
+**How to apply:** Let the breadcrumb row remain horizontally scrollable when its selected values exceed the viewport. Keep motion limited to the shared selector and its buttons unless the user requests broader animation.
 
 Keep top-level left-pane buttons on one line, with the icon beside the label and a trailing chevron on every layout. Use the same chevron direction everywhere: down when collapsed, up when expanded. Do not stack icons above labels or hide chevrons in wide layouts.
 

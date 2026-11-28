@@ -268,12 +268,14 @@ async function navigateFromMenu(destinationId) {
 
 async function selectPracticeFilter(sessionId) {
   await clickTestId('practice-selector-toggle');
-  await waitFor('the practice selector to open', `!!document.querySelector('[data-testid="practice-selector-sheet"]')`);
+  await waitFor('the shared Practice step to open',
+    `!!document.querySelector('[data-testid="team-context-step-practice"]') &&
+      !!document.querySelector('[data-testid="practice-selector-option-all"]')`);
   const optionId = sessionId
     ? `practice-selector-option-${sessionId}`
     : 'practice-selector-option-all';
   await clickTestId(optionId);
-  await waitFor('the selected practice filter to close',
+  await waitFor('the selected practice filter to close the shared picker',
     `document.querySelector('[data-testid="practice-selector-toggle"]')?.getAttribute('aria-expanded') === 'false'`);
 }
 
@@ -352,6 +354,39 @@ async function runBrowserTest(origin) {
   assert.ok(startingData.activeTeamId && startingData.savedTeams,
     `The browser fixture should load an active roster: ${JSON.stringify(startingData)}`);
   assert.notEqual(startingData.disabled, true, `Add practice should be enabled: ${JSON.stringify(startingData)}`);
+  await clickTestId('team-context-switcher');
+  await waitFor('the shared Club, Team, and Season stepper opens on Practices',
+    `!!document.querySelector('[data-testid="team-context-step-progress"]') &&
+      !!document.querySelector('[data-testid="team-context-step-season"]') &&
+      !!document.querySelector('[data-testid="team-context-step-practice"]')`);
+  const selectedPickerPath = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const roster = data.savedTeams.find((item) => item.id === data.activeTeamId);
+    const club = data.clubs.find((item) => item.id === roster?.clubId);
+    const team = data.teams.find((item) => item.id === roster?.teamId);
+    const season = data.seasons.find((item) => item.id === roster?.seasonId);
+    return {
+      club: document.querySelector('[data-testid="team-context-step-club"]')?.getAttribute('aria-label'),
+      team: document.querySelector('[data-testid="team-context-step-team"]')?.getAttribute('aria-label'),
+      season: document.querySelector('[data-testid="team-context-step-season"]')?.getAttribute('aria-label'),
+      clubName: club?.name,
+      teamName: team?.name,
+      seasonName: season?.name,
+      practice: document.querySelector('[data-testid="team-context-step-practice"]')?.getAttribute('aria-label'),
+      markers: document.querySelectorAll('[data-testid^="team-context-step-marker-"]').length,
+      connectors: [...document.querySelectorAll('[data-testid^="team-context-step-connector-"]')]
+        .map((element) => element.getBoundingClientRect().width),
+    };
+  })()`);
+  assert.ok(selectedPickerPath.club?.includes(selectedPickerPath.clubName) &&
+    selectedPickerPath.team?.includes(selectedPickerPath.teamName) &&
+    selectedPickerPath.season?.includes(selectedPickerPath.seasonName) &&
+    selectedPickerPath.practice?.includes('All practices') &&
+    selectedPickerPath.markers === 4 &&
+    selectedPickerPath.connectors.length === 3 &&
+    selectedPickerPath.connectors.every((width) => width > 0),
+  `the shared stepper shows selected values and compact connectors (${JSON.stringify(selectedPickerPath)})`);
+  await clickTestId('team-context-close');
   const portraitViewMenus = await evaluate(`(() => {
     const row = document.querySelector('[data-testid="practice-view-controls"]');
     const buttons = ['sessions', 'progress'].map((key) =>
@@ -573,20 +608,25 @@ async function runBrowserTest(origin) {
     !!document.querySelector('[data-testid="practice-history-skill-toggle"]')`);
   const pageSelectorLayout = await evaluate(`(() => {
     const selector = document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect();
+    const breadcrumb = document.querySelector('[data-testid="team-context-breadcrumb"]');
     const rail = document.querySelector('[data-testid="practice-view-rail"]').getBoundingClientRect();
     return {
       left: selector.left,
       width: selector.width,
       right: selector.right,
+      contentWidth: breadcrumb.scrollWidth,
+      viewportWidth: breadcrumb.clientWidth,
       railLeft: rail.left,
       railWidth: rail.width,
       railRight: rail.right,
+      viewportWidth: window.innerWidth,
     };
   })()`);
-  assert.ok(pageSelectorLayout.width >= 400 && pageSelectorLayout.width <= 680 &&
+  assert.ok(pageSelectorLayout.width < pageSelectorLayout.viewportWidth - 100 &&
+    pageSelectorLayout.contentWidth <= pageSelectorLayout.viewportWidth + 2 &&
     Math.abs(pageSelectorLayout.left - pageSelectorLayout.railLeft) <= 1 &&
-    pageSelectorLayout.right >= pageSelectorLayout.railRight,
-  `landscape Practice context stays in one compact breadcrumb row above both panes (${JSON.stringify(pageSelectorLayout)})`);
+    pageSelectorLayout.right <= pageSelectorLayout.viewportWidth - 16,
+  `landscape Practice selector hugs its breadcrumb content above the panes (${JSON.stringify(pageSelectorLayout)})`);
   const progressLayout = await evaluate(`(() => {
     const layout = document.querySelector('[data-testid="practice-progress"]').getBoundingClientRect();
     const workspace = document.querySelector('[data-testid="practice-workspace"]').getBoundingClientRect();

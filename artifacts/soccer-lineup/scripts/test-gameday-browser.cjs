@@ -1466,6 +1466,8 @@ async function runBrowserTest(origin) {
       ),
       managerRowBounds: document.querySelector('[data-testid="lineup-manager-row"]').getBoundingClientRect().toJSON(),
       managerWidth: document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect().width,
+      managerContentWidth: document.querySelector('[data-testid="team-context-breadcrumb"]').scrollWidth,
+      managerViewportWidth: document.querySelector('[data-testid="team-context-breadcrumb"]').clientWidth,
       teamContextVisible: !!document.querySelector('[data-testid="team-context-switcher"]'),
     };
   })()`);
@@ -1488,8 +1490,8 @@ async function runBrowserTest(origin) {
       button.right <= lineupWideLayout.menuBounds.right &&
       Math.abs(button.top - lineupWideLayout.menuButtonBounds[0].top) <= 1),
   `wide Lineup keeps its three controls evenly sized in one row (${JSON.stringify(lineupWideLayout)})`);
-  assert.ok(lineupWideLayout.managerWidth >= 400 && lineupWideLayout.managerWidth <= 680 &&
-    lineupWideLayout.managerRowBounds.width >= lineupWideLayout.managerWidth &&
+  assert.ok(lineupWideLayout.managerWidth < lineupWideLayout.managerRowBounds.width - 100 &&
+    lineupWideLayout.managerContentWidth <= lineupWideLayout.managerViewportWidth + 2 &&
     lineupWideLayout.teamContextVisible,
   `wide Lineup keeps team and lineup context together above the panes (${JSON.stringify({
     managerWidth: lineupWideLayout.managerWidth,
@@ -1720,7 +1722,9 @@ async function runBrowserTest(origin) {
     const rail = document.querySelector('[data-testid="gameday-control-rail"]');
     const main = document.querySelector('[data-testid="gameday-main-pane"]');
     const selector = document.querySelector('[data-testid="gameday-match-picker"]').getBoundingClientRect();
-    const teamSelector = document.querySelector('[data-testid="team-context-switcher-bar"]').getBoundingClientRect();
+    const teamSelectorElement = document.querySelector('[data-testid="team-context-switcher-bar"]');
+    const teamSelector = teamSelectorElement.getBoundingClientRect();
+    const breadcrumbContent = document.querySelector('[data-testid="team-context-breadcrumb"]');
     const contextRow = document.querySelector('[data-testid="gameday-context-selectors-row"]').getBoundingClientRect();
     const railBounds = rail.getBoundingClientRect();
     const buttons = [...document.querySelectorAll('[data-testid^="gameday-menu-"]')]
@@ -1729,10 +1733,13 @@ async function runBrowserTest(origin) {
     return {
       direction: getComputedStyle(workspace).flexDirection,
       menuDirection: getComputedStyle(document.querySelector('[data-testid="gameday-menu-row"]')).flexDirection,
+      viewportWidth: window.innerWidth,
       railRight: railBounds.right,
       railLeft: railBounds.left,
       railWidth: railBounds.width,
       breadcrumbWidth: teamSelector.width,
+      breadcrumbViewportWidth: breadcrumbContent.clientWidth,
+      breadcrumbContentWidth: breadcrumbContent.scrollWidth,
       selectorLeft: selector.left,
       selectorWidth: selector.width,
       selectorCenterY: selector.top + selector.height / 2,
@@ -1748,7 +1755,9 @@ async function runBrowserTest(origin) {
   })()`);
   assert.ok(matchMenuWorkspace.direction === 'row' && matchMenuWorkspace.menuDirection === 'row' &&
     matchMenuWorkspace.mainLeft >= matchMenuWorkspace.railRight + 8 &&
-    matchMenuWorkspace.breadcrumbWidth >= 400 && matchMenuWorkspace.breadcrumbWidth <= 680 &&
+    matchMenuWorkspace.breadcrumbWidth >= 180 &&
+    matchMenuWorkspace.breadcrumbWidth < matchMenuWorkspace.viewportWidth - 100 &&
+    matchMenuWorkspace.breadcrumbContentWidth <= matchMenuWorkspace.breadcrumbViewportWidth + 2 &&
     matchMenuWorkspace.selectorWidth >= 80 && matchMenuWorkspace.selectorInsideBreadcrumb &&
     Math.abs(matchMenuWorkspace.selectorCenterY - matchMenuWorkspace.teamSelectorCenterY) <= 1 &&
     matchMenuWorkspace.workspaceTop >= matchMenuWorkspace.contextRowBottom + 8 &&
@@ -2057,7 +2066,16 @@ async function runBrowserTest(origin) {
   await waitFor('the Game Day screen after menu picker checks', `!!document.querySelector('[data-testid="gameday-new-match"]')`);
 
   await clickTestId('gameday-match-picker');
-  await waitFor('the Match picker options', `!!document.querySelector('[data-testid="gameday-match-match-browser-test"]')`);
+  await waitFor('the shared Match step and its options',
+    `!!document.querySelector('[data-testid="team-context-step-match"]') &&
+      !!document.querySelector('[data-testid="gameday-match-match-browser-test"]')`);
+  assert.equal(await evaluate(`(() => {
+    const match = document.querySelector('[data-testid="team-context-step-match"]');
+    return match?.getAttribute('aria-label')?.includes('Browser Test FC') &&
+      document.querySelectorAll('[data-testid^="team-context-step-marker-"]').length === 4 &&
+      document.querySelectorAll('[data-testid^="team-context-step-connector-"]').length === 3;
+  })()`), true,
+  'the Match picker shows the selected match as the final connected step');
   const selectedMatchPalette = await evaluate(`(() => {
     const option = document.querySelector('[data-testid="gameday-match-match-browser-test"]');
     const style = option ? getComputedStyle(option) : null;
@@ -3716,15 +3734,17 @@ async function runBrowserTest(origin) {
   assert.ok(statsMenuVerticalOffsets.every((offset) => offset <= 2),
     `Stats Report and Filters labels are vertically centered (offsets: ${statsMenuVerticalOffsets.join(', ')}px)`);
   await clickTestId('stats-report-breadcrumb');
-  await waitFor('Stats report choices', `!!document.querySelector('[data-testid="stats-report-options"]')`);
+  await waitFor('Stats report choices in the shared selector',
+    `!!document.querySelector('[data-testid="team-context-step-report"]') &&
+      !!document.querySelector('[data-testid="stats-report-options"]')`);
   assert.ok(
     await evaluate(`(() => {
-      const toolbar = document.querySelector('[data-testid="stats-controls"]');
+      const sheet = document.querySelector('[data-testid="team-context-selector-sheet"]');
       const panel = document.querySelector('[data-testid="stats-report-options"]');
-      return !!toolbar && !!panel &&
-        !!(toolbar.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return !!sheet && !!panel && sheet.contains(panel) &&
+        !!sheet.querySelector('[data-testid="team-context-step-report"]');
     })()`),
-    'the expanded Report menu appears immediately after its toolbar',
+    'the Report selector appears in the final step of the shared selection flow',
   );
   assert.deepEqual(
     await evaluate(`['summary', 'match', 'card'].map((id) =>
@@ -3749,6 +3769,11 @@ async function runBrowserTest(origin) {
   `Stats Report uses a short, thin divider before context choices (${JSON.stringify(statsReportDividerMetrics)})`);
   await clickTestId('stats-report-match');
   await waitFor('the match report goalkeeper review', `!!document.querySelector('[data-testid="match-goalkeeper-edit-opponent-review-goal"]')`);
+  assert.equal(
+    await evaluate(`document.querySelector('[data-testid="stats-report-breadcrumb"]')?.getAttribute('aria-expanded')`),
+    'false',
+    'the Stats report button returns to its closed state after a selection',
+  );
   assert.deepEqual(
     await evaluate(`['report', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
     ['Report', 'Filters'],
@@ -4264,6 +4289,18 @@ async function runBrowserTest(origin) {
     `!!document.querySelector('[data-testid="team-context-step-club"]') &&
     !!document.querySelector('[data-testid="team-context-club-option-stats-club"]') &&
     document.querySelector('[data-testid="team-context-switcher"]')?.getAttribute('aria-label')?.includes('Switch season roster')`);
+  assert.equal(await evaluate(`(() => {
+    const club = document.querySelector('[data-testid="team-context-step-club"]');
+    const team = document.querySelector('[data-testid="team-context-step-team"]');
+    const season = document.querySelector('[data-testid="team-context-step-season"]');
+    const markers = document.querySelectorAll('[data-testid^="team-context-step-marker-"]');
+    const connectors = document.querySelectorAll('[data-testid^="team-context-step-connector-"]');
+    return club?.getAttribute('aria-label')?.includes('Browser Test Soccer Club Association') &&
+      team?.getAttribute('aria-label')?.includes('Browser Test Team') &&
+      season?.getAttribute('aria-label')?.includes('Browser Test Season') &&
+      markers.length === 3 && connectors.length === 2;
+  })()`), true,
+  'the shared picker shows selected club, team, and season values with connected dot markers');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid^="team-context-team-option-"]')`),
     false, 'team choices are not mixed into the initial club step');
   await clickTestId('team-context-club-option-stats-club');

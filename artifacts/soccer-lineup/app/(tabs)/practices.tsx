@@ -198,6 +198,8 @@ function PracticeSelector({
   expanded,
   onExpandedChange,
   showTrigger = true,
+  inlinePicker = false,
+  onComplete,
   onSelect,
 }: {
   sessions: PracticeSession[];
@@ -207,6 +209,8 @@ function PracticeSelector({
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   showTrigger?: boolean;
+  inlinePicker?: boolean;
+  onComplete?: () => void;
   onSelect: (sessionId: string | null) => void;
 }) {
   const colors = useColors();
@@ -218,7 +222,8 @@ function PracticeSelector({
 
   const choose = (sessionId: string | null) => {
     onSelect(sessionId);
-    onExpandedChange(false);
+    if (inlinePicker) onComplete?.();
+    else onExpandedChange(false);
   };
   const renderOption = (session: PracticeSession | null) => {
     const selected = (session?.id ?? null) === selectedSessionId;
@@ -255,6 +260,20 @@ function PracticeSelector({
       </Pressable>
     );
   };
+
+  const optionList = (
+    <ScrollView
+      style={styles.practiceSelectorOptions}
+      contentContainerStyle={styles.practiceSelectorOptionsContent}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      {renderOption(null)}
+      {sessions.map((session) => renderOption(session))}
+    </ScrollView>
+  );
+
+  if (inlinePicker) return optionList;
 
   return (
     <>
@@ -318,15 +337,7 @@ function PracticeSelector({
                 <Feather name="x" size={20} color={colors.mutedForeground} />
               </Pressable>
             </View>
-            <ScrollView
-              style={styles.practiceSelectorOptions}
-              contentContainerStyle={styles.practiceSelectorOptionsContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {renderOption(null)}
-              {sessions.map((session) => renderOption(session))}
-            </ScrollView>
+            {optionList}
           </View>
         </View>
       </Modal>
@@ -963,23 +974,31 @@ export default function PracticesScreen() {
                 expanded: practiceSelectorOpen,
                 onPress: () => setPracticeSelectorOpen(true),
                 testID: 'practice-selector-toggle',
+                picker: {
+                  stepLabel: 'Practice',
+                  title: 'Choose a practice',
+                  summary: practiceContextLabel,
+                  hint: 'Filter Sessions and Progress.',
+                  onClose: () => setPracticeSelectorOpen(false),
+                  renderContent: (onComplete) => (
+                    <PracticeSelector
+                      sessions={practiceSessions}
+                      selectedSessionId={selectedPractice?.id ?? null}
+                      dateFormat={dateFormat}
+                      wideLayout={wideLayout}
+                      expanded={practiceSelectorOpen}
+                      onExpandedChange={setPracticeSelectorOpen}
+                      showTrigger={false}
+                      inlinePicker
+                      onComplete={onComplete}
+                      onSelect={setSelectedPracticeId}
+                    />
+                  ),
+                },
               }] : []}
             />
           </ScreenContextRow>
         </ScreenHeaderContextGroup>
-
-        {ready && activeTeamId ? (
-          <PracticeSelector
-            sessions={practiceSessions}
-            selectedSessionId={selectedPractice?.id ?? null}
-            dateFormat={dateFormat}
-            wideLayout={wideLayout}
-            expanded={practiceSelectorOpen}
-            onExpandedChange={setPracticeSelectorOpen}
-            showTrigger={false}
-            onSelect={setSelectedPracticeId}
-          />
-        ) : null}
 
         {!ready ? (
           <View style={styles.loading}>

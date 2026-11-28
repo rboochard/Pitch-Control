@@ -387,7 +387,6 @@ export default function GameDayScreen() {
   const [actionType, setActionType] = useState<MatchActionType | null>(null);
   const [opponentPlayerDraft, setOpponentPlayerDraft] = useState('');
   const [opponentDetailsExpanded, setOpponentDetailsExpanded] = useState(false);
-  const [matchPickerVisible, setMatchPickerVisible] = useState(false);
   const [opponentManagerVisible, setOpponentManagerVisible] = useState(false);
   const [manageMatchVisible, setManageMatchVisible] = useState(false);
   const [isAddingMatch, setIsAddingMatch] = useState(false);
@@ -2548,9 +2547,80 @@ export default function GameDayScreen() {
                   accessibilityLabel: activeMatch
                     ? `Choose match. Current: Match ${activeMatch.gameNumber}, ${displayMatchName(activeMatch, dateFormat)}, ${activeMatch.status.replace('-', ' ')}`
                     : `Choose a match. ${matches.length} saved`,
-                  expanded: matchPickerVisible,
-                  onPress: () => setMatchPickerVisible(true),
+                  onPress: () => {},
                   testID: 'gameday-match-picker',
+                  picker: {
+                    stepLabel: 'Match',
+                    title: 'Choose a match',
+                    summary: activeMatch
+                      ? `Match ${activeMatch.gameNumber} · ${displayMatchName(activeMatch, dateFormat)}`
+                      : `${matches.length} saved matches`,
+                    valueLabel: activeMatch
+                      ? `Match ${activeMatch.gameNumber} · ${activeMatch.opponentAbbreviation.trim() || activeMatch.opponentName.trim() || 'Opponent TBD'}`
+                      : 'Choose match',
+                    hint: 'Choose a match to view and record its events.',
+                    renderContent: (onComplete) => (
+                      <>
+                        <ScrollView style={styles.matchOptions}>
+                          {matches.map((match) => {
+                            const selected = match.id === activeMatchId;
+                            const palette = selectableCardPalette(colors, selected);
+                            return (
+                              <Pressable
+                                key={match.id}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected }}
+                                onPress={() => {
+                                  selectMatch(match.id);
+                                  const needsDetails = !match.opponentName.trim();
+                                  setMatchDetailsExpanded(true);
+                                  setIsAddingMatch(false);
+                                  setManageMatchVisible(needsDetails);
+                                  scrollRef.current?.scrollTo({ y: 0, animated: false });
+                                  onComplete();
+                                }}
+                                style={[styles.matchOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
+                                testID={`gameday-match-${match.id}`}
+                              >
+                                <View style={styles.flex}>
+                                  <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
+                                    {displayMatchName(match, dateFormat)}
+                                  </Text>
+                                  <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
+                                    Match {match.gameNumber} · {match.status.replace('-', ' ')}
+                                  </Text>
+                                </View>
+                                {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
+                              </Pressable>
+                            );
+                          })}
+                        </ScrollView>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Edit selected match"
+                          disabled={!activeMatch}
+                          onPress={() => {
+                            setMatchDetailsExpanded(true);
+                            setIsAddingMatch(false);
+                            setManageMatchVisible(true);
+                            onComplete();
+                          }}
+                          style={[
+                            styles.manageMatchButton,
+                            {
+                              backgroundColor: colors.card,
+                              borderColor: colors.border,
+                              opacity: activeMatch ? 1 : 0.55,
+                            },
+                          ]}
+                          testID="manage-match"
+                        >
+                          <Feather name="edit-2" size={15} color={colors.primary} />
+                          <Text style={[styles.manageMatchText, { color: colors.foreground }]}>Edit match</Text>
+                        </Pressable>
+                      </>
+                    ),
+                  },
                 }] : []}
               />
             </ScreenContextRow>
@@ -3506,77 +3576,6 @@ export default function GameDayScreen() {
           </>
         ) : null}
       </KeyboardAwareScrollViewCompat>
-
-      <Modal visible={matchPickerVisible} transparent animationType="fade" onRequestClose={() => setMatchPickerVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <Pressable accessibilityLabel="Close match selector" onPress={() => setMatchPickerVisible(false)} style={StyleSheet.absoluteFill} />
-          <View style={[styles.matchSheet, { backgroundColor: colors.background, borderColor: colors.border }]}>
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Choose a match</Text>
-              <Pressable accessibilityLabel="Close match selector" onPress={() => setMatchPickerVisible(false)} hitSlop={8}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            <ScrollView style={styles.matchOptions}>
-              {matches.map((match) => {
-                const selected = match.id === activeMatchId;
-                const palette = selectableCardPalette(colors, selected);
-                return (
-                  <Pressable
-                    key={match.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      selectMatch(match.id);
-                      setMatchPickerVisible(false);
-                      const needsDetails = !match.opponentName.trim();
-                      setMatchDetailsExpanded(true);
-                      setIsAddingMatch(false);
-                      setManageMatchVisible(needsDetails);
-                      scrollRef.current?.scrollTo({ y: 0, animated: false });
-                    }}
-                    style={[styles.matchOption, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}
-                    testID={`gameday-match-${match.id}`}
-                  >
-                    <View style={styles.flex}>
-                      <Text numberOfLines={1} style={[styles.matchChipTitle, { color: colors.foreground }]}>
-                        {displayMatchName(match, dateFormat)}
-                      </Text>
-                      <Text style={[styles.matchChipDate, { color: colors.mutedForeground }]}>
-                        Match {match.gameNumber} · {match.status.replace('-', ' ')}
-                      </Text>
-                    </View>
-                    {selected ? <Feather name="check-circle" size={18} color={colors.primary} /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Edit selected match"
-              disabled={!activeMatch}
-              onPress={() => {
-                setMatchPickerVisible(false);
-                setMatchDetailsExpanded(true);
-                setIsAddingMatch(false);
-                setManageMatchVisible(true);
-              }}
-              style={[
-                styles.manageMatchButton,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: colors.border,
-                  opacity: activeMatch ? 1 : 0.55,
-                },
-              ]}
-              testID="manage-match"
-            >
-              <Feather name="edit-2" size={15} color={colors.primary} />
-              <Text style={[styles.manageMatchText, { color: colors.foreground }]}>Edit match</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
 
       <Modal
         visible={startingLineupPickerVisible}

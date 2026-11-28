@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -27,6 +28,8 @@ export type PageContextSegment = {
     title: string;
     summary?: string;
     hint: string;
+    valueLabel?: string;
+    onClose?: () => void;
     renderContent: (onComplete: () => void) => React.ReactNode;
   };
 };
@@ -67,6 +70,16 @@ export function TeamContextSwitcher({
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
   const [selectedRosterId, setSelectedRosterId] = useState<string | null>(null);
+  const pickerStepProgress = useSharedValue(1);
+  const pickerStepMotionStyle = useAnimatedStyle(() => ({
+    opacity: pickerStepProgress.value,
+    transform: [{ translateY: (1 - pickerStepProgress.value) * 5 }],
+  }));
+  React.useEffect(() => {
+    if (!visible) return;
+    pickerStepProgress.value = 0.84;
+    pickerStepProgress.value = withTiming(1, { duration: 150 });
+  }, [pickerStepProgress, pickerStep, visible]);
   const contextPickerSegment = contextSegments.find((segment) => !!segment.picker);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);
@@ -132,24 +145,35 @@ export function TeamContextSwitcher({
     {
       id: 'club' as const,
       label: selectedClub?.abbreviation?.trim() || selectedClub?.name || 'Club',
+      fullLabel: selectedClub?.name || selectedClub?.abbreviation?.trim() || 'Club',
     },
     {
       id: 'team' as const,
       label: selectedTeam?.abbreviation?.trim() || selectedTeam?.name || 'Team',
+      fullLabel: selectedTeam?.name || selectedTeam?.abbreviation?.trim() || 'Team',
     },
     ...(!teamOnly
       ? [{
           id: 'season' as const,
           label: seasons.find((season) => season.id === selectedRoster?.seasonId)?.name ?? 'Season',
+          fullLabel: seasons.find((season) => season.id === selectedRoster?.seasonId)?.name ?? 'Season',
         }]
       : []),
     ...(contextPickerSegment?.picker
       ? [{
           id: 'context' as const,
-          label: contextPickerSegment.label || contextPickerSegment.picker.stepLabel,
+          label: contextPickerSegment.picker.valueLabel ||
+            contextPickerSegment.label ||
+            contextPickerSegment.picker.stepLabel,
+          fullLabel: contextPickerSegment.label || contextPickerSegment.picker.stepLabel,
         }]
       : []),
   ];
+  const pickerValueMaxWidth = Math.max(
+    42,
+    Math.min(112, (Math.min(windowWidth, 480) - 184) / Math.max(1, pickerBreadcrumbs.length - 1)),
+  );
+  const pickerContextMaxWidth = Math.max(72, Math.min(150, Math.min(windowWidth, 480) - 320));
   const activeStepIndex = Math.max(0, pickerStep === 'context'
     ? pickerSteps.length - 1
     : pickerSteps.findIndex((step) => step.toLowerCase() === pickerStep));
@@ -168,9 +192,13 @@ export function TeamContextSwitcher({
     : pickerStep === 'team'
       ? `Choose a team${selectedClub ? ` in ${selectedClub.name}` : ''}.`
       : `Choose a season roster for ${selectedTeam?.name ?? 'this team'}.`;
-  const closeSwitcher = () => setVisible(false);
+  const closeSwitcher = () => {
+    setVisible(false);
+    contextPickerSegment?.picker?.onClose?.();
+  };
   const stepBack = () => {
     if (pickerStep === 'context') {
+      contextPickerSegment?.picker?.onClose?.();
       setPickerStep(teamOnly ? 'team' : 'season');
       return;
     }
@@ -387,6 +415,7 @@ export function TeamContextSwitcher({
           testID="team-context-switcher-bar"
         >
           <ScrollView
+            style={styles.breadcrumbScroll}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={[
@@ -427,7 +456,10 @@ export function TeamContextSwitcher({
                     styles.breadcrumbSegment,
                     { minHeight: statsShortcutSize - 2 },
                     index === 0 && buttonSpacing === 'compact' && styles.breadcrumbFirstCompact,
-                    { backgroundColor: pressed ? colors.secondary : 'transparent' },
+                    {
+                      backgroundColor: pressed ? colors.secondary : 'transparent',
+                      transform: [{ scale: pressed ? 0.985 : 1 }],
+                    },
                   ]}
                   testID={segment.testID ?? `team-context-page-${segment.id}`}
                 >
@@ -459,6 +491,7 @@ export function TeamContextSwitcher({
                 backgroundColor: colors.card,
                 borderColor: colors.border,
                 opacity: pressed ? 0.68 : 1,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
               },
             ]}
             testID="team-context-stats"
@@ -484,7 +517,7 @@ export function TeamContextSwitcher({
             styles.sheet,
             isLandscape ? styles.sheetLandscape : null,
             { backgroundColor: colors.background, borderColor: colors.border },
-          ]}>
+          ]} testID="team-context-selector-sheet">
             <View style={styles.sheetHeader}>
               <View style={styles.headerCopy}>
                 <Text style={[styles.eyebrow, { color: colors.primary }]}>
@@ -530,50 +563,72 @@ export function TeamContextSwitcher({
               ]}
               testID="team-context-step-progress"
             >
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.pickerBreadcrumbContent}
-              >
-              {pickerBreadcrumbs.map((segment, index) => {
-                const isActive = index === activeStepIndex;
-                return (
-                  <React.Fragment key={segment.id}>
-                    {index > 0 ? (
-                      <Feather name="chevron-right" size={13} color={colors.mutedForeground} />
-                    ) : null}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Choose ${segment.id}. Current selection: ${segment.label}`}
-                      accessibilityState={{ disabled: index > activeStepIndex, selected: isActive }}
-                      disabled={index > activeStepIndex}
-                      onPress={() => setPickerStep(segment.id)}
-                      style={({ pressed }) => [
-                        styles.pickerBreadcrumbSegment,
-                        pressed && { backgroundColor: colors.secondary },
-                      ]}
-                      testID={`team-context-step-${segment.id === 'context'
-                        ? contextPickerSegment?.picker?.stepLabel.toLowerCase() ?? 'context'
-                        : segment.id}`}
-                    >
-                      <Text
-                        style={[
-                          styles.contextTitle,
-                          {
-                            color: segment.id === 'context'
-                              ? colors.foreground
-                              : colors.mutedForeground,
+              <View style={styles.pickerBreadcrumbContent}>
+                {pickerBreadcrumbs.map((segment, index) => {
+                  const isActive = index === activeStepIndex;
+                  const isComplete = index < activeStepIndex;
+                  const valueMaxWidth = segment.id === 'context'
+                    ? pickerContextMaxWidth
+                    : pickerValueMaxWidth;
+                  return (
+                    <React.Fragment key={segment.id}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Choose ${segment.id}. Current selection: ${segment.fullLabel}`}
+                        accessibilityState={{ disabled: index > activeStepIndex, selected: isActive }}
+                        disabled={index > activeStepIndex}
+                        onPress={() => setPickerStep(segment.id)}
+                        style={({ pressed }) => [
+                          styles.pickerBreadcrumbSegment,
+                          { maxWidth: valueMaxWidth + 28 },
+                          pressed && {
+                            backgroundColor: colors.secondary,
+                            transform: [{ scale: 0.985 }],
                           },
                         ]}
-                        numberOfLines={1}
+                        testID={`team-context-step-${segment.id === 'context'
+                          ? contextPickerSegment?.picker?.stepLabel.toLowerCase() ?? 'context'
+                          : segment.id}`}
                       >
-                        {segment.label}
-                      </Text>
-                    </Pressable>
-                  </React.Fragment>
-                );
-              })}
-              </ScrollView>
+                        <View
+                          style={[
+                            styles.pickerStepMarker,
+                            {
+                              backgroundColor: isComplete || isActive ? colors.primary : 'transparent',
+                              borderColor: isComplete || isActive ? colors.primary : colors.border,
+                            },
+                          ]}
+                          testID={`team-context-step-marker-${segment.id}`}
+                        >
+                          {isComplete ? <Feather name="check" size={11} color={colors.primaryForeground} /> : null}
+                        </View>
+                        <Text
+                          style={[
+                            styles.pickerValueLabel,
+                            {
+                              color: index <= activeStepIndex ? colors.foreground : colors.mutedForeground,
+                              maxWidth: valueMaxWidth,
+                            },
+                          ]}
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                        >
+                          {segment.label}
+                        </Text>
+                      </Pressable>
+                      {index < pickerBreadcrumbs.length - 1 ? (
+                        <View
+                          style={[
+                            styles.pickerStepConnector,
+                            { backgroundColor: isComplete ? colors.primary : colors.border },
+                          ]}
+                          testID={`team-context-step-connector-${segment.id}`}
+                        />
+                      ) : null}
+                    </React.Fragment>
+                  );
+                })}
+              </View>
             </View>
             {pickerStep === 'context' && contextPickerSegment?.picker?.summary ? (
               <Text style={[styles.pickerSummary, { color: colors.primary }]}>
@@ -583,6 +638,7 @@ export function TeamContextSwitcher({
             {stepHint ? (
               <Text style={[styles.sheetHint, { color: colors.mutedForeground }]}>{stepHint}</Text>
             ) : null}
+            <Animated.View style={[styles.pickerStepContent, pickerStepMotionStyle]}>
             {pickerStep === 'context' && contextPickerSegment?.picker ? (
               contextPickerSegment.picker.renderContent(closeSwitcher)
             ) : (
@@ -653,6 +709,7 @@ export function TeamContextSwitcher({
               ) : null}
             </ScrollView>
             )}
+            </Animated.View>
             {pickerStep !== 'context' ? <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -679,16 +736,19 @@ const styles = StyleSheet.create({
     gap: 6,
     minWidth: 0,
   },
-  contextRowWithShortcut: { width: '100%', maxWidth: 680, alignSelf: 'flex-start' },
+  contextRowWithShortcut: { alignSelf: 'flex-start', maxWidth: '100%' },
   contextRowStandalone: { alignSelf: 'flex-start', maxWidth: '100%' },
   breadcrumbBar: {
     minWidth: 0,
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT,
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 1,
+    maxWidth: '100%',
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
     overflow: 'hidden',
   },
+  breadcrumbScroll: { alignSelf: 'flex-start', flexGrow: 0, flexShrink: 1 },
   breadcrumbContent: {
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
     flexDirection: 'row',
@@ -712,6 +772,7 @@ const styles = StyleSheet.create({
   statsShortcut: {
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -753,21 +814,35 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: 6,
   },
+  pickerStepContent: { flexShrink: 1, minHeight: 0 },
   pickerBreadcrumbContent: {
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
     flexDirection: 'row',
     alignItems: 'center',
+    width: '100%',
     paddingHorizontal: 6,
-    gap: 1,
   },
   pickerBreadcrumbSegment: {
     minHeight: TOP_MENU_CONTROL_MIN_HEIGHT - 2,
-    maxWidth: 150,
     borderRadius: 8,
-    paddingHorizontal: 7,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 3,
+  },
+  pickerStepMarker: {
+    width: 16,
+    height: 16,
+    flexShrink: 0,
+    borderWidth: 1,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pickerValueLabel: { flexShrink: 1, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  pickerStepConnector: { height: 1, minWidth: 3, flexGrow: 1, flexShrink: 1, marginHorizontal: 3 },
   pickerSummary: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, marginTop: 6 },
   sheetHint: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginTop: 4, marginBottom: 11 },
   rosterList: { flexGrow: 0, flexShrink: 1, minHeight: 0, maxHeight: 390 },
