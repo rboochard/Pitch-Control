@@ -1,6 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 const COLLAPSED_WIDTH = 44;
 const MIN_EXPANDED_WIDTH = 220;
@@ -21,18 +21,10 @@ export function ProgressiveControlPane({
   testID?: string;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
-  const width = useSharedValue(COLLAPSED_WIDTH);
   const expandedWidth = Math.min(MAX_EXPANDED_WIDTH, Math.max(MIN_EXPANDED_WIDTH, (viewportWidth - 32) * 0.29));
   const animatedStyle = useAnimatedStyle(() => enabled
-    ? { width: width.value, flex: 0 }
-    : {});
-
-  useEffect(() => {
-    if (!enabled) return;
-    width.value = withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, {
-      duration: EXPANSION_DURATION,
-    });
-  }, [enabled, expanded, expandedWidth, width]);
+    ? { width: withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: EXPANSION_DURATION }) }
+    : {}, [enabled, expanded, expandedWidth]);
 
   return (
     <Animated.View style={[style, animatedStyle]} testID={testID}>

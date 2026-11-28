@@ -29,11 +29,11 @@ Use distinct icons for adjacent menu controls with different purposes. For discl
 
 **How to apply:** Use `submenuTogglePalette()` for icon and chevron colors instead of setting them to the label color. Choose separate semantic icons for Formation and Formation Fit.
 
-Keep the wide Teams Club, Team, and Season selectors in one horizontal row so their selected details begin immediately below the selector group rather than after a vertical stack of inactive controls.
+On wide Teams layouts, show Club, Team, and Season as a vertical icon rail that expands the selected item and its options; keep the team overview visible beside it.
 
-**Why:** The user asked for other pages to avoid leaving inactive dropdown buttons between a selected control and its expanded content.
+**Why:** The user chose selection-driven expansion from a compact icon column instead of keeping all three top-level buttons full-width in a horizontal row.
 
-**How to apply:** Preserve the split workspace with the controls at left and Team overview at right; keep the three compact selectors evenly sized in a row.
+**How to apply:** Use the shared progressive rail for the three mutually exclusive entity selectors and keep their detailed content inside the expanded left pane.
 
 On Team, Roster, Lineup, Matches, Practices, and Stats, combine the current Club → Team → Season and page selection into one compact, clickable breadcrumb row. Each segment opens its corresponding existing picker. Keep the separate Stats shortcut pinned at the row's right when available. Keep this row above the panes when the left control rail is minimized; allow horizontal scrolling on narrow screens. On wide workspaces, align page-specific toolbar controls to the left rail and keep their expanded options there while the main content stays on the right.
 
@@ -59,11 +59,11 @@ Keep the page-level selector bar sized to its breadcrumb content instead of stre
 
 **How to apply:** Let the breadcrumb row remain horizontally scrollable when its selected values exceed the viewport. Keep motion limited to the shared selector and its buttons unless the user requests broader animation.
 
-Keep top-level left-pane buttons on one line, with the icon beside the label and a trailing chevron on every layout. Use the same chevron direction everywhere: down when collapsed, up when expanded. Do not stack icons above labels or hide chevrons in wide layouts.
+On narrow layouts, keep top-level pane buttons on one line with the icon beside the label and a consistent trailing chevron. On wide layouts, keep a vertical icon-only rail until a menu is selected, then show its label and options.
 
-**Why:** The user said stacked labels and differing chevrons make page controls confusing, and approved one shared treatment regardless of how many controls a page has.
+**Why:** The user approved consistent button sizes and chevron treatment first, then chose icon-only wide rails to save space without a separate minimize button.
 
-**How to apply:** Use one shared top-level button treatment for Team, Roster, Lineup, Matches, Practices, and Stats; retain each page's own options and button count.
+**How to apply:** Use `TopMenuButton` in narrow horizontal rows and the shared progressive rail in wide split layouts; preserve each page's menu choices and accessible names.
 
 On wide Matches layouts, place the team and match selectors together in one compact row above the panes so match controls start higher. Keep both selectors visible when the control pane is minimized.
 
@@ -71,11 +71,11 @@ On wide Matches layouts, place the team and match selectors together in one comp
 
 **How to apply:** Use the compact inline TeamContextSwitcher variant only on wide Matches layouts; preserve the stacked selector order on narrow screens.
 
-On wide split layouts, let users hide the whole left pane with a slim, icon-only chevron handle. Place it at the pane's right edge when open; move a smaller handle to the content's left edge when collapsed. Keep the handle vertically centered in the viewport. Share the visibility choice across pages; narrow layouts keep their controls visible.
+On wide split layouts, start the left controls as a 44px vertical icon rail. Selecting a menu expands that rail to show its label and options while the main pane shifts right; selecting it again collapses back to icons and lets the main pane fill the space. Do not add a separate minimize handle. Keep the existing horizontal menus on narrow layouts.
 
-**Why:** Sparse left panes can waste space, but the controls should remain easy to restore and behave consistently between pages.
+**Why:** The user wants the menu button itself to control expansion, without a separate handle or divider, and wants the behavior consistent across Team, Matches, Lineup, Practices, and Stats.
 
-**How to apply:** Start expanded and use the same handle on Team, Matches, Practices, Stats, and Lineup. Keep the spoken accessibility label descriptive even though the visible control is icon-only.
+**How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; preserve descriptive accessibility labels for icon-only buttons.
 
 For the “Choose a page” hub, use a prominent panel with section labels, a centered two-column grid in wide landscape, and a single column in narrow or portrait layouts. Preserve the existing destination order and selected-page styling.
 

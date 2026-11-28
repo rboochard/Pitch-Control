@@ -2258,10 +2258,12 @@ export default function PlayerStatsScreen() {
               activeId={reportPickerOpen ? 'report' : expandedMenu}
               onSelect={(id) => {
                 if (!id) {
+                  setReportPickerOpen(false);
                   setExpandedMenu(null);
                   setExpandedFilter(null);
                   return;
                 }
+                setReportPickerOpen(false);
                 setExpandedMenu(id as StatsMenu);
                 setExpandedFilter(null);
                 if (id === 'report') {

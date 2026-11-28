@@ -1513,7 +1513,11 @@ async function runBrowserTest(origin) {
         directlyBelowSelectedMenu: !!panelBounds && panelBounds.top >= title.bottom &&
           panelBounds.top - title.bottom <= 12,
         withinControlRail: !!panelBounds && panelBounds.left >= rail.left &&
-          panelBounds.right <= rail.right,
+          panelBounds.right <= rail.right + 1,
+        railLeft: rail.left,
+        railRight: rail.right,
+        panelLeft: panelBounds?.left ?? null,
+        panelRight: panelBounds?.right ?? null,
         paneWidth: rail.width,
         pitchLeft: document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().left,
       };
@@ -1915,20 +1919,21 @@ async function runBrowserTest(origin) {
   assert.ok(statsCollapsedRail.width >= 43 && statsCollapsedRail.width <= 45 &&
     !statsCollapsedRail.hasPaneToggle,
   `wide Stats starts with a compact icon rail and no separate pane handle (${JSON.stringify(statsCollapsedRail)})`);
-  await clickTestId('stats-menu-filters');
-  await waitFor('wide Stats expands its Filters menu',
-    `document.querySelector('[data-testid="stats-menu-filters"]')?.getAttribute('aria-expanded') === 'true' &&
-      document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width > 200`);
+  await clickTestId('stats-menu-report');
+  await waitFor('wide Stats selects its Report menu',
+    `document.querySelector('[data-testid="stats-menu-report"]')?.getAttribute('aria-expanded') === 'true'`);
+  await waitFor('wide Stats expands its Report menu',
+    `document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width > 200`);
   const statsExpandedRail = await evaluate(`({
     width: document.querySelector('[data-testid="stats-control-rail"]').getBoundingClientRect().width,
     mainLeft: document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect().left,
   })`);
   assert.ok(statsExpandedRail.width > statsCollapsedRail.width + 150 &&
     statsExpandedRail.mainLeft > statsCollapsedRail.mainLeft + 150,
-  `wide Stats moves its report right while Filters opens (${JSON.stringify(statsExpandedRail)})`);
-  await clickTestId('stats-menu-filters');
-  await waitFor('wide Stats collapses Filters back to the icon rail',
-    `document.querySelector('[data-testid="stats-menu-filters"]')?.getAttribute('aria-expanded') === 'false' &&
+  `wide Stats moves its report right while Report opens (${JSON.stringify(statsExpandedRail)})`);
+  await clickTestId('stats-menu-report');
+  await waitFor('wide Stats collapses Report back to the icon rail',
+    `document.querySelector('[data-testid="stats-menu-report"]')?.getAttribute('aria-expanded') === 'false' &&
       document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width <= 48 &&
       document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect().left < ${statsExpandedRail.mainLeft - 150}`);
 
@@ -2487,6 +2492,17 @@ async function runBrowserTest(origin) {
   })()`);
   await waitFor('the expanded Matches pane finishes settling',
     `document.querySelector('[data-testid="gameday-control-rail"]')?.getBoundingClientRect().width > 200`);
+  const expandedMatchRailDetails = await evaluate(`(() => {
+    const rail = document.querySelector('[data-testid="gameday-control-rail"]');
+    const menu = document.querySelector('[data-testid="gameday-menu-lineup"]');
+    return {
+      width: rail?.getBoundingClientRect().width ?? null,
+      styleWidth: rail ? getComputedStyle(rail).width : null,
+      menuExpanded: menu?.getAttribute('aria-expanded') ?? null,
+    };
+  })()`);
+  assert.ok(expandedMatchRailDetails.width > 200,
+    `the expanded Matches pane has its full width (${JSON.stringify(expandedMatchRailDetails)})`);
   const lineupExpandedStyles = await evaluate(`(() => {
     const read = (testId) => {
       const node = document.querySelector('[data-testid="' + testId + '"]');

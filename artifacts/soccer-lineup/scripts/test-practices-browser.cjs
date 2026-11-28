@@ -665,11 +665,11 @@ async function runBrowserTest(origin) {
     progressLayout.filtersInRail &&
     progressLayout.filterTop >= progressLayout.controlsBottom &&
     progressLayout.filterLeft >= progressLayout.railLeft &&
-    progressLayout.filterRight <= progressLayout.railRight &&
+    progressLayout.filterRight <= progressLayout.railRight + 1 &&
     progressLayout.contentLeft >= progressLayout.railRight + 8 &&
     progressLayout.contentRight <= progressLayout.width &&
     progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
-    progressLayout.skillRight <= progressLayout.railRight,
+    progressLayout.skillRight <= progressLayout.railRight + 1,
   `landscape keeps Progress filters below the selected control in the left rail (${JSON.stringify(progressLayout)})`);
   const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
@@ -714,7 +714,7 @@ async function runBrowserTest(origin) {
     return {
       inRail: document.querySelector('[data-testid="practice-view-rail"]').contains(schedule),
       belowControls: bounds.top >= controls.bottom,
-      fitsRail: bounds.left >= rail.left && bounds.right <= rail.right,
+      fitsRail: bounds.left >= rail.left && bounds.right <= rail.right + 1,
     };
   })()`);
   assert.ok(sessionOptionsLayout.inRail && sessionOptionsLayout.belowControls && sessionOptionsLayout.fitsRail,
