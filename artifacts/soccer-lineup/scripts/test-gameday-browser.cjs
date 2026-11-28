@@ -1414,40 +1414,37 @@ async function runBrowserTest(origin) {
   assert.ok(lineupWideLayout.controlWidth >= 250 &&
     lineupWideLayout.menuButtonWidths.every((width) => width >= 75),
   `wide Lineup keeps its three controls usable instead of collapsing them (${JSON.stringify(lineupWideLayout)})`);
-  assert.equal(lineupWideLayout.menuDirection, 'column',
-    'wide Lineup stacks its control menus instead of squeezing them into narrow columns');
-  assert.ok(lineupWideLayout.menuButtonBounds.every((button) =>
-    button.width >= 250 &&
-    Math.abs(button.left - lineupWideLayout.menuBounds.left) < 2 &&
-    Math.abs(button.right - lineupWideLayout.menuBounds.right) < 2),
-  `wide Lineup controls span the control panel (${JSON.stringify(lineupWideLayout)})`);
+  assert.equal(lineupWideLayout.menuDirection, 'row',
+    'wide Lineup keeps its three controls in a horizontal row');
+  assert.ok(Math.max(...lineupWideLayout.menuButtonWidths) -
+    Math.min(...lineupWideLayout.menuButtonWidths) <= 1 &&
+    lineupWideLayout.menuButtonBounds.every((button) =>
+      button.width >= 75 &&
+      button.left >= lineupWideLayout.menuBounds.left &&
+      button.right <= lineupWideLayout.menuBounds.right &&
+      Math.abs(button.top - lineupWideLayout.menuButtonBounds[0].top) <= 1),
+  `wide Lineup keeps its three controls evenly sized in one row (${JSON.stringify(lineupWideLayout)})`);
   assert.ok(lineupWideLayout.managerWidth <= 520,
     `wide Lineup keeps its saved-lineup selector from stretching across the screen (${lineupWideLayout.managerWidth}px)`);
-  for (const [controlId, nextControlId] of [
-    ['formation', 'tactics'],
-    ['tactics', 'display'],
-    ['display', null],
-  ]) {
+  for (const controlId of ['formation', 'tactics', 'display']) {
     await clickTestId(`lineup-control-${controlId}`);
-    await waitFor(`wide Lineup ${controlId} options open directly under their trigger`,
+    await waitFor(`wide Lineup ${controlId} options open below the horizontal selector row`,
       `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'true'`);
     const expandedControlLayout = await evaluate(`(() => {
-      const item = document.querySelector('[data-testid="lineup-control-item-${controlId}"]');
-      const trigger = document.querySelector('[data-testid="lineup-control-${controlId}"]').getBoundingClientRect();
+      const rail = document.querySelector('[data-testid="lineup-control-workspace"]').getBoundingClientRect();
+      const toolbar = document.querySelector('[data-testid="lineup-menu-row"]').getBoundingClientRect();
       const panel = document.querySelector('[data-testid="lineup-expanded-menu"]');
       const panelBounds = panel?.getBoundingClientRect();
-      const nextTrigger = ${nextControlId ? `document.querySelector('[data-testid="lineup-control-${nextControlId}"]').getBoundingClientRect()` : 'null'};
       return {
-        insideTriggerGroup: !!item && !!panel && item.contains(panel),
-        gap: panelBounds ? Math.round(panelBounds.top - trigger.bottom) : null,
-        beforeNextTrigger: !nextTrigger || (panelBounds && panelBounds.bottom <= nextTrigger.top),
+        directlyBelowToolbar: !!panelBounds && panelBounds.top >= toolbar.bottom &&
+          panelBounds.top - toolbar.bottom <= 12,
+        withinControlRail: !!panelBounds && panelBounds.left >= rail.left &&
+          panelBounds.right <= rail.right,
       };
     })()`);
-    assert.equal(expandedControlLayout.insideTriggerGroup, true,
-      `wide Lineup ${controlId} expansion stays grouped with its trigger`);
-    assert.ok(expandedControlLayout.gap >= 0 && expandedControlLayout.gap <= 8 &&
-      expandedControlLayout.beforeNextTrigger,
-    `wide Lineup ${controlId} options appear below their trigger before the next control (${JSON.stringify(expandedControlLayout)})`);
+    assert.ok(expandedControlLayout.directlyBelowToolbar &&
+      expandedControlLayout.withinControlRail,
+    `wide Lineup ${controlId} options appear beneath the selector row inside the left rail (${JSON.stringify(expandedControlLayout)})`);
     await clickTestId(`lineup-control-${controlId}`);
   }
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
@@ -2060,14 +2057,17 @@ async function runBrowserTest(origin) {
     const menu = document.querySelector('[data-testid="gameday-menu-display"]');
     const panel = document.querySelector('[data-testid="gameday-menu-panel"]');
     const scoreboard = document.querySelector('[data-testid="gameday-scoreboard"]');
+    const wide = getComputedStyle(document.querySelector('[data-testid="gameday-menu-workspace"]')).flexDirection === 'row';
     return !!document.querySelector('[data-testid="gameday-display-scoreboard-category"]') &&
       !!document.querySelector('[data-testid="gameday-display-track-events-category"]') &&
       !!document.querySelector('[data-testid="gameday-display-substitutions-category"]') &&
       !document.querySelector('[data-testid="gameday-scoreboard-layout-standard"]') &&
       !!menu && !!panel && !!scoreboard &&
-      panel.getBoundingClientRect().top >= menu.getBoundingClientRect().bottom &&
-      panel.getBoundingClientRect().top - menu.getBoundingClientRect().bottom <= 12 &&
-      scoreboard.getBoundingClientRect().left > menu.getBoundingClientRect().left;
+      (wide
+        ? panel.getBoundingClientRect().top >= menu.getBoundingClientRect().bottom &&
+          panel.getBoundingClientRect().top - menu.getBoundingClientRect().bottom <= 12 &&
+          scoreboard.getBoundingClientRect().left >= document.querySelector('[data-testid="gameday-control-rail"]').getBoundingClientRect().right + 8
+        : panel.getBoundingClientRect().bottom < scoreboard.getBoundingClientRect().top);
   })()`);
   assert.deepEqual(await evaluate(`(() => {
     const style = getComputedStyle(document.querySelector('[data-testid="gameday-menu-panel-inset"]'));

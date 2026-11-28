@@ -539,16 +539,11 @@ export default function LineupScreen() {
                 </View>
               </Pressable>
             );
-            return wideWorkspace ? (
-              <View key={control.id} style={styles.controlToolItemWide} testID={`lineup-control-item-${control.id}`}>
-                {button}
-                {expanded ? renderExpandedControl(control.id) : null}
-              </View>
-            ) : button;
+            return button;
           })}
         </TopMenuRow>
 
-        {!wideWorkspace && activeControl ? renderExpandedControl(activeControl) : null}
+        {activeControl ? renderExpandedControl(activeControl) : null}
 
         {hasLineupDraft ? (
           <ExpandedMenuContent style={styles.draftActions} testID="lineup-draft-actions">
@@ -824,13 +819,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: TOP_MENU_CONTROL_RADIUS,
   },
-  controlToolRowWide: { flexDirection: 'column', alignItems: 'stretch' },
-  controlToolItemWide: { width: '100%', gap: 7 },
+  controlToolRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch' },
   controlToolButtonWide: {
-    flex: 0,
-    width: '100%',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 12,
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
   },
   controlToolContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   controlToolTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
