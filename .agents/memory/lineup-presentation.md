@@ -67,8 +67,8 @@ On all landscape Lineup screens, keep the field upright with the goals at the to
 
 **How to apply:** Fit the upright field to the available height and cap the selector/control widths, including on short Fold landscape screens.
 
-On wide screens, place Offense/Defense in a slim vertical rail to the field’s right, with Offense above Defense and horizontal labels. Avoid a shared track/background; fill only the selected compact button. Keep the phase summary full-width above the field, and size the upright field from the actual available height rather than an arbitrary cap.
+On wide screens, use a thin vertical phase track beside the field with a soccer-ball handle in the upper half for Offense and lower half for Defense. Support both tapping and dragging, keep the track aligned to the field, and scale player markers to pitch width while clamping them inside its edges.
 
-**Why:** The user wants the toggle direction to match offense/defense orientation and the goalkeeper’s side while using the right-side space for a larger field; sideways text was not comfortable to read.
+**Why:** The user preferred the ball itself to show which side of the field is active, rather than bulky or sideways text buttons.
 
-**How to apply:** Keep `PhaseBoard` full-width and center its sized pitch beside the vertical toggle. Measure the pitch top in the viewport and use the remaining height, reserving only the actual safe-area inset and a small margin.
+**How to apply:** Keep the field upright and sized from the measured available viewport height. Make the phase track narrow, accessible, and interactive by tap or swipe.

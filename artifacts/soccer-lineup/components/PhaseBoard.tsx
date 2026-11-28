@@ -104,7 +104,8 @@ function PhaseBallSlider({
   const phaseRef = useRef(phase);
   const onPhaseChangeRef = useRef(onPhaseChange);
   const heightRef = useRef(height);
-  const touchStartY = useRef(0);
+  const sliderRef = useRef<View>(null);
+  const sliderTop = useRef(0);
   phaseRef.current = phase;
   onPhaseChangeRef.current = onPhaseChange;
   heightRef.current = height;
@@ -119,14 +120,13 @@ function PhaseBallSlider({
   };
 
   const responder = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dy) > 4,
     onPanResponderGrant: (event) => {
-      touchStartY.current = event.nativeEvent.locationY;
-      updatePhaseFromY.current(touchStartY.current);
+      updatePhaseFromY.current(event.nativeEvent.pageY - sliderTop.current);
     },
     onPanResponderMove: (_event, gesture) => {
-      updatePhaseFromY.current(touchStartY.current + gesture.dy);
+      updatePhaseFromY.current(gesture.moveY - sliderTop.current);
     },
   }), []);
 
@@ -146,22 +146,31 @@ function PhaseBallSlider({
   return (
     <View
       {...responder.panHandlers}
-      accessibilityRole="adjustable"
+      ref={sliderRef}
+      accessibilityRole="tablist"
       accessibilityLabel={`Field phase: ${accessiblePhase}`}
-      accessibilityHint="Tap or swipe up for Offense and down for Defense."
-      accessibilityValue={{
-        min: 0,
-        max: 1,
-        now: phase === 'attack' ? 0 : 1,
-        text: accessiblePhase,
-      }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(event) => {
-        onPhaseChange(event.nativeEvent.actionName === 'increment' ? 'defense' : 'attack');
-      }}
+      onLayout={() => sliderRef.current?.measureInWindow((_x, top) => { sliderTop.current = top; })}
       style={[styles.phaseSlider, { height }]}
       testID="phase-toggle-control"
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Show Offense"
+        accessibilityState={{ selected: phase === 'attack' }}
+        aria-pressed={phase === 'attack'}
+        onPress={() => onPhaseChange('attack')}
+        style={[styles.phaseSliderZone, styles.phaseSliderOffenseZone]}
+        testID="tactical-preview-attack"
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Show Defense"
+        accessibilityState={{ selected: phase === 'defense' }}
+        aria-pressed={phase === 'defense'}
+        onPress={() => onPhaseChange('defense')}
+        style={[styles.phaseSliderZone, styles.phaseSliderDefenseZone]}
+        testID="tactical-preview-defense"
+      />
       <View
         pointerEvents="none"
         style={[styles.phaseSliderTrack, { backgroundColor: colors.pitchLine }]}
@@ -396,7 +405,10 @@ const styles = StyleSheet.create({
   compactOptions: { marginTop: 0, padding: 3 },
   option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   compactOption: { minHeight: 32, paddingVertical: 3 },
-  phaseSlider: { width: 48, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  phaseSlider: { width: 48, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginTop: 6, position: 'relative' },
+  phaseSliderZone: { position: 'absolute', left: 0, right: 0, backgroundColor: 'transparent' },
+  phaseSliderOffenseZone: { top: 0, height: '50%' },
+  phaseSliderDefenseZone: { bottom: 0, height: '50%' },
   phaseSliderTrack: { position: 'absolute', top: '25%', bottom: '25%', width: 2, borderRadius: 2 },
   phaseSliderBall: {
     position: 'absolute',

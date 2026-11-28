@@ -237,23 +237,6 @@ async function clickTestId(testId) {
   assert.equal(clicked, true, `Expected visible test control "${testId}"`);
 }
 
-async function tapAt(x, y) {
-  await cdp('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x,
-    y,
-    button: 'left',
-    clickCount: 1,
-  });
-  await cdp('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x,
-    y,
-    button: 'left',
-    clickCount: 1,
-  });
-}
-
 async function clickVisibleTestId(testId) {
   const escaped = testId.replaceAll('"', '\\"');
   const clicked = await evaluate(`(() => {
@@ -1393,6 +1376,13 @@ async function runBrowserTest(origin) {
       phaseSliderTrackBounds: document.querySelector('[data-testid="phase-slider-track"]').getBoundingClientRect().toJSON(),
       phaseSliderBallBounds: document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect().toJSON(),
       phaseSliderValue: document.querySelector('[data-testid="phase-toggle-control"]').getAttribute('aria-label'),
+      phaseSliderZones: ['attack', 'defense'].map((id) => {
+        const zone = document.querySelector('[data-testid="tactical-preview-' + id + '"]');
+        return {
+          bounds: zone.getBoundingClientRect().toJSON(),
+          selected: zone.getAttribute('aria-pressed') === 'true',
+        };
+      }),
       field: fieldBounds ? {
         left: fieldBounds.left,
         right: fieldBounds.right,
@@ -1441,25 +1431,22 @@ async function runBrowserTest(origin) {
     lineupWideLayout.phaseSliderBallBounds.bottom < lineupWideLayout.field.bottom &&
     lineupWideLayout.phaseSliderBallBounds.top + lineupWideLayout.phaseSliderBallBounds.height / 2 <
       lineupWideLayout.field.top + lineupWideLayout.field.height / 2 &&
+    lineupWideLayout.phaseSliderZones[0].bounds.top < lineupWideLayout.phaseSliderZones[1].bounds.top &&
+    lineupWideLayout.phaseSliderZones[0].selected &&
+    !lineupWideLayout.phaseSliderZones[1].selected &&
     lineupWideLayout.phaseSliderValue === 'Field phase: Offense',
   `wide Lineup uses a slim soccer-ball phase slider aligned with the field (${JSON.stringify(lineupWideLayout)})`);
-  await tapAt(
-    lineupWideLayout.phaseToggleBounds.left + lineupWideLayout.phaseToggleBounds.width / 2,
-    lineupWideLayout.phaseToggleBounds.top + lineupWideLayout.phaseToggleBounds.height * 0.75,
-  );
-  await waitFor('soccer-ball slider selects Defense', `document.querySelector('[data-testid="phase-toggle-control"]')
-    ?.getAttribute('aria-label') === 'Field phase: Defense'`);
+  await clickTestId('tactical-preview-defense');
+  await waitFor('soccer-ball slider selects Defense', `document.querySelector('[data-testid="tactical-preview-defense"]')
+    ?.getAttribute('aria-pressed') === 'true'`);
   await waitFor('soccer-ball handle moves to the defensive half', `(() => {
     const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
     const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
     return ball.top + ball.height / 2 > slider.top + slider.height / 2;
   })()`);
-  await tapAt(
-    lineupWideLayout.phaseToggleBounds.left + lineupWideLayout.phaseToggleBounds.width / 2,
-    lineupWideLayout.phaseToggleBounds.top + lineupWideLayout.phaseToggleBounds.height * 0.25,
-  );
-  await waitFor('soccer-ball slider returns to Offense', `document.querySelector('[data-testid="phase-toggle-control"]')
-    ?.getAttribute('aria-label') === 'Field phase: Offense'`);
+  await clickTestId('tactical-preview-attack');
+  await waitFor('soccer-ball slider returns to Offense', `document.querySelector('[data-testid="tactical-preview-attack"]')
+    ?.getAttribute('aria-pressed') === 'true'`);
   await waitFor('soccer-ball handle returns to the attacking half', `(() => {
     const slider = document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect();
     const ball = document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect();
