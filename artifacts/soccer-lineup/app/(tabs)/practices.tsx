@@ -1038,7 +1038,7 @@ export default function PracticesScreen() {
           {filteredPracticeSessions.map((session) => {
             const selected = focusedPractice?.id === session.id;
             return (
-              <View key={session.id} style={styles.sessionMenuOptionRow}>
+              <View key={session.id}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Show practice details: ${formatIsoDate(session.date, dateFormat)}, ${session.title.trim() || 'Practice'}`}
@@ -1072,16 +1072,6 @@ export default function PracticesScreen() {
                     color={selected ? colors.primary : colors.mutedForeground}
                     style={styles.sessionMenuIndicator}
                   />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Quick log for ${session.title.trim() || 'Practice'}`}
-                  onPress={() => setQuickLogSessionId(session.id)}
-                  style={[styles.sessionQuickLogButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
-                  testID={`practice-session-quick-log-${session.id}`}
-                >
-                  <Feather name="plus" size={15} color={colors.primary} />
-                  <Text style={[styles.sessionQuickLogText, { color: colors.foreground }]}>Log</Text>
                 </Pressable>
               </View>
             );
@@ -2250,8 +2240,7 @@ const styles = StyleSheet.create({
   sessionMenuGroup: { gap: 9 },
   sessionMenuHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sessionMenuList: { gap: 7 },
-  sessionMenuOptionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
-  sessionMenuOption: { flex: 1, minWidth: 0, minHeight: 66, position: 'relative', borderWidth: 1, borderRadius: 11, paddingVertical: 8, paddingLeft: 9, paddingRight: 30, gap: 3 },
+  sessionMenuOption: { width: '100%', minWidth: 0, minHeight: 66, position: 'relative', borderWidth: 1, borderRadius: 11, paddingVertical: 8, paddingLeft: 9, paddingRight: 30, gap: 3 },
   sessionMenuIndicator: { position: 'absolute', top: 10, right: 9 },
   sessionGrid: { gap: 10 },
   sessionGridWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },

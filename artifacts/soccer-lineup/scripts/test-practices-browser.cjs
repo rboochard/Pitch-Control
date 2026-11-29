@@ -896,6 +896,8 @@ async function runBrowserTest(origin) {
   }))()`);
   assert.ok(dayPanePlacement.practiceListInLeftPane && dayPanePlacement.dayDetailsInRightPane,
     `wide Practice Day keeps practice selection left and live details right (${JSON.stringify(dayPanePlacement)})`);
+  assert.ok(!await evaluate(`!!document.querySelector('[data-testid="practice-session-quick-log-${firstSavedPractice.id}"]')`),
+    'wide Practice Day does not duplicate Quick log beside each practice');
   await saveVisualCheck('practice-day-landscape');
   await selectPracticeView('sessions');
   await clickTestId('practice-view-sessions');
