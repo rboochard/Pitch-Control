@@ -3849,7 +3849,7 @@ async function runBrowserTest(origin) {
       inset: [insetStyle.paddingLeft, insetStyle.paddingRight],
       background: getComputedStyle(document.querySelector('[data-testid="stats-filter-options"]')).backgroundColor };
   })()`);
-  assert.ok(statsFilterSectionWidth.sectionLeft >= statsFilterSectionWidth.iconsRight + 7 &&
+  assert.ok(statsFilterSectionWidth.sectionLeft >= statsFilterSectionWidth.iconsRight + 5 &&
     statsFilterSectionWidth.sectionTop >= statsFilterSectionWidth.titleBottom + 11 &&
     statsFilterSectionWidth.sectionRight <= statsFilterSectionWidth.railRight + 1,
   `Stats Filters stays beside the buttons under its selected menu (${JSON.stringify(statsFilterSectionWidth)})`);

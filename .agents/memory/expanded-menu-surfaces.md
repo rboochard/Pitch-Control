@@ -71,11 +71,11 @@ On wide Matches layouts, place the team and match selectors together in one comp
 
 **How to apply:** Use the compact inline TeamContextSwitcher variant only on wide Matches layouts; preserve the stacked selector order on narrow screens.
 
-On wide split layouts, start the left controls as a 44px vertical icon rail. Selecting a menu expands that rail to show its label and options while the main pane shifts right; selecting it again collapses back to icons and lets the main pane fill the space. Do not add a separate minimize handle. Keep the existing horizontal menus on narrow layouts.
+On wide split layouts, start the left controls as a 44px vertical icon rail. Selecting a menu expands that rail to show its label and options while the main pane shifts right; selecting it again collapses back to icons and lets the main pane fill the space. Place options in the adjacent column directly below the selected label, keep the icon rail visible, and scroll long option lists within that column instead of moving them to the bottom or using the full pane. Do not add a separate minimize handle. Keep the existing horizontal menus on narrow layouts.
 
 **Why:** The user wants the menu button itself to control expansion, without a separate handle or divider, and wants the behavior consistent across Team, Matches, Lineup, Practices, and Stats.
 
-**How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; preserve descriptive accessibility labels for icon-only buttons.
+**How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; render every expanded menu in the shared adjacent options column, bound its height to the visible area, and preserve descriptive accessibility labels for icon-only buttons.
 
 For the “Choose a page” hub, use a prominent panel with section labels, a centered two-column grid in wide landscape, and a single column in narrow or portrait layouts. Preserve the existing destination order and selected-page styling.
 

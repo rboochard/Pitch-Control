@@ -16,8 +16,8 @@ import { Jersey, KitColors } from './KitColors';
 import { SeasonRosterModal } from './SeasonRosterModal';
 import { TeamVenueSettings } from './TeamVenueSettings';
 import { TeamOverviewSummary } from './TeamOverviewSummary';
-import { ProgressiveControlPane } from './ProgressiveControlPane';
-import { ProgressiveMenuRail } from './ProgressiveMenuRail';
+import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
 import { EmptyStateCard } from './EmptyStateCard';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
@@ -392,6 +392,7 @@ export function TeamManager({
             activeId={openEntityMenu}
             onSelect={(id) => id ? toggleEntityMenu(id as 'club' | 'team' | 'season') : setOpenEntityMenu(null)}
             testID="teams-detail-menus"
+            panelTestID="teams-control-options"
           />
         ) : (
           <TopMenuRow testID="teams-detail-menus">

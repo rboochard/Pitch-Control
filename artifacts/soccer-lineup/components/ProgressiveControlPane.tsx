@@ -55,7 +55,7 @@ export function ProgressiveControlPane({
   const animatedStyle = useAnimatedStyle(() => enabled
     ? { width: withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: EXPANSION_DURATION }) }
     : {}, [enabled, expanded, expandedWidth]);
-  // Older wide panes render their menu options beside the rail as siblings.
+  // Legacy wide panes render menu options beside the rail as siblings.
   // Attach those options to the shared rail so every page uses the same layout.
   const menuParts = enabled && expanded ? collectRailAndOptions(children) : null;
   const resolvedChildren = menuParts?.rail && !menuParts.rail.props.panel &&
