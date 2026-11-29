@@ -3521,6 +3521,10 @@ async function runBrowserTest(origin) {
     'true', 'the only Data settings group opens by default');
   assert.equal(await evaluate(`document.querySelector('[data-testid="download-club-demo-json"]')?.textContent.includes('Download club demo JSON')`),
     true, 'the expanded Data & backups section offers the importable club demo');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-match-stats"]')`),
+    false, 'Player Stats Report does not repeat the Match JSON import action');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-games-json"]')`),
+    true, 'the Matches & Stats section keeps the single Match JSON import action');
   const matchTransferHelp = 'transfer-section-help-matches-stats';
   const matchTransferHelpMessage = `${matchTransferHelp}-message`;
   const hiddenTransferHelp = await evaluate(`(() => {

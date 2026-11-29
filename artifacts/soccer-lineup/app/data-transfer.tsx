@@ -196,7 +196,6 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     customFormations: typeof customFormations;
     nextGameNumber: number;
     source: string;
-    purpose: 'games' | 'stats';
     outsideSeason: number;
     unmatchedPlayers: number;
   } | null>(null);
@@ -280,12 +279,12 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     );
   };
 
-  const chooseGamesFile = async (purpose: 'games' | 'stats') => {
+  const chooseGamesFile = async () => {
     if (!activeTeamId) {
-      setNotice({ kind: 'error', text: 'Select a saved season roster before importing matches or stats.' });
+      setNotice({ kind: 'error', text: 'Select a saved season roster before importing matches.' });
       return;
     }
-    setBusy(`${purpose}-import`);
+    setBusy('games-import');
     setNotice(null);
     try {
       const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
@@ -301,7 +300,6 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           customFormations: parsed.customFormations,
           nextGameNumber: parsed.nextGameNumber,
           source: parsed.roster.name || file.name,
-          purpose,
           outsideSeason,
           unmatchedPlayers: mapped.unmatchedPlayerIds.length,
         });
@@ -684,7 +682,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             busy={busy === 'games-import'}
             disabled={!!busy || !activeTeamId}
             testID="import-games-json"
-            onPress={() => chooseGamesFile('games')}
+            onPress={chooseGamesFile}
           />
         </TransferSection>
 
@@ -700,14 +698,6 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             disabled={!!busy || !savedTeams.length}
             testID="export-player-stats-csv"
             onPress={exportStats}
-          />
-          <TransferButton
-            label="Import match stats"
-            icon="upload"
-            busy={busy === 'stats-import'}
-            disabled={!!busy || !activeTeamId}
-            testID="import-match-stats"
-            onPress={() => chooseGamesFile('stats')}
           />
         </TransferSection>
 
@@ -839,7 +829,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         <View style={[styles.modalScrim, { backgroundColor: MODAL_SCRIM_COLOR }]}>
           <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.dialogTitle, { color: colors.foreground }]}>
-              {pendingMatches?.purpose === 'stats' ? 'Import match stats' : 'Import matches'}
+              Import matches
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
               {pendingMatches?.matches.length ?? 0} match(es) from {pendingMatches?.source ?? 'file'} will be added to {rosterName}. Duplicate match IDs will be skipped; no current matches will be replaced.
@@ -858,7 +848,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
               </Text>
             ) : null}
             <TransferButton
-              label={pendingMatches?.purpose === 'stats' ? 'Import match and stats' : 'Add matches'}
+              label="Add matches"
               icon="check"
               modalAction
               disabled={false}
