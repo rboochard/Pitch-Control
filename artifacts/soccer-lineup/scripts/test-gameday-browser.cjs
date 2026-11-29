@@ -2005,6 +2005,22 @@ async function runBrowserTest(origin) {
     wideSettingsLayout.content.width <= 760 &&
     wideSettingsLayout.content.width < 900,
   `wide Settings keeps the active controls beside the rail in a constrained column (${JSON.stringify(wideSettingsLayout)})`);
+  const wideSettingsOptionRow = await evaluate(`(() => {
+    const row = document.querySelector('[data-testid="button-shape-setting"]').getBoundingClientRect();
+    const label = document.querySelector('[data-testid="button-shape-label"]').getBoundingClientRect();
+    const choices = document.querySelector('[data-testid="button-shape-choices"]').getBoundingClientRect();
+    return {
+      row: { left: row.left, right: row.right },
+      label: { left: label.left, right: label.right, top: label.top, bottom: label.bottom },
+      choices: { left: choices.left, right: choices.right, top: choices.top, bottom: choices.bottom },
+    };
+  })()`);
+  assert.ok(wideSettingsOptionRow.label.right <= wideSettingsOptionRow.choices.left + 1 &&
+    wideSettingsOptionRow.label.left >= wideSettingsOptionRow.row.left &&
+    wideSettingsOptionRow.choices.right <= wideSettingsOptionRow.row.right + 1 &&
+    wideSettingsOptionRow.label.bottom >= wideSettingsOptionRow.choices.top &&
+    wideSettingsOptionRow.label.top <= wideSettingsOptionRow.choices.bottom,
+  `wide Settings places option labels beside their choices (${JSON.stringify(wideSettingsOptionRow)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
@@ -2092,6 +2108,13 @@ async function runBrowserTest(origin) {
 
   await cdp('Page.navigate', { url: `${origin}/settings` });
   await waitFor('phone-width Settings categories', `!!document.querySelector('[data-testid="settings-category-theme"]')`);
+  const phoneSettingsOptionRow = await evaluate(`(() => {
+    const label = document.querySelector('[data-testid="button-shape-label"]').getBoundingClientRect();
+    const choices = document.querySelector('[data-testid="button-shape-choices"]').getBoundingClientRect();
+    return { labelBottom: label.bottom, choicesTop: choices.top };
+  })()`);
+  assert.ok(phoneSettingsOptionRow.labelBottom <= phoneSettingsOptionRow.choicesTop + 1,
+    `phone Settings keeps option labels above their choices (${JSON.stringify(phoneSettingsOptionRow)})`);
   if (process.env.PC_RESPONSIVE_ONLY === '1') return;
   const phoneSettingsCategoryOverflow = await evaluate(`(() => {
     const last = document.querySelector('[data-testid="settings-category-data"]').getBoundingClientRect();

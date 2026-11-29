@@ -477,6 +477,7 @@ export default function SettingsScreen() {
         testID="button-appearance-settings"
       >
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Shape"
           description="Theme keeps each control's designed corners. Rounded standardizes corners, Pill makes capsules, and Angular uses tighter corners."
           onHelp={showHelp}
@@ -487,6 +488,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-button-divider-texture" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Texture"
           description="Flat has no depth, Soft Lift adds a light shadow, and Bubble adds a glossy top highlight and lower edge so buttons look physically raised."
           onHelp={showHelp}
@@ -497,6 +499,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-button-divider-outline" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Outline"
           description="Choose the theme default, a subtle edge, a bold contrasting edge, or no outline."
           onHelp={showHelp}
@@ -506,7 +509,7 @@ export default function SettingsScreen() {
           testID="button-outline"
         />
         <InsetDivider testID="settings-button-divider-preview" style={styles.settingsInsetDivider} />
-        <View style={[styles.preferencePreview, insetSurfacePalette(colors)]}>
+        <View style={[styles.preferencePreview, wideSettings && styles.preferencePreviewWide, insetSurfacePalette(colors)]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Live preview · {buttonShapeLabel} · {buttonTextureLabel} · {buttonOutlineLabel} outline
           </Text>
@@ -534,6 +537,7 @@ export default function SettingsScreen() {
         testID="layout-settings"
       >
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Text size"
           description="Adjust text throughout the app."
           onHelp={showHelp}
@@ -544,6 +548,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-layout-divider-scale" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Interface scale"
           description="Scale controls, icons, player displays, and text throughout the app. Text size remains a separate setting."
           onHelp={showHelp}
@@ -554,6 +559,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-layout-divider-button-size" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Button size"
           description="Compact is tighter than before. Standard matches the old Compact size; Spacious matches the old Standard size."
           onHelp={showHelp}
@@ -564,6 +570,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-layout-divider-navigation" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Bottom navigation spacing"
           description="Adjust the space below the tab icons on every screen. Device navigation safe areas stay protected."
           onHelp={showHelp}
@@ -573,7 +580,7 @@ export default function SettingsScreen() {
           testID="tab-bar-spacing"
         />
         <InsetDivider testID="settings-layout-divider-preview" style={styles.settingsInsetDivider} />
-        <View style={[styles.preferencePreview, insetSurfacePalette(colors)]}>
+        <View style={[styles.preferencePreview, wideSettings && styles.preferencePreviewWide, insetSurfacePalette(colors)]}>
           <Text style={[styles.preferencePreviewText, { color: colors.foreground }]}>
             Preview · {textSizeLabel} text · {buttonSpacingLabel} spacing · {interfaceScaleLabel} scale
           </Text>
@@ -637,6 +644,7 @@ export default function SettingsScreen() {
         testID="match-display-settings"
       >
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Scoreboard labels"
           description="Use venue labels, Us / Them, or short team codes on the score and event buttons."
           onHelp={showHelp}
@@ -647,6 +655,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-match-divider-side" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Your team’s side"
           description="Keep your score and event buttons together on this side; the other team goes opposite."
           onHelp={showHelp}
@@ -657,6 +666,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-match-divider-player-view" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Default event player view"
           description="Choose whether event player selection opens as a list or the match formation."
           onHelp={showHelp}
@@ -667,6 +677,7 @@ export default function SettingsScreen() {
         />
         <InsetDivider testID="settings-match-divider-date" style={styles.settingsInsetDivider} />
         <PreferenceOptions
+          inlineLabel={wideSettings}
           title="Date format"
           description="Choose how match, season, and other dates appear and how you enter them."
           onHelp={showHelp}
@@ -926,6 +937,7 @@ function InfoButton({ label, onPress, testID }: { label: string; onPress: () => 
 function PreferenceOptions<T extends string>({
   title,
   description,
+  inlineLabel,
   selected,
   options,
   onChange,
@@ -934,6 +946,7 @@ function PreferenceOptions<T extends string>({
 }: {
   title: string;
   description: string;
+  inlineLabel: boolean;
   selected: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
@@ -942,12 +955,21 @@ function PreferenceOptions<T extends string>({
 }) {
   const colors = useColors();
   return (
-    <View style={styles.preferenceBlock} testID={`${testID}-setting`}>
-      <View style={styles.settingTitleRow}>
+    <View
+      style={[styles.preferenceBlock, inlineLabel && styles.preferenceBlockWide]}
+      testID={`${testID}-setting`}
+    >
+      <View
+        style={[styles.settingTitleRow, inlineLabel && styles.preferenceMetaWide]}
+        testID={`${testID}-label`}
+      >
         <Text style={[styles.settingTitle, { color: colors.foreground }]}>{title}</Text>
         <InfoButton label={`About ${title}`} onPress={() => onHelp(title, description)} testID={`${testID}-help`} />
       </View>
-      <View style={styles.preferenceChoices}>
+      <View
+        style={[styles.preferenceChoices, inlineLabel && styles.preferenceChoicesWide]}
+        testID={`${testID}-choices`}
+      >
         {options.map((option) => {
           const isSelected = option.value === selected;
           return (
@@ -1036,10 +1058,14 @@ const styles = StyleSheet.create({
   themeSwatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   preferenceBlock: { gap: 6 },
+  preferenceBlockWide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  preferenceMetaWide: { width: 180, flexShrink: 0 },
   preferenceChoices: { flexDirection: 'row', gap: 7 },
+  preferenceChoicesWide: { flex: 1, minWidth: 0 },
   preferenceOption: { flex: 1, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   preferenceOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 9, gap: 8 },
+  preferencePreviewWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   preferencePreviewText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
   preferencePreviewButton: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: TOP_MENU_CONTROL_RADIUS },
   settingRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
