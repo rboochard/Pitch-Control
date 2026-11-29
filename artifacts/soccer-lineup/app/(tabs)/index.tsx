@@ -123,6 +123,7 @@ export default function LineupScreen() {
   const [previewPhase, setPreviewPhase] = useState<'attack' | 'defense'>('attack');
   const [fullScreen, setFullScreen] = useState(false);
   const [activeControl, setActiveControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
+  const [lastSelectedControl, setLastSelectedControl] = useState<'formation' | 'tactics' | 'display' | null>(null);
   const [rosterFitFormationId, setRosterFitFormationId] = useState<string | null>(null);
   const [formationFitExpanded, setFormationFitExpanded] = useState(false);
   const [lineupDraft, setLineupDraft] = useState<LineupDraft | null>(null);
@@ -143,6 +144,9 @@ export default function LineupScreen() {
     setFormationFitExpanded(false);
     setLineupDraft(null);
   }, [activeTeamId, activeLineupId]);
+  useEffect(() => {
+    if (activeControl) setLastSelectedControl(activeControl);
+  }, [activeControl]);
 
   const committedLineup: LineupDraft = { formationId: formation.id, assignments, tactics, phases };
   const stagedLineup = lineupDraft ?? committedLineup;
@@ -578,6 +582,7 @@ export default function LineupScreen() {
                   { id: 'display', label: 'Display', icon: 'eye', testID: 'lineup-control-display' },
                 ]}
                 activeId={activeControl}
+                selectedId={lastSelectedControl}
                 onSelect={(id) => {
                   setFormationFitExpanded(false);
                   setActiveControl(id as typeof activeControl);

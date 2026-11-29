@@ -1460,6 +1460,21 @@ async function runBrowserTest(origin) {
     `document.querySelector('[data-testid="lineup-control-formation"]')?.getAttribute('aria-expanded') === 'false'`);
   await waitFor('wide Lineup pane finishes collapsing',
     `Math.abs(document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width - 44) <= 1`);
+  const lineupCollapsedSelection = await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="lineup-control-formation"]');
+    return {
+      marker: !!document.querySelector('[data-testid="lineup-control-formation-selection-mark"]'),
+      expanded: button?.getAttribute('aria-expanded'),
+      childTestIds: [...(button?.querySelectorAll('[data-testid]') ?? [])].map((node) => node.getAttribute('data-testid')),
+      background: button ? getComputedStyle(button).backgroundColor : null,
+      iconColor: button?.querySelector('svg') ? getComputedStyle(button.querySelector('svg')).color : null,
+    };
+  })()`);
+  assert.equal(
+    lineupCollapsedSelection.marker,
+    true,
+    `Collapsed Lineup keeps the last-opened menu marked (${JSON.stringify(lineupCollapsedSelection)})`,
+  );
   const lineupWideLayout = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="lineup-adaptive-workspace"]');
     const controls = document.querySelector('[data-testid="lineup-control-workspace"]');
@@ -1582,6 +1597,11 @@ async function runBrowserTest(origin) {
       `document.querySelector('[data-testid="lineup-control-${controlId}"]')?.getAttribute('aria-expanded') === 'false' &&
         document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width <= 48 &&
         document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().left < ${expandedControlLayout.pitchLeft - 150}`);
+    assert.equal(
+      await evaluate(`!!document.querySelector('[data-testid="lineup-control-${controlId}-selection-mark"]')`),
+      true,
+      `Collapsed Lineup keeps ${controlId} marked as the last-opened menu`,
+    );
   }
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
     lineupWideLayout.summaryCenterOffset !== null &&
@@ -1892,6 +1912,11 @@ async function runBrowserTest(origin) {
   assert.ok(collapsedMatchRail.railWidth <= 48 &&
     collapsedMatchRail.mainLeft < expandedMatchRail.mainLeft - 150,
   `closing the Matches menu returns the main content left (${JSON.stringify(collapsedMatchRail)})`);
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="gameday-menu-display-selection-mark"]')`),
+    true,
+    'Collapsed Matches keeps the last-opened menu marked',
+  );
   if (process.env.PC_MATCH_RAIL_ONLY === '1') {
     console.log('PASS: Matches menu rail expansion, collapse, and pane reflow.');
     return;
@@ -2037,6 +2062,11 @@ async function runBrowserTest(origin) {
     `document.querySelector('[data-testid="stats-menu-report"]')?.getAttribute('aria-expanded') === 'false' &&
       document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width <= 48 &&
       document.querySelector('[data-testid="stats-report-main"]').getBoundingClientRect().left < ${statsExpandedRail.mainLeft - 150}`);
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="stats-menu-report-selection-mark"]')`),
+    true,
+    'Collapsed Stats keeps the last-opened menu marked',
+  );
 
   await cdp('Page.navigate', { url: `${origin}/teams` });
   await waitFor('wide Teams page', `!!document.querySelector('[data-testid="team-overview-empty"]')`);
@@ -3752,6 +3782,11 @@ async function runBrowserTest(origin) {
     `document.querySelector('[data-testid="teams-menu-club"]')?.getAttribute('aria-expanded') === 'false' &&
       document.querySelector('[data-testid="teams-control-rail"]')?.getBoundingClientRect().width <= 48 &&
       document.querySelector('[data-testid="teams-overview-panel"]').getBoundingClientRect().left < ${expandedTeamsOverviewLeft - 150}`);
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="teams-menu-club-selection-mark"]')`),
+    true,
+    'Collapsed Teams keeps the last-opened menu marked',
+  );
   for (const [menuId, detailId, otherIds] of [
     ['teams-menu-club', 'team-club-section', ['team-coach-contact-section', 'team-season-details']],
     ['teams-menu-team', 'team-coach-contact-section', ['team-club-section', 'team-season-details']],

@@ -392,6 +392,7 @@ export default function GameDayScreen() {
   const [isAddingMatch, setIsAddingMatch] = useState(false);
   const [matchDetailsExpanded, setMatchDetailsExpanded] = useState(true);
   const [activeMatchMenu, setActiveMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
+  const [lastSelectedMatchMenu, setLastSelectedMatchMenu] = useState<'lineup' | 'events' | 'display' | null>(null);
   const [openDisplayCategories, setOpenDisplayCategories] = useState<Set<'scoreboard' | 'trackEvents' | 'substitutions'>>(
     () => new Set(),
   );
@@ -413,6 +414,9 @@ export default function GameDayScreen() {
   const [, setClockTick] = useState(0);
   useEffect(() => {
     if (activeMatchMenu !== 'display') setOpenDisplayCategories(new Set());
+  }, [activeMatchMenu]);
+  useEffect(() => {
+    if (activeMatchMenu) setLastSelectedMatchMenu(activeMatchMenu);
   }, [activeMatchMenu]);
   const toggleDisplayCategory = (category: 'scoreboard' | 'trackEvents' | 'substitutions') => {
     setOpenDisplayCategories((current) => {
@@ -2699,6 +2703,7 @@ export default function GameDayScreen() {
                 { id: 'display', label: 'Display', icon: 'eye', testID: 'gameday-menu-display' },
               ]}
               activeId={activeMatchMenu}
+              selectedId={lastSelectedMatchMenu}
               onSelect={(id) => setActiveMatchMenu(id as typeof activeMatchMenu)}
               testID="gameday-menu-row"
               panelTestID="gameday-menu-panel"

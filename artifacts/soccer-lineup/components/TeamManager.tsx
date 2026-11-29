@@ -118,6 +118,7 @@ export function TeamManager({
   const [editingIdentityTarget, setEditingIdentityTarget] = useState<{ clubId: string; teamId: string } | null>(null);
   const [identityEditFocus, setIdentityEditFocus] = useState<'club' | 'team' | 'identity'>('identity');
   const [openEntityMenu, setOpenEntityMenu] = useState<TeamEntityMenu | null>(null);
+  const [lastSelectedEntityMenu, setLastSelectedEntityMenu] = useState<TeamEntityMenu | null>(null);
   const [activeMenu, setActiveMenu] = useState<'team' | 'settings' | null>(null);
   const [expandedManagementPicker, setExpandedManagementPicker] = useState<'team' | 'season' | null>(null);
   const [openSettingsSections, setOpenSettingsSections] = useState<Set<TeamSettingsSection>>(() => new Set());
@@ -126,6 +127,7 @@ export function TeamManager({
   const toggleEntityMenu = (menu: TeamEntityMenu) => {
     const next = openEntityMenu === menu ? null : menu;
     setOpenEntityMenu(next);
+    if (next) setLastSelectedEntityMenu(next);
     if (next !== 'team') setOpenTeamDetailSections(new Set());
   };
   useEffect(() => {
@@ -390,6 +392,7 @@ export function TeamManager({
               { id: 'season', label: 'Season', icon: APP_ICON_REGISTRY.teamPage.season, testID: 'teams-menu-season' },
             ]}
             activeId={openEntityMenu}
+            selectedId={lastSelectedEntityMenu}
             onSelect={(id) => id ? toggleEntityMenu(id as 'club' | 'team' | 'season') : setOpenEntityMenu(null)}
             testID="teams-detail-menus"
             panelTestID="teams-control-options"

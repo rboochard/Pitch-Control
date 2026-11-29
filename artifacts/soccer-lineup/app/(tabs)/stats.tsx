@@ -475,6 +475,7 @@ export default function PlayerStatsScreen() {
   const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
   const [statsRosterId, setStatsRosterId] = useState<string | null>(null);
   const [expandedMenu, setExpandedMenu] = useState<StatsMenu | null>(null);
+  const [lastSelectedMenu, setLastSelectedMenu] = useState<StatsMenu | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<StatsFilter | null>(null);
   const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   const [selectedCompareIdentityId, setSelectedCompareIdentityId] = useState<string | null>(null);
@@ -498,6 +499,9 @@ export default function PlayerStatsScreen() {
   const activeRosterInitialized = useRef(false);
   const previousActiveTeamId = useRef<string | null>(activeTeamId);
   const subview = subviews[scope];
+  useEffect(() => {
+    if (expandedMenu) setLastSelectedMenu(expandedMenu);
+  }, [expandedMenu]);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
   const validSeasons = useMemo(
@@ -2142,6 +2146,7 @@ export default function PlayerStatsScreen() {
                 },
               ]}
               activeId={expandedMenu}
+              selectedId={lastSelectedMenu}
               onSelect={(id) => {
                 if (!id) {
                   setExpandedMenu(null);
