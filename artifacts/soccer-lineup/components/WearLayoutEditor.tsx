@@ -102,6 +102,7 @@ function MoveHandle({ onMove, color }: { onMove: (direction: -1 | 1) => void; co
 export function WearLayoutEditor({
   value,
   onChange,
+  wideLayout = false,
   scoreboardLabelMode = 'home-away',
   ourScoreSide = 'right',
   teamAbbreviation = '',
@@ -109,6 +110,7 @@ export function WearLayoutEditor({
 }: {
   value: WearableLayout;
   onChange: (layout: WearableLayout) => void;
+  wideLayout?: boolean;
   scoreboardLabelMode?: ScoreboardLabelMode;
   ourScoreSide?: OurScoreSide;
   teamAbbreviation?: string;
@@ -633,8 +635,14 @@ export function WearLayoutEditor({
           <>
             {value.screenMode === 'scroll' ? (
               <>
-                <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button shape</Text>
-                <View style={styles.choiceRow} testID="wear-layout-button-shape-options">
+                <View style={[styles.optionRow, wideLayout && styles.optionRowWide]}>
+                  <Text
+                    style={[styles.optionLabel, wideLayout && styles.optionLabelWide, { color: colors.mutedForeground }]}
+                    testID="wear-layout-button-shape-label"
+                  >
+                    Button shape
+                  </Text>
+                  <View style={[styles.choiceRow, wideLayout && styles.choiceRowWide]} testID="wear-layout-button-shape-options">
                   {SHAPES.map((shape) => {
                     const active = selectedButtonStyle.shape === shape.id;
                     return (
@@ -658,11 +666,18 @@ export function WearLayoutEditor({
                       </Pressable>
                     );
                   })}
+                  </View>
                 </View>
               </>
             ) : null}
-            <Text style={[styles.optionLabel, { color: colors.mutedForeground }]}>Button size</Text>
-            <View style={styles.choiceRow} testID="wear-layout-button-size-options">
+            <View style={[styles.optionRow, wideLayout && styles.optionRowWide]}>
+              <Text
+                style={[styles.optionLabel, wideLayout && styles.optionLabelWide, { color: colors.mutedForeground }]}
+                testID="wear-layout-button-size-label"
+              >
+                Button size
+              </Text>
+              <View style={[styles.choiceRow, wideLayout && styles.choiceRowWide]} testID="wear-layout-button-size-options">
               {SIZES.map((size) => {
                 const active = selectedButtonStyle.size === size.id;
                 return (
@@ -685,31 +700,41 @@ export function WearLayoutEditor({
                   </Pressable>
                 );
               })}
+              </View>
             </View>
           </>
         ) : null}
       </View>
 
-      <View style={[styles.optionalPanel, { backgroundColor: colors.card, borderColor: colors.border }]} testID="wear-layout-optional-controls">
-        <Text style={[styles.optionLabel, { color: colors.foreground }]}>
+      <View style={[
+        styles.optionalPanel,
+        wideLayout && styles.optionalPanelWide,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]} testID="wear-layout-optional-controls">
+        <Text
+          style={[styles.optionLabel, wideLayout && styles.optionLabelWide, { color: colors.foreground }]}
+          testID="wear-layout-optional-title"
+        >
           {value.screenMode === 'round' ? 'One Screen options' : 'Scrollable options'}
         </Text>
-        {optionalSectionIds.map((id) => {
-          const hidden = value.hiddenSections.includes(id);
-          return (
-            <Pressable
-              key={id}
-              testID={`wear-layout-optional-${id}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: !hidden }}
-              onPress={() => toggleOptionalSection(id)}
-              style={styles.optionalRow}
-            >
-              <Text style={[styles.optionalText, { color: colors.foreground }]}>{SECTION_LABELS[id]}</Text>
-              <Feather name={hidden ? 'square' : 'check-square'} size={18} color={colors.primary} />
-            </Pressable>
-          );
-        })}
+        <View style={[styles.optionalRows, wideLayout && styles.optionalRowsWide]}>
+          {optionalSectionIds.map((id) => {
+            const hidden = value.hiddenSections.includes(id);
+            return (
+              <Pressable
+                key={id}
+                testID={`wear-layout-optional-${id}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !hidden }}
+                onPress={() => toggleOptionalSection(id)}
+                style={[styles.optionalRow, wideLayout && styles.optionalRowWide]}
+              >
+                <Text style={[styles.optionalText, { color: colors.foreground }]}>{SECTION_LABELS[id]}</Text>
+                <Feather name={hidden ? 'square' : 'check-square'} size={18} color={colors.primary} />
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -918,10 +943,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optionLabel: { fontSize: 12, fontWeight: '700', marginTop: 1 },
+  optionRow: { gap: 5 },
+  optionRowWide: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  optionLabelWide: { width: 160, flexShrink: 0 },
   choiceRow: { flexDirection: 'row', gap: 6 },
+  choiceRowWide: { flex: 1, minWidth: 0 },
   choice: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 1, paddingHorizontal: 3 },
   choiceText: { fontSize: 10, fontWeight: '700' },
   optionalPanel: { borderWidth: 1, borderRadius: 15, padding: 12, gap: 5 },
+  optionalPanelWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  optionalRows: { gap: 5 },
+  optionalRowsWide: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   optionalRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  optionalRowWide: { flexBasis: '48%', flexGrow: 1, minWidth: 0, gap: 8 },
   optionalText: { fontSize: 12, fontWeight: '600' },
 });

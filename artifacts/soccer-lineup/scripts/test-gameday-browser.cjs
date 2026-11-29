@@ -2021,6 +2021,17 @@ async function runBrowserTest(origin) {
     wideSettingsOptionRow.label.bottom >= wideSettingsOptionRow.choices.top &&
     wideSettingsOptionRow.label.top <= wideSettingsOptionRow.choices.bottom,
   `wide Settings places option labels beside their choices (${JSON.stringify(wideSettingsOptionRow)})`);
+  const wideColorThemeRow = await evaluate(`(() => {
+    const row = document.querySelector('[data-testid="color-theme-setting"]').getBoundingClientRect();
+    const label = document.querySelector('[data-testid="color-theme-row-label"]').getBoundingClientRect();
+    const options = document.querySelector('[data-testid="color-theme-options"]').getBoundingClientRect();
+    return { row: { left: row.left, right: row.right }, label: { left: label.left, right: label.right, top: label.top, bottom: label.bottom }, options: { left: options.left, right: options.right, top: options.top, bottom: options.bottom } };
+  })()`);
+  assert.ok(wideColorThemeRow.label.right <= wideColorThemeRow.options.left + 1 &&
+    wideColorThemeRow.options.right <= wideColorThemeRow.row.right + 1 &&
+    wideColorThemeRow.label.bottom >= wideColorThemeRow.options.top &&
+    wideColorThemeRow.label.top <= wideColorThemeRow.options.bottom,
+  `Wide Color theme label sits beside the swatches (${JSON.stringify(wideColorThemeRow)})`);
   await assertInsetDividers([
     'settings-theme-divider-color',
     'settings-button-divider-texture',
@@ -2034,6 +2045,30 @@ async function runBrowserTest(origin) {
     'settings-layout-divider-navigation',
     'settings-layout-divider-preview',
   ], 'Wide Layout option separators', 'full');
+  let wearLayoutExpanded = await evaluate(
+    `document.querySelector('[data-testid="wear-layout-settings-toggle"]')?.getAttribute('aria-expanded') === 'true'`,
+  );
+  if (!wearLayoutExpanded) await clickTestId('wear-layout-settings-toggle');
+  await waitFor('Wear OS layout controls', `!!document.querySelector('[data-testid="wear-layout-mode-scroll"]')`);
+  await clickTestId('wear-layout-mode-scroll');
+  await waitFor('wide Wear OS button options', `!!document.querySelector('[data-testid="wear-layout-button-size-options"]')`);
+  const wideWearOptionRows = await evaluate(`(() => {
+    const measure = (labelId, optionsId) => {
+      const label = document.querySelector('[data-testid="' + labelId + '"]').getBoundingClientRect();
+      const options = document.querySelector('[data-testid="' + optionsId + '"]').getBoundingClientRect();
+      return { labelRight: label.right, labelTop: label.top, labelBottom: label.bottom, optionsLeft: options.left, optionsTop: options.top, optionsBottom: options.bottom };
+    };
+    return {
+      shape: measure('wear-layout-button-shape-label', 'wear-layout-button-shape-options'),
+      size: measure('wear-layout-button-size-label', 'wear-layout-button-size-options'),
+      optional: measure('wear-layout-optional-title', 'wear-layout-optional-sync-status'),
+    };
+  })()`);
+  assert.ok(['shape', 'size', 'optional'].every((key) =>
+    wideWearOptionRows[key].labelRight <= wideWearOptionRows[key].optionsLeft + 1 &&
+    wideWearOptionRows[key].labelBottom >= wideWearOptionRows[key].optionsTop &&
+    wideWearOptionRows[key].labelTop <= wideWearOptionRows[key].optionsBottom),
+  `Wide Wear OS labels sit beside their options (${JSON.stringify(wideWearOptionRows)})`);
   await clickTestId('settings-category-match');
   await waitFor('wide Match settings options', `!!document.querySelector('[data-testid="event-player-view-setting"]')`);
   await assertInsetDividers([
@@ -2072,6 +2107,22 @@ async function runBrowserTest(origin) {
   `Wide Club and Age Levels labels sit beside their choices (${JSON.stringify(wideRestartRuleRows)})`);
   await clickTestId('tactical-weight-settings-toggle');
   await waitFor('wide age profile options', `!!document.querySelector('[data-testid="age-profile-exports"]')`);
+  const teamLabelRows = await evaluate(`(() => {
+    const measure = (labelId, optionsId) => {
+      const label = document.querySelector('[data-testid="' + labelId + '"]').getBoundingClientRect();
+      const options = document.querySelector('[data-testid="' + optionsId + '"]').getBoundingClientRect();
+      return { labelRight: label.right, optionsLeft: options.left, labelTop: label.top, labelBottom: label.bottom, optionsTop: options.top, optionsBottom: options.bottom };
+    };
+    return {
+      scoring: measure('scoring-profile-label', 'scoring-profile-actions'),
+      ageProfiles: measure('age-profile-heading', 'age-profile-rows'),
+    };
+  })()`);
+  assert.ok(['scoring', 'ageProfiles'].every((key) =>
+    teamLabelRows[key].labelRight <= teamLabelRows[key].optionsLeft + 1 &&
+    teamLabelRows[key].labelBottom >= teamLabelRows[key].optionsTop &&
+    teamLabelRows[key].labelTop <= teamLabelRows[key].optionsBottom),
+  `Wide Team labels sit beside their options (${JSON.stringify(teamLabelRows)})`);
   const ageProfileDividerIds = await evaluate(
     `Array.from(document.querySelectorAll('[data-testid^="age-profile-divider-"]')).map((divider) => divider.getAttribute('data-testid'))`,
   );
@@ -2088,6 +2139,16 @@ async function runBrowserTest(origin) {
     'transfer-section-divider-stats-seasons',
     'transfer-section-divider-seasons-backup',
   ], 'Data dropdown separators', 'inset');
+  await clickTestId('transfer-section-roster-csv-toggle');
+  await waitFor('wide Data section actions', `!!document.querySelector('[data-testid="transfer-section-roster-csv-content"]')`);
+  const wideDataSectionLayout = await evaluate(`(() => {
+    const header = document.querySelector('[data-testid="transfer-section-roster-csv-toggle"]').getBoundingClientRect();
+    const options = document.querySelector('[data-testid="transfer-section-roster-csv-content"]').getBoundingClientRect();
+    return { headerRight: header.right, optionsLeft: options.left, optionsRight: options.right };
+  })()`);
+  assert.ok(wideDataSectionLayout.headerRight <= wideDataSectionLayout.optionsLeft + 1 &&
+    wideDataSectionLayout.optionsRight > wideDataSectionLayout.optionsLeft,
+  `Wide Data section title sits beside its actions (${JSON.stringify(wideDataSectionLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);

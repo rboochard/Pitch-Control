@@ -424,50 +424,58 @@ export default function SettingsScreen() {
           style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
         />
         <View style={styles.themeBlock}>
-          <View style={styles.settingTitleRow}>
-            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
-            <InfoButton label="About color themes" onPress={() => showHelp(
-              'Color theme',
-              'Themes set app-wide accents and status colors. Team jersey colors are set separately for each team.',
-            )} testID="color-theme-help" />
-          </View>
-          <View style={[styles.themeOptions, narrowScreen && styles.themeOptionsNarrow]}>
-            {COLOR_THEME_OPTIONS.map((option) => {
-              const selected = colorTheme === option.id;
-              const preview = getThemePalette(option.id, darkMode);
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${option.label} color theme`}
-                  accessibilityState={{ selected }}
-                  aria-pressed={selected}
-                  onPress={() => setColorTheme(option.id)}
-                  style={[
-                    styles.themeOption,
-                    narrowScreen && styles.themeOptionNarrow,
-                    {
-                      backgroundColor: selected ? colors.primarySoft : colors.background,
-                      borderColor: selected ? colors.primary : colors.border,
-                    },
-                  ]}
-                  testID={`color-theme-${option.id}`}
-                >
-                  <View style={styles.themeSwatches}>
-                    {[preview.background, preview.primarySoft, preview.primary, preview.accent].map((swatch, index) => (
-                      <View
-                        key={`${option.id}-${index}`}
-                        style={[styles.themeSwatch, { backgroundColor: swatch, borderColor: preview.border }]}
-                      />
-                    ))}
-                  </View>
-                  <Text numberOfLines={1} style={[styles.themeLabel, { color: colors.foreground }]}>
-                    {option.label}
-                  </Text>
-                  {selected ? <Feather name="check-circle" size={13} color={colors.primary} /> : null}
-                </Pressable>
-              );
-            })}
+          <View style={[styles.themeOptionsRow, wideSettings && styles.themeOptionsRowWide]} testID="color-theme-setting">
+            <View
+              style={[styles.settingTitleRow, wideSettings && styles.preferenceMetaWide]}
+              testID="color-theme-row-label"
+            >
+              <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
+              <InfoButton label="About color themes" onPress={() => showHelp(
+                'Color theme',
+                'Themes set app-wide accents and status colors. Team jersey colors are set separately for each team.',
+              )} testID="color-theme-help" />
+            </View>
+            <View
+              style={[styles.themeOptions, wideSettings && styles.themeOptionsWide, narrowScreen && styles.themeOptionsNarrow]}
+              testID="color-theme-options"
+            >
+              {COLOR_THEME_OPTIONS.map((option) => {
+                const selected = colorTheme === option.id;
+                const preview = getThemePalette(option.id, darkMode);
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${option.label} color theme`}
+                    accessibilityState={{ selected }}
+                    aria-pressed={selected}
+                    onPress={() => setColorTheme(option.id)}
+                    style={[
+                      styles.themeOption,
+                      narrowScreen && styles.themeOptionNarrow,
+                      {
+                        backgroundColor: selected ? colors.primarySoft : colors.background,
+                        borderColor: selected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    testID={`color-theme-${option.id}`}
+                  >
+                    <View style={styles.themeSwatches}>
+                      {[preview.background, preview.primarySoft, preview.primary, preview.accent].map((swatch, index) => (
+                        <View
+                          key={`${option.id}-${index}`}
+                          style={[styles.themeSwatch, { backgroundColor: swatch, borderColor: preview.border }]}
+                        />
+                      ))}
+                    </View>
+                    <Text numberOfLines={1} style={[styles.themeLabel, { color: colors.foreground }]}>
+                      {option.label}
+                    </Text>
+                    {selected ? <Feather name="check-circle" size={13} color={colors.primary} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </View>
       </SettingsSection>
@@ -607,6 +615,7 @@ export default function SettingsScreen() {
         <WearLayoutEditor
           value={wearableLayout}
           onChange={setWearableLayout}
+          wideLayout={wideSettings}
           scoreboardLabelMode={scoreboardLabelMode}
           ourScoreSide={ourScoreSide}
           teamAbbreviation={teams.find((team) => team.id === activeTeamId)?.abbreviation ?? ''}
@@ -631,7 +640,7 @@ export default function SettingsScreen() {
           }
         }}
       >
-        <DataTransferScreen embedded />
+        <DataTransferScreen embedded wideLayout={wideSettings} />
         </View>
       </ExpandedMenuContent>
       ) : null}
@@ -757,14 +766,21 @@ export default function SettingsScreen() {
         onToggle={() => toggleSection('weights')}
         testID="tactical-weight-settings"
       >
-        <View style={styles.settingTitleRow}>
-          <Text style={[styles.settingTitle, { color: colors.foreground }]}>Scoring profile</Text>
-          <InfoButton label="About position and formation weights" onPress={() => showHelp(
-            'Position & formation weights',
-            `Profiles adjust player-position fit and formation suggestions for ${activeTeamLabel}. Import, export, or check a public HTTPS JSON profile; review its differences before applying.`,
-          )} testID="weight-profile-help" />
-        </View>
-        <View style={styles.profileActions}>
+        <View style={[styles.profileHeaderRow, wideSettings && styles.profileHeaderRowWide]}>
+          <View
+            style={[styles.settingTitleRow, wideSettings && styles.profileLabelWide]}
+            testID="scoring-profile-label"
+          >
+            <Text style={[styles.settingTitle, { color: colors.foreground }]}>Scoring profile</Text>
+            <InfoButton label="About position and formation weights" onPress={() => showHelp(
+              'Position & formation weights',
+              `Profiles adjust player-position fit and formation suggestions for ${activeTeamLabel}. Import, export, or check a public HTTPS JSON profile; review its differences before applying.`,
+            )} testID="weight-profile-help" />
+          </View>
+          <View
+            style={[styles.profileActions, wideSettings && styles.profileActionsWide]}
+            testID="scoring-profile-actions"
+          >
           <Pressable
             accessibilityRole="button"
             onPress={() => exportModelProfile()}
@@ -787,54 +803,60 @@ export default function SettingsScreen() {
               {profileBusy === 'import' ? 'Opening…' : 'Import JSON'}
             </Text>
           </Pressable>
+          </View>
         </View>
         <InsetDivider
           testID="age-profile-exports-divider"
           style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
         />
-        <View style={styles.ageProfiles} testID="age-profile-exports">
-          <View style={styles.settingTitleRow}>
+        <View style={[styles.ageProfiles, wideSettings && styles.ageProfilesWide]} testID="age-profile-exports">
+          <View
+            style={[styles.settingTitleRow, wideSettings && styles.ageProfilesHeadingWide]}
+            testID="age-profile-heading"
+          >
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Age-range JSON files</Text>
             <InfoButton label="About age-range JSON files" onPress={() => showHelp(
               'Age-range JSON files',
               'These versioned profiles are coach-adjustable starting points for each age group, not validated performance predictions.',
             )} testID="age-profile-help" />
           </View>
-          {AGE_WEIGHT_PROFILE_OPTIONS.map((option, index) => (
-            <React.Fragment key={option.id}>
-              {index > 0 ? (
-                <InsetDivider
-                  testID={`age-profile-divider-${option.id}`}
-                  style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
-                />
-              ) : null}
-              <View style={styles.ageProfileRow}>
-                <View style={styles.ageProfileLabel}>
-                  <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>
-                  <InfoButton label={`About ${option.label} profile`}
-                    onPress={() => showHelp(`${option.label} profile`, option.description)}
-                    testID={`age-profile-${option.id}-help`} />
+          <View style={wideSettings && styles.ageProfileRowsWide} testID="age-profile-rows">
+            {AGE_WEIGHT_PROFILE_OPTIONS.map((option, index) => (
+              <React.Fragment key={option.id}>
+                {index > 0 ? (
+                  <InsetDivider
+                    testID={`age-profile-divider-${option.id}`}
+                    style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
+                  />
+                ) : null}
+                <View style={styles.ageProfileRow}>
+                  <View style={styles.ageProfileLabel}>
+                    <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>
+                    <InfoButton label={`About ${option.label} profile`}
+                      onPress={() => showHelp(`${option.label} profile`, option.description)}
+                      testID={`age-profile-${option.id}-help`} />
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Export ${option.label} weight profile JSON`}
+                    onPress={() => exportModelProfile(getAgeWeightProfile(option.id))}
+                    disabled={!!profileBusy}
+                    style={[
+                      styles.profileButton,
+                      {
+                        backgroundColor: colors.secondary,
+                        borderColor: colors.border,
+                        opacity: profileBusy ? 0.6 : 1,
+                      },
+                    ]}
+                    testID={`export-age-profile-${option.id}`}
+                  >
+                    <Text style={[styles.profileButtonText, { color: colors.foreground }]}>Export JSON</Text>
+                  </Pressable>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Export ${option.label} weight profile JSON`}
-                  onPress={() => exportModelProfile(getAgeWeightProfile(option.id))}
-                  disabled={!!profileBusy}
-                  style={[
-                    styles.profileButton,
-                    {
-                      backgroundColor: colors.secondary,
-                      borderColor: colors.border,
-                      opacity: profileBusy ? 0.6 : 1,
-                    },
-                  ]}
-                  testID={`export-age-profile-${option.id}`}
-                >
-                  <Text style={[styles.profileButtonText, { color: colors.foreground }]}>Export JSON</Text>
-                </Pressable>
-              </View>
-            </React.Fragment>
-          ))}
+              </React.Fragment>
+            ))}
+          </View>
         </View>
         <View style={styles.remoteProfile}>
           <TextInput
@@ -1061,6 +1083,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   sectionContent: { paddingTop: 6, paddingBottom: 6, gap: 6 },
   themeBlock: { gap: 6 },
+  themeOptionsRow: { gap: 6 },
+  themeOptionsRowWide: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  themeOptionsWide: { flex: 1, minWidth: 0 },
   themeOptions: { flexDirection: 'row', gap: 7 },
   themeOptionsNarrow: { flexWrap: 'wrap' },
   themeOption: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 3, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
@@ -1076,6 +1101,10 @@ const styles = StyleSheet.create({
   preferenceDividerWide: { width: '100%', alignSelf: 'stretch' },
   preferenceOption: { flex: 1, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   preferenceOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  profileHeaderRow: { gap: 6 },
+  profileHeaderRowWide: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  profileLabelWide: { width: 160, flexShrink: 0 },
+  profileActionsWide: { flex: 1, minWidth: 0 },
   preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 9, gap: 8 },
   preferencePreviewWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   preferencePreviewText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
@@ -1092,6 +1121,9 @@ const styles = StyleSheet.create({
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   remoteProfile: { gap: 6 },
   ageProfiles: { gap: 6 },
+  ageProfilesWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  ageProfilesHeadingWide: { width: 160, flexShrink: 0 },
+  ageProfileRowsWide: { flex: 1, minWidth: 0 },
   ageProfileRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8 },
   ageProfileLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   urlInput: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, borderRadius: 10, fontSize: TEXT_SIZE.small },
