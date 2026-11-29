@@ -640,13 +640,17 @@ export default function SettingsScreen() {
           }
         }}
       >
-        <DataTransferScreen embedded wideLayout={wideSettings} />
+        <DataTransferScreen embedded />
         </View>
       </ExpandedMenuContent>
       ) : null}
 
       {activeSettingsCategory === 'match' ? (
-      <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-match-content">
+      <ExpandedMenuContent
+        insetContent
+        style={[styles.settingsMenuContent, wideSettings && styles.settingsMatchMenuContentWide]}
+        testID="settings-match-content"
+      >
       <View style={styles.settingsSectionStack}>
       <SettingsSection
         title="Match display"
@@ -1077,6 +1081,7 @@ const styles = StyleSheet.create({
   settingsCategoryContent: { width: '100%', minWidth: 0 },
   settingsCategoryContentWide: { flex: 1, maxWidth: 760 },
   settingsMenuContent: { gap: 12 },
+  settingsMatchMenuContentWide: { gap: 6 },
   settingsSectionStack: { gap: 6 },
   settingsSubsection: { gap: 0 },
   settingsInsetDivider: { marginVertical: 0 },

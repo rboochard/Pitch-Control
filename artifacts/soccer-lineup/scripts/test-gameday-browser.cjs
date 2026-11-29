@@ -2076,6 +2076,13 @@ async function runBrowserTest(origin) {
     'settings-match-divider-player-view',
     'settings-match-divider-date',
   ], 'Wide Match option separators', 'full');
+  const wideMatchBottomGap = await evaluate(`(() => {
+    const lastOption = document.querySelector('[data-testid="date-format-choices"]').getBoundingClientRect();
+    const divider = document.querySelector('[data-testid="settings-match-content"]').lastElementChild.getBoundingClientRect();
+    return divider.top - lastOption.bottom;
+  })()`);
+  assert.ok(wideMatchBottomGap <= 15,
+    `Wide Match content has a compact gap after its last option (${wideMatchBottomGap}px)`);
   assert.equal(await evaluate(`document.querySelector('[data-testid="event-player-view-label"]')?.textContent?.trim()?.startsWith('Event View Type')`),
     true, 'the Match setting uses the shorter Event View Type label');
   await clickTestId('settings-category-team');
@@ -2143,12 +2150,16 @@ async function runBrowserTest(origin) {
   await waitFor('wide Data section actions', `!!document.querySelector('[data-testid="transfer-section-roster-csv-content"]')`);
   const wideDataSectionLayout = await evaluate(`(() => {
     const header = document.querySelector('[data-testid="transfer-section-roster-csv-toggle"]').getBoundingClientRect();
+    const section = document.querySelector('[data-testid="transfer-section-roster-csv"]').getBoundingClientRect();
     const options = document.querySelector('[data-testid="transfer-section-roster-csv-content"]').getBoundingClientRect();
-    return { headerRight: header.right, optionsLeft: options.left, optionsRight: options.right };
+    return { headerRight: header.right, sectionLeft: section.left, sectionRight: section.right, headerTop: header.top, headerBottom: header.bottom, optionsTop: options.top, optionsLeft: options.left, optionsRight: options.right };
   })()`);
-  assert.ok(wideDataSectionLayout.headerRight <= wideDataSectionLayout.optionsLeft + 1 &&
-    wideDataSectionLayout.optionsRight > wideDataSectionLayout.optionsLeft,
-  `Wide Data section title sits beside its actions (${JSON.stringify(wideDataSectionLayout)})`);
+  assert.ok(wideDataSectionLayout.sectionRight - wideDataSectionLayout.headerRight <= 1 &&
+    wideDataSectionLayout.optionsTop >= wideDataSectionLayout.headerBottom &&
+    wideDataSectionLayout.optionsRight >= wideDataSectionLayout.sectionRight - 1 &&
+    wideDataSectionLayout.optionsRight - wideDataSectionLayout.optionsLeft >=
+      (wideDataSectionLayout.sectionRight - wideDataSectionLayout.sectionLeft) * 0.8,
+  `Wide Data dropdown keeps a full-width bar above its actions (${JSON.stringify(wideDataSectionLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
