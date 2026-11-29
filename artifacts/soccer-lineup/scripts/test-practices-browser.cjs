@@ -544,6 +544,55 @@ async function runBrowserTest(origin) {
   assert.equal(attendanceOnlyPractice.drills.length, 0, 'practice sessions can be attendance-only');
   assert.equal(attendanceOnlyPractice.observations.length, 0, 'attendance-only sessions do not require progress checks');
 
+  await clickTestId(`practice-session-${attendanceOnlyPractice.id}`);
+  await waitFor('the attendance-only practice editor for a progress check-in',
+    `!!document.querySelector('[data-testid="practice-editor"]')`);
+  await clickTestId('practice-add-drill');
+  await clickTestId('practice-drill-skill-0-firstTouch');
+  await clickTestId('practice-progress-skill-firstTouch');
+  await clickTestId(`practice-progress-player-${firstPlayer.id}`);
+  await clickTestId('practice-progress-rating-5');
+  await setInput('practice-progress-note', 'Created space under pressure');
+  await clickTestId('practice-add-progress');
+  await clickTestId('practice-save');
+  await waitFor('the second rated practice check-in to save', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .practiceSessions?.find((session) => session.id === ${JSON.stringify(attendanceOnlyPractice.id)})
+    ?.observations?.some((observation) => observation.playerId === ${JSON.stringify(firstPlayer.id)}
+      && observation.skillKey === 'firstTouch' && observation.rating === 5)`);
+  await selectPracticeView('progress');
+  await selectProgressFilter('player', firstPlayer.id);
+  await selectProgressFilter('skill', 'firstTouch');
+  const trendSuggestion = await waitFor('the editable Player Rating suggestion from repeated check-ins',
+    `document.querySelector('[data-testid="practice-rating-suggestion-review"]') &&
+      document.querySelector('[data-testid="practice-rating-suggestion"]')?.innerText.includes('4/5 → 5/5')`);
+  assert.ok(trendSuggestion, 'the recent 4-to-5 check-in trend suggests an attribute update');
+  const expectedSuggestedRating = await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
+    const current = data.players.find((player) => player.id === ${JSON.stringify(firstPlayer.id)}).ratings.firstTouch;
+    return Math.min(99, current + 5);
+  })()`);
+  const suggestedText = await evaluate(`document.querySelector('[data-testid="practice-rating-suggestion"]')?.innerText`);
+  assert.ok(suggestedText.includes(`Suggested: ${expectedSuggestedRating}/99 (+5)`),
+    `the trend recommends one 5-point attribute step (${suggestedText})`);
+  await clickTestId('practice-rating-suggestion-review');
+  await waitFor('the suggested rating editor', `!!document.querySelector('[data-testid="practice-rating-suggestion-value"]')`);
+  await clickTestId('practice-rating-suggestion-increase');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="practice-rating-suggestion-value"]')?.innerText`),
+    String(expectedSuggestedRating + 1), 'the coach can edit the proposed rating before saving');
+  await clickTestId('practice-rating-suggestion-apply');
+  await waitFor('the coach-approved Player Rating to save', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .players.find((player) => player.id === ${JSON.stringify(firstPlayer.id)}).ratings.firstTouch === ${expectedSuggestedRating + 1}`);
+  await waitFor('the applied check-in pair to be marked as reviewed', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'))
+    .practiceSessions.some((session) => session.observations.some((observation) =>
+      observation.playerId === ${JSON.stringify(firstPlayer.id)} && observation.skillKey === 'firstTouch'
+        && observation.ratingSuggestionAppliedAt))`);
+  assert.ok((await evaluate(`document.querySelector('[data-testid="practice-rating-suggestion"]')?.innerText`))
+    .includes(`Player Rating saved at ${expectedSuggestedRating + 1}/99`),
+  'the Progress panel confirms the coach-approved attribute change');
+  assert.equal(await isVisibleTestId('practice-rating-suggestion-review'), false,
+    'the same check-in trend is not offered again after approval');
+  await selectPracticeView('sessions');
+
   await clickTestId('practice-open-schedule');
   await waitFor('the repeating practice setup', `!!document.querySelector('[data-testid="practice-schedule-modal"]')`);
   const repeatedDay = await evaluate('new Date().getDay()');
@@ -737,7 +786,7 @@ async function runBrowserTest(origin) {
   await selectProgressFilter('player', firstPlayer.id);
   await selectProgressFilter('skill', 'firstTouch');
   await waitFor('the selected Progress result details on the right',
-    `document.querySelector('[data-testid="practice-progress-detail"]')?.innerText.includes('Controlled touch under pressure')`);
+    `document.querySelector('[data-testid="practice-progress-detail"]')?.innerText.includes('Created space under pressure')`);
   await saveVisualCheck('progress-landscape');
   await selectPracticeView('sessions');
   const sessionOptionsLayout = await evaluate(`(() => {

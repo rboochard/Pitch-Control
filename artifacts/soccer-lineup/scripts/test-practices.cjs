@@ -90,6 +90,7 @@ secondSession.observations = [{
   notes: 'Better cushion under pressure.',
   drillId: 'drill-first-touch-later',
   recordedAt: '2026-11-25T18:00:00.000Z',
+  ratingSuggestionAppliedAt: '2026-11-25T19:00:00.000Z',
 }];
 
 const normalized = normalizePracticeSessions([secondSession, firstSession, {
@@ -107,6 +108,11 @@ assert.deepEqual(
 assert.equal(normalized[1].attendance[0].status, 'present', 'attendance status survives normalization');
 assert.equal(normalized[1].attendance[1].status, 'excused', 'excused attendance is retained');
 assert.equal(normalized[1].time, null, 'legacy sessions default to no scheduled time');
+assert.equal(
+  normalized[0].observations[0].ratingSuggestionAppliedAt,
+  '2026-11-25T19:00:00.000Z',
+  'approved rating suggestions remain marked after normalization',
+);
 
 const history = getPracticeSkillHistory(normalized, 'player-a', 'firstTouch');
 assert.deepEqual(

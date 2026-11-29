@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
+import { PracticeRatingSuggestion, type RatedPracticeHistoryEntry } from '@/components/PracticeRatingSuggestion';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
@@ -755,13 +756,19 @@ export default function PracticesScreen() {
     ready,
     activeTeamId,
     players,
+    teams,
+    savedTeams,
     practiceSessions,
     dateFormat,
     createPracticeSession,
     createPracticeSessions,
     updatePracticeSession,
     deletePracticeSession,
+    updatePlayer,
   } = useSquad();
+  const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeRoster?.teamId);
+  const includeRatings = activeTeam?.includeRatings ?? true;
   const [view, setView] = useState<PracticeView | null>('sessions');
   const [activePracticeMenu, setActivePracticeMenu] = useState<PracticeView | null>(null);
   const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
@@ -858,6 +865,43 @@ export default function PracticesScreen() {
     ? practiceSessions.find((session) => session.id === selectedHistoryEntry.sessionId) ?? null
     : null;
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
+  const currentAttributePlayer = players.find((player) => player.id === effectivePlayerId) ?? null;
+  const ratedSkillHistory: RatedPracticeHistoryEntry[] = skillHistory.filter(
+    (entry): entry is typeof entry & { rating: number } => entry.rating !== null,
+  );
+  const latestRatedObservation = ratedSkillHistory[0] ?? null;
+  const latestRatedSession = latestRatedObservation
+    ? practiceSessions.find((session) => session.id === latestRatedObservation.sessionId) ?? null
+    : null;
+  const renderRatingSuggestion = () => effectiveSkillKey && selectedPlayer ? (
+    <PracticeRatingSuggestion
+      key={`${effectivePlayerId}:${effectiveSkillKey}:${ratedSkillHistory[0]?.sessionId ?? 'none'}:${ratedSkillHistory[1]?.sessionId ?? 'none'}`}
+      playerName={selectedPlayer.name}
+      skillKey={effectiveSkillKey}
+      currentRating={currentAttributePlayer?.ratings[effectiveSkillKey] ?? null}
+      history={ratedSkillHistory}
+      includeRatings={includeRatings}
+      canUpdate={currentAttributePlayer !== null}
+      applied={Boolean(latestRatedObservation?.ratingSuggestionAppliedAt)}
+      onApply={(rating) => {
+        if (!currentAttributePlayer || !effectiveSkillKey || !latestRatedObservation || !latestRatedSession) return;
+        updatePlayer({
+          ...currentAttributePlayer,
+          ratings: {
+            ...currentAttributePlayer.ratings,
+            [effectiveSkillKey]: rating,
+          },
+        });
+        updatePracticeSession(latestRatedSession.id, {
+          observations: latestRatedSession.observations.map((observation) =>
+            observation.id === latestRatedObservation.observationId
+              ? { ...observation, ratingSuggestionAppliedAt: new Date().toISOString() }
+              : observation,
+          ),
+        });
+      }}
+    />
+  ) : null;
   const contentBottomPadding = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   const renderProgressFilters = () => (
     <View
@@ -1535,12 +1579,14 @@ export default function PracticesScreen() {
                     testID="practice-progress-detail-empty"
                   />
                 )}
+                {renderRatingSuggestion()}
               </View>
             ) : view === 'progress' && skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 {!wideLayout ? renderProgressFilters() : null}
                 <View style={[styles.historyColumn, wideLayout && styles.historyColumnWide]}>
                   {!wideLayout ? renderRecordProgressAction() : null}
+                  {renderRatingSuggestion()}
                   <View style={[compactCardStyle(styles.historyHeader), { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Text style={[styles.historyTitle, { color: colors.foreground }]}>
                       {selectedPlayer?.name ?? 'Player'} · {effectiveSkillKey ? skillLabelForPractice(effectiveSkillKey) : 'Skill'}

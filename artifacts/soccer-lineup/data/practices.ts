@@ -25,6 +25,7 @@ export interface PracticeSkillObservation {
   notes: string;
   drillId: string | null;
   recordedAt: string;
+  ratingSuggestionAppliedAt?: string;
 }
 
 export interface PracticeSession {
@@ -198,6 +199,10 @@ function normalizeObservations(value: unknown, drillIds: Set<string>): PracticeS
       recordedAt: typeof candidate.recordedAt === 'string' && !Number.isNaN(Date.parse(candidate.recordedAt))
         ? candidate.recordedAt
         : '',
+      ...(typeof candidate.ratingSuggestionAppliedAt === 'string' &&
+        !Number.isNaN(Date.parse(candidate.ratingSuggestionAppliedAt))
+        ? { ratingSuggestionAppliedAt: candidate.ratingSuggestionAppliedAt }
+        : {}),
     });
   }
   return observations;
@@ -287,7 +292,15 @@ export function getPracticeSkillHistory(
   sessions: PracticeSession[],
   playerId: string,
   skillKey: AttributeKey,
-): { sessionId: string; date: string; drillName: string; rating: number | null; notes: string }[] {
+): {
+  sessionId: string;
+  observationId: string;
+  date: string;
+  drillName: string;
+  rating: number | null;
+  notes: string;
+  ratingSuggestionAppliedAt?: string;
+}[] {
   const drillNames = new Map(
     sessions.flatMap((session) => session.drills.map((drill) => [drill.id, drill.name] as const)),
   );
@@ -296,10 +309,14 @@ export function getPracticeSkillHistory(
       .filter((observation) => observation.playerId === playerId && observation.skillKey === skillKey)
       .map((observation) => ({
         sessionId: session.id,
+        observationId: observation.id,
         date: session.date,
         drillName: observation.drillId ? drillNames.get(observation.drillId) ?? '' : '',
         rating: observation.rating,
         notes: observation.notes,
+        ...(observation.ratingSuggestionAppliedAt
+          ? { ratingSuggestionAppliedAt: observation.ratingSuggestionAppliedAt }
+          : {}),
       })))
     .sort((first, second) =>
       second.date.localeCompare(first.date) || second.sessionId.localeCompare(first.sessionId),

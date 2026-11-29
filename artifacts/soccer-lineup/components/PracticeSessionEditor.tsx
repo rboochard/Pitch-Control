@@ -560,7 +560,7 @@ export function PracticeSessionEditor({
                   {allSkills.length ? (
                     <>
                       <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
-                        Record a private 1–5 coaching check for a player and target skill. These checks do not change Player Ratings.
+                        Record a private 1–5 coaching check. Trends may suggest a Player Rating update; nothing changes until a coach approves it.
                       </Text>
                       <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PLAYER</Text>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
