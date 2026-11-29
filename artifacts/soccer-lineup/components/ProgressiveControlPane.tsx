@@ -1,6 +1,32 @@
-import { type ReactNode } from 'react';
+import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
+
+type ProgressiveMenuRailProps = React.ComponentProps<typeof ProgressiveMenuRail>;
+
+function collectRailAndOptions(children: ReactNode): {
+  rail: ReactElement<ProgressiveMenuRailProps> | null;
+  options: ReactNode[];
+} {
+  let rail: ReactElement<ProgressiveMenuRailProps> | null = null;
+  const options: ReactNode[] = [];
+
+  const visit = (nodes: ReactNode) => {
+    Children.toArray(nodes).forEach((node) => {
+      if (isValidElement(node) && node.type === Fragment) {
+        visit((node.props as { children?: ReactNode }).children);
+      } else if (isValidElement(node) && node.type === ProgressiveMenuRail && !rail) {
+        rail = node as ReactElement<ProgressiveMenuRailProps>;
+      } else {
+        options.push(node);
+      }
+    });
+  };
+
+  visit(children);
+  return { rail, options };
+}
 
 const COLLAPSED_WIDTH = 44;
 const EXPANDED_RAIL_GAP = 8;
@@ -29,10 +55,19 @@ export function ProgressiveControlPane({
   const animatedStyle = useAnimatedStyle(() => enabled
     ? { width: withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: EXPANSION_DURATION }) }
     : {}, [enabled, expanded, expandedWidth]);
+  // Older wide panes render their menu options beside the rail as siblings.
+  // Attach those options to the shared rail so every page uses the same layout.
+  const menuParts = enabled && expanded ? collectRailAndOptions(children) : null;
+  const resolvedChildren = menuParts?.rail && !menuParts.rail.props.panel &&
+    menuParts.options.length > 0
+    ? cloneElement(menuParts.rail, {
+        panel: <>{menuParts.options}</>,
+      })
+    : children;
 
   return (
     <Animated.View style={[style, animatedStyle]} testID={testID}>
-      {children}
+      {resolvedChildren}
     </Animated.View>
   );
 }

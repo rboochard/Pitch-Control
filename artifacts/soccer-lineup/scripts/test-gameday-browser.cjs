@@ -3643,6 +3643,15 @@ async function runBrowserTest(origin) {
     await setTeamMenuOpen(menu, true);
     await waitFor(`${detailId} opens from its top menu`,
       `!!document.querySelector('[data-testid="${detailId}"]')`);
+    await waitFor(`${detailId} settles beside the selected menu`,
+      `(() => {
+        const detail = document.querySelector('[data-testid="${detailId}"]')?.getBoundingClientRect();
+        const selected = document.querySelector('[data-testid="${menuId}"]')?.getBoundingClientRect();
+        const icons = document.querySelector('[data-testid="teams-detail-menus-icons"]')?.getBoundingClientRect();
+        const rail = document.querySelector('[data-testid="teams-control-rail"]')?.getBoundingClientRect();
+        return !!detail && !!selected && !!icons && !!rail && rail.width > 200 &&
+          detail.left >= icons.right + 7 && detail.top >= selected.bottom + 11;
+      })()`);
     assert.equal(await evaluate(`(() => {
       const detail = document.querySelector('[data-testid="${detailId}"]');
       const overview = document.querySelector('[data-testid="${menu === 'team' ? 'team-overview-position-groups' : 'team-overview-identity'}"]');
@@ -3651,9 +3660,12 @@ async function runBrowserTest(origin) {
       if (!overview) return false;
       const detailBounds = detail.getBoundingClientRect();
       const overviewBounds = overview.getBoundingClientRect();
-      const menuBounds = document.querySelector('[data-testid="teams-detail-menus"]').getBoundingClientRect();
+      const iconRailBounds = document.querySelector('[data-testid="teams-detail-menus-icons"]').getBoundingClientRect();
+      const selectedButtonBounds = document.querySelector('[data-testid="${menuId}"]').getBoundingClientRect();
       return wide
-        ? detailBounds.top >= menuBounds.bottom && detailBounds.right <= overviewBounds.left
+        ? detailBounds.left >= iconRailBounds.right + 7 &&
+          detailBounds.top >= selectedButtonBounds.bottom + 11 &&
+          detailBounds.right <= overviewBounds.left
         : detailBounds.top < overviewBounds.top;
     })()`), true, `${detailId} stays beside or above the persistent Team overview`);
     assert.equal(await evaluate(`!!document.querySelector('[data-testid="team-overview"]')`), true,
@@ -3806,9 +3818,10 @@ async function runBrowserTest(origin) {
     'Stats help is not detached in the top-right page actions',
   );
   assert.deepEqual(
-    await evaluate(`['report', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
+    await evaluate(`['report', 'filters'].map((id) =>
+      document.querySelector('[data-testid="stats-menu-' + id + '"]')?.getAttribute('aria-label')?.split(',')[0])`),
     ['Report', 'Filters'],
-    'Stats presents reports directly and keeps Filters separate',
+    'Stats keeps both icon-only controls clearly named',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-report"]').getAttribute('aria-label')`),
@@ -3821,18 +3834,25 @@ async function runBrowserTest(origin) {
   assert.ok(Math.max(...statsMenuWidths) - Math.min(...statsMenuWidths) < 1,
     'Stats Report and Filters controls have equal widths');
   await clickTestId('stats-menu-filters');
-  await waitFor('Stats Filters opens on the shared page-width surface',
-    `!!document.querySelector('[data-testid="stats-filter-options"]')`);
+  await waitFor('Stats Filters opens beside the icon rail',
+    `!!document.querySelector('[data-testid="stats-filter-options"]') &&
+      document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width > 200 &&
+      document.querySelector('[data-testid="stats-filter-options"]')?.getBoundingClientRect().width > 120`);
   const statsFilterSectionWidth = await evaluate(`(() => {
-    const toolbar = document.querySelector('[data-testid="stats-controls"]').getBoundingClientRect();
+    const icons = document.querySelector('[data-testid="stats-controls-icons"]').getBoundingClientRect();
+    const title = document.querySelector('[data-testid="stats-menu-filters-expanded"]').getBoundingClientRect();
+    const rail = document.querySelector('[data-testid="stats-control-rail"]').getBoundingClientRect();
     const section = document.querySelector('[data-testid="stats-filter-options"]').getBoundingClientRect();
     const insetStyle = getComputedStyle(document.querySelector('[data-testid="stats-filter-options-inset"]'));
-    return { toolbar: toolbar.width, section: section.width,
+    return { sectionLeft: section.left, sectionRight: section.right, sectionTop: section.top,
+      iconsRight: icons.right, titleBottom: title.bottom, railRight: rail.right,
       inset: [insetStyle.paddingLeft, insetStyle.paddingRight],
       background: getComputedStyle(document.querySelector('[data-testid="stats-filter-options"]')).backgroundColor };
   })()`);
-  assert.ok(Math.abs(statsFilterSectionWidth.toolbar - statsFilterSectionWidth.section) < 1,
-    `Stats Filters spans the same width as its toolbar (${JSON.stringify(statsFilterSectionWidth)})`);
+  assert.ok(statsFilterSectionWidth.sectionLeft >= statsFilterSectionWidth.iconsRight + 7 &&
+    statsFilterSectionWidth.sectionTop >= statsFilterSectionWidth.titleBottom + 11 &&
+    statsFilterSectionWidth.sectionRight <= statsFilterSectionWidth.railRight + 1,
+  `Stats Filters stays beside the buttons under its selected menu (${JSON.stringify(statsFilterSectionWidth)})`);
   assert.equal(statsFilterSectionWidth.background, 'rgba(0, 0, 0, 0)',
     'Stats Filters uses the page background instead of a nested panel fill');
   assert.deepEqual(statsFilterSectionWidth.inset, ['12px', '12px'],
@@ -3846,16 +3866,15 @@ async function runBrowserTest(origin) {
   }))`);
   assert.ok(statsFilterDividerMetrics.every(({ width, parent, height }) => width < parent * 0.8 && height <= 1),
   `Stats Filters uses short, thin section dividers (${JSON.stringify(statsFilterDividerMetrics)})`);
-  await clickTestId('stats-menu-filters');
-  const statsMenuVerticalOffsets = await evaluate(`['report', 'filters'].map((id) => {
-    const button = document.querySelector('[data-testid="stats-menu-' + id + '"]');
-    const label = document.querySelector('[data-testid="stats-menu-label-' + id + '"]');
-    const buttonRect = button.getBoundingClientRect();
-    const labelRect = label.getBoundingClientRect();
-    return Math.abs((labelRect.top + labelRect.height / 2) - (buttonRect.top + buttonRect.height / 2));
-  })`);
-  assert.ok(statsMenuVerticalOffsets.every((offset) => offset <= 2),
-    `Stats Report and Filters labels are vertically centered (offsets: ${statsMenuVerticalOffsets.join(', ')}px)`);
+  const statsMenuVerticalOffset = await evaluate(`(() => {
+    const button = document.querySelector('[data-testid="stats-menu-filters"]')?.getBoundingClientRect();
+    const label = document.querySelector('[data-testid="stats-menu-filters-title"]')?.getBoundingClientRect();
+    return button && label
+      ? Math.abs((label.top + label.height / 2) - (button.top + button.height / 2))
+      : null;
+  })()`);
+  assert.ok(statsMenuVerticalOffset !== null && statsMenuVerticalOffset <= 2,
+    `Stats aligns the expanded label with its selected icon (${statsMenuVerticalOffset}px)`);
   await clickTestId('stats-menu-report');
   await waitFor('Stats report choices expand directly from Report',
     `!!document.querySelector('[data-testid="stats-report-options"]') &&
@@ -3899,9 +3918,13 @@ async function runBrowserTest(origin) {
     'the Report choices remain expanded for quick switching',
   );
   assert.deepEqual(
-    await evaluate(`['report', 'filters'].map((id) => document.querySelector('[data-testid="stats-menu-label-' + id + '"]').textContent.trim())`),
-    ['Report', 'Filters'],
-    'Stats toolbar labels remain fixed after changing the report',
+    await evaluate(`({
+      title: document.querySelector('[data-testid="stats-menu-report-title"]')?.textContent.trim(),
+      label: document.querySelector('[data-testid="stats-menu-report"]')?.getAttribute('aria-label'),
+      filtersVisible: !!document.querySelector('[data-testid="stats-menu-filters"]'),
+    })`),
+    { title: 'Report', label: 'Report, Match Stats', filtersVisible: true },
+    'Stats keeps its selected label and other icon control available after changing reports',
   );
   assert.match(
     await evaluate(`document.querySelector('[data-testid="stats-menu-report"]').getAttribute('aria-label')`),

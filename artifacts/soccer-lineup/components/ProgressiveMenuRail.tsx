@@ -1,7 +1,7 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -24,7 +24,7 @@ export type ProgressiveMenuItem = {
 
 /**
  * Keeps menu icons in a slim vertical rail. The selected menu grows rightward
- * from its icon and reveals its label and options below it.
+ * from its icon and reveals its label and scrollable options below it.
  */
 export function ProgressiveMenuRail({
   items,
@@ -42,11 +42,18 @@ export function ProgressiveMenuRail({
   panelTestID?: string;
 }) {
   const colors = useColors();
+  const { height: windowHeight } = useWindowDimensions();
   const [layoutWidth, setLayoutWidth] = useState(0);
+  const [panelTopInWindow, setPanelTopInWindow] = useState<number | null>(null);
+  const panelViewportRef = useRef<View>(null);
   const expansion = useSharedValue(0);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = items[activeIndex];
   const expandedWidth = Math.max(0, layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP);
+  const maxPanelHeight = Math.max(
+    96,
+    panelTopInWindow === null ? windowHeight * 0.6 : windowHeight - panelTopInWindow - 12,
+  );
 
   useEffect(() => {
     expansion.value = withTiming(activeItem ? 1 : 0, { duration: 220 });
@@ -64,6 +71,13 @@ export function ProgressiveMenuRail({
   const measureRail = (event: LayoutChangeEvent) => {
     const nextWidth = event.nativeEvent.layout.width;
     setLayoutWidth((current) => Math.abs(current - nextWidth) < 1 ? current : nextWidth);
+  };
+  const measurePanel = () => {
+    panelViewportRef.current?.measureInWindow((_x, panelY) => {
+      setPanelTopInWindow((current) =>
+        current !== null && Math.abs(current - panelY) < 1 ? current : panelY,
+      );
+    });
   };
 
   return (
@@ -135,11 +149,20 @@ export function ProgressiveMenuRail({
               </Pressable>
             </View>
             <View
+              ref={panelViewportRef}
               nativeID={panelTestID}
-              style={[styles.menuPanel, { marginTop: OPTIONS_GAP }]}
+              style={[styles.menuPanelViewport, { marginTop: OPTIONS_GAP, maxHeight: maxPanelHeight }]}
+              onLayout={measurePanel}
               testID={panelTestID}
             >
-              {panel}
+              <ScrollView
+                style={styles.menuPanel}
+                contentContainerStyle={styles.menuPanelContent}
+                nestedScrollEnabled
+                showsVerticalScrollIndicator={false}
+              >
+                {panel}
+              </ScrollView>
             </View>
           </Animated.View>
         ) : null}
@@ -189,5 +212,7 @@ const styles = StyleSheet.create({
     fontSize: TEXT_ROLE_SIZE.controlLabel,
     fontWeight: TEXT_WEIGHT.bold,
   },
-  menuPanel: { width: '100%', minWidth: 0 },
+  menuPanelViewport: { width: '100%', minWidth: 0, flexShrink: 1, overflow: 'hidden' },
+  menuPanel: { width: '100%', minWidth: 0, maxHeight: '100%' },
+  menuPanelContent: { width: '100%', minWidth: 0 },
 });
