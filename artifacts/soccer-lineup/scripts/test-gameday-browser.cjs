@@ -14,6 +14,7 @@ let browser;
 let socket;
 let cdpId = 0;
 const pendingCommands = new Map();
+const browserErrors = [];
 
 function player(id, nickname) {
   return {
@@ -181,6 +182,17 @@ function connectToPage(target) {
     socket.addEventListener('error', reject, { once: true });
     socket.addEventListener('message', ({ data }) => {
       const message = JSON.parse(data);
+      if (message.method === 'Runtime.exceptionThrown') {
+        browserErrors.push({
+          kind: 'exception',
+          text: message.params.exceptionDetails?.exception?.description ?? message.params.exceptionDetails?.text,
+        });
+      } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        browserErrors.push({
+          kind: 'console',
+          text: message.params.args?.map((arg) => arg.value ?? arg.description ?? '').join(' '),
+        });
+      }
       if (!message.id) return;
       const pending = pendingCommands.get(message.id);
       if (!pending) return;
@@ -3762,7 +3774,10 @@ async function runBrowserTest(origin) {
   await waitFor('Add season opens from the Season details',
     `document.querySelector('[data-testid="season-roster-title"]')?.innerText.includes('Add season')`);
   await clickTestId('season-roster-close');
-  if (process.env.PC_TEAM_MANAGER_ONLY === '1') return;
+  if (process.env.PC_TEAM_MANAGER_ONLY === '1') {
+    console.log('Captured browser errors:', JSON.stringify(browserErrors.slice(-12)));
+    return;
+  }
   await cdp('Page.navigate', { url: `${origin}/stats` });
   await waitFor('the Stats controls', `!!document.querySelector('[data-testid="stats-controls"]')`);
   await waitFor('the initial Stats report card', `!!document.querySelector('[data-testid="player-summary-table"]')`);

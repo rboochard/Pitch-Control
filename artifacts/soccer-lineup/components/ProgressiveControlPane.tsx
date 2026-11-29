@@ -8,24 +8,27 @@ type ProgressiveMenuRailProps = React.ComponentProps<typeof ProgressiveMenuRail>
 function collectRailAndOptions(children: ReactNode): {
   rail: ReactElement<ProgressiveMenuRailProps> | null;
   options: ReactNode[];
+  childrenWithoutOptions: ReactNode;
 } {
   let rail: ReactElement<ProgressiveMenuRailProps> | null = null;
   const options: ReactNode[] = [];
 
-  const visit = (nodes: ReactNode) => {
-    Children.toArray(nodes).forEach((node) => {
-      if (isValidElement(node) && node.type === Fragment) {
-        visit((node.props as { children?: ReactNode }).children);
-      } else if (isValidElement(node) && node.type === ProgressiveMenuRail && !rail) {
-        rail = node as ReactElement<ProgressiveMenuRailProps>;
-      } else {
-        options.push(node);
-      }
-    });
-  };
+  const stripOptions = (nodes: ReactNode): ReactNode => Children.map(nodes, (node) => {
+    if (isValidElement(node) && node.type === Fragment) {
+      const fragmentChildren = stripOptions((node.props as { children?: ReactNode }).children);
+      return Children.count(fragmentChildren) > 0
+        ? cloneElement(node as ReactElement<{ children?: ReactNode }>, { children: fragmentChildren })
+        : null;
+    }
+    if (isValidElement(node) && node.type === ProgressiveMenuRail && !rail) {
+      rail = node as ReactElement<ProgressiveMenuRailProps>;
+      return node;
+    }
+    options.push(node);
+    return null;
+  });
 
-  visit(children);
-  return { rail, options };
+  return { rail, options, childrenWithoutOptions: stripOptions(children) };
 }
 
 const COLLAPSED_WIDTH = 44;
@@ -63,7 +66,7 @@ export function ProgressiveControlPane({
     ? cloneElement(menuParts.rail, {
         panel: <>{menuParts.options}</>,
       })
-    : children;
+    : menuParts?.childrenWithoutOptions ?? children;
 
   return (
     <Animated.View style={[style, animatedStyle]} testID={testID}>
