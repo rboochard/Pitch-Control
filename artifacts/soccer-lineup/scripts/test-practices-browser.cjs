@@ -671,6 +671,24 @@ async function runBrowserTest(origin) {
     progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
     progressLayout.skillRight <= progressLayout.railRight + 1,
   `landscape keeps Progress filters below the selected control in the left rail (${JSON.stringify(progressLayout)})`);
+  await waitFor('wide Progress history list and selected details',
+    `!!document.querySelector('[data-testid="practice-progress-history-list"]') &&
+      !!document.querySelector('[data-testid="practice-progress-detail"]')`);
+  const progressPanePlacement = await evaluate(`(() => {
+    const rail = document.querySelector('[data-testid="practice-view-rail"]');
+    const content = document.querySelector('[data-testid="practice-view-content"]');
+    const list = document.querySelector('[data-testid="practice-progress-history-list"]');
+    const detail = document.querySelector('[data-testid="practice-progress-detail"]');
+    return {
+      historyInLeftPane: rail.contains(list),
+      detailInRightPane: content.contains(detail),
+      historyOutsideRightPane: !content.contains(list),
+    };
+  })()`);
+  assert.ok(progressPanePlacement.historyInLeftPane &&
+    progressPanePlacement.detailInRightPane &&
+    progressPanePlacement.historyOutsideRightPane,
+  `wide Progress keeps its history list left and selected details right (${JSON.stringify(progressPanePlacement)})`);
   const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
     return {
@@ -704,6 +722,10 @@ async function runBrowserTest(origin) {
   await selectProgressFilter('player', secondPlayer.id);
   await waitFor('landscape progress filter selection', `document.querySelector('[data-testid="practice-history-player-toggle"]')
     ?.getAttribute('aria-label')?.includes(${JSON.stringify(playerDisplayName(secondPlayer))})`);
+  await selectProgressFilter('player', firstPlayer.id);
+  await selectProgressFilter('skill', 'firstTouch');
+  await waitFor('the selected Progress result details on the right',
+    `document.querySelector('[data-testid="practice-progress-detail"]')?.innerText.includes('Controlled touch under pressure')`);
   await saveVisualCheck('progress-landscape');
   await selectPracticeView('sessions');
   const sessionOptionsLayout = await evaluate(`(() => {
@@ -711,20 +733,33 @@ async function runBrowserTest(origin) {
     const controls = document.querySelector('[data-testid="practice-view-sessions-expanded"]').getBoundingClientRect();
     const schedule = document.querySelector('[data-testid="practice-open-schedule"]');
     const bounds = schedule.getBoundingClientRect();
+    const panel = document.querySelector('[data-testid="practice-view-rail"]');
+    const content = document.querySelector('[data-testid="practice-view-content"]');
+    const list = document.querySelector('[data-testid="practice-session-list"]');
+    const detail = document.querySelector('[data-testid="practice-overview-practice-details"]');
     return {
       inRail: document.querySelector('[data-testid="practice-view-rail"]').contains(schedule),
       belowControls: bounds.top >= controls.bottom,
       fitsRail: bounds.left >= rail.left && bounds.right <= rail.right + 1,
+      sessionListInLeftPane: panel.contains(list),
+      sessionListOutsideRightPane: !content.contains(list),
+      selectedDetailsInRightPane: content.contains(detail),
     };
   })()`);
-  assert.ok(sessionOptionsLayout.inRail && sessionOptionsLayout.belowControls && sessionOptionsLayout.fitsRail,
-    `landscape Sessions options stay below the selector in the left rail (${JSON.stringify(sessionOptionsLayout)})`);
+  assert.ok(sessionOptionsLayout.inRail && sessionOptionsLayout.belowControls && sessionOptionsLayout.fitsRail &&
+    sessionOptionsLayout.sessionListInLeftPane && sessionOptionsLayout.sessionListOutsideRightPane &&
+    sessionOptionsLayout.selectedDetailsInRightPane,
+  `landscape Sessions keeps its list left and selected details right (${JSON.stringify(sessionOptionsLayout)})`);
+  await saveVisualCheck('sessions-landscape');
   await clickTestId('practice-view-sessions');
   await waitFor('the landscape overview', `document.querySelector('[data-testid="practice-overview"]')
     ?.innerText.includes('Practice overview')`);
   await saveVisualCheck('overview-landscape');
   await selectPracticeView('sessions');
-  await clickTestId(`practice-session-${firstSavedPractice.id}`);
+  await clickTestId(`practice-session-select-${firstSavedPractice.id}`);
+  await waitFor('the selected practice details on the right',
+    `!!document.querySelector('[data-testid="practice-overview-practice-details"]')`);
+  await clickTestId('practice-overview-practice-details');
   await waitFor('the editor to adapt to landscape', `(() => {
     const dialog = document.querySelector('[data-testid="practice-editor"]')?.getBoundingClientRect();
     const columns = document.querySelector('[data-testid="practice-editor-columns"]');
@@ -741,7 +776,10 @@ async function runBrowserTest(origin) {
   await clickTestId('practice-cancel');
 
   const deleteId = attendanceOnlyPractice.id;
-  await clickTestId(`practice-session-${deleteId}`);
+  await clickTestId(`practice-session-select-${deleteId}`);
+  await waitFor('the selected attendance-only practice details',
+    `!!document.querySelector('[data-testid="practice-overview-practice-details"]')`);
+  await clickTestId('practice-overview-practice-details');
   await waitFor('the delete action for a saved session', `!!document.querySelector('[data-testid="practice-delete"]')`);
   const clickPending = cdp('Runtime.evaluate', {
     expression: `document.querySelector('[data-testid="practice-delete"]').click()`,

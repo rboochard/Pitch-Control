@@ -78,6 +78,13 @@ type PracticeOverviewCheck = {
   previousRating: number | null;
 };
 
+function practiceHistoryEntryKey(
+  entry: { sessionId: string; date: string; drillName: string },
+  index: number,
+) {
+  return `${entry.sessionId}:${entry.date}:${entry.drillName}:${index}`;
+}
+
 function recentPracticeChecks(sessions: PracticeSession[]): PracticeOverviewCheck[] {
   const byPlayerAndSkill = new Map<string, PracticeOverviewCheck[]>();
   sessions.forEach((session) => session.observations.forEach((observation) => {
@@ -758,6 +765,8 @@ export default function PracticesScreen() {
   const [view, setView] = useState<PracticeView | null>('sessions');
   const [activePracticeMenu, setActivePracticeMenu] = useState<PracticeView | null>(null);
   const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
+  const [focusedPracticeId, setFocusedPracticeId] = useState<string | null>(null);
+  const [selectedHistoryKey, setSelectedHistoryKey] = useState<string | null>(null);
   const [practiceSelectorOpen, setPracticeSelectorOpen] = useState(false);
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
@@ -790,6 +799,8 @@ export default function PracticesScreen() {
     () => selectedPractice ? [selectedPractice] : practiceSessions,
     [practiceSessions, selectedPractice],
   );
+  const focusedPractice = filteredPracticeSessions.find((session) => session.id === focusedPracticeId) ??
+    selectedPractice ?? filteredPracticeSessions[0] ?? null;
   const skillChoices = useMemo(
     () => [...new Set(filteredPracticeSessions.flatMap((session) => [
       ...session.drills.flatMap((drill) => drill.skillKeys),
@@ -821,15 +832,30 @@ export default function PracticesScreen() {
     });
     return [...choices.values()].sort((first, second) => first.name.localeCompare(second.name));
   }, [filteredPracticeSessions, players]);
+  const playerWithHistory = playerChoices.find((player) =>
+    skillChoices.some((skillKey) =>
+      getPracticeSkillHistory(filteredPracticeSessions, player.id, skillKey).length > 0));
   const effectivePlayerId = playerChoices.some((player) => player.id === selectedPlayerId)
     ? selectedPlayerId
-    : playerChoices[0]?.id ?? '';
+    : playerWithHistory?.id ?? playerChoices[0]?.id ?? '';
+  const skillWithHistory = skillChoices.find((skillKey) =>
+    getPracticeSkillHistory(filteredPracticeSessions, effectivePlayerId, skillKey).length > 0);
   const effectiveSkillKey = selectedSkillKey && skillChoices.includes(selectedSkillKey)
     ? selectedSkillKey
-    : skillChoices[0] ?? null;
+    : skillWithHistory ?? skillChoices[0] ?? null;
   const skillHistory = effectivePlayerId && effectiveSkillKey
     ? getPracticeSkillHistory(filteredPracticeSessions, effectivePlayerId, effectiveSkillKey)
     : [];
+  const selectedHistoryIndex = Math.max(
+    0,
+    selectedHistoryKey
+      ? skillHistory.findIndex((entry, index) => practiceHistoryEntryKey(entry, index) === selectedHistoryKey)
+      : 0,
+  );
+  const selectedHistoryEntry = skillHistory[selectedHistoryIndex] ?? null;
+  const selectedHistoryPractice = selectedHistoryEntry
+    ? practiceSessions.find((session) => session.id === selectedHistoryEntry.sessionId) ?? null
+    : null;
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
   const contentBottomPadding = getScreenContentBottomPadding(Platform.OS === 'web', insets.bottom);
   const renderProgressFilters = () => (
@@ -849,6 +875,7 @@ export default function PracticesScreen() {
         onToggle={() => setOpenProgressFilter((current) => current === 'player' ? null : 'player')}
         onSelect={(value) => {
           setSelectedPlayerId(value);
+          setSelectedHistoryKey(null);
           setOpenProgressFilter(null);
         }}
         testID="practice-history-player"
@@ -865,10 +892,132 @@ export default function PracticesScreen() {
         onToggle={() => setOpenProgressFilter((current) => current === 'skill' ? null : 'skill')}
         onSelect={(value) => {
           setSelectedSkillKey(value as AttributeKey);
+          setSelectedHistoryKey(null);
           setOpenProgressFilter(null);
         }}
         testID="practice-history-skill"
       />
+    </View>
+  );
+  const renderPracticeSessionOptions = () => (
+    <View style={styles.sessionMenuGroup}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setScheduleVisible(true)}
+        style={[
+          styles.scheduleAction,
+          styles.scheduleActionWide,
+          { backgroundColor: colors.secondary, borderColor: colors.border },
+        ]}
+        testID="practice-open-schedule"
+      >
+        <Feather name="repeat" size={16} color={colors.primary} />
+        <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
+      </Pressable>
+      <View style={styles.sessionMenuHeading}>
+        <Text style={[styles.overviewCardLabel, { color: colors.foreground }]}>Practices</Text>
+        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>{filteredPracticeSessions.length}</Text>
+      </View>
+      {filteredPracticeSessions.length ? (
+        <View style={styles.sessionMenuList} testID="practice-session-list">
+          {filteredPracticeSessions.map((session) => {
+            const selected = focusedPractice?.id === session.id;
+            return (
+              <Pressable
+                key={session.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Show practice details: ${formatIsoDate(session.date, dateFormat)}, ${session.title.trim() || 'Practice'}`}
+                accessibilityState={{ selected }}
+                aria-pressed={selected}
+                onPress={() => setFocusedPracticeId(session.id)}
+                style={[
+                  styles.sessionMenuOption,
+                  {
+                    backgroundColor: selected ? colors.secondary : colors.card,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+                testID={`practice-session-select-${session.id}`}
+              >
+                <View style={styles.sessionTitleGroup}>
+                  <Text numberOfLines={1} style={[styles.sessionDate, { color: colors.primary }]}>
+                    {formatIsoDate(session.date, dateFormat)}
+                    {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+                  </Text>
+                  <Text numberOfLines={2} style={[styles.sessionTitle, { color: colors.foreground }]}>
+                    {session.title.trim() || 'Practice'}
+                  </Text>
+                </View>
+                <Text numberOfLines={2} style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
+                  {attendanceSummary(session)} · {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
+                </Text>
+                <Feather
+                  name={selected ? 'check-circle' : 'chevron-right'}
+                  size={16}
+                  color={selected ? colors.primary : colors.mutedForeground}
+                  style={styles.sessionMenuIndicator}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+          No practices match the current selection.
+        </Text>
+      )}
+    </View>
+  );
+  const renderProgressHistoryOptions = () => (
+    <View style={styles.progressHistoryMenu} testID="practice-progress-history-list">
+      <View style={styles.sessionMenuHeading}>
+        <Text style={[styles.overviewCardLabel, { color: colors.foreground }]}>Skill history</Text>
+        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>{skillHistory.length}</Text>
+      </View>
+      {skillHistory.length ? (
+        skillHistory.map((entry, index) => {
+          const selected = index === selectedHistoryIndex;
+          const ratingLabel = PRACTICE_SKILL_RATINGS.find((option) => option.value === entry.rating)?.label;
+          const session = practiceSessions.find((item) => item.id === entry.sessionId);
+          return (
+            <Pressable
+              key={practiceHistoryEntryKey(entry, index)}
+              accessibilityRole="button"
+              accessibilityLabel={`${formatIsoDate(entry.date, dateFormat)}, ${entry.drillName || session?.title || 'Progress check'}, ${entry.rating ?? 'not rated'}`}
+              accessibilityState={{ selected }}
+              aria-pressed={selected}
+              onPress={() => setSelectedHistoryKey(practiceHistoryEntryKey(entry, index))}
+              style={[
+                styles.progressHistoryOption,
+                {
+                  backgroundColor: selected ? colors.secondary : colors.card,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
+              ]}
+              testID={`practice-progress-history-${index}`}
+            >
+              <Text numberOfLines={1} style={[styles.sessionDate, { color: colors.primary }]}>
+                {formatIsoDate(entry.date, dateFormat)}
+              </Text>
+              <Text numberOfLines={2} style={[styles.sessionTitle, { color: colors.foreground }]}>
+                {entry.drillName || session?.title || 'Progress check'}
+              </Text>
+              <View style={styles.progressHistoryOptionFooter}>
+                <Text numberOfLines={1} style={[styles.helperText, styles.progressHistoryOptionCopy, { color: colors.mutedForeground }]}>
+                  {ratingLabel ?? 'Not rated'}{entry.notes ? ` · ${entry.notes}` : ''}
+                </Text>
+                <Text style={[styles.historyRatingValue, styles.progressHistoryRating, { color: colors.primary }]}>
+                  {entry.rating ?? '—'}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })
+      ) : (
+        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+          No progress checks match these filters.
+        </Text>
+      )}
     </View>
   );
 
@@ -996,7 +1145,11 @@ export default function PracticesScreen() {
                       showTrigger={false}
                       inlinePicker
                       onComplete={onComplete}
-                      onSelect={setSelectedPracticeId}
+                       onSelect={(sessionId) => {
+                         setSelectedPracticeId(sessionId);
+                         setFocusedPracticeId(null);
+                         setSelectedHistoryKey(null);
+                       }}
                     />
                   ),
                 },
@@ -1043,21 +1196,16 @@ export default function PracticesScreen() {
                     setView(nextView);
                     setOpenProgressFilter(null);
                   }}
-                  panel={activePracticeMenu === 'sessions' ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setScheduleVisible(true)}
-                      style={[
-                        styles.scheduleAction,
-                        styles.scheduleActionWide,
-                        { backgroundColor: colors.secondary, borderColor: colors.border },
-                      ]}
-                      testID="practice-open-schedule"
-                    >
-                      <Feather name="repeat" size={16} color={colors.primary} />
-                      <Text style={[styles.scheduleActionText, { color: colors.foreground }]}>Schedule repeating practices</Text>
-                    </Pressable>
-                  ) : activePracticeMenu === 'progress' ? renderProgressFilters() : null}
+                  panel={activePracticeMenu === 'sessions'
+                    ? renderPracticeSessionOptions()
+                    : activePracticeMenu === 'progress'
+                      ? (
+                        <>
+                          {renderProgressFilters()}
+                          {renderProgressHistoryOptions()}
+                        </>
+                      )
+                      : null}
                   testID="practice-view-controls"
                   panelTestID="practice-view-options"
                 />
@@ -1095,23 +1243,25 @@ export default function PracticesScreen() {
               style={[styles.practiceViewContent, wideLayout && styles.practiceViewContentWide]}
               testID="practice-view-content"
             >
-            <PracticeOverview
-              sessions={filteredPracticeSessions}
-              selectedSession={selectedPractice}
-              dateFormat={dateFormat}
-              wideLayout={wideLayout}
-              compact={view !== null}
-              onOpenSession={(sessionId) => {
-                setIsNewSession(false);
-                setEditingSessionId(sessionId);
-              }}
-              onAddPractice={openNewSession}
-              onViewProgress={() => {
-                setView('progress');
-                if (wideLayout) setActivePracticeMenu('progress');
-                setOpenProgressFilter(null);
-              }}
-            />
+            {!(wideLayout && activePracticeMenu === 'progress') ? (
+              <PracticeOverview
+                sessions={filteredPracticeSessions}
+                selectedSession={wideLayout && activePracticeMenu === 'sessions' ? focusedPractice : selectedPractice}
+                dateFormat={dateFormat}
+                wideLayout={wideLayout && activePracticeMenu !== 'sessions'}
+                compact={!wideLayout && view !== null}
+                onOpenSession={(sessionId) => {
+                  setIsNewSession(false);
+                  setEditingSessionId(sessionId);
+                }}
+                onAddPractice={openNewSession}
+                onViewProgress={() => {
+                  setView('progress');
+                  if (wideLayout) setActivePracticeMenu('progress');
+                  setOpenProgressFilter(null);
+                }}
+              />
+            ) : null}
 
             {view === 'sessions' && !wideLayout ? (
               <Pressable
@@ -1125,7 +1275,7 @@ export default function PracticesScreen() {
               </Pressable>
             ) : null}
 
-            {view === 'sessions' ? (
+            {view === 'sessions' && !wideLayout ? (
               practiceSessions.length ? (
                 <View style={[styles.sessionGrid, wideLayout && styles.sessionGridWide]} testID="practice-session-list">
                   {filteredPracticeSessions.map((session) => (
@@ -1191,6 +1341,90 @@ export default function PracticesScreen() {
                   testID="practice-empty"
                 />
               )
+            ) : view === 'progress' && wideLayout ? (
+              <View style={styles.progressDetailColumn} testID="practice-progress">
+                {selectedHistoryEntry && effectiveSkillKey ? (
+                  <View
+                    style={[
+                      styles.progressDetailCard,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                    ]}
+                    testID="practice-progress-detail"
+                  >
+                    <View style={styles.progressDetailHeading}>
+                      <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Selected skill check</Text>
+                      <Text style={[styles.historyTitle, { color: colors.foreground }]}>
+                        {skillLabelForPractice(effectiveSkillKey)}
+                      </Text>
+                      <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+                        {formatIsoDate(selectedHistoryEntry.date, dateFormat)}
+                        {selectedHistoryPractice?.title.trim()
+                          ? ` · ${selectedHistoryPractice.title.trim()}`
+                          : ''}
+                      </Text>
+                    </View>
+                    <View style={styles.progressDetailFacts}>
+                      <View style={styles.progressDetailFact}>
+                        <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Player</Text>
+                        <Text style={[styles.overviewSessionTitle, { color: colors.foreground }]}>
+                          {selectedPlayer?.name ?? 'Player'}
+                        </Text>
+                      </View>
+                      <View style={styles.progressDetailFact}>
+                        <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Rating</Text>
+                        <Text style={[styles.historyRatingValue, { color: colors.primary }]}>
+                          {selectedHistoryEntry.rating ?? '—'}
+                        </Text>
+                        <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+                          {PRACTICE_SKILL_RATINGS.find((option) => option.value === selectedHistoryEntry.rating)?.label ?? 'Not rated'}
+                        </Text>
+                      </View>
+                    </View>
+                    {selectedHistoryEntry.drillName ? (
+                      <View style={styles.progressDetailSection}>
+                        <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Drill</Text>
+                        <Text style={[styles.overviewSessionTitle, { color: colors.foreground }]}>
+                          {selectedHistoryEntry.drillName}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.progressDetailSection}>
+                      <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Coach notes</Text>
+                      <Text style={[styles.overviewMeta, { color: colors.foreground }]}>
+                        {selectedHistoryEntry.notes || 'No note was recorded for this check-in.'}
+                      </Text>
+                    </View>
+                    {selectedHistoryPractice ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Open practice ${selectedHistoryPractice.title.trim() || formatIsoDate(selectedHistoryPractice.date, dateFormat)}`}
+                        onPress={() => {
+                          setIsNewSession(false);
+                          setEditingSessionId(selectedHistoryPractice.id);
+                        }}
+                        style={[
+                          styles.overviewActionButton,
+                          { backgroundColor: colors.secondary, borderColor: colors.border },
+                        ]}
+                        testID="practice-history-open-session"
+                      >
+                        <Feather name="edit-2" size={15} color={colors.primary} />
+                        <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Open practice</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : (
+                  <EmptyStateCard
+                    icon="trending-up"
+                    title={selectedPractice ? 'No skill history for this practice' : 'No skill history yet'}
+                    message={selectedPractice
+                      ? 'Choose All practices or another session to see more progress checks.'
+                      : 'Add a drill with target skills, then record optional progress checks for players.'}
+                    variant="embedded"
+                    testID="practice-progress-detail-empty"
+                  />
+                )}
+              </View>
             ) : view === 'progress' && skillChoices.length && playerChoices.length ? (
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 {!wideLayout ? renderProgressFilters() : null}
@@ -1351,6 +1585,11 @@ const styles = StyleSheet.create({
   scheduleAction: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
   scheduleActionWide: { alignSelf: 'stretch', justifyContent: 'center' },
   scheduleActionText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  sessionMenuGroup: { gap: 9 },
+  sessionMenuHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  sessionMenuList: { gap: 7 },
+  sessionMenuOption: { minHeight: 66, position: 'relative', borderWidth: 1, borderRadius: 11, paddingVertical: 8, paddingLeft: 9, paddingRight: 30, gap: 3 },
+  sessionMenuIndicator: { position: 'absolute', top: 10, right: 9 },
   sessionGrid: { gap: 10 },
   sessionGridWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
   sessionCard: { minHeight: 104, borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
@@ -1386,6 +1625,17 @@ const styles = StyleSheet.create({
   historyDate: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   historyRating: { minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   historyRatingValue: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
+  progressHistoryMenu: { gap: 7 },
+  progressHistoryOption: { minHeight: 70, borderWidth: 1, borderRadius: 11, padding: 8, gap: 3 },
+  progressHistoryOptionFooter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  progressHistoryOptionCopy: { flex: 1, minWidth: 0 },
+  progressHistoryRating: { fontSize: TEXT_SIZE.body, minWidth: 20, textAlign: 'right' },
+  progressDetailColumn: { flex: 1, minWidth: 0, gap: 8 },
+  progressDetailCard: { width: '100%', borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 12 },
+  progressDetailHeading: { gap: 3 },
+  progressDetailFacts: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  progressDetailFact: { flex: 1, minWidth: 0, gap: 3 },
+  progressDetailSection: { gap: 4 },
   deltaText: { minWidth: 28, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, textAlign: 'right' },
   historyNote: { fontSize: TEXT_SIZE.body, lineHeight: 20 },
 });
