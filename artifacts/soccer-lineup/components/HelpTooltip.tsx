@@ -93,7 +93,7 @@ export function HelpTooltip({
                 <Feather name="x" size={20} color={colors.foreground} />
               </Pressable>
             </View>
-            <Text style={[styles.message, { color: colors.foreground }]}>{message}</Text>
+            <Text style={[styles.message, { color: colors.foreground }]} testID={`${testID}-message`}>{message}</Text>
           </View>
         </View>
       </Modal>

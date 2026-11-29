@@ -71,6 +71,12 @@ On wide Settings layouts, place the five categories in a compact vertical rail b
 
 **How to apply:** Switch to the split layout at 800px; use the shared 44px control height, 11px radius, and 7px gap while preserving global button-spacing adjustments.
 
+In Settings, keep explanatory text concise in the default view and move longer background details into the existing help tooltips. Keep important consequences visible in confirmation steps.
+
+**Why:** The user asked to reduce text in Settings and put the longer explanations behind tooltips.
+
+**How to apply:** Use the help icon for static descriptions; do not hide replacement, backup, or other safety-critical consequences from the action confirmation.
+
 On wide Matches layouts, place the team and match selectors together in one compact row above the panes so match controls start higher. Keep both selectors visible when the control pane is minimized.
 
 **Why:** The separate match-selector row left unused vertical space above the event workspace, especially on tablet screens.

@@ -644,11 +644,6 @@ export default function SettingsScreen() {
                   'When paused, events remain safely queued on the watch and are not imported to the phone. Match, score, and lineup updates can still be sent to the watch. Resume automatic import to process queued events.',
                 )} testID="watch-event-import-help" />
               </View>
-              <Text style={[styles.description, { color: colors.mutedForeground }]}>
-                {wearableSyncPaused
-                  ? 'Paused. Queued events will import after you resume.'
-                  : 'Turn this on to stop automatic importing. Queued events are kept.'}
-              </Text>
             </View>
             <Switch
               accessibilityLabel="Pause automatic watch event import"
@@ -897,7 +892,7 @@ export default function SettingsScreen() {
               {pendingProfile.name} · v{pendingProfile.modelVersion}
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Includes weights for {Object.keys(pendingProfile.positions).length} positions and {Object.keys(pendingProfile.formationModifiers).length} formation variants. Applying changes scoring for {activeTeamLabel} only; player ratings and saved lineups are not changed.
+              Changes scoring for {activeTeamLabel} only; player ratings and saved lineups stay unchanged.
             </Text>
             <Text style={[styles.description, { color: colors.mutedForeground }]}>
               {profileDiff && profileDiff.changedPositions + profileDiff.changedFormations + profileDiff.changedTactics === 0

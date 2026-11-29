@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { HelpTooltip } from '@/components/HelpTooltip';
 import { useColors } from '@/hooks/useColors';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -105,6 +106,7 @@ function TransferSection({
   children: React.ReactNode;
 }) {
   const colors = useColors();
+  const helpId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
     <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.sectionHeading}>
@@ -112,8 +114,10 @@ function TransferSection({
           <Feather name={icon} size={17} color={colors.primary} />
         </View>
         <View style={styles.sectionCopy}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-          <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
+          <View style={styles.sectionTitleRow}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
+            <HelpTooltip title={title} message={description} testID={`transfer-section-help-${helpId}`} />
+          </View>
         </View>
       </View>
       <View style={styles.actions}>{children}</View>
@@ -1006,9 +1010,10 @@ const styles = StyleSheet.create({
   panelContent: { gap: 6 },
   contextLine: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
   section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  sectionCopy: { flex: 1, gap: 4 },
+  sectionCopy: { flex: 1, minWidth: 0 },
+  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

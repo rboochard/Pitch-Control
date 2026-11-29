@@ -3521,6 +3521,24 @@ async function runBrowserTest(origin) {
     'true', 'the only Data settings group opens by default');
   assert.equal(await evaluate(`document.querySelector('[data-testid="download-club-demo-json"]')?.textContent.includes('Download club demo JSON')`),
     true, 'the expanded Data & backups section offers the importable club demo');
+  const matchTransferHelp = 'transfer-section-help-matches-stats';
+  const matchTransferHelpMessage = `${matchTransferHelp}-message`;
+  const hiddenTransferHelp = await evaluate(`(() => {
+    const message = document.querySelector('[data-testid="${matchTransferHelpMessage}"]');
+    const rect = message?.getBoundingClientRect();
+    return !!rect && rect.width > 0 && rect.height > 0 && getComputedStyle(message).visibility !== 'hidden';
+  })()`);
+  assert.equal(hiddenTransferHelp, false,
+    'data transfer explanations stay out of the default Settings view');
+  await clickTestId(matchTransferHelp);
+  await waitFor('the Match & stats transfer tooltip', `(() => {
+    const message = document.querySelector('[data-testid="${matchTransferHelpMessage}"]');
+    const rect = message?.getBoundingClientRect();
+    return !!rect && rect.width > 0 && rect.height > 0 && getComputedStyle(message).visibility !== 'hidden';
+  })()`);
+  assert.ok(await evaluate(`document.querySelector('[data-testid="${matchTransferHelpMessage}"]')?.textContent.includes('Match files include')`),
+    'the Match & stats tooltip retains the detailed transfer instructions');
+  await clickTestId(`${matchTransferHelp}-close`);
 
   const keeperReviewSeed = await evaluate(`(() => {
     const data = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1'));
