@@ -1344,7 +1344,7 @@ const styles = StyleSheet.create({
   practiceWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   practiceWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   viewMenuRail: { width: '100%' },
-  viewMenuRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0, gap: 8 },
+  viewMenuRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0, gap: 8 },
   viewMenuRowWide: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'stretch', gap: 4 },
   practiceViewContent: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   practiceViewContentWide: { flex: 1 },

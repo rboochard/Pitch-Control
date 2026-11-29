@@ -1703,7 +1703,7 @@ const styles = StyleSheet.create({
   managerContent: { width: '100%', flexDirection: 'column', gap: SCREEN_STACK_GAP },
   managerContentWide: { flexDirection: 'row', alignItems: 'stretch' },
   controlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  controlRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
+  controlRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   summaryPanel: { width: '100%', minWidth: 0 },
   summaryPanelWide: { flex: 1 },
   selectedDetails: { width: '100%', gap: 8 },

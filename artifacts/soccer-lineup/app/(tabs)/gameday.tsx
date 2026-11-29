@@ -4791,7 +4791,7 @@ const styles = StyleSheet.create({
   matchMenuWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   matchMenuWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   matchControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  matchControlRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
+  matchControlRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   matchMainPane: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   matchMainPaneWide: { flex: 1 },
   matchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },

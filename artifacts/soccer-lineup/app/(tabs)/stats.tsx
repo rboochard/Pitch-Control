@@ -2803,7 +2803,7 @@ const styles = StyleSheet.create({
   statsWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   statsWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   statsControlRail: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
-  statsControlRailWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
+  statsControlRailWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   statsReportMain: { width: '100%', minWidth: 0, gap: SCREEN_STACK_GAP },
   statsReportMainWide: { flex: 1 },
   reportTitleGroup: { minWidth: 0, gap: 2 },

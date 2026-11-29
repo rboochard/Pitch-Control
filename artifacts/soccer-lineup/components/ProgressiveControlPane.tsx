@@ -44,9 +44,9 @@ function collectRailAndOptions(children: ReactNode): {
 }
 
 const COLLAPSED_WIDTH = 44;
-const EXPANDED_RAIL_GAP = 8;
-const MIN_EXPANDED_WIDTH = 228;
-const MAX_EXPANDED_WIDTH = 328;
+const MIN_EXPANDED_WIDTH = 320;
+const MAX_EXPANDED_WIDTH = 420;
+const EXPANDED_WIDTH_RATIO = 0.36;
 const EXPANSION_DURATION = 220;
 
 export function ProgressiveControlPane({
@@ -63,9 +63,10 @@ export function ProgressiveControlPane({
   testID?: string;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
+  const availableWidth = Math.max(0, viewportWidth - 32);
   const expandedWidth = Math.min(
     MAX_EXPANDED_WIDTH,
-    Math.max(MIN_EXPANDED_WIDTH, (viewportWidth - 32) * 0.29 + EXPANDED_RAIL_GAP),
+    Math.max(MIN_EXPANDED_WIDTH, availableWidth * EXPANDED_WIDTH_RATIO),
   );
   const animatedStyle = useAnimatedStyle(() => enabled
     ? { width: withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: EXPANSION_DURATION }) }

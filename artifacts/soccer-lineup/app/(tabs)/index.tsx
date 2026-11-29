@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
   adaptiveWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   adaptiveWorkspaceWide: { flexDirection: 'row', alignItems: 'stretch' },
   controlWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
-  controlWorkspaceWide: { minWidth: 0, maxWidth: 320, flexShrink: 0 },
+  controlWorkspaceWide: { minWidth: 0, maxWidth: 420, flexShrink: 0 },
   pitchWorkspace: { width: '100%', gap: SCREEN_STACK_GAP },
   pitchWorkspaceWide: { width: 0, flex: 1.18, minWidth: 0, alignItems: 'center' },
   lineupManagerWrap: { width: '100%' },

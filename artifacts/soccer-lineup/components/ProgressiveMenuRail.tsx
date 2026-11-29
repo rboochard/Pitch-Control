@@ -10,6 +10,7 @@ const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
 const RAIL_WIDTH = BUTTON_SIZE;
 const RAIL_CONTENT_GAP = 8;
+const PANEL_RIGHT_INSET = 8;
 const OPTIONS_GAP = 12;
 
 export type ProgressiveMenuItem = {
@@ -52,7 +53,10 @@ export function ProgressiveMenuRail({
   const previousActiveId = useRef(activeId);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = items[activeIndex];
-  const expandedWidth = Math.max(0, layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP);
+  const expandedWidth = Math.max(
+    0,
+    layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP - PANEL_RIGHT_INSET,
+  );
   const maxPanelHeight = Math.max(
     96,
     panelTopInWindow === null ? windowHeight * 0.6 : windowHeight - panelTopInWindow - 12,
