@@ -1354,10 +1354,10 @@ export default function PracticesScreen() {
                     ? renderPracticeSessionOptions()
                     : activePracticeMenu === 'progress'
                       ? (
-                        <>
+                        <View style={styles.progressOptionsPanel} testID="practice-progress-options">
                           {renderProgressFilters()}
                           {renderProgressHistoryOptions()}
-                        </>
+                        </View>
                       )
                       : null}
                   testID="practice-view-controls"
@@ -1764,6 +1764,7 @@ const styles = StyleSheet.create({
   attendanceOnly: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium },
   progressLayout: { gap: 10 },
   progressLayoutWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  progressOptionsPanel: { gap: 8 },
   filterCard: { gap: 8 },
   filterCardWide: { width: '100%', minWidth: 0, maxWidth: 390 },
   filterDropdownGroup: { gap: 5 },

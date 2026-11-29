@@ -698,6 +698,7 @@ async function runBrowserTest(origin) {
     const filters = filtersElement.getBoundingClientRect();
     const filter = document.querySelector('[data-testid="practice-history-player-toggle"]').getBoundingClientRect();
     const skill = document.querySelector('[data-testid="practice-history-skill-toggle"]').getBoundingClientRect();
+    const record = document.querySelector('[data-testid="practice-record-progress-toggle"]').getBoundingClientRect();
     return {
       width: window.innerWidth,
       workspaceDirection: getComputedStyle(document.querySelector('[data-testid="practice-workspace"]')).flexDirection,
@@ -711,6 +712,8 @@ async function runBrowserTest(origin) {
       filterLeft: filter.left,
       filterRight: filter.right,
       skillRight: skill.right,
+      filterToActionGap: record.top - filters.bottom,
+      actionsDoNotOverlap: record.top >= filters.bottom,
       railLeft: rail.left,
       railRight: rail.right,
       controlsBottom: controls.bottom,
@@ -725,6 +728,7 @@ async function runBrowserTest(origin) {
     progressLayout.filterTop >= progressLayout.controlsBottom &&
     progressLayout.filterLeft >= progressLayout.railLeft &&
     progressLayout.filterRight <= progressLayout.railRight + 1 &&
+    progressLayout.filterToActionGap >= 7 && progressLayout.actionsDoNotOverlap &&
     progressLayout.contentLeft >= progressLayout.railRight + 8 &&
     progressLayout.contentRight <= progressLayout.width &&
     progressLayout.filterWidth > 180 && progressLayout.skillWidth > 180 &&
