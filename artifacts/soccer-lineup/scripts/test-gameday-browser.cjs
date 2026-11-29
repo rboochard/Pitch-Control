@@ -3971,9 +3971,19 @@ async function runBrowserTest(origin) {
     'Stats Report and Filters controls have equal widths');
   await clickTestId('stats-menu-filters');
   await waitFor('Stats Filters opens beside the icon rail',
-    `!!document.querySelector('[data-testid="stats-filter-options"]') &&
-      document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect().width > 200 &&
-      document.querySelector('[data-testid="stats-filter-options"]')?.getBoundingClientRect().width > 120`);
+    `(() => {
+      const rail = document.querySelector('[data-testid="stats-control-rail"]')?.getBoundingClientRect();
+      const icons = document.querySelector('[data-testid="stats-controls-icons"]')?.getBoundingClientRect();
+      const title = document.querySelector('[data-testid="stats-menu-filters-expanded"]')?.getBoundingClientRect();
+      const section = document.querySelector('[data-testid="stats-filter-options"]')?.getBoundingClientRect();
+      const targetWidth = Math.min(420, Math.max(320, (window.innerWidth - 32) * 0.36));
+      return rail && icons && title && section &&
+        rail.width >= targetWidth - 1 &&
+        section.left >= icons.right + 5 &&
+        section.top >= title.bottom + 11 &&
+        section.right <= rail.right + 1 &&
+        section.width > 120;
+    })()`);
   const statsFilterSectionWidth = await evaluate(`(() => {
     const icons = document.querySelector('[data-testid="stats-controls-icons"]').getBoundingClientRect();
     const title = document.querySelector('[data-testid="stats-menu-filters-expanded"]').getBoundingClientRect();

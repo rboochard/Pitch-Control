@@ -28,3 +28,4 @@
 - [Settings scope](settings-scope.md) — keep account/phone-wide preferences in main Settings; put context controls on the page where they apply.
 - [Practice calendar navigation](practice-calendar-navigation.md) — place the combined games-and-practices calendar beside Settings, with Month/Week views and no duplicate shortcuts.
 - [Animated rail layout tests](progressive-rail-tests.md) — wait for Reanimated width and translation motion to settle before measuring expanded/collapsed pane geometry.
+- [Progressive pane sizing](progressive-pane-sizing.md) — use bounded viewport-based widths, not content-measured expansion, to avoid shifting the main pane.
