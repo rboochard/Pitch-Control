@@ -17,7 +17,6 @@ import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
-import { DisclosureContent } from '@/components/DisclosureContent';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -124,9 +123,7 @@ function TransferSection({
         testID={`${testID}-toggle`}
         accessory={<HelpTooltip title={title} message={description} testID={`transfer-section-help-${helpId}`} />}
       />
-      <DisclosureContent expanded={expanded} contentStyle={styles.transferSectionContent}>
-        {children}
-      </DisclosureContent>
+      {expanded ? <View style={styles.transferSectionContent}>{children}</View> : null}
     </View>
   );
 }

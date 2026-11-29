@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
-import { DisclosureContent } from '@/components/DisclosureContent';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
   compactVenueAddress,
@@ -78,7 +77,8 @@ export function TeamVenueSettings({
           testID={toggleTestID}
         />
       ) : null}
-      <DisclosureContent expanded={!showHeader || expanded} contentStyle={styles.details}>
+      {!showHeader || expanded ? (
+        <View style={styles.details}>
           <Text style={[styles.label, { color: colors.foreground }]}>Address / Field</Text>
           <TextInput
             value={address}
@@ -134,7 +134,8 @@ export function TeamVenueSettings({
             </Pressable>
           </View>
           {notice ? <Text style={[styles.notice, { color: notice.startsWith('Could not') ? colors.destructive : colors.mutedForeground }]}>{notice}</Text> : null}
-      </DisclosureContent>
+        </View>
+      ) : null}
     </View>
   );
 }

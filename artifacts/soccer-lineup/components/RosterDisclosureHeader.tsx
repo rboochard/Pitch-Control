@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react';
+import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -47,7 +47,7 @@ export function RosterDisclosureHeader({
         {summary}
       </Text>
       <View style={styles.chevron}>
-        <DisclosureChevron expanded={expanded} size={16} color={palette.chevronColor} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
       </View>
     </Pressable>
   );

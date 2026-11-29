@@ -1,7 +1,7 @@
 import React from 'react';
+import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -18,8 +18,8 @@ export function SubsectionHeader({ title, testID, expanded, onPress }: {
     <>
       <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
       {expanded !== undefined ? (
-        <DisclosureChevron
-          expanded={Boolean(expanded)}
+        <Feather
+          name={expanded ? 'chevron-up' : 'chevron-down'}
           size={18}
           color={palette?.chevronColor ?? colors.mutedForeground}
         />
