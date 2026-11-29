@@ -32,9 +32,11 @@ export interface LineupDisplay {
   position: boolean;
   markerShape: 'jersey' | 'circle';
   fieldAppearance: FieldAppearance;
+  fieldFit: 'width' | 'height';
 }
 export const DEFAULT_LINEUP_DISPLAY: LineupDisplay = {
-  firstName: true, lastName: false, number: false, position: false, markerShape: 'jersey', fieldAppearance: 'grass',
+  firstName: true, lastName: false, number: false, position: false, markerShape: 'jersey',
+  fieldAppearance: 'grass', fieldFit: 'height',
 };
 export function normalizeLineupDisplay(value: unknown): LineupDisplay {
   const record = (value && typeof value === 'object' ? value : {}) as Partial<LineupDisplay>;
@@ -46,6 +48,7 @@ export function normalizeLineupDisplay(value: unknown): LineupDisplay {
     markerShape: record.markerShape === 'circle' ? 'circle' : 'jersey',
     fieldAppearance: FIELD_APPEARANCES.some((option) => option.id === record.fieldAppearance)
       ? record.fieldAppearance! : 'grass',
+    fieldFit: record.fieldFit === 'width' ? 'width' : 'height',
   };
 }
 export function lineupPlayerName(player: Pick<Player, 'firstName' | 'lastName' | 'nickname'>, display: LineupDisplay): string {

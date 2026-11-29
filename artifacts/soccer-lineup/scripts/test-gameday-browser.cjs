@@ -1477,6 +1477,12 @@ async function runBrowserTest(origin) {
       pitchLeft: pitchBounds.left,
       pitchWidth: pitchBounds.width,
       phaseToggleBounds: document.querySelector('[data-testid="phase-toggle-control"]').getBoundingClientRect().toJSON(),
+      summaryCenterOffset: (() => {
+        const summary = document.querySelector('[data-testid="phase-board-summary"]')?.getBoundingClientRect();
+        return summary && fieldBounds
+          ? Math.abs(summary.left + summary.width / 2 - (fieldBounds.left + fieldBounds.width / 2))
+          : null;
+      })(),
       phaseSliderTrackBounds: document.querySelector('[data-testid="phase-slider-track"]').getBoundingClientRect().toJSON(),
       phaseSliderBallBounds: document.querySelector('[data-testid="phase-slider-ball"]').getBoundingClientRect().toJSON(),
       phaseSliderValue: document.querySelector('[data-testid="phase-toggle-control"]').getAttribute('aria-label'),
@@ -1578,6 +1584,8 @@ async function runBrowserTest(origin) {
         document.querySelector('[data-testid="lineup-pitch-workspace"]').getBoundingClientRect().left < ${expandedControlLayout.pitchLeft - 150}`);
   }
   assert.ok(lineupWideLayout.phaseToggleBounds.left >= lineupWideLayout.field.right &&
+    lineupWideLayout.summaryCenterOffset !== null &&
+    lineupWideLayout.summaryCenterOffset <= 1 &&
     lineupWideLayout.phaseToggleBounds.width <= 52 &&
     Math.abs(lineupWideLayout.phaseToggleBounds.height - lineupWideLayout.field.height) < 2 &&
     lineupWideLayout.phaseSliderTrackBounds.width >= 18 &&
@@ -1660,11 +1668,51 @@ async function runBrowserTest(origin) {
     ),
   `short landscape player markers scale down and stay within the field (${JSON.stringify(lineupWideLayout.playerMarkerBounds)})`);
 
+  await clickTestId('lineup-control-display');
+  await waitFor('wide Lineup Display exposes the field-fit setting',
+    `!!document.querySelector('[data-testid="lineup-display-section-fit"]')`);
+  await clickTestId('lineup-display-section-fit');
+  await waitFor('field-fit choices open',
+    `!!document.querySelector('[data-testid="lineup-field-fit-width"]') &&
+      !!document.querySelector('[data-testid="lineup-field-fit-height"]')`);
+  const heightFitFieldWidth = await evaluate(
+    `document.querySelector('[data-testid="phase-pitch-attack"]').getBoundingClientRect().width`,
+  );
+  await clickTestId('lineup-field-fit-width');
+  await waitFor('Width fit expands the upright field to the available pane width',
+    `document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().width > ${heightFitFieldWidth + 60}`);
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit`),
+    'width', 'Width fit is saved with the device-wide lineup display preferences');
+  await clickTestId('lineup-field-fit-height');
+  await waitFor('Height fit is saved again',
+    `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).lineupDisplay.fieldFit === 'height'`);
+  await new Promise((resolve) => setTimeout(resolve, 280));
+  const heightFitRestored = await evaluate(`(() => ({
+    width: document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().width,
+    height: document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().height,
+    top: document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect().top,
+    viewportHeight: window.innerHeight,
+  }))()`);
+  assert.ok(heightFitRestored.height > heightFitRestored.width &&
+    Math.abs(heightFitRestored.width / heightFitRestored.height - 68 / 105) < 0.01 &&
+    heightFitRestored.top + heightFitRestored.height <= heightFitRestored.viewportHeight - 4 &&
+    heightFitRestored.viewportHeight - (heightFitRestored.top + heightFitRestored.height) <= 24,
+  `Height fit keeps the upright field within the visible screen (${JSON.stringify(heightFitRestored)})`);
+  await clickTestId('lineup-control-display');
+  await waitFor('Lineup Display closes after checking field fit',
+    `document.querySelector('[data-testid="lineup-control-display"]')?.getAttribute('aria-expanded') === 'false' &&
+      document.querySelector('[data-testid="lineup-control-workspace"]')?.getBoundingClientRect().width <= 48`);
+
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 1024, height: 768, deviceScaleFactor: 1, mobile: true,
   });
   await waitFor('Fold multi-window Lineup layout at 1024x768',
     `!!document.querySelector('[data-testid="lineup-pitch-workspace"]')`);
+  await waitFor('height-fit field settles inside the resized viewport',
+    `(() => {
+      const field = document.querySelector('[data-testid="phase-pitch-attack"]')?.getBoundingClientRect();
+      return !!field && field.bottom <= window.innerHeight - 4;
+    })()`);
   const foldMultiWindowPitch = await evaluate(`(() => {
     const workspace = document.querySelector('[data-testid="lineup-adaptive-workspace"]').getBoundingClientRect();
     const controls = document.querySelector('[data-testid="lineup-control-workspace"]').getBoundingClientRect();

@@ -286,6 +286,9 @@ export function PhaseBoard({
     defenseLabel,
     formationDisplayName(formation.id),
   ].filter(Boolean).join(' · ');
+  const summaryText = compact
+    ? `${phase === 'attack' ? 'Attacking shape' : 'Defensive shape'} · ${tacticalSummary}`
+    : `${phase === 'attack' ? `With the ball · ${phaseStyle} · ${transitionLabel}` : `Without the ball · ${phaseStyle}`} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`;
   const name = (item: PhasePosition) => {
     const player = players.find((player) => player.id === assignments[item.slot.id]);
     return player
@@ -359,14 +362,35 @@ export function PhaseBoard({
     {phaseTogglePlacement === 'top' ? (
       <PhaseToggle phase={phase} onPhaseChange={onPhaseChange} compact={compact} />
     ) : null}
-    {showSummary ? (
+    {showSummary ? phaseTogglePlacement === 'right' && pitchSize ? (
+      <View
+        style={[styles.pitchSummaryRow, { width: pitchSize.width + 56 }]}
+        testID="phase-board-summary-row"
+      >
+        <Text
+          numberOfLines={compact ? 2 : undefined}
+          style={[
+            compact ? styles.compactSummary : styles.copy,
+            styles.pitchSummaryText,
+            { width: pitchSize.width, color: colors.mutedForeground },
+          ]}
+          testID="phase-board-summary"
+        >
+          {summaryText}
+        </Text>
+        <View style={styles.phaseRailSummarySpacer} />
+      </View>
+    ) : (
       <Text
         numberOfLines={compact ? 2 : undefined}
-        style={[compact ? styles.compactSummary : styles.copy, { color: colors.mutedForeground }]}
+        style={[
+          compact ? styles.compactSummary : styles.copy,
+          styles.centeredSummary,
+          { color: colors.mutedForeground },
+        ]}
+        testID="phase-board-summary"
       >
-        {compact
-          ? `${phase === 'attack' ? 'Attacking shape' : 'Defensive shape'} · ${tacticalSummary}`
-          : `${phase === 'attack' ? `With the ball · ${phaseStyle} · ${transitionLabel}` : `Without the ball · ${phaseStyle}`} · ${formationDisplayName(formation.id)}. Tap a player marker for their positioning guide.`}
+        {summaryText}
       </Text>
     ) : null}
     {phaseTogglePlacement === 'right' ? (
@@ -464,6 +488,10 @@ const styles = StyleSheet.create({
   compactOptionText: { fontSize: TEXT_ROLE_SIZE.choiceLabel },
   copy: { fontSize: TEXT_SIZE.small, lineHeight: 18, marginVertical: 8 },
   compactSummary: { fontSize: 10, lineHeight: 14, marginVertical: 5 },
+  centeredSummary: { textAlign: 'center' },
+  pitchSummaryRow: { alignSelf: 'center', flexDirection: 'row' },
+  pitchSummaryText: { textAlign: 'center' },
+  phaseRailSummarySpacer: { width: 56 },
   pitch: { width: '100%', aspectRatio: PITCH_ASPECT_RATIO, borderRadius: 18, position: 'relative', overflow: 'hidden', marginTop: 6 },
   pitchLandscape: { aspectRatio: 1 / PITCH_ASPECT_RATIO },
   pitchActions: { position: 'absolute', top: 6, left: 7, right: 7, zIndex: 10, elevation: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

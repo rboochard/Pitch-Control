@@ -67,17 +67,17 @@ In Lineup → Formation, place Formation Fit before Base Formation. Wrap the Bas
 
 **How to apply:** Keep the Base Formation choices in a wrapping layout; reveal the customize action when that section opens.
 
-On all landscape Lineup screens, keep the field upright with the goals at the top and bottom instead of turning it sideways. Avoid stretching the saved-lineup selector and control rail across the full workspace.
+On all landscape Lineup screens, keep the field upright with the goals at the top and bottom instead of turning it sideways. Provide a device-wide Height/Width fit choice, defaulting to Height. Center the phase summary over the field (and goal), not over the field-plus-phase-control group. Avoid stretching the saved-lineup selector and control rail across the full workspace.
 
-**Why:** The user said the sideways field and full-width controls looked odd on the Fold8 screen.
+**Why:** The user said the sideways field and full-width controls looked odd on the Fold8 screen, then asked for the summary to align with the goal and a width-versus-height fit choice.
 
-**How to apply:** Fit the upright field to the available height and cap the selector/control widths, including on short Fold landscape screens.
+**How to apply:** In Height mode, fit the upright field to the available viewport height. In Width mode, use the measured pitch workspace width, reserving the phase slider width where present; preserve the field's aspect ratio in both modes and allow vertical scrolling for width-fit views. Keep the summary width aligned to the field itself, excluding the phase slider.
 
 On wide screens, use a rounded vertical phase rail beside the field, about half the soccer-ball handle’s width and colored to match its outline. Use a muted ball fill, with the ball centered on the shorter track for Offense and Defense. While dragging, move the ball continuously without changing phase; on release, spring it to the nearest endpoint and commit that phase. Keep tap-to-select and scale player markers to pitch width while clamping them inside its edges.
 
 **Why:** The user preferred the ball itself to show which side of the field is active, rather than bulky or sideways text buttons.
 
-**How to apply:** Keep the field upright and sized from the measured available viewport height. Make the phase track narrow, accessible, and interactive by tap or swipe.
+**How to apply:** Keep the field upright and size it from the selected fit mode: measured available viewport height for Height, measured pitch workspace width for Width. Make the phase track narrow, accessible, and interactive by tap or swipe.
 
 **Why:** The user approved a direct-follow drag with a spring settle so changing sides feels responsive rather than jumping immediately between endpoints.
 

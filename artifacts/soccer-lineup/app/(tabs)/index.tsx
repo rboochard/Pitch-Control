@@ -108,6 +108,7 @@ export default function LineupScreen() {
     seasons,
     matches,
     addMatchLineupPlan,
+    lineupDisplay,
   } = useSquad();
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeLineupName = savedLineups.find((lineup) => lineup.id === activeLineupId)?.name ?? 'Current draft';
@@ -130,6 +131,7 @@ export default function LineupScreen() {
   const [matchSetupIssue, setMatchSetupIssue] = useState<string | null>(null);
   const [formationEditorSource, setFormationEditorSource] = useState<Formation | null>(null);
   const [measuredPitchTop, setMeasuredPitchTop] = useState<number | null>(null);
+  const [measuredPitchWorkspaceWidth, setMeasuredPitchWorkspaceWidth] = useState<number | null>(null);
   const reportPitchTop = useCallback((top: number) => {
     setMeasuredPitchTop((current) =>
       current === null || Math.abs(current - top) > 1 ? top : current,
@@ -203,22 +205,29 @@ export default function LineupScreen() {
   const fallbackWidePitchHeight = compactLandscape
     ? Math.max(120, Math.min(windowHeight * 0.53, 240))
     : Math.max(120, Math.min(windowHeight * 0.68, 420));
-  const wideUprightPitchHeight = Math.min(
+  const heightFitPitchHeight = Math.min(
     windowHeight,
     measuredPitchTop === null
       ? fallbackWidePitchHeight
       : Math.max(120, windowHeight - measuredPitchTop - insets.bottom - 8),
   );
+  const widthFitPitchWidth = Math.max(
+    120,
+    (measuredPitchWorkspaceWidth ?? windowWidth * 0.58) - (editingLineup ? 0 : 56),
+  );
+  const wideUprightPitchHeight = lineupDisplay.fieldFit === 'width'
+    ? widthFitPitchWidth / PITCH_ASPECT_RATIO
+    : heightFitPitchHeight;
   const wideUprightPitchSize: PitchSize = {
     width: wideUprightPitchHeight * PITCH_ASPECT_RATIO,
     height: wideUprightPitchHeight,
   };
   const fullScreenAvailableHeight =
     windowHeight - fullScreenTopInset - fullScreenBottomInset - 80;
-  const fullScreenPitchHeight = Math.max(180, Math.min(
-    (windowWidth - 16) / PITCH_ASPECT_RATIO,
-    fullScreenAvailableHeight,
-  ));
+  const fullScreenPitchWidth = windowWidth - 32;
+  const fullScreenPitchHeight = Math.max(180, lineupDisplay.fieldFit === 'width'
+    ? fullScreenPitchWidth / PITCH_ASPECT_RATIO
+    : Math.min(fullScreenPitchWidth / PITCH_ASPECT_RATIO, fullScreenAvailableHeight));
   const fullScreenPitchSize: PitchSize = {
     width: fullScreenPitchHeight * PITCH_ASPECT_RATIO,
     height: fullScreenPitchHeight,
@@ -387,7 +396,13 @@ export default function LineupScreen() {
           }}
         />
       ) : null}
-      {controlId === 'display' ? <LineupDisplayControls embedded initiallyOpen /> : null}
+      {controlId === 'display' ? (
+        <LineupDisplayControls
+          embedded
+          initiallyOpen
+          showFitControl={wideUprightPitch}
+        />
+      ) : null}
     </ExpandedMenuContent>
   );
   const lineupDraftActions = hasLineupDraft ? (
@@ -614,7 +629,16 @@ export default function LineupScreen() {
             </View>
           )}
 
-          <View style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]} testID="lineup-pitch-workspace">
+          <View
+            style={[styles.pitchWorkspace, wideWorkspace && styles.pitchWorkspaceWide]}
+            onLayout={(event) => {
+              const nextWidth = event.nativeEvent.layout.width;
+              setMeasuredPitchWorkspaceWidth((current) =>
+                current !== null && Math.abs(current - nextWidth) < 1 ? current : nextWidth,
+              );
+            }}
+            testID="lineup-pitch-workspace"
+          >
         {editingLineup ? (
           <LineupPitch
             onSelectSlot={setSelectedSlot}

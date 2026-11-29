@@ -11,7 +11,7 @@ import { nestedSubmenuChoicePalette, submenuTogglePalette } from '@/components/s
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
 
-const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance'>; label: string }[] = [
+const OPTIONS: { key: Exclude<keyof LineupDisplay, 'markerShape' | 'fieldAppearance' | 'fieldFit'>; label: string }[] = [
   { key: 'firstName', label: 'First name' },
   { key: 'lastName', label: 'Last name' },
   { key: 'number', label: 'Number' },
@@ -21,13 +21,22 @@ const HELP = {
   labels: { title: 'Labels', text: 'Choose any combination. First name uses the nickname when set, otherwise the player’s first name. Empty positions remain labeled.' },
   shape: { title: 'Player shape', text: 'Choose one marker style. Both styles use your team’s jersey colors.' },
   field: { title: 'Field', text: 'Choose one surface. Theme is translucent and follows your app colors. Grass restores the original pitch.' },
+  fit: { title: 'Field fit', text: 'In landscape, choose whether the upright field uses the available height or width.' },
 };
-export function LineupDisplayControls({ initiallyOpen = false, embedded = false }: { initiallyOpen?: boolean; embedded?: boolean }) {
+export function LineupDisplayControls({
+  initiallyOpen = false,
+  embedded = false,
+  showFitControl = false,
+}: {
+  initiallyOpen?: boolean;
+  embedded?: boolean;
+  showFitControl?: boolean;
+}) {
   const colors = useColors();
   const compactCardStyle = useCompactCardStyle();
   const { lineupDisplay, setLineupDisplay } = useSquad();
   const [open, setOpen] = useState(initiallyOpen);
-  const [sections, setSections] = useState({ labels: false, shape: false, field: false });
+  const [sections, setSections] = useState({ labels: false, shape: false, field: false, fit: false });
   const labels = OPTIONS.filter((option) => lineupDisplay[option.key]).map((option) => option.label);
   const summary = [
     labels.length ? labels.join(' · ') : 'Labels off',
@@ -35,7 +44,7 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
   ].join(' · ');
   const fieldLabel = lineupDisplay.fieldAppearance === 'theme' ? 'Theme' :
     FIELD_APPEARANCES.find((option) => option.id === lineupDisplay.fieldAppearance)?.label ?? 'Grass';
-  const sectionHeader = (id: 'labels' | 'shape' | 'field', title: string, value: string) => {
+  const sectionHeader = (id: 'labels' | 'shape' | 'field' | 'fit', title: string, value: string) => {
     const palette = submenuTogglePalette(colors, sections[id]);
     return (
       <Pressable onPress={() => setSections({ ...sections, [id]: !sections[id] })}
@@ -113,6 +122,24 @@ export function LineupDisplayControls({ initiallyOpen = false, embedded = false 
          ))}
         </View>
       </>}
+      {showFitControl ? <>
+        <InsetDivider testID="lineup-display-divider-fit" />
+        {sectionHeader('fit', 'Field fit', lineupDisplay.fieldFit === 'width' ? 'Width' : 'Height')}
+        {sections.fit && (
+          <View style={styles.options}>
+            {([
+              { id: 'height' as const, label: 'Height' },
+              { id: 'width' as const, label: 'Width' },
+            ]).map((option) => optionButton(
+              `lineup-field-fit-${option.id}`,
+              option.label,
+              lineupDisplay.fieldFit === option.id,
+              () => setLineupDisplay({ ...lineupDisplay, fieldFit: option.id }),
+              `Fit field to ${option.id}`,
+            ))}
+          </View>
+        )}
+      </> : null}
     </View>}
   </View>;
 }
