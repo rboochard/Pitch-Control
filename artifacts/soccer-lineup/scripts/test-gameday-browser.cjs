@@ -3774,6 +3774,11 @@ async function runBrowserTest(origin) {
   await waitFor('Add season opens from the Season details',
     `document.querySelector('[data-testid="season-roster-title"]')?.innerText.includes('Add season')`);
   await clickTestId('season-roster-close');
+  const duplicateKeyWarnings = browserErrors.filter(({ text }) =>
+    /Encountered two children with the same key/i.test(text ?? ''),
+  );
+  assert.equal(duplicateKeyWarnings.length, 0,
+    'opening Team submenus does not render duplicate React children');
   if (process.env.PC_TEAM_MANAGER_ONLY === '1') {
     console.log('Captured browser errors:', JSON.stringify(browserErrors.slice(-12)));
     return;

@@ -77,6 +77,12 @@ On wide split layouts, start the left controls as a 44px vertical icon rail. Sel
 
 **How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; render every expanded menu in the shared adjacent options column, bound its height to the visible area, and preserve descriptive accessibility labels for icon-only buttons.
 
+When moving sibling options into the rail panel, remove them from the original child tree and assign each moved top-level option a unique key. Nested `Children.toArray` calls can generate identical keys such as `.1` when separate fragments are flattened together.
+
+**Why:** The user encountered React's duplicate-child-key warning when opening Team submenus; the same warning can cause items to appear twice or disappear.
+
+**How to apply:** Re-key each option once when collecting it for the shared panel, render that collected copy only in the panel, and keep a browser assertion against duplicate-key warnings when opening menus.
+
 For the “Choose a page” hub, use a prominent panel with section labels, a centered two-column grid in wide landscape, and a single column in narrow or portrait layouts. Preserve the existing destination order and selected-page styling.
 
 **Why:** The user wanted global page selection to feel like a primary part of the app rather than a small popup.

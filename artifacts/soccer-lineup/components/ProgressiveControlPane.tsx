@@ -13,6 +13,22 @@ function collectRailAndOptions(children: ReactNode): {
   let rail: ReactElement<ProgressiveMenuRailProps> | null = null;
   const options: ReactNode[] = [];
 
+  const collect = (nodes: ReactNode) => {
+    Children.toArray(nodes).forEach((node) => {
+      if (isValidElement(node) && node.type === Fragment) {
+        collect((node.props as { children?: ReactNode }).children);
+      } else if (isValidElement(node) && node.type === ProgressiveMenuRail && !rail) {
+        rail = node as ReactElement<ProgressiveMenuRailProps>;
+      } else {
+        options.push(isValidElement(node)
+          ? cloneElement(node as ReactElement<{ key?: string }>, {
+              key: `menu-option-${options.length}`,
+            })
+          : node);
+      }
+    });
+  };
+
   const stripOptions = (nodes: ReactNode): ReactNode => Children.map(nodes, (node) => {
     if (isValidElement(node) && node.type === Fragment) {
       const fragmentChildren = stripOptions((node.props as { children?: ReactNode }).children);
@@ -20,14 +36,10 @@ function collectRailAndOptions(children: ReactNode): {
         ? cloneElement(node as ReactElement<{ children?: ReactNode }>, { children: fragmentChildren })
         : null;
     }
-    if (isValidElement(node) && node.type === ProgressiveMenuRail && !rail) {
-      rail = node as ReactElement<ProgressiveMenuRailProps>;
-      return node;
-    }
-    options.push(node);
-    return null;
+    return isValidElement(node) && node.type === ProgressiveMenuRail ? node : null;
   });
 
+  collect(children);
   return { rail, options, childrenWithoutOptions: stripOptions(children) };
 }
 
