@@ -515,6 +515,16 @@ async function runBrowserTest(origin) {
   await waitFor('the saved skill progress history', `!!document.querySelector('[data-testid="practice-progress"]') &&
     document.querySelector('[data-testid="practice-progress"]').innerText.includes('Controlled touch under pressure')`);
   await saveVisualCheck('progress-phone');
+  await clickTestId('practice-record-progress-toggle');
+  await waitFor('the Record check-in practice chooser', `!!document.querySelector('[data-testid="practice-record-practice-list"]')`);
+  assert.ok(await isVisibleTestId(`practice-record-session-${firstSavedPractice.id}`),
+    'the check-in action offers existing practices to attach the record to');
+  await clickTestId(`practice-record-session-${firstSavedPractice.id}`);
+  await waitFor('the selected practice editor from the Progress action', `!!document.querySelector('[data-testid="practice-editor"]') &&
+    document.querySelector('[data-testid="practice-title"]')?.value === ${JSON.stringify(firstSavedPractice.title)}`);
+  await clickTestId('practice-cancel');
+  await waitFor('Progress to return after cancelling the check-in editor',
+    `!document.querySelector('[data-testid="practice-editor"]') && !!document.querySelector('[data-testid="practice-progress"]')`);
 
   await selectPracticeView('sessions');
   await clickTestId(`practice-session-${firstSavedPractice.id}`);
@@ -683,11 +693,13 @@ async function runBrowserTest(origin) {
       historyInLeftPane: rail.contains(list),
       detailInRightPane: content.contains(detail),
       historyOutsideRightPane: !content.contains(list),
+      recordActionInLeftPane: rail.contains(document.querySelector('[data-testid="practice-record-progress-toggle"]')),
     };
   })()`);
   assert.ok(progressPanePlacement.historyInLeftPane &&
     progressPanePlacement.detailInRightPane &&
-    progressPanePlacement.historyOutsideRightPane,
+    progressPanePlacement.historyOutsideRightPane &&
+    progressPanePlacement.recordActionInLeftPane,
   `wide Progress keeps its history list left and selected details right (${JSON.stringify(progressPanePlacement)})`);
   const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();

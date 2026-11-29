@@ -767,6 +767,7 @@ export default function PracticesScreen() {
   const [selectedPracticeId, setSelectedPracticeId] = useState<string | null>(null);
   const [focusedPracticeId, setFocusedPracticeId] = useState<string | null>(null);
   const [selectedHistoryKey, setSelectedHistoryKey] = useState<string | null>(null);
+  const [isChoosingProgressPractice, setIsChoosingProgressPractice] = useState(false);
   const [practiceSelectorOpen, setPracticeSelectorOpen] = useState(false);
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
@@ -968,8 +969,114 @@ export default function PracticesScreen() {
       )}
     </View>
   );
+  const renderRecordProgressAction = () => {
+    const today = localPracticeDate();
+    const selectableSessions = [...practiceSessions].sort((first, second) => {
+      const firstIsPast = first.date <= today;
+      const secondIsPast = second.date <= today;
+      if (firstIsPast !== secondIsPast) return firstIsPast ? -1 : 1;
+      if (firstIsPast) {
+        return second.date.localeCompare(first.date) || (second.time ?? '').localeCompare(first.time ?? '');
+      }
+      return first.date.localeCompare(second.date) || (first.time ?? '').localeCompare(second.time ?? '');
+    });
+
+    return (
+      <View style={styles.recordProgressGroup} testID="practice-record-progress">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isChoosingProgressPractice }}
+          aria-expanded={isChoosingProgressPractice}
+          onPress={() => setIsChoosingProgressPractice((current) => !current)}
+          style={[
+            styles.recordProgressButton,
+            { backgroundColor: colors.secondary, borderColor: colors.border },
+          ]}
+          testID="practice-record-progress-toggle"
+        >
+          <Feather name="plus-circle" size={17} color={colors.primary} />
+          <View style={styles.recordProgressCopy}>
+            <Text style={[styles.recordProgressTitle, { color: colors.foreground }]}>Record check-in</Text>
+            <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+              Choose a practice to attach it to
+            </Text>
+          </View>
+          <Feather
+            name={isChoosingProgressPractice ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={colors.mutedForeground}
+          />
+        </Pressable>
+        {isChoosingProgressPractice ? (
+          <View style={[styles.recordPracticePicker, { backgroundColor: colors.card, borderColor: colors.border }]} testID="practice-record-practice-list">
+            <Text style={[styles.recordPracticePickerTitle, { color: colors.mutedForeground }]}>Choose a practice</Text>
+            {selectableSessions.length ? (
+              <ScrollView
+                style={styles.recordPracticeScroll}
+                contentContainerStyle={styles.recordPracticeList}
+                nestedScrollEnabled
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator
+              >
+                {selectableSessions.map((session) => (
+                  <Pressable
+                    key={session.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Record a check-in for ${formatIsoDate(session.date, dateFormat)}, ${session.title.trim() || 'Practice'}`}
+                    onPress={() => {
+                      setIsChoosingProgressPractice(false);
+                      setIsNewSession(false);
+                      setEditingSessionId(session.id);
+                    }}
+                    style={[
+                      styles.recordPracticeOption,
+                      { backgroundColor: colors.secondary, borderColor: colors.border },
+                    ]}
+                    testID={`practice-record-session-${session.id}`}
+                  >
+                    <View style={styles.sessionTitleGroup}>
+                      <Text numberOfLines={1} style={[styles.sessionDate, { color: colors.primary }]}>
+                        {formatIsoDate(session.date, dateFormat)}
+                        {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.recordPracticeOptionTitle, { color: colors.foreground }]}>
+                        {session.title.trim() || 'Practice'}
+                      </Text>
+                    </View>
+                    <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : (
+              <View style={styles.recordPracticeEmpty}>
+                <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+                  Add a practice first, then record its check-ins.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setIsChoosingProgressPractice(false);
+                    openNewSession();
+                  }}
+                  style={[
+                    styles.recordPracticeAdd,
+                    { backgroundColor: colors.secondary, borderColor: colors.border },
+                  ]}
+                  testID="practice-record-add-practice"
+                >
+                  <Feather name="plus" size={15} color={colors.primary} />
+                  <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Add practice</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
   const renderProgressHistoryOptions = () => (
     <View style={styles.progressHistoryMenu} testID="practice-progress-history-list">
+      {renderRecordProgressAction()}
       <View style={styles.sessionMenuHeading}>
         <Text style={[styles.overviewCardLabel, { color: colors.foreground }]}>Skill history</Text>
         <Text style={[styles.helperText, { color: colors.mutedForeground }]}>{skillHistory.length}</Text>
@@ -1149,6 +1256,7 @@ export default function PracticesScreen() {
                          setSelectedPracticeId(sessionId);
                          setFocusedPracticeId(null);
                          setSelectedHistoryKey(null);
+                          setIsChoosingProgressPractice(false);
                        }}
                     />
                   ),
@@ -1189,12 +1297,14 @@ export default function PracticesScreen() {
                   onSelect={(id) => {
                     if (!id) {
                       setActivePracticeMenu(null);
+                      setIsChoosingProgressPractice(false);
                       return;
                     }
                     const nextView = id as PracticeView;
                     setActivePracticeMenu(nextView);
                     setView(nextView);
                     setOpenProgressFilter(null);
+                    setIsChoosingProgressPractice(false);
                   }}
                   panel={activePracticeMenu === 'sessions'
                     ? renderPracticeSessionOptions()
@@ -1227,6 +1337,7 @@ export default function PracticesScreen() {
                         onPress={() => {
                           setView((current) => current === option.id ? null : option.id);
                           setOpenProgressFilter(null);
+                          setIsChoosingProgressPractice(false);
                         }}
                         testID={`practice-view-${option.id}`}
                         titleGroupTestID={`practice-view-label-group-${option.id}`}
@@ -1429,6 +1540,7 @@ export default function PracticesScreen() {
               <View style={[styles.progressLayout, wideLayout && styles.progressLayoutWide]} testID="practice-progress">
                 {!wideLayout ? renderProgressFilters() : null}
                 <View style={[styles.historyColumn, wideLayout && styles.historyColumnWide]}>
+                  {!wideLayout ? renderRecordProgressAction() : null}
                   <View style={[compactCardStyle(styles.historyHeader), { backgroundColor: colors.card, borderColor: colors.border }]}>
                     <Text style={[styles.historyTitle, { color: colors.foreground }]}>
                       {selectedPlayer?.name ?? 'Player'} · {effectiveSkillKey ? skillLabelForPractice(effectiveSkillKey) : 'Skill'}
@@ -1486,15 +1598,18 @@ export default function PracticesScreen() {
                 </View>
               </View>
             ) : view === 'progress' ? (
-              <EmptyStateCard
-                icon="trending-up"
-                title={selectedPractice ? 'No skill history for this practice' : 'No skill history yet'}
-                message={selectedPractice
-                  ? 'Choose All practices or another session to see more progress checks.'
-                  : 'Add a drill with target skills, then record optional progress checks for players.'}
-                variant="embedded"
-                testID="practice-progress-empty"
-              />
+              <View style={styles.progressEmptyGroup} testID="practice-progress-empty">
+                {renderRecordProgressAction()}
+                <EmptyStateCard
+                  icon="trending-up"
+                  title={selectedPractice ? 'No skill history for this practice' : 'No skill history yet'}
+                  message={selectedPractice
+                    ? 'Choose All practices or another session to see more progress checks.'
+                    : 'Choose Record check-in to start tracking a player’s skill.'}
+                  variant="embedded"
+                  testID="practice-progress-empty-state"
+                />
+              </View>
             ) : null}
             </View>
           </View>
@@ -1626,6 +1741,19 @@ const styles = StyleSheet.create({
   historyRating: { minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   historyRatingValue: { fontSize: TEXT_SIZE.section, fontWeight: TEXT_WEIGHT.heavy },
   progressHistoryMenu: { gap: 7 },
+  recordProgressGroup: { gap: 7 },
+  recordProgressButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7 },
+  recordProgressCopy: { flex: 1, minWidth: 0, gap: 1 },
+  recordProgressTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
+  recordPracticePicker: { borderWidth: 1, borderRadius: 10, padding: 7, gap: 6 },
+  recordPracticePickerTitle: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, paddingHorizontal: 3 },
+  recordPracticeScroll: { maxHeight: 220 },
+  recordPracticeList: { gap: 5 },
+  recordPracticeOption: { minHeight: 49, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
+  recordPracticeOptionTitle: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  recordPracticeEmpty: { gap: 8 },
+  recordPracticeAdd: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8 },
+  progressEmptyGroup: { gap: 10 },
   progressHistoryOption: { minHeight: 70, borderWidth: 1, borderRadius: 11, padding: 8, gap: 3 },
   progressHistoryOptionFooter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   progressHistoryOptionCopy: { flex: 1, minWidth: 0 },
