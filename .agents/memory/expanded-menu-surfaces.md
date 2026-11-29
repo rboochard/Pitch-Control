@@ -77,6 +77,12 @@ On wide split layouts, start the left controls as a 44px vertical icon rail. Sel
 
 **How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; render every expanded menu in the shared adjacent options column, bound its height to the visible area, and preserve descriptive accessibility labels for icon-only buttons. When switching between two open menus, fade and slightly slide the new content while animating its alignment to the selected icon; keep the existing width expansion animation for first open.
 
+On Matches, opening the Lineup menu only reveals the inline Lineup controls. Open the saved-starting-lineup picker only after an explicit tap on its selector or a required-lineup action, never just because the menu was expanded.
+
+**Why:** The user confirmed that expanding a menu should not unexpectedly launch a second picker; the menu should reveal its options first.
+
+**How to apply:** Keep the incomplete-lineup warning visible in the page, retain its explicit Choose lineup action, and let the inline starting-lineup selector open the picker on demand.
+
 When moving sibling options into the rail panel, remove them from the original child tree and assign each moved top-level option a unique key. Nested `Children.toArray` calls can generate identical keys such as `.1` when separate fragments are flattened together.
 
 **Why:** The user encountered React's duplicate-child-key warning when opening Team submenus; the same warning can cause items to appear twice or disappear.

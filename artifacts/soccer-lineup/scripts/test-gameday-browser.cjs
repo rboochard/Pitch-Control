@@ -2258,12 +2258,13 @@ async function runBrowserTest(origin) {
   await clickTestId('gameday-match-details-done');
 
   await clickTestId('gameday-menu-lineup');
-  await waitFor('a roster preview is not mistaken for a lineup applied to this match', `(() => {
+  await waitFor('opening Lineup shows its status without opening the picker', `(() => {
     const status = document.querySelector('[data-testid="gameday-starting-lineup-toggle"]')?.innerText ?? '';
     const warning = document.querySelector('[data-testid="gameday-required-lineup"]')?.innerText ?? '';
     return status.includes('Not applied') &&
       warning.includes('Apply the current lineup or choose a saved lineup') &&
-      !!document.querySelector('[data-testid="gameday-fix-required-lineup"]');
+      !!document.querySelector('[data-testid="gameday-fix-required-lineup"]') &&
+      !document.querySelector('[data-testid="gameday-starting-lineup-picker"]');
   })()`);
   const scheduledLineupDividerMetrics = await evaluate(`(() => {
     const divider = document.querySelector('[data-testid="gameday-lineup-divider-starting"]');
@@ -2527,6 +2528,7 @@ async function runBrowserTest(origin) {
       !!panel?.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
       !!panel?.querySelector('[data-testid="gameday-set-lineup"]') &&
       !panel?.querySelector('[data-testid="gameday-starting-lineup-options"]') &&
+      !document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
       !section?.querySelector('[data-testid="gameday-lineup-minutes-toggle"]') &&
       !panel?.querySelector('[data-testid="gameday-starter-slot-st"]') &&
       !panel?.querySelector('[data-testid="gameday-lineup-toggle"]') &&
@@ -2603,6 +2605,13 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 360, height: 780, deviceScaleFactor: 1, mobile: true,
   });
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('narrow Lineup menu closes without opening the picker', `!document.querySelector('[data-testid="gameday-menu-panel"]') &&
+    !document.querySelector('[data-testid="gameday-starting-lineup-picker"]')`);
+  await clickTestId('gameday-menu-lineup');
+  await waitFor('narrow Lineup menu expands without opening the picker', `!!document.querySelector('[data-testid="gameday-lineup-section"]') &&
+    !!document.querySelector('[data-testid="gameday-starting-lineup-toggle"]') &&
+    !document.querySelector('[data-testid="gameday-starting-lineup-picker"]')`);
   await clickTestId('gameday-starting-lineup-toggle');
   await waitFor('the starting-lineup row opens a separate lineup picker', `!!document.querySelector('[data-testid="gameday-starting-lineup-picker"]') &&
     !!document.querySelector('[data-testid="gameday-starting-lineup-options"]') &&

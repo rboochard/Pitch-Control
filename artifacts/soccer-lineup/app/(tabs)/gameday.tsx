@@ -2699,12 +2699,7 @@ export default function GameDayScreen() {
                 { id: 'display', label: 'Display', icon: 'eye', testID: 'gameday-menu-display' },
               ]}
               activeId={activeMatchMenu}
-              onSelect={(id) => {
-                if (id === 'lineup' && activeMatch?.status === 'scheduled') {
-                  setStartingLineupPickerVisible(true);
-                }
-                setActiveMatchMenu(id as typeof activeMatchMenu);
-              }}
+              onSelect={(id) => setActiveMatchMenu(id as typeof activeMatchMenu)}
               testID="gameday-menu-row"
               panelTestID="gameday-menu-panel"
               panel={activeMatchMenu ? (
@@ -3015,9 +3010,6 @@ export default function GameDayScreen() {
                         return;
                       }
                       setActiveMatchMenu(id);
-                      if (id === 'lineup') {
-                        if (activeMatch?.status === 'scheduled') setStartingLineupPickerVisible(true);
-                      }
                     }}
                     testID={`gameday-menu-${id}`}
                     titleGroupTestID={`gameday-menu-${id}-title-group`}
