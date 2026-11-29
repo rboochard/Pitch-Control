@@ -11,7 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { useSquad } from '@/store/SquadContext';
 
-export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
+export function RestartRuleSettings({ onHelp, wideLayout = false }: { onHelp?: () => void; wideLayout?: boolean }) {
   const colors = useColors();
   const { clubs, savedTeams, activeTeamId, clubRestartRules, saveClubRestartRules } = useSquad();
   const activeTeam = savedTeams.find((team) => team.id === activeTeamId);
@@ -43,42 +43,54 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
   };
   return (
     <View style={styles.content}>
-      <View style={styles.labelHeader}>
-        <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
-        {onHelp ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="About restart rules"
-            onPress={onHelp} hitSlop={6} style={styles.helpButton} testID="restart-rules-help">
-            <HelpQuestionMark />
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={styles.clubOptions}>
-        {clubs.map((club) => {
-          const selected = clubId === club.id;
-          const palette = submenuChoicePalette(colors, selected);
-          return (
-            <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }}
-              style={[styles.chip, styles.clubChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
-                style={[styles.clubChipText, { color: palette.textColor }]}>{club.name}</Text>
+      <View style={[styles.selectionRow, wideLayout && styles.selectionRowWide]} testID="restart-rule-club-row">
+        <View
+          style={[styles.labelHeader, wideLayout && styles.labelHeaderWide]}
+          testID="restart-rule-club-label"
+        >
+          <Text style={[styles.label, { color: colors.foreground }]}>Club</Text>
+          {onHelp ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="About restart rules"
+              onPress={onHelp} hitSlop={6} style={styles.helpButton} testID="restart-rules-help">
+              <HelpQuestionMark />
             </Pressable>
-          );
-        })}
-        {!clubs.length ? <Text style={[styles.note, { color: colors.mutedForeground }]}>Create a club from Teams before configuring club-specific rules.</Text> : null}
+          ) : null}
+        </View>
+        <View style={[styles.clubOptions, wideLayout && styles.optionsWide]} testID="restart-rule-club-options">
+          {clubs.map((club) => {
+            const selected = clubId === club.id;
+            const palette = submenuChoicePalette(colors, selected);
+            return (
+              <Pressable key={club.id} onPress={() => { setClubId(club.id); setDraft({}); setSaved(false); }}
+                style={[styles.chip, styles.clubChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+                  style={[styles.clubChipText, { color: palette.textColor }]}>{club.name}</Text>
+              </Pressable>
+            );
+          })}
+          {!clubs.length ? <Text style={[styles.note, { color: colors.mutedForeground }]}>Create a club from Teams before configuring club-specific rules.</Text> : null}
+        </View>
       </View>
-      <Text style={[styles.label, { color: colors.foreground }]}>Apply rules to age levels</Text>
-      <View style={styles.ageOptions}>
-        {AGE_WEIGHT_PROFILE_OPTIONS.map((item) => {
-          const selected = ages.includes(item.id);
-          const palette = submenuChoicePalette(colors, selected);
-          return (
-            <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.label} age level`}
-              accessibilityState={{ selected }} aria-pressed={selected} onPress={() => changeAge(item.id)}
-              style={[styles.chip, styles.ageChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
-              <Text numberOfLines={1} style={[styles.ageChipText, { color: palette.textColor }]}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={[styles.selectionRow, wideLayout && styles.selectionRowWide]} testID="restart-rule-age-row">
+        <Text
+          style={[styles.label, wideLayout && styles.labelWide, { color: colors.foreground }]}
+          testID="restart-rule-age-label"
+        >
+          Apply rules to age levels
+        </Text>
+        <View style={[styles.ageOptions, wideLayout && styles.optionsWide]} testID="restart-rule-age-options">
+          {AGE_WEIGHT_PROFILE_OPTIONS.map((item) => {
+            const selected = ages.includes(item.id);
+            const palette = submenuChoicePalette(colors, selected);
+            return (
+              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.label} age level`}
+                accessibilityState={{ selected }} aria-pressed={selected} onPress={() => changeAge(item.id)}
+                style={[styles.chip, styles.ageChip, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+                <Text numberOfLines={1} style={[styles.ageChipText, { color: palette.textColor }]}>{item.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
       {FOUL_INFRACTION_OPTIONS.map((item) => {
         const value = displayedRestart(item.id);
@@ -106,11 +118,16 @@ export function RestartRuleSettings({ onHelp }: { onHelp?: () => void }) {
 
 const styles = StyleSheet.create({
   content: { gap: 6 },
+  selectionRow: { gap: 6 },
+  selectionRowWide: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   note: { fontSize: 13, lineHeight: 18 },
   label: { fontSize: 14, fontWeight: '700', marginTop: 3 },
+  labelWide: { width: 160, flexShrink: 0 },
   labelHeader: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  labelHeaderWide: { width: 160, flexShrink: 0 },
   helpButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   clubOptions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  optionsWide: { flex: 1, minWidth: 0 },
   clubChip: { flexGrow: 1, flexBasis: 140, minWidth: 120, alignItems: 'center' },
   clubChipText: { textAlign: 'center', fontWeight: '700' },
   ageOptions: { width: '100%', flexDirection: 'row', flexWrap: 'nowrap', gap: 6 },

@@ -2022,6 +2022,7 @@ async function runBrowserTest(origin) {
     wideSettingsOptionRow.label.top <= wideSettingsOptionRow.choices.bottom,
   `wide Settings places option labels beside their choices (${JSON.stringify(wideSettingsOptionRow)})`);
   await assertInsetDividers([
+    'settings-theme-divider-color',
     'settings-button-divider-texture',
     'settings-button-divider-outline',
     'settings-button-divider-preview',
@@ -2042,6 +2043,51 @@ async function runBrowserTest(origin) {
   ], 'Wide Match option separators', 'full');
   assert.equal(await evaluate(`document.querySelector('[data-testid="event-player-view-label"]')?.textContent?.trim()?.startsWith('Event View Type')`),
     true, 'the Match setting uses the shorter Event View Type label');
+  await clickTestId('settings-category-team');
+  await waitFor('wide Team settings sections', `!!document.querySelector('[data-testid="restart-rule-settings"]')`);
+  await assertInsetDividers([
+    'settings-team-divider-restarts',
+    'settings-team-divider-weights',
+  ], 'Wide Team dropdown separators', 'inset');
+  await clickTestId('restart-rule-settings-toggle');
+  await waitFor('wide restart-rule options', `!!document.querySelector('[data-testid="restart-rule-age-options"]')`);
+  const wideRestartRuleRows = await evaluate(`(() => {
+    const metrics = (rowId, labelSelector, choicesId) => {
+      const row = document.querySelector('[data-testid="' + rowId + '"]').getBoundingClientRect();
+      const label = document.querySelector(labelSelector).getBoundingClientRect();
+      const choices = document.querySelector('[data-testid="' + choicesId + '"]').getBoundingClientRect();
+      return { row: { left: row.left, right: row.right }, label: { left: label.left, right: label.right, top: label.top, bottom: label.bottom }, choices: { left: choices.left, right: choices.right, top: choices.top, bottom: choices.bottom } };
+    };
+    return {
+      club: metrics('restart-rule-club-row', '[data-testid="restart-rule-club-label"]', 'restart-rule-club-options'),
+      ages: metrics('restart-rule-age-row', '[data-testid="restart-rule-age-label"]', 'restart-rule-age-options'),
+    };
+  })()`);
+  assert.ok(['club', 'ages'].every((key) =>
+    wideRestartRuleRows[key].label.right <= wideRestartRuleRows[key].choices.left + 1 &&
+    wideRestartRuleRows[key].label.left >= wideRestartRuleRows[key].row.left &&
+    wideRestartRuleRows[key].choices.right <= wideRestartRuleRows[key].row.right + 1 &&
+    wideRestartRuleRows[key].label.bottom >= wideRestartRuleRows[key].choices.top &&
+    wideRestartRuleRows[key].label.top <= wideRestartRuleRows[key].choices.bottom),
+  `Wide Club and Age Levels labels sit beside their choices (${JSON.stringify(wideRestartRuleRows)})`);
+  await clickTestId('tactical-weight-settings-toggle');
+  await waitFor('wide age profile options', `!!document.querySelector('[data-testid="age-profile-exports"]')`);
+  const ageProfileDividerIds = await evaluate(
+    `Array.from(document.querySelectorAll('[data-testid^="age-profile-divider-"]')).map((divider) => divider.getAttribute('data-testid'))`,
+  );
+  await assertInsetDividers([
+    'age-profile-exports-divider',
+    ...ageProfileDividerIds,
+  ], 'Wide age-level profile separators', 'full');
+  await clickTestId('settings-category-data');
+  await waitFor('Data transfer sections', `!!document.querySelector('[data-testid="transfer-section-watch-import"]')`);
+  await assertInsetDividers([
+    'transfer-section-divider-watch-roster',
+    'transfer-section-divider-roster-matches',
+    'transfer-section-divider-matches-stats',
+    'transfer-section-divider-stats-seasons',
+    'transfer-section-divider-seasons-backup',
+  ], 'Data dropdown separators', 'inset');
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);

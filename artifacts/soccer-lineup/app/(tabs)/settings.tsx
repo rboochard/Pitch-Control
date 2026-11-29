@@ -419,7 +419,10 @@ export default function SettingsScreen() {
             thumbColor={colors.foreground}
           />
         </View>
-        <InsetDivider testID="settings-theme-divider-color" style={styles.settingsInsetDivider} />
+        <InsetDivider
+          testID="settings-theme-divider-color"
+          style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
+        />
         <View style={styles.themeBlock}>
           <View style={styles.settingTitleRow}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Color theme</Text>
@@ -740,7 +743,7 @@ export default function SettingsScreen() {
         onToggle={() => toggleSection('restartRules')}
         testID="restart-rule-settings"
       >
-        <RestartRuleSettings onHelp={() => showHelp(
+        <RestartRuleSettings wideLayout={wideSettings} onHelp={() => showHelp(
           'Restart rules',
           'Choose a club and one or more age levels, then set the restart awarded for each foul or infraction. Defaults can differ between clubs and age groups.',
         )} />
@@ -785,7 +788,10 @@ export default function SettingsScreen() {
             </Text>
           </Pressable>
         </View>
-        <InsetDivider testID="age-profile-exports-divider" style={styles.settingsInsetDivider} />
+        <InsetDivider
+          testID="age-profile-exports-divider"
+          style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
+        />
         <View style={styles.ageProfiles} testID="age-profile-exports">
           <View style={styles.settingTitleRow}>
             <Text style={[styles.settingTitle, { color: colors.foreground }]}>Age-range JSON files</Text>
@@ -796,7 +802,12 @@ export default function SettingsScreen() {
           </View>
           {AGE_WEIGHT_PROFILE_OPTIONS.map((option, index) => (
             <React.Fragment key={option.id}>
-              {index > 0 ? <InsetDivider testID={`age-profile-divider-${option.id}`} style={styles.settingsInsetDivider} /> : null}
+              {index > 0 ? (
+                <InsetDivider
+                  testID={`age-profile-divider-${option.id}`}
+                  style={[styles.settingsInsetDivider, wideSettings && styles.preferenceDividerWide]}
+                />
+              ) : null}
               <View style={styles.ageProfileRow}>
                 <View style={styles.ageProfileLabel}>
                   <Text style={[styles.settingTitle, { color: colors.foreground }]}>{option.label}</Text>

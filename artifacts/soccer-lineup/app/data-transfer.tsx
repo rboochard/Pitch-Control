@@ -16,6 +16,7 @@ import {
 import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
@@ -799,6 +800,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           </View>
         </TransferSection>
 
+        <InsetDivider testID="transfer-section-divider-watch-roster" />
         <TransferSection
           title="Roster CSV"
           summary="CSV · Import and export"
@@ -825,6 +827,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           />
         </TransferSection>
 
+        <InsetDivider testID="transfer-section-divider-roster-matches" />
         <TransferSection
           title="Matches & stats"
           summary="JSON · Match history"
@@ -851,6 +854,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           />
         </TransferSection>
 
+        <InsetDivider testID="transfer-section-divider-matches-stats" />
         <TransferSection
           title="Player stats report"
           summary="CSV · Totals"
@@ -869,6 +873,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           />
         </TransferSection>
 
+        <InsetDivider testID="transfer-section-divider-stats-seasons" />
         <TransferSection
           title="Season rosters"
           summary="Clubs · teams · rosters"
@@ -913,6 +918,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           )}
         </TransferSection>
 
+        <InsetDivider testID="transfer-section-divider-seasons-backup" />
         <TransferSection
           title="Full device backup"
           summary="Full app data"
