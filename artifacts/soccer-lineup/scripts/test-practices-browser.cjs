@@ -903,6 +903,23 @@ async function runBrowserTest(origin) {
   await clickTestId('practice-view-sessions');
   await waitFor('the landscape selected-practice overview',
     `!!document.querySelector('[data-testid="practice-overview"]')`);
+  const collapsedPracticeView = await evaluate(`(() => {
+    const selectedButton = document.querySelector('[data-testid="practice-view-sessions"]');
+    const otherButton = document.querySelector('[data-testid="practice-view-drills"]');
+    const details = document.querySelector('[data-testid="practice-overview-practice-details"]')?.getBoundingClientRect();
+    const skills = document.querySelector('[data-testid="practice-overview-skills-card"]')?.getBoundingClientRect();
+    return {
+      selectedButtonIsCollapsed: selectedButton?.getAttribute('aria-expanded') === 'false',
+      selectedButtonIsMuted: Number(getComputedStyle(selectedButton).opacity) < 1,
+      selectedButtonHasDistinctFill: getComputedStyle(selectedButton).backgroundColor !== getComputedStyle(otherButton).backgroundColor,
+      overviewColumnsHaveRoom: !!details && !!skills && details.width > 100 && skills.width > 100 && skills.left >= details.right - 1,
+    };
+  })()`);
+  assert.ok(collapsedPracticeView.selectedButtonIsCollapsed &&
+    collapsedPracticeView.selectedButtonIsMuted &&
+    collapsedPracticeView.selectedButtonHasDistinctFill &&
+    collapsedPracticeView.overviewColumnsHaveRoom,
+  `collapsed selection stays subtly marked and overview columns remain readable (${JSON.stringify(collapsedPracticeView)})`);
   await saveVisualCheck('overview-landscape');
   await selectPracticeView('sessions');
   await clickTestId(`practice-session-select-${firstSavedPractice.id}`);

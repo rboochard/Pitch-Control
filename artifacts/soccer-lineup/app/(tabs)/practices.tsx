@@ -672,7 +672,11 @@ function PracticeOverview({
             wideLayout={wideLayout}
             onPress={onOpenSession}
           />
-          <View style={[styles.overviewSkillCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[
+            styles.overviewSkillCard,
+            wideLayout && styles.overviewSkillCardWide,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]} testID="practice-overview-skills-card">
             <View style={styles.overviewCardHeading}>
               <Text style={[styles.overviewCardLabel, { color: colors.mutedForeground }]}>Skills tracked</Text>
               <Feather name="trending-up" size={16} color={colors.primary} />
@@ -1478,6 +1482,7 @@ export default function PracticesScreen() {
                     testID: `practice-view-${option.id}`,
                   }))}
                   activeId={activePracticeMenu}
+                  selectedId={view}
                   onSelect={(id) => {
                     if (!id) {
                       setActivePracticeMenu(null);
@@ -2217,6 +2222,7 @@ const styles = StyleSheet.create({
   overviewActionButton: { minHeight: 36, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 9, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
   overviewActionText: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold },
   overviewSkillCard: { width: '100%', borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
+  overviewSkillCardWide: { flex: 1, minWidth: 0 },
   planReadinessCard: { width: '100%', borderWidth: 1, borderRadius: 13, padding: CARD_SPACING.compact.padding, gap: 9 },
   planReadinessItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   planReadinessItem: { minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 5 },

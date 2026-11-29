@@ -30,6 +30,7 @@ export type ProgressiveMenuItem = {
 export function ProgressiveMenuRail({
   items,
   activeId,
+  selectedId,
   onSelect,
   panel,
   testID,
@@ -37,6 +38,7 @@ export function ProgressiveMenuRail({
 }: {
   items: ProgressiveMenuItem[];
   activeId: string | null;
+  selectedId?: string | null;
   onSelect: (id: string | null) => void;
   panel?: ReactNode;
   testID?: string;
@@ -53,6 +55,7 @@ export function ProgressiveMenuRail({
   const previousActiveId = useRef(activeId);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = items[activeIndex];
+  const highlightedId = activeId ?? selectedId ?? null;
   const expandedWidth = Math.max(
     0,
     layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP - PANEL_RIGHT_INSET,
@@ -113,23 +116,25 @@ export function ProgressiveMenuRail({
     <View style={styles.workspace} onLayout={measureRail} testID={testID}>
       <View style={styles.iconRail} testID={testID ? `${testID}-icons` : undefined}>
         {items.map((item) => {
-          const selected = activeId === item.id;
+          const expanded = activeId === item.id;
+          const selected = highlightedId === item.id;
+          const mutedSelection = selected && !expanded;
           return (
             <Pressable
               key={item.id}
               accessibilityRole="button"
               accessibilityLabel={item.accessibilityLabel ?? item.label}
-              accessibilityState={{ selected, expanded: selected, disabled: item.disabled }}
-              aria-expanded={selected}
-              aria-controls={selected ? panelTestID : undefined}
+              accessibilityState={{ selected, expanded, disabled: item.disabled }}
+              aria-expanded={expanded}
+              aria-controls={expanded ? panelTestID : undefined}
               disabled={item.disabled}
-              onPress={() => onSelect(selected ? null : item.id)}
+              onPress={() => onSelect(expanded ? null : item.id)}
               style={[
                 styles.iconButton,
                 {
                   backgroundColor: selected ? colors.secondary : colors.card,
-                  borderColor: selected ? colors.primary : colors.border,
-                  opacity: item.disabled ? 0.5 : 1,
+                  borderColor: expanded ? colors.primary : colors.border,
+                  opacity: item.disabled ? 0.5 : mutedSelection ? 0.78 : 1,
                 },
               ]}
               testID={item.testID}
