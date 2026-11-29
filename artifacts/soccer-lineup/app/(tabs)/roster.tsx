@@ -21,6 +21,7 @@ import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { DisclosureContent } from '@/components/DisclosureContent';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -185,7 +186,9 @@ export default function RosterScreen() {
           })}
           testID={`roster-sort-section-${section}`}
         />
-        {expanded ? <View style={styles.sortChoices}>{choices}</View> : null}
+        <DisclosureContent expanded={expanded} contentStyle={styles.sortChoices}>
+          {choices}
+        </DisclosureContent>
       </View>
     );
   };

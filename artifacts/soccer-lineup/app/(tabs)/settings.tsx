@@ -40,6 +40,7 @@ import {
 } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { DisclosureContent } from '@/components/DisclosureContent';
 import { useLocalSearchParams } from 'expo-router';
 import DataTransferScreen from '../data-transfer';
 import { RestartRuleSettings } from '@/components/RestartRuleSettings';
@@ -1002,7 +1003,9 @@ function SettingsSection({
         onPress={onToggle}
         testID={`${testID}-toggle`}
       />
-      {expanded ? <View style={styles.sectionContent}>{children}</View> : null}
+      <DisclosureContent expanded={expanded} contentStyle={styles.sectionContent} testID={`${testID}-content`}>
+        {children}
+      </DisclosureContent>
     </View>
   );
 }

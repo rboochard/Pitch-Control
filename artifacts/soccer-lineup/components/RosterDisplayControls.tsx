@@ -11,6 +11,7 @@ import { useSquad } from '@/store/SquadContext';
 import { submenuChoicePalette } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { DisclosureContent } from '@/components/DisclosureContent';
 import { InsetDivider } from '@/components/InsetDivider';
 
 type DisplayOption =
@@ -169,17 +170,14 @@ export function RosterDisplayControls({
   const controls = (
       <View style={embedded ? styles.embeddedControls : compactCardStyle(styles.controls)}>
         {sectionHeader('fields', 'Player details', `${selectedFields} shown`)}
-        {openSections.has('fields') ? (
-          <View style={styles.fieldOptions}>
+        <DisclosureContent expanded={openSections.has('fields')} contentStyle={styles.fieldOptions}>
             {fieldOptions.map((option) => displayOption(option, false))}
-          </View>
-        ) : null}
+        </DisclosureContent>
 
         {includeRatings ? <>
           <InsetDivider testID="roster-display-divider-ratings" />
           {sectionHeader('ratings', 'Ratings', ratingSummary)}
-          {openSections.has('ratings') ? (
-            <View style={styles.ratingSettings}>
+          <DisclosureContent expanded={openSections.has('ratings')} contentStyle={styles.ratingSettings}>
               <Text style={[styles.subLabel, { color: colors.mutedForeground }]}>Color</Text>
               <View style={styles.ratingColorOptions}>
                 {RATING_COLOR_MODES.map((option) => {
@@ -253,14 +251,12 @@ export function RosterDisplayControls({
                   </View>
                 </>
               ) : null}
-            </View>
-          ) : null}
+          </DisclosureContent>
         </> : null}
 
         <InsetDivider testID="roster-display-divider-mainLabel" />
         {sectionHeader('mainLabel', 'Main Label', mainLabel)}
-        {openSections.has('mainLabel') ? (
-          <View style={styles.ratingColorOptions}>
+        <DisclosureContent expanded={openSections.has('mainLabel')} contentStyle={styles.ratingColorOptions}>
             {mainLabelOptions.map((option) => {
               const selected = effectiveMainLabel === option.id;
               const palette = submenuChoicePalette(colors, selected);
@@ -286,8 +282,7 @@ export function RosterDisplayControls({
                 </Pressable>
               );
             })}
-          </View>
-        ) : null}
+        </DisclosureContent>
       </View>
   );
 

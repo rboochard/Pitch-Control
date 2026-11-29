@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
+import { MOTION_DURATION, MOTION_EASING } from '@/components/motion';
 
 const BUTTON_SIZE = 44;
 const BUTTON_GAP = 6;
@@ -42,6 +43,7 @@ export function ProgressiveMenuRail({
   panelTestID?: string;
 }) {
   const colors = useColors();
+  const reduceMotion = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
   const [layoutWidth, setLayoutWidth] = useState(0);
   const [panelTopInWindow, setPanelTopInWindow] = useState<number | null>(null);
@@ -59,24 +61,33 @@ export function ProgressiveMenuRail({
   );
 
   useEffect(() => {
-    expansion.value = withTiming(activeItem ? 1 : 0, { duration: 220 });
-  }, [activeId, expansion]);
+    expansion.value = withTiming(activeItem ? 1 : 0, {
+      duration: reduceMotion ? 0 : MOTION_DURATION.menuExpand,
+      easing: activeItem ? MOTION_EASING.enter : MOTION_EASING.settle,
+    });
+  }, [activeId, expansion, activeItem, reduceMotion]);
 
   useLayoutEffect(() => {
     const previousId = previousActiveId.current;
     previousActiveId.current = activeId;
     activeMenuOffset.value = withTiming(
       Math.max(0, activeIndex) * (BUTTON_SIZE + BUTTON_GAP),
-      { duration: 220 },
+      {
+        duration: reduceMotion ? 0 : MOTION_DURATION.menuExpand,
+        easing: MOTION_EASING.settle,
+      },
     );
 
     if (previousId !== null && activeId !== null && previousId !== activeId) {
-      menuSwitchProgress.value = 0;
-      menuSwitchProgress.value = withTiming(1, { duration: 180 });
+      menuSwitchProgress.value = reduceMotion ? 1 : 0;
+      menuSwitchProgress.value = withTiming(1, {
+        duration: reduceMotion ? 0 : MOTION_DURATION.menuSwitch,
+        easing: MOTION_EASING.enter,
+      });
     } else {
       menuSwitchProgress.value = 1;
     }
-  }, [activeId, activeIndex, activeMenuOffset, menuSwitchProgress]);
+  }, [activeId, activeIndex, activeMenuOffset, menuSwitchProgress, reduceMotion]);
 
   const expansionStyle = useAnimatedStyle(() => ({
     width: expansion.value * expandedWidth,

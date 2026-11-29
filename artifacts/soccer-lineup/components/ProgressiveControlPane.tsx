@@ -1,7 +1,8 @@
 import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { ProgressiveMenuRail } from '@/components/ProgressiveMenuRail';
+import { MOTION_DURATION, MOTION_EASING } from '@/components/motion';
 
 type ProgressiveMenuRailProps = React.ComponentProps<typeof ProgressiveMenuRail>;
 
@@ -47,8 +48,6 @@ const COLLAPSED_WIDTH = 44;
 const EXPANDED_RAIL_GAP = 8;
 const MIN_EXPANDED_WIDTH = 228;
 const MAX_EXPANDED_WIDTH = 328;
-const EXPANSION_DURATION = 220;
-
 export function ProgressiveControlPane({
   enabled = true,
   expanded,
@@ -63,12 +62,18 @@ export function ProgressiveControlPane({
   testID?: string;
 }) {
   const { width: viewportWidth } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
   const expandedWidth = Math.min(
     MAX_EXPANDED_WIDTH,
     Math.max(MIN_EXPANDED_WIDTH, (viewportWidth - 32) * 0.29 + EXPANDED_RAIL_GAP),
   );
   const animatedStyle = useAnimatedStyle(() => enabled
-    ? { width: withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, { duration: EXPANSION_DURATION }) }
+    ? {
+        width: withTiming(expanded ? expandedWidth : COLLAPSED_WIDTH, {
+          duration: reduceMotion ? 0 : MOTION_DURATION.menuExpand,
+          easing: expanded ? MOTION_EASING.enter : MOTION_EASING.settle,
+        }),
+      }
     : {}, [enabled, expanded, expandedWidth]);
   // Legacy wide panes render menu options beside the rail as siblings.
   // Attach those options to the shared rail so every page uses the same layout.

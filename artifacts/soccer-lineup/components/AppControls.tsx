@@ -14,6 +14,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   adjustButtonPadding,
@@ -28,6 +29,9 @@ import {
 } from '@/constants/uiPreferences';
 import { useColors } from '@/hooks/useColors';
 import { useSquadButtonAppearance, useSquadButtonSpacing, useSquadInterfaceScale, useSquadTextSize } from '@/store/SquadContext';
+import { MOTION_DURATION, MOTION_EASING, PRESS_FEEDBACK } from '@/components/motion';
+
+const AnimatedPressable = Animated.createAnimatedComponent(NativePressable);
 function getScaledTextStyle(style: StyleProp<TextStyle> | undefined, textScale: number): TextStyle {
   const flattened = StyleSheet.flatten(style);
   const scaledStyle: TextStyle = flattened ? { ...flattened } : {};
@@ -360,8 +364,10 @@ function getButtonAppearanceStyle(
 }
 
 export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
-  ({ children, style, ...props }, ref) => {
+  ({ children, style, onPressIn, onPressOut, ...props }, ref) => {
     const colors = useColors();
+    const reduceMotion = useReducedMotion();
+    const pressProgress = useSharedValue(0);
     const spacing = useSquadButtonSpacing();
     const appearance = useSquadButtonAppearance();
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
@@ -377,6 +383,26 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
       return canExpand && option
         ? getButtonSpacingStyle(depthStyle, state, option.extraVertical, option.extraHorizontal)
         : depthStyle;
+    };
+    const pressMotionStyle = useAnimatedStyle(() => ({
+      opacity: 1 - (1 - PRESS_FEEDBACK.opacity) * pressProgress.value,
+      transform: [{ scale: 1 - (1 - PRESS_FEEDBACK.scale) * pressProgress.value }],
+    }));
+    const handlePressIn: NonNullable<PressableProps['onPressIn']> = (event) => {
+      if (!reduceMotion) {
+        pressProgress.value = withTiming(1, {
+          duration: MOTION_DURATION.pressIn,
+          easing: MOTION_EASING.enter,
+        });
+      }
+      onPressIn?.(event);
+    };
+    const handlePressOut: NonNullable<PressableProps['onPressOut']> = (event) => {
+      pressProgress.value = withTiming(0, {
+        duration: reduceMotion ? 0 : MOTION_DURATION.pressOut,
+        easing: MOTION_EASING.settle,
+      });
+      onPressOut?.(event);
     };
     const scaledChildren: PressableProps['children'] = typeof children === 'function'
       ? (state) => scaleIconChildren(children(state), interfaceScale)
@@ -417,14 +443,16 @@ export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>,
     );
 
     return (
-      <NativePressable
+      <AnimatedPressable
         {...props}
         ref={ref}
         hitSlop={scaleHitSlop}
-        style={adjustedStyle}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={(state: PressableStateCallbackType) => [adjustedStyle(state), pressMotionStyle]}
       >
         {renderedChildren}
-      </NativePressable>
+      </AnimatedPressable>
     );
   },
 );
