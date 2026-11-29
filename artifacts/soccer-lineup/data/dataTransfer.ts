@@ -33,6 +33,11 @@ export interface GamesTransferFile {
   format: typeof TRANSFER_FORMATS.games;
   version: number;
   exportedAt: string;
+  organization?: {
+    club: Pick<ClubRecord, 'id' | 'name' | 'abbreviation'>;
+    team: Pick<TeamRecord, 'id' | 'name' | 'abbreviation' | 'clubId'>;
+    season: SeasonRecord;
+  };
   roster: {
     id: string | null;
     name: string;
@@ -94,6 +99,7 @@ export function createGamesTransferFile(
   nextGameNumber?: number,
   opponents: OpponentRecord[] = [],
   customFormations: Formation[] = getCustomFormations(),
+  organization?: GamesTransferFile['organization'],
 ): string {
   const normalizedMatches = normalizeGameDayMatches(matches);
   const usedOpponentIds = new Set(normalizedMatches.flatMap((match) => match.opponentId ? [match.opponentId] : []));
@@ -101,6 +107,7 @@ export function createGamesTransferFile(
     format: TRANSFER_FORMATS.games,
     version: TRANSFER_VERSION,
     exportedAt: new Date().toISOString(),
+    ...(organization ? { organization } : {}),
     roster,
     matches: normalizedMatches,
     opponents: normalizeOpponents(opponents).filter((opponent) => usedOpponentIds.has(opponent.id)),
@@ -226,10 +233,58 @@ export function parseGamesTransferFile(json: string): GamesTransferFile {
           jerseyNumber: typeof player.jerseyNumber === 'string' ? player.jerseyNumber : '',
         }))
     : [];
+  let organization: GamesTransferFile['organization'];
+  if (record.organization !== undefined) {
+    const rawOrganization = record.organization as Record<string, unknown> | null;
+    const rawClub = rawOrganization?.club as Record<string, unknown> | null;
+    const rawTeam = rawOrganization?.team as Record<string, unknown> | null;
+    const rawSeason = rawOrganization?.season as Record<string, unknown> | null;
+    const clubId = typeof rawClub?.id === 'string' ? rawClub.id.trim() : '';
+    const teamId = typeof rawTeam?.id === 'string' ? rawTeam.id.trim() : '';
+    const seasonId = typeof rawSeason?.id === 'string' ? rawSeason.id.trim() : '';
+    const clubName = typeof rawClub?.name === 'string' ? rawClub.name.trim() : '';
+    const teamName = typeof rawTeam?.name === 'string' ? rawTeam.name.trim() : '';
+    const seasonName = typeof rawSeason?.name === 'string' ? rawSeason.name.trim() : '';
+    const startDate = typeof rawSeason?.startDate === 'string' ? rawSeason.startDate : '';
+    const endDate = typeof rawSeason?.endDate === 'string' ? rawSeason.endDate : '';
+    if (
+      !rawOrganization ||
+      !rawClub ||
+      !rawTeam ||
+      !rawSeason ||
+      !clubId ||
+      !teamId ||
+      !seasonId ||
+      !clubName ||
+      !teamName ||
+      !seasonName ||
+      rawTeam.clubId !== clubId ||
+      !isValidDateValue(startDate) ||
+      !isValidDateValue(endDate) ||
+      startDate > endDate
+    ) {
+      throw new Error('The match file contains incomplete club, team, or season details.');
+    }
+    organization = {
+      club: {
+        id: clubId,
+        name: clubName,
+        abbreviation: typeof rawClub.abbreviation === 'string' ? rawClub.abbreviation : '',
+      },
+      team: {
+        id: teamId,
+        name: teamName,
+        abbreviation: typeof rawTeam.abbreviation === 'string' ? rawTeam.abbreviation : '',
+        clubId,
+      },
+      season: { id: seasonId, name: seasonName, startDate, endDate },
+    };
+  }
   return {
     format: TRANSFER_FORMATS.games,
     version: TRANSFER_VERSION,
     exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : '',
+    ...(organization ? { organization } : {}),
     roster: { ...roster, players: rosterPlayers },
     matches,
     opponents: normalizeOpponents(record.opponents),

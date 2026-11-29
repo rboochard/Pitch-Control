@@ -122,9 +122,6 @@ export default function SettingsScreen() {
     setEventPlayerView,
     wearableLayout,
     setWearableLayout,
-    wearableSyncPaused,
-    wearableSyncSettingsReady,
-    setWearableSyncPaused,
     modelProfile,
     setModelProfile,
     keeperAtTop,
@@ -156,7 +153,6 @@ export default function SettingsScreen() {
     lineup: false,
     restartRules: false,
     weights: false,
-    data: true,
     wearLayout: false,
   });
   const settingsScrollRef = useRef<ScrollView>(null);
@@ -183,7 +179,6 @@ export default function SettingsScreen() {
     if (shouldExpandData) {
       dataSectionScrollStarted.current = false;
       setActiveSettingsCategory('data');
-      setExpandedSections((current) => current.data ? current : { ...current, data: true });
       requestAnimationFrame(() => {
         const offset = dataSectionY.current;
         if (offset !== null && settingsScrollRef.current && !dataSectionScrollStarted.current) {
@@ -626,40 +621,7 @@ export default function SettingsScreen() {
           }
         }}
       >
-        <SettingsSection
-          title="Data & backups"
-          summary="Rosters · matches · stats · seasons"
-          expanded={expandedSections.data}
-          onToggle={() => toggleSection('data')}
-          testID="data-transfer-settings"
-        >
-          <View style={styles.settingRow} testID="watch-sync-settings">
-            <View style={styles.settingCopy}>
-              <View style={styles.settingTitleRow}>
-                <Text style={[styles.settingTitle, { color: colors.foreground }]}>
-                  Pause Automatic Event Import
-                </Text>
-                <InfoButton label="About watch event import" onPress={() => showHelp(
-                  'Watch event import',
-                  'When paused, events remain safely queued on the watch and are not imported to the phone. Match, score, and lineup updates can still be sent to the watch. Resume automatic import to process queued events.',
-                )} testID="watch-event-import-help" />
-              </View>
-            </View>
-            <Switch
-              accessibilityLabel="Pause automatic watch event import"
-              accessibilityHint="Queued watch events are kept and can be imported after resuming."
-              accessibilityState={{ checked: wearableSyncPaused, disabled: !wearableSyncSettingsReady }}
-              testID="pause-watch-event-import-toggle"
-              value={wearableSyncPaused}
-              onValueChange={setWearableSyncPaused}
-              disabled={!wearableSyncSettingsReady}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={colors.foreground}
-            />
-          </View>
-          <InsetDivider testID="settings-data-divider-transfer" style={styles.settingsInsetDivider} />
-          <DataTransferScreen embedded />
-        </SettingsSection>
+        <DataTransferScreen embedded />
         </View>
       </ExpandedMenuContent>
       ) : null}

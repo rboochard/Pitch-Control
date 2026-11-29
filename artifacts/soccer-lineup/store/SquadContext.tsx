@@ -314,6 +314,7 @@ interface SquadContextValue extends SquadData {
     nextGameNumber?: number,
     opponents?: OpponentRecord[],
     customFormations?: Formation[],
+    targetRosterId?: string,
   ) => { added: number; skipped: number; error?: string };
   importSeasonArchive: (archive: unknown, replaceExisting?: boolean) => {
     added: number;
@@ -1667,9 +1668,12 @@ export function SquadProvider({ children }: { children: ReactNode }) {
     incomingNextGameNumber?: number,
     incomingOpponents: OpponentRecord[] = [],
     incomingCustomFormations: Formation[] = [],
+    targetRosterId?: string,
   ) => {
-    if (!data.activeTeamId) {
-      return { added: 0, skipped: 0, error: 'Select a saved season roster before importing match data.' };
+    const destinationRosterId = targetRosterId ?? data.activeTeamId;
+    const destinationRoster = data.savedTeams.find((team) => team.id === destinationRosterId);
+    if (!destinationRoster) {
+      return { added: 0, skipped: 0, error: 'Choose an existing saved season roster before importing match data.' };
     }
     const mergedCustomFormations = mergeCustomFormationRecords(
       getCustomFormations(),
@@ -1688,9 +1692,11 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       return { added: 0, skipped: incomingMatches.length, error: 'The file did not contain any valid matches.' };
     }
     const incomingOpponentRecords = normalizeOpponents(incomingOpponents);
+    const destinationMatches = data.activeTeamId === destinationRosterId
+      ? data.matches
+      : destinationRoster.matches;
     const mergedOpponentData = mergeOpponentDirectory(data.opponents, incomingOpponentRecords);
-    const opponentIdMap = mergedOpponentData.idMap;
-    const existingIds = new Set(data.matches.map((match) => match.id));
+    const existingIds = new Set(destinationMatches.map((match) => match.id));
     const additions = normalized.filter((match) => !existingIds.has(match.id));
     const skipped = incomingMatches.length - additions.length;
     if (
@@ -1699,11 +1705,16 @@ export function SquadProvider({ children }: { children: ReactNode }) {
       JSON.stringify(mergedCustomFormations) !== JSON.stringify(data.customFormations)
     ) {
       registerCustomFormations(mergedCustomFormations);
-      updateSquad((previous) => {
-        const latestIds = new Set(previous.matches.map((match) => match.id));
-        const usedNumbers = new Set(previous.matches.map((match) => match.gameNumber));
+      const mergeIntoRoster = (
+        existingMatches: GameDayMatch[],
+        rosterNextGameNumber: number,
+        rosterActiveMatchId: string | null,
+        opponentIdMap: Map<string, string>,
+      ) => {
+        const latestIds = new Set(existingMatches.map((match) => match.id));
+        const usedNumbers = new Set(existingMatches.map((match) => match.gameNumber));
         let nextNumber = Math.max(
-          getNextGameNumber(previous.matches, previous.nextGameNumber),
+          getNextGameNumber(existingMatches, rosterNextGameNumber),
           typeof incomingNextGameNumber === 'number' &&
           Number.isSafeInteger(incomingNextGameNumber) &&
           incomingNextGameNumber > 0
@@ -1726,16 +1737,62 @@ export function SquadProvider({ children }: { children: ReactNode }) {
               opponentId: match.opponentId ? opponentIdMap.get(match.opponentId) ?? match.opponentId : null,
             };
           });
-        const allMatches = [...newMatches, ...previous.matches];
+        const matches = [...newMatches, ...existingMatches];
         return {
-          ...previous,
-          customFormations: mergedCustomFormations,
-          matches: allMatches,
-          opponents: mergeOpponentDirectory(previous.opponents, incomingOpponentRecords).opponents,
-          nextGameNumber: getNextGameNumber(allMatches, nextNumber),
-          activeMatchId: previous.activeMatchId ?? newMatches[0]?.id ?? null,
+          matches,
+          nextGameNumber: getNextGameNumber(matches, nextNumber),
+          activeMatchId: rosterActiveMatchId ?? newMatches[0]?.id ?? null,
         };
-      });
+      };
+
+      if (data.activeTeamId === destinationRosterId) {
+        updateSquad((previous) => {
+          const opponents = mergeOpponentDirectory(previous.opponents, incomingOpponentRecords);
+          const merged = mergeIntoRoster(
+            previous.matches,
+            previous.nextGameNumber,
+            previous.activeMatchId,
+            opponents.idMap,
+          );
+          return {
+            ...previous,
+            customFormations: mergedCustomFormations,
+            matches: merged.matches,
+            opponents: opponents.opponents,
+            nextGameNumber: merged.nextGameNumber,
+            activeMatchId: merged.activeMatchId,
+          };
+        });
+      } else {
+        beginEdit();
+        setData((previous) => {
+          const roster = previous.savedTeams.find((team) => team.id === destinationRosterId);
+          if (!roster) return previous;
+          const opponents = mergeOpponentDirectory(previous.opponents, incomingOpponentRecords);
+          const merged = mergeIntoRoster(
+            roster.matches,
+            roster.nextGameNumber,
+            roster.activeMatchId,
+            opponents.idMap,
+          );
+          return {
+            ...previous,
+            customFormations: mergedCustomFormations,
+            opponents: opponents.opponents,
+            savedTeams: previous.savedTeams.map((team) =>
+              team.id === destinationRosterId
+                ? {
+                    ...team,
+                    matches: merged.matches,
+                    nextGameNumber: merged.nextGameNumber,
+                    activeMatchId: merged.activeMatchId,
+                    updatedAt: new Date().toISOString(),
+                  }
+                : team,
+            ),
+          };
+        });
+      }
     }
     return { added: additions.length, skipped };
   };

@@ -3515,16 +3515,28 @@ async function runBrowserTest(origin) {
   assert.equal(keeperAtTopSwitch.exists, true, 'Field orientation uses a visible switch');
   assert.equal(keeperAtTopSwitch.label, 'Goalkeeper at top', 'the switch label explains what its on state means');
   await clickTestId('settings-category-data');
-  await waitFor('the Data & backups section', `!!document.querySelector('[data-testid="data-transfer-settings"]')`);
-  await assertInsetDividers(['settings-data-divider-transfer'], 'Data settings');
-  assert.equal(await evaluate(`document.querySelector('[data-testid="data-transfer-settings-toggle"]')?.getAttribute('aria-expanded')`),
-    'true', 'the only Data settings group opens by default');
-  assert.equal(await evaluate(`document.querySelector('[data-testid="download-club-demo-json"]')?.textContent.includes('Download club demo JSON')`),
-    true, 'the expanded Data & backups section offers the importable club demo');
+  await waitFor('the individual Data sections', `!!document.querySelector('[data-testid="transfer-section-roster-csv"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
+    false, 'Data does not add an unnecessary outer accordion');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="transfer-section-roster-csv-toggle"]')?.getAttribute('aria-expanded')`),
+    'false', 'transfer sections start as individual collapsed dropdowns');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-roster-csv"]')`),
+    false, 'Roster CSV actions stay inside its dropdown');
+  await clickTestId('transfer-section-roster-csv-toggle');
+  await waitFor('Roster CSV actions', `!!document.querySelector('[data-testid="export-roster-csv"]') &&
+    !!document.querySelector('[data-testid="import-roster-csv"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="download-club-demo-json"]')`),
+    false, 'Season roster actions stay inside their own dropdown');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-match-stats"]')`),
     false, 'Player Stats Report does not repeat the Match JSON import action');
-  assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-games-json"]')`),
-    true, 'the Matches & Stats section keeps the single Match JSON import action');
+  await clickTestId('transfer-section-season-rosters-toggle');
+  await waitFor('Season roster actions', `!!document.querySelector('[data-testid="download-club-demo-json"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-seasons-json"]')`),
+    true, 'Season Rosters reveals its import and export actions');
+  await clickTestId('transfer-section-matches-stats-toggle');
+  await waitFor('Matches & Stats actions', `!!document.querySelector('[data-testid="import-games-json"]')`);
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-games-json"]')`),
+    true, 'Matches & Stats reveals its match actions');
   const matchTransferHelp = 'transfer-section-help-matches-stats';
   const matchTransferHelpMessage = `${matchTransferHelp}-message`;
   const hiddenTransferHelp = await evaluate(`(() => {

@@ -99,6 +99,12 @@ Import player stats through complete match records, not as independent totals. I
 
 **How to apply:** Use match JSON for stats import and a season-roster archive when the destination is missing the source players or their identity links.
 
+For Match JSON imports, carry the source Club → Team → Season identity and choose the existing destination roster with separate Club, Team, and Season dropdowns. Default to the current selection, allow another existing roster, and warn when its identity differs from the source; do not create organization records from a match-only file.
+
+**Why:** The user wants an explicit destination selection so imported matches stay linked to the intended team when the source roster is not on the device.
+
+**How to apply:** Keep the match file additive and preserve the current active roster when importing into another saved roster. Use the full season archive to add a missing organization or roster.
+
 Scoreboard labels are a global preference: Home/Away, Us/Them, or team codes. For Us/Them and team-code modes, the coach can choose which side shows their team; the quick event buttons follow the same side. Each team has a generated, editable 3–4 character code, and each opponent code is stored with its match.
 
 **Why:** The coach wants their score and event controls consistently aligned on a chosen side, while retaining familiar Home/Away and compact abbreviation options.

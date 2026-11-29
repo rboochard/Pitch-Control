@@ -10,13 +10,14 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   View,
 } from 'react-native';
 import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { useColors } from '@/hooks/useColors';
-import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
 import { MODAL_SCRIM_COLOR } from '@/constants/colors';
@@ -35,7 +36,7 @@ import {
 } from '@/data/dataTransfer';
 import type { Player } from '@/data/squad';
 import type { GameDayMatch } from '@/data/gameday';
-import type { BackupRestorePreview, BackupTransferFile } from '@/data/dataTransfer';
+import type { BackupRestorePreview, BackupTransferFile, GamesTransferFile } from '@/data/dataTransfer';
 import demoClubArchive from '../test-data/pitch-control-club-demo.json';
 
 type Notice = { kind: 'success' | 'error'; text: string };
@@ -96,31 +97,33 @@ function confirmAction(
 
 function TransferSection({
   title,
+  summary,
   description,
-  icon,
+  expanded,
+  onToggle,
+  testID,
   children,
 }: {
   title: string;
+  summary: string;
   description: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
+  expanded: boolean;
+  onToggle: () => void;
+  testID: string;
   children: React.ReactNode;
 }) {
-  const colors = useColors();
   const helpId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
-    <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={styles.sectionHeading}>
-        <View style={[styles.sectionIcon, { backgroundColor: colors.secondary }]}>
-          <Feather name={icon} size={17} color={colors.primary} />
-        </View>
-        <View style={styles.sectionCopy}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader(title)}</Text>
-            <HelpTooltip title={title} message={description} testID={`transfer-section-help-${helpId}`} />
-          </View>
-        </View>
-      </View>
-      <View style={styles.actions}>{children}</View>
+    <View style={styles.transferSection} testID={testID}>
+      <RosterDisclosureHeader
+        title={title}
+        summary={summary}
+        expanded={expanded}
+        onPress={onToggle}
+        testID={`${testID}-toggle`}
+        accessory={<HelpTooltip title={title} message={description} testID={`transfer-section-help-${helpId}`} />}
+      />
+      {expanded ? <View style={styles.transferSectionContent}>{children}</View> : null}
     </View>
   );
 }
@@ -173,6 +176,9 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     otherEventsHeaderMode,
     eventPlayerView,
     wearableLayout,
+    wearableSyncPaused,
+    wearableSyncSettingsReady,
+    setWearableSyncPaused,
     clubRestartRules,
     addPlayers,
     replaceRoster,
@@ -192,13 +198,25 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   const [rosterImportIssue, setRosterImportIssue] = useState<string | null>(null);
   const [pendingMatches, setPendingMatches] = useState<{
     matches: GameDayMatch[];
+    roster: GamesTransferFile['roster'];
+    organization?: GamesTransferFile['organization'];
     opponents: OpponentRecord[];
     customFormations: typeof customFormations;
     nextGameNumber: number;
     source: string;
-    outsideSeason: number;
-    unmatchedPlayers: number;
+    targetClubId: string | null;
+    targetTeamId: string | null;
+    targetSeasonId: string | null;
   } | null>(null);
+  const [openImportDropdown, setOpenImportDropdown] = useState<'club' | 'team' | 'season' | null>(null);
+  const [expandedTransferSections, setExpandedTransferSections] = useState({
+    watchImport: false,
+    rosterCsv: false,
+    matchesStats: false,
+    playerStats: false,
+    seasonRosters: false,
+    fullBackup: false,
+  });
   const [pendingBackup, setPendingBackup] = useState<{
     backup: BackupTransferFile;
     filename: string;
@@ -210,6 +228,98 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     [seasons, savedTeams, clubs, teams],
   );
   const rosterName = activeTeam?.name ?? 'Current roster';
+  const toggleTransferSection = (section: keyof typeof expandedTransferSections) => {
+    setExpandedTransferSections((current) => ({ ...current, [section]: !current[section] }));
+  };
+  const pendingTargetRoster = pendingMatches
+    ? savedTeams.find((roster) =>
+        roster.clubId === pendingMatches.targetClubId &&
+        roster.teamId === pendingMatches.targetTeamId &&
+        roster.seasonId === pendingMatches.targetSeasonId,
+      ) ?? null
+    : null;
+  const pendingTargetClub = clubs.find((club) => club.id === pendingMatches?.targetClubId);
+  const pendingTargetTeam = teams.find((team) => team.id === pendingMatches?.targetTeamId);
+  const pendingTargetSeason = seasons.find((season) => season.id === pendingMatches?.targetSeasonId);
+  const importClubOptions = clubs
+    .filter((club) => savedTeams.some((roster) => roster.clubId === club.id))
+    .sort((first, second) => first.name.localeCompare(second.name));
+  const importTeamOptions = pendingMatches
+    ? teams
+        .filter((team) =>
+          team.clubId === pendingMatches.targetClubId &&
+          savedTeams.some((roster) => roster.teamId === team.id),
+        )
+        .sort((first, second) => first.name.localeCompare(second.name))
+    : [];
+  const pendingSeasonIds = new Set(
+    savedTeams
+      .filter((roster) => roster.teamId === pendingMatches?.targetTeamId)
+      .map((roster) => roster.seasonId),
+  );
+  const importSeasonOptions = seasons
+    .filter((season) => pendingSeasonIds.has(season.id))
+    .sort((first, second) => second.startDate.localeCompare(first.startDate));
+  const mappedPendingMatches = pendingMatches && pendingTargetRoster
+    ? mapImportedMatchPlayers(pendingMatches.matches, pendingMatches.roster.players, pendingTargetRoster.players)
+    : null;
+  const pendingOutsideSeason = mappedPendingMatches && pendingTargetSeason
+    ? mappedPendingMatches.matches.filter((match) =>
+        match.date < pendingTargetSeason.startDate || match.date > pendingTargetSeason.endDate,
+      ).length
+    : 0;
+  const pendingSourceOrganization = pendingMatches?.organization;
+  const pendingSourcePath = pendingSourceOrganization
+    ? [
+        pendingSourceOrganization.club.abbreviation || pendingSourceOrganization.club.name,
+        pendingSourceOrganization.team.abbreviation || pendingSourceOrganization.team.name,
+        pendingSourceOrganization.season.name,
+      ].join(' › ')
+    : pendingMatches?.roster.name || pendingMatches?.source || 'Unknown source roster';
+  const sourceTargetMismatch = !!(
+    pendingSourceOrganization &&
+    pendingTargetRoster &&
+    (
+      pendingSourceOrganization.club.id !== pendingTargetRoster.clubId ||
+      pendingSourceOrganization.team.id !== pendingTargetRoster.teamId ||
+      pendingSourceOrganization.season.id !== pendingTargetRoster.seasonId
+    )
+  );
+
+  const updatePendingTarget = (patch: Partial<Pick<
+    NonNullable<typeof pendingMatches>,
+    'targetClubId' | 'targetTeamId' | 'targetSeasonId'
+  >>) => {
+    setPendingMatches((current) => current ? { ...current, ...patch } : current);
+    setOpenImportDropdown(null);
+  };
+  const sortedImportRosters = (rosters: typeof savedTeams) => [...rosters].sort((first, second) => {
+    const firstDate = seasons.find((season) => season.id === first.seasonId)?.startDate ?? '';
+    const secondDate = seasons.find((season) => season.id === second.seasonId)?.startDate ?? '';
+    return secondDate.localeCompare(firstDate) || first.name.localeCompare(second.name);
+  });
+  const selectImportClub = (clubId: string) => {
+    const rosters = sortedImportRosters(savedTeams.filter((roster) => roster.clubId === clubId));
+    const nextRoster = rosters.find((roster) => roster.teamId === pendingMatches?.targetTeamId) ?? rosters[0];
+    updatePendingTarget({
+      targetClubId: clubId,
+      targetTeamId: nextRoster?.teamId ?? null,
+      targetSeasonId: nextRoster?.seasonId ?? null,
+    });
+  };
+  const selectImportTeam = (teamId: string) => {
+    const rosters = sortedImportRosters(savedTeams.filter((roster) =>
+      roster.clubId === pendingMatches?.targetClubId && roster.teamId === teamId,
+    ));
+    const nextRoster = rosters.find((roster) => roster.seasonId === pendingMatches?.targetSeasonId) ?? rosters[0];
+    updatePendingTarget({
+      targetTeamId: teamId,
+      targetSeasonId: nextRoster?.seasonId ?? null,
+    });
+  };
+  const selectImportSeason = (seasonId: string) => {
+    updatePendingTarget({ targetSeasonId: seasonId });
+  };
 
   const runExport = async (key: string, filename: string, contents: string, mime: string, uti: string, label: string) => {
     setBusy(key);
@@ -250,6 +360,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   };
 
   const exportGames = () => {
+    const sourceClub = clubs.find((club) => club.id === activeTeam?.clubId);
+    const sourceTeam = teams.find((team) => team.id === activeTeam?.teamId);
     const contents = createGamesTransferFile(
       {
         id: activeTeamId,
@@ -268,6 +380,27 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       nextGameNumber,
       opponents,
       customFormations,
+      sourceClub && sourceTeam && activeSeason
+        ? {
+            club: {
+              id: sourceClub.id,
+              name: sourceClub.name,
+              abbreviation: sourceClub.abbreviation,
+            },
+            team: {
+              id: sourceTeam.id,
+              name: sourceTeam.name,
+              abbreviation: sourceTeam.abbreviation,
+              clubId: sourceTeam.clubId,
+            },
+            season: {
+              id: activeSeason.id,
+              name: activeSeason.name,
+              startDate: activeSeason.startDate,
+              endDate: activeSeason.endDate,
+            },
+          }
+        : undefined,
     );
     return runExport(
       'matches-export',
@@ -280,8 +413,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   };
 
   const chooseGamesFile = async () => {
-    if (!activeTeamId) {
-      setNotice({ kind: 'error', text: 'Select a saved season roster before importing matches.' });
+    if (!savedTeams.length) {
+      setNotice({ kind: 'error', text: 'Add or import a saved season roster before importing matches.' });
       return;
     }
     setBusy('games-import');
@@ -290,19 +423,19 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
       const file = await pickTextFile(['application/json', 'text/json', 'application/octet-stream']);
       if (file) {
         const parsed = parseGamesTransferFile(file.text);
-        const mapped = mapImportedMatchPlayers(parsed.matches, parsed.roster.players, players);
-        const outsideSeason = activeSeason
-          ? mapped.matches.filter((match) => match.date < activeSeason.startDate || match.date > activeSeason.endDate).length
-          : mapped.matches.length;
         setPendingMatches({
-          matches: mapped.matches,
+          matches: parsed.matches,
+          roster: parsed.roster,
+          organization: parsed.organization,
           opponents: parsed.opponents,
           customFormations: parsed.customFormations,
           nextGameNumber: parsed.nextGameNumber,
-          source: parsed.roster.name || file.name,
-          outsideSeason,
-          unmatchedPlayers: mapped.unmatchedPlayerIds.length,
+          source: file.name || parsed.roster.name,
+          targetClubId: activeTeam?.clubId ?? null,
+          targetTeamId: activeTeam?.teamId ?? null,
+          targetSeasonId: activeTeam?.seasonId ?? null,
         });
+        setOpenImportDropdown(null);
       }
     } catch (error) {
       setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not read that match file.' });
@@ -312,22 +445,24 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
   };
 
   const applyMatchesImport = () => {
-    if (!pendingMatches) return;
+    if (!pendingMatches || !pendingTargetRoster || !mappedPendingMatches) return;
     const result = importMatches(
-      pendingMatches.matches,
+      mappedPendingMatches.matches,
       pendingMatches.nextGameNumber,
       pendingMatches.opponents,
       pendingMatches.customFormations,
+      pendingTargetRoster.id,
     );
     if (result.error) {
       setNotice({ kind: 'error', text: result.error });
     } else {
       setNotice({
         kind: 'success',
-        text: `${result.added} ${result.added === 1 ? 'match' : 'matches'} added to ${rosterName}; ${result.skipped} duplicate or invalid ${result.skipped === 1 ? 'match was' : 'matches were'} skipped. Player stats recalculate from the imported events.`,
+        text: `${result.added} ${result.added === 1 ? 'match' : 'matches'} added to ${pendingTargetRoster.name}; ${result.skipped} duplicate or invalid ${result.skipped === 1 ? 'match was' : 'matches were'} skipped. Player stats recalculate from the imported events.`,
       });
     }
     setPendingMatches(null);
+    setOpenImportDropdown(null);
   };
 
   const exportSeasons = () => {
@@ -618,8 +753,8 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     <View style={styles.panelContent}>
       <Text style={[styles.contextLine, { color: colors.mutedForeground }]}>
         {activeTeam
-          ? `Selected roster: ${rosterLabel}`
-          : 'The current roster is not linked to a saved season. Select a saved season roster before importing matches or stats.'}
+          ? `Current roster: ${rosterLabel} · Match imports can target any saved roster.`
+          : 'No roster is active. Choose an existing destination in the Match import form.'}
       </Text>
         {notice ? (
           <View style={[
@@ -639,9 +774,38 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         ) : null}
 
         <TransferSection
+          title="Watch Event Import"
+          summary={wearableSyncPaused ? 'Paused' : 'Automatic'}
+          description="When paused, events remain safely queued on the watch and are not imported to the phone. Match, score, and lineup updates can still be sent to the watch. Resume automatic import to process queued events."
+          expanded={expandedTransferSections.watchImport}
+          onToggle={() => toggleTransferSection('watchImport')}
+          testID="transfer-section-watch-import"
+        >
+          <View style={styles.watchSyncRow} testID="watch-sync-settings">
+            <Text style={[styles.watchSyncLabel, { color: colors.foreground }]}>
+              Pause Automatic Event Import
+            </Text>
+            <Switch
+              accessibilityLabel="Pause automatic watch event import"
+              accessibilityHint="Queued watch events are kept and can be imported after resuming."
+              accessibilityState={{ checked: wearableSyncPaused, disabled: !wearableSyncSettingsReady }}
+              testID="pause-watch-event-import-toggle"
+              value={wearableSyncPaused}
+              onValueChange={setWearableSyncPaused}
+              disabled={!wearableSyncSettingsReady}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={colors.foreground}
+            />
+          </View>
+        </TransferSection>
+
+        <TransferSection
           title="Roster CSV"
+          summary="CSV · Import and export"
           description="Spreadsheet-friendly player lists. Import can add to or replace the current roster."
-          icon="users"
+          expanded={expandedTransferSections.rosterCsv}
+          onToggle={() => toggleTransferSection('rosterCsv')}
+          testID="transfer-section-roster-csv"
         >
           <TransferButton
             label="Export CSV"
@@ -663,10 +827,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Matches & stats"
-          description={matches.length
-            ? 'Match files include the saved match details, lineup history, and all recorded events with their details, timestamps, and notes. Imports add matches to the selected saved season roster.'
-            : 'No match history is saved in this roster yet. Match files include event details and recalculate stats when imported.'}
-          icon={APP_ICON_REGISTRY.matchPage.dataTransfer}
+          summary="JSON · Match history"
+          description="Match files include event details and their source Club, Team, and Season. Choose an existing destination roster before importing."
+          expanded={expandedTransferSections.matchesStats}
+          onToggle={() => toggleTransferSection('matchesStats')}
+          testID="transfer-section-matches-stats"
         >
           <TransferButton
             label="Export matches JSON"
@@ -680,7 +845,7 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
             label="Import matches + stats"
             icon="upload"
             busy={busy === 'games-import'}
-            disabled={!!busy || !activeTeamId}
+            disabled={!!busy || !savedTeams.length}
             testID="import-games-json"
             onPress={chooseGamesFile}
           />
@@ -688,8 +853,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Player stats report"
+          summary="CSV · Totals"
           description="Export all tracked player totals by roster and season, plus season totals. This CSV is a report, not a backup; import Match JSON or restore a full backup to transfer event history."
-          icon="bar-chart-2"
+          expanded={expandedTransferSections.playerStats}
+          onToggle={() => toggleTransferSection('playerStats')}
+          testID="transfer-section-player-stats"
         >
           <TransferButton
             label="Export stats CSV"
@@ -703,8 +871,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Season rosters"
+          summary="Clubs · teams · rosters"
           description="Transfer clubs, teams, dated seasons, full rosters, lineups, tactics, matches, practices, attendance, drills, and skill progress. Imports add new records and merge missing practices into matching roster IDs."
-          icon="folder"
+          expanded={expandedTransferSections.seasonRosters}
+          onToggle={() => toggleTransferSection('seasonRosters')}
+          testID="transfer-section-season-rosters"
         >
           <TransferButton
             label="Export seasons JSON"
@@ -744,8 +915,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
 
         <TransferSection
           title="Full device backup"
+          summary="Full app data"
           description="Includes saved rosters, seasons, matches, events, lineups, and app settings. Sync and approve watch events first; pending events still on the watch are not included. Restoring or loading the demo replaces all local data."
-          icon="archive"
+          expanded={expandedTransferSections.fullBackup}
+          onToggle={() => toggleTransferSection('fullBackup')}
+          testID="transfer-section-full-device-backup"
         >
           <TransferButton
             label="Export full backup"
@@ -824,40 +998,92 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
         visible={pendingMatches !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setPendingMatches(null)}
+        onRequestClose={() => { setPendingMatches(null); setOpenImportDropdown(null); }}
       >
         <View style={[styles.modalScrim, { backgroundColor: MODAL_SCRIM_COLOR }]}>
           <View style={[styles.importDialog, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.dialogTitle, { color: colors.foreground }]}>
               Import matches
             </Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              {pendingMatches?.matches.length ?? 0} match(es) from {pendingMatches?.source ?? 'file'} will be added to {rosterName}. Duplicate match IDs will be skipped; no current matches will be replaced.
-            </Text>
-            <Text style={[styles.description, { color: colors.mutedForeground }]}>
-              Player totals will be rebuilt from the imported event history and match dates.
-            </Text>
-            {pendingMatches?.outsideSeason ? (
-              <Text style={[styles.description, { color: colors.destructive }]}>
-                {pendingMatches.outsideSeason} match(es) fall outside this season’s date range and will not count in its stats.
-              </Text>
-            ) : null}
-            {pendingMatches?.unmatchedPlayers ? (
+            <ScrollView
+              style={styles.matchImportScroll}
+              contentContainerStyle={styles.matchImportContent}
+              nestedScrollEnabled
+            >
+              <View style={[styles.importSourceCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.importFieldLabel, { color: colors.mutedForeground }]}>From this file</Text>
+                <Text style={[styles.importSourcePath, { color: colors.foreground }]}>{pendingSourcePath}</Text>
+                {!pendingSourceOrganization ? (
+                  <Text style={[styles.description, { color: colors.mutedForeground }]}>
+                    This older file does not include separate Club, Team, and Season details.
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.importSectionLabel, { color: colors.foreground }]}>Import into</Text>
+              <ImportDropdown
+                label="Club"
+                value={pendingTargetClub?.name ?? null}
+                selectedId={pendingMatches?.targetClubId}
+                options={importClubOptions.map((club) => ({ id: club.id, label: club.name }))}
+                open={openImportDropdown === 'club'}
+                onToggle={() => setOpenImportDropdown((current) => current === 'club' ? null : 'club')}
+                onSelect={selectImportClub}
+                testID="import-target-club"
+              />
+              <ImportDropdown
+                label="Team"
+                value={pendingTargetTeam?.name ?? null}
+                selectedId={pendingMatches?.targetTeamId}
+                options={importTeamOptions.map((team) => ({ id: team.id, label: team.name }))}
+                open={openImportDropdown === 'team'}
+                onToggle={() => setOpenImportDropdown((current) => current === 'team' ? null : 'team')}
+                onSelect={selectImportTeam}
+                testID="import-target-team"
+              />
+              <ImportDropdown
+                label="Season"
+                value={pendingTargetSeason?.name ?? null}
+                selectedId={pendingMatches?.targetSeasonId}
+                options={importSeasonOptions.map((season) => ({ id: season.id, label: season.name }))}
+                open={openImportDropdown === 'season'}
+                onToggle={() => setOpenImportDropdown((current) => current === 'season' ? null : 'season')}
+                onSelect={selectImportSeason}
+                testID="import-target-season"
+              />
               <Text style={[styles.description, { color: colors.mutedForeground }]}>
-                {pendingMatches.unmatchedPlayers} event participant(s) do not match players in this roster. Their names and events stay in the match file, but their totals remain separate. Import the matching season roster file for the original player links.
+                {pendingMatches?.matches.length ?? 0} match(es) from {pendingMatches?.source ?? 'file'} will be added to {pendingTargetRoster ? formatSeasonRosterPath(pendingTargetRoster, clubs, teams, seasons) : 'the selected roster'}.
+                Duplicate match IDs are skipped; existing matches are not replaced.
               </Text>
-            ) : null}
+              <Text style={[styles.description, { color: colors.mutedForeground }]}>
+                Player totals are rebuilt from the imported event history and match dates.
+              </Text>
+              {sourceTargetMismatch ? (
+                <Text style={[styles.description, { color: colors.destructive }]}>
+                  This destination differs from the source Club, Team, or Season. Matches and any matched player stats will belong to the destination you selected.
+                </Text>
+              ) : null}
+              {pendingOutsideSeason ? (
+                <Text style={[styles.description, { color: colors.destructive }]}>
+                  {pendingOutsideSeason} match(es) fall outside this season’s date range and will not count in its stats.
+                </Text>
+              ) : null}
+              {mappedPendingMatches?.unmatchedPlayerIds.length ? (
+                <Text style={[styles.description, { color: colors.mutedForeground }]}>
+                  {mappedPendingMatches.unmatchedPlayerIds.length} event participant(s) do not match players in this roster. Their names and events stay in the match file, but their totals remain separate.
+                </Text>
+              ) : null}
+            </ScrollView>
             <TransferButton
               label="Add matches"
               icon="check"
               modalAction
-              disabled={false}
+              disabled={!pendingTargetRoster || !mappedPendingMatches}
               onPress={applyMatchesImport}
               testID="confirm-import-matches"
             />
             <Pressable
               accessibilityRole="button"
-              onPress={() => setPendingMatches(null)}
+              onPress={() => { setPendingMatches(null); setOpenImportDropdown(null); }}
               style={[styles.cancelButton, { borderColor: colors.border }]}
             >
               <Text style={[styles.buttonText, { color: colors.foreground }]}>Cancel</Text>
@@ -996,24 +1222,94 @@ function TransferButton({
   );
 }
 
+function ImportDropdown({
+  label,
+  value,
+  selectedId,
+  options,
+  open,
+  onToggle,
+  onSelect,
+  testID,
+}: {
+  label: string;
+  value: string | null;
+  selectedId: string | null | undefined;
+  options: { id: string; label: string }[];
+  open: boolean;
+  onToggle: () => void;
+  onSelect: (id: string) => void;
+  testID: string;
+}) {
+  const colors = useColors();
+  const disabled = options.length === 0;
+  return (
+    <View style={styles.importDropdown}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value ?? (disabled ? 'Unavailable' : 'Choose')}`}
+        accessibilityState={{ expanded: open, disabled }}
+        disabled={disabled}
+        onPress={onToggle}
+        style={[styles.importDropdownTrigger, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+        testID={`${testID}-trigger`}
+      >
+        <View style={styles.importDropdownCopy}>
+          <Text style={[styles.importDropdownLabel, { color: colors.mutedForeground }]}>{label}</Text>
+          <Text style={[styles.importDropdownValue, { color: value ? colors.foreground : colors.mutedForeground }]}>
+            {value ?? (disabled ? 'Unavailable' : 'Choose')}
+          </Text>
+        </View>
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+      </Pressable>
+      {open ? (
+        <ScrollView
+          style={[styles.importDropdownOptions, { backgroundColor: colors.background, borderColor: colors.border }]}
+          nestedScrollEnabled
+        >
+          {options.map((option) => {
+            const selected = option.id === selectedId;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => onSelect(option.id)}
+                style={[
+                  styles.importDropdownOption,
+                  {
+                    backgroundColor: selected ? colors.primarySoft : 'transparent',
+                    borderColor: colors.border,
+                  },
+                ]}
+                testID={`${testID}-option-${option.id}`}
+              >
+                <Text style={[styles.importDropdownOptionText, { color: colors.foreground }]}>{option.label}</Text>
+                {selected ? <Feather name="check" size={16} color={colors.primary} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   panelContent: { gap: 6 },
   contextLine: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  section: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  sectionIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  sectionCopy: { flex: 1, minWidth: 0 },
-  sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
+  transferSection: { gap: 0 },
+  transferSectionContent: { paddingTop: 6, paddingBottom: 6, gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  watchSyncRow: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  watchSyncLabel: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   actionButton: { minHeight: 44, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
   modalActionButton: { width: '100%', flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   buttonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, lineHeight: 16, textAlign: 'center' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderWidth: 1, borderRadius: 12 },
   noticeText: { flex: 1, fontSize: TEXT_SIZE.small, lineHeight: 19, fontWeight: TEXT_WEIGHT.semibold },
   modalScrim: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center' },
-  importDialog: { width: '100%', maxWidth: 440, borderWidth: 1, borderRadius: 18, padding: 16, gap: 11 },
+  importDialog: { width: '100%', maxWidth: 440, maxHeight: '92%', borderWidth: 1, borderRadius: 18, padding: 16, gap: 11 },
   dialogTitle: { fontSize: TEXT_SIZE.dialog, fontWeight: TEXT_WEIGHT.bold },
   previewSummary: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
   previewScroll: { maxHeight: 430 },
@@ -1024,5 +1320,19 @@ const styles = StyleSheet.create({
   previewItem: { borderTopWidth: 1, paddingTop: 7, gap: 2 },
   previewStatus: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },
   previewItemText: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold, lineHeight: 20 },
+  matchImportScroll: { maxHeight: 470 },
+  matchImportContent: { gap: 10, paddingBottom: 3 },
+  importSourceCard: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 4 },
+  importFieldLabel: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
+  importSourcePath: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, lineHeight: 20 },
+  importSectionLabel: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold },
+  importDropdown: { gap: 5 },
+  importDropdownTrigger: { minHeight: 52, borderWidth: 1, borderRadius: 11, paddingVertical: 7, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  importDropdownCopy: { flex: 1, minWidth: 0, gap: 2 },
+  importDropdownLabel: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold },
+  importDropdownValue: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
+  importDropdownOptions: { maxHeight: 150, borderWidth: 1, borderRadius: 10, padding: 4 },
+  importDropdownOption: { minHeight: 42, borderBottomWidth: 1, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  importDropdownOptionText: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.medium },
   cancelButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderRadius: 10 },
 });

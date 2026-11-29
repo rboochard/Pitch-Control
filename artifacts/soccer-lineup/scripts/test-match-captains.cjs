@@ -76,6 +76,25 @@ assert.deepEqual(
   ['source-a', 'source-b', 'source-c'],
   'all three captain selections survive games export and import',
 );
+assert.equal(exported.organization, undefined, 'older match files remain readable without organization metadata');
+const sourceOrganization = {
+  club: { id: 'club-source', name: 'Northstar', abbreviation: 'NSC' },
+  team: { id: 'team-source', name: 'U12 Blue', abbreviation: 'N12B', clubId: 'club-source' },
+  season: { id: 'season-source', name: 'Fall 2026', startDate: '2026-08-01', endDate: '2026-11-30' },
+};
+const organizationExport = parseGamesTransferFile(createGamesTransferFile(
+  transferRoster,
+  [captainMatch],
+  undefined,
+  [],
+  undefined,
+  sourceOrganization,
+));
+assert.deepEqual(
+  JSON.parse(JSON.stringify(organizationExport.organization)),
+  sourceOrganization,
+  'Match JSON preserves linked Club, Team, and Season identity for the import preview',
+);
 
 const remapped = mapImportedMatchPlayers(
   [captainMatch],
