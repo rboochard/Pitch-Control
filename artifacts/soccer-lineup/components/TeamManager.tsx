@@ -37,8 +37,6 @@ import { SCREEN_STACK_GAP } from '@/components/ScreenHeader';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
-import { DisclosureContent } from '@/components/DisclosureContent';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { EXTRA_WIDE_LAYOUT_MIN_WIDTH, isWideWorkspace } from '@/constants/responsive';
 
 const TEAM_HELP = {
@@ -632,13 +630,15 @@ export function TeamManager({
                 </View>
               ) : null}
             />
-            <DisclosureContent expanded={openTeamDetailSections.has('kits')}>
+            {!openTeamDetailSections.has('kits') ? (
+              null
+            ) : (
               <View style={styles.settingsGroupContent}>
                 <View style={styles.settingSection} testID="team-kits-setting">
                   <KitColors collapsible={false} showTitle={false} onHelp={() => setHelp('kit')} />
                 </View>
               </View>
-            </DisclosureContent>
+            )}
           </View>
           <InsetDivider testID="team-settings-divider-kits-venue" />
           <View
@@ -662,8 +662,7 @@ export function TeamManager({
                   'Match timing',
                   `${selectedAgeGroupLabel} · ${activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup)} min halves`,
                 )}
-                <DisclosureContent expanded={openSettingsSections.has('match')}>
-                  <View style={styles.settingsGroupContent}>
+                {openSettingsSections.has('match') ? <View style={styles.settingsGroupContent}>
                   <View style={styles.settingSection} testID="team-age-profile">
                     <View style={styles.agePickerRow} testID="team-age-picker-row">
                       <View style={styles.settingTitleRow}>
@@ -692,10 +691,10 @@ export function TeamManager({
                         <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
                           {selectedAgeGroupLabel}
                         </Text>
-                        <DisclosureChevron expanded={agePickerOpen} size={17} color={agePickerPalette.chevronColor} />
+                        <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={agePickerPalette.chevronColor} />
                       </Pressable>
                     </View>
-                    <DisclosureContent expanded={agePickerOpen}>
+                    {agePickerOpen ? (
                       <View style={[styles.agePickerOptions, { backgroundColor: colors.background, borderColor: colors.border }]}>
                         <Pressable
                           accessibilityRole="button"
@@ -743,7 +742,7 @@ export function TeamManager({
                           );
                         })}
                       </View>
-                    </DisclosureContent>
+                    ) : null}
                   </View>
                   {activeSquad ? (
                     <View
@@ -800,8 +799,7 @@ export function TeamManager({
                       </View>
                     </View>
                   ) : null}
-                  </View>
-                </DisclosureContent>
+                </View> : null}
               </View>
               <InsetDivider testID="team-settings-divider-players" />
               <View style={styles.settingsGroup} testID="team-settings-group-players">
@@ -810,8 +808,7 @@ export function TeamManager({
                   'Player evaluation',
                   `Ratings ${activeSquad?.includeRatings ? 'on' : 'off'} · Foot preferences`,
                 )}
-                <DisclosureContent expanded={openSettingsSections.has('players')}>
-                  <View style={styles.settingsGroupContent}>
+                {openSettingsSections.has('players') ? <View style={styles.settingsGroupContent}>
                   {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
                     <View style={styles.row}>
                       <View style={[styles.copy, styles.settingTitleRow]}>
@@ -892,8 +889,7 @@ export function TeamManager({
                       </React.Fragment>
                     ))}
                   </View> : null}
-                  </View>
-                </DisclosureContent>
+                </View> : null}
               </View>
           </View>
         </View>
@@ -1030,9 +1026,13 @@ export function TeamManager({
                   {activeSquad?.abbreviation ? `${activeSquad?.abbreviation} · ` : ''}{clubTeams.length} {clubTeams.length === 1 ? 'team' : 'teams'} in this club
                 </Text>
               </View>
-              <DisclosureChevron expanded={expandedManagementPicker === 'team'} size={18} color={colors.mutedForeground} />
+              <Feather
+                name={expandedManagementPicker === 'team' ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={colors.mutedForeground}
+              />
             </Pressable>
-            <DisclosureContent expanded={expandedManagementPicker === 'team' && !!clubTeams.length}>
+            {expandedManagementPicker === 'team' && clubTeams.length ? (
               <View style={styles.clubTeamList} testID="team-club-team-options">
                 {clubTeams.map((team) => {
                   const teamRosters = savedTeams.filter((roster) => roster.teamId === team.id);
@@ -1092,8 +1092,7 @@ export function TeamManager({
                   );
                 })}
               </View>
-            </DisclosureContent>
-            {clubTeams.length === 0 ? (
+            ) : clubTeams.length === 0 ? (
               <EmptyStateCard
                 icon={APP_ICON_REGISTRY.teamPage.identity}
                 title="No teams yet"
@@ -1144,7 +1143,11 @@ export function TeamManager({
                         {activeSeasonRangeLabel} · {activeRoster?.players.length ?? 0} {(activeRoster?.players.length ?? 0) === 1 ? 'player' : 'players'}
                       </Text>
                     </View>
-                    <DisclosureChevron expanded={expandedManagementPicker === 'season'} size={18} color={colors.mutedForeground} />
+                    <Feather
+                      name={expandedManagementPicker === 'season' ? 'chevron-up' : 'chevron-down'}
+                      size={18}
+                      color={colors.mutedForeground}
+                    />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -1156,7 +1159,7 @@ export function TeamManager({
                     <Text style={[styles.addSeasonText, { color: colors.primaryForeground }]}>Add season</Text>
                   </Pressable>
                 </View>
-                <DisclosureContent expanded={expandedManagementPicker === 'season'}>
+                {expandedManagementPicker === 'season' ? (
                   <View style={styles.seasonList} testID="team-season-options">
                     {teamSeasonRosters.map((roster) => {
                       const season = seasons.find((item) => item.id === roster.seasonId);
@@ -1216,7 +1219,7 @@ export function TeamManager({
                       );
                     })}
                   </View>
-                </DisclosureContent>
+                ) : null}
               </>
             ) : (
               <EmptyStateCard
@@ -1259,22 +1262,22 @@ export function TeamManager({
                   </View>
                 ) : null}
               />
-              <DisclosureContent expanded={openSettingsSections.has('kits')}>
+              {openSettingsSections.has('kits') ? (
                 <View style={styles.settingsGroupContent}>
                   <View style={styles.settingSection} testID="team-kits-setting">
                     <KitColors collapsible={false} showTitle={false} onHelp={() => setHelp('kit')} />
                   </View>
                 </View>
-              </DisclosureContent>
+              ) : null}
             </View>
             <InsetDivider testID="team-settings-divider-venue" />
             <View style={styles.settingsGroup} testID="team-settings-group-venue">
               {settingsSectionHeader('venue', 'Team Venue', venueAddressSummary)}
-              <DisclosureContent expanded={openSettingsSections.has('venue') && !!activeSquad}>
+              {openSettingsSections.has('venue') && activeSquad ? (
                 <View style={styles.settingsGroupContent}>
-                  {activeSquad ? <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} /> : null}
+                  <TeamVenueSettings key={activeSquad.id} team={activeSquad} showHeader={false} />
                 </View>
-              </DisclosureContent>
+              ) : null}
             </View>
             <InsetDivider testID="team-settings-divider-match" />
             <View style={styles.settingsGroup} testID="team-settings-group-match">
@@ -1283,8 +1286,7 @@ export function TeamManager({
                 'Match timing',
                 `${selectedAgeGroupLabel} · ${activeSquad?.halfLengthMinutes ?? getDefaultHalfLengthMinutes(ageGroup)} min halves`,
               )}
-              <DisclosureContent expanded={openSettingsSections.has('match')}>
-                <View style={styles.settingsGroupContent}>
+              {openSettingsSections.has('match') ? <View style={styles.settingsGroupContent}>
         <View style={styles.settingSection} testID="team-age-profile">
           <View style={styles.agePickerRow} testID="team-age-picker-row">
             <View style={styles.settingTitleRow}>
@@ -1313,10 +1315,10 @@ export function TeamManager({
               <Text style={[styles.agePickerButtonText, { color: colors.foreground }]}>
                 {selectedAgeGroupLabel}
               </Text>
-              <DisclosureChevron expanded={agePickerOpen} size={17} color={agePickerPalette.chevronColor} />
+              <Feather name={agePickerOpen ? 'chevron-up' : 'chevron-down'} size={17} color={agePickerPalette.chevronColor} />
             </Pressable>
           </View>
-          <DisclosureContent expanded={agePickerOpen}>
+          {agePickerOpen ? (
             <View style={[styles.agePickerOptions, { backgroundColor: colors.background, borderColor: colors.border }]}>
               <Pressable
                 accessibilityRole="button"
@@ -1369,7 +1371,7 @@ export function TeamManager({
                 );
               })}
             </View>
-          </DisclosureContent>
+          ) : null}
         </View>
         {activeSquad ? (
           <View
@@ -1430,8 +1432,7 @@ export function TeamManager({
             </View>
           </View>
         ) : null}
-                </View>
-              </DisclosureContent>
+              </View> : null}
             </View>
             <InsetDivider testID="team-settings-divider-players" />
             <View style={styles.settingsGroup} testID="team-settings-group-players">
@@ -1440,8 +1441,7 @@ export function TeamManager({
                 'Player evaluation',
                 `Ratings ${activeSquad?.includeRatings ? 'on' : 'off'} · Foot preferences`,
               )}
-              <DisclosureContent expanded={openSettingsSections.has('players')}>
-                <View style={styles.settingsGroupContent}>
+              {openSettingsSections.has('players') ? <View style={styles.settingsGroupContent}>
         {activeSquad ? <View style={styles.settingSection} testID="team-rating-setting">
           <View style={styles.row}>
             <View style={[styles.copy, styles.settingTitleRow]}>
@@ -1521,8 +1521,7 @@ export function TeamManager({
             </React.Fragment>
           ))}
         </View> : null}
-                </View>
-              </DisclosureContent>
+              </View> : null}
             </View>
         </View>
       ) : null}

@@ -1,10 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { Feather } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { HelpTooltip } from '@/components/HelpTooltip';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 
 export function EditorSectionHeader({ title, summary, expanded, onPress, testID, summaryTestID, help }: {
@@ -35,7 +35,7 @@ export function EditorSectionHeader({ title, summary, expanded, onPress, testID,
         </View>
         <Text testID={summaryTestID} style={[styles.summary, { color: colors.mutedForeground }]}>{summary}</Text>
       </View>
-      <DisclosureChevron expanded={expanded} size={20} color={palette.chevronColor} />
+      <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={palette.chevronColor} />
     </Pressable>
   );
 }

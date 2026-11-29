@@ -22,7 +22,6 @@ export function DisclosureContent({
 }) {
   const reduceMotion = useReducedMotion();
   const [mounted, setMounted] = useState(expanded);
-  const [hasMeasured, setHasMeasured] = useState(false);
   const firstLayout = useRef(true);
   const shouldAnimateOpen = useRef(false);
   const contentHeight = useSharedValue(0);
@@ -64,15 +63,14 @@ export function DisclosureContent({
   const onContentLayout = (event: LayoutChangeEvent) => {
     const nextHeight = event.nativeEvent.layout.height;
     contentHeight.value = nextHeight;
-    if (!hasMeasured) setHasMeasured(true);
     if (expanded && shouldAnimateOpen.current && nextHeight > 0) animateOpen();
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
-    height: hasMeasured ? contentHeight.value * progress.value : undefined,
+    height: contentHeight.value * progress.value,
     opacity: progress.value,
     transform: [{ translateY: -4 * (1 - progress.value) }],
-  }), [hasMeasured]);
+  }));
 
   if (!mounted) return null;
 

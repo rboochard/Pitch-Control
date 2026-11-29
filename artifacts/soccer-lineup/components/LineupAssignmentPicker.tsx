@@ -3,8 +3,6 @@ import React, { useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
-import { DisclosureContent } from '@/components/DisclosureContent';
 import { selectableCardPalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { PitchMarkings, PITCH_ASPECT_RATIO } from '@/components/PitchMarkings';
 import { PlayerMarker } from '@/components/KitColors';
@@ -227,17 +225,17 @@ export function LineupAssignmentPicker({
                 <Text style={[styles.benchTitle, { color: submenuTogglePalette(colors, benchExpanded).textColor }]}>
                   Bench · {benchPlayers.length}
                 </Text>
-                <DisclosureChevron expanded={benchExpanded} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
+                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
               </Pressable>
-              <DisclosureContent expanded={benchExpanded}>
-                {benchPlayers.length ? (
+              {benchExpanded ? (
+                benchPlayers.length ? (
                   <View style={styles.benchPlayers}>{benchPlayers.map(renderBenchPlayer)}</View>
                 ) : (
                   <Text style={[styles.emptyBench, { color: colors.mutedForeground }]}>
                     {slot?.code === 'GK' ? 'No eligible goalkeepers are available on the bench.' : 'No players are available on the bench.'}
                   </Text>
-                )}
-              </DisclosureContent>
+                )
+              ) : null}
             </View>
 
             <View style={[

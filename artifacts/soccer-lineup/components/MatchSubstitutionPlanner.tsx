@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { DisclosureContent } from '@/components/DisclosureContent';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import {
@@ -332,11 +330,9 @@ export function MatchSubstitutionPlanner({
           <Text numberOfLines={1} style={[styles.pickerText, { color: palette.textColor }]}>
             {selected ? playerLabel(selected) : 'Select player'}
           </Text>
-          <DisclosureChevron expanded={isOpen} size={16} color={palette.chevronColor} />
+          <Feather name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
         </Pressable>
-        <DisclosureContent expanded={isOpen}>
-          {renderPlayerOptions(mode)}
-        </DisclosureContent>
+        {isOpen ? renderPlayerOptions(mode) : null}
       </View>
     );
   };
@@ -366,7 +362,7 @@ export function MatchSubstitutionPlanner({
               <Text style={[styles.pendingBadgeText, { color: colors.primaryForeground }]}>{pendingCount}</Text>
             </View>
           ) : null}
-          <DisclosureChevron expanded={expanded} size={16} color={sectionPalette.chevronColor} />
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
         </Pressable>
       ) : (
         renderQuickSubButton(true)
@@ -384,7 +380,7 @@ export function MatchSubstitutionPlanner({
         </View>
       ) : null}
 
-      <DisclosureContent expanded={showMinutePlanning && expanded}>
+      {showMinutePlanning && expanded ? (
         <View
           style={[styles.expandedContent, { backgroundColor: colors.card, borderColor: colors.border }]}
           testID="gameday-plan-sub-panel"
@@ -410,11 +406,11 @@ export function MatchSubstitutionPlanner({
         >
           <Feather name="clock" size={15} color={schedulePalette.iconColor} />
           <Text style={[styles.scheduleToggleText, { color: schedulePalette.textColor }]}>Plan by minute</Text>
-          <DisclosureChevron expanded={scheduleExpanded} size={15} color={schedulePalette.chevronColor} />
+          <Feather name={scheduleExpanded ? 'chevron-up' : 'chevron-down'} size={15} color={schedulePalette.chevronColor} />
         </Pressable>
       ) : null}
 
-      <DisclosureContent expanded={expanded && showMinutePlanning && scheduleExpanded && match.status !== 'ended'}>
+      {expanded && showMinutePlanning && scheduleExpanded && match.status !== 'ended' ? (
         <>
         <InsetDivider testID="gameday-plan-sub-form-divider" />
         <View style={styles.form}>
@@ -474,12 +470,12 @@ export function MatchSubstitutionPlanner({
           )}
         </View>
         </>
-      </DisclosureContent>
+      ) : null}
 
       {issue ? <Text accessibilityRole="alert" style={[styles.message, { color: colors.destructive }]}>{issue}</Text> : null}
       {notice ? <Text style={[styles.message, { color: colors.primary }]}>{notice}</Text> : null}
         </View>
-      </DisclosureContent>
+      ) : null}
     </View>
   );
 }

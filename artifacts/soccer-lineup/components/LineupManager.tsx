@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { lineupMatches } from '@/data/lineups';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formationDisplayName } from '@/data/squad';
@@ -248,7 +247,7 @@ export function LineupManager({
                 {active?.name ?? 'Current draft'} · {savedLineups.length} saved{dirty ? ' · Unsaved changes' : ''}
               </Text>
             </View>
-            <DisclosureChevron expanded={expanded} size={18} color={selectorPalette.chevronColor} />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={selectorPalette.chevronColor} />
           </Pressable>
         </View>
       ) : null}

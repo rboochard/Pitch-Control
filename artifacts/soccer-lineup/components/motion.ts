@@ -7,7 +7,6 @@ export const MOTION_DURATION = {
   menuExpand: 220,
   menuSwitch: 180,
   pickerStep: 160,
-  valueChange: 190,
 } as const;
 
 export const MOTION_EASING = {

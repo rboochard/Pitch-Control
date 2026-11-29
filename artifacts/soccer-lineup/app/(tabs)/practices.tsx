@@ -7,8 +7,6 @@ import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
-import { DisclosureContent } from '@/components/DisclosureContent';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { CalendarShortcut } from '@/components/SettingsShortcut';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
 import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
@@ -152,9 +150,9 @@ function ProgressFilterDropdown({
           <Text style={[styles.filterDropdownTitle, { color: colors.mutedForeground }]}>{title}</Text>
           <Text numberOfLines={1} style={[styles.filterDropdownValue, { color: colors.foreground }]}>{value}</Text>
         </View>
-        <DisclosureChevron expanded={expanded} size={17} color={colors.mutedForeground} />
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
       </Pressable>
-      <DisclosureContent expanded={expanded}>
+      {expanded ? (
         <ScrollView
           style={[styles.filterOptionList, { backgroundColor: colors.card, borderColor: colors.border }]}
           contentContainerStyle={styles.filterOptionListContent}
@@ -188,7 +186,7 @@ function ProgressFilterDropdown({
             );
           })}
         </ScrollView>
-      </DisclosureContent>
+      ) : null}
     </View>
   );
 }
@@ -305,7 +303,7 @@ function PracticeSelector({
                 {selectorSummary}
               </Text>
             </View>
-            <DisclosureChevron expanded={expanded} size={18} color={palette.chevronColor} />
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
           </Pressable>
         </View>
       ) : null}

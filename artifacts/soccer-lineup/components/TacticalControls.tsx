@@ -4,8 +4,6 @@ import { AppPressable as Pressable, AppText as Text } from '@/components/AppCont
 import { Feather } from '@expo/vector-icons';
 import { FormationSelector } from '@/components/FormationSelector';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
-import { DisclosureContent } from '@/components/DisclosureContent';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { FORMATIONS } from '@/data/squad';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
@@ -81,10 +79,10 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
               <Text style={[styles.disclosureLabel, { color: palette.textColor }]}>{group.title}</Text>
               <HelpTooltip title={group.title} message={group.help} testID={`lineup-adjust-help-${group.id}`} />
               <Text numberOfLines={1} style={[styles.disclosureSummary, { color: colors.mutedForeground }]}>{group.summary}</Text>
-              <DisclosureChevron expanded={sections[group.id]} size={16} color={palette.chevronColor} />
+              <Feather name={sections[group.id] ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
           </Pressable>
-           <DisclosureContent expanded={sections[group.id]} contentStyle={styles.menuChoices}>
-             {group.choices.map((choice) => {
+          {sections[group.id] && <>
+            <View style={styles.menuChoices}>{group.choices.map((choice) => {
             const palette = nestedSubmenuChoicePalette(colors, choice.selected);
             return (
               <Pressable key={choice.id} accessibilityRole="button" accessibilityState={{ selected: choice.selected }}
@@ -97,8 +95,8 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
                   style={[styles.menuChipText, { color: palette.textColor }]}>{choice.label}</Text>
               </Pressable>
             );
-             })}
-           </DisclosureContent>
+            })}</View>
+          </>}
         </React.Fragment>;
         })}
       </View>
@@ -124,9 +122,9 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
         </View>
         <Text style={[styles.copy, { color: colors.mutedForeground }]}>{formation.shape} · {active}</Text>
       </View>
-      <DisclosureChevron expanded={open} size={18} color={rootPalette.chevronColor} />
+      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={rootPalette.chevronColor} />
     </Pressable>
-    <DisclosureContent expanded={open} contentStyle={styles.details}>
+    {open && <View style={styles.details}>
       {showFormation && <FormationSelector formationId={formation.id} onChange={setFormation} testPrefix="model-formation" />}
       <View style={styles.group}>
         <InsetDivider testID="lineup-tactic-divider-attack-shape" />
@@ -179,7 +177,7 @@ export function TacticalControls({ showFormation = true, initiallyOpen = false, 
           </Pressable>;
         })}</View>
       </View>
-    </DisclosureContent>
+    </View>}
   </View>;
 }
 const styles = StyleSheet.create({

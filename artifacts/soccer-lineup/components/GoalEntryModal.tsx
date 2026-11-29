@@ -4,8 +4,6 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
-import { DisclosureChevron } from '@/components/DisclosureChevron';
-import { DisclosureContent } from '@/components/DisclosureContent';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import {
   ASSIST_TYPE_OPTIONS,
@@ -282,11 +280,11 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                   <HelpQuestionMark />
                 </Pressable>
               </View>
-              <DisclosureContent expanded={shotNoteExpanded}>
+              {shotNoteExpanded ? (
                 <Text style={[styles.shotStatNote, { color: colors.mutedForeground, backgroundColor: colors.card, borderColor: colors.border }]}>
                   Goals count as a shot. Use Shot for attempts that do not score.
                 </Text>
-              </DisclosureContent>
+              ) : null}
             </View>
             <View style={styles.headerActions}>
               <Pressable
@@ -444,15 +442,15 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                       <Text style={[styles.benchTitle, { color: submenuTogglePalette(colors, benchExpanded).textColor }]}>
                         {onFieldPlayers.length ? 'Bench' : 'Roster'} · {benchPlayers.length}
                       </Text>
-                      <DisclosureChevron expanded={benchExpanded} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
+                      <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
                     </Pressable>
-                    <DisclosureContent expanded={benchExpanded}>
+                    {benchExpanded ? (
                       <View style={styles.formationLinePlayers}>
                         {benchPlayers
                           .filter((player) => selectionStage !== 'assist' || player.id !== scorerId)
                           .map((player) => renderPlayer(player))}
                       </View>
-                    </DisclosureContent>
+                    ) : null}
                   </View>
                 ) : null}
               </View>
@@ -485,9 +483,9 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                     testID="goal-notes-toggle"
                   >
                     <Text style={[styles.notesLabel, { color: submenuTogglePalette(colors, notesExpanded).textColor }]}>Add a note · optional</Text>
-                    <DisclosureChevron expanded={notesExpanded} size={18} color={submenuTogglePalette(colors, notesExpanded).chevronColor} />
+                    <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, notesExpanded).chevronColor} />
                   </Pressable>
-                  <DisclosureContent expanded={notesExpanded}>
+                  {notesExpanded ? (
                     <TextInput
                       value={notes}
                       onChangeText={setNotes}
@@ -503,7 +501,7 @@ function renderPlayer(player: Player, positionCode: string | null = null, slot?:
                       ]}
                       testID="goal-notes"
                     />
-                  </DisclosureContent>
+                  ) : null}
                 </View>
               </View>
             ) : null}

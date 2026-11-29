@@ -363,7 +363,8 @@ function getButtonAppearanceStyle(
   return [original, shapeStyle, textureStyle, outlineStyle];
 }
 
-export function AppPressable({ children, style, onPressIn, onPressOut, ...props }: PressableProps) {
+export const AppPressable = forwardRef<React.ElementRef<typeof NativePressable>, PressableProps>(
+  ({ children, style, onPressIn, onPressOut, ...props }, ref) => {
     const colors = useColors();
     const reduceMotion = useReducedMotion();
     const pressProgress = useSharedValue(0);
@@ -372,7 +373,6 @@ export function AppPressable({ children, style, onPressIn, onPressOut, ...props 
     const interfaceScale = getInterfaceScaleFactor(useSquadInterfaceScale());
     const option = BUTTON_SPACING_OPTIONS.find((item) => item.id === spacing);
     const idleState = { pressed: false, hovered: false, focused: false } as PressableStateCallbackType;
-    const shouldAnimatePress = isThemedButtonSurface(style, idleState) && props.disabled !== true;
     const unpressedChildren = typeof children === 'function' ? children(idleState) : children;
     const canExpand = !!option && hasTextChild(unpressedChildren);
     const adjustedStyle = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
@@ -389,7 +389,7 @@ export function AppPressable({ children, style, onPressIn, onPressOut, ...props 
       transform: [{ scale: 1 - (1 - PRESS_FEEDBACK.scale) * pressProgress.value }],
     }));
     const handlePressIn: NonNullable<PressableProps['onPressIn']> = (event) => {
-      if (shouldAnimatePress && !reduceMotion) {
+      if (!reduceMotion) {
         pressProgress.value = withTiming(1, {
           duration: MOTION_DURATION.pressIn,
           easing: MOTION_EASING.enter,
@@ -399,7 +399,7 @@ export function AppPressable({ children, style, onPressIn, onPressOut, ...props 
     };
     const handlePressOut: NonNullable<PressableProps['onPressOut']> = (event) => {
       pressProgress.value = withTiming(0, {
-        duration: !shouldAnimatePress || reduceMotion ? 0 : MOTION_DURATION.pressOut,
+        duration: reduceMotion ? 0 : MOTION_DURATION.pressOut,
         easing: MOTION_EASING.settle,
       });
       onPressOut?.(event);
@@ -445,18 +445,17 @@ export function AppPressable({ children, style, onPressIn, onPressOut, ...props 
     return (
       <AnimatedPressable
         {...props}
+        ref={ref}
         hitSlop={scaleHitSlop}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        style={(state: PressableStateCallbackType) => [
-          adjustedStyle(state),
-          shouldAnimatePress ? pressMotionStyle : null,
-        ]}
+        style={(state: PressableStateCallbackType) => [adjustedStyle(state), pressMotionStyle]}
       >
         {renderedChildren}
       </AnimatedPressable>
     );
-}
+  },
+);
 AppPressable.displayName = 'AppPressable';
 
 const styles = StyleSheet.create({
