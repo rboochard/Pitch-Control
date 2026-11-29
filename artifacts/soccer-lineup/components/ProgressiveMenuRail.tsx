@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
@@ -47,6 +47,9 @@ export function ProgressiveMenuRail({
   const [panelTopInWindow, setPanelTopInWindow] = useState<number | null>(null);
   const panelViewportRef = useRef<View>(null);
   const expansion = useSharedValue(0);
+  const menuSwitchProgress = useSharedValue(1);
+  const activeMenuOffset = useSharedValue(Math.max(0, items.findIndex((item) => item.id === activeId)) * (BUTTON_SIZE + BUTTON_GAP));
+  const previousActiveId = useRef(activeId);
   const activeIndex = items.findIndex((item) => item.id === activeId);
   const activeItem = items[activeIndex];
   const expandedWidth = Math.max(0, layoutWidth - RAIL_WIDTH - RAIL_CONTENT_GAP);
@@ -59,13 +62,35 @@ export function ProgressiveMenuRail({
     expansion.value = withTiming(activeItem ? 1 : 0, { duration: 220 });
   }, [activeId, expansion]);
 
+  useLayoutEffect(() => {
+    const previousId = previousActiveId.current;
+    previousActiveId.current = activeId;
+    activeMenuOffset.value = withTiming(
+      Math.max(0, activeIndex) * (BUTTON_SIZE + BUTTON_GAP),
+      { duration: 220 },
+    );
+
+    if (previousId !== null && activeId !== null && previousId !== activeId) {
+      menuSwitchProgress.value = 0;
+      menuSwitchProgress.value = withTiming(1, { duration: 180 });
+    } else {
+      menuSwitchProgress.value = 1;
+    }
+  }, [activeId, activeIndex, activeMenuOffset, menuSwitchProgress]);
+
   const expansionStyle = useAnimatedStyle(() => ({
     width: expansion.value * expandedWidth,
   }));
 
   const contentStyle = useAnimatedStyle(() => ({
-    opacity: expansion.value,
-    transform: [{ translateX: -10 * (1 - expansion.value) }],
+    opacity: expansion.value * menuSwitchProgress.value,
+    transform: [{
+      translateX: -10 * (1 - expansion.value) + 5 * (1 - menuSwitchProgress.value),
+    }],
+  }));
+
+  const activeMenuOffsetStyle = useAnimatedStyle(() => ({
+    paddingTop: activeMenuOffset.value,
   }));
 
   const measureRail = (event: LayoutChangeEvent) => {
@@ -123,9 +148,11 @@ export function ProgressiveMenuRail({
           <Animated.View
             style={[
               styles.expansionContent,
-              { width: expandedWidth, paddingTop: activeIndex * (BUTTON_SIZE + BUTTON_GAP) },
+              { width: expandedWidth },
+              activeMenuOffsetStyle,
               contentStyle,
             ]}
+            testID={testID ? `${testID}-expanded-content` : undefined}
           >
             <View style={[styles.expandedTitle, { backgroundColor: colors.secondary, borderColor: colors.primary }]}>
               <Pressable

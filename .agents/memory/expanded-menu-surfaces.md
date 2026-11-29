@@ -75,7 +75,7 @@ On wide split layouts, start the left controls as a 44px vertical icon rail. Sel
 
 **Why:** The user wants the menu button itself to control expansion, without a separate handle or divider, and wants the behavior consistent across Team, Matches, Lineup, Practices, and Stats.
 
-**How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; render every expanded menu in the shared adjacent options column, bound its height to the visible area, and preserve descriptive accessibility labels for icon-only buttons.
+**How to apply:** Use the shared animated control-pane wrapper and progressive icon rail on Team, Matches, Lineup, Practices, and Stats. Keep each page's own menu choices and options; render every expanded menu in the shared adjacent options column, bound its height to the visible area, and preserve descriptive accessibility labels for icon-only buttons. When switching between two open menus, fade and slightly slide the new content while animating its alignment to the selected icon; keep the existing width expansion animation for first open.
 
 When moving sibling options into the rail panel, remove them from the original child tree and assign each moved top-level option a unique key. Nested `Children.toArray` calls can generate identical keys such as `.1` when separate fragments are flattened together.
 

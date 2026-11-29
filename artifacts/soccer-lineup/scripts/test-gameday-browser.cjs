@@ -3653,6 +3653,16 @@ async function runBrowserTest(origin) {
   ]) {
     const menu = menuId.replace('teams-menu-', '');
     await setTeamMenuOpen(menu, true);
+    if (menu !== 'club') {
+      await waitFor('submenu content fades during a menu switch',
+        `parseFloat(getComputedStyle(
+          document.querySelector('[data-testid="teams-detail-menus-expanded-content"]')
+        ).opacity) < 0.95`);
+      await waitFor('submenu switch animation finishes',
+        `parseFloat(getComputedStyle(
+          document.querySelector('[data-testid="teams-detail-menus-expanded-content"]')
+        ).opacity) > 0.98`);
+    }
     await waitFor(`${detailId} opens from its top menu`,
       `!!document.querySelector('[data-testid="${detailId}"]')`);
     await waitFor(`${detailId} settles beside the selected menu`,
