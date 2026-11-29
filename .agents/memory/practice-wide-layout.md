@@ -14,3 +14,9 @@ During a practice, make quick activity capture available from the selected pract
 **Why:** The user wants to record who did what while practice is happening without relying on memory, while keeping rating recommendations from being exaggerated by repeated observations in one session.
 
 **How to apply:** Keep quick capture focused on player, optional skill and 1–5 rating, and a short note. Show recent entries with their times and retain the full practice editor for reviewing or removing entries.
+
+Organize the Practice page around four separate coach workflows: Plan, Drills, Practice day, and Player growth. Keep practice scheduling and roster setup distinct from session drill plans, live logging, and cross-practice skill history.
+
+**Why:** The user identified these four areas as the main purposes of the Practice page and asked for the structure to be reorganized around them.
+
+**How to apply:** Keep all four areas in the primary Practice navigation and preserve the selected team/season/practice context across them.

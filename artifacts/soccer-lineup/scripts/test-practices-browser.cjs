@@ -223,9 +223,9 @@ async function selectPracticeView(view) {
   if (!expanded) await clickTestId(buttonId);
   await waitFor(`the ${view} section to expand`,
     `document.querySelector('[data-testid="${buttonId}"]')?.getAttribute('aria-expanded') === 'true'`);
-  assert.equal(await evaluate(`['sessions', 'progress'].filter((key) =>
+  assert.equal(await evaluate(`['sessions', 'drills', 'day', 'progress'].filter((key) =>
     document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length`),
-  1, 'only the selected Practices dropdown stays expanded');
+  1, 'only one of the four Practice areas stays expanded');
 }
 
 async function openGlobalCalendar() {
@@ -389,23 +389,23 @@ async function runBrowserTest(origin) {
   await clickTestId('team-context-close');
   const portraitViewMenus = await evaluate(`(() => {
     const row = document.querySelector('[data-testid="practice-view-controls"]');
-    const buttons = ['sessions', 'progress'].map((key) =>
+    const buttons = ['sessions', 'drills', 'day', 'progress'].map((key) =>
       document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect());
     return {
       direction: getComputedStyle(row).flexDirection,
       widths: buttons.map((rect) => rect.width),
-      expandedCount: ['sessions', 'progress'].filter((key) =>
+      expandedCount: ['sessions', 'drills', 'day', 'progress'].filter((key) =>
         document.querySelector('[data-testid="practice-view-' + key + '"]')?.getAttribute('aria-expanded') === 'true').length,
     };
   })()`);
   assert.equal(portraitViewMenus.direction, 'row', 'portrait keeps both practice dropdowns in a row');
-  assert.equal(portraitViewMenus.expandedCount, 1, 'the default Sessions dropdown starts expanded');
+  assert.equal(portraitViewMenus.expandedCount, 1, 'the default Plan area starts expanded');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview"]') &&
     !!document.querySelector('[data-testid^="practice-overview-compact-"]')`),
   'the compact overview remains visible while a view is expanded');
   assert.ok(Math.max(...portraitViewMenus.widths) - Math.min(...portraitViewMenus.widths) <= 1,
     `portrait dropdowns share the available width evenly (${JSON.stringify(portraitViewMenus)})`);
-  const practiceViewIconLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
+  const practiceViewIconLayout = await evaluate(`(() => ['sessions', 'drills', 'day', 'progress'].map((key) => {
     const icon = document.querySelector('[data-testid="practice-view-icon-' + key + '"]').getBoundingClientRect();
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
     const label = document.querySelector('[data-testid="practice-view-label-' + key + '"]').getBoundingClientRect();
@@ -488,6 +488,19 @@ async function runBrowserTest(origin) {
       });
     return cards.length === 1 && cards[0].getAttribute('data-testid') === ${JSON.stringify(`practice-session-${firstSavedPractice.id}`)};
   })()`);
+  await saveVisualCheck('plan-setup-phone');
+  await selectPracticeView('drills');
+  await waitFor('the selected practice drill setup', `!!document.querySelector('[data-testid="practice-drills"]') &&
+    document.querySelector('[data-testid="practice-drill-summary-${firstSavedPractice.drills[0].id}"]')
+      ?.innerText.includes('First-touch gates') &&
+    !!document.querySelector('[data-testid="practice-drill-edit"]')`);
+  await saveVisualCheck('drill-setup-phone');
+  await selectPracticeView('day');
+  await waitFor('the selected practice day view', `!!document.querySelector('[data-testid="practice-day-view"]') &&
+    !!document.querySelector('[data-testid="practice-day-quick-log"]') &&
+    !!document.querySelector('[data-testid^="practice-day-log-"]')`);
+  await saveVisualCheck('practice-day-phone');
+  await selectPracticeView('sessions');
   await clickTestId('practice-view-sessions');
   await waitFor('the selected practice overview',
     `document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Selected practice') &&
@@ -512,7 +525,7 @@ async function runBrowserTest(origin) {
   await clickTestId('practice-overview-view-progress');
   await waitFor('the overview progress shortcut', `document.querySelector('[data-testid="practice-view-progress"]')
     ?.getAttribute('aria-expanded') === 'true' &&
-    !!document.querySelector('[data-testid="practice-overview-compact-selected"]')`);
+    !!document.querySelector('[data-testid="practice-progress"]')`);
   await selectPracticeView('progress');
   await selectProgressFilter('player', firstPlayer.id);
   await selectProgressFilter('skill', 'firstTouch');
@@ -797,7 +810,7 @@ async function runBrowserTest(origin) {
     progressPanePlacement.historyOutsideRightPane &&
     progressPanePlacement.recordActionInLeftPane,
   `wide Progress keeps its history list left and selected details right (${JSON.stringify(progressPanePlacement)})`);
-  const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'progress'].map((key) => {
+  const landscapePracticeViewLayout = await evaluate(`(() => ['sessions', 'drills', 'day', 'progress'].map((key) => {
     const button = document.querySelector('[data-testid="practice-view-' + key + '"]').getBoundingClientRect();
     return {
       width: button.width,
@@ -859,9 +872,35 @@ async function runBrowserTest(origin) {
     sessionOptionsLayout.selectedDetailsInRightPane,
   `landscape Sessions keeps its list left and selected details right (${JSON.stringify(sessionOptionsLayout)})`);
   await saveVisualCheck('sessions-landscape');
+  await selectPracticeView('drills');
+  await clickTestId(`practice-drill-session-${firstSavedPractice.id}`);
+  await waitFor('wide Drill setup details', `!!document.querySelector('[data-testid="practice-drills"]') &&
+    !!document.querySelector('[data-testid="practice-drill-edit"]')`);
+  const drillPanePlacement = await evaluate(`(() => ({
+    pickerInLeftPane: document.querySelector('[data-testid="practice-view-rail"]')
+      .contains(document.querySelector('[data-testid="practice-drill-practice-options"]')),
+    detailsInRightPane: document.querySelector('[data-testid="practice-view-content"]')
+      .contains(document.querySelector('[data-testid="practice-drills"]')),
+  }))()`);
+  assert.ok(drillPanePlacement.pickerInLeftPane && drillPanePlacement.detailsInRightPane,
+    `wide Drills keeps practice selection left and the drill plan right (${JSON.stringify(drillPanePlacement)})`);
+  await saveVisualCheck('drill-setup-landscape');
+  await selectPracticeView('day');
+  await waitFor('wide Practice Day details', `!!document.querySelector('[data-testid="practice-day-view"]') &&
+    !!document.querySelector('[data-testid="practice-day-quick-log"]')`);
+  const dayPanePlacement = await evaluate(`(() => ({
+    practiceListInLeftPane: document.querySelector('[data-testid="practice-view-rail"]')
+      .contains(document.querySelector('[data-testid="practice-session-list"]')),
+    dayDetailsInRightPane: document.querySelector('[data-testid="practice-view-content"]')
+      .contains(document.querySelector('[data-testid="practice-day-view"]')),
+  }))()`);
+  assert.ok(dayPanePlacement.practiceListInLeftPane && dayPanePlacement.dayDetailsInRightPane,
+    `wide Practice Day keeps practice selection left and live details right (${JSON.stringify(dayPanePlacement)})`);
+  await saveVisualCheck('practice-day-landscape');
+  await selectPracticeView('sessions');
   await clickTestId('practice-view-sessions');
-  await waitFor('the landscape overview', `document.querySelector('[data-testid="practice-overview"]')
-    ?.innerText.includes('Practice overview')`);
+  await waitFor('the landscape selected-practice overview',
+    `!!document.querySelector('[data-testid="practice-overview"]')`);
   await saveVisualCheck('overview-landscape');
   await selectPracticeView('sessions');
   await clickTestId(`practice-session-select-${firstSavedPractice.id}`);
@@ -883,6 +922,8 @@ async function runBrowserTest(origin) {
   `landscape editor stays inside the viewport: ${JSON.stringify(landscapeEditor)}`);
   await clickTestId('practice-cancel');
 
+  await selectPracticeFilter(null);
+  await selectPracticeView('sessions');
   const deleteId = attendanceOnlyPractice.id;
   await clickTestId(`practice-session-select-${deleteId}`);
   await waitFor('the selected attendance-only practice details',
