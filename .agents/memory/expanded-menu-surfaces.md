@@ -65,6 +65,12 @@ On narrow layouts, keep top-level pane buttons on one line with the icon beside 
 
 **How to apply:** Use `TopMenuButton` in narrow horizontal rows and the shared progressive rail in wide split layouts; preserve each page's menu choices and accessible names.
 
+On wide Settings layouts, place the five categories in a compact vertical rail beside a controls column capped at 760px. On narrow layouts, keep category buttons in one horizontally scrollable row. Use the shared top-menu button dimensions and spacing for category buttons; keep selectable preference buttons at least 44px tall with 7px gaps.
+
+**Why:** The user found Settings too stretched out and asked for its button sizes and spacing to match other pages.
+
+**How to apply:** Switch to the split layout at 800px; use the shared 44px control height, 11px radius, and 7px gap while preserving global button-spacing adjustments.
+
 On wide Matches layouts, place the team and match selectors together in one compact row above the panes so match controls start higher. Keep both selectors visible when the control pane is minimized.
 
 **Why:** The separate match-selector row left unused vertical space above the event workspace, especially on tablet screens.

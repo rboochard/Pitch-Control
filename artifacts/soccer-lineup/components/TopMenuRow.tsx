@@ -28,6 +28,7 @@ export function TopMenuButton({
   controls,
   disabled = false,
   selected,
+  style,
   leadingAccessory,
   titleGroupTestID,
   iconTestID,
@@ -43,6 +44,7 @@ export function TopMenuButton({
   controls?: string;
   disabled?: boolean;
   selected?: boolean;
+  style?: StyleProp<ViewStyle>;
   leadingAccessory?: ReactNode;
   titleGroupTestID?: string;
   iconTestID?: string;
@@ -59,6 +61,7 @@ export function TopMenuButton({
       onPress={onPress}
       style={[
         styles.button,
+        style,
         {
           backgroundColor: palette.backgroundColor,
           borderColor: palette.borderColor,

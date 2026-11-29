@@ -11,7 +11,7 @@ import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { insetSurfacePalette } from '@/components/surfacePalette';
 import { COLOR_THEME_OPTIONS, getThemePalette, MODAL_SCRIM_COLOR } from '@/constants/colors';
-import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, SETTINGS_ONE_ROW_MIN_WIDTH } from '@/constants/responsive';
+import { getScreenContentBottomPadding, MAX_SCREEN_CONTENT_WIDTH, SETTINGS_SPLIT_LAYOUT_MIN_WIDTH } from '@/constants/responsive';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -32,7 +32,12 @@ import { DATE_FORMAT_OPTIONS } from '@/data/dateFormat';
 import { SCOREBOARD_LABEL_OPTIONS, SCOREBOARD_SIDE_OPTIONS } from '@/data/scoreboardDisplay';
 import { EVENT_PLAYER_VIEW_OPTIONS } from '@/data/eventPlayerView';
 import { ScreenHeader, screenHeaderTopPadding } from '@/components/ScreenHeader';
-import { TopMenuRow } from '@/components/TopMenuRow';
+import {
+  TOP_MENU_CONTROL_MIN_HEIGHT,
+  TOP_MENU_CONTROL_RADIUS,
+  TopMenuButton,
+  TopMenuRow,
+} from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { useLocalSearchParams } from 'expo-router';
@@ -85,7 +90,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { width: viewportWidth } = useWindowDimensions();
   const narrowScreen = viewportWidth < 360;
-  const wideSettings = viewportWidth >= SETTINGS_ONE_ROW_MIN_WIDTH;
+  const wideSettings = viewportWidth >= SETTINGS_SPLIT_LAYOUT_MIN_WIDTH;
   const { expand, returnTo } = useLocalSearchParams<{ expand?: string; returnTo?: string }>();
   const shouldExpandData = expand === 'data';
   const {
@@ -326,48 +331,70 @@ export default function SettingsScreen() {
         )} testID="settings-help" />}
       />
 
-      <TopMenuRow style={[styles.categoryToolbar, wideSettings && styles.categoryToolbarWide]} testID="settings-categories">
-        {SETTINGS_CATEGORIES.map((category) => {
-          const expanded = activeSettingsCategory === category.id;
-          const palette = submenuTogglePalette(colors, expanded);
-          return (
-            <Pressable
-              key={category.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${category.label} settings`}
-              accessibilityState={{ expanded }}
-              aria-expanded={expanded}
-              onPress={() => setActiveSettingsCategory((current) =>
-                current === category.id ? null : category.id,
-              )}
-              style={[
-                styles.categoryButton,
-                wideSettings && styles.categoryButtonWide,
-                {
-                  backgroundColor: palette.backgroundColor,
-                  borderColor: palette.borderColor,
-                },
-              ]}
-              testID={`settings-category-${category.id}`}
-            >
-              <View style={styles.categoryButtonContent}>
-                <View style={styles.categoryButtonTitleSlot}>
-                  <View style={styles.categoryButtonTitleGroup} testID={`settings-category-${category.id}-title-group`}>
-                    <Feather name={category.icon} size={15} color={palette.iconColor} />
-                    <Text numberOfLines={1} style={[styles.categoryButtonText, { color: colors.foreground }]}>
-                      {category.label}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.categoryButtonChevron}>
-                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
-                </View>
-              </View>
-            </Pressable>
-          );
-        })}
-      </TopMenuRow>
+      <View style={[styles.settingsWorkspace, wideSettings && styles.settingsWorkspaceWide]} testID="settings-workspace">
+        {wideSettings ? (
+          <View style={styles.categoryRail} testID="settings-categories">
+            {SETTINGS_CATEGORIES.map((category) => {
+              const expanded = activeSettingsCategory === category.id;
+              const palette = submenuTogglePalette(colors, expanded);
+              return (
+                <TopMenuButton
+                  key={category.id}
+                  label={category.label}
+                  icon={category.icon}
+                  expanded={expanded}
+                  selected={expanded}
+                  palette={palette}
+                  onPress={() => setActiveSettingsCategory((current) =>
+                    current === category.id ? null : category.id,
+                  )}
+                  style={styles.categoryRailButton}
+                  accessibilityLabel={`${category.label} settings`}
+                  controls="settings-category-content"
+                  titleGroupTestID={`settings-category-${category.id}-title-group`}
+                  testID={`settings-category-${category.id}`}
+                />
+              );
+            })}
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.categoryScroller}
+            contentContainerStyle={styles.categoryScrollerContent}
+          >
+            <TopMenuRow style={styles.categoryToolbar} testID="settings-categories">
+              {SETTINGS_CATEGORIES.map((category) => {
+                const expanded = activeSettingsCategory === category.id;
+                const palette = submenuTogglePalette(colors, expanded);
+                return (
+                  <TopMenuButton
+                    key={category.id}
+                    label={category.label}
+                    icon={category.icon}
+                    expanded={expanded}
+                    selected={expanded}
+                    palette={palette}
+                    onPress={() => setActiveSettingsCategory((current) =>
+                      current === category.id ? null : category.id,
+                    )}
+                    style={styles.categoryRowButton}
+                    accessibilityLabel={`${category.label} settings`}
+                    controls="settings-category-content"
+                    titleGroupTestID={`settings-category-${category.id}-title-group`}
+                    testID={`settings-category-${category.id}`}
+                  />
+                );
+              })}
+            </TopMenuRow>
+          </ScrollView>
+        )}
 
+        <View
+          style={[styles.settingsCategoryContent, wideSettings && styles.settingsCategoryContentWide]}
+          testID="settings-category-content"
+        >
       {activeSettingsCategory === 'theme' ? (
       <ExpandedMenuContent insetContent style={styles.settingsMenuContent} testID="settings-theme-content">
       <View style={styles.settingsSectionStack}>
@@ -905,6 +932,8 @@ export default function SettingsScreen() {
       </View>
       </ExpandedMenuContent>
       ) : null}
+        </View>
+      </View>
     </ScrollView>
     <Modal visible={help !== null} transparent animationType="fade" onRequestClose={() => setHelp(null)}>
       <View style={styles.helpOverlay}>
@@ -1025,27 +1054,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flex: 1 },
   content: { width: '100%', alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 112, gap: 12 },
-  categoryToolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  categoryToolbarWide: { flexWrap: 'nowrap' },
-  categoryButton: {
-    flexGrow: 1,
-    flexBasis: '31%',
-    maxWidth: '32%',
-    minWidth: 0,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 6,
-    borderWidth: 1,
-    borderRadius: 11,
-  },
-  categoryButtonWide: { flexBasis: 0, maxWidth: '100%' },
-  categoryButtonContent: { width: '100%', flexDirection: 'row', alignItems: 'center' },
-  categoryButtonTitleSlot: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
-  categoryButtonTitleGroup: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  categoryButtonChevron: { width: 16, alignItems: 'flex-end', justifyContent: 'center' },
-  categoryButtonText: { fontSize: TEXT_ROLE_SIZE.controlLabel, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
+  settingsWorkspace: { width: '100%', gap: 10 },
+  settingsWorkspaceWide: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 14 },
+  categoryRail: { width: 176, gap: 7 },
+  categoryRailButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', minHeight: TOP_MENU_CONTROL_MIN_HEIGHT },
+  categoryScroller: { flexGrow: 0, width: '100%' },
+  categoryScrollerContent: { flexGrow: 1 },
+  categoryToolbar: { alignSelf: 'flex-start' },
+  categoryRowButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: 132, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT },
+  settingsCategoryContent: { width: '100%', minWidth: 0 },
+  settingsCategoryContentWide: { flex: 1, maxWidth: 760 },
   settingsMenuContent: { gap: 12 },
   settingsSectionStack: { gap: 6 },
   settingsSubsection: { gap: 0 },
@@ -1053,20 +1071,20 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: TEXT_ROLE_FONT_FAMILY.heading, fontSize: TEXT_ROLE_SIZE.sectionHeading, fontWeight: TEXT_WEIGHT.bold },
   sectionContent: { paddingTop: 6, paddingBottom: 6, gap: 6 },
   themeBlock: { gap: 6 },
-  themeOptions: { flexDirection: 'row', gap: 6 },
+  themeOptions: { flexDirection: 'row', gap: 7 },
   themeOptionsNarrow: { flexWrap: 'wrap' },
-  themeOption: { flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 3, borderWidth: 1, borderRadius: 10 },
+  themeOption: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 3, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   themeOptionNarrow: { flexBasis: '48%', maxWidth: '49%' },
   themeSwatches: { flexDirection: 'row', gap: 4 },
   themeSwatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   themeLabel: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   preferenceBlock: { gap: 6 },
-  preferenceChoices: { flexDirection: 'row', gap: 6 },
-  preferenceOption: { flex: 1, minHeight: 40, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: 10 },
+  preferenceChoices: { flexDirection: 'row', gap: 7 },
+  preferenceOption: { flex: 1, minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 7, borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   preferenceOptionText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, textAlign: 'center' },
   preferencePreview: { borderWidth: 1, borderRadius: 12, padding: 9, gap: 8 },
   preferencePreviewText: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.semibold },
-  preferencePreviewButton: { minHeight: 42, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  preferencePreviewButton: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: TOP_MENU_CONTROL_RADIUS },
   settingRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   orientationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   settingCopy: { flex: 1, gap: 4 },
@@ -1074,8 +1092,8 @@ const styles = StyleSheet.create({
   settingTitle: { fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   helpButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  profileButton: { minHeight: 40, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 10 },
+  profileActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  profileButton: { minHeight: TOP_MENU_CONTROL_MIN_HEIGHT, paddingHorizontal: 13, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: TOP_MENU_CONTROL_RADIUS },
   profileButtonText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold },
   remoteProfile: { gap: 6 },
   ageProfiles: { gap: 6 },

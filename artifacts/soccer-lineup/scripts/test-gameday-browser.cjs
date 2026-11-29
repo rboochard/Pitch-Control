@@ -487,7 +487,7 @@ async function runBrowserTest(origin) {
     })`);
     for (const control of centers) {
       assert.ok(Math.abs((control.buttonCenter - 8) - control.titleCenter) < 0.5,
-        `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size`);
+        `${page.route} ${control.id} icon and label are centered before the chevron at Standard button size (${JSON.stringify(control)})`);
     }
     if (page.route === '/roster') {
       sharedTopMenuCollapsedPalette = await evaluate(`(() => {
@@ -1963,14 +1963,23 @@ async function runBrowserTest(origin) {
   await waitFor('wide Settings category toolbar', `!!document.querySelector('[data-testid="settings-category-data"]')`);
   const wideSettingsLayout = await evaluate(`(() => {
     const ids = ['theme', 'layout', 'match', 'team', 'data'];
-    return ids.map((id) => {
+    const categories = ids.map((id) => {
       const rect = document.querySelector('[data-testid="settings-category-' + id + '"]').getBoundingClientRect();
       return { left: rect.left, right: rect.right, top: rect.top, width: rect.width };
     });
+    const rail = document.querySelector('[data-testid="settings-categories"]').getBoundingClientRect();
+    const content = document.querySelector('[data-testid="settings-category-content"]').getBoundingClientRect();
+    return { categories, rail: { left: rail.left, right: rail.right, width: rail.width }, content: { left: content.left, right: content.right, width: content.width } };
   })()`);
-  assert.ok(wideSettingsLayout.every((item) => item.width > 0 &&
-    Math.abs(item.top - wideSettingsLayout[0].top) < 1),
-  `wide Settings keeps all five categories in one row (${JSON.stringify(wideSettingsLayout)})`);
+  assert.ok(wideSettingsLayout.categories.every((item, index) =>
+    item.width > 0 &&
+    Math.abs(item.left - wideSettingsLayout.categories[0].left) < 1 &&
+    (index === 0 || item.top > wideSettingsLayout.categories[index - 1].top)),
+  `wide Settings stacks equally sized categories in a compact rail (${JSON.stringify(wideSettingsLayout)})`);
+  assert.ok(wideSettingsLayout.content.left >= wideSettingsLayout.rail.right &&
+    wideSettingsLayout.content.width <= 760 &&
+    wideSettingsLayout.content.width < 900,
+  `wide Settings keeps the active controls beside the rail in a constrained column (${JSON.stringify(wideSettingsLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
@@ -2054,6 +2063,12 @@ async function runBrowserTest(origin) {
   await cdp('Page.navigate', { url: `${origin}/settings` });
   await waitFor('phone-width Settings categories', `!!document.querySelector('[data-testid="settings-category-theme"]')`);
   if (process.env.PC_RESPONSIVE_ONLY === '1') return;
+  const phoneSettingsCategoryOverflow = await evaluate(`(() => {
+    const last = document.querySelector('[data-testid="settings-category-data"]').getBoundingClientRect();
+    return last.right > window.innerWidth - 16;
+  })()`);
+  assert.equal(phoneSettingsCategoryOverflow, true,
+    'phone Settings keeps the categories in one horizontally scrollable row');
   const standardCategoryHeight = await evaluate(`document.querySelector('[data-testid="settings-category-theme"]').getBoundingClientRect().height`);
   await clickTestId('settings-category-layout');
   await clickTestId('button-spacing-spacious');
