@@ -472,11 +472,20 @@ async function runBrowserTest(origin) {
   await selectPracticeView('sessions');
   assert.ok(await evaluate(`!!document.querySelector('[data-testid="practice-overview-compact-all"]')`),
     'the all-practices overview stays visible above Sessions');
+  await clickTestId(`practice-session-quick-log-${firstSavedPractice.id}`);
+  await waitFor('quick log directly from the practice list',
+    `!!document.querySelector('[data-testid="practice-quick-log-modal"]')`);
+  await clickTestId('practice-quick-log-close');
 
   await selectPracticeFilter(firstSavedPractice.id);
   await waitFor('the Sessions view to filter to one practice', `(() => {
     const cards = [...document.querySelectorAll('[data-testid^="practice-session-"]')]
-      .filter((element) => element.getAttribute('data-testid') !== 'practice-session-list');
+      .filter((element) => {
+        const testId = element.getAttribute('data-testid') || '';
+        return testId !== 'practice-session-list' &&
+          !testId.includes('-quick-log-') &&
+          !testId.includes('-card-');
+      });
     return cards.length === 1 && cards[0].getAttribute('data-testid') === ${JSON.stringify(`practice-session-${firstSavedPractice.id}`)};
   })()`);
   await clickTestId('practice-view-sessions');
@@ -484,6 +493,22 @@ async function runBrowserTest(origin) {
     `document.querySelector('[data-testid="practice-overview"]')?.innerText.includes('Selected practice') &&
     !!document.querySelector('[data-testid="practice-overview-practice-details"]')`);
   await saveVisualCheck('overview-selected-phone');
+  await clickTestId('practice-overview-quick-log');
+  await waitFor('quick log from the selected practice overview',
+    `!!document.querySelector('[data-testid="practice-quick-log-modal"]')`);
+  await clickTestId('practice-quick-skill-general');
+  await setInput('practice-quick-note-input', 'Stayed positive and supported teammates.');
+  await clickTestId('practice-quick-save');
+  await waitFor('a general note to save without requiring a skill rating', `(() => {
+    const session = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).practiceSessions
+      .find((item) => item.id === ${JSON.stringify(firstSavedPractice.id)});
+    const entry = session?.observations.at(-1);
+    return session?.observations.length === 2 &&
+      entry?.skillKey === null &&
+      entry?.rating === null &&
+      entry?.notes === 'Stayed positive and supported teammates.';
+  })()`);
+  await clickTestId('practice-quick-log-close');
   await clickTestId('practice-overview-view-progress');
   await waitFor('the overview progress shortcut', `document.querySelector('[data-testid="practice-view-progress"]')
     ?.getAttribute('aria-expanded') === 'true' &&
@@ -520,11 +545,29 @@ async function runBrowserTest(origin) {
   assert.ok(await isVisibleTestId(`practice-record-session-${firstSavedPractice.id}`),
     'the check-in action offers existing practices to attach the record to');
   await clickTestId(`practice-record-session-${firstSavedPractice.id}`);
-  await waitFor('the selected practice editor from the Progress action', `!!document.querySelector('[data-testid="practice-editor"]') &&
-    document.querySelector('[data-testid="practice-title"]')?.value === ${JSON.stringify(firstSavedPractice.title)}`);
-  await clickTestId('practice-cancel');
-  await waitFor('Progress to return after cancelling the check-in editor',
-    `!document.querySelector('[data-testid="practice-editor"]') && !!document.querySelector('[data-testid="practice-progress"]')`);
+  await waitFor('the quick log for the selected practice',
+    `!!document.querySelector('[data-testid="practice-quick-log-modal"]')`);
+  await clickTestId('practice-quick-rating-4');
+  await setInput('practice-quick-note-input', 'Won the ball back and played forward.');
+  await clickTestId('practice-quick-save');
+  await waitFor('the practice check-in to save immediately without replacing its earlier entry', `(() => {
+    const session = JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).practiceSessions
+      .find((item) => item.id === ${JSON.stringify(firstSavedPractice.id)});
+    const skillRatings = session?.observations
+      .filter((entry) => entry.skillKey === 'firstTouch')
+      .map((entry) => entry.rating);
+    return session?.observations.length === 3 &&
+      skillRatings?.length === 2 &&
+      skillRatings.every((rating) => rating === 4) &&
+      session.observations.some((entry) => entry.notes === 'Won the ball back and played forward.');
+  })()`);
+  await saveVisualCheck('quick-log-phone');
+  await clickTestId('practice-quick-log-close');
+  await waitFor('Progress to return after closing quick log',
+    `!document.querySelector('[data-testid="practice-quick-log-modal"]') && !!document.querySelector('[data-testid="practice-progress"]')`);
+  assert.ok((await evaluate(`document.querySelector('[data-testid="practice-rating-suggestion"]')?.innerText`))
+    .includes('two different practices'),
+  'multiple check-ins in one practice do not count as a multi-practice rating trend');
 
   await selectPracticeView('sessions');
   await clickTestId(`practice-session-${firstSavedPractice.id}`);

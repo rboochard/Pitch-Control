@@ -20,7 +20,7 @@ export interface PracticeSkillObservation {
   id: string;
   playerId: string;
   playerName: string;
-  skillKey: AttributeKey;
+  skillKey: AttributeKey | null;
   rating: number | null;
   notes: string;
   drillId: string | null;
@@ -171,13 +171,16 @@ function normalizeObservations(value: unknown, drillIds: Set<string>): PracticeS
     const candidate = item as Partial<PracticeSkillObservation>;
     const id = boundedText(candidate.id, 100);
     const playerId = boundedText(candidate.playerId, 100);
-    const skillKey = candidate.skillKey;
+    const skillKey = typeof candidate.skillKey === 'string' &&
+      VALID_SKILL_KEYS.has(candidate.skillKey as AttributeKey)
+      ? candidate.skillKey as AttributeKey
+      : null;
+    const notes = boundedText(candidate.notes, 1000);
     if (
       !id ||
       ids.has(id) ||
       !playerId ||
-      typeof skillKey !== 'string' ||
-      !VALID_SKILL_KEYS.has(skillKey as AttributeKey)
+      (!skillKey && !notes)
     ) continue;
     ids.add(id);
     const rating = typeof candidate.rating === 'number' &&
@@ -186,14 +189,15 @@ function normalizeObservations(value: unknown, drillIds: Set<string>): PracticeS
       candidate.rating <= 5
       ? candidate.rating
       : null;
+    if (!skillKey && rating !== null) continue;
     observations.push({
       id,
       playerId,
       playerName: boundedText(candidate.playerName, 100) || 'Former player',
-      skillKey: skillKey as AttributeKey,
+      skillKey,
       rating,
-      notes: boundedText(candidate.notes, 1000),
-      drillId: typeof candidate.drillId === 'string' && drillIds.has(candidate.drillId)
+      notes,
+      drillId: skillKey && typeof candidate.drillId === 'string' && drillIds.has(candidate.drillId)
         ? candidate.drillId
         : null,
       recordedAt: typeof candidate.recordedAt === 'string' && !Number.isNaN(Date.parse(candidate.recordedAt))
@@ -299,6 +303,7 @@ export function getPracticeSkillHistory(
   drillName: string;
   rating: number | null;
   notes: string;
+  recordedAt: string;
   ratingSuggestionAppliedAt?: string;
 }[] {
   const drillNames = new Map(
@@ -314,12 +319,15 @@ export function getPracticeSkillHistory(
         drillName: observation.drillId ? drillNames.get(observation.drillId) ?? '' : '',
         rating: observation.rating,
         notes: observation.notes,
+        recordedAt: observation.recordedAt,
         ...(observation.ratingSuggestionAppliedAt
           ? { ratingSuggestionAppliedAt: observation.ratingSuggestionAppliedAt }
           : {}),
       })))
     .sort((first, second) =>
-      second.date.localeCompare(first.date) || second.sessionId.localeCompare(first.sessionId),
+      second.date.localeCompare(first.date) ||
+      second.recordedAt.localeCompare(first.recordedAt) ||
+      second.sessionId.localeCompare(first.sessionId),
     );
 }
 

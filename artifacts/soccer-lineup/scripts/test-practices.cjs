@@ -71,6 +71,24 @@ firstSession.observations = [{
   notes: 'Keep the first touch close.',
   drillId: 'drill-first-touch',
   recordedAt: '2026-11-18T18:00:00.000Z',
+}, {
+  id: 'check-avery-first-touch-later-that-practice',
+  playerId: 'player-a',
+  playerName: 'Avery',
+  skillKey: 'firstTouch',
+  rating: 3,
+  notes: 'Settled the ball with more control.',
+  drillId: 'drill-first-touch',
+  recordedAt: '2026-11-18T18:30:00.000Z',
+}, {
+  id: 'note-avery-practice',
+  playerId: 'player-a',
+  playerName: 'Avery',
+  skillKey: null,
+  rating: null,
+  notes: 'Encouraged a teammate after a missed pass.',
+  drillId: null,
+  recordedAt: '2026-11-18T18:45:00.000Z',
 }];
 
 const secondSession = createPracticeSession(players, '2026-11-25');
@@ -119,9 +137,16 @@ assert.deepEqual(
   JSON.parse(JSON.stringify(history.map(({ date, rating, drillName }) => ({ date, rating, drillName })))),
   [
     { date: '2026-11-25', rating: 4, drillName: 'Pressure receiving' },
+    { date: '2026-11-18', rating: 3, drillName: 'Gates and turns' },
     { date: '2026-11-18', rating: 2, drillName: 'Gates and turns' },
   ],
-  'skill progress remains comparable across practice sessions',
+  'same-session check-ins are retained and sorted by their logged time',
+);
+assert.equal(normalized[1].observations.length, 3, 'general notes and repeated skill checks survive normalization');
+assert.equal(
+  normalized[1].observations.find((observation) => observation.id === 'note-avery-practice')?.skillKey,
+  null,
+  'a general practice note does not need a skill assignment',
 );
 
 const rosterA = {

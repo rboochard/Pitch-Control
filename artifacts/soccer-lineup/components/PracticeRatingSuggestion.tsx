@@ -12,6 +12,7 @@ export type RatedPracticeHistoryEntry = {
   sessionId: string;
   observationId: string;
   date: string;
+  recordedAt: string;
   drillName: string;
   rating: number;
   notes: string;
@@ -67,7 +68,7 @@ export function PracticeRatingSuggestion({
         </Text>
       ) : !latest || !previous || trend === null ? (
         <Text style={[styles.meta, { color: colors.mutedForeground }]}>
-          Save two rated check-ins for this skill to see a trend and get an update suggestion.
+          Save a rated check-in for this skill in two different practices to see a trend and get an update suggestion.
         </Text>
       ) : currentRating === null ? (
         <>

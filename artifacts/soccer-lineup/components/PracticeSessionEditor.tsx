@@ -41,6 +41,13 @@ function formatPracticeTime(time: string | null): string {
   });
 }
 
+function formatRecordedTime(recordedAt: string): string {
+  const date = new Date(recordedAt);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 function SectionCard({
   title,
   trailing,
@@ -270,7 +277,8 @@ export function PracticeSessionEditor({
   const allSkills = useMemo(
     () => [...new Set([
       ...draft.drills.flatMap((drill) => drill.skillKeys),
-      ...draft.observations.map((observation) => observation.skillKey),
+      ...draft.observations.flatMap((observation) =>
+        observation.skillKey ? [observation.skillKey] : []),
     ])],
     [draft.drills, draft.observations],
   );
@@ -281,9 +289,9 @@ export function PracticeSessionEditor({
       ? selectedPlayer.playerName
       : selectedPlayer.nickname.trim() || [selectedPlayer.firstName, selectedPlayer.lastName].filter(Boolean).join(' ').trim())
     : '';
-  const existingObservation = draft.observations.find(
-    (observation) => observation.playerId === selectedPlayerId && observation.skillKey === selectedSkillKey,
-  );
+  const existingObservation = draft.observations
+    .filter((observation) => observation.playerId === selectedPlayerId && observation.skillKey === selectedSkillKey)
+    .sort((first, second) => second.recordedAt.localeCompare(first.recordedAt))[0];
   const attendanceCounts = {
     present: draft.attendance.filter((entry) => entry.status === 'present').length,
     absent: draft.attendance.filter((entry) => entry.status === 'absent').length,
@@ -318,6 +326,7 @@ export function PracticeSessionEditor({
       ...current,
       drills: current.drills.map((drill) => drill.id === drillId ? next : drill),
       observations: current.observations.map((observation) => observation.drillId === drillId
+        && observation.skillKey !== null
         && !next.skillKeys.includes(observation.skillKey)
         ? { ...observation, drillId: null }
         : observation),
@@ -352,14 +361,15 @@ export function PracticeSessionEditor({
       notes: pendingNote ?? existingObservation?.notes ?? '',
       drillId: drill?.id ?? null,
       recordedAt: now,
+      ...(existingObservation?.ratingSuggestionAppliedAt
+        ? { ratingSuggestionAppliedAt: existingObservation.ratingSuggestionAppliedAt }
+        : {}),
     };
     setDraft((current) => ({
       ...current,
-      observations: [
-        ...current.observations.filter((entry) =>
-          !(entry.playerId === selectedPlayerId && entry.skillKey === selectedSkillKey)),
-        observation,
-      ],
+      observations: existingObservation
+        ? current.observations.map((entry) => entry.id === existingObservation.id ? observation : entry)
+        : [...current.observations, observation],
     }));
     setPendingRating(null);
     setPendingNote(null);
@@ -556,7 +566,7 @@ export function PracticeSessionEditor({
                   </Pressable>
                 </SectionCard>
 
-                <SectionCard title="Skill progress">
+                <SectionCard title="Skill progress and notes">
                   {allSkills.length ? (
                     <>
                       <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
@@ -670,11 +680,16 @@ export function PracticeSessionEditor({
                             <View key={observation.id} style={[styles.observationRow, { borderTopColor: colors.border }]}>
                               <View style={styles.flex}>
                                 <Text style={[styles.observationTitle, { color: colors.foreground }]}>
-                                  {observation.playerName} · {skillLabelForPractice(observation.skillKey)}
+                                  {observation.playerName} · {observation.skillKey
+                                    ? skillLabelForPractice(observation.skillKey)
+                                    : 'Practice note'}
                                 </Text>
                                 {observation.notes ? (
                                   <Text style={[styles.helperText, { color: colors.mutedForeground }]}>{observation.notes}</Text>
                                 ) : null}
+                                <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
+                                  Logged {formatRecordedTime(observation.recordedAt)}
+                                </Text>
                               </View>
                               <Text style={[styles.observationRating, { color: colors.primary }]}>{observation.rating ?? '—'}</Text>
                               <Pressable

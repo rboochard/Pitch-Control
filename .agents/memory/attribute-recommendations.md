@@ -9,9 +9,9 @@ The user wants position suggestions for each player and formation suggestions fo
 
 **How to apply:** Keep recommendations advisory and separate from manual position choices and saved lineups. Changing ratings should update recommendations, not automatically change the coach's lineup.
 
-For practice check-ins, compare the two newest rated entries for the same player and skill. Each one-level trend suggests a 5-point change to the matching 1–99 Player Rating; show the evidence and let the coach edit and approve before saving. Do not infer a baseline when the Player Rating is unset.
+For practice check-ins, compare the newest rated observation from each of the two most recent distinct practices for the same player and skill. Multiple entries in one practice remain visible but count as one practice for trend suggestions. Each one-level trend suggests a 5-point change to the matching 1–99 Player Rating; show the evidence and let the coach edit and approve before saving. Do not infer a baseline when the Player Rating is unset.
 
-**Why:** The user wants practice trends to recommend attribute changes while preserving coach approval and edit control.
+**Why:** The user wants practice trends to recommend attribute changes while preserving coach approval and edit control. Repeated in-session logging should not inflate a rating trend.
 
 **How to apply:** Keep check-ins as dated observations. Only save a suggested attribute change after explicit approval; flat or insufficient history does not suggest a change.
 

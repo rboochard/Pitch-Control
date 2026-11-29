@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyStateCard } from '@/components/EmptyStateCard';
 import { PracticeSessionEditor } from '@/components/PracticeSessionEditor';
+import { PracticeQuickLog } from '@/components/PracticeQuickLog';
 import { PracticeRatingSuggestion, type RatedPracticeHistoryEntry } from '@/components/PracticeRatingSuggestion';
 import { RecurringPracticeSchedule } from '@/components/RecurringPracticeSchedule';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -56,6 +57,13 @@ function formatPracticeTime(time: string | null): string {
   });
 }
 
+function formatRecordedTime(recordedAt: string): string {
+  const parsed = new Date(recordedAt);
+  return Number.isNaN(parsed.getTime())
+    ? ''
+    : parsed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 function attendanceSummary(session: PracticeSession): string {
   const counts = {
     present: session.attendance.filter((entry) => entry.status === 'present').length,
@@ -87,11 +95,12 @@ function practiceHistoryEntryKey(
 }
 
 function recentPracticeChecks(sessions: PracticeSession[]): PracticeOverviewCheck[] {
-  const byPlayerAndSkill = new Map<string, PracticeOverviewCheck[]>();
+  const byPlayerAndSkill = new Map<string, Map<string, PracticeOverviewCheck>>();
   sessions.forEach((session) => session.observations.forEach((observation) => {
+    if (!observation.skillKey) return;
     const key = `${observation.playerId}:${observation.skillKey}`;
-    const checks = byPlayerAndSkill.get(key) ?? [];
-    checks.push({
+    const checksByPractice = byPlayerAndSkill.get(key) ?? new Map<string, PracticeOverviewCheck>();
+    const check = {
       id: observation.id,
       sessionId: session.id,
       date: session.date,
@@ -100,15 +109,19 @@ function recentPracticeChecks(sessions: PracticeSession[]): PracticeOverviewChec
       skillKey: observation.skillKey,
       rating: observation.rating,
       previousRating: null,
-    });
-    byPlayerAndSkill.set(key, checks);
+    };
+    const previous = checksByPractice.get(session.id);
+    if (!previous || observation.recordedAt > previous.recordedAt) {
+      checksByPractice.set(session.id, check);
+    }
+    byPlayerAndSkill.set(key, checksByPractice);
   }));
   const checks = [...byPlayerAndSkill.values()].flatMap((history) => {
-    history.sort((first, second) =>
+    const entries = [...history.values()].sort((first, second) =>
       second.date.localeCompare(first.date) || second.recordedAt.localeCompare(first.recordedAt));
-    return history.map((entry, index) => ({
+    return entries.map((entry, index) => ({
       ...entry,
-      previousRating: history[index + 1]?.rating ?? null,
+      previousRating: entries[index + 1]?.rating ?? null,
     }));
   });
   return checks
@@ -390,7 +403,7 @@ function OverviewPracticeCard({
           <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>{attendanceSummary(session)}</Text>
           <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
             {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'} ·{' '}
-            {session.observations.length} {session.observations.length === 1 ? 'progress check' : 'progress checks'}
+            {session.observations.length} {session.observations.length === 1 ? 'log entry' : 'log entries'}
           </Text>
         </>
       ) : (
@@ -501,6 +514,7 @@ function PracticeOverview({
   wideLayout,
   compact,
   onOpenSession,
+  onQuickLog,
   onAddPractice,
   onViewProgress,
 }: {
@@ -510,6 +524,7 @@ function PracticeOverview({
   wideLayout: boolean;
   compact: boolean;
   onOpenSession: (sessionId: string) => void;
+  onQuickLog: (sessionId: string) => void;
   onAddPractice: () => void;
   onViewProgress: () => void;
 }) {
@@ -526,7 +541,8 @@ function PracticeOverview({
   const selectedSkills = selectedSession
     ? [...new Set([
       ...selectedSession.drills.flatMap((drill) => drill.skillKeys),
-      ...selectedSession.observations.map((observation) => observation.skillKey),
+      ...selectedSession.observations.flatMap((observation) =>
+        observation.skillKey ? [observation.skillKey] : []),
     ])]
     : [];
 
@@ -552,29 +568,43 @@ function PracticeOverview({
           </Pressable>
         </View>
       ) : selectedSession ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open selected practice: ${selectedSession.title.trim() || 'Practice'}, ${formatIsoDate(selectedSession.date, dateFormat)}`}
-          onPress={() => onOpenSession(selectedSession.id)}
+        <View
           style={[styles.overviewCompactCard, { backgroundColor: colors.card, borderColor: colors.border }]}
           testID="practice-overview-compact-selected"
         >
-          <View style={styles.overviewCardHeading}>
-            <View style={styles.overviewSkillCopy}>
-              <Text style={[styles.overviewCompactDate, { color: colors.primary }]}>
-                {formatIsoDate(selectedSession.date, dateFormat)}
-                {selectedSession.time ? ` · ${formatPracticeTime(selectedSession.time)}` : ''}
-              </Text>
-              <Text numberOfLines={1} style={[styles.overviewCompactTitle, { color: colors.foreground }]}>
-                {selectedSession.title.trim() || 'Practice'}
-              </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open selected practice: ${selectedSession.title.trim() || 'Practice'}, ${formatIsoDate(selectedSession.date, dateFormat)}`}
+            onPress={() => onOpenSession(selectedSession.id)}
+            style={styles.overviewCompactTap}
+          >
+            <View style={styles.overviewCardHeading}>
+              <View style={styles.overviewSkillCopy}>
+                <Text style={[styles.overviewCompactDate, { color: colors.primary }]}>
+                  {formatIsoDate(selectedSession.date, dateFormat)}
+                  {selectedSession.time ? ` · ${formatPracticeTime(selectedSession.time)}` : ''}
+                </Text>
+                <Text numberOfLines={1} style={[styles.overviewCompactTitle, { color: colors.foreground }]}>
+                  {selectedSession.title.trim() || 'Practice'}
+                </Text>
+              </View>
+              <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
             </View>
-            <Feather name="chevron-right" size={17} color={colors.mutedForeground} />
-          </View>
-          <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
-            {attendanceSummary(selectedSession)} · {selectedSession.drills.length} {selectedSession.drills.length === 1 ? 'drill' : 'drills'} · {selectedSession.observations.length} {selectedSession.observations.length === 1 ? 'progress check' : 'progress checks'}
-          </Text>
-        </Pressable>
+            <Text style={[styles.overviewMeta, { color: colors.mutedForeground }]}>
+              {attendanceSummary(selectedSession)} · {selectedSession.drills.length} {selectedSession.drills.length === 1 ? 'drill' : 'drills'} · {selectedSession.observations.length} {selectedSession.observations.length === 1 ? 'log entry' : 'log entries'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quick log activity for this practice"
+            onPress={() => onQuickLog(selectedSession.id)}
+            style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+            testID="practice-overview-quick-log"
+          >
+            <Feather name="plus" size={15} color={colors.primary} />
+            <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Quick log</Text>
+          </Pressable>
+        </View>
       ) : (
         <View style={[styles.overviewCompactCard, { backgroundColor: colors.card, borderColor: colors.border }]} testID="practice-overview-compact-all">
           <View style={[styles.overviewCompactGrid, wideLayout && styles.overviewCompactGridWide]}>
@@ -651,6 +681,15 @@ function PracticeOverview({
                 No skills are linked to this practice yet.
               </Text>
             )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onQuickLog(selectedSession.id)}
+              style={[styles.overviewActionButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              testID="practice-overview-quick-log"
+            >
+              <Feather name="plus" size={15} color={colors.primary} />
+              <Text style={[styles.overviewActionText, { color: colors.foreground }]}>Quick log</Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={onViewProgress}
@@ -779,6 +818,7 @@ export default function PracticesScreen() {
   const [openProgressFilter, setOpenProgressFilter] = useState<ProgressFilter | null>(null);
   const [scheduleVisible, setScheduleVisible] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [quickLogSessionId, setQuickLogSessionId] = useState<string | null>(null);
   const [isNewSession, setIsNewSession] = useState(false);
   const [returnToCalendar, setReturnToCalendar] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
@@ -799,6 +839,7 @@ export default function PracticesScreen() {
     router.setParams({ editPracticeId: undefined });
   }, [editPracticeId, practiceSessions, ready]);
   const editingSession = practiceSessions.find((session) => session.id === editingSessionId) ?? null;
+  const quickLogSession = practiceSessions.find((session) => session.id === quickLogSessionId) ?? null;
   const selectedPractice = practiceSessions.find((session) => session.id === selectedPracticeId) ?? null;
   const practiceContextLabel = selectedPractice
     ? `${formatIsoDate(selectedPractice.date, dateFormat)} · ${selectedPractice.title.trim() || 'Practice'}`
@@ -812,7 +853,8 @@ export default function PracticesScreen() {
   const skillChoices = useMemo(
     () => [...new Set(filteredPracticeSessions.flatMap((session) => [
       ...session.drills.flatMap((drill) => drill.skillKeys),
-      ...session.observations.map((observation) => observation.skillKey),
+      ...session.observations.flatMap((observation) =>
+        observation.skillKey ? [observation.skillKey] : []),
     ]))],
     [filteredPracticeSessions],
   );
@@ -866,9 +908,15 @@ export default function PracticesScreen() {
     : null;
   const selectedPlayer = playerChoices.find((player) => player.id === effectivePlayerId);
   const currentAttributePlayer = players.find((player) => player.id === effectivePlayerId) ?? null;
-  const ratedSkillHistory: RatedPracticeHistoryEntry[] = skillHistory.filter(
+  const allRatedSkillHistory: RatedPracticeHistoryEntry[] = skillHistory.filter(
     (entry): entry is typeof entry & { rating: number } => entry.rating !== null,
   );
+  const seenPracticeIds = new Set<string>();
+  const ratedSkillHistory = allRatedSkillHistory.filter((entry) => {
+    if (seenPracticeIds.has(entry.sessionId)) return false;
+    seenPracticeIds.add(entry.sessionId);
+    return true;
+  });
   const latestRatedObservation = ratedSkillHistory[0] ?? null;
   const latestRatedSession = latestRatedObservation
     ? practiceSessions.find((session) => session.id === latestRatedObservation.sessionId) ?? null
@@ -882,7 +930,10 @@ export default function PracticesScreen() {
       history={ratedSkillHistory}
       includeRatings={includeRatings}
       canUpdate={currentAttributePlayer !== null}
-      applied={Boolean(latestRatedObservation?.ratingSuggestionAppliedAt)}
+      applied={Boolean(latestRatedSession?.observations.some((observation) =>
+        observation.playerId === effectivePlayerId &&
+        observation.skillKey === effectiveSkillKey &&
+        observation.ratingSuggestionAppliedAt))}
       onApply={(rating) => {
         if (!currentAttributePlayer || !effectiveSkillKey || !latestRatedObservation || !latestRatedSession) return;
         updatePlayer({
@@ -968,41 +1019,52 @@ export default function PracticesScreen() {
           {filteredPracticeSessions.map((session) => {
             const selected = focusedPractice?.id === session.id;
             return (
-              <Pressable
-                key={session.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Show practice details: ${formatIsoDate(session.date, dateFormat)}, ${session.title.trim() || 'Practice'}`}
-                accessibilityState={{ selected }}
-                aria-pressed={selected}
-                onPress={() => setFocusedPracticeId(session.id)}
-                style={[
-                  styles.sessionMenuOption,
-                  {
-                    backgroundColor: selected ? colors.secondary : colors.card,
-                    borderColor: selected ? colors.primary : colors.border,
-                  },
-                ]}
-                testID={`practice-session-select-${session.id}`}
-              >
-                <View style={styles.sessionTitleGroup}>
-                  <Text numberOfLines={1} style={[styles.sessionDate, { color: colors.primary }]}>
-                    {formatIsoDate(session.date, dateFormat)}
-                    {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+              <View key={session.id} style={styles.sessionMenuOptionRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Show practice details: ${formatIsoDate(session.date, dateFormat)}, ${session.title.trim() || 'Practice'}`}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  onPress={() => setFocusedPracticeId(session.id)}
+                  style={[
+                    styles.sessionMenuOption,
+                    {
+                      backgroundColor: selected ? colors.secondary : colors.card,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  testID={`practice-session-select-${session.id}`}
+                >
+                  <View style={styles.sessionTitleGroup}>
+                    <Text numberOfLines={1} style={[styles.sessionDate, { color: colors.primary }]}>
+                      {formatIsoDate(session.date, dateFormat)}
+                      {session.time ? ` · ${formatPracticeTime(session.time)}` : ''}
+                    </Text>
+                    <Text numberOfLines={2} style={[styles.sessionTitle, { color: colors.foreground }]}>
+                      {session.title.trim() || 'Practice'}
+                    </Text>
+                  </View>
+                  <Text numberOfLines={2} style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
+                    {attendanceSummary(session)} · {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
                   </Text>
-                  <Text numberOfLines={2} style={[styles.sessionTitle, { color: colors.foreground }]}>
-                    {session.title.trim() || 'Practice'}
-                  </Text>
-                </View>
-                <Text numberOfLines={2} style={[styles.sessionSummary, { color: colors.mutedForeground }]}>
-                  {attendanceSummary(session)} · {session.drills.length} {session.drills.length === 1 ? 'drill' : 'drills'}
-                </Text>
-                <Feather
-                  name={selected ? 'check-circle' : 'chevron-right'}
-                  size={16}
-                  color={selected ? colors.primary : colors.mutedForeground}
-                  style={styles.sessionMenuIndicator}
-                />
-              </Pressable>
+                  <Feather
+                    name={selected ? 'check-circle' : 'chevron-right'}
+                    size={16}
+                    color={selected ? colors.primary : colors.mutedForeground}
+                    style={styles.sessionMenuIndicator}
+                  />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Quick log for ${session.title.trim() || 'Practice'}`}
+                  onPress={() => setQuickLogSessionId(session.id)}
+                  style={[styles.sessionQuickLogButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                  testID={`practice-session-quick-log-${session.id}`}
+                >
+                  <Feather name="plus" size={15} color={colors.primary} />
+                  <Text style={[styles.sessionQuickLogText, { color: colors.foreground }]}>Log</Text>
+                </Pressable>
+              </View>
             );
           })}
         </View>
@@ -1069,8 +1131,7 @@ export default function PracticesScreen() {
                     accessibilityLabel={`Record a check-in for ${formatIsoDate(session.date, dateFormat)}, ${session.title.trim() || 'Practice'}`}
                     onPress={() => {
                       setIsChoosingProgressPractice(false);
-                      setIsNewSession(false);
-                      setEditingSessionId(session.id);
+                      setQuickLogSessionId(session.id);
                     }}
                     style={[
                       styles.recordPracticeOption,
@@ -1148,7 +1209,8 @@ export default function PracticesScreen() {
               testID={`practice-progress-history-${index}`}
             >
               <Text numberOfLines={1} style={[styles.sessionDate, { color: colors.primary }]}>
-                {formatIsoDate(entry.date, dateFormat)}
+                  {formatIsoDate(entry.date, dateFormat)}
+                  {entry.recordedAt ? ` · ${formatRecordedTime(entry.recordedAt)}` : ''}
               </Text>
               <Text numberOfLines={2} style={[styles.sessionTitle, { color: colors.foreground }]}>
                 {entry.drillName || session?.title || 'Progress check'}
@@ -1237,7 +1299,7 @@ export default function PracticesScreen() {
       if (window.confirm('Delete this practice? This cannot be undone.')) remove();
       return;
     }
-    Alert.alert('Delete practice?', 'This removes its attendance, drills, and progress checks.', [
+    Alert.alert('Delete practice?', 'This removes its attendance, drills, progress notes, and skill checks.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: remove },
     ]);
@@ -1409,6 +1471,7 @@ export default function PracticesScreen() {
                   setIsNewSession(false);
                   setEditingSessionId(sessionId);
                 }}
+                onQuickLog={setQuickLogSessionId}
                 onAddPractice={openNewSession}
                 onViewProgress={() => {
                   setView('progress');
@@ -1434,24 +1497,24 @@ export default function PracticesScreen() {
               practiceSessions.length ? (
                 <View style={[styles.sessionGrid, wideLayout && styles.sessionGridWide]} testID="practice-session-list">
                   {filteredPracticeSessions.map((session) => (
-                    <Pressable
+                    <View
                       key={session.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit practice ${formatIsoDate(session.date, dateFormat)}`}
-                      onPress={() => {
-                        setIsNewSession(false);
-                        setEditingSessionId(session.id);
-                      }}
                       style={[
                         compactCardStyle(styles.sessionCard),
-                        {
-                          backgroundColor: colors.card,
-                          borderColor: colors.border,
-                          width: wideLayout ? '48%' : '100%',
-                        },
+                        { backgroundColor: colors.card, borderColor: colors.border, width: '100%' },
                       ]}
-                      testID={`practice-session-${session.id}`}
+                      testID={`practice-session-card-${session.id}`}
                     >
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit practice ${formatIsoDate(session.date, dateFormat)}`}
+                        onPress={() => {
+                          setIsNewSession(false);
+                          setEditingSessionId(session.id);
+                        }}
+                        style={styles.sessionCardMain}
+                        testID={`practice-session-${session.id}`}
+                      >
                       <View style={styles.sessionTopLine}>
                         <View style={styles.sessionTitleGroup}>
                           <Text style={[styles.sessionDate, { color: colors.primary }]}>
@@ -1475,7 +1538,7 @@ export default function PracticesScreen() {
                         ) : null}
                         {session.observations.length ? (
                           <Text style={[styles.metadataChip, { backgroundColor: colors.secondary, color: colors.foreground }]}>
-                            {session.observations.length} progress {session.observations.length === 1 ? 'check' : 'checks'}
+                            {session.observations.length} log {session.observations.length === 1 ? 'entry' : 'entries'}
                           </Text>
                         ) : null}
                         {!session.drills.length && !session.observations.length ? (
@@ -1483,6 +1546,17 @@ export default function PracticesScreen() {
                         ) : null}
                       </View>
                     </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Quick log for ${session.title.trim() || 'Practice'}`}
+                      onPress={() => setQuickLogSessionId(session.id)}
+                      style={[styles.sessionQuickLogButton, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+                      testID={`practice-session-quick-log-${session.id}`}
+                    >
+                      <Feather name="plus" size={15} color={colors.primary} />
+                      <Text style={[styles.sessionQuickLogText, { color: colors.foreground }]}>Quick log</Text>
+                    </Pressable>
+                    </View>
                   ))}
                 </View>
               ) : (
@@ -1513,6 +1587,9 @@ export default function PracticesScreen() {
                       </Text>
                       <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
                         {formatIsoDate(selectedHistoryEntry.date, dateFormat)}
+                        {selectedHistoryEntry.recordedAt
+                          ? ` · ${formatRecordedTime(selectedHistoryEntry.recordedAt)}`
+                          : ''}
                         {selectedHistoryPractice?.title.trim()
                           ? ` · ${selectedHistoryPractice.title.trim()}`
                           : ''}
@@ -1675,6 +1752,21 @@ export default function PracticesScreen() {
           onDelete={!isNewSession ? confirmDeleteSession : undefined}
         />
       ) : null}
+      {quickLogSession ? (
+        <PracticeQuickLog
+          key={quickLogSession.id}
+          session={quickLogSession}
+          dateFormat={dateFormat}
+          onClose={() => setQuickLogSessionId(null)}
+          onSave={(observation) => {
+            const currentSession = practiceSessions.find((session) => session.id === quickLogSession.id);
+            if (!currentSession) return;
+            updatePracticeSession(currentSession.id, {
+              observations: [...currentSession.observations, observation],
+            });
+          }}
+        />
+      ) : null}
       <RecurringPracticeSchedule
         visible={scheduleVisible}
         dateFormat={dateFormat}
@@ -1712,6 +1804,7 @@ const styles = StyleSheet.create({
   overviewGrid: { gap: 10 },
   overviewGridWide: { flexDirection: 'row', alignItems: 'stretch' },
   overviewCompactCard: { width: '100%', borderWidth: 1, borderRadius: 12, padding: 9, gap: 8 },
+  overviewCompactTap: { width: '100%', alignSelf: 'stretch', gap: 5 },
   overviewCompactGrid: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
   overviewCompactGridWide: { justifyContent: 'space-between' },
   overviewCompactPractice: { flex: 1, minWidth: 0, minHeight: 58, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6, justifyContent: 'center', gap: 2 },
@@ -1749,11 +1842,15 @@ const styles = StyleSheet.create({
   sessionMenuGroup: { gap: 9 },
   sessionMenuHeading: { minHeight: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sessionMenuList: { gap: 7 },
-  sessionMenuOption: { minHeight: 66, position: 'relative', borderWidth: 1, borderRadius: 11, paddingVertical: 8, paddingLeft: 9, paddingRight: 30, gap: 3 },
+  sessionMenuOptionRow: { flexDirection: 'row', alignItems: 'stretch', gap: 7 },
+  sessionMenuOption: { flex: 1, minWidth: 0, minHeight: 66, position: 'relative', borderWidth: 1, borderRadius: 11, paddingVertical: 8, paddingLeft: 9, paddingRight: 30, gap: 3 },
   sessionMenuIndicator: { position: 'absolute', top: 10, right: 9 },
   sessionGrid: { gap: 10 },
   sessionGridWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
   sessionCard: { minHeight: 104, borderWidth: 1, borderRadius: 14, padding: CARD_SPACING.compact.padding, gap: 8 },
+  sessionCardMain: { width: '100%', padding: 0, gap: 8 },
+  sessionQuickLogButton: { minHeight: 40, alignSelf: 'flex-start', borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  sessionQuickLogText: { fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.semibold },
   sessionTopLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sessionTitleGroup: { flex: 1, minWidth: 0, gap: 2 },
   sessionDate: { fontSize: TEXT_SIZE.small, fontWeight: TEXT_WEIGHT.bold },

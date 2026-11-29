@@ -8,3 +8,9 @@ In wide mode, keep the Sessions list and Progress history in the expanded left p
 **Why:** The user confirmed the wide Practice page feels inconsistent when its browsing results appear in the main pane; a left list with right-side details makes selection and content roles clear.
 
 **How to apply:** Keep selection, edit, and filter actions working across the two panes. Do not move the lists on narrow layouts.
+
+During a practice, make quick activity capture available from the selected practice and Progress. Save each timestamped player note or skill check immediately as a distinct entry; do not replace earlier entries for the same player and skill. Rating trends use the latest rated entry from each distinct practice, so several moments logged in one session count as one session.
+
+**Why:** The user wants to record who did what while practice is happening without relying on memory, while keeping rating recommendations from being exaggerated by repeated observations in one session.
+
+**How to apply:** Keep quick capture focused on player, optional skill and 1–5 rating, and a short note. Show recent entries with their times and retain the full practice editor for reviewing or removing entries.
