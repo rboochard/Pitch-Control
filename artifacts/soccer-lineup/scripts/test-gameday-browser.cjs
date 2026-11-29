@@ -325,7 +325,7 @@ async function setTeamMenuOpen(menu, shouldOpen) {
     `document.querySelector('${selector}')?.getAttribute('aria-expanded') === '${shouldOpen}'`);
 }
 
-async function assertInsetDividers(testIds, description) {
+async function assertInsetDividers(testIds, description, widthMode = 'inset') {
   const metrics = await evaluate(`(${JSON.stringify(testIds)}).map((id) => {
     const divider = document.querySelector('[data-testid="' + id + '"]');
     if (!divider) return { id, missing: true };
@@ -333,8 +333,8 @@ async function assertInsetDividers(testIds, description) {
     return { id, width: rect.width, parent: divider.parentElement.getBoundingClientRect().width, height: rect.height };
   })`);
   assert.ok(metrics.every(({ missing, width, parent, height }) =>
-    !missing && width < parent * 0.8 && height <= 1),
-  `${description} uses short, thin inset dividers (${JSON.stringify(metrics)})`);
+    !missing && height <= 1 && (widthMode === 'full' ? width >= parent * 0.8 : width < parent * 0.8)),
+  `${description} uses ${widthMode === 'full' ? 'full-width' : 'short inset'} thin dividers (${JSON.stringify(metrics)})`);
 }
 
 async function clickAccessibleLabel(label) {
@@ -2021,6 +2021,27 @@ async function runBrowserTest(origin) {
     wideSettingsOptionRow.label.bottom >= wideSettingsOptionRow.choices.top &&
     wideSettingsOptionRow.label.top <= wideSettingsOptionRow.choices.bottom,
   `wide Settings places option labels beside their choices (${JSON.stringify(wideSettingsOptionRow)})`);
+  await assertInsetDividers([
+    'settings-button-divider-texture',
+    'settings-button-divider-outline',
+    'settings-button-divider-preview',
+  ], 'Wide Button appearance option separators', 'full');
+  await clickTestId('settings-category-layout');
+  await assertInsetDividers([
+    'settings-layout-divider-scale',
+    'settings-layout-divider-button-size',
+    'settings-layout-divider-navigation',
+    'settings-layout-divider-preview',
+  ], 'Wide Layout option separators', 'full');
+  await clickTestId('settings-category-match');
+  await waitFor('wide Match settings options', `!!document.querySelector('[data-testid="event-player-view-setting"]')`);
+  await assertInsetDividers([
+    'settings-match-divider-side',
+    'settings-match-divider-player-view',
+    'settings-match-divider-date',
+  ], 'Wide Match option separators', 'full');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="event-player-view-label"]')?.textContent?.trim()?.startsWith('Event View Type')`),
+    true, 'the Match setting uses the shorter Event View Type label');
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
@@ -3348,18 +3369,22 @@ async function runBrowserTest(origin) {
   await assertInsetDividers([
     'settings-theme-divider-color',
     'settings-theme-divider-button-appearance',
+  ], 'Theme section separators');
+  await assertInsetDividers([
     'settings-button-divider-texture',
     'settings-button-divider-outline',
     'settings-button-divider-preview',
-  ], 'Theme settings');
+  ], 'Button appearance option separators');
   await clickTestId('settings-category-layout');
   await assertInsetDividers([
     'settings-layout-divider-scale',
     'settings-layout-divider-button-size',
     'settings-layout-divider-navigation',
     'settings-layout-divider-preview',
+  ], 'Layout option separators');
+  await assertInsetDividers([
     'settings-layout-divider-wear',
-  ], 'Layout settings');
+  ], 'Layout section separator');
   await clickTestId('interface-scale-small');
   await waitFor('90% interface scale is applied', `JSON.parse(localStorage.getItem('soccer-lineup.local-data.v1')).interfaceScale === 'small'`);
   await clickTestId('settings-category-theme');
@@ -3523,7 +3548,9 @@ async function runBrowserTest(origin) {
     'settings-match-divider-side',
     'settings-match-divider-player-view',
     'settings-match-divider-date',
-  ], 'Match settings');
+  ], 'Match option separators');
+  assert.equal(await evaluate(`document.querySelector('[data-testid="event-player-view-label"]')?.textContent?.trim()?.startsWith('Event View Type')`),
+    true, 'the Match setting uses the shorter Event View Type label');
   assert.equal(await evaluate(`document.querySelector('[data-testid="match-display-settings-toggle"]')?.getAttribute('aria-expanded')`),
     'true', 'the only Match settings group opens by default');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="appearance-settings"]')`), false,
