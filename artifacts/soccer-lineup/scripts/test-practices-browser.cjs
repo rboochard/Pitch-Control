@@ -910,14 +910,18 @@ async function runBrowserTest(origin) {
     const skills = document.querySelector('[data-testid="practice-overview-skills-card"]')?.getBoundingClientRect();
     return {
       selectedButtonIsCollapsed: selectedButton?.getAttribute('aria-expanded') === 'false',
-      selectedButtonIsMuted: Number(getComputedStyle(selectedButton).opacity) < 1,
       selectedButtonHasDistinctFill: getComputedStyle(selectedButton).backgroundColor !== getComputedStyle(otherButton).backgroundColor,
+      selectedButtonHasMutedMarker: (() => {
+        const marker = selectedButton?.querySelector('[data-testid="practice-view-sessions-selection-mark"]');
+        return !!marker && marker.getBoundingClientRect().height > 0 &&
+          Number(getComputedStyle(marker).opacity) < 1;
+      })(),
       overviewColumnsHaveRoom: !!details && !!skills && details.width > 100 && skills.width > 100 && skills.left >= details.right - 1,
     };
   })()`);
   assert.ok(collapsedPracticeView.selectedButtonIsCollapsed &&
-    collapsedPracticeView.selectedButtonIsMuted &&
     collapsedPracticeView.selectedButtonHasDistinctFill &&
+    collapsedPracticeView.selectedButtonHasMutedMarker &&
     collapsedPracticeView.overviewColumnsHaveRoom,
   `collapsed selection stays subtly marked and overview columns remain readable (${JSON.stringify(collapsedPracticeView)})`);
   await saveVisualCheck('overview-landscape');

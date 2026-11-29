@@ -134,11 +134,18 @@ export function ProgressiveMenuRail({
                 {
                   backgroundColor: selected ? colors.secondary : colors.card,
                   borderColor: expanded ? colors.primary : colors.border,
-                  opacity: item.disabled ? 0.5 : mutedSelection ? 0.78 : 1,
+                  opacity: item.disabled ? 0.5 : 1,
                 },
               ]}
               testID={item.testID}
             >
+              {mutedSelection ? (
+                <View
+                  pointerEvents="none"
+                  style={[styles.selectionMarker, { backgroundColor: colors.primary }]}
+                  testID={`${item.testID}-selection-mark`}
+                />
+              ) : null}
               <Feather
                 name={item.icon}
                 size={17}
@@ -223,6 +230,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  selectionMarker: {
+    position: 'absolute',
+    left: 3,
+    top: 10,
+    bottom: 10,
+    width: 2,
+    borderRadius: 1,
+    opacity: 0.68,
   },
   warningIcon: { position: 'absolute', top: 2, right: 2 },
   expansionClip: { overflow: 'hidden', minWidth: 0 },
