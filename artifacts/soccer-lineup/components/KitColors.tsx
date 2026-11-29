@@ -4,6 +4,8 @@ import { PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { HelpQuestionMark } from '@/components/HelpTooltip';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
+import { DisclosureContent } from '@/components/DisclosureContent';
 import { useSquad, useSquadInterfaceScale } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { nestedSubmenuTogglePalette, submenuChoicePalette } from '@/components/submenuChoicePalette';
@@ -208,7 +210,7 @@ export function KitColors({
                 { backgroundColor: nestedSubmenuTogglePalette(colors, open).backgroundColor, borderColor: nestedSubmenuTogglePalette(colors, open).borderColor },
               ]}>
               <Text style={[styles.title, { color: colors.foreground, fontSize: TEXT_ROLE_SIZE.cardHeading, fontWeight: TEXT_WEIGHT.bold }]}>Team Kits</Text>
-              <Feather name={open ? 'chevron-up' : 'chevron-down'} size={17} color={nestedSubmenuTogglePalette(colors, open).chevronColor} />
+              <DisclosureChevron expanded={open} size={17} color={nestedSubmenuTogglePalette(colors, open).chevronColor} />
             </Pressable>
           ) : (
             <View style={styles.sectionToggle}>
@@ -237,7 +239,7 @@ export function KitColors({
         ) : null}
       </View>
     </View>
-    {showOptions && <View style={{ gap: 14, marginTop: 10 }}>
+    <DisclosureContent expanded={showOptions} contentStyle={{ gap: 14, marginTop: 10 }}>
       <View style={[styles.countRow, { backgroundColor: quantitySurface, borderColor: colors.border }]} testID="kit-field-count-control">
         <View style={styles.countCopy}>
           <Text style={[styles.title, { color: colors.foreground }]}>Kit Quantity</Text>
@@ -267,7 +269,7 @@ export function KitColors({
         customColors={kit.customColors ?? []}
         onChange={(color) => updateKitColor(choice.id, color)}
       />)}
-    </View>}
+    </DisclosureContent>
   </View>;
 }
 function ColorChoice({ id, label, value, customColors, onChange }: {
@@ -343,10 +345,10 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
         ]}
         testID={`kit-more-${id}`}>
         <Text style={[styles.moreText, { color: nestedSubmenuTogglePalette(colors, moreOpen).textColor }]}>More</Text>
-        <Feather name={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={nestedSubmenuTogglePalette(colors, moreOpen).chevronColor} />
+        <DisclosureChevron expanded={moreOpen} size={14} color={nestedSubmenuTogglePalette(colors, moreOpen).chevronColor} />
       </Pressable>
     </View>
-    {moreOpen ? (
+    <DisclosureContent expanded={moreOpen}>
       <View
         style={[styles.morePanel, { backgroundColor: colors.background, borderColor: colors.border }]}
         testID={`kit-more-panel-${id}`}
@@ -436,7 +438,7 @@ function ColorChoice({ id, label, value, customColors, onChange }: {
           </View>
         ) : null}
       </View>
-    ) : null}
+    </DisclosureContent>
     {error && <Text accessibilityRole="alert" style={[styles.hint, { color: colors.destructive }]}>Use a six-digit hex color, such as #2563eb.</Text>}
   </View>;
 }

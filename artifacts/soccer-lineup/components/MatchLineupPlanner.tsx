@@ -8,6 +8,8 @@ import {
   submenuTogglePalette,
 } from '@/components/submenuChoicePalette';
 import { HelpTooltip } from '@/components/HelpTooltip';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { formationDisplayName } from '@/data/squad';
 import { getMatchLineupHistory, type MatchLineupPlan } from '@/data/matchLineups';
@@ -96,10 +98,10 @@ export function MatchLineupPlanner({
                   : 'These saved lineup plans are kept from earlier matches. Apply or remove them here; new substitutions can be planned above.'}
                 testID="match-lineup-plans-help"
               />
-              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={planTogglePalette.chevronColor} />
+              <DisclosureChevron expanded={expanded} size={17} color={planTogglePalette.chevronColor} />
             </Pressable>
           ) : null}
-          {inlineHistory || expanded ? <View style={styles.details}>
+          <DisclosureContent expanded={inlineHistory || expanded} contentStyle={styles.details}>
         {allowPlanning && !ended ? <>
           <View style={styles.choices}>
             <Pressable onPress={() => setLineupId('@draft')} accessibilityRole="button"
@@ -160,7 +162,7 @@ export function MatchLineupPlanner({
               </Pressable>
             </View> : null}
           </View>)}
-      </View> : null}
+          </DisclosureContent>
         </>
       ) : null}
       {history.length ? inlineHistory ? (
@@ -219,9 +221,10 @@ export function MatchLineupPlanner({
           testID="match-lineup-history-toggle">
           <Feather name="clock" size={17} color={historyTogglePalette.iconColor} />
           <Text style={[styles.title, { color: historyTogglePalette.textColor }]}>{titleCaseHeader(`Lineup history · ${history.length}`)}</Text>
-          <Feather name={historyExpanded ? 'chevron-up' : 'chevron-down'} size={17} color={historyTogglePalette.chevronColor} />
+          <DisclosureChevron expanded={historyExpanded} size={17} color={historyTogglePalette.chevronColor} />
         </Pressable>
-        {historyExpanded ? recentFirstHistory.map((snapshot) => <View key={snapshot.id} style={[styles.plan, insetSurfacePalette(colors)]}>
+        <DisclosureContent expanded={historyExpanded}>
+          {recentFirstHistory.map((snapshot) => <View key={snapshot.id} style={[styles.plan, insetSurfacePalette(colors)]}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: snapshotId === snapshot.id }}
             onPress={() => setSnapshotId(snapshotId === snapshot.id ? null : snapshot.id)}
             style={[
@@ -233,13 +236,14 @@ export function MatchLineupPlanner({
             ]}
             testID={`view-lineup-history-${snapshot.id}`}>
             <Text style={[styles.text, { color: colors.foreground }]}>{Math.floor(snapshot.elapsedSeconds / 60)}′ · {snapshot.name}</Text>
-            <Feather
-              name={snapshotId === snapshot.id ? 'chevron-up' : 'chevron-down'}
-              size={15}
-              color={submenuTogglePalette(colors, snapshotId === snapshot.id).chevronColor}
-            />
+              <DisclosureChevron
+                expanded={snapshotId === snapshot.id}
+                size={15}
+                color={submenuTogglePalette(colors, snapshotId === snapshot.id).chevronColor}
+              />
           </Pressable>
-          {snapshotId === snapshot.id ? <>
+          <DisclosureContent expanded={snapshotId === snapshot.id}>
+            <>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>{snapshot.formationId ? formationDisplayName(snapshot.formationId) : 'Formation not recorded'} · {snapshot.players.length} on field</Text>
             <View style={styles.snapshotViewChoices}>
               {([
@@ -270,8 +274,10 @@ export function MatchLineupPlanner({
                 </View>)}
               </View>
             )}
-          </> : null}
-        </View>) : null}
+            </>
+          </DisclosureContent>
+          </View>)}
+        </DisclosureContent>
       </> : null}
     </View>
   );

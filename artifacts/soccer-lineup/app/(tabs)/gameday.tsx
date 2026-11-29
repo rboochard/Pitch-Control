@@ -39,6 +39,9 @@ import { ProgressiveControlPane } from '@/components/ProgressiveControlPane';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
+import { ScorePulse } from '@/components/ScorePulse';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { APP_ICON_REGISTRY } from '@/constants/iconRegistry';
 import { formatSeasonRosterPath, generateTeamAbbreviation, googleMapsUrlForVenue, type OpponentRecord } from '@/data/organizations';
@@ -1111,13 +1114,9 @@ export default function GameDayScreen() {
                 <Text style={[styles.foulFormationBenchLabel, { color: colors.mutedForeground }]}>
                   Bench · {benchPlayers.length}
                 </Text>
-                <Feather
-                  name={foulPlayerBenchExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={16}
-                  color={submenuTogglePalette(colors, foulPlayerBenchExpanded).chevronColor}
-                />
+                <DisclosureChevron expanded={foulPlayerBenchExpanded} size={16} color={submenuTogglePalette(colors, foulPlayerBenchExpanded).chevronColor} />
               </Pressable>
-              {foulPlayerBenchExpanded ? (
+              <DisclosureContent expanded={foulPlayerBenchExpanded}>
                 <View style={styles.foulFormationLine}>
                   {benchPlayers.map((player) => {
                     const selected = selectedId === player.id;
@@ -1147,7 +1146,7 @@ export default function GameDayScreen() {
                     );
                   })}
                 </View>
-              ) : null}
+              </DisclosureContent>
             </View>
           ) : null}
         </EventChoiceMenu>
@@ -1798,12 +1797,14 @@ export default function GameDayScreen() {
       raised ? styles.raisedScoreTeam : null,
     ]}>
       <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{side.label}</Text>
-      <Text style={[
-        styles.scoreNumber,
-        compact ? styles.scoreNumberCompact : null,
-        raised ? (compact ? styles.raisedScoreNumberCompact : styles.raisedScoreNumber) : null,
-        { color: colors.foreground },
-      ]}>{side.score}</Text>
+      <ScorePulse value={side.score}>
+        <Text style={[
+          styles.scoreNumber,
+          compact ? styles.scoreNumberCompact : null,
+          raised ? (compact ? styles.raisedScoreNumberCompact : styles.raisedScoreNumber) : null,
+          { color: colors.foreground },
+        ]}>{side.score}</Text>
+      </ScorePulse>
     </View>
   );
   const recordQuickEvent = (
@@ -1982,9 +1983,9 @@ export default function GameDayScreen() {
             Events are kept on the watch until the phone accepts them.
           </Text>
         </View>
-        <Feather name={watchSyncExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={watchSyncPalette.chevronColor} />
+        <DisclosureChevron expanded={watchSyncExpanded} size={18} color={watchSyncPalette.chevronColor} />
       </Pressable>
-      {watchSyncExpanded ? (
+      <DisclosureContent expanded={watchSyncExpanded}>
         <View style={styles.watchSyncIssues}>
           {(allWatchSyncIssuesVisible ? wearableSyncIssues : wearableSyncIssues.slice(0, 5)).map((issue) => {
             const issueMatch = issue.matchId
@@ -2029,7 +2030,7 @@ export default function GameDayScreen() {
             </Pressable>
           ) : null}
         </View>
-      ) : null}
+      </DisclosureContent>
     </View>
   ) : null;
   const renderWearableSyncReview = () => {
@@ -2718,7 +2719,7 @@ export default function GameDayScreen() {
                         testID="gameday-display-scoreboard-category"
                         titleTestID="gameday-display-scoreboard-heading"
                       />
-                      {openDisplayCategories.has('scoreboard') ? (
+                      <DisclosureContent expanded={openDisplayCategories.has('scoreboard')}>
                       <View style={styles.displaySectionContent}>
                         <View style={styles.matchDisplayGroup}>
                           <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Layout</Text>
@@ -2850,7 +2851,7 @@ export default function GameDayScreen() {
                           </View>
                         </View>
                       </View>
-                      ) : null}
+                      </DisclosureContent>
                     </View>
                     <InsetDivider testID="gameday-display-divider-track-events" />
                     <View style={styles.displaySection} testID="gameday-display-track-events">
@@ -2862,7 +2863,7 @@ export default function GameDayScreen() {
                         testID="gameday-display-track-events-category"
                         titleTestID="gameday-display-track-events-heading"
                       />
-                      {openDisplayCategories.has('trackEvents') ? (
+                      <DisclosureContent expanded={openDisplayCategories.has('trackEvents')}>
                       <View style={styles.displaySectionContent}>
                         <View style={styles.matchDisplayGroup}>
                           <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Section heading</Text>
@@ -2930,7 +2931,7 @@ export default function GameDayScreen() {
                           </View>
                         </View>
                       </View>
-                      ) : null}
+                      </DisclosureContent>
                     </View>
                     <InsetDivider testID="gameday-display-divider-substitutions" />
                     <View style={styles.displaySection} testID="gameday-display-substitutions">
@@ -2942,7 +2943,7 @@ export default function GameDayScreen() {
                         testID="gameday-display-substitutions-category"
                         titleTestID="gameday-display-substitutions-heading"
                       />
-                      {openDisplayCategories.has('substitutions') ? (
+                      <DisclosureContent expanded={openDisplayCategories.has('substitutions')}>
                       <View style={styles.displaySectionContent}>
                         <View style={styles.matchDisplayGroup}>
                           <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Plan by minute</Text>
@@ -2973,7 +2974,7 @@ export default function GameDayScreen() {
                           </View>
                         </View>
                       </View>
-                      ) : null}
+                      </DisclosureContent>
                     </View>
                     </View>
                   ) : null}
@@ -3033,7 +3034,7 @@ export default function GameDayScreen() {
                       testID="gameday-display-scoreboard-category"
                       titleTestID="gameday-display-scoreboard-heading"
                     />
-                    {openDisplayCategories.has('scoreboard') ? (
+                    <DisclosureContent expanded={openDisplayCategories.has('scoreboard')}>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Layout</Text>
@@ -3167,7 +3168,7 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                     </View>
-                    ) : null}
+                    </DisclosureContent>
                   </View>
                   <InsetDivider testID="gameday-display-divider-track-events" />
                   <View
@@ -3182,7 +3183,7 @@ export default function GameDayScreen() {
                       testID="gameday-display-track-events-category"
                       titleTestID="gameday-display-track-events-heading"
                     />
-                    {openDisplayCategories.has('trackEvents') ? (
+                    <DisclosureContent expanded={openDisplayCategories.has('trackEvents')}>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Section heading</Text>
@@ -3254,7 +3255,7 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                     </View>
-                    ) : null}
+                    </DisclosureContent>
                   </View>
                   <InsetDivider testID="gameday-display-divider-substitutions" />
                   <View
@@ -3269,7 +3270,7 @@ export default function GameDayScreen() {
                       testID="gameday-display-substitutions-category"
                       titleTestID="gameday-display-substitutions-heading"
                     />
-                    {openDisplayCategories.has('substitutions') ? (
+                    <DisclosureContent expanded={openDisplayCategories.has('substitutions')}>
                     <View style={styles.displaySectionContent}>
                       <View style={styles.matchDisplayGroup}>
                         <Text style={[styles.displayOptionLabel, { color: colors.mutedForeground }]}>Plan by minute</Text>
@@ -3300,7 +3301,7 @@ export default function GameDayScreen() {
                         </View>
                       </View>
                     </View>
-                    ) : null}
+                    </DisclosureContent>
                   </View>
                   </View>
                 ) : null}
@@ -3421,13 +3422,9 @@ export default function GameDayScreen() {
                         </Text>
                       ) : null}
                     </View>
-                    <Feather
-                      name={matchDetailsExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color={submenuTogglePalette(colors, matchDetailsExpanded).chevronColor}
-                    />
+                    <DisclosureChevron expanded={matchDetailsExpanded} size={18} color={submenuTogglePalette(colors, matchDetailsExpanded).chevronColor} />
                   </Pressable>
-                  {matchDetailsExpanded ? <>
+                  <DisclosureContent expanded={matchDetailsExpanded}>
                   <View style={styles.fieldHeadingRow}>
                     <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Opponent Team</Text>
                     <Pressable
@@ -3643,10 +3640,10 @@ export default function GameDayScreen() {
                       testID="gameday-location"
                     />
                   </View>
-                  </> : null}
+                  </DisclosureContent>
                 </View>
 
-                {matchDetailsExpanded ? <>
+                <DisclosureContent expanded={matchDetailsExpanded}>
                 <View style={[compactCardStyle(styles.card), { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Pressable
                     accessibilityRole="button"
@@ -3677,14 +3674,9 @@ export default function GameDayScreen() {
                           : 'No roster players'}
                       </Text>
                     </View>
-                    <Feather
-                      name={opponentDetailsExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={20}
-                      color={submenuTogglePalette(colors, opponentDetailsExpanded).chevronColor}
-                    />
+                    <DisclosureChevron expanded={opponentDetailsExpanded} size={20} color={submenuTogglePalette(colors, opponentDetailsExpanded).chevronColor} />
                   </Pressable>
-                  {opponentDetailsExpanded ? (
-                    <>
+                  <DisclosureContent expanded={opponentDetailsExpanded}>
                     <InsetDivider testID="gameday-opponent-details-divider" />
                     <View style={styles.opponentDetailsContent}>
                       <View style={styles.opponentDetailGroup}>
@@ -3765,8 +3757,7 @@ export default function GameDayScreen() {
                         )}
                       </View>
                     </View>
-                    </>
-                  ) : null}
+                  </DisclosureContent>
                 </View>
 
                 <Pressable
@@ -3781,7 +3772,7 @@ export default function GameDayScreen() {
                 <Pressable accessibilityRole="button" testID="gameday-match-details-done" onPress={() => { setMatchDetailsExpanded(false); setManageMatchVisible(false); setIsAddingMatch(false); }} style={[styles.doneButton, { backgroundColor: colors.secondary }]}>
                   <Text style={[styles.actionButtonText, { color: colors.foreground }]}>Done</Text>
                 </Pressable>
-                </> : null}
+                </DisclosureContent>
                   </KeyboardAwareScrollViewCompat>
                 </View>
               </View>
@@ -3801,7 +3792,7 @@ export default function GameDayScreen() {
                       {activeTeamName} {homeScore}–{awayScore} {activeMatch!.opponentName.trim() || 'Opponent'} · {activeMatch!.goals.length} goals
                     </Text>
                   </View>
-                  <Feather name={matchStatsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                  <DisclosureChevron expanded={matchStatsExpanded} size={18} color={colors.mutedForeground} />
                 </Pressable>
                 {matchStatsExpanded ? (
                   <>
@@ -4546,13 +4537,9 @@ export default function GameDayScreen() {
                     testID="opponent-event-notes-toggle"
                   >
                     <Text style={[styles.optionalNotesLabel, { color: submenuTogglePalette(colors, opponentNotesExpanded).textColor }]}>Add a note · optional</Text>
-                    <Feather
-                      name={opponentNotesExpanded ? 'chevron-up' : 'chevron-down'}
-                      size={16}
-                      color={submenuTogglePalette(colors, opponentNotesExpanded).chevronColor}
-                    />
+                    <DisclosureChevron expanded={opponentNotesExpanded} size={16} color={submenuTogglePalette(colors, opponentNotesExpanded).chevronColor} />
                   </Pressable>
-                  {opponentNotesExpanded ? (
+                  <DisclosureContent expanded={opponentNotesExpanded}>
                     <TextInput
                       value={opponentActionNotes}
                       onChangeText={setOpponentActionNotes}
@@ -4565,7 +4552,7 @@ export default function GameDayScreen() {
                       style={[styles.input, styles.optionalNotesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
                       testID="opponent-event-notes"
                     />
-                  ) : null}
+                  </DisclosureContent>
                 </View>
               ) : null}
             </ScrollView>

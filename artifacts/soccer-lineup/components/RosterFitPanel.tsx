@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { useColors } from '@/hooks/useColors';
 import { submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -163,13 +165,13 @@ function FitDropdown({
             {summary}
           </Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={palette.chevronColor} />
+        <DisclosureChevron expanded={expanded} size={17} color={palette.chevronColor} />
       </Pressable>
-      {expanded ? (
+      <DisclosureContent expanded={expanded}>
         <ExpandedMenuContent testID={`${testID}-options`}>
           {children}
         </ExpandedMenuContent>
-      ) : null}
+      </DisclosureContent>
     </>
   );
 }

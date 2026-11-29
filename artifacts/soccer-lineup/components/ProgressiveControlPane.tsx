@@ -74,7 +74,7 @@ export function ProgressiveControlPane({
           easing: expanded ? MOTION_EASING.enter : MOTION_EASING.settle,
         }),
       }
-    : {}, [enabled, expanded, expandedWidth]);
+    : {}, [enabled, expanded, expandedWidth, reduceMotion]);
   // Legacy wide panes render menu options beside the rail as siblings.
   // Attach those options to the shared rail so every page uses the same layout.
   const menuParts = enabled && expanded ? collectRailAndOptions(children) : null;

@@ -12,6 +12,8 @@ import { TopMenuButton, TopMenuRow } from '@/components/TopMenuRow';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { SubsectionHeader } from '@/components/SubsectionHeader';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { nestedSubmenuTogglePalette, submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { contentCardPalette } from '@/components/surfacePalette';
 import { TeamContextSwitcher } from '@/components/TeamContextSwitcher';
@@ -1469,8 +1471,7 @@ export default function PlayerStatsScreen() {
                 }))}
                 testID={`${testID}-group-toggle-${group.label.toLowerCase().replace(/\s+/g, '-')}`}
               />
-              {expanded ? (
-                <View style={styles.statGroupRows}>
+              <DisclosureContent expanded={expanded} contentStyle={styles.statGroupRows}>
                   {group.label === 'Scoring' ? (
                     <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>
                       Accuracy = shots on target ÷ shots. Goal conversion = goals ÷ shots. Goals per shot on target = goals ÷ shots on target.
@@ -1493,8 +1494,7 @@ export default function PlayerStatsScreen() {
                       </View>
                     );
                   })}
-                </View>
-              ) : null}
+              </DisclosureContent>
             </View>
           );
         })}
@@ -1553,13 +1553,13 @@ export default function PlayerStatsScreen() {
           >
             Category
           </Text>
-          <Feather
-            name={summaryCategoryExpanded ? 'chevron-up' : 'chevron-down'}
+          <DisclosureChevron
+            expanded={summaryCategoryExpanded}
             size={16}
             color={nestedSubmenuTogglePalette(colors, summaryCategoryExpanded).iconColor}
           />
         </Pressable>
-        {summaryCategoryExpanded ? (
+        <DisclosureContent expanded={summaryCategoryExpanded}>
           <>
             <View style={styles.summaryCategoryChoices} testID="player-summary-category-choices">
               {SUMMARY_CATEGORIES.map((category) => {
@@ -1600,7 +1600,7 @@ export default function PlayerStatsScreen() {
             </View>
             <InsetDivider testID="player-summary-category-divider" />
           </>
-        ) : null}
+        </DisclosureContent>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.summaryTableScroll}>
         <View style={[
@@ -1909,7 +1909,7 @@ export default function PlayerStatsScreen() {
             {playerLabel}
           </Text>
         </View>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color={palette.chevronColor} />
+        <DisclosureChevron expanded={expanded} size={15} color={palette.chevronColor} />
       </Pressable>
     );
   };
@@ -2387,9 +2387,9 @@ export default function PlayerStatsScreen() {
                       >
                         <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
                         <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
+                        <DisclosureChevron expanded={expanded} size={16} color={palette.chevronColor} />
                       </Pressable>
-                      {expanded ? renderFilterChoices() : null}
+                      <DisclosureContent expanded={expanded}>{renderFilterChoices()}</DisclosureContent>
                     </View>
                     </Fragment>
                   );
@@ -2426,9 +2426,9 @@ export default function PlayerStatsScreen() {
                       <Feather name={option.icon} size={15} color={palette.iconColor} />
                       <Text style={[styles.statsFilterLabel, { color: colors.foreground }]} numberOfLines={1}>{option.label}</Text>
                       <Text style={[styles.statsFilterValue, { color: colors.mutedForeground }]} numberOfLines={1}>{option.value}</Text>
-                      {option.interactive ? <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} /> : null}
+                      {option.interactive ? <DisclosureChevron expanded={expanded} size={16} color={palette.chevronColor} /> : null}
                     </Pressable>
-                    {expanded ? renderFilterChoices() : null}
+                    <DisclosureContent expanded={expanded && option.interactive}>{renderFilterChoices()}</DisclosureContent>
                   </View>
                 );
               })}
@@ -2438,7 +2438,7 @@ export default function PlayerStatsScreen() {
                     {renderLandscapePlayerPicker('primary', selectedPlayer)}
                     {renderLandscapePlayerPicker('compare', selectedComparePlayer)}
                   </View>
-                  {expandedFilter === 'player' ? renderFilterChoices() : null}
+                  <DisclosureContent expanded={expandedFilter === 'player'}>{renderFilterChoices()}</DisclosureContent>
                 </View>
               ) : null}
             </View>
@@ -2568,10 +2568,9 @@ export default function PlayerStatsScreen() {
                       <Pressable accessibilityRole="button" accessibilityState={{ expanded: lineupDetailsExpanded }}
                         onPress={() => setLineupDetailsExpanded((value) => !value)} style={styles.sectionToggle}>
                         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{titleCaseHeader('Minutes & lineup history')}</Text>
-                        <Feather name={lineupDetailsExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                        <DisclosureChevron expanded={lineupDetailsExpanded} size={18} color={colors.mutedForeground} />
                       </Pressable>
-                      {lineupDetailsExpanded ? (
-                        <View style={styles.matchDetails}>
+                      <DisclosureContent expanded={lineupDetailsExpanded} contentStyle={styles.matchDetails}>
                           <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>{titleCaseHeader('Minutes played')}</Text>
                           {matchMinuteRows.length ? matchMinuteRows.map((row) => (
                             <View key={row.id} style={[styles.rankRow, { borderTopColor: colors.border }]}>
@@ -2598,25 +2597,22 @@ export default function PlayerStatsScreen() {
                                       {' · '}{snapshot.players.length} players
                                     </Text>
                                   </View>
-                                  <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.mutedForeground} />
+                                  <DisclosureChevron expanded={expanded} size={17} color={colors.mutedForeground} />
                                 </Pressable>
-                                {expanded ? (
-                                  <View style={styles.lineupHistoryPlayers}>
+                                <DisclosureContent expanded={expanded} contentStyle={styles.lineupHistoryPlayers}>
                                     {snapshot.players.map((entry) => (
                                       <View key={entry.slotId} style={styles.lineupHistoryPlayer}>
                                         <Text style={[styles.lineupHistoryPosition, { color: colors.primary }]}>{entry.positionCode}</Text>
                                         <Text style={[styles.rankName, { color: colors.foreground }]}>{entry.playerName}</Text>
                                       </View>
                                     ))}
-                                  </View>
-                                ) : null}
+                                </DisclosureContent>
                               </View>
                             );
                           }) : (
                             <Text style={[styles.mutedCaption, { color: colors.mutedForeground }]}>No lineup or substitution history recorded.</Text>
                           )}
-                        </View>
-                      ) : null}
+                      </DisclosureContent>
                     </View>
                   </>
                 ) : null}

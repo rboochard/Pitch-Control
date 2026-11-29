@@ -2,6 +2,8 @@ import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { FORMATIONS, FORMATION_FAMILIES, formationFamilyFor, type FormationFamily } from '@/data/squad';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_SIZE, TEXT_WEIGHT } from '@/constants/typography';
@@ -58,10 +60,11 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
         <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
           {activeFamily?.label ?? activeFormation?.name ?? 'Select formation'}
         </Text>
-        <Feather name={baseExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, baseExpanded).chevronColor} />
+        <DisclosureChevron expanded={baseExpanded} size={16} color={submenuTogglePalette(colors, baseExpanded).chevronColor} />
       </View>
     </Pressable>
-    {baseExpanded && <View style={styles.choices} testID={`${testPrefix}-base-choices`}>
+    <DisclosureContent expanded={baseExpanded}>
+      <View style={styles.choices} testID={`${testPrefix}-base-choices`}>
       {families.map(familyChip)}
       {onCustomize ? (
         <Pressable
@@ -75,7 +78,8 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
           <Text style={[styles.customizeText, { color: colors.foreground }]}>Customize Current Formation</Text>
         </Pressable>
       ) : null}
-    </View>}
+      </View>
+    </DisclosureContent>
     {multipleVariations && activeFamily && <>
       <InsetDivider testID={`${testPrefix}-divider-variation`} />
       <Pressable
@@ -92,10 +96,11 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
           <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
             {activeVariation?.label ?? 'Select variation'}
           </Text>
-          <Feather name={variationExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, variationExpanded).chevronColor} />
+          <DisclosureChevron expanded={variationExpanded} size={16} color={submenuTogglePalette(colors, variationExpanded).chevronColor} />
         </View>
       </Pressable>
-      {variationExpanded && <View style={styles.choices}>
+      <DisclosureContent expanded={variationExpanded}>
+        <View style={styles.choices}>
         {activeFamily.variations.map((variation) => {
           const selected = variation.id === formationId;
           const palette = nestedSubmenuChoicePalette(colors, selected);
@@ -113,7 +118,8 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
             </Text>
           </Pressable>;
         })}
-      </View>}
+        </View>
+      </DisclosureContent>
     </>}
     {customFormations.length > 0 && <>
       <InsetDivider testID={`${testPrefix}-divider-custom`} />
@@ -131,10 +137,11 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
           <Text style={[styles.summaryText, { color: colors.mutedForeground }]}>
             {activeFormation?.custom ? activeFormation.name : `${customFormations.length} saved`}
           </Text>
-          <Feather name={customExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, customExpanded).chevronColor} />
+          <DisclosureChevron expanded={customExpanded} size={16} color={submenuTogglePalette(colors, customExpanded).chevronColor} />
         </View>
       </Pressable>
-      {customExpanded && <View style={styles.choices}>
+      <DisclosureContent expanded={customExpanded}>
+        <View style={styles.choices}>
         {customFormations.map((custom) => {
           const selected = custom.id === formationId;
           const palette = nestedSubmenuChoicePalette(colors, selected);
@@ -150,7 +157,8 @@ export function FormationSelector({ formationId, onChange, testPrefix = 'formati
             <Text style={[styles.variationText, { color: palette.textColor }]}>{custom.name}</Text>
           </Pressable>;
         })}
-      </View>}
+        </View>
+      </DisclosureContent>
     </>}
   </View>;
 }

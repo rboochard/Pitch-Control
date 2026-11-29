@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
@@ -13,6 +13,7 @@ import { selectableCardPalette } from '@/components/submenuChoicePalette';
 import { TOP_MENU_CONTROL_MIN_HEIGHT, TOP_MENU_CONTROL_RADIUS } from '@/components/TopMenuRow';
 import { adjustButtonPadding, BUTTON_SPACING_OPTIONS } from '@/constants/uiPreferences';
 import { useSquad, useSquadButtonSpacing } from '@/store/SquadContext';
+import { MOTION_DURATION, MOTION_EASING } from '@/components/motion';
 
 type PickerStep = 'club' | 'team' | 'season' | 'context';
 export type PageContextSegment = {
@@ -46,6 +47,7 @@ export function TeamContextSwitcher({
   openContextPickerRequest?: number;
 }) {
   const colors = useColors();
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isLandscape = windowWidth > windowHeight;
@@ -77,9 +79,12 @@ export function TeamContextSwitcher({
   }));
   React.useEffect(() => {
     if (!visible) return;
-    pickerStepProgress.value = 0.84;
-    pickerStepProgress.value = withTiming(1, { duration: 150 });
-  }, [pickerStepProgress, pickerStep, visible]);
+    pickerStepProgress.value = reduceMotion ? 1 : 0.84;
+    pickerStepProgress.value = withTiming(1, {
+      duration: reduceMotion ? 0 : MOTION_DURATION.pickerStep,
+      easing: MOTION_EASING.enter,
+    });
+  }, [pickerStepProgress, pickerStep, reduceMotion, visible]);
   const contextPickerSegment = contextSegments.find((segment) => !!segment.picker);
   const activeRoster = savedTeams.find((roster) => roster.id === activeTeamId);
   const activeClub = clubs.find((club) => club.id === activeRoster?.clubId);

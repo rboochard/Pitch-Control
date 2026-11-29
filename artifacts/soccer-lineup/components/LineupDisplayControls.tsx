@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { useSquad } from '@/store/SquadContext';
 import { useColors } from '@/hooks/useColors';
 import { useCompactCardStyle } from '@/hooks/useCompactCardStyle';
@@ -54,7 +56,7 @@ export function LineupDisplayControls({
         <Text style={[styles.label, { color: palette.textColor }]}>{title}</Text>
         <HelpTooltip title={HELP[id].title} message={HELP[id].text} testID={`lineup-display-help-${id}`} />
         <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{value}</Text>
-        <Feather name={sections[id] ? 'chevron-up' : 'chevron-down'} size={16} color={palette.chevronColor} />
+        <DisclosureChevron expanded={sections[id]} size={16} color={palette.chevronColor} />
       </Pressable>
     );
   };
@@ -83,11 +85,11 @@ export function LineupDisplayControls({
         <Text style={[styles.title, { color: colors.foreground }]}>{titleCaseHeader('Lineup display')}</Text>
         {!open && <Text numberOfLines={1} style={[styles.hint, { color: colors.mutedForeground }]}>{summary}</Text>}
       </View>
-      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={headerPalette.chevronColor} />
+       <DisclosureChevron expanded={open} size={18} color={headerPalette.chevronColor} />
    </Pressable> : null}
-    {(embedded || open) && <View style={[styles.sections, embedded ? styles.embeddedSections : null]}>
+    <DisclosureContent expanded={embedded || open} contentStyle={[styles.sections, embedded ? styles.embeddedSections : null]}>
       {sectionHeader('labels', 'Labels', labels.length ? labels.join(' · ') : 'Off')}
-      {sections.labels && <>
+      <DisclosureContent expanded={sections.labels}>
         <View style={styles.options}>
         {OPTIONS.map((option) => optionButton(
           `lineup-display-${option.key}`, option.label, lineupDisplay[option.key],
@@ -95,10 +97,10 @@ export function LineupDisplayControls({
           option.key === 'firstName' ? 'Show first name or nickname' : `Show ${option.label.toLowerCase()}`,
         ))}
         </View>
-      </>}
+      </DisclosureContent>
       <InsetDivider testID="lineup-display-divider-shape" />
       {sectionHeader('shape', 'Player shape', lineupDisplay.markerShape === 'jersey' ? 'Jersey' : 'Circle')}
-      {sections.shape && <>
+      <DisclosureContent expanded={sections.shape}>
         <View style={styles.options}>
         {([
           { id: 'jersey', label: 'Jersey' },
@@ -109,10 +111,10 @@ export function LineupDisplayControls({
           `${option.label} player marker`,
         ))}
         </View>
-      </>}
+      </DisclosureContent>
       <InsetDivider testID="lineup-display-divider-field" />
       {sectionHeader('field', 'Field', fieldLabel)}
-      {sections.field && <>
+      <DisclosureContent expanded={sections.field}>
         <View style={styles.options}>
          {FIELD_APPEARANCES.map((option) => optionButton(
            `lineup-field-${option.id}`, option.id === 'theme' ? 'Theme' : option.label,
@@ -121,11 +123,11 @@ export function LineupDisplayControls({
            option.id === 'theme' ? 'Translucent theme field' : `${option.label} field`,
          ))}
         </View>
-      </>}
+      </DisclosureContent>
       {showFitControl ? <>
         <InsetDivider testID="lineup-display-divider-fit" />
         {sectionHeader('fit', 'Field fit', lineupDisplay.fieldFit === 'width' ? 'Width' : 'Height')}
-        {sections.fit && (
+        <DisclosureContent expanded={sections.fit}>
           <View style={styles.options}>
             {([
               { id: 'height' as const, label: 'Height' },
@@ -138,9 +140,9 @@ export function LineupDisplayControls({
               `Fit field to ${option.id}`,
             ))}
           </View>
-        )}
+        </DisclosureContent>
       </> : null}
-    </View>}
+    </DisclosureContent>
   </View>;
 }
 const styles = StyleSheet.create({

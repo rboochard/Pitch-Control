@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { TEXT_ROLE_SIZE, TEXT_WEIGHT } from '@/constants/typography';
 import { StyleSheet, View } from 'react-native';
 
@@ -81,7 +82,7 @@ export function TopMenuButton({
           </View>
         </View>
         <View style={styles.chevronSlot}>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={palette.chevronColor} />
+          <DisclosureChevron expanded={expanded} size={14} color={palette.chevronColor} />
         </View>
       </View>
     </Pressable>

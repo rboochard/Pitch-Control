@@ -1,7 +1,8 @@
-import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
 import { TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { usePitchColors } from '@/hooks/usePitchColors';
@@ -61,10 +62,10 @@ export function EventChoiceMenu({
             {titleCaseHeader(label)}{optional ? <Text style={{ color: colors.mutedForeground }}> · Optional</Text> : null}
           </Text>
           <Text numberOfLines={1} style={[styles.sectionSummary, { color: colors.mutedForeground }]}>{selectedLabel}</Text>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={sectionPalette.chevronColor} />
+          <DisclosureChevron expanded={expanded} size={16} color={sectionPalette.chevronColor} />
         </Pressable>
-        {expanded ? (
-          children ? (
+        <DisclosureContent expanded={expanded}>
+          {children ? (
             <View style={styles.customContent}>{children}</View>
           ) : (
             <View style={styles.options}>
@@ -92,8 +93,8 @@ export function EventChoiceMenu({
                 );
               })}
             </View>
-          )
-        ) : null}
+          )}
+        </DisclosureContent>
       </View>
     </View>
   );

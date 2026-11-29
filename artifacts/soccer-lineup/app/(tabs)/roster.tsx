@@ -22,6 +22,7 @@ import { PlayerTransferModal } from '@/components/PlayerTransferModal';
 import { RosterDisplayControls } from '@/components/RosterDisplayControls';
 import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { ExpandedMenuContent } from '@/components/ExpandedMenuContent';
 import { InsetDivider } from '@/components/InsetDivider';
 import { submenuChoicePalette, submenuTogglePalette } from '@/components/submenuChoicePalette';
@@ -763,7 +764,7 @@ function PlayerCard({
             ]}
             testID={`expand-player-${player.id}`}
           >
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+            <DisclosureChevron expanded={expanded} size={16} color={colors.foreground} />
           </Pressable>
         ) : null}
       </View>
@@ -817,7 +818,7 @@ function PlayerCard({
             ]}
             testID={`expand-player-${player.id}`}
           >
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.foreground} />
+            <DisclosureChevron expanded={expanded} size={16} color={colors.foreground} />
           </Pressable>
         </View>
       ) : null}
@@ -828,7 +829,7 @@ function PlayerCard({
         </Text>
       ) : null}
 
-      {expanded ? (
+      <DisclosureContent expanded={expanded}>
         <>
           <View style={[styles.playerDivider, { borderTopColor: colors.border }]} />
           <View style={[playerDetailsStyle, insetSurfacePalette(colors)]}>
@@ -881,7 +882,7 @@ function PlayerCard({
             </Pressable>
           </View>
         </>
-      ) : null}
+      </DisclosureContent>
     </View>
   );
 }

@@ -16,6 +16,8 @@ import { PlayerBadges } from '@/components/PlayerBadges';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { EditorSectionHeader } from '@/components/EditorSectionHeader';
+import { DisclosureContent } from '@/components/DisclosureContent';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
 import { useColors } from '@/hooks/useColors';
@@ -339,7 +341,8 @@ export function PlayerEditor({
           <View style={styles.editorSection}>
             <EditorSectionHeader title="Basic info" summary={`${[player.firstName, player.lastName].filter(Boolean).join(' ') || 'Name not entered'}${player.jerseyNumber ? ` · #${player.jerseyNumber}` : ''}${player.yearsExperience !== null ? ` · ${player.yearsExperience} yrs exp` : ''}${player.leftFoot || player.rightFoot ? ` · ${[player.leftFoot ? 'Left' : '', player.rightFoot ? 'Right' : ''].filter(Boolean).join('/')} foot` : ''}${player.goalkeeper ? ' · Goalkeeper' : ''}`}
               expanded={sections.basic} onPress={() => toggleSection('basic')} testID="editor-section-basic" />
-            {sections.basic && <View style={styles.sectionPanel} testID="player-section-basic-content">
+            <DisclosureContent expanded={sections.basic}>
+              <View style={styles.sectionPanel} testID="player-section-basic-content">
             <View style={styles.nameRow}>
               <View style={styles.nameField}>
                 <Text testID="player-first-name-label" style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
@@ -510,7 +513,8 @@ export function PlayerEditor({
             </View>
             <PlayerBadges leftFoot={player.leftFoot} rightFoot={player.rightFoot} />
 
-            </View>}
+              </View>
+            </DisclosureContent>
           </View>
           <InsetDivider testID="player-section-divider-basic" style={styles.playerSectionDivider} />
 
@@ -522,7 +526,8 @@ export function PlayerEditor({
                 message: "Scores are coaching estimates, not probabilities. They use this team's formation, tactics, player ratings, and preferred foot. A ~ marks limited rating coverage; tap a position score for its attribute breakdown. Tap a star to set the player's primary position.",
                 testID: 'player-help-position-fit',
               }} />
-            {sections.positions && <View style={styles.sectionPanel} testID="player-section-position-content">
+            <DisclosureContent expanded={sections.positions}>
+              <View style={styles.sectionPanel} testID="player-section-position-content">
             <PositionMatrix
               player={player}
               primaryPosition={player.primaryPosition}
@@ -534,7 +539,8 @@ export function PlayerEditor({
               includeRatings={includeRatings}
               footFitPreferences={activeTeam?.footFitPreferences}
             />
-            </View>}
+              </View>
+            </DisclosureContent>
           </View>
           <InsetDivider testID="player-section-divider-positions" style={styles.playerSectionDivider} />
 
@@ -547,7 +553,8 @@ export function PlayerEditor({
                 testID: 'player-help-ratings',
               }} />
 
-            {sections.ratings ? <View style={[styles.sectionPanel, styles.ratingSectionPanel]} testID="player-section-ratings-content">
+            <DisclosureContent expanded={sections.ratings}>
+              <View style={[styles.sectionPanel, styles.ratingSectionPanel]} testID="player-section-ratings-content">
               {(Object.keys(RATING_ATTRIBUTES) as RatingCategory[])
               .filter((category) => category !== 'goalkeeper' || player.goalkeeper)
               .map((category) => {
@@ -588,9 +595,10 @@ export function PlayerEditor({
                       frameColor={palette.backgroundColor}
                       testID={`rating-category-score-${category}`}
                     />
-                    <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
+                    <DisclosureChevron expanded={expanded} size={18} color={palette.chevronColor} />
                   </Pressable>
-                  {expanded ? <View style={styles.attributeList} testID={`rating-category-content-${category}`}>
+                  <DisclosureContent expanded={expanded}>
+                    <View style={styles.attributeList} testID={`rating-category-content-${category}`}>
                     {RATING_ATTRIBUTES[category].map(({ key, label }) => (
                     <View key={key}>
                     <View style={[styles.attributeRow, {
@@ -700,11 +708,13 @@ export function PlayerEditor({
                     />
                     </View>
                     ))}
-                  </View> : null}
+                    </View>
+                  </DisclosureContent>
                 </View>
               );
               })}
-            </View> : null}
+              </View>
+            </DisclosureContent>
           </View> : null}
           {includeRatings ? <InsetDivider testID="player-section-divider-ratings" style={styles.playerSectionDivider} /> : null}
 
@@ -958,9 +968,9 @@ function PositionMatrix({
                 testID={`position-fit-group-overall-${group.id}`}
               />
             ) : null}
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={palette.chevronColor} />
+            <DisclosureChevron expanded={expanded} size={18} color={palette.chevronColor} />
           </Pressable>
-        {expanded ? (
+        <DisclosureContent expanded={expanded}>
           <View style={styles.positionGroupPanel} testID={`position-group-content-${group.id}`}>
           {POSITION_OPTIONS
             .filter(({ code }) => group.codes.includes(code))
@@ -1049,7 +1059,7 @@ function PositionMatrix({
           },
           )}
           </View>
-        ) : null}
+        </DisclosureContent>
         </View>
         );
         })}

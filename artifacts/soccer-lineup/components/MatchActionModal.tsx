@@ -3,6 +3,8 @@ import { Feather } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { AppPressable as Pressable, AppText as Text, AppTextInput as TextInput } from '@/components/AppControls';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
+import { DisclosureContent } from '@/components/DisclosureContent';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { getRestartRule, type ClubRestartRules } from '@/data/restartRules';
 import type { TacticalAgeGroup } from '@/data/weightProfiles';
@@ -390,13 +392,13 @@ export function MatchActionModal({
                 testID="event-picker-bench-toggle"
               >
                 <Text style={[styles.formationGroupLabel, { color: submenuTogglePalette(colors, benchExpanded).textColor }]}>Bench · {benchPlayers.length}</Text>
-                <Feather name={benchExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
+                <DisclosureChevron expanded={benchExpanded} size={16} color={submenuTogglePalette(colors, benchExpanded).chevronColor} />
               </Pressable>
-              {benchExpanded ? (
+              <DisclosureContent expanded={benchExpanded}>
                 <View style={styles.formationLinePlayers}>
                   {benchPlayers.map((player) => renderFormationPlayer(player, null, selectedId, onSelect))}
                 </View>
-              ) : null}
+              </DisclosureContent>
             </View>
           ) : null}
         </>
@@ -551,9 +553,9 @@ export function MatchActionModal({
         testID="match-action-notes-toggle"
       >
         <Text style={[styles.notesLabel, { color: submenuTogglePalette(colors, notesExpanded).textColor }]}>Add a note · optional</Text>
-        <Feather name={notesExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={submenuTogglePalette(colors, notesExpanded).chevronColor} />
+        <DisclosureChevron expanded={notesExpanded} size={18} color={submenuTogglePalette(colors, notesExpanded).chevronColor} />
       </Pressable>
-      {notesExpanded ? (
+      <DisclosureContent expanded={notesExpanded}>
         <TextInput
           value={notes}
           onChangeText={setNotes}
@@ -566,7 +568,7 @@ export function MatchActionModal({
           style={[styles.notesInput, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}
           testID="match-action-notes"
         />
-      ) : null}
+      </DisclosureContent>
     </View>
   );
   const progressItems: { id: string; label: string }[] = actionType === 'good-pass'
