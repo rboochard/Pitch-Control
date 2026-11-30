@@ -2009,7 +2009,6 @@ export default function PlayerStatsScreen() {
     </View>
   ) : null;
   const toggleLandscapePlayerPicker = (target: 'primary' | 'compare') => {
-    setExpandedMenu(null);
     if (expandedFilter === 'player' && playerPickerTarget === target) {
       setExpandedFilter(null);
       return;

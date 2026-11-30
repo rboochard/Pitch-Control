@@ -4669,9 +4669,19 @@ async function runBrowserTest(origin) {
   await clickTestId('stats-player-compare-picker');
   await waitFor('landscape second-player choices',
     `!!document.querySelector('[data-testid="stats-player-option-fieldmate"]')`);
+  assert.equal(
+    await evaluate(`!!document.querySelector('[data-testid="stats-player-compare-controls"]')`),
+    true,
+    'opening Player 2 keeps the comparison controls visible while choices are open',
+  );
   await clickTestId('stats-player-option-fieldmate');
   await waitFor('two selected players shown side by side',
     `document.querySelectorAll('[data-testid^="stats-player-card-item-"]').length === 2`);
+  assert.match(
+    await evaluate(`document.querySelector('[data-testid="stats-player-compare-picker"]').innerText`),
+    /Fieldmate/,
+    'the Player 2 picker shows the newly selected player',
+  );
   const comparisonBounds = await evaluate(`(() => {
     const cards = [...document.querySelectorAll('[data-testid^="stats-player-card-item-"]')]
       .map((element) => element.getBoundingClientRect());
