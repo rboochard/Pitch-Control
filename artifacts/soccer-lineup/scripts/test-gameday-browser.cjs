@@ -3324,6 +3324,10 @@ async function runBrowserTest(origin) {
   await cdp('Emulation.setDeviceMetricsOverride', {
     width: 400, height: 720, deviceScaleFactor: 1, mobile: true,
   });
+  if (process.env.PC_RECENT_EVENTS_ONLY === '1') {
+    console.log('PASS: wide Matches recent event feed, ordering, placement, and one-tap undo.');
+    return;
+  }
 
   await clickTestId('gameday-menu-lineup');
   await waitFor('the in-progress lineup panel shows direct actions', `!!document.querySelector('[data-testid="gameday-live-lineup-actions"]') &&
