@@ -114,12 +114,12 @@ function TransferSection({
   const [actionWidth, setActionWidth] = useState(0);
   const isWide = screenWidth >= 800;
   const actions = React.Children.toArray(children);
+  const maxColumns = Math.min(4, actions.length);
+  const minimumColumns = actions.length > 1 ? 2 : 1;
   const columnCount = actionWidth > 0
-    ? Math.max(1, Math.min(4, actions.length, Math.floor((actionWidth + 7) / 131)))
+    ? Math.min(maxColumns, Math.max(minimumColumns, Math.floor((actionWidth + 7) / 131)))
     : Math.min(2, actions.length);
-  const actionWidthPerColumn = actionWidth > 0
-    ? Math.max(0, (actionWidth - (columnCount - 1) * 7) / columnCount)
-    : undefined;
+  const actionCellBasis = (columnCount > 1 ? `${100 / columnCount - 2}%` : '100%') as `${number}%`;
   const helpId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
     <View style={styles.transferSection} testID={testID}>
@@ -149,9 +149,7 @@ function TransferSection({
               key={`${testID}-action-${index}`}
               style={[
                 styles.transferActionCell,
-                typeof actionWidthPerColumn === 'number' && actionWidthPerColumn > 0
-                  ? { width: actionWidthPerColumn, flexBasis: actionWidthPerColumn }
-                  : { flexBasis: actions.length === 1 ? '100%' : '48%' },
+                { flexBasis: actionCellBasis },
               ]}
             >
               {action}
@@ -1324,7 +1322,7 @@ const styles = StyleSheet.create({
   transferSectionTitle: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, lineHeight: 18 },
   transferSectionSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
   transferSectionContent: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 7 },
-  transferActionCell: { flexGrow: 0, flexShrink: 0, minWidth: 0 },
+  transferActionCell: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   transferDivider: { width: '100%', alignSelf: 'stretch', marginVertical: 3 },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   watchSyncRow: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

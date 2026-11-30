@@ -2164,13 +2164,15 @@ async function runBrowserTest(origin) {
       optionsLeft: options.left,
       optionsRight: options.right,
       buttonCount: buttons.length,
+      buttonTops: buttons.map((rect) => Math.round(rect.top)),
     };
   })()`);
   assert.ok(wideDataSectionLayout.labelRight <= wideDataSectionLayout.optionsLeft + 1 &&
     wideDataSectionLayout.labelBottom >= wideDataSectionLayout.optionsTop &&
     wideDataSectionLayout.labelTop <= wideDataSectionLayout.optionsTop + 44 &&
     wideDataSectionLayout.optionsRight >= wideDataSectionLayout.sectionRight - 1 &&
-    wideDataSectionLayout.buttonCount === 2,
+    wideDataSectionLayout.buttonCount === 2 &&
+    wideDataSectionLayout.buttonTops[0] === wideDataSectionLayout.buttonTops[1],
   `Wide Data section keeps its label beside visible actions (${JSON.stringify(wideDataSectionLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
@@ -3738,6 +3740,19 @@ async function runBrowserTest(origin) {
     false, 'Player Stats Report does not repeat the Match JSON import action');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-seasons-json"]')`),
     true, 'Season Rosters shows its import and export actions inline');
+  const seasonActionRows = await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('[data-testid="transfer-section-season-rosters-content"] [data-testid^="export-"], [data-testid="transfer-section-season-rosters-content"] [data-testid^="import-"], [data-testid="transfer-section-season-rosters-content"] [data-testid^="download-"], [data-testid="transfer-section-season-rosters-content"] [data-testid^="load-"]')]
+      .map((element) => Math.round(element.getBoundingClientRect().top));
+    return {
+      count: buttons.length,
+      rows: Object.values(buttons.reduce((groups, top) => {
+        groups[top] = (groups[top] ?? 0) + 1;
+        return groups;
+      }, {})),
+    };
+  })()`);
+  assert.ok(seasonActionRows.count >= 3 && Math.max(...seasonActionRows.rows) >= 2,
+    `Season actions keep at least two buttons in each occupied row (${JSON.stringify(seasonActionRows)})`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-games-json"]')`),
     true, 'Matches & Stats shows its import and export actions inline');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-games-json"]')`),
