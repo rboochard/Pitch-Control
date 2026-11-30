@@ -1686,7 +1686,7 @@ export default function GameDayScreen() {
       ]}
       testID="gameday-scoreboard"
     >
-      {scoreboardLayout === 'scores-up' ? (
+      {landscape || scoreboardLayout === 'scores-up' ? (
         <View style={[styles.scoreboardRaisedRow, landscape ? styles.scoreboardRaisedRowLandscape : null]}>
           {renderScoreTeam(scoreboardSides[0], false, true)}
           <View style={styles.scoreboardRaisedClock}>
@@ -1809,7 +1809,7 @@ export default function GameDayScreen() {
       styles.scoreTeam,
       compact ? styles.scoreTeamCompact : null,
       raised ? styles.raisedScoreTeam : null,
-    ]}>
+    ]} testID={`gameday-score-team-${side.side}`}>
       <Text numberOfLines={1} style={[styles.scoreTeamName, { color: colors.mutedForeground }]}>{side.label}</Text>
       <Text style={[
         styles.scoreNumber,
@@ -3342,12 +3342,12 @@ export default function GameDayScreen() {
                       <View style={styles.matchLandscapeCenter} testID="gameday-score-center">
                         {renderScoreboard(true)}
                         {renderMatchControlRow()}
+                        {renderOtherEventsLandscape()}
                       </View>
                       {renderTeamEventGroup(scoreboardSides[1], true)}
                     </View>
                   </View>
                   <View style={styles.matchLandscapeSecondary}>
-                    {renderOtherEventsLandscape()}
                     {renderWearableSyncReview()}
                     {renderWearableSyncIssues()}
                   </View>

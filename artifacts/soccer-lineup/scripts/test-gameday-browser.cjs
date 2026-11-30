@@ -1927,6 +1927,13 @@ async function runBrowserTest(origin) {
       .map((element) => element.getBoundingClientRect());
     const center = document.querySelector('[data-testid="gameday-score-center"]').getBoundingClientRect();
     const clock = document.querySelector('[data-testid="gameday-match-time"]').getBoundingClientRect();
+    const scoreTeams = [...document.querySelectorAll('[data-testid^="gameday-score-team-"]')]
+      .map((element) => element.getBoundingClientRect())
+      .sort((first, second) => first.left - second.left);
+    const leftScore = scoreTeams[0];
+    const rightScore = scoreTeams[1];
+    const controls = document.querySelector('[data-testid="gameday-match-controls"]').getBoundingClientRect();
+    const otherEventsContainer = document.querySelector('[data-testid="gameday-event-tracking"]').getBoundingClientRect();
     const editClock = document.querySelector('[data-testid="gameday-edit-clock"]').getBoundingClientRect();
     const otherEvents = [...document.querySelector('[data-testid="gameday-event-tracking"]').querySelectorAll('[data-testid^="gameday-add-"]')]
       .map((element) => element.getBoundingClientRect());
@@ -1952,10 +1959,20 @@ async function runBrowserTest(origin) {
       centerRight: center.right,
       lastLeft: columns[2].left,
       clock: { left: clock.left, right: clock.right, top: clock.top, bottom: clock.bottom },
+      scoreLeft: { left: leftScore.left, right: leftScore.right },
+      scoreRight: { left: rightScore.left, right: rightScore.right },
+      controls: { top: controls.top, bottom: controls.bottom },
+      otherEvents: {
+        left: otherEventsContainer.left,
+        right: otherEventsContainer.right,
+        top: otherEventsContainer.top,
+        bottom: otherEventsContainer.bottom,
+      },
       editClock: { left: editClock.left, right: editClock.right, top: editClock.top, bottom: editClock.bottom },
       eventWidths: otherEvents.map((button) => button.width),
+      eventTops: otherEvents.map((button) => button.top),
       eventRightEdges: otherEvents.map((button) => button.right),
-      eventContainerRight: document.querySelector('[data-testid="gameday-event-tracking"]').getBoundingClientRect().right,
+      eventContainerRight: otherEventsContainer.right,
       teamPanels,
     };
   })()`);
@@ -1979,10 +1996,17 @@ async function runBrowserTest(origin) {
     matchWideLayout.editClock.bottom <= matchWideLayout.clock.top ||
     matchWideLayout.editClock.top >= matchWideLayout.clock.bottom,
   `wide Matches keeps Edit time outside the clock text (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(matchWideLayout.scoreLeft.right <= matchWideLayout.clock.left &&
+    matchWideLayout.scoreRight.left >= matchWideLayout.clock.right,
+  `wide Matches places each score beside the centered clock (${JSON.stringify(matchWideLayout)})`);
   assert.ok(matchWideLayout.eventWidths.length === 3 &&
     matchWideLayout.eventWidths.every((width) => width >= 150) &&
-    matchWideLayout.eventRightEdges.every((right) => right <= matchWideLayout.eventContainerRight + 1),
-  `wide Matches gives the long Other Events buttons full readable widths (${JSON.stringify(matchWideLayout)})`);
+    matchWideLayout.eventTops.every((top) => Math.abs(top - matchWideLayout.eventTops[0]) <= 1) &&
+    matchWideLayout.otherEvents.left >= matchWideLayout.centerLeft &&
+    matchWideLayout.otherEvents.right <= matchWideLayout.centerRight + 1 &&
+    matchWideLayout.otherEvents.top >= matchWideLayout.controls.bottom &&
+    matchWideLayout.otherEvents.top - matchWideLayout.controls.bottom <= 12,
+  `wide Matches places Other Events directly below Start/Stop, between the team event stacks (${JSON.stringify(matchWideLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/settings` });
   await waitFor('wide Settings category toolbar', `!!document.querySelector('[data-testid="settings-category-data"]')`);
