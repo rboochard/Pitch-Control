@@ -1927,7 +1927,9 @@ async function runBrowserTest(origin) {
       .map((element) => element.getBoundingClientRect());
     const center = document.querySelector('[data-testid="gameday-score-center"]').getBoundingClientRect();
     const clock = document.querySelector('[data-testid="gameday-match-time"]').getBoundingClientRect();
-    const scoreTeams = [...document.querySelectorAll('[data-testid^="gameday-score-team-"]')]
+    const scoreTeams = [...document.querySelectorAll(
+      '[data-testid="gameday-score-team-them"], [data-testid="gameday-score-team-us"]',
+    )]
       .map((element) => element.getBoundingClientRect())
       .sort((first, second) => first.left - second.left);
     const leftScore = scoreTeams[0];
@@ -1992,9 +1994,9 @@ async function runBrowserTest(origin) {
   `wide Matches keeps team buttons on both sides of the centered score (${JSON.stringify(matchWideLayout)})`);
   assert.ok(matchWideLayout.teamPanels.length === 2 &&
     matchWideLayout.teamPanels.every((panel) =>
-      panel.panelWidth <= 176 &&
+      panel.panelWidth <= 166 &&
       panel.buttonWidths.length === 4 &&
-      panel.buttonWidths.every((width) => width >= 140 && width <= 156) &&
+      panel.buttonWidths.every((width) => width >= 130 && width <= 142) &&
       panel.buttonHeights.every((height) => height >= 50) &&
       panel.buttonLefts.every((left) => Math.abs(left - panel.buttonLefts[0]) <= 1) &&
       panel.buttonTops.every((top, index) => index === 0 || top > panel.buttonTops[index - 1])) &&
