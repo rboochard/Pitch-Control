@@ -1937,6 +1937,7 @@ async function runBrowserTest(origin) {
     const controls = document.querySelector('[data-testid="gameday-match-controls"]').getBoundingClientRect();
     const otherEventsContainer = document.querySelector('[data-testid="gameday-event-tracking"]').getBoundingClientRect();
     const editClock = document.querySelector('[data-testid="gameday-edit-clock"]').getBoundingClientRect();
+    const quickSub = document.querySelector('[data-testid="gameday-plan-sub-quick"]').getBoundingClientRect();
     const otherEvents = [...document.querySelector('[data-testid="gameday-event-tracking"]').querySelectorAll('[data-testid^="gameday-add-"]')]
       .map((element) => element.getBoundingClientRect());
     const teamPanels = [...document.querySelectorAll('[data-testid^="gameday-event-team-panel-"]')].map((panel) => {
@@ -1977,6 +1978,12 @@ async function runBrowserTest(origin) {
         right: otherEventsContainer.right,
         top: otherEventsContainer.top,
         bottom: otherEventsContainer.bottom,
+      },
+      quickSub: {
+        left: quickSub.left,
+        right: quickSub.right,
+        top: quickSub.top,
+        bottom: quickSub.bottom,
       },
       editClock: { left: editClock.left, right: editClock.right, top: editClock.top, bottom: editClock.bottom },
       eventWidths: otherEvents.map((button) => button.width),
@@ -2026,6 +2033,12 @@ async function runBrowserTest(origin) {
     matchWideLayout.otherEvents.top >= matchWideLayout.controls.bottom &&
     matchWideLayout.otherEvents.top - matchWideLayout.controls.bottom <= 12,
   `wide Matches places Other Events directly below Start/Stop, between the team event stacks (${JSON.stringify(matchWideLayout)})`);
+  assert.ok(
+    matchWideLayout.quickSub.left >= matchWideLayout.centerLeft &&
+    matchWideLayout.quickSub.right <= matchWideLayout.centerRight + 1 &&
+    matchWideLayout.quickSub.top >= matchWideLayout.otherEvents.bottom &&
+    matchWideLayout.quickSub.top - matchWideLayout.otherEvents.bottom <= 12,
+  `wide Matches places Quick Sub directly beneath Other Events in the center gap (${JSON.stringify(matchWideLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/settings` });
   await waitFor('wide Settings category toolbar', `!!document.querySelector('[data-testid="settings-category-data"]')`);

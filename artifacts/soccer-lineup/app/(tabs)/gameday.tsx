@@ -3363,6 +3363,23 @@ export default function GameDayScreen() {
                         {renderScoreboard(true)}
                         {renderMatchControlRow()}
                         {renderOtherEventsLandscape()}
+                        <MatchSubstitutionPlanner
+                          key={`sub-plans-${activeMatch.id}`}
+                          match={activeMatch}
+                          showMinutePlanning={showMinuteSubstitutionPlanning}
+                          landscape
+                          players={players}
+                          seconds={matchSeconds}
+                          startingLineup={startingLineupPreview}
+                          onField={onField}
+                          onOpenQueue={openSubstitutionEntry}
+                          onAdd={(playerOffId, playerOnId, minute) =>
+                            addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
+                          onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
+                          onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+                          onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
+                          onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
+                        />
                       </View>
                       {renderTeamEventGroup(scoreboardSides[1], true)}
                     </View>
@@ -3386,23 +3403,24 @@ export default function GameDayScreen() {
                 </>
               )}
             </View>
-            <MatchSubstitutionPlanner
-              key={`sub-plans-${activeMatch.id}`}
-              match={activeMatch}
-              showMinutePlanning={showMinuteSubstitutionPlanning}
-              landscape={landscapeMatchWorkspace}
-              players={players}
-              seconds={matchSeconds}
-              startingLineup={startingLineupPreview}
-              onField={onField}
-              onOpenQueue={openSubstitutionEntry}
-              onAdd={(playerOffId, playerOnId, minute) =>
-                addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
-              onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
-              onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
-              onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
-              onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
-            />
+            {!landscapeMatchWorkspace ? (
+              <MatchSubstitutionPlanner
+                key={`sub-plans-${activeMatch.id}`}
+                match={activeMatch}
+                showMinutePlanning={showMinuteSubstitutionPlanning}
+                players={players}
+                seconds={matchSeconds}
+                startingLineup={startingLineupPreview}
+                onField={onField}
+                onOpenQueue={openSubstitutionEntry}
+                onAdd={(playerOffId, playerOnId, minute) =>
+                  addMatchSubstitutionPlan(activeMatch.id, playerOffId, playerOnId, minute)}
+                onRemove={(planId) => removeMatchSubstitutionPlan(activeMatch.id, planId)}
+                onApply={(planId) => applyMatchSubstitutionPlan(activeMatch.id, planId)}
+                onRemoveEditBatch={(batchId, editId) => removeMatchLineupEditBatch(activeMatch.id, batchId, editId)}
+                onApplyEditBatch={(batchId, editId) => applyMatchLineupEditBatch(activeMatch.id, batchId, editId)}
+              />
+            ) : null}
             </View>
             </View>
 
