@@ -12,12 +12,12 @@ import {
   StyleSheet,
   Switch,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Redirect } from 'expo-router';
 import { AppPressable as Pressable, AppText as Text } from '@/components/AppControls';
 import { HelpTooltip } from '@/components/HelpTooltip';
 import { InsetDivider } from '@/components/InsetDivider';
-import { RosterDisclosureHeader } from '@/components/RosterDisclosureHeader';
 import { useColors } from '@/hooks/useColors';
 import { TEXT_ROLE_FONT_FAMILY, TEXT_ROLE_SIZE, TEXT_SIZE, TEXT_WEIGHT, titleCaseHeader } from '@/constants/typography';
 import { useSquad } from '@/store/SquadContext';
@@ -100,35 +100,65 @@ function TransferSection({
   title,
   summary,
   description,
-  expanded,
-  onToggle,
   testID,
   children,
 }: {
   title: string;
   summary: string;
   description: string;
-  expanded: boolean;
-  onToggle: () => void;
   testID: string;
   children: React.ReactNode;
 }) {
+  const colors = useColors();
+  const { width: screenWidth } = useWindowDimensions();
+  const [actionWidth, setActionWidth] = useState(0);
+  const isWide = screenWidth >= 800;
+  const actions = React.Children.toArray(children);
+  const columnCount = actionWidth > 0
+    ? Math.max(1, Math.min(4, actions.length, Math.floor((actionWidth + 7) / 131)))
+    : Math.min(2, actions.length);
+  const actionWidthPerColumn = actionWidth > 0
+    ? Math.max(0, (actionWidth - (columnCount - 1) * 7) / columnCount)
+    : undefined;
   const helpId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (
     <View style={styles.transferSection} testID={testID}>
-      <RosterDisclosureHeader
-        title={title}
-        summary={summary}
-        expanded={expanded}
-        onPress={onToggle}
-        testID={`${testID}-toggle`}
-        accessory={<HelpTooltip title={title} message={description} testID={`transfer-section-help-${helpId}`} />}
-      />
-      {expanded ? (
-        <View style={styles.transferSectionContent} testID={`${testID}-content`}>
-          {children}
+      <View style={isWide ? styles.transferSectionRow : styles.transferSectionStacked}>
+        <View
+          style={[styles.transferSectionLabel, isWide && styles.transferSectionLabelWide]}
+          testID={`${testID}-label`}
+        >
+          <View style={styles.transferSectionTitleRow}>
+            <Text style={[styles.transferSectionTitle, { color: colors.foreground }]}>{title}</Text>
+            <HelpTooltip title={title} message={description} testID={`transfer-section-help-${helpId}`} />
+          </View>
+          {summary ? (
+            <Text style={[styles.transferSectionSummary, { color: colors.mutedForeground }]}>{summary}</Text>
+          ) : null}
         </View>
-      ) : null}
+        <View
+          style={styles.transferSectionContent}
+          onLayout={(event) => {
+            const nextWidth = event.nativeEvent.layout.width;
+            if (Math.abs(nextWidth - actionWidth) > 1) setActionWidth(nextWidth);
+          }}
+          testID={`${testID}-content`}
+        >
+          {actions.map((action, index) => (
+            <View
+              key={`${testID}-action-${index}`}
+              style={[
+                styles.transferActionCell,
+                typeof actionWidthPerColumn === 'number' && actionWidthPerColumn > 0
+                  ? { width: actionWidthPerColumn, flexBasis: actionWidthPerColumn }
+                  : { flexBasis: actions.length === 1 ? '100%' : '48%' },
+              ]}
+            >
+              {action}
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
@@ -214,14 +244,6 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     targetSeasonId: string | null;
   } | null>(null);
   const [openImportDropdown, setOpenImportDropdown] = useState<'club' | 'team' | 'season' | null>(null);
-  const [expandedTransferSections, setExpandedTransferSections] = useState({
-    watchImport: false,
-    rosterCsv: false,
-    matchesStats: false,
-    playerStats: false,
-    seasonRosters: false,
-    fullBackup: false,
-  });
   const [pendingBackup, setPendingBackup] = useState<{
     backup: BackupTransferFile;
     filename: string;
@@ -233,9 +255,6 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
     [seasons, savedTeams, clubs, teams],
   );
   const rosterName = activeTeam?.name ?? 'Current roster';
-  const toggleTransferSection = (section: keyof typeof expandedTransferSections) => {
-    setExpandedTransferSections((current) => ({ ...current, [section]: !current[section] }));
-  };
   const pendingTargetRoster = pendingMatches
     ? savedTeams.find((roster) =>
         roster.clubId === pendingMatches.targetClubId &&
@@ -782,8 +801,6 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           title="Watch Event Import"
           summary={wearableSyncPaused ? 'Paused' : 'Automatic'}
           description="When paused, events remain safely queued on the watch and are not imported to the phone. Match, score, and lineup updates can still be sent to the watch. Resume automatic import to process queued events."
-          expanded={expandedTransferSections.watchImport}
-          onToggle={() => toggleTransferSection('watchImport')}
           testID="transfer-section-watch-import"
         >
           <View style={styles.watchSyncRow} testID="watch-sync-settings">
@@ -804,13 +821,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           </View>
         </TransferSection>
 
-        <InsetDivider testID="transfer-section-divider-watch-roster" />
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-watch-roster" />
         <TransferSection
           title="Roster CSV"
           summary="CSV · Import and export"
           description="Spreadsheet-friendly player lists. Import can add to or replace the current roster."
-          expanded={expandedTransferSections.rosterCsv}
-          onToggle={() => toggleTransferSection('rosterCsv')}
           testID="transfer-section-roster-csv"
         >
           <TransferButton
@@ -831,13 +846,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           />
         </TransferSection>
 
-        <InsetDivider testID="transfer-section-divider-roster-matches" />
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-roster-matches" />
         <TransferSection
           title="Matches & stats"
           summary="JSON · Match history"
           description="Match files include event details and their source Club, Team, and Season. Choose an existing destination roster before importing."
-          expanded={expandedTransferSections.matchesStats}
-          onToggle={() => toggleTransferSection('matchesStats')}
           testID="transfer-section-matches-stats"
         >
           <TransferButton
@@ -858,13 +871,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           />
         </TransferSection>
 
-        <InsetDivider testID="transfer-section-divider-matches-stats" />
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-matches-stats" />
         <TransferSection
           title="Player stats report"
           summary="CSV · Totals"
           description="Export all tracked player totals by roster and season, plus season totals. This CSV is a report, not a backup; import Match JSON or restore a full backup to transfer event history."
-          expanded={expandedTransferSections.playerStats}
-          onToggle={() => toggleTransferSection('playerStats')}
           testID="transfer-section-player-stats"
         >
           <TransferButton
@@ -877,13 +888,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           />
         </TransferSection>
 
-        <InsetDivider testID="transfer-section-divider-stats-seasons" />
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-stats-seasons" />
         <TransferSection
           title="Season rosters"
           summary="Clubs · teams · rosters"
           description="Transfer clubs, teams, dated seasons, full rosters, lineups, tactics, matches, practices, attendance, drills, and skill progress. Imports add new records and merge missing practices into matching roster IDs."
-          expanded={expandedTransferSections.seasonRosters}
-          onToggle={() => toggleTransferSection('seasonRosters')}
           testID="transfer-section-season-rosters"
         >
           <TransferButton
@@ -922,13 +931,11 @@ export default function DataTransferScreen({ embedded = false }: { embedded?: bo
           )}
         </TransferSection>
 
-        <InsetDivider testID="transfer-section-divider-seasons-backup" />
+        <InsetDivider style={styles.transferDivider} testID="transfer-section-divider-seasons-backup" />
         <TransferSection
           title="Full device backup"
           summary="Full app data"
           description="Includes saved rosters, seasons, matches, events, lineups, and app settings. Sync and approve watch events first; pending events still on the watch are not included. Restoring or loading the demo replaces all local data."
-          expanded={expandedTransferSections.fullBackup}
-          onToggle={() => toggleTransferSection('fullBackup')}
           testID="transfer-section-full-device-backup"
         >
           <TransferButton
@@ -1308,12 +1315,21 @@ function ImportDropdown({
 const styles = StyleSheet.create({
   panelContent: { gap: 6 },
   contextLine: { fontSize: TEXT_SIZE.small, lineHeight: 18 },
-  transferSection: { width: '100%', gap: 0 },
-  transferSectionContent: { paddingTop: 6, paddingBottom: 6, gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
+  transferSection: { width: '100%' },
+  transferSectionRow: { width: '100%', minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  transferSectionStacked: { width: '100%', gap: 7 },
+  transferSectionLabel: { minWidth: 0, gap: 2 },
+  transferSectionLabelWide: { width: 172, flexShrink: 0 },
+  transferSectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  transferSectionTitle: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.bold, lineHeight: 18 },
+  transferSectionSummary: { fontSize: TEXT_SIZE.caption, lineHeight: 15 },
+  transferSectionContent: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 7 },
+  transferActionCell: { flexGrow: 0, flexShrink: 0, minWidth: 0 },
+  transferDivider: { width: '100%', alignSelf: 'stretch', marginVertical: 3 },
   description: { fontSize: TEXT_SIZE.small, lineHeight: 19 },
   watchSyncRow: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   watchSyncLabel: { flex: 1, fontSize: TEXT_SIZE.body, fontWeight: TEXT_WEIGHT.semibold },
-  actionButton: { minHeight: 44, flexGrow: 1, flexBasis: '44%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
+  actionButton: { width: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 8, paddingVertical: 6, borderWidth: 1, borderRadius: 10 },
   modalActionButton: { width: '100%', flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   buttonText: { minWidth: 0, flexShrink: 1, fontSize: TEXT_SIZE.button, fontWeight: TEXT_WEIGHT.bold, lineHeight: 16, textAlign: 'center' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderWidth: 1, borderRadius: 12 },

@@ -2145,21 +2145,33 @@ async function runBrowserTest(origin) {
     'transfer-section-divider-matches-stats',
     'transfer-section-divider-stats-seasons',
     'transfer-section-divider-seasons-backup',
-  ], 'Data dropdown separators', 'inset');
-  await clickTestId('transfer-section-roster-csv-toggle');
-  await waitFor('wide Data section actions', `!!document.querySelector('[data-testid="transfer-section-roster-csv-content"]')`);
+  ], 'Data section separators', 'full');
+  await waitFor('wide Data section actions', `!!document.querySelector('[data-testid="export-roster-csv"]') &&
+    !!document.querySelector('[data-testid="import-roster-csv"]')`);
   const wideDataSectionLayout = await evaluate(`(() => {
-    const header = document.querySelector('[data-testid="transfer-section-roster-csv-toggle"]').getBoundingClientRect();
+    const label = document.querySelector('[data-testid="transfer-section-roster-csv-label"]').getBoundingClientRect();
     const section = document.querySelector('[data-testid="transfer-section-roster-csv"]').getBoundingClientRect();
     const options = document.querySelector('[data-testid="transfer-section-roster-csv-content"]').getBoundingClientRect();
-    return { headerRight: header.right, sectionLeft: section.left, sectionRight: section.right, headerTop: header.top, headerBottom: header.bottom, optionsTop: options.top, optionsLeft: options.left, optionsRight: options.right };
+    const buttons = [...document.querySelectorAll('[data-testid="transfer-section-roster-csv-content"] [data-testid^="export-"], [data-testid="transfer-section-roster-csv-content"] [data-testid^="import-"]')]
+      .map((element) => element.getBoundingClientRect());
+    return {
+      sectionLeft: section.left,
+      sectionRight: section.right,
+      labelRight: label.right,
+      labelTop: label.top,
+      labelBottom: label.bottom,
+      optionsTop: options.top,
+      optionsLeft: options.left,
+      optionsRight: options.right,
+      buttonCount: buttons.length,
+    };
   })()`);
-  assert.ok(wideDataSectionLayout.sectionRight - wideDataSectionLayout.headerRight <= 1 &&
-    wideDataSectionLayout.optionsTop >= wideDataSectionLayout.headerBottom &&
+  assert.ok(wideDataSectionLayout.labelRight <= wideDataSectionLayout.optionsLeft + 1 &&
+    wideDataSectionLayout.labelBottom >= wideDataSectionLayout.optionsTop &&
+    wideDataSectionLayout.labelTop <= wideDataSectionLayout.optionsTop + 44 &&
     wideDataSectionLayout.optionsRight >= wideDataSectionLayout.sectionRight - 1 &&
-    wideDataSectionLayout.optionsRight - wideDataSectionLayout.optionsLeft >=
-      (wideDataSectionLayout.sectionRight - wideDataSectionLayout.sectionLeft) * 0.8,
-  `Wide Data dropdown keeps a full-width bar above its actions (${JSON.stringify(wideDataSectionLayout)})`);
+    wideDataSectionLayout.buttonCount === 2,
+  `Wide Data section keeps its label beside visible actions (${JSON.stringify(wideDataSectionLayout)})`);
 
   await cdp('Page.navigate', { url: `${origin}/roster` });
   await waitFor('wide Roster cards', `!!document.querySelector('[data-testid^="player-card-container-"]')`);
@@ -3716,25 +3728,20 @@ async function runBrowserTest(origin) {
   await waitFor('the individual Data sections', `!!document.querySelector('[data-testid="transfer-section-roster-csv"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="data-transfer-settings"]')`),
     false, 'Data does not add an unnecessary outer accordion');
-  assert.equal(await evaluate(`document.querySelector('[data-testid="transfer-section-roster-csv-toggle"]')?.getAttribute('aria-expanded')`),
-    'false', 'transfer sections start as individual collapsed dropdowns');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-roster-csv"]')`),
-    false, 'Roster CSV actions stay inside its dropdown');
-  await clickTestId('transfer-section-roster-csv-toggle');
-  await waitFor('Roster CSV actions', `!!document.querySelector('[data-testid="export-roster-csv"]') &&
-    !!document.querySelector('[data-testid="import-roster-csv"]')`);
+    true, 'Roster CSV export is immediately visible without a dropdown');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-roster-csv"]')`),
+    true, 'Roster CSV import is immediately visible without a dropdown');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="download-club-demo-json"]')`),
-    false, 'Season roster actions stay inside their own dropdown');
+    true, 'Season roster actions are immediately visible without a dropdown');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-match-stats"]')`),
     false, 'Player Stats Report does not repeat the Match JSON import action');
-  await clickTestId('transfer-section-season-rosters-toggle');
-  await waitFor('Season roster actions', `!!document.querySelector('[data-testid="download-club-demo-json"]')`);
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-seasons-json"]')`),
-    true, 'Season Rosters reveals its import and export actions');
-  await clickTestId('transfer-section-matches-stats-toggle');
-  await waitFor('Matches & Stats actions', `!!document.querySelector('[data-testid="import-games-json"]')`);
+    true, 'Season Rosters shows its import and export actions inline');
+  assert.equal(await evaluate(`!!document.querySelector('[data-testid="import-games-json"]')`),
+    true, 'Matches & Stats shows its import and export actions inline');
   assert.equal(await evaluate(`!!document.querySelector('[data-testid="export-games-json"]')`),
-    true, 'Matches & Stats reveals its match actions');
+    true, 'Matches & Stats shows its match actions inline');
   const matchTransferHelp = 'transfer-section-help-matches-stats';
   const matchTransferHelpMessage = `${matchTransferHelp}-message`;
   const hiddenTransferHelp = await evaluate(`(() => {
