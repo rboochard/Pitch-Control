@@ -1681,12 +1681,13 @@ export default function GameDayScreen() {
       style={[
         compactCardStyle(styles.scoreboard),
         scoreboardLayout === 'compact' ? styles.scoreboardCompact : null,
+        landscape ? styles.scoreboardLandscapeCompact : null,
         contentCardPalette(colors),
       ]}
       testID="gameday-scoreboard"
     >
       {scoreboardLayout === 'scores-up' ? (
-        <View style={styles.scoreboardRaisedRow}>
+        <View style={[styles.scoreboardRaisedRow, landscape ? styles.scoreboardRaisedRowLandscape : null]}>
           {renderScoreTeam(scoreboardSides[0], false, true)}
           <View style={styles.scoreboardRaisedClock}>
             {renderClockFace(false, true)}
@@ -1721,6 +1722,7 @@ export default function GameDayScreen() {
               styles.scoreboardClockRow,
               scoreboardLayout === 'compact' ? styles.scoreboardClockRowCompact : null,
               landscape ? styles.scoreboardClockRowLandscape : null,
+            landscape ? styles.scoreboardClockRowLandscapeCompact : null,
             ]}
           >
             {renderClockFace(scoreboardLayout === 'compact')}
@@ -1768,7 +1770,14 @@ export default function GameDayScreen() {
               return value == null ? '—' : String(value);
             });
             return (
-              <View key={stat} style={[styles.scoreboardQuickStatRow, { borderTopColor: colors.border }]}>
+            <View
+              key={stat}
+              style={[
+                styles.scoreboardQuickStatRow,
+                landscape ? styles.scoreboardQuickStatRowLandscape : null,
+                { borderTopColor: colors.border },
+              ]}
+            >
                 <Text style={[styles.scoreboardQuickStatValue, styles.scoreboardQuickStatSideValue, { color: colors.foreground }]}>
                   {values[0]}
                 </Text>
@@ -4819,9 +4828,11 @@ const styles = StyleSheet.create({
   matchChipDate: { fontSize: TEXT_ROLE_SIZE.metadata, marginTop: 2 },
   scoreboard: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
   scoreboardCompact: { padding: 10, gap: 4 },
+  scoreboardLandscapeCompact: { padding: 10, gap: 4 },
   scoreboardClockRow: { minHeight: 66, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   scoreboardClockRowCompact: { minHeight: 54 },
   scoreboardClockRowLandscape: { flexDirection: 'row', gap: 8 },
+  scoreboardClockRowLandscapeCompact: { minHeight: 48 },
   scoreboardClock: { alignItems: 'center', gap: 2 },
   clockActionButton: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 7, borderRadius: 8 },
   scoreboardEditButton: { position: 'absolute', right: 0, top: 5, width: 38, height: 38, borderWidth: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -4834,6 +4845,7 @@ const styles = StyleSheet.create({
   matchStatus: { fontSize: 10, fontWeight: TEXT_WEIGHT.bold, letterSpacing: 0.35 },
   scoreboardScore: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   scoreboardRaisedRow: { minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  scoreboardRaisedRowLandscape: { minHeight: 70 },
   raisedScoreTeam: { flex: 1, minWidth: 0 },
   raisedScoreNumber: { fontSize: 34, lineHeight: 40 },
   raisedScoreNumberCompact: { fontSize: 29, lineHeight: 34 },
@@ -4853,6 +4865,7 @@ const styles = StyleSheet.create({
   scoreboardQuickStats: { marginTop: 1, paddingTop: 1, gap: 0 },
   scoreboardCaptains: { alignSelf: 'center', maxWidth: '100%', fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.semibold, textAlign: 'center' },
   scoreboardQuickStatRow: { minHeight: 24, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  scoreboardQuickStatRowLandscape: { minHeight: 20 },
   scoreboardQuickStatLabel: { flex: 1.7, fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.medium, textAlign: 'center' },
   scoreboardQuickStatValue: { fontSize: TEXT_SIZE.caption, fontWeight: TEXT_WEIGHT.bold, fontVariant: ['tabular-nums'] },
   scoreboardQuickStatSideValue: { flex: 1, textAlign: 'center' },
